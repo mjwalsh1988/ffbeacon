@@ -129,6 +129,16 @@ describe("recordLeagueViewRefusal", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("does nothing for a suspended account, which is not a cap being hit", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    await recordLeagueViewRefusal({ reason: "suspended", sleeperLeagueId: "42", signedIn: true });
+    await flushLeagueViewRefusals();
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("resolves when the network fails", async () => {
     vi.stubGlobal(
       "fetch",

@@ -55,7 +55,47 @@ export type LeagueViewAlert = {
   cooldownHours: number;
   /** When the count was taken, ISO. */
   checkedAt: string;
+  /**
+   * For a signed-in cap only: the accounts most active on league pages in the
+   * last day, already cut to the top few. Left out, or empty, the email has no
+   * accounts section.
+   */
+  accounts?: LeagueViewAlertAccount[];
 };
+
+/** How many accounts the email lists. */
+export const LEAGUE_VIEW_ALERT_TOP_ACCOUNTS = 5;
+
+/** One account in the member cap alert (lib/account-tracking/store.ts). */
+export type LeagueViewAlertAccount = {
+  userId: string;
+  /** Null when the address could not be read. The id is shown then. */
+  email: string | null;
+  /** All-time totals, not daily ones. */
+  capRefusals: number;
+  leagueViews: number;
+  distinctLeagues: number;
+  suspended: boolean;
+  /** Plain-language suspicion reasons (lib/account-tracking/suspicion.ts). */
+  reasons: string[];
+};
+
+function accountLines(account: LeagueViewAlertAccount): { title: string; detail: string } {
+  const refusals =
+    account.capRefusals === 1
+      ? "turned away by a cap 1 time"
+      : `turned away by a cap ${account.capRefusals} times`;
+  const views =
+    account.leagueViews === 1 ? "1 league page opened" : `${account.leagueViews} league pages opened`;
+  const leagues =
+    account.distinctLeagues === 1 ? "1 league" : `${account.distinctLeagues} leagues`;
+  const title = `${account.email ?? `Account ${account.userId}`}: ${refusals}, ${views}, ${leagues}${account.suspended ? ". Suspended from league pages" : ""}`;
+  const detail =
+    account.reasons.length > 0
+      ? `Signals: ${account.reasons.join("; ")}.`
+      : "No suspicion signals.";
+  return { title, detail };
+}
 
 function times(n: number): string {
   return n === 1 ? "1 time" : `${n} times`;
@@ -102,6 +142,42 @@ export function buildLeagueViewAlertEmail(alert: LeagueViewAlert): {
   const where = `The limits are the constants at the top of lib/league-view-gate.ts. The alert threshold, cooldown and recipient are at ${settingsUrl}.`;
   const cooldown = `The next alert for this cap waits ${alert.cooldownHours === 1 ? "1 hour" : `${alert.cooldownHours} hours`}, even if the refusals continue.`;
 
+  // Signed-in caps only: which accounts are behind the traffic.
+  const accountsUrl = `${EMAIL_SITE_URL}/admin/system/accounts`;
+  const accounts =
+    alert.audience === "member"
+      ? (alert.accounts ?? []).slice(0, LEAGUE_VIEW_ALERT_TOP_ACCOUNTS).map(accountLines)
+      : [];
+  const accountsHeading =
+    accounts.length === 1
+      ? "Account most active on league pages in the last day"
+      : `Top ${accounts.length} accounts on league pages in the last day`;
+  const accountsNote =
+    "These accounts opened a league page in the last 24 hours. The counts are totals since each account signed up. The signals are advisory and nothing is blocked on them.";
+  const accountsWhere = `You can suspend an account from league pages at ${accountsUrl}.`;
+  const accountsHtml =
+    accounts.length > 0
+      ? [
+          emailSubheading(accountsHeading),
+          ...accounts.map((a) => emailParagraph(`${esc(a.title)}<br />${esc(a.detail)}`)),
+          emailParagraph(esc(accountsNote)),
+          emailParagraph(
+            `You can suspend an account from league pages on the <a href="${esc(accountsUrl)}">accounts page</a> in admin.`,
+          ),
+        ]
+      : [];
+  const accountsText =
+    accounts.length > 0
+      ? [
+          `${accountsHeading}:`,
+          ...accounts.flatMap((a) => [`- ${a.title}`, `  ${a.detail}`]),
+          "",
+          accountsNote,
+          accountsWhere,
+          "",
+        ]
+      : [];
+
   const innerHtml = [
     emailHeading(headline),
     emailParagraph(esc(lead)),
@@ -111,6 +187,7 @@ export function buildLeagueViewAlertEmail(alert: LeagueViewAlert): {
       leagueLines.length > 0 ? leagueLines.map(esc).join("<br />") : esc(noLeagues),
     ),
     emailParagraph(esc(estimate)),
+    ...accountsHtml,
     emailParagraph(esc(logs)),
     emailButton("Open the request log", LEAGUE_VIEW_ALERT_LOGS_URL),
     emailParagraph(
@@ -131,6 +208,7 @@ export function buildLeagueViewAlertEmail(alert: LeagueViewAlert): {
     "",
     estimate,
     "",
+    ...accountsText,
     `${logs} ${LEAGUE_VIEW_ALERT_LOGS_URL}`,
     "",
     where,

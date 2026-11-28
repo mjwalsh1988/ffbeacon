@@ -102,6 +102,94 @@ describe("buildLeagueViewAlertEmail", () => {
   });
 });
 
+describe("the accounts section of a signed-in cap alert", () => {
+  const accounts = [
+    {
+      userId: "11111111-1111-4111-8111-111111111111",
+      email: "crawler@mailinator.com",
+      capRefusals: 40,
+      leagueViews: 2600,
+      distinctLeagues: 60,
+      suspended: false,
+      reasons: ["Email domain is on the disposable mail list", "Opened 60 or more different leagues"],
+    },
+    {
+      userId: "22222222-2222-4222-8222-222222222222",
+      email: null,
+      capRefusals: 1,
+      leagueViews: 1,
+      distinctLeagues: 1,
+      suspended: true,
+      reasons: [],
+    },
+    ...[3, 4, 5, 6].map((n) => ({
+      userId: `${n}0000000-0000-4000-8000-000000000000`,
+      email: `member${n}@example.com`,
+      capRefusals: 0,
+      leagueViews: 10 * n,
+      distinctLeagues: 2,
+      suspended: false,
+      reasons: [],
+    })),
+  ];
+  const member = buildLeagueViewAlertEmail({
+    ...alert,
+    reason: "member",
+    audience: "member",
+    accounts,
+  });
+
+  it("lists up to five accounts with their counts and suspicion reasons", () => {
+    expect(member.text).toContain("Top 5 accounts on league pages in the last day:");
+    expect(member.text).toContain(
+      "- crawler@mailinator.com: turned away by a cap 40 times, 2600 league pages opened, 60 leagues",
+    );
+    expect(member.text).toContain(
+      "  Signals: Email domain is on the disposable mail list; Opened 60 or more different leagues.",
+    );
+    expect(member.text).toContain(
+      "- Account 22222222-2222-4222-8222-222222222222: turned away by a cap 1 time, 1 league page opened, 1 league. Suspended from league pages",
+    );
+    expect(member.text).toContain("  No suspicion signals.");
+    expect(member.text).toContain("member5@example.com");
+    expect(member.text).not.toContain("member6@example.com");
+    expect(member.html).not.toContain("member6@example.com");
+  });
+
+  it("links the admin accounts page and says the signals are advisory", () => {
+    expect(member.text).toContain("/admin/system/accounts");
+    expect(member.html).toContain('/admin/system/accounts"');
+    expect(member.text).toContain("The signals are advisory and nothing is blocked on them.");
+    expect(member.text).not.toMatch(/[^\x00-\x7F]/);
+  });
+
+  it("escapes what it prints in the HTML", () => {
+    const odd = buildLeagueViewAlertEmail({
+      ...alert,
+      reason: "site",
+      audience: "member",
+      accounts: [{ ...accounts[0], email: "a<b>@example.com", reasons: ["x & y"] }],
+    });
+    expect(odd.html).toContain("a&lt;b&gt;@example.com");
+    expect(odd.html).toContain("x &amp; y");
+    expect(odd.text).toContain("Account most active on league pages in the last day:");
+  });
+
+  it("has no accounts section for a signed-out cap, or when no account is given", () => {
+    const anonymous = buildLeagueViewAlertEmail({ ...alert, accounts });
+    expect(anonymous.text).not.toContain("accounts on league pages");
+    expect(anonymous.text).not.toContain("crawler@mailinator.com");
+    expect(anonymous.html).not.toContain("crawler@mailinator.com");
+    const none = buildLeagueViewAlertEmail({
+      ...alert,
+      reason: "member",
+      audience: "member",
+      accounts: [],
+    });
+    expect(none.text).not.toContain("/admin/system/accounts");
+  });
+});
+
 describe("resolveLeagueViewAlertRecipient", () => {
   it("uses the saved address, and the schedule health address when none is saved", () => {
     expect(resolveLeagueViewAlertRecipient(" owner@example.com ")).toBe("owner@example.com");

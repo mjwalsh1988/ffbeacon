@@ -50,7 +50,7 @@ const FLUSH_INTERVAL_MS = 5_000;
 const MAX_BUFFERED_KEYS = 200;
 
 type BufferedRefusal = {
-  reason: Exclude<LeagueViewRefusalReason, "unavailable">;
+  reason: Exclude<LeagueViewRefusalReason, "unavailable" | "suspended">;
   audience: LeagueViewAudience;
   sleeperLeagueId: string;
   count: number;
@@ -77,14 +77,15 @@ let lastFlushAt = 0;
  * gate uses one (the shared Supabase client has none).
  *
  * Does nothing for "unavailable". That verdict means the database did not
- * answer, so there is nowhere to write and no cap was hit.
+ * answer, so there is nowhere to write and no cap was hit. Does nothing for
+ * "suspended" either: that is an admin's decision about one account, not a cap.
  */
 export async function recordLeagueViewRefusal(args: {
   reason: LeagueViewRefusalReason;
   sleeperLeagueId: string;
   signedIn: boolean;
 }): Promise<void> {
-  if (args.reason === "unavailable") return;
+  if (args.reason === "unavailable" || args.reason === "suspended") return;
   try {
     const audience: LeagueViewAudience = args.signedIn ? "member" : "anonymous";
     const sleeperLeagueId = String(args.sleeperLeagueId ?? "").slice(0, LEAGUE_ID_MAX_CHARS);

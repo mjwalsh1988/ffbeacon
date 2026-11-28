@@ -14,6 +14,8 @@ import {
 } from "@/lib/league-view-gate";
 import { allowLeagueReadCache } from "@/lib/league-read-cache";
 import { recordLeagueViewRefusal } from "@/lib/league-view-alerts";
+import { recordAccountLeagueActivity } from "@/lib/account-tracking/league-activity";
+import { isLeagueAccessSuspended } from "@/lib/account-tracking/suspension";
 
 /**
  * One verdict per request. A page asks at the top of its body, and anything
@@ -26,7 +28,28 @@ const leagueViewVerdict = cache(
     // A token that does not verify yields no id, and the reader is counted as
     // anonymous (lib/league-reader.ts).
     const userId = await leagueReaderId();
+    // An account an admin suspended gets the refusal page on every league
+    // page, and is turned away before the budget is asked so it spends none.
+    // The answer comes from a set held in memory, not a database read per
+    // view, and a failure there lets the reader through
+    // (lib/account-tracking/suspension.ts).
+    if (userId && (await isLeagueAccessSuspended(userId, (task) => after(task)))) {
+      return { allowed: false, reason: "suspended" };
+    }
     const verdict = await claimLeagueView(requestHeaders, sleeperLeagueId, userId);
+    if (userId) {
+      // The long-run count per account, for recognizing an account that walks
+      // leagues. Buffered in memory and written at most every 30 seconds per
+      // instance, after the response has gone out. It never throws
+      // (lib/account-tracking/league-activity.ts). "unavailable" is the
+      // database not answering, which is not a cap turning anyone away.
+      const refused = !verdict.allowed && verdict.reason !== "unavailable";
+      try {
+        after(() => recordAccountLeagueActivity({ userId, sleeperLeagueId, refused }));
+      } catch {
+        // Tracking is never a reason for a league page to fail.
+      }
+    }
     // A counted signed-out view may answer repeat reads from memory
     // (lib/league-read-cache.ts). A member always reads live.
     if (!userId && verdict.allowed) allowLeagueReadCache(sleeperLeagueId);
@@ -123,18 +146,26 @@ export function LeagueViewRefused({
   const leaguePath = `/leagues/${sleeperLeagueId}`;
   const unavailable = reason === "unavailable";
   const member = reason === "member";
+  // Set by an admin for one account (lib/account-tracking/suspension.ts).
+  // Waiting does not lift it, so this version offers the contact page in
+  // place of "try again".
+  const suspended = reason === "suspended";
 
-  const title = unavailable
-    ? "League pages are not loading right now"
-    : member
-      ? "You have opened a lot of league pages"
-      : "League pages are busy right now";
-  const body = unavailable
-    ? "We could not reach our database, so this league cannot load yet. Wait a minute and try again."
-    : member
-      ? `Your account opened a lot of league pages in the last few minutes, so we paused new ones. Wait ${waitMinutes} minutes and try again.`
-      : `A lot of league pages were requested in the last few minutes, so we paused new ones for readers who are not signed in. Wait ${waitMinutes} minutes and try again, or sign in to open your league now.`;
-  const offerSignIn = !unavailable && !member;
+  const title = suspended
+    ? "League pages are not available for this account"
+    : unavailable
+      ? "League pages are not loading right now"
+      : member
+        ? "You have opened a lot of league pages"
+        : "League pages are busy right now";
+  const body = suspended
+    ? "League pages are turned off for this account. The rest of FF Beacon still works. If you think this is a mistake, contact support and we will look into it."
+    : unavailable
+      ? "We could not reach our database, so this league cannot load yet. Wait a minute and try again."
+      : member
+        ? `Your account opened a lot of league pages in the last few minutes, so we paused new ones. Wait ${waitMinutes} minutes and try again.`
+        : `A lot of league pages were requested in the last few minutes, so we paused new ones for readers who are not signed in. Wait ${waitMinutes} minutes and try again, or sign in to open your league now.`;
+  const offerSignIn = !unavailable && !member && !suspended;
 
   const secondary =
     "inline-flex min-h-11 items-center gap-1.5 rounded-card border border-ink-subtle bg-surface px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:border-brand-cyan hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
@@ -163,11 +194,17 @@ export function LeagueViewRefused({
                 Sign in
               </Link>
             )}
-            {/* A plain anchor on purpose. A router link would be answered from
-                the client cache, and trying again has to be a real request. */}
-            <a href={leaguePath} className={secondary}>
-              Try this league again
-            </a>
+            {suspended ? (
+              <Link href="/contact" prefetch={false} className={secondary}>
+                Contact support
+              </Link>
+            ) : (
+              /* A plain anchor on purpose. A router link would be answered from
+                 the client cache, and trying again has to be a real request. */
+              <a href={leaguePath} className={secondary}>
+                Try this league again
+              </a>
+            )}
             <Link href="/tools/league-pulse" prefetch={false} className={secondary}>
               Back to League Pulse
             </Link>

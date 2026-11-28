@@ -1,4 +1,6 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse, after, type NextRequest } from "next/server";
+import { loginMethodOf, recordSignIn } from "@/lib/account-tracking/record";
+import { captureRequestSignals } from "@/lib/account-tracking/signals";
 import { createClient } from "@/lib/supabase/server";
 import {
   SOURCE_COOKIE,
@@ -65,6 +67,26 @@ export async function GET(request: NextRequest) {
     const {
       data: { user },
     } = await supabase.auth.getUser();
+
+    // Write the sign-in down for the admin accounts page, and on the first
+    // sight of an account store this request's signals with it
+    // (lib/account-tracking/record.ts). Scheduled with after(), so it runs
+    // once the redirect has gone out, and it never throws: a sign-in must not
+    // wait on this or fail because of it. Skipped for the account-linking
+    // flow (the return cookie), which is not a sign-in.
+    if (user && !cookieReturn) {
+      try {
+        const requestHeaders = new Headers(request.headers);
+        const method = loginMethodOf(user);
+        const { id: userId, email } = user;
+        after(async () => {
+          const signals = await captureRequestSignals(requestHeaders);
+          await recordSignIn({ userId, email, method, signals });
+        });
+      } catch {
+        // Tracking is best-effort; sign-in succeeds regardless.
+      }
+    }
 
     // Tell the next page what just happened, for Google Analytics. See
     // components/analytics-events.tsx. Skipped for the account-linking flow

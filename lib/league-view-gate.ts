@@ -88,7 +88,14 @@ export type LeagueViewRefusalReason =
   | "league"
   | "site"
   /** The counter did not answer. */
-  | "unavailable";
+  | "unavailable"
+  /**
+   * An admin suspended this account from league pages
+   * (lib/account-tracking/suspension.ts). Not a budget: claimLeagueView never
+   * returns it. The page checks it before asking for a claim, so a suspended
+   * account spends nothing.
+   */
+  | "suspended";
 
 export type LeagueViewVerdict =
   | { allowed: true }

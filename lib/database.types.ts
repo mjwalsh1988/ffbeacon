@@ -14,6 +14,138 @@ export type Database = {
   };
   public: {
     Tables: {
+      account_login_events: {
+        Row: {
+          address_hash: string | null;
+          country: string | null;
+          id: number;
+          method: string;
+          network_number: number | null;
+          occurred_at: string;
+          user_agent: string | null;
+          user_id: string;
+        };
+        Insert: {
+          address_hash?: string | null;
+          country?: string | null;
+          id?: never;
+          method: string;
+          network_number?: number | null;
+          occurred_at?: string;
+          user_agent?: string | null;
+          user_id: string;
+        };
+        Update: {
+          address_hash?: string | null;
+          country?: string | null;
+          id?: never;
+          method?: string;
+          network_number?: number | null;
+          occurred_at?: string;
+          user_agent?: string | null;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      account_signup_records: {
+        Row: {
+          cap_refusals: number;
+          created_at: string;
+          distinct_leagues: number;
+          email_disposable: boolean | null;
+          email_domain: string | null;
+          last_league_view_at: string | null;
+          last_login_address_hash: string | null;
+          last_login_at: string | null;
+          last_login_country: string | null;
+          last_login_method: string | null;
+          last_login_network_number: number | null;
+          league_ids_seen: string[];
+          league_views_first_day: number;
+          league_views_total: number;
+          login_count: number;
+          same_address_accounts_24h: number | null;
+          same_network_accounts_24h: number | null;
+          seconds_to_submit: number | null;
+          signup_address_hash: string | null;
+          signup_at: string;
+          signup_country: string | null;
+          signup_method: string;
+          signup_network_number: number | null;
+          signup_user_agent: string | null;
+          suspended_at: string | null;
+          suspended_by: string | null;
+          suspended_reason: string | null;
+          trap_filled: boolean | null;
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: {
+          cap_refusals?: number;
+          created_at?: string;
+          distinct_leagues?: number;
+          email_disposable?: boolean | null;
+          email_domain?: string | null;
+          last_league_view_at?: string | null;
+          last_login_address_hash?: string | null;
+          last_login_at?: string | null;
+          last_login_country?: string | null;
+          last_login_method?: string | null;
+          last_login_network_number?: number | null;
+          league_ids_seen?: string[];
+          league_views_first_day?: number;
+          league_views_total?: number;
+          login_count?: number;
+          same_address_accounts_24h?: number | null;
+          same_network_accounts_24h?: number | null;
+          seconds_to_submit?: number | null;
+          signup_address_hash?: string | null;
+          signup_at: string;
+          signup_country?: string | null;
+          signup_method?: string;
+          signup_network_number?: number | null;
+          signup_user_agent?: string | null;
+          suspended_at?: string | null;
+          suspended_by?: string | null;
+          suspended_reason?: string | null;
+          trap_filled?: boolean | null;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          cap_refusals?: number;
+          created_at?: string;
+          distinct_leagues?: number;
+          email_disposable?: boolean | null;
+          email_domain?: string | null;
+          last_league_view_at?: string | null;
+          last_login_address_hash?: string | null;
+          last_login_at?: string | null;
+          last_login_country?: string | null;
+          last_login_method?: string | null;
+          last_login_network_number?: number | null;
+          league_ids_seen?: string[];
+          league_views_first_day?: number;
+          league_views_total?: number;
+          login_count?: number;
+          same_address_accounts_24h?: number | null;
+          same_network_accounts_24h?: number | null;
+          seconds_to_submit?: number | null;
+          signup_address_hash?: string | null;
+          signup_at?: string;
+          signup_country?: string | null;
+          signup_method?: string;
+          signup_network_number?: number | null;
+          signup_user_agent?: string | null;
+          suspended_at?: string | null;
+          suspended_by?: string | null;
+          suspended_reason?: string | null;
+          trap_filled?: boolean | null;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       article_players: {
         Row: {
           article_id: string;
@@ -9690,10 +9822,25 @@ export type Database = {
       };
     };
     Functions: {
+      account_emails: {
+        Args: { p_user_ids: string[] };
+        Returns: {
+          email: string;
+          user_id: string;
+        }[];
+      };
       account_has_password: { Args: never; Returns: boolean };
       activate_beacon_reference: {
         Args: { p_min_shared?: number; p_version_id: string };
         Returns: undefined;
+      };
+      add_account_league_activity: {
+        Args: { p_batch: Json };
+        Returns: undefined;
+      };
+      backfill_account_signup_records: {
+        Args: { p_limit?: number; p_user_ids?: string[] };
+        Returns: number;
       };
       bb_claim_jobs: {
         Args: { p_job_types?: string[]; p_limit: number };
@@ -9826,6 +9973,19 @@ export type Database = {
       enqueue_manager_pulse_capture: {
         Args: { p_leagues: Json; p_max_leagues?: number; p_run_id: string };
         Returns: Json;
+      };
+      ensure_account_signup_record: {
+        Args: {
+          p_address_hash?: string;
+          p_country?: string;
+          p_email_disposable?: boolean;
+          p_network_number?: number;
+          p_seconds_to_submit?: number;
+          p_trap_filled?: boolean;
+          p_user_agent?: string;
+          p_user_id: string;
+        };
+        Returns: undefined;
       };
       faab_prior_changed_leagues: {
         Args: {
@@ -9980,6 +10140,17 @@ export type Database = {
       };
       rebuild_player_roster_exposure: { Args: never; Returns: Json };
       rebuild_positional_finishes: { Args: never; Returns: number };
+      record_account_login: {
+        Args: {
+          p_address_hash?: string;
+          p_country?: string;
+          p_method: string;
+          p_network_number?: number;
+          p_user_agent?: string;
+          p_user_id: string;
+        };
+        Returns: undefined;
+      };
       record_league_view_refusal: {
         Args: {
           p_audience: string;

@@ -1,9 +1,11 @@
 "use client";
 
-import { use, useId, useState, useTransition } from "react";
+import { use, useEffect, useId, useRef, useState, useTransition } from "react";
 import { trackEvent } from "@/lib/analytics";
 import { loginErrorMessage } from "@/lib/auth/login-errors";
 import { safeRedirectPath } from "@/lib/safe-redirect";
+import { recordPasswordSignInAction, recordPasswordSignUpAction } from "./actions";
+import { secondsSince, trapWasFilled } from "./signup-signals";
 
 type Mode = "signin" | "signup";
 
@@ -40,7 +42,17 @@ export function LoginForm({
 
   const emailId = useId();
   const passwordId = useId();
+  const trapId = useId();
   const headingId = "login-form-heading";
+
+  // Two quiet signals for the admin accounts page (app/login/actions.ts):
+  // when this form appeared, and a field no person fills in. Neither is ever
+  // checked here, and neither can stop or slow a sign-up.
+  const mountedAtRef = useRef<number | null>(null);
+  const trapRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    mountedAtRef.current = Date.now();
+  }, []);
 
   // Always use the live browser origin so OAuth round-trips land back on
   // the same environment the user started in. `NEXT_PUBLIC_SITE_URL` is
@@ -120,6 +132,10 @@ export function LoginForm({
           // Password sign-in never passes through /auth/callback, so it is
           // reported here.
           trackEvent("login", { method: "password" });
+          // Written down on the server for the admin accounts page. Not
+          // awaited, so the navigation below does not wait on it, and a
+          // failure is swallowed.
+          void recordPasswordSignInAction().catch(() => {});
           setStatus({ kind: "signed_in" });
           // Hard-navigate so the server-rendered shell picks up the new
           // session cookie immediately instead of a stale auth state.
@@ -131,6 +147,15 @@ export function LoginForm({
           password,
           options: { emailRedirectTo: callbackUrl },
         });
+        if (!error && data.user) {
+          // The trap field and the timing are only recorded. A filled trap
+          // does not stop the sign-up, and nothing waits on this call.
+          void recordPasswordSignUpAction({
+            userId: data.user.id,
+            trapFilled: trapWasFilled(trapRef.current?.value),
+            secondsToSubmit: secondsSince(mountedAtRef.current, Date.now()),
+          }).catch(() => {});
+        }
         if (error) {
           setStatus({ kind: "error", message: error.message });
         } else if (data.user && !data.session) {
@@ -216,6 +241,45 @@ export function LoginForm({
           placeholder="you@example.com"
           className="w-full rounded-card border border-line bg-base px-4 py-3 text-sm placeholder:text-ink-subtle focus:border-brand-purple focus:outline-none focus:ring-2 focus:ring-brand-purple/30"
         />
+
+        {mode === "signup" && (
+          /* A trap for scripts, in sign-up mode only. No person can reach it:
+             it is moved far off screen and clipped to one pixel for sighted
+             readers, aria-hidden takes it out of the accessibility tree for
+             screen readers, and tabIndex -1 keeps it out of the tab order.
+             It is NOT display:none or type="hidden", because the scripts
+             this is for skip fields hidden that way and fill in everything
+             else. The name and the ignore attributes keep password managers
+             and browser autofill away from it, so a real person's value is
+             always empty. Filling it changes nothing here. It is only
+             reported to the server (app/login/actions.ts). */
+          <div
+            aria-hidden="true"
+            style={{
+              position: "absolute",
+              left: "-10000px",
+              top: "auto",
+              width: "1px",
+              height: "1px",
+              overflow: "hidden",
+            }}
+          >
+            <label htmlFor={trapId}>Leave this field empty</label>
+            <input
+              ref={trapRef}
+              id={trapId}
+              name="ffb_confirm_ref"
+              type="text"
+              tabIndex={-1}
+              autoComplete="off"
+              defaultValue=""
+              data-1p-ignore="true"
+              data-lpignore="true"
+              data-bwignore="true"
+              data-form-type="other"
+            />
+          </div>
+        )}
 
         {usePassword && (
           <div className="space-y-2">

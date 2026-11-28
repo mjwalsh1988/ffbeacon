@@ -25,6 +25,12 @@ const SECTIONS: Array<{ href: string; title: string; description: string }> = [
     description:
       "The email sent when a league page cap turns readers away many times in an hour: threshold, cooldown and recipient.",
   },
+  {
+    href: "/admin/system/accounts",
+    title: "Accounts",
+    description:
+      "Sign-up and sign-in records for every account, the signals that make one look fake or abusive, and suspending an account from league pages.",
+  },
 ];
 
 // System Settings landing. Lists every sub-area; each owns its own page and

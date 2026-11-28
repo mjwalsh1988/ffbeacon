@@ -11,7 +11,9 @@ import {
   pruneRefusals,
   recordAlertSend,
 } from "@/lib/league-view-alert-store";
+import { loadMostActiveAccounts, pruneLoginEvents } from "@/lib/account-tracking/store";
 import {
+  LEAGUE_VIEW_ALERT_TOP_ACCOUNTS,
   LEAGUE_VIEW_ALERT_TOP_LEAGUES,
   resolveLeagueViewAlertRecipient,
   sendLeagueViewAlertEmail,
@@ -35,6 +37,8 @@ type RunResult = {
   caps: CapOutcome[];
   emailed: string[];
   pruned: number;
+  /** Login events deleted for being older than 90 days. */
+  prunedLoginEvents: number;
   failedSteps?: string[];
 };
 
@@ -49,7 +53,10 @@ type RunResult = {
  * /admin/system/league-view-alerts.
  *
  * It also deletes counter rows older than 7 days on every run, which is the
- * table's only retention.
+ * table's only retention, and login events older than 90 days
+ * (account_login_events, migration 0383), which is that table's only
+ * retention too. An alert for a signed-in cap lists the up to five accounts
+ * most active on league pages in the last day.
  *
  * This is not the per-league cron the League Pulse rules forbid. It reads a
  * few hundred counter rows and, when an alert is about to go out, the names of
@@ -106,11 +113,19 @@ export async function GET(req: Request) {
             admin,
             top.map((l) => l.sleeperLeagueId),
           );
+          // A signed-in cap is spent by accounts, so name the ones most active
+          // on league pages in the last day. One small read, only when an
+          // alert is about to go out, and an empty list if it fails.
+          const accounts =
+            summary.audience === "member"
+              ? await loadMostActiveAccounts(admin, nowMs, LEAGUE_VIEW_ALERT_TOP_ACCOUNTS)
+              : [];
           const sent = await sendLeagueViewAlertEmail(
             {
               reason: summary.reason,
               audience: summary.audience,
               refusals: summary.refusals,
+              accounts,
               leagues: top.map((l) => ({
                 sleeperLeagueId: l.sleeperLeagueId,
                 name: names.get(l.sleeperLeagueId) ?? null,
@@ -163,6 +178,15 @@ export async function GET(req: Request) {
         } catch (err) {
           failedSteps.push(`prune: ${err instanceof Error ? err.message : String(err)}`);
         }
+        // The login log's only retention (lib/account-tracking/store.ts).
+        let prunedLoginEvents = 0;
+        try {
+          prunedLoginEvents = await pruneLoginEvents(admin, nowMs);
+        } catch (err) {
+          failedSteps.push(
+            `prune login events: ${err instanceof Error ? err.message : String(err)}`,
+          );
+        }
 
         return {
           ok: true,
@@ -171,6 +195,7 @@ export async function GET(req: Request) {
           caps,
           emailed,
           pruned,
+          prunedLoginEvents,
           ...(failedSteps.length > 0 ? { failedSteps } : {}),
         };
       },
@@ -179,7 +204,11 @@ export async function GET(req: Request) {
         // nothing to record. The ledger still gets one row an hour (this job
         // ticks at minute 0), which is what the schedule health check reads.
         quietWhen: (r: RunResult) =>
-          r.caps.length === 0 && r.emailed.length === 0 && r.pruned === 0 && !r.failedSteps,
+          r.caps.length === 0 &&
+          r.emailed.length === 0 &&
+          r.pruned === 0 &&
+          r.prunedLoginEvents === 0 &&
+          !r.failedSteps,
       },
     );
     return NextResponse.json(result);
