@@ -37,6 +37,7 @@
  */
 
 import { createAdminClient, createClient } from "@/lib/supabase/server";
+import { leagueReaderId } from "@/lib/league-reader";
 import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
 import { resolveSourceSlug } from "@/lib/preferences";
 import { findTrades } from "@/lib/trade-finder/engine";
@@ -291,6 +292,12 @@ export async function findLeagueTrade(input: {
   const sleeperLeagueId = String(input.sleeperLeagueId ?? "");
   if (!SLEEPER_ID_PATTERN.test(sleeperLeagueId)) {
     return { ok: false, error: "Invalid league id" };
+  }
+
+  // Trade Ideas needs an account (lib/league-locked-pages.ts), and so does the
+  // engine behind it: a signed-out caller posting here directly gets nothing.
+  if (!(await leagueReaderId())) {
+    return { ok: false, error: "Sign in to see trade ideas for this league." };
   }
 
   // Shape first, then the rate-limit claim, then the expensive half. A

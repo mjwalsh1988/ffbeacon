@@ -37,6 +37,9 @@ import { PULSE_POSITIONS } from "@/lib/power-pulse/types";
 import { resolveUpgradePanelAvailability } from "@/lib/positional-war/upgrade";
 import type { SleeperLeague } from "@/lib/sleeper";
 import { refuseLeagueView } from "@/components/league-view-refused";
+import { ShareStrip } from "@/components/share-strip";
+import { lockedLeaguePage } from "@/lib/league-locked-pages";
+import { lockedLeagueMetadata } from "@/lib/league-reader";
 
 export const dynamic = "force-dynamic";
 
@@ -78,6 +81,14 @@ export async function generateMetadata({
   params: Promise<{ league_id: string }>;
 }): Promise<Metadata> {
   const { league_id } = await params;
+  // Signed out: the preview card only, from the stored row, with no sync
+  // (lib/league-locked-pages.ts).
+  const lockedMetadata = await lockedLeagueMetadata(
+    league_id,
+    lockedLeaguePage("positional-war"),
+    `/api/og/war/${league_id}`,
+  );
+  if (lockedMetadata) return lockedMetadata;
   const synced = await getSyncedLeague(league_id);
   if (!synced) return { title: "League not found" };
   const league = synced.league;
@@ -118,7 +129,11 @@ export default async function LeaguePositionalWarPage({
 }) {
   const { league_id: sleeperLeagueId } = await params;
   // The league page budget (lib/league-view-gate.ts). First, before any read.
-  const refused = await refuseLeagueView(sleeperLeagueId);
+  const refused = await refuseLeagueView(
+    sleeperLeagueId,
+    lockedLeaguePage("positional-war"),
+    searchParams,
+  );
   if (refused) return refused;
   const sp = await searchParams;
   const focusedRosterId = (() => {
@@ -266,6 +281,21 @@ export default async function LeaguePositionalWarPage({
             position runs out fast, so the players at the top of it are worth paying up for.
           </p>
         </section>
+
+        <ShareStrip
+          id="war-share"
+          imageHref={`/api/og/war/${sleeperLeagueId}`}
+          imageDescription={`The Positional WAR chart for ${league.name}: one line per position, and which position is hardest to replace.`}
+          imageAriaLabel={`Copy image: the Positional WAR chart for ${league.name}, as a picture on the clipboard`}
+          imageLinkAriaLabel={`Copy image link: a web address for the Positional WAR picture for ${league.name}`}
+          pageHref={
+            linkUsername
+              ? `/leagues/${sleeperLeagueId}/positional-war?username=${encodeURIComponent(linkUsername)}`
+              : `/leagues/${sleeperLeagueId}/positional-war`
+          }
+          pageNoun="Positional WAR link"
+          pageAriaLabel={`Copy page link: a web address for the ${league.name} Positional WAR page`}
+        />
 
         <Suspense fallback={<WarSkeleton />}>
           <PositionalWarSection

@@ -50,6 +50,8 @@ import {
 } from "@/components/league-schedule/format";
 import { resolvePlayoffWeekStart } from "@/lib/power-pulse/playoff-defaults";
 import { refuseLeagueView } from "@/components/league-view-refused";
+import { lockedMatchupPage } from "@/lib/league-locked-pages";
+import { lockedLeagueMetadata } from "@/lib/league-reader";
 
 export const dynamic = "force-dynamic";
 
@@ -212,6 +214,15 @@ export async function generateMetadata({
     return { title: "Matchup not found" };
   }
 
+  // Signed out: the preview card only, from the stored row, with no sync
+  // (lib/league-locked-pages.ts).
+  const lockedMetadata = await lockedLeagueMetadata(
+    league_id,
+    lockedMatchupPage(String(week), String(rosterId)),
+    `/api/og/matchup/${league_id}/${week}/${rosterId}`,
+  );
+  if (lockedMetadata) return lockedMetadata;
+
   const names = await loadMatchupTitle(league_id, week, rosterId);
   if (!names) return { title: "League not found" };
 
@@ -251,7 +262,11 @@ export default async function LeagueMatchupPage({
     roster_id: rosterParam,
   } = await params;
   // The league page budget (lib/league-view-gate.ts). First, before any read.
-  const refused = await refuseLeagueView(sleeperLeagueId);
+  const refused = await refuseLeagueView(
+    sleeperLeagueId,
+    lockedMatchupPage(weekParam, rosterParam),
+    searchParams,
+  );
   if (refused) return refused;
   const sp = await searchParams;
 

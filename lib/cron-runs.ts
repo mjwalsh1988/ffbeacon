@@ -116,6 +116,7 @@ export type CronJobName =
   | "market-signals"
   | "league-maintenance"
   | "order-maintenance"
+  | "league-view-alerts"
   | "cron-health";
 
 export type CronRunStatus = "running" | "success" | "error" | "skipped";
@@ -449,6 +450,14 @@ export const CRON_JOBS: ReadonlyArray<CronJobEntry> = [
     label: "Order maintenance",
     schedule: "40 * * * *",
     description: "Expires unpaid orders and sends the one PayPal and Venmo reminder.",
+  },
+  {
+    name: "league-view-alerts",
+    label: "League page cap alert",
+    schedule: "*/15 * * * *",
+    addedOn: "2026-11-28",
+    description:
+      "Totals the league page refusal counters for the last 60 minutes per cap (the refusal reason plus signed-in or signed-out) and emails once when a cap reaches the threshold, then stays quiet for the cooldown. Threshold, cooldown and recipient are set at /admin/system/league-view-alerts. Also deletes counter rows older than 7 days. Reads counters only and never iterates leagues. A run with no refusals writes no ledger row except once an hour.",
   },
   {
     name: "cron-health",

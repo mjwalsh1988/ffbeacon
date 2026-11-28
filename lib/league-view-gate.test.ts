@@ -9,7 +9,7 @@
  */
 
 import { readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
@@ -22,6 +22,7 @@ import {
   MEMBER_SITE_MAX,
   claimLeagueView,
 } from "@/lib/league-view-gate";
+import { LOCKED_LEAGUE_ROUTES } from "@/lib/league-locked-pages";
 
 const requestHeaders = () => new Headers({ "x-real-ip": "203.0.113.9" });
 
@@ -174,15 +175,67 @@ describe("every league page", () => {
       const source = readFileSync(page, "utf8");
       const body = source.slice(source.indexOf("export default async function "));
       const params = body.search(/await params;/);
-      const check = body.indexOf("const refused = await refuseLeagueView(sleeperLeagueId);");
-      expect(check, `${page} does not call refuseLeagueView`).toBeGreaterThan(-1);
+      // The call may carry a second argument (a page that needs an account
+      // names itself) and may wrap across lines.
+      const call = /const refused = await refuseLeagueView\(\s*sleeperLeagueId\b[^;]*;/.exec(body);
+      expect(call, `${page} does not call refuseLeagueView`).not.toBeNull();
+      const check = call!.index;
       // Nothing between reading the params and asking: no other await may sit
       // in front of the check.
       const between = body.slice(params + "await params;".length, check);
       expect(between, `${page} awaits something before the budget check`).not.toMatch(
         /\bawait\b/,
       );
-      expect(body.slice(check)).toMatch(/^.*\r?\n\s*if \(refused\) return refused;/);
+      expect(body.slice(check + call![0].length)).toMatch(
+        /^\r?\n\s*if \(refused\) return refused;/,
+      );
     }
+  });
+
+  it("locks exactly the pages that need an account, in the body and in the metadata", () => {
+    const root = join(process.cwd(), "app", "leagues", "[league_id]");
+    const pages = leaguePages(root);
+    const lockedPages: string[] = [];
+    for (const page of pages) {
+      const source = readFileSync(page, "utf8");
+      const relative = page.slice(root.length + 1).split(sep).join("/");
+      const route = relative === "page.tsx" ? "" : relative.split("/")[0];
+      const shouldLock = LOCKED_LEAGUE_ROUTES.includes(route);
+      const locksBody =
+        /refuseLeagueView\(\s*sleeperLeagueId,\s*locked(League|Matchup)Page\(/.test(source);
+      const locksMetadata = /await lockedLeagueMetadata\(/.test(source);
+      expect(locksBody, `${relative} body lock`).toBe(shouldLock);
+      expect(locksMetadata, `${relative} metadata lock`).toBe(shouldLock);
+      if (!shouldLock) continue;
+      lockedPages.push(relative);
+
+      // The metadata lock has to come BEFORE the loader that syncs the league,
+      // and its answer has to be returned, or a signed-out crawler could still
+      // start a sync from a locked page.
+      const metadata = source.slice(
+        source.indexOf("export async function generateMetadata"),
+        source.indexOf("export default async function "),
+      );
+      const lockAt = metadata.indexOf("await lockedLeagueMetadata(");
+      const loaders = ["getSyncedLeague(", "loadMatchupTitle("]
+        .map((name) => metadata.indexOf(name))
+        .filter((at) => at >= 0);
+      expect(lockAt, `${relative} metadata lock position`).toBeGreaterThan(-1);
+      expect(loaders.length, `${relative} has a metadata loader`).toBeGreaterThan(0);
+      for (const at of loaders) expect(lockAt, `${relative} locks before it loads`).toBeLessThan(at);
+      expect(metadata, `${relative} returns the locked metadata`).toContain(
+        "if (lockedMetadata) return lockedMetadata;",
+      );
+
+      // A section page names itself, so a copied line cannot lock one page
+      // under another page's label.
+      if (relative !== "matchups/[week]/[roster_id]/page.tsx") {
+        const named = [...source.matchAll(/lockedLeaguePage[(]"([a-z-]+)"[)]/g)].map((m) => m[1]);
+        expect(named.length, `${relative} names itself`).toBeGreaterThanOrEqual(2);
+        for (const name of named) expect(name, `${relative} page id`).toBe(route);
+      }
+    }
+    // Eight section pages and the single matchup page.
+    expect(lockedPages).toHaveLength(9);
   });
 });

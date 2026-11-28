@@ -27,6 +27,9 @@ import {
 } from "@/lib/league-format-tags";
 import { formatRelative } from "@/lib/datetime";
 import { refuseLeagueView } from "@/components/league-view-refused";
+import { ShareStrip } from "@/components/share-strip";
+import { leagueReaderSignedIn } from "@/lib/league-reader";
+import { LeagueSignInPanel } from "@/components/league-sign-in-panel";
 
 export const dynamic = "force-dynamic";
 
@@ -138,6 +141,10 @@ export default async function TeamDetailPage({
   // The league page budget (lib/league-view-gate.ts). First, before any read.
   const refused = await refuseLeagueView(sleeperLeagueId);
   if (refused) return refused;
+  // A team's roster is public. Its values, ranks and status tag need an
+  // account (lib/league-locked-pages.ts), so a signed-out reader takes the
+  // same path as a league with no value coverage: names and records only.
+  const signedIn = await leagueReaderSignedIn();
   const {
     source: sourceParam,
     username: usernameParam,
@@ -185,16 +192,16 @@ export default async function TeamDetailPage({
   );
 
   const formatConfigId =
-    context.coverage === "none" ? null : context.formatConfigId;
+    !signedIn || context.coverage === "none" ? null : context.formatConfigId;
   const effectiveSourceSlug =
-    context.coverage === "none" ? null : context.sourceSlug;
+    !signedIn || context.coverage === "none" ? null : context.sourceSlug;
 
   // Draft picks only carry value in dynasty leagues, so the "Include draft
   // picks" toggle is dynasty-only and matches the league overview. Default ON;
   // `?picks=off` shows player value only. Redraft forces picks off.
   const isDynasty = context.derived.league_type === "dynasty";
-  const includePicks = isDynasty ? picksParam !== "off" : false;
-  const showPicksToggle = isDynasty && context.coverage !== "none";
+  const includePicks = signedIn && isDynasty ? picksParam !== "off" : false;
+  const showPicksToggle = signedIn && isDynasty && context.coverage !== "none";
 
   // Single shared loader: the league inline view uses this for N teams,
   // we use it for one team. Same code path → identical visuals.
@@ -220,7 +227,7 @@ export default async function TeamDetailPage({
     league.status ?? null,
   );
   const pulseView =
-    readiness.preDraft || league.season == null
+    !signedIn || readiness.preDraft || league.season == null
       ? null
       : await loadPowerPulseView(
           supabase,
@@ -293,6 +300,15 @@ export default async function TeamDetailPage({
         : null,
   };
 
+  // The same picture the card's own share icons use, so the box and the
+  // icons can never copy two different images.
+  const teamShareQuery = new URLSearchParams();
+  if (effectiveSourceSlug) teamShareQuery.set("source", effectiveSourceSlug);
+  if (!includePicks) teamShareQuery.set("picks", "off");
+  const teamShareImageHref = `/api/og/team/${sleeperLeagueId}/${sleeperRosterId}${
+    teamShareQuery.size > 0 ? `?${teamShareQuery.toString()}` : ""
+  }`;
+
   return (
     <LeagueShell
       sleeperLeagueId={sleeperLeagueId}
@@ -311,6 +327,14 @@ export default async function TeamDetailPage({
             <PicksToggle includePicks={includePicks} />
           </div>
         )}
+        {signedIn ? null : (
+          <LeagueSignInPanel
+            sleeperLeagueId={sleeperLeagueId}
+            title="Sign in for player and team values"
+            body="This roster is open to everyone. Player values, the team's rank and its status tag need a free FF Beacon account."
+            returnPath={`/leagues/${sleeperLeagueId}/teams/${sleeperRosterId}`}
+          />
+        )}
         <TeamCard
           data={team}
           sleeperLeagueId={sleeperLeagueId}
@@ -320,6 +344,17 @@ export default async function TeamDetailPage({
           teamStatus={teamStatus}
           sourceSlug={effectiveSourceSlug}
           isDynasty={isDynasty}
+        />
+
+        <ShareStrip
+          id="team-share"
+          imageHref={teamShareImageHref}
+          imageDescription={`The ${team.teamName} roster card for ${league.name}.`}
+          imageAriaLabel={`Copy image: the ${team.teamName} roster card, as a picture on the clipboard`}
+          imageLinkAriaLabel={`Copy image link: a web address for the ${team.teamName} roster picture`}
+          pageHref={`/leagues/${sleeperLeagueId}/teams/${sleeperRosterId}`}
+          pageNoun="Roster link"
+          pageAriaLabel={`Copy page link: a web address for the ${team.teamName} roster page`}
         />
 
         {/* Head-to-head, with this league already attached. The Breakdown reads

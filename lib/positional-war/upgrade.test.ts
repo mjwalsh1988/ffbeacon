@@ -91,6 +91,12 @@ vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => makeFakeSupabase(),
 }));
 
+// Positional WAR needs an account (lib/league-locked-pages.ts), and the action
+// asks for one before anything else. A signed-in reader by default; the one
+// test about a signed-out caller sets this to null.
+const leagueReaderIdMock = vi.hoisted(() => vi.fn(async (): Promise<string | null> => "reader-1"));
+vi.mock("@/lib/league-reader", () => ({ leagueReaderId: leagueReaderIdMock }));
+
 // ---------------------------------------------------------------------------
 // Fixtures
 // ---------------------------------------------------------------------------
@@ -577,6 +583,22 @@ describe("E1b-2: the viewer's roster is re-derived, never trusted from the paylo
       focusedRosterId: null,
     });
     expect(result).toEqual({ ok: false, reason: "no-viewer" });
+  });
+
+  it("the action answers a signed-out caller with nothing, before any meter or read", async () => {
+    leagueReaderIdMock.mockResolvedValueOnce(null);
+    const { requestUpgradeWhatIf } =
+      await import("../../app/leagues/[league_id]/positional-war/actions");
+    const outcome = await requestUpgradeWhatIf({
+      sleeperLeagueId: SLEEPER_LEAGUE_ID,
+      position: "QB",
+      submittedRosterId: 1,
+      searchedUsername: "vieweruser",
+      viewerSleeperUserId: null,
+      focusedRosterId: null,
+    });
+    expect(outcome).toEqual({ ok: false, reason: "invalid" });
+    expect(claimWarUpgradeSlotMock).not.toHaveBeenCalled();
   });
 
   it("the action refuses a forged roster id end to end and spends no rate-limit slot", async () => {

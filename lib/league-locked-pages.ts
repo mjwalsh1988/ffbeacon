@@ -1,0 +1,158 @@
+import type { LeagueTabId } from "@/components/league-shell/nav-items";
+
+/**
+ * The league pages that need a free account.
+ *
+ * WHY
+ *   A league page is reachable by anyone with a league id, and the pages listed
+ *   here are the ones that compute something: projections, rankings, trade
+ *   values, the Blueprint. Scrapers were loading them thousands of times a day
+ *   (2026-11-26 to 28) without ever signing in. A signed-out request to one of
+ *   these now gets a short notice and does no league work at all.
+ *
+ * WHAT STAYS PUBLIC
+ *   The overview (league identity, standings, activity log, season result),
+ *   the Teams tab and each team's roster, Transactions, and the Personal Team
+ *   Review checkout. Those are Sleeper's own facts or a sales page, and they
+ *   are what a first-time visitor from the League Pulse tool lands on.
+ *
+ * WHAT STILL WORKS SIGNED OUT ON A LOCKED PAGE
+ *   The page's title and share image (generateMetadata still answers with the
+ *   Open Graph card, read from the stored league row, with no sync), so a
+ *   pasted link still unfurls with its picture. The notice shows that same
+ *   picture when the page has one of its own.
+ *
+ * "Signed in" means any verified account. It is not a claim about being a
+ * member of the league.
+ */
+export type LockedLeaguePageId =
+  | "blueprint"
+  | "decisions"
+  | "leaderboards"
+  | "lineups"
+  | "matchups"
+  | "matchup"
+  | "positional-war"
+  | "power-pulse"
+  | "trade-ideas";
+
+export type LockedLeaguePage = {
+  id: LockedLeaguePageId;
+  /** The rail section to mark current while the notice is showing. */
+  tab: LeagueTabId;
+  /** What the page is called, as the navigation calls it. */
+  label: string;
+  /** One sentence on what a signed-in reader finds there. */
+  summary: string;
+  /** Path after /leagues/[id]. The notice sends a reader back here after sign in. */
+  path: string;
+  /** The page's own share image for a league, when it has one. */
+  shareImagePath?: (sleeperLeagueId: string) => string;
+};
+
+const PAGES: Record<Exclude<LockedLeaguePageId, "matchup">, LockedLeaguePage> = {
+  blueprint: {
+    id: "blueprint",
+    tab: "blueprint",
+    label: "Team Blueprint",
+    summary: "A plan for one team: where it stands, what it needs and which moves get it there.",
+    path: "/blueprint",
+  },
+  decisions: {
+    id: "decisions",
+    tab: "decisions",
+    label: "Manager Decisions",
+    summary: "How well each manager has played the roster they have, from lineups to waivers and trades.",
+    path: "/decisions",
+    shareImagePath: (id) => `/api/og/decisions/${id}`,
+  },
+  leaderboards: {
+    id: "leaderboards",
+    tab: "leaderboards",
+    label: "Leaderboards",
+    summary: "Top scorers, best weeks and the biggest games of the season.",
+    path: "/leaderboards",
+    shareImagePath: (id) => `/api/og/leaderboards/${id}`,
+  },
+  lineups: {
+    id: "lineups",
+    tab: "lineups",
+    label: "Lineups",
+    summary: "The best lineup each team can set this week, with projections for every slot.",
+    path: "/lineups",
+  },
+  matchups: {
+    id: "matchups",
+    tab: "matchups",
+    label: "Matchups",
+    summary: "Every week and every matchup, with both lineups and projected scores.",
+    path: "/matchups",
+  },
+  "positional-war": {
+    id: "positional-war",
+    tab: "positional-war",
+    label: "Positional WAR",
+    summary: "Which positions are hard to replace in this league, and what an upgrade is worth.",
+    path: "/positional-war",
+    shareImagePath: (id) => `/api/og/war/${id}`,
+  },
+  "power-pulse": {
+    id: "power-pulse",
+    tab: "power-pulse",
+    label: "Power Pulse",
+    summary: "Projected standings, playoff odds and expected performance for every team.",
+    path: "/power-pulse",
+    shareImagePath: (id) => `/api/og/power-pulse/${id}`,
+  },
+  "trade-ideas": {
+    id: "trade-ideas",
+    tab: "trade-ideas",
+    label: "Trade Ideas",
+    summary: "Deals worth offering in this league, and a check on any deal you are weighing.",
+    path: "/trade-ideas",
+  },
+};
+
+export function lockedLeaguePage(id: Exclude<LockedLeaguePageId, "matchup">): LockedLeaguePage {
+  return PAGES[id];
+}
+
+/** One matchup. The path carries the week and the roster, so it is built per page. */
+export function lockedMatchupPage(week: string, rosterId: string): LockedLeaguePage {
+  // The segments are whatever somebody typed. Only a plain week and roster
+  // number gets a share image; the page itself answers 404 for anything else
+  // once the reader is signed in.
+  const plain = /^\d{1,2}$/.test(week) && /^\d{1,3}$/.test(rosterId);
+  if (!plain) {
+    return {
+      id: "matchup",
+      tab: "matchups",
+      label: "This matchup",
+      summary: "Both lineups, projected scores and the win probability for this game.",
+      path: "/matchups",
+    };
+  }
+  return {
+    id: "matchup",
+    tab: "matchups",
+    label: "This matchup",
+    summary: "Both lineups, projected scores and the win probability for this game.",
+    path: `/matchups/${encodeURIComponent(week)}/${encodeURIComponent(rosterId)}`,
+    // No share image on this notice, on purpose. The matchup card is drawn per
+    // league, week and roster, so showing it here would let a crawl of locked
+    // matchup pages run that work once per page. The link preview still
+    // carries it (generateMetadata), which is the case a person shares.
+  };
+}
+
+/** The directory names under app/leagues/[league_id] that are locked. */
+export const LOCKED_LEAGUE_ROUTES: readonly string[] = [
+  "blueprint",
+  "decisions",
+  "leaderboards",
+  "lineups",
+  "matchups",
+  "positional-war",
+  "power-pulse",
+  "trade-ideas",
+];

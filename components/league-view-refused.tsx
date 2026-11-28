@@ -2,7 +2,10 @@ import type { ReactElement } from "react";
 import { cache } from "react";
 import Link from "next/link";
 import { headers } from "next/headers";
-import { createClient } from "@/lib/supabase/server";
+import { after } from "next/server";
+import { LeagueSignInNotice } from "@/components/league-sign-in-notice";
+import { leagueReaderId, storedLeagueName } from "@/lib/league-reader";
+import type { LockedLeaguePage } from "@/lib/league-locked-pages";
 import {
   LEAGUE_VIEW_WINDOW_SECONDS,
   claimLeagueView,
@@ -10,6 +13,7 @@ import {
   type LeagueViewVerdict,
 } from "@/lib/league-view-gate";
 import { allowLeagueReadCache } from "@/lib/league-read-cache";
+import { recordLeagueViewRefusal } from "@/lib/league-view-alerts";
 
 /**
  * One verdict per request. A page asks at the top of its body, and anything
@@ -19,26 +23,49 @@ import { allowLeagueReadCache } from "@/lib/league-read-cache";
 const leagueViewVerdict = cache(
   async (sleeperLeagueId: string): Promise<LeagueViewVerdict> => {
     const requestHeaders = await headers();
-    let userId: string | null = null;
-    try {
-      // getClaims, not getUser: the signature is checked locally against the
-      // project's public key, so this is not a round trip (see
-      // lib/supabase/middleware.ts). A token that does not verify yields no
-      // claims, and the reader is counted as anonymous.
-      const supabase = await createClient();
-      const { data } = await supabase.auth.getClaims();
-      const subject = data?.claims?.sub;
-      if (typeof subject === "string" && subject) userId = subject;
-    } catch {
-      // A broken session read is not a reason to skip the budget.
-    }
+    // A token that does not verify yields no id, and the reader is counted as
+    // anonymous (lib/league-reader.ts).
+    const userId = await leagueReaderId();
     const verdict = await claimLeagueView(requestHeaders, sleeperLeagueId, userId);
     // A counted signed-out view may answer repeat reads from memory
     // (lib/league-read-cache.ts). A member always reads live.
     if (!userId && verdict.allowed) allowLeagueReadCache(sleeperLeagueId);
+    if (!verdict.allowed) {
+      // Counted for the owner's alert email (lib/league-view-alerts.ts), after
+      // the response has gone out so a refused reader never waits on it. It
+      // never throws.
+      const { reason } = verdict;
+      after(() =>
+        recordLeagueViewRefusal({ reason, sleeperLeagueId, signedIn: userId !== null }),
+      );
+    }
     return verdict;
   },
 );
+
+/** The view-selecting parameters a locked page keeps across sign in. */
+const RETURN_PARAMS = ["roster", "week", "view", "mode", "war", "username", "source"] as const;
+
+/**
+ * The part of the query string worth carrying through sign in, so a reader who
+ * followed a link to one team or one week lands on it afterwards. An allow
+ * list of short plain values: this ends up inside a link.
+ */
+async function lockedReturnQuery(
+  query: Promise<Record<string, string | string[] | undefined>> | undefined,
+): Promise<string> {
+  if (!query) return "";
+  const sp = await query;
+  const kept = new URLSearchParams();
+  for (const name of RETURN_PARAMS) {
+    const value = sp[name];
+    if (typeof value === "string" && /^[A-Za-z0-9_.-]{1,64}$/.test(value)) {
+      kept.set(name, value);
+    }
+  }
+  const text = kept.toString();
+  return text ? `?${text}` : "";
+}
 
 /**
  * The first line of every league page body.
@@ -47,12 +74,32 @@ const leagueViewVerdict = cache(
  * its place. It has to run before the page reads anything: the budget only
  * protects the database if a refused request stops here. Why it lives in the
  * page body and nowhere earlier is in lib/league-view-gate.ts.
+ *
+ * A page that needs an account (lib/league-locked-pages.ts) passes itself as
+ * `locked`. A signed-out reader of one gets the sign-in notice, and gets it
+ * BEFORE the budget is asked: the notice does no league work, so it must not
+ * spend the budget that the public pages share, or a crawl of locked pages
+ * would shut real signed-out readers out of the overview.
  */
 export async function refuseLeagueView(
   sleeperLeagueId: string,
+  locked?: LockedLeaguePage,
+  /** The page's own searchParams. Read only for the sign-in notice. */
+  query?: Promise<Record<string, string | string[] | undefined>>,
 ): Promise<ReactElement | null> {
   // Not a Sleeper league id: the layout has already answered 404 for it.
   if (!/^\d{1,32}$/.test(sleeperLeagueId)) return null;
+  if (locked && !(await leagueReaderId())) {
+    return (
+      <LeagueSignInNotice
+        sleeperLeagueId={sleeperLeagueId}
+        leagueName={await storedLeagueName(sleeperLeagueId)}
+        page={locked}
+        returnQuery={await lockedReturnQuery(query)}
+        shareImagePath={locked.shareImagePath?.(sleeperLeagueId) ?? null}
+      />
+    );
+  }
   const verdict = await leagueViewVerdict(sleeperLeagueId);
   if (verdict.allowed) return null;
   return (

@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
+import { leagueReaderId } from "@/lib/league-reader";
 import { resolveSourceSlug } from "@/lib/preferences";
 import {
   claimTradeEntrySlot,
@@ -86,6 +87,12 @@ export async function evaluateProposedTrade(raw: unknown): Promise<EvaluateTrade
     return { ok: false, error: "That trade could not be read. Rebuild it and try again." };
   }
   const input = parsed.data;
+
+  // Trade Ideas needs an account (lib/league-locked-pages.ts), and so does the
+  // evaluator behind it.
+  if (!(await leagueReaderId())) {
+    return { ok: false, error: "Sign in to evaluate a trade in this league." };
+  }
 
   if (input.myRosterId === input.theirRosterId) {
     return { ok: false, error: "A trade needs two different teams." };

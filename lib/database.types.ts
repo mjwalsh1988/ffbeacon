@@ -3656,6 +3656,72 @@ export type Database = {
           },
         ];
       };
+      league_view_alert_sends: {
+        Row: {
+          cap_key: string;
+          last_refusal_count: number;
+          last_sent_at: string;
+        };
+        Insert: {
+          cap_key: string;
+          last_refusal_count?: number;
+          last_sent_at: string;
+        };
+        Update: {
+          cap_key?: string;
+          last_refusal_count?: number;
+          last_sent_at?: string;
+        };
+        Relationships: [];
+      };
+      league_view_alert_settings: {
+        Row: {
+          created_at: string;
+          id: string;
+          settings: Json;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          created_at?: string;
+          id?: string;
+          settings: Json;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          settings?: Json;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
+      league_view_refusals: {
+        Row: {
+          audience: string;
+          hour_bucket: string;
+          reason: string;
+          refusal_count: number;
+          sleeper_league_id: string;
+        };
+        Insert: {
+          audience: string;
+          hour_bucket: string;
+          reason: string;
+          refusal_count?: number;
+          sleeper_league_id: string;
+        };
+        Update: {
+          audience?: string;
+          hour_bucket?: string;
+          reason?: string;
+          refusal_count?: number;
+          sleeper_league_id?: string;
+        };
+        Relationships: [];
+      };
       leagues: {
         Row: {
           capture_completed_at: string | null;
@@ -9914,6 +9980,15 @@ export type Database = {
       };
       rebuild_player_roster_exposure: { Args: never; Returns: Json };
       rebuild_positional_finishes: { Args: never; Returns: number };
+      record_league_view_refusal: {
+        Args: {
+          p_audience: string;
+          p_count?: number;
+          p_reason: string;
+          p_sleeper_league_id: string;
+        };
+        Returns: undefined;
+      };
       refresh_player_roster_rates: {
         Args: { p_season: number };
         Returns: number;

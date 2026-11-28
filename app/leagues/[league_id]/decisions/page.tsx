@@ -44,6 +44,10 @@ import type { LedgerViewTeam } from "@/lib/league-manager-ledger-data";
 import { ListChecks } from "lucide-react";
 import type { SleeperLeague } from "@/lib/sleeper";
 import { refuseLeagueView } from "@/components/league-view-refused";
+import { ShareStrip } from "@/components/share-strip";
+import { describeLedger } from "@/lib/manager-ledger/share";
+import { lockedLeaguePage } from "@/lib/league-locked-pages";
+import { lockedLeagueMetadata } from "@/lib/league-reader";
 
 /**
  * Decisions: the Manager Ledger.
@@ -115,13 +119,21 @@ export async function generateMetadata({
   params: Promise<{ league_id: string }>;
 }): Promise<Metadata> {
   const { league_id } = await params;
+  // Signed out: the preview card only, from the stored row, with no sync
+  // (lib/league-locked-pages.ts).
+  const lockedMetadata = await lockedLeagueMetadata(
+    league_id,
+    lockedLeaguePage("decisions"),
+    `/api/og/decisions/${league_id}`,
+  );
+  if (lockedMetadata) return lockedMetadata;
   const synced = await getSyncedLeague(league_id);
   if (!synced) return { title: "League not found" };
   const league = synced.league;
 
   const title = `${league.name} Manager Decisions`;
   const description = `Lineup, waiver, trade and draft decisions graded against settled results for every manager in ${league.name}.`;
-  const ogPath = `/api/og/league/${league_id}`;
+  const ogPath = `/api/og/decisions/${league_id}`;
   return {
     title,
     description,
@@ -147,7 +159,11 @@ export default async function DecisionsPage({
 }) {
   const { league_id: sleeperLeagueId } = await params;
   // The league page budget (lib/league-view-gate.ts). First, before any read.
-  const refused = await refuseLeagueView(sleeperLeagueId);
+  const refused = await refuseLeagueView(
+    sleeperLeagueId,
+    lockedLeaguePage("decisions"),
+    searchParams,
+  );
   if (refused) return refused;
   const sp = await searchParams;
   const focusedRosterId = (() => {
@@ -297,6 +313,9 @@ export default async function DecisionsPage({
             searchedUsername={searchedUsername}
             viewerSleeperUserId={viewer?.sleeperUserId ?? null}
             focusedRosterId={focusedRosterId}
+            sleeperLeagueId={sleeperLeagueId}
+            leagueName={league.name}
+            linkUsername={linkUsername}
           />
         </Suspense>
       </div>
@@ -348,7 +367,14 @@ async function LedgerSection({
   searchedUsername,
   viewerSleeperUserId,
   focusedRosterId,
+  sleeperLeagueId,
+  leagueName,
+  linkUsername,
 }: {
+  /** For the share box: the image route, the names in its labels, the link. */
+  sleeperLeagueId: string;
+  leagueName: string;
+  linkUsername: string | null;
   /** League-kind wording: chopped, best ball, median game. */
   words: LedgerWords;
   leagueRowId: string;
@@ -423,6 +449,20 @@ async function LedgerSection({
 
   return (
     <div className="space-y-6">
+      <ShareStrip
+        id="decisions-share"
+        imageHref={`/api/og/decisions/${sleeperLeagueId}`}
+        imageDescription={describeLedger(view, words, leagueName)}
+        imageAriaLabel={`Copy image: the manager decisions card for ${leagueName}, as a picture on the clipboard`}
+        imageLinkAriaLabel={`Copy image link: a web address for the manager decisions picture for ${leagueName}`}
+        pageHref={
+          linkUsername
+            ? `/leagues/${sleeperLeagueId}/decisions?username=${encodeURIComponent(linkUsername)}`
+            : `/leagues/${sleeperLeagueId}/decisions`
+        }
+        pageNoun="Decisions link"
+        pageAriaLabel={`Copy page link: a web address for the ${leagueName} manager decisions page`}
+      />
       {/* The league at a glance, before any team is named. The figures a
           reader repeats to their league chat, and everything below is the
           evidence for them. */}

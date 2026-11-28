@@ -19,6 +19,12 @@ const SECTIONS: Array<{ href: string; title: string; description: string }> = [
     description:
       "Power Pulse and Positional WAR refresh status across every league: errors, stale successes, and counts by status.",
   },
+  {
+    href: "/admin/system/league-view-alerts",
+    title: "League view alerts",
+    description:
+      "The email sent when a league page cap turns readers away many times in an hour: threshold, cooldown and recipient.",
+  },
 ];
 
 // System Settings landing. Lists every sub-area; each owns its own page and

@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
+import { leagueReaderId } from "@/lib/league-reader";
 import { resolveSleeperViewer } from "@/lib/sleeper-handle/resolve";
 import { loadPositionalWarView } from "@/lib/league-positional-war-data";
 import { PULSE_POSITIONS, type PulsePosition } from "@/lib/power-pulse/types";
@@ -68,6 +69,13 @@ export async function requestUpgradeWhatIf(raw: unknown): Promise<UpgradeWhatIfO
     return { ok: false, reason: "invalid" };
   }
   const input = parsed.data;
+
+  // Positional WAR needs an account (lib/league-locked-pages.ts), and so does
+  // the what-if behind it. The page never renders the panel for a signed-out
+  // reader, so this only ever answers a direct post.
+  if (!(await leagueReaderId())) {
+    return { ok: false, reason: "invalid" };
+  }
 
   // Gate 1b: the cheap outer meter, claimed before ANY read.
   //

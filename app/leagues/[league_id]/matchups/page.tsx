@@ -62,6 +62,8 @@ import {
 import { matchViewerRoster } from "@/lib/league-viewer";
 import { resolvePlayoffWeekStart } from "@/lib/power-pulse/playoff-defaults";
 import { refuseLeagueView } from "@/components/league-view-refused";
+import { lockedLeaguePage } from "@/lib/league-locked-pages";
+import { lockedLeagueMetadata } from "@/lib/league-reader";
 
 export const dynamic = "force-dynamic";
 
@@ -105,6 +107,14 @@ export async function generateMetadata({
   params: Promise<{ league_id: string }>;
 }): Promise<Metadata> {
   const { league_id } = await params;
+  // Signed out: the preview card only, from the stored row, with no sync
+  // (lib/league-locked-pages.ts).
+  const lockedMetadata = await lockedLeagueMetadata(
+    league_id,
+    lockedLeaguePage("matchups"),
+    `/api/og/league/${league_id}`,
+  );
+  if (lockedMetadata) return lockedMetadata;
   const synced = await getSyncedLeague(league_id);
   if (!synced) return { title: "League not found" };
   const league = synced.league;
@@ -143,7 +153,11 @@ export default async function LeagueMatchupsPage({
 }) {
   const { league_id: sleeperLeagueId } = await params;
   // The league page budget (lib/league-view-gate.ts). First, before any read.
-  const refused = await refuseLeagueView(sleeperLeagueId);
+  const refused = await refuseLeagueView(
+    sleeperLeagueId,
+    lockedLeaguePage("matchups"),
+    searchParams,
+  );
   if (refused) return refused;
   const sp = await searchParams;
   const view: "week" | "team" = sp.view === "team" ? "team" : "week";

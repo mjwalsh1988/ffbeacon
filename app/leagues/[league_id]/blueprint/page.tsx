@@ -48,6 +48,8 @@ import { ReviewStrip } from "@/components/commerce/review-strip";
 import { reviewSectionHref } from "@/components/commerce/review-href";
 import { loadOfferState, type OfferState } from "@/lib/commerce/offer";
 import { refuseLeagueView } from "@/components/league-view-refused";
+import { lockedLeaguePage } from "@/lib/league-locked-pages";
+import { lockedLeagueMetadata } from "@/lib/league-reader";
 
 export const dynamic = "force-dynamic";
 
@@ -106,7 +108,20 @@ export async function generateMetadata({
   searchParams: Promise<{ roster?: string }>;
 }): Promise<Metadata> {
   const { league_id } = await params;
+  // Signed out: the preview card only, from the stored row, with no sync
+  // (lib/league-locked-pages.ts).
   const sp = await searchParams;
+  // A link to one team keeps that team's card: the image route reads the
+  // stored Blueprint only, so this costs nothing here.
+  const lockedRoster = rosterParam(sp.roster);
+  const lockedMetadata = await lockedLeagueMetadata(
+    league_id,
+    lockedLeaguePage("blueprint"),
+    lockedRoster !== null
+      ? `/api/og/blueprint/${league_id}/${lockedRoster}`
+      : `/api/og/league/${league_id}`,
+  );
+  if (lockedMetadata) return lockedMetadata;
   const synced = await getSyncedLeague(league_id);
   if (!synced) return { title: "League not found" };
   const league = synced.league;
@@ -136,7 +151,11 @@ export default async function LeagueBlueprintPage({
 }) {
   const { league_id: sleeperLeagueId } = await params;
   // The league page budget (lib/league-view-gate.ts). First, before any read.
-  const refused = await refuseLeagueView(sleeperLeagueId);
+  const refused = await refuseLeagueView(
+    sleeperLeagueId,
+    lockedLeaguePage("blueprint"),
+    searchParams,
+  );
   if (refused) return refused;
   const sp = await searchParams;
   if (!/^\d{1,20}$/.test(sleeperLeagueId)) notFound();

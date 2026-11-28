@@ -1,0 +1,92 @@
+import type { Metadata } from "next";
+import { cache } from "react";
+import { createClient } from "@/lib/supabase/server";
+import type { LockedLeaguePage } from "@/lib/league-locked-pages";
+import { allowLeagueReadCache } from "@/lib/league-read-cache";
+
+/**
+ * Who is reading a league page, and what a signed-out reader is told about a
+ * page that needs an account (lib/league-locked-pages.ts).
+ */
+
+/**
+ * The verified account id of the reader, or null. Once per request.
+ *
+ * getClaims, not getUser: the signature is checked locally against the
+ * project's public key, so this is not a round trip (see
+ * lib/supabase/middleware.ts). A token that does not verify yields no claims,
+ * and the reader is treated as signed out.
+ */
+export const leagueReaderId = cache(async (): Promise<string | null> => {
+  try {
+    const supabase = await createClient();
+    const { data } = await supabase.auth.getClaims();
+    const subject = data?.claims?.sub;
+    return typeof subject === "string" && subject ? subject : null;
+  } catch {
+    // A broken session read is a signed-out reader, never a reason to open a
+    // locked page or to skip the budget.
+    return null;
+  }
+});
+
+export async function leagueReaderSignedIn(): Promise<boolean> {
+  return (await leagueReaderId()) !== null;
+}
+
+/**
+ * The stored name of a league, or null when we hold no row (or the read
+ * failed). One indexed read of one column, and never a sync: a signed-out
+ * request to a locked page must not be able to start one.
+ */
+export const storedLeagueName = cache(async (sleeperLeagueId: string): Promise<string | null> => {
+  if (!/^\d{1,32}$/.test(sleeperLeagueId)) return null;
+  try {
+    // A signed-out reader may be answered from memory, so a burst of requests
+    // for one locked page is one read (lib/league-read-cache.ts).
+    if (!(await leagueReaderId())) allowLeagueReadCache(sleeperLeagueId);
+    const supabase = await createClient();
+    const { data } = await supabase
+      .from("leagues")
+      .select("name")
+      .eq("sleeper_league_id", sleeperLeagueId)
+      .maybeSingle();
+    return data?.name ?? null;
+  } catch {
+    return null;
+  }
+});
+
+/**
+ * Metadata for a locked page when the reader is signed out, or null when they
+ * are signed in and the page should build its own.
+ *
+ * A link preview crawler is a signed-out reader, and the preview is the part of
+ * a locked page that still has to work for everyone: the title names the league
+ * and the card carries the page's share image. Nothing here syncs or computes.
+ */
+export async function lockedLeagueMetadata(
+  sleeperLeagueId: string,
+  page: LockedLeaguePage,
+  ogPath: string | null,
+): Promise<Metadata | null> {
+  if (await leagueReaderSignedIn()) return null;
+  const name = await storedLeagueName(sleeperLeagueId);
+  const subject = page.id === "matchup" ? "Matchup" : page.label;
+  const title = name ? `${name} ${subject}` : subject;
+  const description = `${page.summary} Sign in with a free FF Beacon account to open it.`;
+  return {
+    title,
+    description,
+    // Never indexed: relevant only to the people in this league.
+    robots: { index: false, follow: true },
+    openGraph: {
+      title,
+      description,
+      ...(ogPath ? { images: [{ url: ogPath, width: 1200, height: 630 }] } : {}),
+    },
+    twitter: ogPath
+      ? { card: "summary_large_image", title, images: [ogPath] }
+      : { card: "summary", title },
+  };
+}

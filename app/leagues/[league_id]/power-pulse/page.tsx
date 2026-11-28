@@ -44,6 +44,10 @@ import {
 } from "@/lib/league-emphasis";
 import { categorizeLeague } from "@/lib/league-category";
 import { refuseLeagueView } from "@/components/league-view-refused";
+import { ShareStrip } from "@/components/share-strip";
+import { describePowerPulse } from "@/lib/power-pulse/share";
+import { lockedLeaguePage } from "@/lib/league-locked-pages";
+import { lockedLeagueMetadata } from "@/lib/league-reader";
 
 export const dynamic = "force-dynamic";
 
@@ -85,13 +89,21 @@ export async function generateMetadata({
   params: Promise<{ league_id: string }>;
 }): Promise<Metadata> {
   const { league_id } = await params;
+  // Signed out: the preview card only, from the stored row, with no sync
+  // (lib/league-locked-pages.ts).
+  const lockedMetadata = await lockedLeagueMetadata(
+    league_id,
+    lockedLeaguePage("power-pulse"),
+    `/api/og/power-pulse/${league_id}`,
+  );
+  if (lockedMetadata) return lockedMetadata;
   const synced = await getSyncedLeague(league_id);
   if (!synced) return { title: "League not found" };
   const league = synced.league;
 
   const title = `${league.name} Power Pulse`;
   const description = `Projected standings, playoff odds, and expected performance for every team in ${league.name}.`;
-  const ogPath = `/api/og/league/${league_id}`;
+  const ogPath = `/api/og/power-pulse/${league_id}`;
   return {
     title,
     description,
@@ -117,7 +129,11 @@ export default async function LeaguePowerPulsePage({
 }) {
   const { league_id: sleeperLeagueId } = await params;
   // The league page budget (lib/league-view-gate.ts). First, before any read.
-  const refused = await refuseLeagueView(sleeperLeagueId);
+  const refused = await refuseLeagueView(
+    sleeperLeagueId,
+    lockedLeaguePage("power-pulse"),
+    searchParams,
+  );
   if (refused) return refused;
   const sp = await searchParams;
   // Core pulse only: the league, its rosters and its members. The derived half
@@ -522,6 +538,20 @@ async function PowerPulseBody({
                   between them: the table shows the order, the card argues what
                   that order means. */}
           <div className="min-w-0 space-y-6">
+            <ShareStrip
+              id="power-pulse-share"
+              imageHref={`/api/og/power-pulse/${sleeperLeagueId}`}
+              imageDescription={describePowerPulse(view, leagueName)}
+              imageAriaLabel={`Copy image: the Power Pulse card for ${leagueName}, as a picture on the clipboard`}
+              imageLinkAriaLabel={`Copy image link: a web address for the Power Pulse picture for ${leagueName}`}
+              pageHref={
+                linkUsername
+                  ? `/leagues/${sleeperLeagueId}/power-pulse?username=${encodeURIComponent(linkUsername)}`
+                  : `/leagues/${sleeperLeagueId}/power-pulse`
+              }
+              pageNoun="Power Pulse link"
+              pageAriaLabel={`Copy page link: a web address for the ${leagueName} Power Pulse page`}
+            />
             <Panel
               eyebrow="The ranking"
               title="Power Pulse rankings"

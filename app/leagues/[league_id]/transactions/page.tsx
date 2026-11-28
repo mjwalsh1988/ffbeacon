@@ -45,6 +45,8 @@ import {
 } from "@/lib/league-format-tags";
 import { LayoutDashboard, Users, ArrowRight, type LucideIcon } from "lucide-react";
 import { refuseLeagueView } from "@/components/league-view-refused";
+import { leagueReaderSignedIn } from "@/lib/league-reader";
+import { LeagueSignInPanel } from "@/components/league-sign-in-panel";
 
 export const dynamic = "force-dynamic";
 
@@ -128,6 +130,9 @@ export default async function LeagueTransactionsPage({
   // The league page budget (lib/league-view-gate.ts). First, before any read.
   const refused = await refuseLeagueView(sleeperLeagueId);
   if (refused) return refused;
+  // The transaction log is public. Trade grades and values need an account
+  // (lib/league-locked-pages.ts).
+  const signedIn = await leagueReaderSignedIn();
   const sp = await searchParams;
   const adminClient = createAdminClient();
   const supabase = await createClient();
@@ -273,8 +278,9 @@ export default async function LeagueTransactionsPage({
             {seasonComplete ? (
               <span className="font-medium text-ink">This season is finished. </span>
             ) : null}
-            Trades are graded at today&apos;s player values, not the values on the
-            day of the deal.
+            {signedIn
+              ? "Trades are graded at today's player values, not the values on the day of the deal."
+              : "This is the league's own record from Sleeper."}
           </p>
           <Suspense fallback={<FeedSkeleton />}>
             <TransactionsFeed
@@ -285,6 +291,7 @@ export default async function LeagueTransactionsPage({
               filter={filter}
               sp={sp}
               resynced={!pulseCached}
+              signedIn={signedIn}
             />
           </Suspense>
         </div>
@@ -335,7 +342,10 @@ async function TransactionsFeed({
   filter,
   sp,
   resynced,
+  signedIn,
 }: {
+  /** False for a signed-out reader: the log with no trade grades or values. */
+  signedIn: boolean;
   leagueRowId: string;
   sleeperLeagueId: string;
   sleeperLeague: SleeperLeague;
@@ -367,7 +377,9 @@ async function TransactionsFeed({
   // Grade every trade on this page through the real Signal Check pipeline (FF
   // Beacon values, the league's derived format, the published ruleset), so each
   // trade shows the same verdict a user gets typing it into /tools/trade-calculator.
-  const tradeRows = rows.filter((r) => r.type === "trade");
+  // Signed out: nothing is graded, so no valuation runs and every trade
+  // renders as the plain exchange it is.
+  const tradeRows = signedIn ? rows.filter((r) => r.type === "trade") : [];
   // From the loaded identity map rather than the first row, so the labels are
   // right on a page whose first row happens to be a non-trade (or is empty).
   const rosterLabels: Record<number, string> = {};
@@ -425,7 +437,7 @@ async function TransactionsFeed({
     startupIndex,
   );
 
-  const coverageOk = context.coverage !== "none";
+  const coverageOk = signedIn && context.coverage !== "none";
   const sourceDisplay = coverageOk ? context.sourceDisplay : "N/A";
   const formatDisplay = coverageOk ? (context as LeagueContext).formatDisplay : "N/A";
 
@@ -455,6 +467,15 @@ async function TransactionsFeed({
         allTypesValue={ALL_TYPES_SENTINEL}
         resultLabel={countLabel}
       />
+
+      {signedIn ? null : (
+        <LeagueSignInPanel
+          sleeperLeagueId={sleeperLeagueId}
+          title="Sign in for trade grades and values"
+          body="Every trade, waiver claim and FAAB bid in this league is open to everyone. Signal Check grades and player values need a free FF Beacon account."
+          returnPath={`/leagues/${sleeperLeagueId}/transactions`}
+        />
+      )}
 
       <Panel
               eyebrow="Feed"

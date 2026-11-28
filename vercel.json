@@ -176,6 +176,10 @@
     {
       "path": "/api/cron/order-maintenance",
       "schedule": "40 * * * *"
+    },
+    {
+      "path": "/api/cron/league-view-alerts",
+      "schedule": "*/15 * * * *"
     }
   ]
 }

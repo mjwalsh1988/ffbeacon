@@ -77,6 +77,10 @@ import { loadLeaderboardsCached } from "@/lib/league-leaderboards/load";
 import { WeekLeadersCard } from "@/components/league-leaderboards/week-leaders-card";
 import { leaderboardsHref } from "@/components/league-leaderboards/range-nav";
 import { refuseLeagueView } from "@/components/league-view-refused";
+import { ShareStrip } from "@/components/share-strip";
+import { leagueReaderSignedIn } from "@/lib/league-reader";
+import { PublicStandings } from "@/components/league-overview/public-standings";
+import { LeagueSignInPanel } from "@/components/league-sign-in-panel";
 
 export const dynamic = "force-dynamic";
 
@@ -164,6 +168,11 @@ export default async function LeagueDeepViewPage({
   // The league page budget (lib/league-view-gate.ts). First, before any read.
   const refused = await refuseLeagueView(sleeperLeagueId);
   if (refused) return refused;
+  // The overview is public, but its computed panels need an account
+  // (lib/league-locked-pages.ts). A signed-out reader gets the league's
+  // identity, standings, activity and rosters, and one sign-in panel where
+  // the rankings and projections would be.
+  const signedIn = await leagueReaderSignedIn();
   const {
     tab: tabParam,
     source: sourceParam,
@@ -411,6 +420,22 @@ export default async function LeagueDeepViewPage({
         // supplementary and belongs after the table in DOM order.
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
           <div className="min-w-0 space-y-6">
+            {/* Share first, where it is on every league section: the picture a
+                reader sends to the league chat, and the link to this page. */}
+            <ShareStrip
+              id="league-share"
+              imageHref={`/api/og/league/${sleeperLeagueId}`}
+              imageDescription={`The league card for ${league.name}${league.season != null ? `, ${league.season} season` : ""}.`}
+              imageAriaLabel={`Copy image: the league card for ${league.name}, as a picture on the clipboard`}
+              imageLinkAriaLabel={`Copy image link: a web address for the league card picture for ${league.name}`}
+              pageHref={
+                linkUsername
+                  ? `/leagues/${sleeperLeagueId}?username=${encodeURIComponent(linkUsername)}`
+                  : `/leagues/${sleeperLeagueId}`
+              }
+              pageNoun="League link"
+              pageAriaLabel={`Copy page link: a web address for the ${league.name} league page`}
+            />
             {/*
               THE LOG LEADS THE REST OF THE COLUMN. The only thing above it
               is the result of the season, which is not "what did I miss" but
@@ -453,6 +478,7 @@ export default async function LeagueDeepViewPage({
             {/* The Team Blueprint call to action (plan 20.1), above the
                 activity panel. One stored row, awaited inside its own
                 boundary so the card renders once, with or without a figure. */}
+            {signedIn ? (
             <Suspense fallback={null}>
               <BlueprintCtaSection
                 leagueRowId={league.id}
@@ -465,6 +491,7 @@ export default async function LeagueDeepViewPage({
                 viewerSleeperUserId={viewer?.sleeperUserId ?? null}
               />
             </Suspense>
+            ) : null}
 
             <Suspense fallback={null}>
               <ReviewStripSection
@@ -488,9 +515,12 @@ export default async function LeagueDeepViewPage({
                 sourceParam={typeof sourceParam === "string" ? sourceParam : null}
                 rankParam={rankParam === "value" ? "value" : null}
                 picksParam={picksParam === "off" ? "off" : null}
+                skipHref={signedIn ? "#pr-title" : "#standings-title"}
               />
             </Suspense>
 
+            {signedIn ? (
+            <>
             <Suspense fallback={<RankingsSkeleton />}>
               <PowerRankingsSection
                 leagueRowId={league.id}
@@ -551,6 +581,20 @@ export default async function LeagueDeepViewPage({
                 resynced={!pulseResult.cached}
               />
             </Suspense>
+            </>
+            ) : (
+              <>
+                <Suspense fallback={<RankingsSkeleton />}>
+                  <PublicStandingsSection
+                    leagueRowId={league.id}
+                    sleeperLeagueId={sleeperLeagueId}
+                    linkUsername={linkUsername}
+                    resynced={!pulseResult.cached}
+                  />
+                </Suspense>
+                <LeagueSignInPanel sleeperLeagueId={sleeperLeagueId} />
+              </>
+            )}
           </div>
 
           <aside
@@ -578,6 +622,8 @@ export default async function LeagueDeepViewPage({
               its own compute (see WarRailSection); the Power Pulse card reads
               rows pulseLeagueDerived has already written.
             */}
+            {signedIn ? (
+            <>
             <Suspense fallback={null}>
               <PulseFavoriteSection
                 leagueRowId={league.id}
@@ -597,6 +643,8 @@ export default async function LeagueDeepViewPage({
                 positionalWarHref={positionalWarHref}
               />
             </Suspense>
+            </>
+            ) : null}
 
             <Panel eyebrow="Go deeper" title="Explore this league">
               <ul className="space-y-2">
@@ -659,18 +707,22 @@ export default async function LeagueDeepViewPage({
           <TeamsPanel
             leagueRowId={league.id}
             sleeperLeagueId={sleeperLeagueId}
-            formatSlug={formatSlug}
-            sourceSlug={sourceSlug}
+            // Signed out: rosters only. No format and no source means the
+            // cards carry no value, the same path a league with no value
+            // coverage takes.
+            formatSlug={signedIn ? formatSlug : null}
+            sourceSlug={signedIn ? sourceSlug : null}
             searchedUsername={searchedUsername}
             viewerSleeperUserId={viewer?.sleeperUserId ?? null}
             linkUsername={linkUsername}
             focusedRosterId={focusedRosterId}
             leagueSeason={league.season != null ? String(league.season) : null}
             leagueStatus={league.status ?? null}
-            includePicks={includePicks}
-            showPicksToggle={showPicksToggle}
+            includePicks={signedIn ? includePicks : false}
+            showPicksToggle={signedIn && showPicksToggle}
             isDynasty={isDynasty}
             resynced={!pulseResult.cached}
+            signedIn={signedIn}
           />
         </Suspense>
       )}
@@ -945,7 +997,10 @@ async function ActivitySection({
   sourceParam,
   rankParam,
   picksParam,
+  skipHref,
 }: {
+  /** The heading that follows the log: the rankings, or the public standings. */
+  skipHref: string;
   leagueRowId: string;
   sleeperLeagueId: string;
   /** The handle every link in and around the panel should carry, or null.
@@ -992,7 +1047,7 @@ async function ActivitySection({
       scrollable
       // The rankings panel is what follows the log on this page. Its heading is
       // focusable, so the skip link moves focus rather than only scrolling.
-      skipHref="#pr-title"
+      skipHref={skipHref}
       filters={{
         basePath: `/leagues/${sleeperLeagueId}`,
         carry,
@@ -1094,7 +1149,10 @@ async function TeamsPanel({
   showPicksToggle,
   isDynasty,
   resynced,
+  signedIn,
 }: {
+  /** False for a signed-out reader, who gets rosters with no values. */
+  signedIn: boolean;
   leagueRowId: string;
   sleeperLeagueId: string;
   formatSlug: string | null;
@@ -1147,7 +1205,7 @@ async function TeamsPanel({
       leagueStatus,
       includePicks,
     ),
-    readiness.preDraft || !leagueSeason
+    readiness.preDraft || !leagueSeason || !signedIn
       ? Promise.resolve(null)
       : loadPowerPulseView(
           supabase,
@@ -1198,6 +1256,15 @@ async function TeamsPanel({
           <PicksToggle includePicks={includePicks} />
         </div>
       )}
+      {signedIn ? null : (
+        <LeagueSignInPanel
+          sleeperLeagueId={sleeperLeagueId}
+          title="Sign in for player and team values"
+          headingLevel={3}
+          body="Every roster in this league is open to everyone. Player values, team ranks and status tags need a free FF Beacon account."
+          returnPath={`/leagues/${sleeperLeagueId}?tab=teams`}
+        />
+      )}
       <TeamFilter
         teams={teams}
         sleeperLeagueId={sleeperLeagueId}
@@ -1211,6 +1278,39 @@ async function TeamsPanel({
         isDynasty={isDynasty}
       />
     </section>
+  );
+}
+
+/**
+ * The signed-out standings, inside their own boundary.
+ *
+ * It still awaits the derived pass, for one reason: that pass is also what
+ * pulls the league's transaction history, and the activity log and the
+ * Transactions page (both public) read it. Without this a league that only
+ * signed-out readers open would never get its history. The pass is gated by
+ * its own freshness checks and the page budget, and Positional WAR is off.
+ */
+async function PublicStandingsSection({
+  leagueRowId,
+  sleeperLeagueId,
+  linkUsername,
+  resynced,
+}: {
+  leagueRowId: string;
+  sleeperLeagueId: string;
+  linkUsername: string | null;
+  resynced: boolean;
+}) {
+  await pulseLeagueDerived(createAdminClient(), leagueRowId, {
+    resynced,
+    includePositionalWar: false,
+  });
+  return (
+    <PublicStandings
+      leagueRowId={leagueRowId}
+      sleeperLeagueId={sleeperLeagueId}
+      linkUsername={linkUsername}
+    />
   );
 }
 
