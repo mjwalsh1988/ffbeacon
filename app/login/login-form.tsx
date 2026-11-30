@@ -5,7 +5,14 @@ import { trackEvent } from "@/lib/analytics";
 import { loginErrorMessage } from "@/lib/auth/login-errors";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 import { recordPasswordSignInAction, recordPasswordSignUpAction } from "./actions";
-import { secondsSince, trapWasFilled } from "./signup-signals";
+import {
+  SIGNUP_SIGNALS_COOKIE,
+  SIGNUP_SIGNALS_COOKIE_MAX_AGE_SECONDS,
+  SIGNUP_SIGNALS_COOKIE_PATH,
+  encodeSignupSignals,
+  secondsSince,
+  trapWasFilled,
+} from "./signup-signals";
 
 type Mode = "signin" | "signup";
 
@@ -149,11 +156,28 @@ export function LoginForm({
         });
         if (!error && data.user) {
           // The trap field and the timing are only recorded. A filled trap
-          // does not stop the sign-up, and nothing waits on this call.
+          // does not stop the sign-up, and nothing waits on either report.
+          const trapFilled = trapWasFilled(trapRef.current?.value);
+          const secondsToSubmit = secondsSince(mountedAtRef.current, Date.now());
+          // Left in a cookie for /auth/callback as well, because the call
+          // below did not arrive for the first real sign-ups
+          // (app/login/signup-signals.ts).
+          try {
+            const reported = encodeSignupSignals({
+              userId: data.user.id,
+              trapFilled,
+              secondsToSubmit,
+            });
+            if (reported) {
+              document.cookie = `${SIGNUP_SIGNALS_COOKIE}=${reported}; Path=${SIGNUP_SIGNALS_COOKIE_PATH}; Max-Age=${SIGNUP_SIGNALS_COOKIE_MAX_AGE_SECONDS}; SameSite=Lax; Secure`;
+            }
+          } catch {
+            // A browser that refuses the cookie still signs up.
+          }
           void recordPasswordSignUpAction({
             userId: data.user.id,
-            trapFilled: trapWasFilled(trapRef.current?.value),
-            secondsToSubmit: secondsSince(mountedAtRef.current, Date.now()),
+            trapFilled,
+            secondsToSubmit,
           }).catch(() => {});
         }
         if (error) {

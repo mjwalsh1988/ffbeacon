@@ -56,7 +56,14 @@ vi.mock("@/lib/account-tracking/record", async (importOriginal) => {
 });
 
 import { recordPasswordSignInAction, recordPasswordSignUpAction } from "./actions";
-import { secondsSince, trapWasFilled } from "./signup-signals";
+import {
+  SIGNUP_SIGNALS_COOKIE_MAX_AGE_SECONDS,
+  SIGNUP_SIGNALS_COOKIE_PATH,
+  decodeSignupSignals,
+  encodeSignupSignals,
+  secondsSince,
+  trapWasFilled,
+} from "./signup-signals";
 
 const NEW_USER = "11111111-1111-4111-8111-111111111111";
 const SESSION_USER = "22222222-2222-4222-8222-222222222222";
@@ -317,15 +324,27 @@ describe("the trap field never blocks a sign-up", () => {
   it("is only reported by the form: read after the account exists, never awaited, never branched on", () => {
     const form = readFileSync(join(process.cwd(), "app/login/login-form.tsx"), "utf8");
 
-    // The trap value is read in exactly one place, as an argument of the
-    // fire-and-forget report.
+    // The trap value is read in exactly one place, and that one reading goes
+    // to both reports: the cookie for /auth/callback and the fire-and-forget
+    // server action.
     expect(form.match(/trapWasFilled\(/g)).toHaveLength(1);
     expect(form.match(/trapRef\.current/g)).toHaveLength(1);
+    expect(form).toMatch(/const trapFilled = trapWasFilled\(trapRef\.current\?\.value\);/);
     expect(form).toMatch(
-      /void recordPasswordSignUpAction\(\{\s*userId: data\.user\.id,\s*trapFilled: trapWasFilled\(trapRef\.current\?\.value\),/,
+      /void recordPasswordSignUpAction\(\{\s*userId: data\.user\.id,\s*trapFilled,\s*secondsToSubmit,\s*\}\)/,
+    );
+    expect(form).toMatch(
+      /encodeSignupSignals\(\{\s*userId: data\.user\.id,\s*trapFilled,\s*secondsToSubmit,\s*\}\)/,
     );
     expect(form).not.toMatch(/await recordPasswordSign(Up|In)Action/);
     expect(form).not.toMatch(/if \([^)]*trap/i);
+
+    // The cookie goes to the callback route only, for an hour at most.
+    expect(form).toMatch(
+      /document\.cookie = `\$\{SIGNUP_SIGNALS_COOKIE\}=\$\{reported\}; Path=\$\{SIGNUP_SIGNALS_COOKIE_PATH\}; Max-Age=\$\{SIGNUP_SIGNALS_COOKIE_MAX_AGE_SECONDS\}; SameSite=Lax; Secure`/,
+    );
+    expect(SIGNUP_SIGNALS_COOKIE_PATH).toBe("/auth/callback");
+    expect(SIGNUP_SIGNALS_COOKIE_MAX_AGE_SECONDS).toBe(3_600);
 
     // The report is made only once sign-up has already succeeded, and the
     // call that creates the account comes before it.
@@ -353,6 +372,51 @@ describe("the trap field never blocks a sign-up", () => {
     expect(trapWasFilled(undefined)).toBe(false);
     expect(trapWasFilled(null)).toBe(false);
     expect(trapWasFilled("https://example.com")).toBe(true);
+  });
+
+  it("writes the cookie value for one account and reads back only that exact shape", () => {
+    const value = encodeSignupSignals({ userId: NEW_USER, trapFilled: true, secondsToSubmit: 41.4 });
+    expect(value).toBe(`${NEW_USER.toLowerCase()}.1.41`);
+    expect(decodeSignupSignals(value)).toEqual({
+      userId: NEW_USER.toLowerCase(),
+      trapFilled: true,
+      secondsToSubmit: 41,
+    });
+    expect(
+      decodeSignupSignals(
+        encodeSignupSignals({ userId: NEW_USER, trapFilled: false, secondsToSubmit: null }),
+      ),
+    ).toEqual({ userId: NEW_USER.toLowerCase(), trapFilled: false, secondsToSubmit: null });
+    expect(encodeSignupSignals({ userId: NEW_USER, trapFilled: false, secondsToSubmit: 1e9 })).toBe(
+      `${NEW_USER.toLowerCase()}.0.86400`,
+    );
+    expect(encodeSignupSignals({ userId: "not-an-id", trapFilled: false, secondsToSubmit: 3 })).toBeNull();
+
+    for (const bad of [
+      undefined,
+      null,
+      "",
+      "1.41",
+      `${NEW_USER.toLowerCase()}.2.41`,
+      `${NEW_USER.toLowerCase()}.1.-4`,
+      `${NEW_USER.toLowerCase()}.1.99999`,
+      `${NEW_USER.toLowerCase()}.1.41; Path=/`,
+      `${"-".repeat(36)}.1.41`,
+      "x".repeat(500),
+    ]) {
+      expect(decodeSignupSignals(bad)).toBeNull();
+    }
+  });
+
+  it("is read by the callback, cleared, and offered only to the account it names", () => {
+    const route = readFileSync(join(process.cwd(), "app/auth/callback/route.ts"), "utf8");
+    expect(route).toContain("decodeSignupSignals(signupSignalsCookie)");
+    expect(route).toMatch(
+      /response\.cookies\.set\(SIGNUP_SIGNALS_COOKIE, "", \{\s*path: SIGNUP_SIGNALS_COOKIE_PATH,\s*maxAge: 0,\s*\}\)/,
+    );
+    expect(route).toContain("signupSignals.userId === userId.toLowerCase() ? signupSignals : null");
+    expect(route).toContain("trapFilled: reported ? reported.trapFilled : null");
+    expect(route).toContain("secondsToSubmit: reported ? reported.secondsToSubmit : null");
   });
 
   it("reports whole seconds since the form appeared, or nothing", () => {

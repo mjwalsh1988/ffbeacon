@@ -11,6 +11,11 @@ import {
 import { AUTH_EVENT_COOKIE, isGoogleAnalyticsEnabled } from "@/lib/analytics";
 import { loginErrorCodeFor } from "@/lib/auth/login-errors";
 import { safeRedirectPath } from "@/lib/safe-redirect";
+import {
+  SIGNUP_SIGNALS_COOKIE,
+  SIGNUP_SIGNALS_COOKIE_PATH,
+  decodeSignupSignals,
+} from "@/app/login/signup-signals";
 
 /**
  * An account created within this window of the callback is reported as a
@@ -61,6 +66,17 @@ export async function GET(request: NextRequest) {
     response.cookies.set("ff_oauth_return", "", { path: "/", maxAge: 0 });
   }
 
+  // The sign-up form's two signals (app/login/signup-signals.ts). Read once
+  // and cleared, whoever just signed in.
+  const signupSignalsCookie = request.cookies.get(SIGNUP_SIGNALS_COOKIE)?.value;
+  const signupSignals = decodeSignupSignals(signupSignalsCookie);
+  if (signupSignalsCookie !== undefined) {
+    response.cookies.set(SIGNUP_SIGNALS_COOKIE, "", {
+      path: SIGNUP_SIGNALS_COOKIE_PATH,
+      maxAge: 0,
+    });
+  }
+
   // Sync saved preferences from DB into cookies so the next server render
   // already reflects this user's settings (cross-device login experience).
   try {
@@ -79,9 +95,21 @@ export async function GET(request: NextRequest) {
         const requestHeaders = new Headers(request.headers);
         const method = loginMethodOf(user);
         const { id: userId, email } = user;
+        // What the sign-up form left for this account, if anything. Offered
+        // only to the account the cookie names; the database function fills
+        // empty fields of a new account and nothing else.
+        const reported =
+          signupSignals && signupSignals.userId === userId.toLowerCase() ? signupSignals : null;
         after(async () => {
           const signals = await captureRequestSignals(requestHeaders);
-          await recordSignIn({ userId, email, method, signals });
+          await recordSignIn({
+            userId,
+            email,
+            method,
+            signals,
+            trapFilled: reported ? reported.trapFilled : null,
+            secondsToSubmit: reported ? reported.secondsToSubmit : null,
+          });
         });
       } catch {
         // Tracking is best-effort; sign-in succeeds regardless.
