@@ -39,9 +39,17 @@ const ACCOUNT_LINK = `<a href="${EMAIL_SITE_URL}/my-beacon/account" target="_bla
  * on purpose: as a second link its name would be the whole tokenized address,
  * which a screen reader reads out in full right after the button.
  */
-function linkFallback(): string {
-  return `<p style="margin:16px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.6;color:#5B6271;word-break:break-all;">If the button does not work, copy this address into your browser:<br />{{ .ConfirmationURL }}</p>`;
+function linkFallback(address = "{{ .ConfirmationURL }}"): string {
+  return `<p style="margin:16px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.6;color:#5B6271;word-break:break-all;">If the button does not work, copy this address into your browser:<br />${address}</p>`;
 }
+
+/**
+ * The reset password link goes to our own route with the token, not through
+ * Supabase's {{ .ConfirmationURL }}. That address would sign the reader in
+ * through /auth/callback, which only works in the browser that asked, and a
+ * reset is often opened on another device. lib/password-reset.ts has the flow.
+ */
+const RESET_PASSWORD_URL = `${EMAIL_SITE_URL}/auth/reset?token_hash={{ .TokenHash }}`;
 
 /** A one-time code, large and spaced so it is easy to read and to copy. */
 function codeBox(): string {
@@ -121,8 +129,8 @@ const TEMPLATES: Template[] = [
     inner: `
     ${emailHeading("Reset your password")}
     ${emailParagraph("We received a request to reset the password for your FF Beacon account. The link works once and expires in one hour.")}
-    ${emailButton("Reset password", "{{ .ConfirmationURL }}")}
-    ${linkFallback()}
+    ${emailButton("Reset password", RESET_PASSWORD_URL)}
+    ${linkFallback(RESET_PASSWORD_URL)}
     ${emailParagraph("If you did not ask for this, you can ignore this email. Your password stays the same.")}`,
   },
   {

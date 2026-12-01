@@ -14,6 +14,7 @@ import {
   recordPasswordSignInAction,
   recordPasswordSignUpAction,
 } from "./actions";
+import { requestPasswordResetAction } from "./password-reset-actions";
 import {
   SIGNUP_SIGNALS_COOKIE,
   SIGNUP_SIGNALS_COOKIE_MAX_AGE_SECONDS,
@@ -31,6 +32,7 @@ type Status =
   | { kind: "error"; message: string }
   | { kind: "sent_magic"; email: string }
   | { kind: "sent_confirm"; email: string }
+  | { kind: "sent_reset"; email: string }
   | { kind: "signed_in" };
 
 export function LoginForm({
@@ -204,6 +206,44 @@ export function LoginForm({
     });
   };
 
+  // Forgot password. The request goes through the server, which answers the
+  // same way whether or not the address has an account, so the message below
+  // never confirms one exists (app/login/password-reset-actions.ts).
+  // True from a reset asked for with no address until the address is edited.
+  const [emailMissing, setEmailMissing] = useState(false);
+  const requestPasswordReset = () => {
+    // aria-disabled, not disabled, keeps focus on the button while a request
+    // is in flight; this is what actually stops a second one.
+    if (pending) return;
+    const address = email.trim();
+    if (!address) {
+      setEmailMissing(true);
+      setStatus({
+        kind: "error",
+        message:
+          "Enter your email address above, then choose Forgot your password again.",
+      });
+      emailRef.current?.focus();
+      return;
+    }
+    setStatus({ kind: "idle" });
+    startTransition(async () => {
+      try {
+        const result = await requestPasswordResetAction(address);
+        if (result.ok) {
+          setStatus({ kind: "sent_reset", email: address });
+        } else {
+          setStatus({ kind: "error", message: result.error });
+        }
+      } catch {
+        setStatus({
+          kind: "error",
+          message: "We could not send the reset email. Please try again.",
+        });
+      }
+    });
+  };
+
   const submitPassword = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!email || !password) return;
@@ -351,8 +391,15 @@ export function LoginForm({
           type="email"
           autoComplete="email"
           required
+          aria-invalid={emailMissing ? true : undefined}
           value={email}
-          onChange={(event) => setEmail(event.target.value)}
+          onChange={(event) => {
+            setEmail(event.target.value);
+            if (emailMissing) {
+              setEmailMissing(false);
+              setStatus({ kind: "idle" });
+            }
+          }}
           placeholder="you@example.com"
           className="w-full rounded-card border border-line bg-base px-4 py-3 text-sm placeholder:text-ink-subtle focus:border-brand-purple focus:outline-none focus:ring-2 focus:ring-brand-purple/30"
         />
@@ -432,13 +479,26 @@ export function LoginForm({
                   ? "Sign in with password"
                   : "Create account"}
             </button>
-            <button
-              type="button"
-              onClick={() => switchEntry(false)}
-              className="inline-flex min-h-11 items-center text-xs font-medium text-brand-cyan hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
-            >
-              Use an email link instead
-            </button>
+            {/* Side by side, wrapping to two lines on a narrow screen. */}
+            <div className="flex flex-wrap gap-x-6">
+              {mode === "signin" && (
+                <button
+                  type="button"
+                  onClick={requestPasswordReset}
+                  aria-disabled={pending ? true : undefined}
+                  className="inline-flex min-h-11 items-center text-xs font-medium text-brand-cyan hover:text-brand-purple aria-disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                >
+                  Forgot your password?
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => switchEntry(false)}
+                className="inline-flex min-h-11 items-center text-xs font-medium text-brand-cyan hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              >
+                Use an email link instead
+              </button>
+            </div>
           </>
         )}
 
@@ -500,6 +560,14 @@ export function LoginForm({
           <p className="rounded-card border border-signal-success/40 bg-signal-success/10 px-3 py-2 text-signal-success">
             Check <span className="font-semibold">{status.email}</span> for a
             sign-in link.
+          </p>
+        )}
+        {status.kind === "sent_reset" && (
+          <p className="rounded-card border border-signal-success/40 bg-signal-success/10 px-3 py-2 text-signal-success">
+            If an account exists for{" "}
+            <span className="font-semibold">{status.email}</span>, a link to
+            reset your password is on its way. It works once and expires in one
+            hour.
           </p>
         )}
         {status.kind === "sent_confirm" && (
