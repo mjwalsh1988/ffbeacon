@@ -49,6 +49,20 @@ const READ_PAGE_SIZE = 1_000;
 export const MAX_RANKED_ACCOUNTS = 5_000;
 const ID_CHUNK = 100;
 
+/**
+ * When sign-ups started being recorded: the start of 2026-11-28 in Eastern
+ * time. An account older than this has no sign-up signals and never will, so
+ * the two account lists leave it out unless asked for everything.
+ */
+export const ACCOUNT_TRACKING_STARTED_AT = "2026-11-28T05:00:00.000Z";
+
+/**
+ * Which accounts a list shows. "tracked" is the default: accounts signed up
+ * since tracking began. The most suspicious list also keeps any older account
+ * with a score, so an old account that starts misbehaving is never hidden.
+ */
+export type AccountScope = "tracked" | "all";
+
 export type AccountEntry = {
   record: AccountRecord;
   /** Null when the address could not be read. */
@@ -63,6 +77,8 @@ export type AccountPage = {
   total: number;
   /** True when there are more records than the ranked view scores. */
   truncated: boolean;
+  /** Accounts from before tracking that this list left out. Zero for "all". */
+  hidden: number;
 };
 
 export type LoginEventEntry = {
@@ -151,6 +167,7 @@ export async function listAccountsBySuspicion(
   admin: Admin,
   page: number,
   nowMs: number,
+  scope: AccountScope = "tracked",
 ): Promise<AccountPage> {
   const records: AccountRecord[] = [];
   let truncated = false;
@@ -170,10 +187,19 @@ export async function listAccountsBySuspicion(
     if (!data || data.length < READ_PAGE_SIZE) break;
   }
 
-  const ranked = records
+  const scored = records
     .map(withDisposableCheck)
-    .map((record) => ({ record, suspicion: suspicionOf(record, nowMs) }))
-    .sort(compareBySuspicion);
+    .map((record) => ({ record, suspicion: suspicionOf(record, nowMs) }));
+  const startedMs = new Date(ACCOUNT_TRACKING_STARTED_AT).getTime();
+  const ranked = (
+    scope === "all"
+      ? scored
+      : scored.filter(
+          (entry) =>
+            entry.suspicion.score > 0 ||
+            new Date(entry.record.signup_at).getTime() >= startedMs,
+        )
+  ).sort(compareBySuspicion);
   const bounds = pageBounds(page, ranked.length);
   const slice = ranked.slice(bounds.from, bounds.from + ACCOUNTS_PAGE_SIZE);
   const emails = await loadAccountEmails(
@@ -189,6 +215,7 @@ export async function listAccountsBySuspicion(
     totalPages: bounds.totalPages,
     total: ranked.length,
     truncated,
+    hidden: scored.length - ranked.length,
   };
 }
 
@@ -197,15 +224,25 @@ export async function listRecentSignups(
   admin: Admin,
   page: number,
   nowMs: number,
+  scope: AccountScope = "tracked",
 ): Promise<AccountPage> {
-  const { count, error: countError } = await admin
+  const { count: everyone, error: countError } = await admin
     .from("account_signup_records")
     .select("user_id", { count: "exact", head: true });
   if (countError) throw new Error(`could not count account records: ${countError.message}`);
-  const bounds = pageBounds(page, count ?? 0);
-  const { data, error } = await admin
-    .from("account_signup_records")
-    .select(RECORD_COLUMNS)
+  let count = everyone ?? 0;
+  if (scope === "tracked") {
+    const { count: tracked, error: trackedError } = await admin
+      .from("account_signup_records")
+      .select("user_id", { count: "exact", head: true })
+      .gte("signup_at", ACCOUNT_TRACKING_STARTED_AT);
+    if (trackedError) throw new Error(`could not count account records: ${trackedError.message}`);
+    count = tracked ?? 0;
+  }
+  const bounds = pageBounds(page, count);
+  let query = admin.from("account_signup_records").select(RECORD_COLUMNS);
+  if (scope === "tracked") query = query.gte("signup_at", ACCOUNT_TRACKING_STARTED_AT);
+  const { data, error } = await query
     .order("signup_at", { ascending: false })
     .order("user_id", { ascending: true })
     .range(bounds.from, bounds.from + ACCOUNTS_PAGE_SIZE - 1);
@@ -214,8 +251,9 @@ export async function listRecentSignups(
     entries: await toEntries(admin, data ?? [], nowMs),
     page: bounds.page,
     totalPages: bounds.totalPages,
-    total: count ?? 0,
+    total: count,
     truncated: false,
+    hidden: (everyone ?? 0) - count,
   };
 }
 

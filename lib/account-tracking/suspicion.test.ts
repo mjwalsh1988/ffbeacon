@@ -156,7 +156,7 @@ describe("suspicionOf", () => {
     expect(suspicionOf(clean({ cap_refusals: CAP_REFUSALS_THRESHOLD - 1 }), NOW).score).toBe(0);
   });
 
-  it("flags an old account that never came back after the day it signed up", () => {
+  it("does not flag an old account for never coming back when nothing else is odd", () => {
     const signupMs = NOW.getTime() - (NEVER_RETURNED_AFTER_DAYS + 1) * DAY;
     const gone = clean({
       signup_at: new Date(signupMs).toISOString(),
@@ -164,42 +164,78 @@ describe("suspicionOf", () => {
       last_login_at: new Date(signupMs + 60_000).toISOString(),
       last_league_view_at: new Date(signupMs + 3_600_000).toISOString(),
     });
-    const result = suspicionOf(gone, NOW);
-    expect(result.score).toBe(SUSPICION_WEIGHTS.neverReturned);
-    expect(result.reasons).toEqual(["Has not signed in again since the day it signed up"]);
+    expect(suspicionOf(gone, NOW)).toEqual({ score: 0, reasons: [] });
+    // An account from before tracking: nothing recorded, never seen again.
+    const backfilled = clean({
+      signup_at: new Date(NOW.getTime() - 200 * DAY).toISOString(),
+      email_disposable: null,
+      trap_filled: null,
+      seconds_to_submit: null,
+      same_address_accounts_24h: null,
+      same_network_accounts_24h: null,
+      signup_network_number: null,
+      league_views_first_day: 0,
+      distinct_leagues: 0,
+      login_count: 0,
+      last_login_at: new Date(NOW.getTime() - 200 * DAY).toISOString(),
+      last_league_view_at: null,
+    });
+    expect(suspicionOf(backfilled, NOW)).toEqual({ score: 0, reasons: [] });
   });
 
-  it("does not flag an old account that signed in or opened a league later", () => {
+  it("adds never coming back to an old account another signal has marked", () => {
+    const signupMs = NOW.getTime() - (NEVER_RETURNED_AFTER_DAYS + 1) * DAY;
+    const gone = clean({
+      signup_at: new Date(signupMs).toISOString(),
+      email_disposable: true,
+      login_count: 1,
+      last_login_at: new Date(signupMs + 60_000).toISOString(),
+      last_league_view_at: new Date(signupMs + 3_600_000).toISOString(),
+    });
+    const result = suspicionOf(gone, NOW);
+    expect(result.score).toBe(
+      SUSPICION_WEIGHTS.disposableEmail + SUSPICION_WEIGHTS.neverReturned,
+    );
+    expect(result.reasons).toEqual([
+      "Email domain is on the disposable mail list",
+      "Has not signed in again since the day it signed up",
+    ]);
+  });
+
+  it("does not add never coming back to a marked account that signed in or opened a league later", () => {
     const signupMs = NOW.getTime() - 60 * DAY;
     const base = {
       signup_at: new Date(signupMs).toISOString(),
+      email_disposable: true,
       login_count: 1,
       last_login_at: new Date(signupMs).toISOString(),
       last_league_view_at: null,
     };
-    expect(suspicionOf(clean(base), NOW).score).toBe(SUSPICION_WEIGHTS.neverReturned);
-    expect(suspicionOf(clean({ ...base, login_count: 2 }), NOW).score).toBe(0);
+    const marked = SUSPICION_WEIGHTS.disposableEmail;
+    expect(suspicionOf(clean(base), NOW).score).toBe(marked + SUSPICION_WEIGHTS.neverReturned);
+    expect(suspicionOf(clean({ ...base, login_count: 2 }), NOW).score).toBe(marked);
     expect(
       suspicionOf(clean({ ...base, last_login_at: new Date(signupMs + 5 * DAY).toISOString() }), NOW)
         .score,
-    ).toBe(0);
+    ).toBe(marked);
     expect(
       suspicionOf(
         clean({ ...base, last_league_view_at: new Date(signupMs + 5 * DAY).toISOString() }),
         NOW,
       ).score,
-    ).toBe(0);
+    ).toBe(marked);
   });
 
-  it("does not flag a new account for not having come back yet", () => {
+  it("does not add never coming back to a marked account that is still new", () => {
     const signupMs = NOW.getTime() - (NEVER_RETURNED_AFTER_DAYS - 1) * DAY;
     const fresh = clean({
       signup_at: new Date(signupMs).toISOString(),
+      email_disposable: true,
       login_count: 1,
       last_login_at: new Date(signupMs).toISOString(),
       last_league_view_at: null,
     });
-    expect(suspicionOf(fresh, NOW).score).toBe(0);
+    expect(suspicionOf(fresh, NOW).score).toBe(SUSPICION_WEIGHTS.disposableEmail);
   });
 
   it("adds the weights up and lists the strongest reason first", () => {

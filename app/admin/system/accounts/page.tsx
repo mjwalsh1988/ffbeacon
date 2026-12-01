@@ -3,14 +3,17 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/admin-auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { Pager } from "@/components/admin/pager";
+import { formatEasternDate } from "@/lib/datetime";
 import {
   ACCOUNTS_PAGE_SIZE,
+  ACCOUNT_TRACKING_STARTED_AT,
   LOGIN_EVENT_RETENTION_DAYS,
   MAX_RANKED_ACCOUNTS,
   listAccountsBySuspicion,
   listRecentLogins,
   listRecentSignups,
   type AccountPage,
+  type AccountScope,
   type LoginEventPage,
 } from "@/lib/account-tracking/store";
 import { AccountsTable } from "./accounts-table";
@@ -31,8 +34,14 @@ const VIEWS: Array<{ id: View; label: string; heading: string }> = [
   { id: "logins", label: "Recent sign-ins", heading: "Sign-ins, newest first" },
 ];
 
-function viewHref(view: View): string {
-  return view === "suspicious" ? PAGE : `${PAGE}?view=${view}`;
+/** A link to one view, with or without the accounts from before tracking. */
+function viewHref(view: View, older: boolean): string {
+  const params = new URLSearchParams();
+  if (view !== "suspicious") params.set("view", view);
+  // The sign-in list has no such filter, so it never carries the choice.
+  if (older && view !== "logins") params.set("older", "1");
+  const query = params.toString();
+  return query ? `${PAGE}?${query}` : PAGE;
 }
 
 const emptyBox = "mt-4 rounded-card border border-line bg-surface/40 p-6 text-sm text-ink-muted";
@@ -40,7 +49,11 @@ const emptyBox = "mt-4 rounded-card border border-line bg-surface/40 p-6 text-sm
 export default async function AccountsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ view?: string | string[]; page?: string | string[] }>;
+  searchParams: Promise<{
+    view?: string | string[];
+    page?: string | string[];
+    older?: string | string[];
+  }>;
 }) {
   await requireAdmin(PAGE);
   const sp = await searchParams;
@@ -54,6 +67,10 @@ export default async function AccountsPage({
       ? requestedPage
       : 1;
   const active = VIEWS.find((v) => v.id === view) ?? VIEWS[0];
+  // Accounts from before sign-ups were recorded are left out unless asked for.
+  const older = sp.older === "1";
+  const scope: AccountScope = older ? "all" : "tracked";
+  const trackingStarted = formatEasternDate(ACCOUNT_TRACKING_STARTED_AT);
 
   const admin = createAdminClient();
   let accounts: AccountPage | null = null;
@@ -61,15 +78,18 @@ export default async function AccountsPage({
   let failed = false;
   try {
     if (view === "logins") logins = await listRecentLogins(admin, page);
-    else if (view === "signups") accounts = await listRecentSignups(admin, page, Date.now());
-    else accounts = await listAccountsBySuspicion(admin, page, Date.now());
+    else if (view === "signups") {
+      accounts = await listRecentSignups(admin, page, Date.now(), scope);
+    } else accounts = await listAccountsBySuspicion(admin, page, Date.now(), scope);
   } catch (err) {
     console.error("[admin/accounts] list failed", err);
     failed = true;
   }
 
   const result = accounts ?? logins;
-  const extraParams = view === "suspicious" ? undefined : { view };
+  const extraParams: Record<string, string> = {};
+  if (view !== "suspicious") extraParams.view = view;
+  if (older && view !== "logins") extraParams.older = "1";
 
   return (
     <div className="space-y-8">
@@ -113,7 +133,7 @@ export default async function AccountsPage({
               return (
                 <li key={v.id}>
                   <Link
-                    href={viewHref(v.id)}
+                    href={viewHref(v.id, older)}
                     aria-current={current ? "page" : undefined}
                     className={`inline-flex min-h-11 items-center rounded-card border px-4 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
                       current
@@ -138,25 +158,53 @@ export default async function AccountsPage({
           </p>
         ) : (
           <>
-            <p className="mt-3 text-sm text-ink-muted">
+            {/* A status region: switching view, scope or page changes only the
+                query string, so this sentence is what tells a screen reader
+                the list under it changed. */}
+            <p role="status" className="mt-3 text-sm text-ink-muted">
               {view === "logins"
                 ? `${countLabel(result.total, "sign-in", "sign-ins")} in the last ${LOGIN_EVENT_RETENTION_DAYS} days, at most one per account per minute.`
-                : `${countLabel(result.total, "account", "accounts")} with a record.`}{" "}
+                : older
+                  ? `${countLabel(result.total, "account", "accounts")} with a record, including those from before ${trackingStarted}.`
+                  : view === "suspicious"
+                    ? `${countLabel(result.total, "account", "accounts")} signed up since ${trackingStarted}, plus any older account ${accounts?.truncated ? "among those scored " : ""}with a reason against it.`
+                    : `${countLabel(result.total, "account", "accounts")} signed up since ${trackingStarted}.`}{" "}
               Up to {ACCOUNTS_PAGE_SIZE} on a page.
               {accounts?.truncated
                 ? ` Only the newest ${MAX_RANKED_ACCOUNTS} accounts are scored in this view.`
                 : ""}
             </p>
 
+            {accounts && (older || accounts.hidden > 0) && (
+              <p className="mt-2 text-sm">
+                <Link
+                  href={viewHref(view, !older)}
+                  className="inline-flex min-h-11 items-center font-semibold text-brand-cyan underline underline-offset-2 hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                >
+                  {older
+                    ? `Show only accounts signed up since ${trackingStarted}`
+                    : accounts.truncated
+                      ? // Past the scored limit the count would be of the
+                        // newest records only, so no number is given.
+                        `Also show accounts from before ${trackingStarted}`
+                      : `Also show the ${countLabel(accounts.hidden, "account", "accounts")} from before ${trackingStarted}`}
+                </Link>
+              </p>
+            )}
+
             {accounts &&
               (accounts.entries.length === 0 ? (
                 <p className={emptyBox}>
-                  No account has a record yet. Use the button above to create them.
+                  {older
+                    ? "No account has a record yet. Use the button above to create them."
+                    : `No account has signed up since ${trackingStarted}.`}
                 </p>
               ) : (
                 <AccountsTable
                   entries={accounts.entries}
-                  caption={`${active.heading}, page ${accounts.page} of ${accounts.totalPages}.`}
+                  caption={`${active.heading}, ${
+                    older ? "all accounts" : `signed up since ${trackingStarted}`
+                  }, page ${accounts.page} of ${accounts.totalPages}.`}
                 />
               ))}
 
@@ -176,7 +224,7 @@ export default async function AccountsPage({
               currentPage={result.page}
               totalPages={result.totalPages}
               label={`${active.label} pages`}
-              extraParams={extraParams}
+              extraParams={Object.keys(extraParams).length > 0 ? extraParams : undefined}
             />
           </>
         )}

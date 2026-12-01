@@ -9,7 +9,7 @@
  * Pure: a record and a clock in, a score and reasons out. Each signal adds its
  * weight once. The weights say how much a signal means on its own: a filled
  * trap field is close to proof of a script, while "has not signed in again" is
- * true of plenty of real people and only breaks ties.
+ * true of plenty of real people, so it counts only beside another signal.
  *
  * The thresholds are the named constants below. They are guesses made before
  * any abuse was seen, so expect to tune them.
@@ -197,8 +197,16 @@ export function suspicionOf(record: SuspicionInput, now: Date | number): Suspici
     );
   }
 
+  // Never coming back is true of plenty of real people, so it is not a reason
+  // on its own. It adds its weight only to an account another signal has
+  // already marked. Scored alone it put every one-time visitor on the watch
+  // list and buried the new sign-ups under them (2026-12-01).
   const signupMs = msOf(record.signup_at);
-  if (signupMs !== null && nowMs - signupMs >= NEVER_RETURNED_AFTER_DAYS * DAY_MS) {
+  if (
+    fired.length > 0 &&
+    signupMs !== null &&
+    nowMs - signupMs >= NEVER_RETURNED_AFTER_DAYS * DAY_MS
+  ) {
     const visitEndMs = signupMs + SIGNUP_VISIT_HOURS * HOUR_MS;
     const lastLoginMs = msOf(record.last_login_at);
     const lastViewMs = msOf(record.last_league_view_at);
