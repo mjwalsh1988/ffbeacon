@@ -58,7 +58,8 @@ export async function updateEmail(rawEmail: string): Promise<ActionResult> {
  * Change (or set) the account password. When the account already has a
  * password, `currentPassword` is re-verified against the caller's OWN email
  * via `signInWithPassword` before the update, so a live session cookie alone
- * is never enough to hijack the account permanently. `hasPassword` is
+ * is never enough to hijack the account permanently. The same value then
+ * travels with the update, because Supabase Auth checks it a second time. `hasPassword` is
  * re-derived here from `account_has_password` (never trusted from the
  * client): a request claiming "no password yet" cannot skip verification on
  * an account that already has one. Password strength is re-checked
@@ -79,11 +80,28 @@ export async function changePassword(input: {
   const strengthError = passwordStrengthError(newPassword);
   if (strengthError) return { ok: false, error: strengthError };
 
-  const { data: hasPasswordRpc } = await supabase.rpc("account_has_password");
-  const hasEmailIdentity = (user.identities ?? []).some(
-    (identity) => identity.provider === "email",
+  // Only the stored password decides whether a current one is asked for. An
+  // account made with an email sign-in link can carry an email identity and
+  // no password, and demanding a current password there would mean that
+  // member could never set one. A failed lookup stops here in plain words, so
+  // an account that has a password is never treated as one without.
+  const { data: hasPasswordRpc, error: hasPasswordError } = await supabase.rpc(
+    "account_has_password",
   );
-  const hasPassword = hasEmailIdentity || hasPasswordRpc === true;
+  if (hasPasswordError || typeof hasPasswordRpc !== "boolean") {
+    return {
+      ok: false,
+      error: "We could not check your account just now. Please try again.",
+    };
+  }
+  const hasPassword = hasPasswordRpc;
+
+  // Sent on to Supabase only for an account that has a password. Supabase Auth
+  // is set to require the current password on a password change ("Require
+  // current password when updating"), so it checks this value itself. That
+  // closes the path around this action: a stolen session calling the auth API
+  // directly can no longer change the password without knowing the old one.
+  let verifiedCurrentPassword: string | null = null;
 
   if (hasPassword) {
     const currentPassword =
@@ -104,9 +122,14 @@ export async function changePassword(input: {
     if (verifyError) {
       return { ok: false, error: "Current password is incorrect." };
     }
+    verifiedCurrentPassword = currentPassword;
   }
 
-  const { error } = await supabase.auth.updateUser({ password: newPassword });
+  const { error } = await supabase.auth.updateUser(
+    verifiedCurrentPassword === null
+      ? { password: newPassword }
+      : { password: newPassword, current_password: verifiedCurrentPassword },
+  );
   if (error) return { ok: false, error: error.message };
 
   revalidatePath("/my-beacon/account");

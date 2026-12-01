@@ -73,6 +73,13 @@ export default async function AccountSettingsPage() {
   // carries a password (OAuth-only signups that later set one).
   const hasEmailIdentity = identities.some((id) => id.provider === "email");
   const hasPassword = hasEmailIdentity || hasPasswordRpc === true;
+  // The password form asks a narrower question: is there a password to type
+  // in as the current one? An account made with an email sign-in link can
+  // have an email identity and no password, and asking that member for a
+  // current password would lock them out of ever setting one. The identity
+  // rule is only the fallback for when the lookup itself fails.
+  const passwordIsSet =
+    typeof hasPasswordRpc === "boolean" ? hasPasswordRpc : hasEmailIdentity;
   // For the overview list, treat password-without-email-identity as if it
   // were an "email" method so the count + caption stay coherent. Dedupe
   // because a magic-link account already has provider="email".
@@ -112,16 +119,16 @@ export default async function AccountSettingsPage() {
 
       <Section
         eyebrow="Security"
-        heading={hasPassword ? "Change your password" : "Set a password"}
+        heading={passwordIsSet ? "Change your password" : "Set a password"}
         description={
-          hasPassword
+          passwordIsSet
             ? "Use a unique password you don't reuse anywhere else. Updating it signs out all other sessions for safety."
-            : "You currently sign in only with social providers. Setting a password gives you a backup if a provider is unavailable."
+            : "Your account has no password yet. Setting one gives you another way to sign in."
         }
         icon={KeyRound}
         bodyId="password-body"
       >
-        <PasswordForm hasPassword={hasPassword} />
+        <PasswordForm hasPassword={passwordIsSet} />
       </Section>
 
       <Section

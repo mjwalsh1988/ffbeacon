@@ -1,0 +1,15 @@
+{
+  "confirm-sign-up": "Confirm your FF Beacon account",
+  "invite-user": "You are invited to FF Beacon",
+  "magic-link-or-otp": "Your FF Beacon sign-in link",
+  "change-email-address": "Confirm your new FF Beacon email address",
+  "reset-password": "Reset your FF Beacon password",
+  "reauthentication": "{{ .Token }} is your FF Beacon verification code",
+  "password-changed": "Your FF Beacon password was changed",
+  "email-address-changed": "Your FF Beacon email address was changed",
+  "phone-number-changed": "Your FF Beacon phone number was changed",
+  "sign-in-method-linked": "A sign-in method was added to your FF Beacon account",
+  "sign-in-method-removed": "A sign-in method was removed from your FF Beacon account",
+  "mfa-method-added": "A verification method was added to your FF Beacon account",
+  "mfa-method-removed": "A verification method was removed from your FF Beacon account"
+}

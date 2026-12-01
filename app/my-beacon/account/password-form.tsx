@@ -35,8 +35,8 @@ const RULES: Rule[] = [
 /**
  * Two-mode password form:
  *  - `hasPassword=true` , confirm-then-update flow with a current-password
- *                          check (Supabase doesn't natively require the
- *                          current password, so we re-authenticate first).
+ *                          check (the server action verifies it, and
+ *                          Supabase Auth checks it again on the update).
  *  - `hasPassword=false`, single new-password field for users who only
  *                          have OAuth identities and want to add a password
  *                          fallback.
