@@ -345,6 +345,33 @@ export function pickLeagueTypeSafeFormat<
   return eligible.find((f) => f.slug === closest.slug) ?? null;
 }
 
+/**
+ * The board a league view shows for one source: the pure core of
+ * resolveLeagueContext above, with no database and no coverage wording.
+ *
+ * The league's own board when the source carries it, else the closest board
+ * the source does carry inside the league's league_type, else null.
+ *
+ * lib/league-power-rankings.ts stores rankings only for the boards this
+ * returns, one per source, so it MUST agree with resolveLeagueContext for
+ * every league and source. A board that function resolves to and this one
+ * does not is a league page with an empty rankings table.
+ * league-format-resolution.test.ts holds the two together.
+ */
+export function resolveLeagueFormatForSource<
+  F extends FormatLike & { te_premium_bonus?: number | null },
+>(
+  allFormats: F[],
+  derived: DerivedFormat,
+  source: Pick<SourceRegistryRow, "supported_format_slugs">,
+): F | null {
+  const idealSlug = mapToFormatSlug(derived);
+  if (idealSlug && sourceSupportsFormat(source, idealSlug)) {
+    return allFormats.find((f) => f.slug === idealSlug) ?? null;
+  }
+  return pickLeagueTypeSafeFormat(allFormats, derived, source.supported_format_slugs);
+}
+
 async function loadFormatConfigId(
   supabase: ServiceClient,
   slug: string,

@@ -20,6 +20,10 @@ import {
   loadPlayerValueMaps,
   priceDraftPick,
   type PickValueLookup,
+  combosForLeague,
+  type ActiveCombos,
+  boardsForLeague,
+  deleteUnusedBoards,
 } from "./league-power-rankings";
 import { NO_PICK_POSITIONS, type PickPositionResolver } from "./league-pick-position";
 
@@ -328,5 +332,197 @@ describe("loadPlayerValueMaps", () => {
     await expect(
       loadPlayerValueMaps(lying as never, Array.from(new Set(rows.map((r) => r.player_id)))),
     ).rejects.toThrow(/incomplete/);
+  });
+});
+
+// ---------- combosForLeague ----------
+
+describe("combosForLeague", () => {
+  const fmt = (slug: string, order: number) => ({
+    id: `id-${slug}`,
+    slug,
+    display_name: slug,
+    league_type: slug.includes("dynasty") ? "dynasty" : "redraft",
+    scoring_type: slug.includes("-half-")
+      ? "half_ppr"
+      : slug.includes("-std-std")
+        ? "standard"
+        : "ppr",
+    is_superflex: slug.includes("sflex"),
+    display_order: order,
+    te_premium_bonus: slug.includes("-tep") ? 0.5 : 0,
+  });
+  const formats = [
+    "redraft-ppr-std",
+    "redraft-half-std",
+    "redraft-std-std",
+    "redraft-ppr-sflex",
+    "redraft-ppr-tep",
+    "redraft-ppr-tep-sflex",
+    "dynasty-ppr-std",
+    "dynasty-ppr-sflex",
+    "dynasty-ppr-tep-sflex",
+    "dynasty-ppr-tep",
+  ].map((slug, i) => fmt(slug, i + 1));
+  const sources = [
+    {
+      slug: "ffbeacon",
+      supported_format_slugs: formats
+        .map((f) => f.slug)
+        .filter((s) => !s.includes("-half-") && !s.includes("-std-std")),
+      data_type: ["rankings", "draft_pick_values"],
+    },
+    {
+      slug: "ktc",
+      supported_format_slugs: [
+        "dynasty-ppr-std",
+        "dynasty-ppr-sflex",
+        "dynasty-ppr-tep-sflex",
+        "redraft-ppr-std",
+        "redraft-ppr-sflex",
+      ],
+      data_type: ["rankings", "draft_pick_values"],
+    },
+    {
+      slug: "fantasycalc",
+      supported_format_slugs: [
+        "redraft-std-std",
+        "redraft-half-std",
+        "redraft-ppr-std",
+        "redraft-ppr-sflex",
+        "dynasty-ppr-std",
+        "dynasty-ppr-sflex",
+      ],
+      data_type: ["rankings"],
+    },
+    {
+      slug: "dynastyprocess",
+      supported_format_slugs: ["dynasty-ppr-std", "dynasty-ppr-sflex"],
+      data_type: ["rankings"],
+    },
+  ];
+  const active: ActiveCombos = { combos: buildCombos(sources, formats), sources, formats };
+  const league = (over: { type?: number; rec?: number; superflex?: boolean; tep?: boolean }) => ({
+    settings: { type: over.type ?? 2 },
+    scoring_settings: { rec: over.rec ?? 1, ...(over.tep ? { bonus_rec_te: 0.5 } : {}) },
+    roster_positions: ["QB", "RB", "WR", "TE", "FLEX", ...(over.superflex ? ["SUPER_FLEX"] : [])],
+  });
+  const pairs = (combos: Array<{ source: string; format_config_id: string }>) =>
+    combos.map((c) => `${c.source}:${c.format_config_id.replace("id-", "")}`).sort();
+
+  it("starts from every board for every source, which is what used to be stored", () => {
+    expect(active.combos.length).toBe(8 + 5 + 6 + 2);
+  });
+
+  it("keeps one board per source, the league's own, when every source carries it", () => {
+    const kept = combosForLeague(active, league({ superflex: true }), "id-dynasty-ppr-sflex");
+    expect(pairs(kept)).toEqual([
+      "dynastyprocess:dynasty-ppr-sflex",
+      "fantasycalc:dynasty-ppr-sflex",
+      "ffbeacon:dynasty-ppr-sflex",
+      "ktc:dynasty-ppr-sflex",
+    ]);
+  });
+
+  it("gives a source that lacks the league's board the closest one it has, as the league view does", () => {
+    const kept = combosForLeague(
+      active,
+      league({ superflex: true, tep: true }),
+      "id-dynasty-ppr-tep-sflex",
+    );
+    expect(pairs(kept)).toEqual([
+      "dynastyprocess:dynasty-ppr-sflex",
+      "fantasycalc:dynasty-ppr-sflex",
+      "ffbeacon:dynasty-ppr-tep-sflex",
+      "ktc:dynasty-ppr-tep-sflex",
+    ]);
+  });
+
+  it("stores nothing for a source with no board in the league's league type", () => {
+    const kept = combosForLeague(active, league({ type: 0, rec: 0.5 }), "id-redraft-half-std");
+    expect(kept.some((c) => c.source === "dynastyprocess")).toBe(false);
+    expect(pairs(kept)).toContain("fantasycalc:redraft-half-std");
+    // Never a dynasty board for a redraft league.
+    expect(kept.every((c) => c.format_config_id.includes("redraft"))).toBe(true);
+  });
+
+  it("keeps the format stored on the league row too, for the pages that match on that column", () => {
+    const kept = combosForLeague(active, league({ superflex: true }), "id-dynasty-ppr-std");
+    expect(pairs(kept)).toContain("ffbeacon:dynasty-ppr-std");
+    expect(pairs(kept)).toContain("ffbeacon:dynasty-ppr-sflex");
+  });
+
+  it("only ever returns combos that were active to begin with", () => {
+    const kept = combosForLeague(active, league({ superflex: true }), "id-not-a-format");
+    for (const combo of kept) expect(active.combos).toContain(combo);
+  });
+
+  it("names the boards per source, with an empty set where a source has none for the league", () => {
+    const boards = boardsForLeague(active, league({ type: 0, rec: 0.5 }), "id-redraft-half-std");
+    expect([...(boards?.keys() ?? [])].sort()).toEqual(["dynastyprocess", "fantasycalc", "ffbeacon", "ktc"]);
+    expect(boards?.get("dynastyprocess")?.size).toBe(0);
+    expect([...(boards?.get("fantasycalc") ?? [])]).toEqual(["id-redraft-half-std"]);
+    // A source never keeps a board it does not carry, stored format or not.
+    expect(boards?.get("ktc")?.has("id-redraft-half-std")).toBe(false);
+    expect(boardsForLeague(active, null, null)).toBeNull();
+  });
+
+  it("deletes per source: other boards of a source, all rows of a source with no board, and rows of sources that are gone", async () => {
+    const calls: Array<{ filters: string[] }> = [];
+    const fake = {
+      from() {
+        const call = { filters: [] as string[] };
+        calls.push(call);
+        const builder = {
+          delete: () => builder,
+          eq(column: string, value: string) {
+            call.filters.push(`${column}=${value}`);
+            return builder;
+          },
+          not(column: string, operator: string, value: string) {
+            call.filters.push(`${column} not ${operator} ${value}`);
+            return builder;
+          },
+          then(resolve: (value: { error: null; count: number }) => unknown) {
+            return Promise.resolve({ error: null, count: 3 }).then(resolve);
+          },
+        };
+        return builder;
+      },
+    };
+    const boards = new Map<string, Set<string>>([
+      ["ffbeacon", new Set(["f1", "f2"])],
+      ["dynastyprocess", new Set<string>()],
+    ]);
+    const deleted = await deleteUnusedBoards(
+      fake as unknown as Parameters<typeof deleteUnusedBoards>[0],
+      "league-1",
+      boards,
+    );
+    expect(deleted).toBe(9);
+    expect(calls.map((c) => c.filters)).toEqual([
+      ["league_id=league-1", "source=ffbeacon", "format_config_id not in (f1,f2)"],
+      ["league_id=league-1", "source=dynastyprocess"],
+      ["league_id=league-1", 'source not in ("ffbeacon","dynastyprocess")'],
+    ]);
+    // Every statement is scoped to the one league.
+    expect(calls.every((c) => c.filters[0] === "league_id=league-1")).toBe(true);
+  });
+
+  it("deletes nothing when given no sources at all", async () => {
+    const fake = { from: () => { throw new Error("no statement expected"); } };
+    expect(
+      await deleteUnusedBoards(
+        fake as unknown as Parameters<typeof deleteUnusedBoards>[0],
+        "league-1",
+        new Map(),
+      ),
+    ).toBe(0);
+  });
+
+  it("keeps everything for a league whose Sleeper object cannot be read", () => {
+    for (const metadata of [null, undefined, "text", 7, []]) {
+      expect(combosForLeague(active, metadata, null)).toBe(active.combos);
+    }
   });
 });

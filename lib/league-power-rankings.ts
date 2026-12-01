@@ -13,6 +13,9 @@ import {
 } from "@/lib/league-pick-position";
 import type { PickPosition } from "@/lib/signal-check/types";
 import type { SleeperLeague } from "@/lib/sleeper";
+import { resolveLeagueFormatForSource } from "@/lib/league-format-resolution";
+import { deriveLeagueFormat } from "@/lib/sleeper-to-format";
+import type { FormatLike } from "@/lib/format-fallback";
 
 type ServiceClient = SupabaseClient<Database>;
 
@@ -79,13 +82,18 @@ export type Combo = {
 };
 
 /**
- * Calculate power rankings for a single league across every available
- * (format, source) combo and upsert into league_power_rankings_cache.
- * Idempotent, re-running replaces the rows for that league.
+ * Calculate power rankings for a single league, for each value source, on the
+ * board the league view shows for that source, and upsert into
+ * league_power_rankings_cache. Idempotent, re-running replaces the rows for
+ * that league.
  *
- * Why iterate all combos: users toggle format/source on the deep view and
- * the cache row for the displayed combo must exist. Combos with no value
- * data (e.g. FantasyCalc + Redraft TEP) are silently skipped.
+ * Which combos: a reader can switch the source inside a league, never the
+ * format (the format is the league's own, lib/league-format-resolution.ts). So
+ * one board per source is everything any page can ask for. This used to store
+ * every board for every source, about 27 combos a league where 4 are ever
+ * read, and the table was nine tenths rows no page could show (2026-12-01).
+ * combosForLeague below makes the choice. Combos with no value data are
+ * silently skipped.
  *
  * The values and pick prices for every combo are loaded in one pass up front
  * rather than per combo. There are two dozen active combos and the loop used to
@@ -127,8 +135,11 @@ export async function calculateLeaguePowerRankings(
   // source supports the format. Picks are valued from draft_pick_values,
   // player values from player_value_trends.
   let combos: Combo[];
+  let boards: Map<string, Set<string>> | null;
   try {
-    combos = await loadActiveCombos(supabase);
+    const active = await loadActiveCombos(supabase);
+    boards = boardsForLeague(active, league.metadata, league.format_config_id);
+    combos = combosForLeague(active, league.metadata, league.format_config_id);
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : String(err) };
   }
@@ -301,6 +312,24 @@ export async function calculateLeaguePowerRankings(
     }
   }
 
+  // Rows this league no longer uses (its format changed, a source dropped a
+  // board, or they date from when every board was stored) are dropped. Only
+  // after a pass that wrote something: a pass that priced nothing must not be
+  // the reason a league loses rows it had. A combo skipped above for lack of
+  // value data is still a kept board, so its older rows stay. A failure here
+  // costs disk and nothing else, so it is only logged.
+  if (combosWritten > 0 && boards !== null) {
+    try {
+      await deleteUnusedBoards(supabase, leagueRowId, boards);
+    } catch (err) {
+      console.warn(
+        `[power-rankings] could not drop unused boards for ${leagueRowId}: ${
+          err instanceof Error ? err.message : String(err)
+        }`,
+      );
+    }
+  }
+
   return { ok: true, combosWritten, rostersConsidered: rosters.length };
 }
 
@@ -348,7 +377,7 @@ async function resolvePlayers(
  * come from. Throws on a failed read: an empty registry from a failed read would
  * write nothing and report success.
  */
-async function loadActiveCombos(supabase: ServiceClient): Promise<Combo[]> {
+export async function loadActiveCombos(supabase: ServiceClient): Promise<ActiveCombos> {
   const [sourcesRes, formatsRes] = await Promise.all([
     supabase
       .from("source_registry")
@@ -356,11 +385,141 @@ async function loadActiveCombos(supabase: ServiceClient): Promise<Combo[]> {
       .eq("is_active", true)
       .order("priority", { ascending: true })
       .order("slug", { ascending: true }),
-    supabase.from("format_configs").select("id, slug").eq("is_active", true),
+    // The same columns and order lib/source.ts getActiveFormats reads, because
+    // combosForLeague resolves a league's board from them exactly as the league
+    // view does.
+    supabase
+      .from("format_configs")
+      .select(
+        "id, slug, display_name, league_type, scoring_type, is_superflex, display_order, te_premium_bonus",
+      )
+      .eq("is_active", true)
+      .order("display_order"),
   ]);
   if (sourcesRes.error) throw new Error(`source_registry read failed: ${sourcesRes.error.message}`);
   if (formatsRes.error) throw new Error(`format_configs read failed: ${formatsRes.error.message}`);
-  return buildCombos(sourcesRes.data ?? [], formatsRes.data ?? []);
+  const sources = sourcesRes.data ?? [];
+  const formats = formatsRes.data ?? [];
+  return { combos: buildCombos(sources, formats), sources, formats };
+}
+
+export type ComboSource = {
+  slug: string;
+  supported_format_slugs: string[] | null;
+  data_type: string[] | null;
+};
+export type ComboFormat = FormatLike & { id: string; te_premium_bonus?: number | null };
+export type ActiveCombos = { combos: Combo[]; sources: ComboSource[]; formats: ComboFormat[] };
+
+/**
+ * The combos one league needs, out of every active one. Exported for its test.
+ *
+ * For each source, the board resolveLeagueFormatForSource picks, which is the
+ * board every league page, share card and OG image asks for with that source.
+ * The format stored on the league row (`leagues.format_config_id`, the
+ * league's own board whether or not a source carries it) is kept as well for
+ * any source that supports it: the profile page and the team status rows match
+ * on that column, and in practice it is the same board.
+ *
+ * A league whose stored Sleeper object cannot be read keeps every combo, which
+ * is what this function replaced. Storing too much is a cost; storing too
+ * little is a league with no rankings.
+ */
+export function combosForLeague(
+  active: ActiveCombos,
+  leagueMetadata: unknown,
+  storedFormatConfigId: string | null,
+): Combo[] {
+  const boards = boardsForLeague(active, leagueMetadata, storedFormatConfigId);
+  if (boards === null) return active.combos;
+  return active.combos.filter((c) => boards.get(c.source)?.has(c.format_config_id));
+}
+
+/**
+ * The boards (format ids) one league keeps, per source slug. Every active
+ * source has an entry, empty when it has no board for this league. Null means
+ * the league's Sleeper object cannot be read and nothing should be narrowed.
+ *
+ * combosForLeague is this filtered against what a source really supports.
+ * The cleanup after a pass and the one-time prune script use the map itself,
+ * because they delete per source: a board kept for one source says nothing
+ * about another source's rows on it.
+ */
+export function boardsForLeague(
+  active: ActiveCombos,
+  leagueMetadata: unknown,
+  storedFormatConfigId: string | null,
+): Map<string, Set<string>> | null {
+  if (
+    typeof leagueMetadata !== "object" ||
+    leagueMetadata === null ||
+    Array.isArray(leagueMetadata)
+  ) {
+    return null;
+  }
+  const derived = deriveLeagueFormat(leagueMetadata as SleeperLeague);
+  const supported = new Map<string, Set<string>>();
+  for (const combo of active.combos) {
+    const set = supported.get(combo.source) ?? new Set<string>();
+    set.add(combo.format_config_id);
+    supported.set(combo.source, set);
+  }
+  const boards = new Map<string, Set<string>>();
+  for (const source of active.sources) {
+    const carries = supported.get(source.slug) ?? new Set<string>();
+    const wanted = new Set<string>();
+    const board = resolveLeagueFormatForSource(active.formats, derived, source);
+    if (board && carries.has(board.id)) wanted.add(board.id);
+    if (storedFormatConfigId && carries.has(storedFormatConfigId)) wanted.add(storedFormatConfigId);
+    boards.set(source.slug, wanted);
+  }
+  return boards;
+}
+
+/**
+ * Delete one league's rows that are not on a board it keeps: per source, any
+ * other board, and every row of a source that is no longer active. Returns
+ * how many rows went, or throws on a failed statement.
+ *
+ * `boards` must come from boardsForLeague for the same league. A source
+ * with an empty set loses all its rows for this league, which is right: no
+ * page can ask that source for a board in this league.
+ */
+export async function deleteUnusedBoards(
+  supabase: ServiceClient,
+  leagueRowId: string,
+  boards: Map<string, Set<string>>,
+): Promise<number> {
+  // Never with no sources at all: that would read as "delete everything".
+  if (boards.size === 0) return 0;
+  const statements = [];
+  for (const [source, formatIds] of boards) {
+    let statement = supabase
+      .from("league_power_rankings_cache")
+      .delete({ count: "exact" })
+      .eq("league_id", leagueRowId)
+      .eq("source", source);
+    if (formatIds.size > 0) {
+      statement = statement.not("format_config_id", "in", `(${[...formatIds].join(",")})`);
+    }
+    statements.push(statement);
+  }
+  // Source slugs are our own registry keys (lowercase letters), quoted anyway.
+  const activeSources = [...boards.keys()].map((slug) => `"${slug}"`).join(",");
+  statements.push(
+    supabase
+      .from("league_power_rankings_cache")
+      .delete({ count: "exact" })
+      .eq("league_id", leagueRowId)
+      .not("source", "in", `(${activeSources})`),
+  );
+  const results = await Promise.all(statements);
+  let deleted = 0;
+  for (const { error, count } of results) {
+    if (error) throw new Error(error.message);
+    deleted += count ?? 0;
+  }
+  return deleted;
 }
 
 /**

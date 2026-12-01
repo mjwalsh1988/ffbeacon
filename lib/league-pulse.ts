@@ -31,7 +31,7 @@ import {
   handleSleeperLeagueNotFound,
   LEAGUE_FETCH_FAILED_ERROR,
 } from "@/lib/league-removal";
-import { deriveFormatSlug } from "@/lib/sleeper-to-format";
+import { deriveLeagueFormat, deriveFormatSlug } from "@/lib/sleeper-to-format";
 import {
   calculateLeaguePowerRankings,
   POWER_RANKINGS_MODEL_VERSION,
@@ -256,9 +256,12 @@ type ServiceClient = SupabaseClient<Database>;
  * source added to `source_registry` after a league completed will never be
  * computed for that league, and its rankings table for that source stays
  * empty rather than filling in on the next TTL expiry the way it used to.
- * Scoping the gate to the combination being viewed would mean threading it in
- * from the page, and calculateLeaguePowerRankings iterates every active combo
- * anyway, so the fix for a league in that state is the manual
+ * The same holds when a source changes which boards it carries: only the
+ * board each source used when the league was last computed is stored
+ * (lib/league-power-rankings.ts combosForLeague), so a finished league has
+ * nothing on the board that source would now be asked for. Scoping the gate to
+ * the combination being viewed would mean threading it in from the page, so
+ * the fix for a league in that state is the manual
  * `npm run calculate:power-rankings -- --sleeper-league-id <id>`.
  *
  * A ROSTER CHANGE IS STALENESS TOO. `rostersChangedAt` is when the league sync
@@ -298,6 +301,17 @@ export async function powerRankingsAreStale(
  * writes go through this untyped view and degrade to "no change on record" on
  * any error, so this code is safe to deploy either side of the migration.
  */
+/**
+ * The league's derived format as one comparable string, or "" when the stored
+ * object cannot be read (which then counts as a change, and one extra
+ * recompute).
+ */
+function derivedFormatKey(league: unknown): string {
+  if (typeof league !== "object" || league === null || Array.isArray(league)) return "";
+  const d = deriveLeagueFormat(league as SleeperLeague);
+  return [d.league_type, d.scoring_type, d.is_superflex, d.is_tep, Boolean(d.is_best_ball)].join("|");
+}
+
 function untypedLeagues(supabase: ServiceClient) {
   return (supabase as unknown as SupabaseClient).from("leagues");
 }
@@ -716,8 +730,28 @@ export async function pulseLeagueCore(
     // pass that starts the moment the league reads fresh already sees it. A
     // failed read of the stored rosters counts as a change: one extra
     // recompute is cheap, and a missed one serves stale rankings for a day.
+    //
+    // A change of the league's own format is stamped the same way. Power
+    // rankings are stored only for the boards this league's pages show
+    // (lib/league-power-rankings.ts combosForLeague), so a commissioner who
+    // turns on superflex needs rows for a board that was never computed. The
+    // stamp makes the derived pass compute them now, not at the next 24 hour
+    // expiry with an empty table in between.
+    //
+    // The whole derived format is compared, not only format_config_id: the
+    // board a source falls back to follows superflex and TE premium even for
+    // a league no board matches exactly, whose format_config_id is null
+    // before and after.
+    const formatChanged =
+      Boolean(existing) &&
+      ((existing?.format_config_id ?? null) !== formatConfigId ||
+        derivedFormatKey(existing?.metadata) !== derivedFormatKey(league));
     let rostersChangedAt: string | null = null;
-    if (storedShapes === null || rostersChanged(storedShapes, nextShapes)) {
+    if (
+      storedShapes === null ||
+      rostersChanged(storedShapes, nextShapes) ||
+      formatChanged
+    ) {
       rostersChangedAt = new Date().toISOString();
       const { error: changedErr } = await untypedLeagues(supabase)
         .update({ rosters_changed_at: rostersChangedAt })
