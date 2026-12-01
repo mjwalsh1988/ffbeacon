@@ -1,10 +1,19 @@
 "use client";
 
 import { use, useEffect, useId, useRef, useState, useTransition } from "react";
+import { PasswordRules } from "@/components/password-rules";
 import { trackEvent } from "@/lib/analytics";
 import { loginErrorMessage } from "@/lib/auth/login-errors";
+import {
+  PASSWORD_MIN_LENGTH,
+  PASSWORD_RULES,
+  passwordStrengthError,
+} from "@/lib/password-rules";
 import { safeRedirectPath } from "@/lib/safe-redirect";
-import { recordPasswordSignInAction, recordPasswordSignUpAction } from "./actions";
+import {
+  recordPasswordSignInAction,
+  recordPasswordSignUpAction,
+} from "./actions";
 import {
   SIGNUP_SIGNALS_COOKIE,
   SIGNUP_SIGNALS_COOKIE_MAX_AGE_SECONDS,
@@ -27,7 +36,11 @@ type Status =
 export function LoginForm({
   searchParamsPromise,
 }: {
-  searchParamsPromise: Promise<{ error?: string; sent?: string; next?: string }>;
+  searchParamsPromise: Promise<{
+    error?: string;
+    sent?: string;
+    next?: string;
+  }>;
 }) {
   const initial = use(searchParamsPromise);
   const [mode, setMode] = useState<Mode>("signin");
@@ -51,6 +64,23 @@ export function LoginForm({
   const emailId = useId();
   const passwordId = useId();
   const trapId = useId();
+  const passwordRulesId = useId();
+
+  // A new account's password has to meet the same rules as a changed one
+  // (lib/password-rules.ts), and Supabase enforces them again. Signing in
+  // checks nothing here: an older account may hold a password from before the
+  // rules, and it still has to be able to get in.
+  const passwordRuleResults = PASSWORD_RULES.map((rule) => ({
+    ...rule,
+    passed: rule.test(password),
+  }));
+  // The checklist belongs to making an account only. Named, so it is not
+  // mistaken for the sign-up-only rendering the trap field must never have.
+  const showPasswordRules = mode === "signup";
+  // True from a refused sign-up until the password is next edited. It marks
+  // the field invalid, and editing clears the message, so a second refusal
+  // puts a fresh alert on the page and is announced again.
+  const [passwordRefused, setPasswordRefused] = useState(false);
   const headingId = "login-form-heading";
 
   // Two quiet signals for the admin accounts page (app/login/actions.ts):
@@ -177,6 +207,14 @@ export function LoginForm({
   const submitPassword = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!email || !password) return;
+    const refusal = mode === "signup" ? passwordStrengthError(password) : null;
+    if (refusal) {
+      // Names the first rule not met, so the message changes as rules are met.
+      setStatus({ kind: "error", message: refusal });
+      setPasswordRefused(true);
+      passwordRef.current?.focus();
+      return;
+    }
     setStatus({ kind: "idle" });
     startTransition(async () => {
       const { createClient } = await import("@/lib/supabase/client");
@@ -333,16 +371,27 @@ export function LoginForm({
                 mode === "signin" ? "current-password" : "new-password"
               }
               required
-              minLength={mode === "signup" ? 8 : undefined}
+              minLength={mode === "signup" ? PASSWORD_MIN_LENGTH : undefined}
+              aria-describedby={mode === "signup" ? passwordRulesId : undefined}
+              aria-invalid={
+                passwordRefused && mode === "signup" ? true : undefined
+              }
               value={password}
-              onChange={(event) => setPassword(event.target.value)}
+              onChange={(event) => {
+                setPassword(event.target.value);
+                if (passwordRefused) {
+                  setPasswordRefused(false);
+                  setStatus({ kind: "idle" });
+                }
+              }}
               placeholder={
-                mode === "signup"
-                  ? "At least 8 characters"
-                  : "Your password"
+                mode === "signup" ? "Create a password" : "Your password"
               }
               className="w-full rounded-card border border-line bg-base px-4 py-3 text-sm placeholder:text-ink-subtle focus:border-brand-purple focus:outline-none focus:ring-2 focus:ring-brand-purple/30"
             />
+            {showPasswordRules && (
+              <PasswordRules id={passwordRulesId} rules={passwordRuleResults} />
+            )}
           </div>
         )}
 

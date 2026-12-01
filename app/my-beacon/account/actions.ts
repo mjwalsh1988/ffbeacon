@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { passwordStrengthError } from "@/lib/password-rules";
 import { createClient } from "@/lib/supabase/server";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
@@ -39,7 +40,8 @@ export async function updateEmail(rawEmail: string): Promise<ActionResult> {
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "You need to be signed in." };
 
-  const email = typeof rawEmail === "string" ? rawEmail.trim().toLowerCase() : "";
+  const email =
+    typeof rawEmail === "string" ? rawEmail.trim().toLowerCase() : "";
   if (email.length === 0 || email.length > 320 || !email.includes("@")) {
     return { ok: false, error: "Enter a valid email address." };
   }
@@ -76,7 +78,8 @@ export async function changePassword(input: {
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "You need to be signed in." };
 
-  const newPassword = typeof input.newPassword === "string" ? input.newPassword : "";
+  const newPassword =
+    typeof input.newPassword === "string" ? input.newPassword : "";
   const strengthError = passwordStrengthError(newPassword);
   if (strengthError) return { ok: false, error: strengthError };
 
@@ -164,16 +167,19 @@ export async function unlinkProviderIdentity(
   if (!target) return { ok: false, error: "Could not find that connection." };
 
   const { data: hasPasswordRpc } = await supabase.rpc("account_has_password");
-  const hasEmailIdentity = identities.some((identity) => identity.provider === "email");
+  const hasEmailIdentity = identities.some(
+    (identity) => identity.provider === "email",
+  );
   const hasPassword = hasEmailIdentity || hasPasswordRpc === true;
 
   const oauthIdentityCount = identities.filter((identity) =>
     (MANAGEABLE_PROVIDERS as readonly string[]).includes(identity.provider),
   ).length;
-  const remainingOauth =
-    (MANAGEABLE_PROVIDERS as readonly string[]).includes(target.provider)
-      ? oauthIdentityCount - 1
-      : oauthIdentityCount;
+  const remainingOauth = (MANAGEABLE_PROVIDERS as readonly string[]).includes(
+    target.provider,
+  )
+    ? oauthIdentityCount - 1
+    : oauthIdentityCount;
   if (!hasPassword && remainingOauth < 1) {
     return {
       ok: false,
@@ -187,16 +193,4 @@ export async function unlinkProviderIdentity(
 
   revalidatePath("/my-beacon/account");
   return { ok: true };
-}
-
-/** Mirrors the client-side checklist in password-form.tsx so a direct call to
- * this action can never save a password weaker than what the form displays
- * as required. Keep the two rule sets in sync. */
-function passwordStrengthError(password: string): string | null {
-  if (password.length < 8) return "Password must be at least 8 characters.";
-  if (!/[a-z]/.test(password)) return "Password needs a lowercase letter.";
-  if (!/[A-Z]/.test(password)) return "Password needs an uppercase letter.";
-  if (!/[0-9]/.test(password)) return "Password needs a number.";
-  if (!/[^A-Za-z0-9]/.test(password)) return "Password needs a symbol.";
-  return null;
 }

@@ -2,35 +2,15 @@
 
 import { useId, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Circle, Eye, EyeOff, KeyRound } from "lucide-react";
+import { Eye, EyeOff, KeyRound } from "lucide-react";
+import { PasswordRules } from "@/components/password-rules";
+import { PASSWORD_MIN_LENGTH, PASSWORD_RULES } from "@/lib/password-rules";
 import { changePassword } from "./actions";
 
 type Status =
   | { kind: "idle" }
   | { kind: "error"; message: string }
   | { kind: "success"; message: string };
-
-type Rule = {
-  id: string;
-  label: string;
-  test: (value: string) => boolean;
-};
-
-// Rules are intentionally conservative, they match the common policy that
-// most users have already internalized from other sites, so the checklist
-// reads as familiar rather than nitpicky. Tweak the set here and the UI
-// updates automatically.
-const RULES: Rule[] = [
-  { id: "length", label: "At least 8 characters", test: (v) => v.length >= 8 },
-  { id: "lower", label: "A lowercase letter (a-z)", test: (v) => /[a-z]/.test(v) },
-  { id: "upper", label: "An uppercase letter (A-Z)", test: (v) => /[A-Z]/.test(v) },
-  { id: "number", label: "A number (0-9)", test: (v) => /[0-9]/.test(v) },
-  {
-    id: "symbol",
-    label: "A symbol (e.g. !, @, #, $)",
-    test: (v) => /[^A-Za-z0-9]/.test(v),
-  },
-];
 
 /**
  * Two-mode password form:
@@ -45,11 +25,7 @@ const RULES: Rule[] = [
  * live checklist of strength rules. Submission is gated on all rules
  * passing and both new-password fields matching.
  */
-export function PasswordForm({
-  hasPassword,
-}: {
-  hasPassword: boolean;
-}) {
+export function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
   const router = useRouter();
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -70,7 +46,11 @@ export function PasswordForm({
   // memo is strictly needed, but the useMemo keeps the reference stable
   // for downstream effects/comparisons.
   const ruleResults = useMemo(
-    () => RULES.map((rule) => ({ ...rule, passed: rule.test(newPassword) })),
+    () =>
+      PASSWORD_RULES.map((rule) => ({
+        ...rule,
+        passed: rule.test(newPassword),
+      })),
     [newPassword],
   );
   const allRulesPassed = ruleResults.every((r) => r.passed);
@@ -155,13 +135,9 @@ export function PasswordForm({
           visible={showNew}
           onToggleVisible={() => setShowNew((v) => !v)}
           describedBy={`${rulesId} ${statusId}`}
-          minLength={8}
+          minLength={PASSWORD_MIN_LENGTH}
         />
-        <PasswordRules
-          id={rulesId}
-          rules={ruleResults}
-          allPassed={allRulesPassed}
-        />
+        <PasswordRules id={rulesId} rules={ruleResults} />
       </div>
 
       <PasswordField
@@ -173,7 +149,7 @@ export function PasswordForm({
         visible={showConfirm}
         onToggleVisible={() => setShowConfirm((v) => !v)}
         describedBy={`${confirmId}-match ${statusId}`}
-        minLength={8}
+        minLength={PASSWORD_MIN_LENGTH}
         trailingHint={
           confirmPassword.length > 0 ? (
             <p
@@ -280,7 +256,9 @@ function PasswordField({
           onClick={onToggleVisible}
           aria-pressed={visible}
           aria-label={
-            visible ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`
+            visible
+              ? `Hide ${label.toLowerCase()}`
+              : `Show ${label.toLowerCase()}`
           }
           aria-controls={id}
           className="absolute inset-y-0 right-0 inline-flex h-full w-11 items-center justify-center rounded-r-card text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-cyan"
@@ -293,74 +271,6 @@ function PasswordField({
         </button>
       </div>
       {trailingHint}
-    </div>
-  );
-}
-
-/* ---------- Live strength checklist ---------- */
-
-function PasswordRules({
-  id,
-  rules,
-  allPassed,
-}: {
-  id: string;
-  rules: Array<Rule & { passed: boolean }>;
-  allPassed: boolean;
-}) {
-  const passedCount = rules.filter((r) => r.passed).length;
-  return (
-    <div className="mt-2 space-y-2">
-      {/* Live region carries a compact summary that announces as the user
-          types. The full list below is static enough for screen readers
-          to navigate; the summary is the at-a-glance signal. */}
-      <p
-        id={`${id}-summary`}
-        aria-live="polite"
-        className={`text-xs font-medium ${
-          allPassed ? "text-signal-success" : "text-ink-muted"
-        }`}
-      >
-        {allPassed
-          ? "All password requirements met."
-          : `Password strength: ${passedCount} of ${rules.length} requirements met.`}
-      </p>
-      <ul
-        id={id}
-        role="list"
-        aria-label="Password requirements"
-        className="space-y-1"
-      >
-        {rules.map((rule) => (
-          <li
-            key={rule.id}
-            className={`flex items-start gap-2 text-xs leading-relaxed ${
-              rule.passed ? "text-signal-success" : "text-ink-muted"
-            }`}
-          >
-            {rule.passed ? (
-              <Check
-                aria-hidden="true"
-                className="mt-0.5 h-3.5 w-3.5 shrink-0"
-              />
-            ) : (
-              <Circle
-                aria-hidden="true"
-                className="mt-0.5 h-3.5 w-3.5 shrink-0"
-              />
-            )}
-            {/* Visually-hidden state prefix so screen readers hear "Met:" or
-                "Not yet:" before the rule text, instead of relying on icon
-                shape alone. */}
-            <span>
-              <span className="sr-only">
-                {rule.passed ? "Met: " : "Not yet: "}
-              </span>
-              {rule.label}
-            </span>
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }
