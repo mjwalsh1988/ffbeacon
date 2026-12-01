@@ -15,13 +15,15 @@ import {
   SIGNUP_SIGNALS_COOKIE,
   SIGNUP_SIGNALS_COOKIE_PATH,
   decodeSignupSignals,
+  signupSignalsAreFor,
 } from "@/app/login/signup-signals";
 
 /**
- * An account created within this window of the callback is reported as a
- * sign-up rather than a sign-in. An hour covers a magic link or a confirmation
- * email read a while after it was sent, and no real returning user signs up
- * and signs back in inside the same hour often enough to matter.
+ * An account created, or first confirmed by email, within this window of the
+ * callback is reported as a sign-up rather than a sign-in. An hour covers a
+ * confirmation that is a moment old by the time this runs, and no real
+ * returning user signs up and signs back in inside the same hour often enough
+ * to matter.
  */
 const NEW_ACCOUNT_WINDOW_MS = 60 * 60 * 1000;
 
@@ -95,12 +97,15 @@ export async function GET(request: NextRequest) {
         const requestHeaders = new Headers(request.headers);
         const method = loginMethodOf(user);
         const { id: userId, email } = user;
-        // What the sign-up form left for this account, if anything. Offered
-        // only to the account the cookie names; the database function fills
-        // empty fields of a new account and nothing else.
-        const reported =
-          signupSignals && signupSignals.userId === userId.toLowerCase() ? signupSignals : null;
         after(async () => {
+          // What the sign-up form left for this account, if anything. Offered
+          // only to the account the cookie names, by id for a password
+          // sign-up or by the email key for an email link; the database
+          // function fills empty fields of an account whose sign-up is still
+          // happening, and nothing else.
+          const reported = (await signupSignalsAreFor(signupSignals, { id: userId, email }))
+            ? signupSignals
+            : null;
           const signals = await captureRequestSignals(requestHeaders);
           await recordSignIn({
             userId,
@@ -122,8 +127,14 @@ export async function GET(request: NextRequest) {
     // event and the provider and nothing else.
     if (user && !cookieReturn && isGoogleAnalyticsEnabled()) {
       const createdAt = Date.parse(user.created_at);
+      // An email link makes the account when the link is asked for, so a link
+      // followed late is new by its first confirmation and not by its age.
+      // The database draws the same line (migration 0384).
+      const confirmedAt = Date.parse(user.email_confirmed_at ?? "");
+      const sinceCreated = Number.isFinite(createdAt) ? Date.now() - createdAt : Infinity;
+      const sinceConfirmed = Number.isFinite(confirmedAt) ? Date.now() - confirmedAt : Infinity;
       const isNew =
-        Number.isFinite(createdAt) && Date.now() - createdAt < NEW_ACCOUNT_WINDOW_MS;
+        sinceCreated < NEW_ACCOUNT_WINDOW_MS || sinceConfirmed < NEW_ACCOUNT_WINDOW_MS;
       const provider = String(user.app_metadata?.provider ?? "email")
         .toLowerCase()
         .replace(/[^a-z_]/g, "")

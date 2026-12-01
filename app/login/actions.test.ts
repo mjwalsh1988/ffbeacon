@@ -60,8 +60,10 @@ import {
   SIGNUP_SIGNALS_COOKIE_MAX_AGE_SECONDS,
   SIGNUP_SIGNALS_COOKIE_PATH,
   decodeSignupSignals,
+  emailKeyOf,
   encodeSignupSignals,
   secondsSince,
+  signupSignalsAreFor,
   trapWasFilled,
 } from "./signup-signals";
 
@@ -325,11 +327,12 @@ describe("the trap field never blocks a sign-up", () => {
     const form = readFileSync(join(process.cwd(), "app/login/login-form.tsx"), "utf8");
 
     // The trap value is read in exactly one place, and that one reading goes
-    // to both reports: the cookie for /auth/callback and the fire-and-forget
-    // server action.
+    // to every report: the cookie for /auth/callback (both ways of signing
+    // up) and the fire-and-forget server action (password only).
     expect(form.match(/trapWasFilled\(/g)).toHaveLength(1);
     expect(form.match(/trapRef\.current/g)).toHaveLength(1);
     expect(form).toMatch(/const trapFilled = trapWasFilled\(trapRef\.current\?\.value\);/);
+    expect(form.match(/= readFormSignals\(\);/g)).toHaveLength(2);
     expect(form).toMatch(
       /void recordPasswordSignUpAction\(\{\s*userId: data\.user\.id,\s*trapFilled,\s*secondsToSubmit,\s*\}\)/,
     );
@@ -339,12 +342,24 @@ describe("the trap field never blocks a sign-up", () => {
     expect(form).not.toMatch(/await recordPasswordSign(Up|In)Action/);
     expect(form).not.toMatch(/if \([^)]*trap/i);
 
-    // The cookie goes to the callback route only, for an hour at most.
+    // The email link, which is how most accounts are made, reports too: under
+    // a key made from the address, and only once the link has been sent.
+    expect(form).toMatch(
+      /encodeSignupSignals\(\{\s*userId: null,\s*emailKey: await emailKeyOf\(email\),\s*trapFilled,\s*secondsToSubmit,\s*\}\)/,
+    );
+    const otpAt = form.indexOf("supabase.auth.signInWithOtp(");
+    const linkReportAt = form.indexOf("userId: null,");
+    expect(otpAt).toBeGreaterThan(-1);
+    expect(linkReportAt).toBeGreaterThan(otpAt);
+    expect(linkReportAt).toBeLessThan(form.indexOf("supabase.auth.signUp("));
+
+    // The cookie goes to the callback route only, for a day at most: as long
+    // as an emailed link can live.
     expect(form).toMatch(
       /document\.cookie = `\$\{SIGNUP_SIGNALS_COOKIE\}=\$\{reported\}; Path=\$\{SIGNUP_SIGNALS_COOKIE_PATH\}; Max-Age=\$\{SIGNUP_SIGNALS_COOKIE_MAX_AGE_SECONDS\}; SameSite=Lax; Secure`/,
     );
     expect(SIGNUP_SIGNALS_COOKIE_PATH).toBe("/auth/callback");
-    expect(SIGNUP_SIGNALS_COOKIE_MAX_AGE_SECONDS).toBe(3_600);
+    expect(SIGNUP_SIGNALS_COOKIE_MAX_AGE_SECONDS).toBe(86_400);
 
     // The report is made only once sign-up has already succeeded, and the
     // call that creates the account comes before it.
@@ -356,8 +371,14 @@ describe("the trap field never blocks a sign-up", () => {
 
   it("keeps the trap out of reach of people: hidden from screen readers and the tab order, and not display:none", () => {
     const form = readFileSync(join(process.cwd(), "app/login/login-form.tsx"), "utf8");
-    const start = form.indexOf('{mode === "signup" && (');
-    const trap = form.slice(start, form.indexOf("{usePassword && (", start));
+    const start = form.indexOf("/* A trap for scripts.");
+    expect(start).toBeGreaterThan(-1);
+    const trap = form.slice(start, form.indexOf("</form>", start));
+    // Last in the form, after the password field, so a password manager never
+    // takes it for the username.
+    expect(start).toBeGreaterThan(form.indexOf('name="password"'));
+    // In both modes: the email link makes accounts from the sign-in view too.
+    expect(form).not.toContain('{mode === "signup" && (');
     expect(trap).toContain('aria-hidden="true"');
     expect(trap).toContain("tabIndex={-1}");
     expect(trap).toContain('autoComplete="off"');
@@ -414,9 +435,60 @@ describe("the trap field never blocks a sign-up", () => {
     expect(route).toMatch(
       /response\.cookies\.set\(SIGNUP_SIGNALS_COOKIE, "", \{\s*path: SIGNUP_SIGNALS_COOKIE_PATH,\s*maxAge: 0,\s*\}\)/,
     );
-    expect(route).toContain("signupSignals.userId === userId.toLowerCase() ? signupSignals : null");
+    expect(route).toMatch(
+      /const reported = \(await signupSignalsAreFor\(signupSignals, \{ id: userId, email \}\)\)\s*\? signupSignals\s*: null;/,
+    );
     expect(route).toContain("trapFilled: reported ? reported.trapFilled : null");
     expect(route).toContain("secondsToSubmit: reported ? reported.secondsToSubmit : null");
+  });
+
+  it("names an email link sign-up by a key made from the address, never the address", async () => {
+    const key = await emailKeyOf("  New.Reader@Example.com ");
+    expect(key).toMatch(/^m[0-9a-f]{32}$/);
+    expect(key).toBe(await emailKeyOf("new.reader@example.com"));
+    expect(key).not.toBe(await emailKeyOf("other.reader@example.com"));
+    expect(await emailKeyOf("")).toBeNull();
+    expect(await emailKeyOf(null)).toBeNull();
+
+    const value = encodeSignupSignals({
+      userId: null,
+      emailKey: key,
+      trapFilled: false,
+      secondsToSubmit: 7,
+    });
+    expect(value).toBe(`${key}.0.7`);
+    expect(value).not.toContain("example");
+    expect(decodeSignupSignals(value)).toEqual({
+      userId: null,
+      emailKey: key,
+      trapFilled: false,
+      secondsToSubmit: 7,
+    });
+    expect(
+      encodeSignupSignals({ userId: null, emailKey: "m123", trapFilled: false, secondsToSubmit: 7 }),
+    ).toBeNull();
+    expect(
+      encodeSignupSignals({ userId: null, emailKey: null, trapFilled: false, secondsToSubmit: 7 }),
+    ).toBeNull();
+    expect(decodeSignupSignals(`m${"g".repeat(32)}.0.7`)).toBeNull();
+    expect(decodeSignupSignals(`m${"a".repeat(31)}.0.7`)).toBeNull();
+  });
+
+  it("offers a cookie's signals only to the account it was left for", async () => {
+    const byId = decodeSignupSignals(`${NEW_USER.toLowerCase()}.1.2`);
+    expect(await signupSignalsAreFor(byId, { id: NEW_USER.toUpperCase(), email: null })).toBe(true);
+    expect(await signupSignalsAreFor(byId, { id: SESSION_USER, email: "a@example.com" })).toBe(false);
+
+    const key = await emailKeyOf("new.reader@example.com");
+    const byEmail = decodeSignupSignals(`${key}.0.12`);
+    expect(
+      await signupSignalsAreFor(byEmail, { id: NEW_USER, email: "New.Reader@example.com" }),
+    ).toBe(true);
+    expect(
+      await signupSignalsAreFor(byEmail, { id: NEW_USER, email: "someone.else@example.com" }),
+    ).toBe(false);
+    expect(await signupSignalsAreFor(byEmail, { id: NEW_USER, email: null })).toBe(false);
+    expect(await signupSignalsAreFor(null, { id: NEW_USER, email: "a@example.com" })).toBe(false);
   });
 
   it("reports whole seconds since the form appeared, or nothing", () => {

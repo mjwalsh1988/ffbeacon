@@ -9,6 +9,7 @@ import {
   SIGNUP_SIGNALS_COOKIE,
   SIGNUP_SIGNALS_COOKIE_MAX_AGE_SECONDS,
   SIGNUP_SIGNALS_COOKIE_PATH,
+  emailKeyOf,
   encodeSignupSignals,
   secondsSince,
   trapWasFilled,
@@ -61,6 +62,23 @@ export function LoginForm({
     mountedAtRef.current = Date.now();
   }, []);
 
+  // Switching between the email link and a password removes the button that
+  // was pressed, which would drop keyboard focus to the top of the page. Focus
+  // goes to the field the switch is about instead: the password field when it
+  // appears, the email field when it goes. Only after a press, never on load.
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
+  const focusAfterSwitchRef = useRef(false);
+  const switchEntry = (toPassword: boolean) => {
+    focusAfterSwitchRef.current = true;
+    setUsePassword(toPassword);
+  };
+  useEffect(() => {
+    if (!focusAfterSwitchRef.current) return;
+    focusAfterSwitchRef.current = false;
+    (usePassword ? passwordRef.current : emailRef.current)?.focus();
+  }, [usePassword]);
+
   // Always use the live browser origin so OAuth round-trips land back on
   // the same environment the user started in. `NEXT_PUBLIC_SITE_URL` is
   // canonical (production) and would route dev sessions to the live site.
@@ -99,6 +117,26 @@ export function LoginForm({
     });
   };
 
+  // The two signals, read in this one place for both ways of signing up.
+  const readFormSignals = () => {
+    const trapFilled = trapWasFilled(trapRef.current?.value);
+    const secondsToSubmit = secondsSince(mountedAtRef.current, Date.now());
+    return { trapFilled, secondsToSubmit };
+  };
+
+  // Left for /auth/callback, which reads it when the emailed link is followed
+  // (app/login/signup-signals.ts). A browser that refuses the cookie still
+  // signs up.
+  const leaveSignalsCookie = (reported: string | null) => {
+    try {
+      if (reported) {
+        document.cookie = `${SIGNUP_SIGNALS_COOKIE}=${reported}; Path=${SIGNUP_SIGNALS_COOKIE_PATH}; Max-Age=${SIGNUP_SIGNALS_COOKIE_MAX_AGE_SECONDS}; SameSite=Lax; Secure`;
+      }
+    } catch {
+      // Report only. Nothing waits on it.
+    }
+  };
+
   const sendMagicLink = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!email) return;
@@ -110,6 +148,21 @@ export function LoginForm({
         email,
         options: { emailRedirectTo: callbackUrl },
       });
+      if (!error) {
+        // An email link is how most accounts are made, and the answer above
+        // names no account, so the signals are left under a key made from the
+        // address. The form cannot tell a new address from a returning one;
+        // the database keeps the values only for a brand new account.
+        const { trapFilled, secondsToSubmit } = readFormSignals();
+        leaveSignalsCookie(
+          encodeSignupSignals({
+            userId: null,
+            emailKey: await emailKeyOf(email),
+            trapFilled,
+            secondsToSubmit,
+          }),
+        );
+      }
       if (error) {
         setStatus({ kind: "error", message: error.message });
       } else {
@@ -157,23 +210,16 @@ export function LoginForm({
         if (!error && data.user) {
           // The trap field and the timing are only recorded. A filled trap
           // does not stop the sign-up, and nothing waits on either report.
-          const trapFilled = trapWasFilled(trapRef.current?.value);
-          const secondsToSubmit = secondsSince(mountedAtRef.current, Date.now());
-          // Left in a cookie for /auth/callback as well, because the call
-          // below did not arrive for the first real sign-ups
-          // (app/login/signup-signals.ts).
-          try {
-            const reported = encodeSignupSignals({
+          const { trapFilled, secondsToSubmit } = readFormSignals();
+          // Left in a cookie for /auth/callback as well as sent below, so one
+          // lost report does not lose the values.
+          leaveSignalsCookie(
+            encodeSignupSignals({
               userId: data.user.id,
               trapFilled,
               secondsToSubmit,
-            });
-            if (reported) {
-              document.cookie = `${SIGNUP_SIGNALS_COOKIE}=${reported}; Path=${SIGNUP_SIGNALS_COOKIE_PATH}; Max-Age=${SIGNUP_SIGNALS_COOKIE_MAX_AGE_SECONDS}; SameSite=Lax; Secure`;
-            }
-          } catch {
-            // A browser that refuses the cookie still signs up.
-          }
+            }),
+          );
           void recordPasswordSignUpAction({
             userId: data.user.id,
             trapFilled,
@@ -250,11 +296,18 @@ export function LoginForm({
       {/* Magic-link form. Same flow for sign-in and sign-up because
           Supabase's signInWithOtp auto-creates the user on first link
           click, works as both registration and login. */}
-      <form onSubmit={sendMagicLink} className="space-y-3" noValidate>
+      {/* Enter in a field submits the form. With the password field showing
+          that must use the password, not send an email link in its place. */}
+      <form
+        onSubmit={usePassword ? submitPassword : sendMagicLink}
+        className="space-y-3"
+        noValidate
+      >
         <label htmlFor={emailId} className="block text-sm font-medium">
           Email address
         </label>
         <input
+          ref={emailRef}
           id={emailId}
           name="email"
           type="email"
@@ -266,51 +319,13 @@ export function LoginForm({
           className="w-full rounded-card border border-line bg-base px-4 py-3 text-sm placeholder:text-ink-subtle focus:border-brand-purple focus:outline-none focus:ring-2 focus:ring-brand-purple/30"
         />
 
-        {mode === "signup" && (
-          /* A trap for scripts, in sign-up mode only. No person can reach it:
-             it is moved far off screen and clipped to one pixel for sighted
-             readers, aria-hidden takes it out of the accessibility tree for
-             screen readers, and tabIndex -1 keeps it out of the tab order.
-             It is NOT display:none or type="hidden", because the scripts
-             this is for skip fields hidden that way and fill in everything
-             else. The name and the ignore attributes keep password managers
-             and browser autofill away from it, so a real person's value is
-             always empty. Filling it changes nothing here. It is only
-             reported to the server (app/login/actions.ts). */
-          <div
-            aria-hidden="true"
-            style={{
-              position: "absolute",
-              left: "-10000px",
-              top: "auto",
-              width: "1px",
-              height: "1px",
-              overflow: "hidden",
-            }}
-          >
-            <label htmlFor={trapId}>Leave this field empty</label>
-            <input
-              ref={trapRef}
-              id={trapId}
-              name="ffb_confirm_ref"
-              type="text"
-              tabIndex={-1}
-              autoComplete="off"
-              defaultValue=""
-              data-1p-ignore="true"
-              data-lpignore="true"
-              data-bwignore="true"
-              data-form-type="other"
-            />
-          </div>
-        )}
-
         {usePassword && (
           <div className="space-y-2">
             <label htmlFor={passwordId} className="block text-sm font-medium">
               Password
             </label>
             <input
+              ref={passwordRef}
               id={passwordId}
               name="password"
               type="password"
@@ -345,22 +360,18 @@ export function LoginForm({
             </p>
             <button
               type="button"
-              onClick={() => setUsePassword(true)}
-              className="text-xs font-medium text-brand-cyan hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              onClick={() => switchEntry(true)}
+              className="inline-flex min-h-11 items-center text-xs font-medium text-brand-cyan hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
             >
               Use a password instead
             </button>
           </>
         ) : (
           <>
+            {/* A real submit button, so Enter in either field works too. The
+                form's onSubmit picks the password handler while this shows. */}
             <button
-              type="button"
-              onClick={(event) => {
-                // Submit via the password handler instead of the form's
-                // magic-link submit handler.
-                event.preventDefault();
-                submitPassword(event as unknown as React.FormEvent<HTMLFormElement>);
-              }}
+              type="submit"
               disabled={pending || !email || !password}
               className="inline-flex w-full min-h-11 items-center justify-center rounded-card bg-beacon px-4 py-3 text-sm font-semibold text-black transition-opacity hover:opacity-90 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
             >
@@ -374,13 +385,56 @@ export function LoginForm({
             </button>
             <button
               type="button"
-              onClick={() => setUsePassword(false)}
-              className="text-xs font-medium text-brand-cyan hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              onClick={() => switchEntry(false)}
+              className="inline-flex min-h-11 items-center text-xs font-medium text-brand-cyan hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
             >
               Use an email link instead
             </button>
           </>
         )}
+
+        {
+          /* A trap for scripts. Always present, because the email link above
+             makes accounts in either mode. No person can reach it:
+             it is moved far off screen and clipped to one pixel for sighted
+             readers, aria-hidden takes it out of the accessibility tree for
+             screen readers, and tabIndex -1 keeps it out of the tab order.
+             It is NOT display:none or type="hidden", because the scripts
+             this is for skip fields hidden that way and fill in everything
+             else. The name and the ignore attributes keep password managers
+             and browser autofill away from it, so a real person's value is
+             always empty. It is the LAST field of the form on purpose: a
+             password manager takes the text field just before a password
+             field for the username, and that must be the email address.
+             Filling it changes nothing here. It is only reported to the
+             server (app/login/actions.ts). */
+          <div
+            aria-hidden="true"
+            style={{
+              position: "absolute",
+              left: "-10000px",
+              top: "auto",
+              width: "1px",
+              height: "1px",
+              overflow: "hidden",
+            }}
+          >
+            <label htmlFor={trapId}>Leave this field empty</label>
+            <input
+              ref={trapRef}
+              id={trapId}
+              name="ffb_confirm_ref"
+              type="text"
+              tabIndex={-1}
+              autoComplete="off"
+              defaultValue=""
+              data-1p-ignore="true"
+              data-lpignore="true"
+              data-bwignore="true"
+              data-form-type="other"
+            />
+          </div>
+        }
       </form>
 
       {/* Status row (errors, magic-link sent, confirmation pending). */}
@@ -419,7 +473,7 @@ export function LoginForm({
                 setMode("signup");
                 setStatus({ kind: "idle" });
               }}
-              className="font-semibold text-brand-cyan hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="inline-flex min-h-11 items-center font-semibold text-brand-cyan hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
             >
               Create one
             </button>
@@ -433,7 +487,7 @@ export function LoginForm({
                 setMode("signin");
                 setStatus({ kind: "idle" });
               }}
-              className="font-semibold text-brand-cyan hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="inline-flex min-h-11 items-center font-semibold text-brand-cyan hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
             >
               Sign in
             </button>

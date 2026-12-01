@@ -24,9 +24,11 @@ import type { RequestSignals } from "@/lib/account-tracking/signals";
  *   The sign-up time, the sign-up method and the email domain are read from
  *   the auth tables inside the database function, never taken from a caller.
  *   ensure_account_signup_record only fills a field that is still null, and
- *   only stores request signals for an account created in the last hour. So a
- *   second call, or a call about an old account, cannot rewrite what was seen
- *   at sign-up.
+ *   only stores request signals while the sign-up is still happening: the
+ *   account was created in the last hour, or its email was first confirmed in
+ *   the last hour and it has no earlier sign-in (migration 0384, for an email
+ *   link followed long after it was asked for). So a second call, or a call
+ *   about an established account, cannot rewrite what was seen at sign-up.
  */
 
 /** How long one write may take before it is given up on. */
