@@ -1,0 +1,35 @@
+-- Drop three indexes nothing needs, to give back about 116 MB of disk.
+--
+-- Access matrix: unchanged. No table, column, policy or grant is touched.
+--
+-- WHY. The database disk was near its limit (2026-12-01). Each index below was
+-- checked against every query in app/, lib/ and scripts/, and against the
+-- database's own views and functions, not only against usage counters: the
+-- counters had been reset by the restart on 2026-11-27 and covered four days.
+--
+-- 1. idx_player_value_history_format (format_config_id), 26 MB.
+--    A pure duplicate. idx_player_value_history_format_source_captured starts
+--    with the same column, so it answers everything this one could, including
+--    the foreign key to format_configs.
+--
+-- 2. idx_player_value_history_player_captured (player_id, captured_at desc),
+--    72 MB. Every read of this table names a format and a source (the project
+--    rule), and a read for one player uses the unique index
+--    (player_id, format_config_id, source, captured_at). That index also
+--    serves the foreign key to players and its cascade.
+--
+-- 3. idx_player_market_snapshots_sleeper_id (sleeper_player_id,
+--    snapshot_date desc), 18 MB. Nothing filters this table by Sleeper id
+--    alone: reads go by source and date, or by player_id (which keeps its own
+--    index, idx_player_market_snapshots_player_date).
+--
+-- Three other indexes looked idle on the same counters and are KEPT, because
+-- something does use them: idx_league_transactions_trade_scan,
+-- idx_player_market_snapshots_player_date (Signal Scout clues) and
+-- idx_player_value_history_source_captured (the newest capture per source).
+--
+-- To undo, recreate the index with the definition in its comment above.
+-- Index-only change, so lib/database.types.ts is unchanged.
+drop index if exists public.idx_player_value_history_format;
+drop index if exists public.idx_player_value_history_player_captured;
+drop index if exists public.idx_player_market_snapshots_sleeper_id;
