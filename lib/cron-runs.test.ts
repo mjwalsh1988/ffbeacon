@@ -115,22 +115,28 @@ describe("withTimeBudget", () => {
 
 /**
  * A stand-in for the admin client that records every cron_runs write, enough
- * for recordCronRun's insert, select-id and update calls.
+ * for recordCronRun's insert and upsert calls. `hangInsert` makes the insert
+ * never answer, which is what a stalled database looks like from here.
  */
-function ledgerClient() {
-  const writes: Array<{ op: "insert" | "update"; payload: Record<string, unknown> }> = [];
+function ledgerClient(options?: { hangInsert?: boolean; failWrites?: boolean }) {
+  const answer = options?.failWrites
+    ? { data: null, error: { message: "ledger unavailable" } }
+    : { data: null, error: null };
+  const writes: Array<{
+    op: "insert" | "upsert";
+    payload: Record<string, unknown>;
+    onConflict?: string;
+  }> = [];
   const client = {
     from: () => ({
       insert: (payload: Record<string, unknown>) => {
         writes.push({ op: "insert", payload });
-        const done = Promise.resolve({ data: { id: "run-1" }, error: null });
-        return Object.assign(done, {
-          select: () => ({ single: () => Promise.resolve({ data: { id: "run-1" }, error: null }) }),
-        });
+        if (options?.hangInsert) return new Promise(() => {});
+        return Promise.resolve(answer);
       },
-      update: (payload: Record<string, unknown>) => {
-        writes.push({ op: "update", payload });
-        return { eq: () => Promise.resolve({ error: null }) };
+      upsert: (payload: Record<string, unknown>, opts?: { onConflict?: string }) => {
+        writes.push({ op: "upsert", payload, onConflict: opts?.onConflict });
+        return Promise.resolve(answer);
       },
     }),
   };
@@ -146,7 +152,7 @@ describe("recordCronRun", () => {
       failedSteps: ["defenseSplits: canceling statement due to statement timeout"],
     }));
     expect(result.failedSteps).toHaveLength(1);
-    const final = writes.find((w) => w.op === "update")!.payload;
+    const final = writes.find((w) => w.op === "upsert")!.payload;
     expect(final.status).toBe("error");
     expect(String(final.error)).toContain("defenseSplits");
     expect((final.result as Record<string, unknown>).alertEmailedAt).toBe("2026-09-29T09:05:00.000Z");
@@ -161,8 +167,63 @@ describe("recordCronRun", () => {
     alertMock.mockClear();
     const { client, writes } = ledgerClient();
     await recordCronRun(client, "sync-ktc", async () => ({ ok: true, failedSteps: [] }));
-    expect(writes.find((w) => w.op === "update")!.payload.status).toBe("success");
+    expect(writes.find((w) => w.op === "upsert")!.payload.status).toBe("success");
     expect(alertMock).not.toHaveBeenCalled();
+  });
+
+  it("finishes the row it started, by an id chosen before the first write", async () => {
+    const { client, writes } = ledgerClient();
+    await recordCronRun(client, "sync-ktc", async () => ({ ok: true }));
+    const start = writes.find((w) => w.op === "insert")!;
+    const finish = writes.find((w) => w.op === "upsert")!;
+    expect(start.payload.status).toBe("running");
+    expect(String(start.payload.id)).toMatch(/^[0-9a-f-]{36}$/);
+    expect(finish.payload.id).toBe(start.payload.id);
+    expect(finish.onConflict).toBe("id");
+    expect(finish.payload.job_name).toBe("sync-ktc");
+    expect(finish.payload.started_at).toBe(start.payload.started_at);
+  });
+
+  it("gives each run its own row id", async () => {
+    const { client, writes } = ledgerClient();
+    await recordCronRun(client, "sync-ktc", async () => ({ ok: true }));
+    await recordCronRun(client, "sync-ktc", async () => ({ ok: true }));
+    const ids = writes.filter((w) => w.op === "insert").map((w) => w.payload.id);
+    expect(new Set(ids).size).toBe(2);
+  });
+
+  it("runs the job and still tries the finish when the ledger refuses every write", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const { client, writes } = ledgerClient({ failWrites: true });
+      const result = await recordCronRun(client, "sync-ktc", async () => ({ ok: true, rows: 3 }));
+      expect(result.rows).toBe(3);
+      expect(writes.map((w) => w.op)).toEqual(["insert", "upsert"]);
+      expect(warn).toHaveBeenCalledTimes(2);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it("still closes the same row when the start insert stalls past its budget", async () => {
+    vi.useFakeTimers();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const { client, writes } = ledgerClient({ hangInsert: true });
+      const run = recordCronRun(client, "beacon-brief-worker", async () => ({ done: 0 }));
+      await vi.advanceTimersByTimeAsync(10_000);
+      await run;
+      const start = writes.find((w) => w.op === "insert")!;
+      const finish = writes.find((w) => w.op === "upsert")!;
+      // The stalled insert may still commit later. Sharing its id is what stops
+      // that from leaving a second row stuck on "running".
+      expect(finish.payload.id).toBe(start.payload.id);
+      expect(finish.payload.status).toBe("success");
+      expect(writes.filter((w) => w.op === "upsert")).toHaveLength(1);
+    } finally {
+      warn.mockRestore();
+      vi.useRealTimers();
+    }
   });
 
   it("records a blown time budget as an error before rethrowing", async () => {
@@ -171,7 +232,7 @@ describe("recordCronRun", () => {
     await expect(
       recordCronRun(client, "beacon-brief-worker", () => new Promise(() => {}), { timeoutMs: 20 }),
     ).rejects.toBeInstanceOf(CronTimeBudgetError);
-    const final = writes.find((w) => w.op === "update")!.payload;
+    const final = writes.find((w) => w.op === "upsert")!.payload;
     expect(final.status).toBe("error");
     expect(String(final.error)).toContain("time budget");
   });

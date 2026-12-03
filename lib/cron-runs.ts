@@ -594,7 +594,23 @@ function withAlertMarker(result: Json | null, alertedAt: string | null): Json | 
   return { [ALERT_MARKER_KEY]: alertedAt, result };
 }
 
-/** The original, unconditional recording: a "running" row up front, a terminal update after. */
+/**
+ * The original, unconditional recording: a "running" row up front, a terminal
+ * write after.
+ *
+ * WHY THE ROW ID IS MADE HERE AND NOT BY THE DATABASE
+ * On 2026-12-02 a beacon-brief-worker start insert stalled past the ledger
+ * write budget. We stopped waiting, so we never learned the id the database
+ * gave the row, and the finish was written as a second row. The stalled insert
+ * then committed half a second later as a "running" row nothing could ever
+ * close, and cron-health reported a healthy run as abandoned the next morning.
+ * A write we stop waiting for is not a write that did not happen.
+ *
+ * So the id is chosen before the first write and the finish is an upsert on
+ * it. Whichever of the two writes lands first, the run is one row: the upsert
+ * updates a start row that made it, or inserts the row itself and leaves a
+ * late start insert to fail on the primary key.
+ */
 async function recordCronRunAlways<T>(
   admin: SupabaseClient<Database>,
   jobName: CronJobName,
@@ -602,15 +618,13 @@ async function recordCronRunAlways<T>(
 ): Promise<T> {
   const started = Date.now();
   const startedAt = new Date(started).toISOString();
-  let runId: string | null = null;
+  const runId = globalThis.crypto.randomUUID();
 
   await boundedLedgerWrite(async () => {
-    const { data } = await admin
+    const { error } = await admin
       .from("cron_runs")
-      .insert({ job_name: jobName, status: "running", started_at: startedAt })
-      .select("id")
-      .single();
-    runId = data?.id ?? null;
+      .insert({ id: runId, job_name: jobName, status: "running", started_at: startedAt });
+    if (error) throw new Error(error.message);
   }, `could not record start for ${jobName}`);
 
   const finalize = async (
@@ -636,14 +650,14 @@ async function recordCronRunAlways<T>(
       error: fields.error ?? null,
     };
     await boundedLedgerWrite(async () => {
-      if (runId) {
-        await admin.from("cron_runs").update(payload).eq("id", runId);
-      } else {
-        // Start insert failed earlier; still leave a terminal record.
-        await admin
-          .from("cron_runs")
-          .insert({ job_name: jobName, started_at: startedAt, ...payload });
-      }
+      // An upsert, so a terminal row lands whether or not the start row did.
+      const { error } = await admin
+        .from("cron_runs")
+        .upsert(
+          { id: runId, job_name: jobName, started_at: startedAt, ...payload },
+          { onConflict: "id" },
+        );
+      if (error) throw new Error(error.message);
     }, `could not record finish for ${jobName}`);
   };
 
