@@ -406,3 +406,170 @@ describe("checkRelayGrounding, the loosenings stay narrow", () => {
     expect(out.ok).toBe(false);
   });
 });
+
+describe("checkRelayGrounding, the same thing written two ways", () => {
+  const CURLY = String.fromCharCode(0x2019);
+  const bare = { playerNames: [], teamNames: [] };
+  const fails = (post: { text: string; quotedText?: string }, relay: { headline: string; facts?: { label: string; value: string }[] }) =>
+    checkRelayGrounding({ ...bare, ...post }, { headline: relay.headline, facts: relay.facts ?? [], timeline: null }).failures;
+
+  it("reads a curly apostrophe in the post as a plain one", () => {
+    expect(
+      fails(
+        { text: `Aaron Rodgers told the show that he won${CURLY}t return to the Steelers.` },
+        { headline: "Aaron Rodgers says he won't return to the Steelers.", facts: [{ label: "Status", value: "Won't return" }] },
+      ),
+    ).toEqual([]);
+    expect(
+      fails(
+        { text: `49ers DE Nick Bosa: I don${CURLY}t think I${CURLY}m playing my best football right now.` },
+        { headline: "49ers DE Nick Bosa says he is not playing his best football.", facts: [{ label: "Quote", value: "I don't think I'm playing my best football right now." }] },
+      ),
+    ).toEqual([]);
+  });
+
+  it("knows a team by its short name and its abbreviation", () => {
+    expect(
+      fails(
+        { text: "Bucs are listing QB Baker Mayfield as a limited participant in practice." },
+        { headline: "Baker Mayfield listed as limited participant in Buccaneers practice.", facts: [{ label: "Opponent", value: "Buccaneers" }] },
+      ),
+    ).toEqual([]);
+    expect(
+      fails(
+        { text: "Justin Herbert is active", quotedText: "inactives for week 13 at TB LB Daiyan Henley" },
+        { headline: "Justin Herbert is active for Week 13 at Tampa Bay." },
+      ),
+    ).toEqual([]);
+    expect(
+      fails(
+        { text: "Bills LT Dion Dawkins is inactive tonight.", quotedText: "Tonight's inactives. #BUFvsMIN" },
+        { headline: "Bills LT Dion Dawkins is inactive tonight.", facts: [{ label: "Opponent", value: "Minnesota Vikings" }] },
+      ),
+    ).toEqual([]);
+  });
+
+  it("does not read an ordinary word as a team abbreviation or short name", () => {
+    expect(fails({ text: "He was in the car at the den." }, { headline: "Washington Commanders update." }).map((f) => f.token)).toEqual([
+      "Washington",
+      "Commanders",
+    ]);
+    expect(fails({ text: "He pats the ball twice." }, { headline: "Patriots update." }).map((f) => f.token)).toEqual(["Patriots"]);
+    // A nickname is not a city, and an abbreviation does not excuse a wrong pair.
+    expect(fails({ text: "Chargers win." }, { headline: "Angeles update." }).map((f) => f.token)).toEqual(["Angeles"]);
+    expect(
+      fails({ text: "Chargers at BUF tonight." }, { headline: "The Buffalo Chargers play tonight." }).map((f) => f.token),
+    ).toEqual(["Buffalo Chargers"]);
+  });
+
+  it("reads a position either way, and a round from its shorthand", () => {
+    expect(
+      fails({ text: "Coen said S Jessie Bates and DT Jordan Davis WILL NOT play Sunday." }, { headline: "Safety Jessie Bates will not play Sunday." }),
+    ).toEqual([]);
+    expect(
+      fails(
+        { text: "Nick Rallis is out as the Arizona Cardinals' defensive coordinator. Teryl Austin takes over." },
+        { headline: "Nick Rallis out; Teryl Austin to serve as interim DC." },
+      ),
+    ).toEqual([]);
+    expect(
+      fails({ text: "The Broncos are expecting to get a R4 comp pick for losing John Franklin-Myers." }, { headline: "Broncos expecting Round 4 comp pick for losing John Franklin-Myers." }),
+    ).toEqual([]);
+    // A position the post never gave is still an addition.
+    expect(
+      fails({ text: "Texans coach DeMeco Ryans said Will Anderson Jr. has an eye injury." }, { headline: "Texans DE Will Anderson Jr. has an eye injury." }).map((f) => f.token),
+    ).toEqual(["DE"]);
+  });
+
+  it("reads a name the post gave only as a handle", () => {
+    expect(
+      fails(
+        { text: "This just in: @tyschmit is done with the Dallas Cowboys." },
+        { headline: "Ty Schmit is done with the Dallas Cowboys.", facts: [{ label: "Player", value: "Ty Schmit" }] },
+      ),
+    ).toEqual([]);
+    expect(
+      fails(
+        { text: "The deal was finished off today by Chris Cabott of @EquitySports." },
+        { headline: "The deal was finished.", facts: [{ label: "Negotiator", value: "Chris Cabott of Equity Sports" }] },
+      ),
+    ).toEqual([]);
+    // One word of a handle is not the handle.
+    expect(fails({ text: "Per @tyschmit." }, { headline: "Schmit is done." }).map((f) => f.token)).toEqual(["Schmit"]);
+  });
+
+  it("matches a reworded verb by its stem", () => {
+    const post = {
+      text: "Chiefs are going to hold out RB Kenneth Walker. The Colts are shutting WR Alec Pierce down. Loveland is expected to avoid being placed on injured reserve. Rodgers processes his benching. Watson returns after missing the Saints game.",
+    };
+    expect(
+      fails(post, {
+        headline: "Chiefs will hold out RB Kenneth Walker.",
+        facts: [
+          { label: "Status", value: "held out" },
+          { label: "Action", value: "Shut down" },
+          { label: "Not expected", value: "injured reserve placement" },
+          { label: "Status", value: "Benched" },
+          { label: "Previous", value: "Missed Saints game" },
+        ],
+      }),
+    ).toEqual([]);
+    // A word the post has no form of still fails.
+    expect(fails(post, { headline: "Chiefs will hold out RB Kenneth Walker.", facts: [{ label: "Also", value: "Reunites soon" }] })).toHaveLength(2);
+  });
+});
+
+describe("checkRelayGrounding, what the looser rules must still refuse", () => {
+  const tokens = (text: string, headline: string, facts: { label: string; value: string }[] = []) =>
+    checkRelayGrounding({ text, playerNames: [], teamNames: [] }, { headline, facts, timeline: null }).failures.map((f) => f.token);
+
+  it("does not read stat labels, shorthand or shouting as a team", () => {
+    expect(tokens("Bijan Robinson today: 18 CAR, 92 YDS, 1 TD.", "Bijan Robinson runs against Carolina.")).toContain("Carolina");
+    expect(tokens("Caleb Williams is a top-5 dynasty QB in SF leagues.", "Caleb Williams traded to San Francisco 49ers.")).toContain("49ers");
+    expect(tokens("Tom Brady reflects on Super Bowl LV.", "Tom Brady reflects with Las Vegas Raiders.")).toContain("Raiders");
+    expect(tokens("THIS WAS A CATCH. Terry McLaurin robbed.", "Terry McLaurin robbed, Washington Commanders say.")).toContain("Commanders");
+    expect(tokens("Brandon Aubrey: 5 KO, 4 TB.", "Brandon Aubrey signs with Tampa Bay Buccaneers.")).toContain("Buccaneers");
+    expect(tokens("Per @TB_Times, Mike Evans is out.", "Mike Evans is out for the Buccaneers.")).toContain("Buccaneers");
+    expect(tokens("Kickoff in 10 MIN. Justin Jefferson is active.", "Justin Jefferson is active for the Minnesota Vikings.")).toContain("Vikings");
+  });
+
+  it("tells Green Bay from Tampa Bay", () => {
+    expect(tokens("Packers play at TB tonight. Bucs host. Green Bay travels.", "Green Bay Buccaneers play tonight.")).toContain(
+      "Bay Buccaneers",
+    );
+    expect(tokens("Packers play at TB tonight.", "Tampa Bay Buccaneers host the Packers tonight.")).toEqual([]);
+  });
+
+  it("does not let a surname pass on a verb or a team in the post", () => {
+    expect(tokens("Cowboys rushing attack struggles with Dak Prescott out.", "Rush to start for Cowboys.", [{ label: "Starter", value: "Rush" }])).toContain("Rush");
+    expect(tokens("Browns rule out their starting QB.", "Brown ruled out.")).toContain("Brown");
+    expect(tokens("Packers coaches loved the tape.", "Love impresses Packers coaches.")).toContain("Love");
+    expect(tokens("Bills offense is cooking.", "Cook leads Bills offense.")).toContain("Cook");
+    expect(tokens("Giants trim to the 53-man roster.", "Manning to start for Giants.")).toContain("Manning");
+    expect(tokens("Daniels is out. Jones is in.", "Daniel Jones is in.")).toContain("Daniel");
+  });
+
+  it("does not stretch a handle over punctuation, an email address or an invented detail", () => {
+    expect(tokens("Per @joshallen, big news.", "Signed by Josh. Allen is out.")).toEqual(expect.arrayContaining(["Josh", "Allen"]));
+    expect(tokens("Contact tips@patmahomes.com", "Pat Mahomes is out.")).toEqual(expect.arrayContaining(["Pat", "Mahomes"]));
+    const out = checkRelayGrounding(
+      { text: "Per @tyschmit, the deal is done.", playerNames: [], teamNames: [] },
+      { headline: "The deal is done.", facts: [{ label: "Note", value: "Ty Schmit confirms torn ligament" }], timeline: null },
+    );
+    expect(out.failures).toEqual([{ check: "fact", token: "Ty Schmit confirms torn ligament", where: "fact" }]);
+  });
+
+  it("reads a position only in front of a name", () => {
+    expect(tokens("Josh Allen wins it in OT.", "Offensive Tackle Josh Allen wins it.")).toEqual(expect.arrayContaining(["Offensive", "Tackle"]));
+    expect(tokens("Jessie Bates visits U.S. troops.", "Safety Jessie Bates visits troops.")).toContain("Safety");
+    expect(tokens("GM everyone. Brock Purdy is active.", "General Manager Brock Purdy is active.")).toContain("Manager");
+  });
+
+  it("knows the short name of a team the matcher resolved", () => {
+    const out = checkRelayGrounding(
+      { text: "Baker Mayfield is limited.", playerNames: [], teamNames: ["Buccaneers", "TB"] },
+      { headline: "Bucs passer Baker Mayfield is limited.", facts: [], timeline: null },
+    );
+    expect(out.failures).toEqual([]);
+  });
+});

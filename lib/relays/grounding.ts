@@ -82,7 +82,7 @@ const SKIP_CAPITALISED = new Set([
   "weeks", "season", "seasons", "year", "years", "day", "days", "month",
   "months", "practice", "injury", "injured", "reserve", "status", "contract",
   "deal", "extension", "trade", "signing", "signed", "release", "released",
-  "waived", "suspended", "suspension", "coach", "coaching", "starting",
+  "waived", "waiver", "waivers", "rookie", "rookies", "suspended", "suspension", "coach", "coaching", "starting",
   "starter", "backup", "return", "returns", "expected", "questionable",
   "doubtful", "active", "inactive", "list", "roster", "sunday", "monday",
   "tuesday", "wednesday", "thursday", "friday", "saturday", "yes", "none",
@@ -288,6 +288,11 @@ const POSITION_WORDS: Record<string, string> = {
   "defensive end": "de",
   "defensive tackle": "dt",
   "injured reserve": "ir",
+  "head coach": "hc",
+  "offensive coordinator": "oc",
+  "defensive coordinator": "dc",
+  "general manager": "gm",
+  "defensive back": "db",
   touchdown: "td",
   touchdowns: "tds",
 };
@@ -323,6 +328,18 @@ function buildHaystack(text: string): Set<string> {
   for (const [word, abbr] of Object.entries(POSITION_WORDS)) {
     if (lower.includes(word)) set.add(abbr);
   }
+  // A team the post named by its abbreviation, in a matchup: "at TB", "vs.
+  // MIN", "#BUFvsMIN". Only there. The same letters elsewhere are carries
+  // (CAR), touchbacks (TB), superflex (SF), a Super Bowl (LV), a shouted word
+  // (WAS, TEN) or a state (NE), and reading those as teams would let a relay
+  // name a team the post never did.
+  for (const m of text.matchAll(/(?<![A-Za-z0-9])(?:[Aa]t|[Vv]s\.?|VS\.?|[Vv]ersus|[Aa]gainst|@)\s+([A-Z]{2,3})(?![A-Za-z0-9_-])/g)) {
+    for (const w of TEAM_ABBREVIATIONS[m[1]] ?? []) set.add(w);
+  }
+  for (const m of text.matchAll(/#([A-Z]{2,3})vs([A-Z]{2,3})(?![A-Za-z0-9])/g)) {
+    for (const abbr of [m[1], m[2]]) for (const w of TEAM_ABBREVIATIONS[abbr] ?? []) set.add(w);
+  }
+  addTeamShortNames(set, text);
   for (const [short, long] of Object.entries(SHORTHAND)) {
     if (set.has(short)) for (const w of long.split(/[\s-]+/)) set.add(w);
     if (lower.includes(long)) set.add(short);
@@ -339,10 +356,150 @@ function buildHaystack(text: string): Set<string> {
 
 const PLURAL_ABBREVIATIONS = ["td", "int", "qb", "rb", "wr", "te", "lb", "cb", "dt", "de", "ol", "dl"];
 
+/** True when `token` is in the text as written, with no letter or digit against it. */
+function standsAlone(text: string, token: string): boolean {
+  let from = 0;
+  for (;;) {
+    const at = text.indexOf(token, from);
+    if (at < 0) return false;
+    const before = at > 0 ? text[at - 1] : " ";
+    const after = at + token.length < text.length ? text[at + token.length] : " ";
+    if (!/[A-Za-z0-9]/.test(before) && !/[A-Za-z0-9]/.test(after)) return true;
+    from = at + 1;
+  }
+}
+
+/**
+ * Position and role abbreviations to the words a relay may spell them out as.
+ * The reverse of POSITION_WORDS. Every word here is a common noun: none of
+ * them can smuggle in a player or a team.
+ */
+const ABBREVIATION_WORDS: Record<string, readonly string[]> = {
+  QB: ["quarterback"],
+  RB: ["running", "back"],
+  WR: ["wide", "receiver"],
+  TE: ["tight", "end"],
+  K: ["kicker"],
+  LB: ["linebacker"],
+  CB: ["cornerback"],
+  S: ["safety"],
+  DB: ["defensive", "back"],
+  OT: ["offensive", "tackle"],
+  OL: ["offensive", "lineman", "line"],
+  DL: ["defensive", "lineman", "line"],
+  DE: ["defensive", "end"],
+  DT: ["defensive", "tackle"],
+  HC: ["head", "coach"],
+  OC: ["offensive", "coordinator"],
+  DC: ["defensive", "coordinator"],
+  GM: ["general", "manager"],
+  IR: ["injured", "reserve"],
+  TD: ["touchdown"],
+};
+
+/**
+ * Team abbreviations as reporters write them, to the city and nickname they
+ * stand for. Read in capitals only, and only in a matchup (see buildHaystack).
+ * "NO" is left out because "vs. NO" is too easy to shout. An abbreviation
+ * licenses the city as well as the nickname because "at TB" is the place and
+ * the club at once; the pair check still refuses a city joined to the wrong
+ * nickname, and reads the word before "Bay" to tell Green Bay from Tampa Bay.
+ */
+const TEAM_ABBREVIATIONS: Record<string, readonly string[]> = {
+  ARI: ["arizona", "cardinals"],
+  ATL: ["atlanta", "falcons"],
+  BAL: ["baltimore", "ravens"],
+  BUF: ["buffalo", "bills"],
+  CAR: ["carolina", "panthers"],
+  CHI: ["chicago", "bears"],
+  CIN: ["cincinnati", "bengals"],
+  CLE: ["cleveland", "browns"],
+  DAL: ["dallas", "cowboys"],
+  DEN: ["denver", "broncos"],
+  DET: ["detroit", "lions"],
+  GB: ["green", "bay", "packers"],
+  HOU: ["houston", "texans"],
+  IND: ["indianapolis", "colts"],
+  JAX: ["jacksonville", "jaguars", "jags"],
+  JAC: ["jacksonville", "jaguars", "jags"],
+  KC: ["kansas", "city", "chiefs"],
+  LV: ["las", "vegas", "raiders"],
+  LAC: ["los", "angeles", "chargers"],
+  LAR: ["los", "angeles", "rams"],
+  MIA: ["miami", "dolphins"],
+  MIN: ["minnesota", "vikings"],
+  NE: ["new", "england", "patriots", "pats"],
+  NYG: ["new", "york", "giants"],
+  NYJ: ["new", "york", "jets"],
+  PHI: ["philadelphia", "eagles"],
+  PIT: ["pittsburgh", "steelers"],
+  SF: ["san", "francisco", "49ers", "niners"],
+  SEA: ["seattle", "seahawks"],
+  TB: ["tampa", "bay", "buccaneers", "bucs"],
+  TEN: ["tennessee", "titans"],
+  WAS: ["washington", "commanders"],
+  WSH: ["washington", "commanders"],
+};
+
+/**
+ * A nickname's short form and the nickname, the same team either way. A
+ * nickname never licenses a city: "Chargers" in a post is not "Los Angeles".
+ */
+const TEAM_SHORT_NAMES: ReadonlyArray<readonly [string, string]> = [
+  ["Bucs", "buccaneers"],
+  ["Jags", "jaguars"],
+  ["Pats", "patriots"],
+  ["Niners", "49ers"],
+];
+
+/**
+ * The words a post's position and round shorthand may be spelled out as: "S
+ * Jessie Bates" licenses "Safety", "HC" licenses "Head Coach", "R4" licenses
+ * "Round 4". Read from the text as written, in capitals, so the word "de" or
+ * "te" inside a sentence licenses nothing. For the NAME check only: these are
+ * common words ("back", "end", "line"), and counting them as the post's
+ * content would let a fact value pass on a word the post never used.
+ */
+function spelledOutShorthand(text: string): string[] {
+  const out: string[] = [];
+  for (const [abbr, words] of Object.entries(ABBREVIATION_WORDS)) {
+    // Only directly in front of a capitalized word, the way a position is
+    // written before a name ("S Jessie Bates"). "In OT.", "U.S. troops",
+    // "Washington, DC." and "GM everyone" are not positions.
+    if (new RegExp(`(?<![A-Za-z0-9.'_-])${abbr} (?=[A-Z])`).test(text)) out.push(...words);
+  }
+  // The figure is the number check's business.
+  if (/(?<![A-Za-z0-9])R[1-7](?![A-Za-z0-9])/.test(text) || /(?<![A-Za-z0-9])Rd\.? ?[1-7](?![A-Za-z0-9])/.test(text)) {
+    out.push("round");
+  }
+  return out;
+}
+
+/** Verbs whose past does not end in "ed", each with the form it is compared as. */
+const IRREGULAR_STEMS: Record<string, string> = {
+  held: "hold", sat: "sit", ran: "run", tore: "tear", torn: "tear", broke: "break",
+  broken: "break", left: "leave", went: "go", gone: "go", made: "make", took: "take",
+  taken: "take", gave: "give", given: "give", told: "tell", lost: "lose", won: "win",
+  threw: "throw", thrown: "throw", caught: "catch", kept: "keep", sent: "send",
+  paid: "pay", chose: "choose", chosen: "choose", underwent: "undergo", began: "begin",
+  begun: "begin", fell: "fall", fallen: "fall", came: "come", met: "meet", led: "lead",
+  felt: "feel", brought: "bring", dealt: "deal", sought: "seek", spoke: "speak",
+};
+
+/** Adds each nickname's short form where the set has the nickname, and the nickname where the text has the short form. */
+function addTeamShortNames(set: Set<string>, text: string): void {
+  for (const [short, full] of TEAM_SHORT_NAMES) {
+    // The short name is read capitalized, so "he pats the ball" is not a team.
+    if (standsAlone(text, short)) set.add(full);
+    if (set.has(full)) set.add(short.toLowerCase());
+  }
+}
+
 /**
  * A crude stem so "Activated" at the start of a headline matches "activate"
- * or "activating" in the post. Only used for sentence-initial tokens, where a
- * capital letter says nothing about whether the word is a name.
+ * or "activating" in the post. This is the form a CAPITALIZED word is compared
+ * by, so it stays narrow: every extra rule here is a surname that passes on an
+ * unrelated word ("Manning" on "53-man").
  */
 function stems(token: string): string[] {
   const out = new Set<string>([token]);
@@ -353,6 +510,119 @@ function stems(token: string): string[] {
     }
   }
   return [...out];
+}
+
+/**
+ * The wider stem a fact value's content words are compared by, on both sides:
+ * "held out" matches "hold out", "shut down" matches "shutting" and
+ * "placement" matches "placed". A fact value has already had every
+ * capitalized word in it through the name check, so the looser match here can
+ * reword the post but cannot name anyone.
+ */
+function looseStems(token: string): string[] {
+  const out = new Set<string>(stems(token));
+  const irregular = IRREGULAR_STEMS[token];
+  if (irregular) out.add(irregular);
+  for (const suffix of ["ed", "ing"]) {
+    if (token.length > suffix.length + 2 && token.endsWith(suffix)) {
+      const base = token.slice(0, -suffix.length);
+      // "shutting" and "stopped" double the last letter of "shut" and "stop".
+      if (base.length > 2 && base[base.length - 1] === base[base.length - 2]) out.add(base.slice(0, -1));
+    }
+  }
+  for (const suffix of ["ments", "ment"]) {
+    if (token.length > suffix.length + 3 && token.endsWith(suffix)) {
+      const base = token.slice(0, -suffix.length);
+      out.add(base);
+      // "placement" is "place" and "placed".
+      if (base.endsWith("e")) out.add(base.slice(0, -1));
+    }
+  }
+  return [...out];
+}
+
+/** Verbs whose past is the verb itself. */
+const UNCHANGED_PAST = new Set(["shut", "cut", "put", "set", "hit", "quit"]);
+
+/**
+ * The verbs of a post, stemmed, from the words it wrote in lowercase. A word
+ * the post capitalized is a name or a team, and a name must never stem down to
+ * license another one: "Browns" is not "Brown" and "Daniels" is not "Daniel".
+ */
+function postVerbStems(text: string): Set<string> {
+  const set = new Set<string>();
+  for (const raw of text.split(/\s+/)) {
+    const word = raw.replace(/^[^A-Za-z0-9@#]+/, "");
+    if (!/^[a-z]/.test(word) || word.includes("://")) continue;
+    for (const t of wordTokens(word)) for (const st of looseStems(t)) set.add(st);
+  }
+  return set;
+}
+
+/**
+ * True when a capitalized word that opens a sentence is a past-tense verb the
+ * post used in another form: "Benched" on "benching", "Missed" on "missing",
+ * "Shut" on "shutting". Only a word ending in "ed", or a verb whose past is
+ * itself, so a surname that is also a verb ("Rush", "Chase", "Love", "Cook")
+ * gets nothing from the post's "rushing" or "loved".
+ */
+function isRewordedVerb(key: string, verbStems: ReadonlySet<string>): boolean {
+  if (UNCHANGED_PAST.has(key)) return verbStems.has(key);
+  if (key.length < 5 || !key.endsWith("ed")) return false;
+  const base = key.slice(0, -2);
+  const forms = [base, `${base}e`];
+  if (base.length > 2 && base[base.length - 1] === base[base.length - 2]) forms.push(base.slice(0, -1));
+  return forms.some((f) => f.length >= 3 && verbStems.has(f));
+}
+
+/**
+ * Curly apostrophes and quotes as their plain forms. X posts are typed on
+ * phones, which write "won't" with a curly apostrophe; the relay is written
+ * with a plain one, and the two are the same word. Built from character codes
+ * so this file stays plain ASCII.
+ */
+const CURLY_SINGLE = new RegExp(`[${String.fromCharCode(0x2018, 0x2019, 0x201b, 0x02bc)}]`, "g");
+const CURLY_DOUBLE = new RegExp(`[${String.fromCharCode(0x201c, 0x201d)}]`, "g");
+function straighten(text: string): string {
+  return text.replace(CURLY_SINGLE, "'").replace(CURLY_DOUBLE, '"');
+}
+
+/** Letters and digits only, lowercased: how a name is compared with a handle. */
+function bareWord(word: string): string {
+  return stripPossessive(word.toLowerCase()).replace(/[^a-z0-9]/g, "");
+}
+
+/**
+ * The X handles a post mentions, bare. "@tyschmit" is how the post named Ty
+ * Schmit, and "@EquitySports" is Equity Sports: two or three words in a row
+ * that spell a handle exactly are that account's name, not an invention.
+ */
+function postHandles(text: string): Set<string> {
+  const set = new Set<string>();
+  // Not an email address: nothing word-like may sit against the at sign.
+  for (const m of text.matchAll(/(?<![A-Za-z0-9._])@([A-Za-z0-9_]{2,15})/g)) set.add(m[1].toLowerCase().replace(/_/g, ""));
+  return set;
+}
+
+/**
+ * The positions of the words that are part of a run of two or three spelling
+ * a handle. A run never crosses punctuation: "Signed by Josh. Allen is out"
+ * does not spell "@joshallen".
+ */
+function wordsSpellingHandles(rawWords: string[], handles: ReadonlySet<string>): Set<number> {
+  const out = new Set<number>();
+  if (handles.size === 0) return out;
+  const bare = rawWords.map(bareWord);
+  const endsPhrase = rawWords.map((w) => /[.!?,;:)]["']*$/.test(w));
+  for (const len of [2, 3]) {
+    for (let start = 0; start + len <= rawWords.length; start++) {
+      const run = bare.slice(start, start + len);
+      if (!run.every(Boolean) || !handles.has(run.join(""))) continue;
+      if (endsPhrase.slice(start, start + len - 1).some(Boolean)) continue;
+      for (let i = start; i < start + len; i++) out.add(i);
+    }
+  }
+  return out;
 }
 
 function stripPossessive(token: string): string {
@@ -373,19 +643,30 @@ function isCapitalizedName(token: string): boolean {
   return /^[A-Z0-9][A-Za-z0-9'.-]*$/.test(token);
 }
 
-export function checkRelayGrounding(post: GroundingPost, relay: GroundingRelay): GroundingResult {
-  const haystackText = [post.text, post.quotedText ?? "", post.retweetedText ?? ""].join("\n");
+export function checkRelayGrounding(post: GroundingPost, storedRelay: GroundingRelay): GroundingResult {
+  const haystackText = straighten([post.text, post.quotedText ?? "", post.retweetedText ?? ""].join("\n"));
+  const relay: GroundingRelay = {
+    headline: straighten(storedRelay.headline),
+    facts: storedRelay.facts.map((f) => ({ label: straighten(f.label), value: straighten(f.value) })),
+    timeline: storedRelay.timeline === null ? null : straighten(storedRelay.timeline),
+  };
+  const handles = postHandles(haystackText);
   // Two haystacks, deliberately. The name check may draw on the names the
   // matcher resolved ("Eagles" when the post said "PHI"); plan 4.6 grants that
   // allowance to the name check only, so the fact content-word check reads the
-  // post's own words and nothing else.
+  // post's own words, and the team a matchup abbreviation or a short name in
+  // the post stands for, and nothing else.
   const postHaystack = buildHaystack(haystackText);
   const haystack = new Set(postHaystack);
+  for (const word of spelledOutShorthand(haystackText)) haystack.add(word);
   for (const name of [...post.playerNames, ...post.teamNames]) {
     for (const t of wordTokens(name)) haystack.add(t);
   }
+  // "Bucs" for a team the matcher resolved as the Buccaneers.
+  addTeamShortNames(haystack, "");
   const haystackBare = new Set([...haystack].map((h) => h.replace(/[^a-z0-9]/g, "")));
-  const postStems = new Set([...postHaystack].flatMap(stems));
+  const postStems = new Set([...postHaystack].flatMap(looseStems));
+  const verbStems = postVerbStems(haystackText);
   const resolvedTeamWords = new Set(post.teamNames.flatMap((name) => wordTokens(name)));
   const postNumbers = postNumberSet(haystackText);
 
@@ -410,8 +691,9 @@ export function checkRelayGrounding(post: GroundingPost, relay: GroundingRelay):
     // other, which shifted the sentence-start flag onto the wrong token for the
     // rest of the string.
     const rawWords = text.split(/\s+/).filter(Boolean);
+    const handleWords = wordsSpellingHandles(rawWords, handles);
     let sentenceStart = true;
-    for (const raw of rawWords) {
+    for (const [index, raw] of rawWords.entries()) {
       const startsSentence = sentenceStart;
       sentenceStart = /[.!?:]["')]*$/.test(raw);
       const token = raw.replace(/^[^A-Za-z0-9$]+|[^A-Za-z0-9]+$/g, "");
@@ -439,7 +721,7 @@ export function checkRelayGrounding(post: GroundingPost, relay: GroundingRelay):
       if (WORD_NUMBERS[key] !== undefined && postNumbers.has(WORD_NUMBERS[key])) continue;
       // The first word of a sentence is capitalized whether or not it is a
       // name. Let it through when a stem of it is in the post ("Activated"
-      // against "activate"); a real invented name will not stem to anything.
+      // against "activate").
       // Never for a team word: "Pats" stems to "pat", which a post about a
       // missed PAT contains, and a team is exactly what must not be invented.
       if (
@@ -449,6 +731,10 @@ export function checkRelayGrounding(post: GroundingPost, relay: GroundingRelay):
       ) {
         continue;
       }
+      // "Benched" when the post said "his benching": a verb, not a name.
+      if (startsSentence && !NFL_TEAM_WORDS.has(key) && isRewordedVerb(key, verbStems)) continue;
+      // "Ty Schmit" when the post said "@tyschmit".
+      if (handleWords.has(index)) continue;
       failures.push({ check: "name", token, where });
     }
   };
@@ -471,7 +757,14 @@ export function checkRelayGrounding(post: GroundingPost, relay: GroundingRelay):
         rawWords[i].replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, "").toLowerCase(),
       );
       if (!NFL_NICKNAMES.has(nickname)) continue;
-      const allowed = CITY_NICKNAMES[city];
+      let allowed = CITY_NICKNAMES[city];
+      // Two teams play in a Bay. The word before it says which: "Green Bay
+      // Buccaneers" is not a team though "Bay Buccaneers" reads like one.
+      if (city === "bay" && i >= 2) {
+        const before = rawWords[i - 2].replace(/[^A-Za-z]/g, "").toLowerCase();
+        if (before === "green") allowed = ["packers"];
+        else if (before === "tampa") allowed = ["buccaneers", "bucs"];
+      }
       if (!allowed || allowed.includes(nickname)) continue;
       if (postWords.includes(` ${city} ${nickname} `)) continue;
       const token = `${rawWords[i - 1]} ${rawWords[i]}`.replace(/[^A-Za-z0-9]+$/, "");
@@ -512,7 +805,16 @@ export function checkRelayGrounding(post: GroundingPost, relay: GroundingRelay):
     // matched, because the words around a matched number are exactly where an
     // invented detail hides. The match reads stems on both sides, so "not
     // placed on injured reserve" shares "place" with "decided not to place".
-    if (contentWords.some((w) => stems(w).some((st) => postHaystack.has(st) || postStems.has(st)))) continue;
+    if (contentWords.some((w) => looseStems(w).some((st) => postHaystack.has(st) || postStems.has(st)))) continue;
+    // A value that is nothing but an account the post mentioned by its handle
+    // ("Ty Schmit" on "@tyschmit"). Any other word in it must still come from
+    // the post, so a handle cannot carry an invented detail through.
+    const valueWords = fact.value.split(/\s+/).filter(Boolean);
+    const spelled = wordsSpellingHandles(valueWords, handles);
+    if (spelled.size > 0) {
+      const named = new Set([...spelled].map((i) => bareWord(valueWords[i])));
+      if (contentWords.every((w) => named.has(bareWord(w)))) continue;
+    }
     // A fact labeled plainly "Team" whose value is nothing but a team the
     // matcher resolved ("Team: Commanders" on a post that said "HC Dan Quinn"
     // about a Commanders linebacker) states the match, which the name check
