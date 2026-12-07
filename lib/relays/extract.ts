@@ -76,9 +76,17 @@ NEVER COMBINE. A place is not a team. When the post says a team is playing in, a
 
 headline: 40 to 220 characters. One or two sentences stating what happened, naming the player or team as the post names them. No opinion, no consequence, no "reports" or "sources say" (the card credits the source underneath), no hashtags, no quotation of the reporter.
 
+KEEP THE TIME FRAME. When the post says it is looking back at, recapping or revisiting an earlier event, or places the event in the past (this off-season, last year, in March), the headline says so in the post's own words. An old event is never written as though it just happened.
+
 kind: one of injury, transaction, contract, suspension, depth_chart, coaching, performance, draft, legal, other.
 
-facts: 0 to 6 items of { label, value }. Label at most 24 characters, value at most 80. Each value is a phrase lifted from the post, in the post's own words and numbers. Typical labels: Injury, Timeline, Status, Contract, Guaranteed, Traded for, Signed with, Released by, Suspended for, Also.
+facts: 0 to 6 items of { label, value }. Label at most 32 characters, value at most 80. Each value is a phrase lifted from the post, in the post's own words and numbers, and short enough to be a whole phrase inside the limit.
+
+A FACT ADDS TO THE HEADLINE. Every fact states a detail the headline does not already state. Never repeat the headline in a fact: not the player's name, his team, his position, the opponent, or the status or injury the headline already gives. When the headline says everything, facts is an empty list. Zero facts is a good answer and the usual one for a short post. A card that repeats its headline is shown without those facts, so writing them is wasted.
+
+Labels name the detail: Injury, Timeline, Contract, Guaranteed, Signed with, Released by, Suspended for, Replacement, Also. Never use Player, Team, Position or Name as a label, and never number a label (Player 1, Stats 2). When a fact is about a second player, his name is the label.
+
+For a trade, write one fact per team. The label is the team as the post names it followed by the word receives ("Denver receives"), and the value lists what that team gets, exactly as the post assigns it. Never move an item from one team's side to the other.
 
 timeline: the availability window in the post's own words, or null.
 

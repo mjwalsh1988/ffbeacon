@@ -49,6 +49,7 @@ const ORDER = [
   "bb_non_football_filter_enabled",
   "bb_relevance_filter_enabled",
   "bb_relevance_threshold",
+  "bb_look_back_filter_enabled",
   "bb_keyword_filter",
   "bb_research_domains",
   "bb_model_article",

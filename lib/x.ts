@@ -184,7 +184,14 @@ export interface XReferencedTweet {
 
 export interface XTweet {
   id: string;
+  /** At most 280 characters. A longer post is cut here and ends in a link to itself. */
   text: string;
+  /**
+   * The whole text of a post longer than 280 characters. Present only on such a
+   * post, and only when note_tweet is in tweet.fields. Read a post's text
+   * through fullTweetText, never from the text field directly.
+   */
+  note_tweet?: { text?: string };
   created_at?: string;
   author_id?: string;
   edit_history_tweet_ids?: string[];
@@ -208,9 +215,20 @@ export interface XTimelineResponse {
   errors?: unknown[];
 }
 
+/**
+ * The whole text of a post. X cuts the text field at 280 characters and puts the rest
+ * of a longer post in note_tweet. Until 2026-12-07 nothing asked for that
+ * field, so every long post was classified, relayed and grounded from its
+ * first 280 characters: a three-pick trade lost its third pick.
+ */
+export function fullTweetText(tweet: Pick<XTweet, "text" | "note_tweet">): string {
+  const long = tweet.note_tweet?.text;
+  return typeof long === "string" && long.trim() ? long : tweet.text;
+}
+
 /** Shared field/expansion set so timeline pulls and id lookups normalize identically. */
 const TWEET_QUERY =
-  "tweet.fields=created_at,edit_history_tweet_ids,referenced_tweets,attachments,author_id" +
+  "tweet.fields=created_at,edit_history_tweet_ids,referenced_tweets,attachments,author_id,note_tweet" +
   "&expansions=attachments.media_keys,referenced_tweets.id,referenced_tweets.id.author_id,author_id" +
   "&media.fields=type,url,preview_image_url" +
   "&user.fields=username,name";

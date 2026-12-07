@@ -35,7 +35,10 @@ import Anthropic from "@anthropic-ai/sdk";
 import { getServiceClient } from "./_supabase";
 import { fetchAllRows, fetchAllRowsInChunks } from "../lib/supabase/fetch-all";
 
-/** Mirrors CATEGORIZE_SCHEMA in lib/beacon-brief/curate.ts. */
+/**
+ * The relevance fields of CATEGORIZE_SCHEMA in lib/beacon-brief/curate.ts. It
+ * leaves out look_back and relay on purpose: this script scores relevance only.
+ */
 const SCHEMA = {
   type: "object",
   additionalProperties: false,

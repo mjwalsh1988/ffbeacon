@@ -105,7 +105,9 @@ export default async function BeaconBriefFilteredPage() {
           ? "ai_low_relevance"
           : row.filter_reason === "volume_cap"
             ? "volume_cap"
-            : "ai_non_football";
+            : row.filter_reason === "ai_look_back"
+              ? "ai_look_back"
+              : "ai_non_football";
     const tier = detailField(row.filter_detail, "relevance_tier");
     const why = detailField(row.filter_detail, "reason");
     const capPlayer = detailField(row.filter_detail, "player_name");
@@ -140,7 +142,7 @@ export default async function BeaconBriefFilteredPage() {
   return (
     <BeaconBriefPageShell
       title="Filtered"
-      description="Posts held back before they reached Discord or the article writer: a blocked keyword, another sport, or a fantasy relevance score below the threshold. Force a post through the pipeline (this bypasses every filter) or delete it from the system."
+      description="Posts held back before they reached Discord or the article writer: a blocked keyword, another sport, a fantasy relevance score below the threshold, or a look back at news that was already reported. Force a post through the pipeline (this bypasses every filter) or delete it from the system."
     >
       <FilteredManager items={items} />
     </BeaconBriefPageShell>

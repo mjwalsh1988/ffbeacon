@@ -10,6 +10,7 @@
 
 import type { Database } from "@/lib/database.types";
 import {
+  fullTweetText,
   getXTweetsByIds,
   getXUserByUsername,
   getXUserTweets,
@@ -57,7 +58,7 @@ function buildQuoted(
   const author = ref.author_id ? usersById.get(ref.author_id) : undefined;
   return {
     author_handle: author?.username ?? null,
-    text: ref.text,
+    text: fullTweetText(ref),
     media: mapMedia(ref.attachments?.media_keys, mediaById),
   };
 }
@@ -113,7 +114,7 @@ export function normalizeTimeline(
     const isRetweet = retweeted !== null;
     const retweetUnresolved = hasRetweetRef && retweeted === null;
     const primaryText =
-      isRetweet && retweeted?.text ? retweeted.text : t.text;
+      isRetweet && retweeted?.text ? retweeted.text : fullTweetText(t);
 
     return {
       source_type: "x",

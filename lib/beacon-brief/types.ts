@@ -71,6 +71,14 @@ export interface CategorizeResult {
   relevance_reason: string;
   /** 0 = not enough context for an article (Discord only); 1 = make an article. */
   context_score: number;
+  /**
+   * 1 = the post revisits something already reported (a look back, a recap, a
+   * reminder, an anniversary) instead of reporting something new; 0 = news.
+   * Optional because results stored before migration 0387 do not carry it; a
+   * missing value is treated as 0. Held for review when
+   * bb_look_back_filter_enabled is on.
+   */
+  look_back?: number;
   category_slug: string | null;
   /** NFL player full names mentioned. */
   players: string[];

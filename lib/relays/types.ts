@@ -49,7 +49,8 @@ export type RelayStatus = (typeof RELAY_STATUSES)[number];
 export const RELAY_HEADLINE_MIN = 20;
 export const RELAY_HEADLINE_MAX = 240;
 export const RELAY_MAX_FACTS = 6;
-export const RELAY_FACT_LABEL_MAX = 24;
+/** 32 so a trade side fits: "Washington Commanders receives" is 29. */
+export const RELAY_FACT_LABEL_MAX = 32;
 export const RELAY_FACT_VALUE_MAX = 80;
 
 export interface RelayFact {

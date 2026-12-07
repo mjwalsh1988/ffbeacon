@@ -60,6 +60,7 @@ const SCHEMA = {
     "relevance_tier",
     "relevance_reason",
     "context_score",
+    "look_back",
     "category_slug",
     "players",
     "teams",
@@ -73,6 +74,7 @@ const SCHEMA = {
     relevance_tier: { type: "integer" },
     relevance_reason: { type: "string" },
     context_score: { type: "integer" },
+    look_back: { type: "integer" },
     category_slug: { type: "string" },
     players: { type: "array", items: { type: "string" } },
     teams: { type: "array", items: { type: "string" } },
@@ -272,7 +274,11 @@ async function main() {
       console.log(`${label} classify failed`);
       continue;
     }
-    if ((ai.non_football ?? 0) === 1 || (ai.relevance_tier ?? 0) < settings.relevanceThreshold) {
+    if (
+      (ai.non_football ?? 0) === 1 ||
+      (ai.relevance_tier ?? 0) < settings.relevanceThreshold ||
+      (settings.lookBackFilterEnabled && (ai.look_back ?? 0) === 1)
+    ) {
       counts.filtered += 1;
       console.log(`${label} dropped by the gates (tier ${ai.relevance_tier}): ${ai.relevance_reason}`);
       continue;

@@ -25,6 +25,7 @@ import {
   type RelayKind,
   type RelayStatus,
 } from "./types";
+import { usefulRelayFacts } from "./facts";
 
 type ReaderClient =
   | Awaited<ReturnType<typeof createClient>>
@@ -211,7 +212,8 @@ async function hydrate(supabase: ReaderClient, rows: RelayRowLite[]): Promise<Re
     slug: r.slug,
     kind: isRelayKind(r.kind) ? r.kind : "other",
     headline: r.headline,
-    facts: parseRelayFacts(r.facts),
+    // Only the facts that add to the headline reach a reader (lib/relays/facts.ts).
+    facts: usefulRelayFacts(r.headline, parseRelayFacts(r.facts)),
     timeline: r.timeline,
     availability: (r.availability as RelayAvailability | null) ?? null,
     season: r.season,

@@ -16,6 +16,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { SLEEPER_SOURCE } from "@/lib/projections/source-constants";
+import { usefulRelayFacts } from "@/lib/relays/facts";
+import { parseRelayFacts } from "@/lib/relays/types";
 import {
   resolveSourceForFormat,
   getAvailableSources,
@@ -987,12 +989,11 @@ export async function loadLatestArticle(
   const embedded = (link as unknown as { relays: Row | Row[] | null } | null)?.relays ?? null;
   const data = Array.isArray(embedded) ? (embedded[0] ?? null) : embedded;
   if (!data) return null;
-  const facts = Array.isArray(data.facts)
-    ? (data.facts as Array<{ label?: unknown; value?: unknown }>)
-        .filter((f) => typeof f?.label === "string" && typeof f?.value === "string")
-        .map((f) => `${f.label}: ${f.value}`)
-        .join(". ")
-    : "";
+  // Only the facts that add to the headline, the same rule every other reader
+  // surface applies (lib/relays/facts.ts).
+  const facts = usefulRelayFacts(data.headline, parseRelayFacts(data.facts))
+    .map((f) => `${f.label}: ${f.value}`)
+    .join(". ");
   return {
     title: data.headline,
     tl_dr: facts || null,

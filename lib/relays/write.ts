@@ -30,7 +30,6 @@ import { slugify } from "@/lib/beacon-brief/slug";
 import type { CategorizeResult, QueueJobPayload } from "@/lib/beacon-brief/types";
 import { normalizeRelayExtraction } from "./extract";
 import { checkRelayGrounding, type GroundingFailure } from "./grounding";
-import { renderRelayCard } from "./render";
 import {
   RELAY_HEADLINE_MIN,
   parseRelayFacts,
@@ -828,14 +827,4 @@ export async function linkRelayReference(
     .from("relay_teams")
     .upsert({ relay_id: relay.id, team_id: ref.teamId }, { onConflict: "relay_id,team_id", ignoreDuplicates: true });
   return !error;
-}
-
-/** The Discord text for a stored row, through the one renderer. */
-export function relayDiscordText(relay: RelayRow) {
-  return renderRelayCard({
-    headline: relay.headline,
-    facts: parseRelayFacts(relay.facts),
-    sourceHandle: relay.source_handle,
-    sourcePostedAt: relay.source_posted_at,
-  });
 }

@@ -155,6 +155,8 @@ export interface BeaconBriefSettings {
   keywordFilterEnabled: boolean;
   keywordFilter: string;
   nonFootballFilterEnabled: boolean;
+  /** Hold a post that revisits old news (look_back = 1) for review. */
+  lookBackFilterEnabled: boolean;
   relevanceFilterEnabled: boolean;
   /** Minimum CategorizeResult.relevance_tier a post needs to stay in the pipeline. */
   relevanceThreshold: number;
@@ -237,6 +239,7 @@ export const BEACON_BRIEF_DEFAULTS: BeaconBriefSettings = {
   keywordFilter:
     "nba, basketball, world cup, fifa, soccer, golf, pga, mlb, baseball, nhl, hockey, tennis, ufc, boxing, olympics, cricket, formula 1, f1, nascar, wnba, march madness",
   nonFootballFilterEnabled: true,
+  lookBackFilterEnabled: true,
   relevanceFilterEnabled: true,
   relevanceThreshold: 2,
   modelArticle: "claude-sonnet-4-6",
@@ -475,6 +478,10 @@ export async function loadBeaconBriefSettings(
     nonFootballFilterEnabled: asBool(
       map.get("bb_non_football_filter_enabled"),
       d.nonFootballFilterEnabled,
+    ),
+    lookBackFilterEnabled: asBool(
+      map.get("bb_look_back_filter_enabled"),
+      d.lookBackFilterEnabled,
     ),
     relevanceFilterEnabled: asBool(
       map.get("bb_relevance_filter_enabled"),

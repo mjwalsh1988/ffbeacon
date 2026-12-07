@@ -63,10 +63,15 @@ import { buildBriefCard } from "./brief-card";
 import { draftSchema } from "@/lib/brief-desk/draft-schema";
 import { parseEditionMetadata } from "@/lib/brief-desk/edition-metadata";
 import { formatPeriod, formatsPhrase, periodChipLabel } from "@/lib/brief-desk/period";
-import { renderCombinedRelayEmbed, renderRetractedDiscordText } from "@/lib/relays/render";
+import {
+  renderCombinedRelayEmbed,
+  renderRetractedDiscordText,
+  type CardRelayInput,
+  type CombinedCardEmbed,
+} from "@/lib/relays/render";
 import { loadCardUpdates, pendingDiscordPost } from "@/lib/relays/threads";
 import { parseRelayFacts, type RelayRow } from "@/lib/relays/types";
-import { loadRelayForIngestion, relayDiscordText } from "@/lib/relays/write";
+import { loadRelayForIngestion } from "@/lib/relays/write";
 import { chooseCardMediaIndex, discordSnowflakeTimeMs } from "./thread";
 import type {
   ArticleResult,
@@ -487,45 +492,50 @@ async function loadRelayForJob(
 }
 
 /**
- * The Discord message for a Relay: the card from lib/relays/render.ts as ONE
- * EMBED (the headline as its title, the facts one per line as its body, the
- * via line as its footer, the brand purple down the side), the post's images
- * as files, NO link and NO mention of any kind. The embed is the visual card
- * the channel had before the Relay pipeline; it carries no `url` field, so
- * plan section 4.5 still holds: the via line is the whole credit.
- * allowedRoleIds is empty so lib/discord.ts sends allowed_mentions with
- * nothing parseable; this supersedes the per-category role pings for Relay
- * cards.
+ * The Discord embed for a Relay card, from lib/relays/render.ts: the kind as
+ * the small line above the headline, the headline as the title, the facts the
+ * headline does not already state as the body, a trade's two sides as inline
+ * fields, the credit and the Eastern post time as the footer, the brand purple
+ * down the side. It carries no `url` field, so plan section 4.5 still holds:
+ * the via line is the whole credit. Every Relay card, with or without updates
+ * folded in, is drawn here, so the two can never drift apart.
  */
 const RELAY_EMBED_COLOR = 0xa855f7;
-async function buildRelayDiscordMessage(
-  admin: Admin,
+function relayCardEmbed(card: CombinedCardEmbed): DiscordEmbed {
+  return {
+    ...(card.kindLabel ? { author: { name: card.kindLabel } } : {}),
+    title: card.title,
+    ...(card.description ? { description: card.description } : {}),
+    ...(card.fields.length > 0 ? { fields: card.fields } : {}),
+    footer: { text: card.footer },
+    color: RELAY_EMBED_COLOR,
+  };
+}
+
+/** One stored Relay as the renderer wants it. */
+function cardInput(r: RelayRow): CardRelayInput {
+  return {
+    headline: r.headline,
+    facts: parseRelayFacts(r.facts),
+    sourceHandle: r.source_handle,
+    kind: r.kind,
+    sourcePostedAt: r.source_posted_at,
+  };
+}
+
+/**
+ * The Discord message for a Relay on its own: the card as ONE EMBED, the
+ * post's images as files, NO link and NO mention of any kind. allowedRoleIds
+ * is empty so lib/discord.ts sends allowed_mentions with nothing parseable;
+ * this supersedes the per-category role pings for Relay cards.
+ */
+function buildRelayDiscordMessage(
   relay: RelayRow,
-  ingestion: Ingestion,
   attachments: DiscordAttachment[],
-): Promise<DiscordMessageInput> {
-  const card = relayDiscordText(relay);
-  if (!card.discordFitted) {
-    await logBeaconBrief(admin, {
-      stage: "discord_post",
-      level: "warn",
-      ingestionId: ingestion.id,
-      message: `relay card exceeded Discord's limit with its facts; posted as headline plus the via line only`,
-    });
-  }
-  // When the facts did not fit, discordText is already the headline plus the
-  // via line, so the embed body is left empty rather than partly filled.
-  const body = card.discordFitted ? card.facts.map((f) => `${f.label}: ${f.value}`).join("\n") : "";
+): DiscordMessageInput {
   return {
     content: "",
-    embeds: [
-      {
-        title: card.headline,
-        ...(body ? { description: body } : {}),
-        footer: { text: card.viaLine },
-        color: RELAY_EMBED_COLOR,
-      },
-    ],
+    embeds: [relayCardEmbed(renderCombinedRelayEmbed(cardInput(relay), []))],
     allowedRoleIds: [],
     attachments,
   };
@@ -582,7 +592,7 @@ async function buildCardMessage(
       };
     }
     if (hostRelay.status !== "published") return null;
-    return buildRelayDiscordMessage(admin, hostRelay, host, await buildMediaAttachments(host));
+    return buildRelayDiscordMessage(hostRelay, await buildMediaAttachments(host));
   }
 
   const members: RelayRow[] = hostRelay.status === "published" ? [hostRelay, ...updates] : updates;
@@ -601,12 +611,7 @@ async function buildCardMessage(
   const attachments = mediaIndex === null ? [] : await buildMediaAttachments(memberIngestions[mediaIndex]);
 
   const [lead, ...rest] = members;
-  const toInput = (r: RelayRow) => ({
-    headline: r.headline,
-    facts: parseRelayFacts(r.facts),
-    sourceHandle: r.source_handle,
-  });
-  const embed = renderCombinedRelayEmbed(toInput(lead), rest.map(toInput));
+  const embed = renderCombinedRelayEmbed(cardInput(lead), rest.map(cardInput));
   if (embed.fit !== "full") {
     await logBeaconBrief(admin, {
       stage: "discord_post",
@@ -619,14 +624,7 @@ async function buildCardMessage(
     content: retractNotice
       ? renderRetractedDiscordText({ headline: hostRelay.headline, sourceHandle: hostRelay.source_handle })
       : "",
-    embeds: [
-      {
-        title: embed.title,
-        ...(embed.description ? { description: embed.description } : {}),
-        footer: { text: embed.footer },
-        color: RELAY_EMBED_COLOR,
-      },
-    ],
+    embeds: [relayCardEmbed(embed)],
     allowedRoleIds: [],
     attachments,
   };

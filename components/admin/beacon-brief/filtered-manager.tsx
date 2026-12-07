@@ -12,7 +12,12 @@ import { PostContext, type IngestedPost } from "./moderation-manager";
 export interface FilteredItem {
   id: string;
   created_at: string;
-  reason: "keyword" | "ai_non_football" | "ai_low_relevance" | "volume_cap";
+  reason:
+    | "keyword"
+    | "ai_non_football"
+    | "ai_low_relevance"
+    | "volume_cap"
+    | "ai_look_back";
   /** Blocklist terms that matched (keyword reason only). */
   matchedTerms: string[];
   /** The AI's suggested headline, when it was classified (non-football reason). */
@@ -45,6 +50,7 @@ function reasonLabel(reason: FilteredItem["reason"]): string {
   if (reason === "keyword") return "Blocked keyword";
   if (reason === "ai_low_relevance") return "No fantasy relevance";
   if (reason === "volume_cap") return "Daily article cap";
+  if (reason === "ai_look_back") return "Look back at earlier news";
   return "AI flagged as non-football";
 }
 
@@ -78,8 +84,8 @@ export function FilteredManager({ items }: { items: FilteredItem[] }) {
     return (
       <p className="text-sm text-ink-muted">
         Nothing has been filtered out. Posts caught by the keyword blocklist,
-        flagged as non-football, or scored below the fantasy relevance threshold
-        will appear here for review.
+        flagged as non-football, scored below the fantasy relevance threshold,
+        or read as a look back at earlier news will appear here for review.
       </p>
     );
   }
@@ -141,6 +147,13 @@ export function FilteredManager({ items }: { items: FilteredItem[] }) {
                 <p className="mt-1 text-sm text-ink-muted">
                   The classifier read this as not about football. Its suggested
                   headline was: {item.suggestedTitle}
+                </p>
+              ) : null}
+              {item.reason === "ai_look_back" ? (
+                <p className="mt-1 text-sm text-ink-muted">
+                  The classifier read this as revisiting something already
+                  reported (a look back, a recap, a reminder or an anniversary),
+                  not as new news. Force it through if it is news after all.
                 </p>
               ) : null}
               {item.reason === "ai_low_relevance" ? (

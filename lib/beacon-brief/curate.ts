@@ -82,6 +82,7 @@ const CATEGORIZE_SCHEMA = {
     "relevance_tier",
     "relevance_reason",
     "context_score",
+    "look_back",
     "category_slug",
     "players",
     "teams",
@@ -95,6 +96,7 @@ const CATEGORIZE_SCHEMA = {
     relevance_tier: { type: "integer" },
     relevance_reason: { type: "string" },
     context_score: { type: "integer" },
+    look_back: { type: "integer" },
     category_slug: { type: "string" },
     players: { type: "array", items: { type: "string" } },
     teams: { type: "array", items: { type: "string" } },
@@ -1235,6 +1237,42 @@ async function processItem(
     return;
   }
 
+  // Gate 4 (look back): the post is football and fantasy relevant, but it is
+  // not news. It revisits something already reported: a look back at an
+  // off-season trade because the two teams meet today, a recap of every move
+  // made this season, a reminder, an anniversary. Sent to the channel it reads
+  // as breaking news, which is exactly what happened on 2026-12-06 with a look
+  // back at the Jaylen Waddle trade. Held for review, not dropped: one click in
+  // the Filtered queue still publishes it, and force-push bypasses this gate
+  // like the other three. It sits ahead of the ingestion insert for the same
+  // reason gate 3 does, and ahead of the follow-up match so a recap can never
+  // be folded into a live story as an update either.
+  if (settings.lookBackFilterEnabled && (ai.look_back ?? 0) === 1) {
+    const { data: inserted } = await admin
+      .from("news_ingestions")
+      .insert({
+        ...baseRow,
+        is_revision: false,
+        revision_of_ingestion_id: null,
+        ai_result: ai as unknown as Json,
+        context_score: ai.context_score ?? 0,
+        status: "filtered",
+        filter_reason: "ai_look_back",
+        filter_detail: { stage: "categorize" } as unknown as Json,
+        processed_at: new Date().toISOString(),
+      })
+      .select("id")
+      .single();
+    summary.filtered += 1;
+    await logBeaconBrief(admin, {
+      stage: "categorize",
+      sourceId: source.id,
+      ingestionId: inserted?.id ?? null,
+      message: "filtered (AI flagged a look back at earlier news)",
+    });
+    return;
+  }
+
   // Resolve references with confidence: only exact, unambiguous matches auto-link.
   const refs = await matchReferences(admin, ai, settings);
   const resolved = {
@@ -1475,9 +1513,9 @@ function hasCategorizeFields(ai: unknown): ai is CategorizeResult {
 
 /**
  * Force a filtered post back through the pipeline (admin action from the Filtered
- * review queue). Bypasses ALL THREE filter gates so a forced post can never loop
- * back into 'filtered': it does NOT re-run the keyword check, and it IGNORES both
- * non_football and relevance_tier. An AI-filtered post reuses its stored
+ * review queue). Bypasses ALL FOUR filter gates so a forced post can never loop
+ * back into 'filtered': it does NOT re-run the keyword check, and it IGNORES
+ * non_football, relevance_tier and look_back. An AI-filtered post reuses its stored
  * categorize result; a keyword-filtered post (never classified) is classified
  * now. Reusing the stored result is what makes the relevance bypass work: the
  * tier is read from that object nowhere in this function. It then enqueues
