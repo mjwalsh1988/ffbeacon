@@ -325,8 +325,9 @@ export default function TermsPage() {
                 {MET_NORWAY_ATTRIBUTION}
                 <span className="sr-only"> (opens in a new tab)</span>
               </a>{" "}
-              covers games played outside the United States. Forecasts for games in the
-              United States are from the{" "}
+              covers games played outside the United States, and games in the United States
+              when the National Weather Service is unavailable. Other forecasts for games in
+              the United States are from the{" "}
               <a
                 href={NWS_ATTRIBUTION_URL}
                 target="_blank"

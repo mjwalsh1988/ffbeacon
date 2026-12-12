@@ -511,9 +511,13 @@ describe("runNflWeatherSync", () => {
     expect(result.snapshotsWritten).toBe(1);
   });
 
-  it("counts a game as failed when its grid lookup fails and nothing is cached", async () => {
+  it("counts a game as failed when its grid lookup fails, nothing is cached and the fallback fails too", async () => {
     gridMock.mockResolvedValue(null);
-    metMock.mockResolvedValue({ status: "ok", forecast: forecast({ provider: "met-norway" }) });
+    metMock.mockImplementation(async (target) =>
+      target.latitude === 51.6042151
+        ? { status: "ok", forecast: forecast({ provider: "met-norway" }) }
+        : { status: "failed", reason: "HTTP 503 after one retry" },
+    );
     const uncached = stadium({ id: "NYC01", external_ids: { espn: "3839" }, nws_office: null });
     const db = fakeSupabase({ games: [LONDON(), NYG()], stadiums: [uncached, TOTTENHAM()] });
     const result = await runNflWeatherSync(db.client, { scope: "nightly", now: NOW, pauseMs: 0 });
@@ -521,6 +525,74 @@ describe("runNflWeatherSync", () => {
     expect(result.failedGames).toEqual(["2026_04_ARI_NYG"]);
     expect(nwsMock).not.toHaveBeenCalled();
     expect(result.snapshotsWritten).toBe(1);
+    expect(result.perGame.find((g) => g.game === "2026_04_ARI_NYG")?.reason).toBe(
+      "nws grid lookup failed; met-norway HTTP 503 after one retry",
+    );
+  });
+
+  it("does not start the fallback once the deadline has passed", async () => {
+    const deadline = Date.now() + 60_000;
+    const realNow = Date.now;
+    nwsMock.mockImplementation(async () => {
+      Date.now = () => deadline + 1;
+      return { status: "failed", reason: "hourly forecast timed out after 20 s" };
+    });
+    const db = fakeSupabase({ games: [NYG()], stadiums: [METLIFE()] });
+    try {
+      await expect(
+        runNflWeatherSync(db.client, { scope: "nightly", now: NOW, pauseMs: 0, deadlineMs: deadline }),
+      ).rejects.toThrow("out of time before the met-norway fallback");
+    } finally {
+      Date.now = realNow;
+    }
+    expect(metMock).not.toHaveBeenCalled();
+  });
+
+  it("falls back to MET Norway when the NWS request fails for a US game", async () => {
+    nwsMock.mockResolvedValue({ status: "failed", reason: "hourly forecast HTTP 403" });
+    metMock.mockResolvedValue({ status: "ok", forecast: forecast({ provider: "met-norway" }) });
+    const db = fakeSupabase({ games: [NYG()], stadiums: [METLIFE()] });
+    const result = await runNflWeatherSync(db.client, { scope: "nightly", now: NOW, pauseMs: 0 });
+
+    expect(metMock).toHaveBeenCalledWith(
+      { latitude: 40.8135075, longitude: -74.0743424, elevationM: 2, nwsGrid: null },
+      "2026-10-04T17:00:00Z",
+    );
+    expect(result.failedGames).toEqual([]);
+    expect(result.fallbackGames).toEqual(["2026_04_ARI_NYG"]);
+    expect(result.snapshotsWritten).toBe(1);
+    expect(result.providers).toEqual(["met-norway"]);
+    expect(result.perGame).toEqual([
+      {
+        game: "2026_04_ARI_NYG",
+        stadium: "NYC01",
+        provider: "met-norway",
+        status: "snapshot",
+        reason: "nws hourly forecast HTTP 403",
+      },
+    ]);
+    expect(db.inserts.map((row) => row.provider)).toEqual(["met-norway"]);
+    // Every NWS request failed, so the ledger records an error and alerts.
+    expect(result.failedSteps).toEqual([
+      "nws: every request failed for 1 game(s), 1 filled by the met-norway fallback. Reasons: hourly forecast HTTP 403",
+    ]);
+  });
+
+  it("does not raise a failed step when NWS answered for at least one game", async () => {
+    nwsMock.mockImplementation(async (_stadium, kickoff) =>
+      kickoff === "2026-10-04T17:00:00Z"
+        ? { status: "failed", reason: "hourly forecast HTTP 403" }
+        : { status: "ok", forecast: forecast() },
+    );
+    metMock.mockResolvedValue({ status: "ok", forecast: forecast({ provider: "met-norway" }) });
+    const late = scheduleRow({ home_team: "BUF", away_team: "NE", venue_id: "11938", kickoff_at: "2026-10-04T20:25:00Z" });
+    const buffalo = stadium({ id: "BUF01", home_teams: ["BUF"], external_ids: { espn: "11938" } });
+    const db = fakeSupabase({ games: [NYG(), late], stadiums: [METLIFE(), buffalo] });
+    const result = await runNflWeatherSync(db.client, { scope: "nightly", now: NOW, pauseMs: 0 });
+
+    expect(result.fallbackGames).toEqual(["2026_04_ARI_NYG"]);
+    expect(result.snapshotsWritten).toBe(2);
+    expect(result.failedSteps).toEqual([]);
   });
 
   it("skips a game whose stadium it cannot find, and says which", async () => {
@@ -603,8 +675,11 @@ describe("runNflWeatherSync failure posture", () => {
 
   it("reports one failed game among successes without throwing, and writes nothing for it", async () => {
     nwsMock.mockImplementation(async (_stadium, kickoff) =>
-      kickoff === "2026-10-04T17:00:00Z" ? { status: "failed" } : { status: "ok", forecast: forecast() },
+      kickoff === "2026-10-04T17:00:00Z"
+        ? { status: "failed", reason: "hourly forecast HTTP 403" }
+        : { status: "ok", forecast: forecast() },
     );
+    metMock.mockResolvedValue({ status: "failed", reason: "HTTP 403" });
     const late = scheduleRow({ home_team: "BUF", away_team: "NE", venue_id: "11938", kickoff_at: "2026-10-04T20:25:00Z" });
     const db = fakeSupabase({ games: [NYG(), late], stadiums: [METLIFE(), buffaloStadium()] });
 
@@ -618,15 +693,15 @@ describe("runNflWeatherSync failure posture", () => {
   });
 
   it("throws when every game that needed a provider failed, so the ledger records an error", async () => {
-    nwsMock.mockResolvedValue({ status: "failed" });
-    metMock.mockResolvedValue({ status: "failed" });
+    nwsMock.mockResolvedValue({ status: "failed", reason: "hourly forecast HTTP 403" });
+    metMock.mockResolvedValue({ status: "failed", reason: "HTTP 503 after one retry" });
     const db = fakeSupabase({
       games: [LONDON(), NYG(), MIN()],
       stadiums: [METLIFE(), TOTTENHAM(), US_BANK()],
     });
 
     await expect(runNflWeatherSync(db.client, { scope: "nightly", now: NOW, pauseMs: 0 })).rejects.toThrow(
-      "Weather provider requests failed for 2 game(s) (2026_04_IND_WAS, 2026_04_ARI_NYG) and no forecast came back for any game, nightly scope; treating this as an outage rather than a healthy run.",
+      "Weather provider requests failed for 2 game(s) (2026_04_IND_WAS, 2026_04_ARI_NYG) and no forecast came back for any game, nightly scope; treating this as an outage rather than a healthy run. Reasons: met-norway HTTP 503 after one retry | nws hourly forecast HTTP 403; met-norway HTTP 503 after one retry.",
     );
     // The indoor row needs no provider and is still written before the throw.
     expect(db.inserts.map((row) => row.provider)).toEqual(["stadium-roof"]);

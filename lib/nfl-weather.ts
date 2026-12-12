@@ -138,8 +138,11 @@ export type KickoffForecastResult =
   | { status: "ok"; forecast: KickoffForecast }
   /** The provider answered and has not published the kickoff hour. */
   | { status: "outside-horizon" }
-  /** A request failed. Says nothing about the weather. */
-  | { status: "failed" };
+  /**
+   * A request failed. Says nothing about the weather. `reason` is what went
+   * wrong (an HTTP status, a timeout, a network error code), for the run log.
+   */
+  | { status: "failed"; reason: string };
 
 // ---------------------------------------------------------------------------
 // Unit conversions. Pure and unrounded; rounding happens once, on the way into
@@ -698,7 +701,27 @@ function pause(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-type Attempt = { kind: "ok"; body: unknown } | { kind: "retry" } | { kind: "failed" };
+type Attempt =
+  | { kind: "ok"; body: unknown }
+  | { kind: "retry"; reason: string }
+  | { kind: "failed"; reason: string };
+
+type FetchOutcome = { ok: true; body: unknown } | { ok: false; reason: string };
+
+/**
+ * Why a fetch threw, in a few words. A timeout is our own abort; anything else
+ * is the network error's code (ENOTFOUND, ECONNRESET, a TLS code) when undici
+ * gives one, its name otherwise. Never the message, which can carry a URL.
+ */
+function thrownReason(err: unknown, aborted: boolean, timeoutMs: number): string {
+  if (aborted) return `timed out after ${Math.round(timeoutMs / 1000)} s`;
+  if (err instanceof SyntaxError) return "response was not JSON";
+  const cause = err instanceof Error ? (err as Error & { cause?: unknown }).cause : undefined;
+  const code =
+    cause && typeof cause === "object" && "code" in cause && typeof cause.code === "string" ? cause.code : null;
+  if (code) return `network error ${code}`;
+  return `network error ${err instanceof Error ? err.name : "unknown"}`;
+}
 
 async function attemptJson(
   url: string,
@@ -717,35 +740,41 @@ async function attemptJson(
       redirect: "manual",
       signal: controller.signal,
     });
-    if (response.status === 429 || response.status >= 500) return { kind: "retry" };
-    if (!response.ok) return { kind: "failed" };
+    if (response.status === 429 || response.status >= 500) {
+      return { kind: "retry", reason: `HTTP ${response.status}` };
+    }
+    if (!response.ok) return { kind: "failed", reason: `HTTP ${response.status}` };
 
     const declared = Number(response.headers.get("content-length"));
-    if (Number.isFinite(declared) && declared > MAX_RESPONSE_BYTES) return { kind: "failed" };
+    if (Number.isFinite(declared) && declared > MAX_RESPONSE_BYTES) {
+      return { kind: "failed", reason: "response too large" };
+    }
 
     const text = await response.text();
-    if (Buffer.byteLength(text, "utf8") > MAX_RESPONSE_BYTES) return { kind: "failed" };
+    if (Buffer.byteLength(text, "utf8") > MAX_RESPONSE_BYTES) return { kind: "failed", reason: "response too large" };
     return { kind: "ok", body: JSON.parse(text) as unknown };
-  } catch {
-    return { kind: "failed" };
+  } catch (err) {
+    return { kind: "failed", reason: thrownReason(err, controller.signal.aborted, timeoutMs) };
   } finally {
     clearTimeout(timer);
   }
 }
 
 /**
- * GET a JSON document from a weather provider. Never throws: null on a
- * timeout, a non-2xx, an oversized body or one that is not JSON. A 429 or a
- * 5xx is tried once more after RETRY_DELAY_MS, and only once: a provider that
- * is still refusing five seconds later is left alone until the next run.
+ * GET a JSON document from a weather provider. Never throws: a failed outcome,
+ * with the reason, on a timeout, a non-2xx, an oversized body or one that is
+ * not JSON. A 429 or a 5xx is tried once more after RETRY_DELAY_MS, and only
+ * once: a provider that is still refusing five seconds later is left alone
+ * until the next run.
  */
-async function safeFetchWeather(url: string, headers: Record<string, string>): Promise<unknown | null> {
+async function fetchWeather(url: string, headers: Record<string, string>): Promise<FetchOutcome> {
   const first = await attemptJson(url, headers, DEFAULT_TIMEOUT_MS);
-  if (first.kind === "ok") return first.body;
-  if (first.kind === "failed") return null;
+  if (first.kind === "ok") return { ok: true, body: first.body };
+  if (first.kind === "failed") return { ok: false, reason: first.reason };
   await pause(RETRY_DELAY_MS);
   const second = await attemptJson(url, headers, DEFAULT_TIMEOUT_MS);
-  return second.kind === "ok" ? second.body : null;
+  if (second.kind === "ok") return { ok: true, body: second.body };
+  return { ok: false, reason: `${second.reason} after one retry` };
 }
 
 function nwsHeaders(): Record<string, string> {
@@ -760,8 +789,12 @@ function nwsHeaders(): Record<string, string> {
 export async function lookupNwsGrid(latitude: number, longitude: number): Promise<NwsGrid | null> {
   if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
   const url = `${NWS_BASE_URL}/points/${forecastCoordinate(latitude)},${forecastCoordinate(longitude)}`;
-  const payload = await safeFetchWeather(url, nwsHeaders());
-  return payload === null ? null : parseNwsPoints(payload);
+  const outcome = await fetchWeather(url, nwsHeaders());
+  if (!outcome.ok) {
+    console.warn(`  NWS grid lookup failed: ${outcome.reason}`);
+    return null;
+  }
+  return parseNwsPoints(outcome.body);
 }
 
 /**
@@ -778,16 +811,17 @@ export async function getNwsKickoffForecast(
   kickoffIso: string,
 ): Promise<KickoffForecastResult> {
   const grid = stadium.nwsGrid ?? (await lookupNwsGrid(stadium.latitude, stadium.longitude));
-  if (!grid || !isGridOffice(grid.office) || !isGridIndex(grid.gridX) || !isGridIndex(grid.gridY)) {
-    return { status: "failed" };
+  if (!grid) return { status: "failed", reason: "grid lookup failed" };
+  if (!isGridOffice(grid.office) || !isGridIndex(grid.gridX) || !isGridIndex(grid.gridY)) {
+    return { status: "failed", reason: "invalid grid cell" };
   }
   const gridUrl = `${NWS_BASE_URL}/gridpoints/${grid.office}/${grid.gridX},${grid.gridY}`;
-  const hourly = await safeFetchWeather(`${gridUrl}/forecast/hourly`, nwsHeaders());
-  if (hourly === null) return { status: "failed" };
-  const gridData = await safeFetchWeather(gridUrl, nwsHeaders());
-  if (gridData === null) return { status: "failed" };
+  const hourly = await fetchWeather(`${gridUrl}/forecast/hourly`, nwsHeaders());
+  if (!hourly.ok) return { status: "failed", reason: `hourly forecast ${hourly.reason}` };
+  const gridData = await fetchWeather(gridUrl, nwsHeaders());
+  if (!gridData.ok) return { status: "failed", reason: `grid data ${gridData.reason}` };
 
-  const forecast = parseNwsKickoffForecast(hourly, gridData, kickoffIso);
+  const forecast = parseNwsKickoffForecast(hourly.body, gridData.body, kickoffIso);
   return forecast ? { status: "ok", forecast } : { status: "outside-horizon" };
 }
 
@@ -801,7 +835,7 @@ export async function getMetNorwayKickoffForecast(
   kickoffIso: string,
 ): Promise<KickoffForecastResult> {
   if (!Number.isFinite(stadium.latitude) || !Number.isFinite(stadium.longitude)) {
-    return { status: "failed" };
+    return { status: "failed", reason: "no coordinates" };
   }
   const params = new URLSearchParams({
     lat: forecastCoordinate(stadium.latitude),
@@ -810,11 +844,11 @@ export async function getMetNorwayKickoffForecast(
   if (stadium.elevationM !== null && Number.isFinite(stadium.elevationM)) {
     params.set("altitude", String(Math.round(stadium.elevationM)));
   }
-  const payload = await safeFetchWeather(`${MET_NORWAY_FORECAST_URL}?${params.toString()}`, {
+  const outcome = await fetchWeather(`${MET_NORWAY_FORECAST_URL}?${params.toString()}`, {
     "user-agent": weatherUserAgent(),
   });
-  if (payload === null) return { status: "failed" };
+  if (!outcome.ok) return { status: "failed", reason: outcome.reason };
 
-  const forecast = parseMetNorwayKickoffForecast(payload, kickoffIso);
+  const forecast = parseMetNorwayKickoffForecast(outcome.body, kickoffIso);
   return forecast ? { status: "ok", forecast } : { status: "outside-horizon" };
 }

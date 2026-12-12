@@ -148,7 +148,7 @@ const FAQ: FaqAccordionItem[] = [
   {
     question: "Where do the weather forecasts come from?",
     answer:
-      "The National Weather Service for games played in the United States, and MET Norway for games played abroad. Each forecast is for the stadium's own location at kickoff and the three hours after it. A game in a dome is marked indoors, and a stadium with a retractable roof is treated as closed, because nothing published says in advance whether it will be open.",
+      "The National Weather Service for games played in the United States, and MET Norway for games played abroad, or for a US game when the National Weather Service is unavailable. Each forecast is for the stadium's own location at kickoff and the three hours after it. A game in a dome is marked indoors, and a stadium with a retractable roof is treated as closed, because nothing published says in advance whether it will be open.",
   },
 ];
 

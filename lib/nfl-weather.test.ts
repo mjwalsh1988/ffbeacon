@@ -647,6 +647,32 @@ describe("requests", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it("says why a request failed: a status after the retry, a network error code, a body that is not JSON", async () => {
+    const cached = { ...stadium, nwsGrid: { office: "OKX", gridX: 30, gridY: 46 } };
+
+    vi.useFakeTimers();
+    fetchMock.mockImplementation(async () => json({}, 503));
+    const pending = getNwsKickoffForecast(cached, "2026-10-04T17:00:00Z");
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(await pending).toEqual({ status: "failed", reason: "hourly forecast HTTP 503 after one retry" });
+    vi.useRealTimers();
+
+    fetchMock.mockReset();
+    fetchMock.mockRejectedValueOnce(
+      Object.assign(new TypeError("fetch failed"), { cause: { code: "ECONNRESET" } }),
+    );
+    expect(await getNwsKickoffForecast(cached, "2026-10-04T17:00:00Z")).toEqual({
+      status: "failed",
+      reason: "hourly forecast network error ECONNRESET",
+    });
+
+    fetchMock.mockResolvedValueOnce(new Response("<html>Access Denied</html>", { status: 200 }));
+    expect(await getNwsKickoffForecast(cached, "2026-10-04T17:00:00Z")).toEqual({
+      status: "failed",
+      reason: "hourly forecast response was not JSON",
+    });
+  });
+
   it("fetches the hourly product and the grid for a cached cell, and no lookup", async () => {
     fetchMock.mockResolvedValueOnce(json(nwsHourly)).mockResolvedValueOnce(json(nwsGrid));
     const result = await getNwsKickoffForecast(
@@ -678,10 +704,13 @@ describe("requests", () => {
         { ...stadium, nwsGrid: { office: "OKX", gridX: 30, gridY: 46 } },
         "2026-10-04T17:00:00Z",
       ),
-    ).toEqual({ status: "failed" });
+    ).toEqual({ status: "failed", reason: "grid data HTTP 404" });
 
     fetchMock.mockResolvedValueOnce(json({}, 404));
-    expect(await getNwsKickoffForecast(stadium, "2026-10-04T17:00:00Z")).toEqual({ status: "failed" });
+    expect(await getNwsKickoffForecast(stadium, "2026-10-04T17:00:00Z")).toEqual({
+      status: "failed",
+      reason: "grid lookup failed",
+    });
   });
 
   it("says outside the horizon when the provider answered without the kickoff hour", async () => {
@@ -699,7 +728,7 @@ describe("requests", () => {
       { ...stadium, nwsGrid: { office: "OKX/../..", gridX: 30, gridY: 46 } },
       "2026-10-04T17:00:00Z",
     );
-    expect(result).toEqual({ status: "failed" });
+    expect(result).toEqual({ status: "failed", reason: "invalid grid cell" });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -725,7 +754,10 @@ describe("requests", () => {
 
   it("tells a failed MET Norway request from a game it has not published", async () => {
     fetchMock.mockResolvedValueOnce(json({ error: "forbidden" }, 403));
-    expect(await getMetNorwayKickoffForecast(london, "2026-10-04T13:30:00Z")).toEqual({ status: "failed" });
+    expect(await getMetNorwayKickoffForecast(london, "2026-10-04T13:30:00Z")).toEqual({
+      status: "failed",
+      reason: "HTTP 403",
+    });
     fetchMock.mockResolvedValueOnce(json(metNorway));
     expect(await getMetNorwayKickoffForecast(london, "2026-11-01T13:30:00Z")).toEqual({
       status: "outside-horizon",

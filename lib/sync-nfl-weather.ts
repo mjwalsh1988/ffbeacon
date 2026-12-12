@@ -37,7 +37,20 @@
  * one game needed a provider and not one forecast came back, because a run
  * that returns normally reads as a healthy night in the cron ledger and a
  * total outage would otherwise sit silent. One failed game among successes is
- * reported and tolerated.
+ * reported and tolerated. Every failed game carries its reason (an HTTP status,
+ * a timeout, a network error code) in perGame, and the throw lists them, so the
+ * ledger row and the alert email say what went wrong.
+ *
+ * FALLBACK. A US game whose National Weather Service request fails is asked of
+ * MET Norway instead, whose global model covers every US venue. On 2026-12-12
+ * every NWS request in the nightly run failed at once and no game got a
+ * forecast; with the fallback a single-provider outage still yields one. The
+ * row is written under provider 'met-norway', so the page credits the right
+ * source, and the game is listed in fallbackGames. A game counts as failed only
+ * when both providers fail. The fallback is not started past the deadline.
+ * When every NWS request of a run fails, the run returns failedSteps, which
+ * lib/cron-runs.ts records as an error and emails, with the fallback rows kept:
+ * a provider that refuses us every night must not read as a healthy run.
  *
  * A game the provider has not published yet (beyondHorizonGames) is not a
  * failure and never counts toward that throw. A game whose stadium cannot be
@@ -156,6 +169,14 @@ export type NflWeatherSyncResult = {
   unresolvedGames: string[];
   /** Game keys the provider answered for without having published the kickoff hour. */
   beyondHorizonGames: string[];
+  /** US game keys whose NWS request failed and whose snapshot came from MET Norway. */
+  fallbackGames: string[];
+  /**
+   * Set when the National Weather Service failed for every US game that asked
+   * it, even though MET Norway filled in. lib/cron-runs.ts records a run with
+   * failed steps as an error and alerts, so a lasting NWS block is not silent.
+   */
+  failedSteps: string[];
   /** Every provider a row was written under this run. */
   providers: string[];
   perGame: Array<{
@@ -163,6 +184,8 @@ export type NflWeatherSyncResult = {
     stadium: string | null;
     provider: string | null;
     status: WeatherGameStatus;
+    /** Why a request failed, or why a snapshot came from the fallback provider. */
+    reason?: string;
   }>;
   startedAt: string;
   finishedAt: string;
@@ -395,6 +418,11 @@ export async function runNflWeatherSync(
   const failedGames: string[] = [];
   const unresolvedGames: string[] = [];
   const beyondHorizonGames: string[] = [];
+  const fallbackGames: string[] = [];
+  const failureReasons: string[] = [];
+  const nwsFailureReasons: string[] = [];
+  const failedSteps: string[] = [];
+  let nwsRequests = 0;
   const perGame: NflWeatherSyncResult["perGame"] = [];
   const providers = new Set<string>();
   let indoorRowsWritten = 0;
@@ -414,6 +442,8 @@ export async function runNflWeatherSync(
       failedGames,
       unresolvedGames,
       beyondHorizonGames,
+      fallbackGames,
+      failedSteps,
       providers: [...providers].sort(),
       perGame,
       startedAt,
@@ -508,7 +538,8 @@ export async function runNflWeatherSync(
 
     if (opts.deadlineMs !== undefined && Date.now() > opts.deadlineMs) {
       failedGames.push(key);
-      perGame.push({ game: key, stadium: stadium.id, provider, status: "failed" });
+      failureReasons.push("out of time");
+      perGame.push({ game: key, stadium: stadium.id, provider, status: "failed", reason: "out of time" });
       console.warn(`  ${key}: out of time before its ${provider} request, existing snapshot left as the newest`);
       continue;
     }
@@ -516,34 +547,56 @@ export async function runNflWeatherSync(
     if (providerCalls > 0 && pauseMs > 0) await pause(pauseMs);
     providerCalls += 1;
 
+    const metTarget: WeatherStadium = {
+      latitude: stadium.latitude,
+      longitude: stadium.longitude,
+      elevationM: stadium.elevation_m,
+      nwsGrid: null,
+    };
+
     let result: KickoffForecastResult;
+    let usedProvider: string = provider;
+    let fallbackNote: string | undefined;
     if (provider === "nws") {
       const grid = await ensureNwsGrid(supabase, stadium, nowMs);
-      const target: WeatherStadium = {
-        latitude: stadium.latitude,
-        longitude: stadium.longitude,
-        elevationM: stadium.elevation_m,
-        nwsGrid: grid,
-      };
       // No grid means the lookup failed and nothing was cached: a failed
       // request, said once here rather than repeated inside the adapter.
-      result = grid ? await getNwsKickoffForecast(target, game.kickoffAt) : { status: "failed" };
+      nwsRequests += 1;
+      result = grid
+        ? await getNwsKickoffForecast({ ...metTarget, nwsGrid: grid }, game.kickoffAt)
+        : { status: "failed", reason: "grid lookup failed" };
+
+      // A failed National Weather Service request falls back to MET Norway,
+      // whose global model covers every US venue. See the header.
+      // Not started past the deadline, the same rule as the first request.
+      if (result.status === "failed") nwsFailureReasons.push(result.reason);
+      if (result.status === "failed" && opts.deadlineMs !== undefined && Date.now() > opts.deadlineMs) {
+        result = { status: "failed", reason: `nws ${result.reason}; out of time before the met-norway fallback` };
+      } else if (result.status === "failed") {
+        const nwsReason = result.reason;
+        const fallback = await getMetNorwayKickoffForecast(metTarget, game.kickoffAt);
+        if (fallback.status === "ok") {
+          result = fallback;
+          usedProvider = "met-norway";
+          fallbackNote = `nws ${nwsReason}`;
+          fallbackGames.push(key);
+        } else {
+          result = {
+            status: "failed",
+            reason: `nws ${nwsReason}; met-norway ${fallback.status === "failed" ? fallback.reason : "has not published the kickoff hour"}`,
+          };
+        }
+      }
     } else {
-      result = await getMetNorwayKickoffForecast(
-        {
-          latitude: stadium.latitude,
-          longitude: stadium.longitude,
-          elevationM: stadium.elevation_m,
-          nwsGrid: null,
-        },
-        game.kickoffAt,
-      );
+      result = await getMetNorwayKickoffForecast(metTarget, game.kickoffAt);
+      if (result.status === "failed") result = { status: "failed", reason: `met-norway ${result.reason}` };
     }
 
     if (result.status === "failed") {
       failedGames.push(key);
-      perGame.push({ game: key, stadium: stadium.id, provider, status: "failed" });
-      console.warn(`  ${key}: ${provider} request failed, existing snapshot left as the newest`);
+      failureReasons.push(result.reason);
+      perGame.push({ game: key, stadium: stadium.id, provider, status: "failed", reason: result.reason });
+      console.warn(`  ${key}: request failed (${result.reason}), existing snapshot left as the newest`);
       continue;
     }
     if (result.status === "outside-horizon") {
@@ -555,17 +608,32 @@ export async function runNflWeatherSync(
 
     await insertRow(buildSnapshotRow(game, stadium.id, result.forecast, clock()));
     snapshotsWritten += 1;
-    perGame.push({ game: key, stadium: stadium.id, provider, status: "snapshot" });
+    perGame.push({
+      game: key,
+      stadium: stadium.id,
+      provider: usedProvider,
+      status: "snapshot",
+      ...(fallbackNote ? { reason: fallbackNote } : {}),
+    });
     console.log(
-      `  ${key}: ${provider} ${result.forecast.temp_f ?? "?"} F, wind ${result.forecast.wind_mph ?? "?"} mph, ${result.forecast.conditions ?? "no description"}`,
+      `  ${key}: ${usedProvider}${fallbackNote ? ` (fallback, ${fallbackNote})` : ""} ${result.forecast.temp_f ?? "?"} F, wind ${result.forecast.wind_mph ?? "?"} mph, ${result.forecast.conditions ?? "no description"}`,
     );
   }
 
   // At least one game needed a provider and not one forecast came back: an
   // outage, and it has to be said in the ledger. See the header.
   if (failedGames.length > 0 && snapshotsWritten === 0) {
+    const reasons = [...new Set(failureReasons)].join(" | ");
     throw new Error(
-      `Weather provider requests failed for ${failedGames.length} game(s) (${failedGames.join(", ")}) and no forecast came back for any game, ${scope} scope; treating this as an outage rather than a healthy run.`,
+      `Weather provider requests failed for ${failedGames.length} game(s) (${failedGames.join(", ")}) and no forecast came back for any game, ${scope} scope; treating this as an outage rather than a healthy run. Reasons: ${reasons}.`,
+    );
+  }
+
+  // Every NWS request failed. Forecasts may still have come from the fallback,
+  // but a provider that refuses us every time has to reach the owner.
+  if (nwsRequests > 0 && nwsFailureReasons.length === nwsRequests) {
+    failedSteps.push(
+      `nws: every request failed for ${nwsRequests} game(s), ${fallbackGames.length} filled by the met-norway fallback. Reasons: ${[...new Set(nwsFailureReasons)].join(" | ")}`,
     );
   }
 

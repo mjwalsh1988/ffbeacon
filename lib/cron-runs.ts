@@ -348,7 +348,7 @@ export const CRON_JOBS: ReadonlyArray<CronJobEntry> = [
     schedule: WEATHER_NIGHTLY_SCHEDULE,
     extraSchedules: WEATHER_GAME_DAY_SCHEDULES,
     description:
-      "Appends a weather forecast snapshot to nfl_game_weather for every regular-season game kicking off in the next seven days: the National Weather Service for open-air US venues, MET Norway for games abroad, and a single indoor row with no provider request for a venue with a roof. Runs after the odds sync, whose kickoff times it reads. Three more passes a day refresh only games kicking off within 24 hours and skip cleanly on a day without one. A failed provider request leaves the previous snapshot as the newest; the run is recorded as failed only when no forecast came back at all.",
+      "Appends a weather forecast snapshot to nfl_game_weather for every regular-season game kicking off in the next seven days: the National Weather Service for open-air US venues, MET Norway for games abroad and as the fallback when a National Weather Service request fails, and a single indoor row with no provider request for a venue with a roof. Runs after the odds sync, whose kickoff times it reads. Three more passes a day refresh only games kicking off within 24 hours and skip cleanly on a day without one. A failed provider request leaves the previous snapshot as the newest; the run is recorded as failed when no forecast came back at all, or when every National Weather Service request failed even though the fallback filled in.",
   },
   {
     name: "build-beacon-projections",

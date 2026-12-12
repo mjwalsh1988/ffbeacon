@@ -130,7 +130,7 @@ const FAQ: FaqAccordionItem[] = [
   {
     question: "Where do these forecasts come from, and how fresh are they?",
     answer:
-      "From the National Weather Service for games in the United States and from MET Norway for games played abroad. Each is for the stadium's own location at kickoff and the three hours after it. Forecasts are refreshed every morning and three more times on a day with games, and every card shows when its forecast was read. A forecast several days out is said to be early, because it will change.",
+      "From the National Weather Service for games in the United States and from MET Norway for games played abroad, or for a US game when the National Weather Service is unavailable. Each is for the stadium's own location at kickoff and the three hours after it. Forecasts are refreshed every morning and three more times on a day with games, and every card shows when its forecast was read. A forecast several days out is said to be early, because it will change.",
   },
   {
     question: "Why does a game say no forecast yet?",
@@ -284,7 +284,7 @@ export default async function SeasonWeatherPage({
                     {MET_NORWAY_ATTRIBUTION}
                     <span className="sr-only"> (opens in a new tab)</span>
                   </a>
-                  , for games played abroad.
+                  , for games played abroad, and for a US game when the National Weather Service is unavailable.
                 </li>
                 <li>Each forecast is for the stadium at kickoff and the three hours after it.</li>
                 <li>Projections on this page are not adjusted for weather.</li>
@@ -369,7 +369,9 @@ export default async function SeasonWeatherPage({
               </ul>
               {usesMetNorway && (
                 <p className="mt-3 text-xs leading-relaxed text-ink-subtle">
-                  Forecasts for games played outside the United States are from MET Norway.
+                  Forecasts for games played outside the United States are from MET Norway, and so is a
+                  US game&apos;s forecast when the National Weather Service was unavailable. Each card
+                  names its source.
                 </p>
               )}
             </Panel>
