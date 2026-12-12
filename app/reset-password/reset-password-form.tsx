@@ -20,7 +20,7 @@ type Status =
   | { kind: "done"; email: string | null; othersSignedOut: boolean };
 
 const LINK_CLASS =
-  "mt-4 inline-flex min-h-11 items-center justify-center bg-violet px-5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "ss-btn mt-4";
 
 /**
  * The new password form on /reset-password. It sends only the new password:
@@ -232,7 +232,7 @@ export function ResetPasswordForm({ canReset }: { canReset: boolean }) {
             <p
               id={`${confirmId}-match`}
               className={`mt-1 text-xs ${
-                passwordsMatch ? "text-signal-success" : "text-signal-danger"
+                passwordsMatch ? "text-ink" : "text-flare-ink"
               }`}
               aria-live="polite"
             >
@@ -247,7 +247,7 @@ export function ResetPasswordForm({ canReset }: { canReset: boolean }) {
       <button
         type="submit"
         aria-disabled={pending ? true : undefined}
-        className="inline-flex min-h-11 items-center justify-center gap-2 bg-violet px-5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 aria-disabled:opacity-50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="ss-btn aria-disabled:opacity-50"
       >
         <KeyRound aria-hidden="true" className="h-4 w-4" />
         {pending ? "Saving..." : "Save new password"}
@@ -257,7 +257,7 @@ export function ResetPasswordForm({ canReset }: { canReset: boolean }) {
         {status.kind === "error" && (
           <p
             role="alert"
-            className="border border-signal-danger/40 bg-signal-danger/10 px-3 py-2 text-signal-danger"
+            className="border-l-4 border-flare-ink py-1 pl-3 font-semibold text-flare-ink"
           >
             {status.message}
           </p>

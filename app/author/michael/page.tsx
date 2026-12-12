@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import { pageShareMetadata } from "@/lib/page-og";
 import { personAuthorJsonLd, serializeJsonLd } from "@/lib/json-ld";
 import Link from "next/link";
@@ -33,7 +34,6 @@ import { MemberHeroCta } from "@/components/member-hero-cta";
 import { Panel } from "@/components/dashboard-panel";
 import { isDiscordMember } from "@/lib/discord-membership";
 import { PageBody } from "@/components/app-shell/page-body";
-import { PageColumns } from "@/components/app-shell/page-columns";
 import { PageMasthead } from "@/components/app-shell/page-masthead";
 
 export const metadata: Metadata = {
@@ -119,22 +119,13 @@ export default async function AuthorMichaelPage() {
             },
           ]}
         >
-          <span
-            aria-hidden="true"
-            className="block w-fit p-[2px]"
-            style={{
-              backgroundImage:
-                "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)",
-            }}
-          >
-            <span className="block bg-surface p-1">
-              <AuthorPortrait size={112} />
-            </span>
+          <span aria-hidden="true" className="block w-fit border-2 border-line">
+            <AuthorPortrait size={112} />
           </span>
         </PageMasthead>
       </PageBody>
 
-      <PageColumns
+      <ReadingColumn
         railLabel="Contact Michael and related links"
         rail={
           <>
@@ -152,7 +143,7 @@ export default async function AuthorMichaelPage() {
               title="Other ways to reach me"
               headingLevel={2}
             >
-              <p className="text-sm leading-relaxed text-ink-muted">
+              <p className="text-[18px] leading-[1.6] text-ink-muted">
                 {isMember
                   ? "You are already in the Discord, so you know where to find the community and me in it. Email works for anything longer."
                   : "The Discord is the fastest way to reach the whole community, me included. Email works for anything longer."}
@@ -197,9 +188,8 @@ export default async function AuthorMichaelPage() {
         <Panel
           eyebrow="Story"
           title="How I learned to play fantasy stats-first"
-          glow
         >
-          <div className="space-y-4 text-sm leading-relaxed text-ink-muted sm:text-base">
+          <div className="space-y-4 text-[18px] leading-[1.6] text-ink-muted">
             <p>
               I have been playing fantasy football since 2006, twenty seasons.
               For most of those years I ran one or two leagues. In 2023 I jumped
@@ -227,7 +217,7 @@ export default async function AuthorMichaelPage() {
           eyebrow="Why FF Beacon"
           title="The product I wish existed when I started"
         >
-          <div className="space-y-4 text-sm leading-relaxed text-ink-muted sm:text-base">
+          <div className="space-y-4 text-[18px] leading-[1.6] text-ink-muted">
             <p>
               Two things were obvious. There is a large gap in fantasy resources
               for people who do not already speak analytics, and almost nothing
@@ -254,7 +244,7 @@ export default async function AuthorMichaelPage() {
           title="What I have built here"
           helper="Every one of these is free, and every one started as something I needed for my own leagues."
         >
-          <div className="grid gap-2 lg:grid-cols-2">
+          <div className="grid gap-0">
             <LinkTile
               href="/rankings"
               icon={BarChart3}
@@ -298,7 +288,7 @@ export default async function AuthorMichaelPage() {
         </Panel>
 
         <Panel eyebrow="At a glance" title="The short version">
-          <ul role="list" className="grid gap-2 sm:grid-cols-2">
+          <ul role="list" className="grid gap-0">
             <FactCard
               icon={Trophy}
               accent="cyan"
@@ -331,7 +321,7 @@ export default async function AuthorMichaelPage() {
           title="The stack behind every roster decision"
           helper="What I lean on each week to stay sharp."
         >
-          <ul role="list" className="grid gap-2 lg:grid-cols-3">
+          <ul role="list" className="grid gap-0">
             <ToolCard
               icon={Sparkles}
               accent="purple"
@@ -358,7 +348,7 @@ export default async function AuthorMichaelPage() {
           title="What I have written"
           helper="The long-form guides on the site. Each one explains the analytic before it asks you to use it."
         >
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid gap-0">
             <LinkTile
               href="/guides/fantasy-football-terms"
               icon={BookOpen}
@@ -431,7 +421,7 @@ export default async function AuthorMichaelPage() {
           eyebrow="Connect"
           title="Want to talk about accessibility, fantasy, or analytics?"
         >
-          <p className="text-sm leading-relaxed text-ink-muted">
+          <p className="text-[18px] leading-[1.6] text-ink-muted">
             The message form in the rail lands in the same queue I read every
             day. If you would rather talk it through with more than one person,
             the Discord is full of fantasy players who will help you turn a
@@ -447,16 +437,13 @@ export default async function AuthorMichaelPage() {
               memberLabel="Explore our fantasy tools"
               memberIcon="tools"
             />
-            <Link
-              href="/about"
-              className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-4 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
-            >
+            <Link href="/about" className="ss-btn ss-btn-outline">
               <Users aria-hidden="true" className="h-4 w-4" />
               Read about FF Beacon
             </Link>
           </div>
         </Panel>
-      </PageColumns>
+      </ReadingColumn>
     </main>
   );
 }
@@ -474,19 +461,11 @@ function FactCard({
   label: string;
   accent: "purple" | "cyan";
 }) {
-  const color = accent === "purple" ? "#A855F7" : "#22D3EE";
   return (
-    <li className="relative overflow-hidden border border-line bg-ground/50 p-4">
-      <span
-        aria-hidden="true"
-        className="absolute inset-y-0 left-0 w-px"
-        style={{
-          backgroundImage: `linear-gradient(180deg, transparent 0%, ${color} 30%, ${color}66 70%, transparent 100%)`,
-        }}
-      />
-      <IconChip icon={Icon} color={color} />
-      <p className="mt-3 text-base font-semibold text-ink">{value}</p>
-      <p className="mt-1 text-xs leading-relaxed text-ink-muted">{label}</p>
+    <li className="border-b border-line py-4">
+      <IconMark icon={Icon} accent={accent} />
+      <p className="mt-2 text-[22px] font-bold leading-snug text-ink">{value}</p>
+      <p className="mt-1 text-[16px] leading-normal text-ink-muted">{label}</p>
     </li>
   );
 }
@@ -502,32 +481,52 @@ function ToolCard({
   body: string;
   accent: "purple" | "cyan";
 }) {
-  const color = accent === "purple" ? "#A855F7" : "#22D3EE";
   return (
-    <li
-      className="relative overflow-hidden border border-line bg-ground/50 p-4"
-      style={{ boxShadow: `0 0 64px -48px ${color}99` }}
-    >
-      <IconChip icon={Icon} color={color} />
-      <h3 className="mt-3 text-sm font-semibold text-ink">{title}</h3>
-      <p className="mt-1 text-xs leading-relaxed text-ink-muted">{body}</p>
+    <li className="border-b border-line py-4">
+      <IconMark icon={Icon} accent={accent} />
+      <h3 className="mt-2 text-[22px] font-bold leading-snug text-ink">{title}</h3>
+      <p className="mt-1 text-[16px] leading-normal text-ink-muted">{body}</p>
     </li>
   );
 }
 
-/** Tinted icon chip. Decorative: the heading beside it carries the name. */
-function IconChip({ icon: Icon, color }: { icon: LucideIcon; color: string }) {
+/** A bare decorative icon. The text beside it carries the name. */
+function IconMark({
+  icon: Icon,
+  accent,
+}: {
+  icon: LucideIcon;
+  accent: "purple" | "cyan";
+}) {
   return (
-    <span
+    <Icon
       aria-hidden="true"
-      className="flex h-9 w-9 items-center justify-center border"
-      style={{
-        backgroundImage: `linear-gradient(135deg, ${color}26 0%, ${color}0D 100%)`,
-        borderColor: `${color}59`,
-        color,
-      }}
-    >
-      <Icon className="h-4 w-4" />
-    </span>
+      className={`h-5 w-5 ${accent === "purple" ? "text-violet-ink" : "text-accent"}`}
+    />
+  );
+}
+
+/**
+ * The reading column: sections stacked at a 780 px measure, then the rail's
+ * landmark after them, so on every width the story comes before the extras.
+ */
+function ReadingColumn({
+  rail,
+  railLabel,
+  children,
+}: {
+  rail: ReactNode;
+  railLabel: string;
+  children: ReactNode;
+}) {
+  return (
+    <PageBody>
+      <div className="max-w-[780px] space-y-12">
+        {children}
+        <aside aria-label={railLabel} className="space-y-12">
+          {rail}
+        </aside>
+      </div>
+    </PageBody>
   );
 }

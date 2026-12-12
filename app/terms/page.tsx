@@ -49,8 +49,7 @@ const SECTIONS: Array<{ id: string; label: string }> = [
   { id: "contact", label: "Contact" },
 ];
 
-const LINK =
-  "text-accent underline hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
+const LINK = "ss-link text-violet-ink";
 const OPERATOR = SITE.author.legalName;
 const STATE = SITE.governingState;
 const CONTACT = SITE.legalContactEmail;
@@ -82,7 +81,7 @@ export default function TermsPage() {
             </>
           }
         />
-        <article className="mt-8 space-y-8 text-ink-muted">
+        <article className="mt-10 max-w-[780px] space-y-12 text-[18px] leading-[1.6] text-ink-muted">
           <p>
             These Terms of Service (&quot;Terms&quot;) are an agreement between you and{" "}
             {OPERATOR}, an individual doing business as {SITE.name} (&quot;we&quot;,
@@ -107,14 +106,11 @@ export default function TermsPage() {
               jump is a document a screen reader user has to walk end to end to find
               one clause in. A real nav landmark holding a real ordered list, so it
               appears in a rotor alongside the headings. */}
-          <nav
-            aria-labelledby="toc-heading"
-            className="border border-line bg-ground/40 p-4"
-          >
-            <h2 id="toc-heading" className="text-sm font-semibold text-ink">
+          <nav aria-labelledby="toc-heading" className="ss-section">
+            <h2 id="toc-heading" className="ss-label font-semibold text-ink">
               What is in these Terms
             </h2>
-            <ol className="mt-3 grid gap-1.5 text-sm sm:grid-cols-2">
+            <ol className="mt-3 grid gap-x-8 gap-y-1 text-[16px] sm:grid-cols-2">
               {SECTIONS.map(({ id, label }, i) => (
                 <li key={id}>
                   <a href={`#${id}`} className={LINK}>
@@ -125,8 +121,8 @@ export default function TermsPage() {
             </ol>
           </nav>
 
-          <section aria-labelledby="eligibility">
-            <h2 id="eligibility" className="text-2xl font-semibold tracking-tight text-ink">
+          <section className="ss-section" aria-labelledby="eligibility">
+            <h2 id="eligibility" className="ss-display text-[32px] text-ink sm:text-[40px]">
               1. Eligibility
             </h2>
             <p className="mt-3">
@@ -138,8 +134,8 @@ export default function TermsPage() {
             </p>
           </section>
 
-          <section aria-labelledby="accounts">
-            <h2 id="accounts" className="text-2xl font-semibold tracking-tight text-ink">
+          <section className="ss-section" aria-labelledby="accounts">
+            <h2 id="accounts" className="ss-display text-[32px] text-ink sm:text-[40px]">
               2. Accounts and authentication
             </h2>
             <p className="mt-3">
@@ -158,8 +154,8 @@ export default function TermsPage() {
             </p>
           </section>
 
-          <section aria-labelledby="what-it-is">
-            <h2 id="what-it-is" className="text-2xl font-semibold tracking-tight text-ink">
+          <section className="ss-section" aria-labelledby="what-it-is">
+            <h2 id="what-it-is" className="ss-display text-[32px] text-ink sm:text-[40px]">
               3. What the Service is, and what it is not
             </h2>
             <p className="mt-3">
@@ -193,12 +189,12 @@ export default function TermsPage() {
             </p>
           </section>
 
-          <section aria-labelledby="acceptable-use">
-            <h2 id="acceptable-use" className="text-2xl font-semibold tracking-tight text-ink">
+          <section className="ss-section" aria-labelledby="acceptable-use">
+            <h2 id="acceptable-use" className="ss-display text-[32px] text-ink sm:text-[40px]">
               4. Acceptable use
             </h2>
             <p className="mt-3">You agree not to:</p>
-            <ul className="mt-3 list-disc space-y-1 pl-6">
+            <ul role="list" className="mt-4 list-none pl-0 [&>li]:border-b [&>li]:border-line [&>li]:py-3">
               <li>
                 Scrape, crawl, or otherwise harvest data from the Service in a way that
                 interferes with other users or imposes a load disproportionate to a
@@ -246,8 +242,8 @@ export default function TermsPage() {
             </p>
           </section>
 
-          <section aria-labelledby="your-content">
-            <h2 id="your-content" className="text-2xl font-semibold tracking-tight text-ink">
+          <section className="ss-section" aria-labelledby="your-content">
+            <h2 id="your-content" className="ss-display text-[32px] text-ink sm:text-[40px]">
               5. Your content
             </h2>
             <p className="mt-3">
@@ -283,8 +279,8 @@ export default function TermsPage() {
             </p>
           </section>
 
-          <section aria-labelledby="copyright">
-            <h2 id="copyright" className="text-2xl font-semibold tracking-tight text-ink">
+          <section className="ss-section" aria-labelledby="copyright">
+            <h2 id="copyright" className="ss-display text-[32px] text-ink sm:text-[40px]">
               6. Copyright complaints
             </h2>
             <p className="mt-3">
@@ -299,8 +295,8 @@ export default function TermsPage() {
             </p>
           </section>
 
-          <section aria-labelledby="third-party">
-            <h2 id="third-party" className="text-2xl font-semibold tracking-tight text-ink">
+          <section className="ss-section" aria-labelledby="third-party">
+            <h2 id="third-party" className="ss-display text-[32px] text-ink sm:text-[40px]">
               7. Third-party data, and who we are not affiliated with
             </h2>
             <p className="mt-3">
@@ -357,8 +353,8 @@ export default function TermsPage() {
             </p>
           </section>
 
-          <section aria-labelledby="community">
-            <h2 id="community" className="text-2xl font-semibold tracking-tight text-ink">
+          <section className="ss-section" aria-labelledby="community">
+            <h2 id="community" className="ss-display text-[32px] text-ink sm:text-[40px]">
               8. The Discord community
             </h2>
             <p className="mt-3">
@@ -370,8 +366,8 @@ export default function TermsPage() {
             </p>
           </section>
 
-          <section aria-labelledby="donations">
-            <h2 id="donations" className="text-2xl font-semibold tracking-tight text-ink">
+          <section className="ss-section" aria-labelledby="donations">
+            <h2 id="donations" className="ss-display text-[32px] text-ink sm:text-[40px]">
               9. Donations and purchases
             </h2>
             <p className="mt-3">
@@ -379,7 +375,7 @@ export default function TermsPage() {
               voluntary one-time donation through the Service by card or digital wallet
               (processed by Stripe), or through PayPal or Venmo.
             </p>
-            <ul className="mt-3 list-disc space-y-1 pl-6">
+            <ul role="list" className="mt-4 list-none pl-0 [&>li]:border-b [&>li]:border-line [&>li]:py-3">
               <li>
                 <strong className="text-ink">A donation is a gift, not a purchase.</strong>{" "}
                 It buys no product, no service, no feature, and no support commitment.
@@ -408,7 +404,7 @@ export default function TermsPage() {
                 is also subject to that processor&apos;s terms. See the{" "}
                 <Link
                   href="/privacy"
-                  className="text-accent underline hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  className={LINK}
                 >
                   Privacy Policy
                 </Link>{" "}
@@ -426,8 +422,8 @@ export default function TermsPage() {
                 a payment appears fraudulent.
               </li>
             </ul>
-            <h3 className="mt-6 text-lg font-semibold tracking-tight text-ink">Purchases</h3>
-            <ul className="mt-3 list-disc space-y-2 pl-6">
+            <h3 className="mt-8 text-[22px] font-bold leading-snug text-ink">Purchases</h3>
+            <ul role="list" className="mt-4 list-none pl-0 [&>li]:border-b [&>li]:border-line [&>li]:py-3">
               <li>
                 <strong className="text-ink">What you are buying.</strong> A Personal Team
                 Review is a written opinion about one fantasy football roster, prepared by
@@ -479,8 +475,8 @@ export default function TermsPage() {
             </ul>
           </section>
 
-          <section aria-labelledby="availability">
-            <h2 id="availability" className="text-2xl font-semibold tracking-tight text-ink">
+          <section className="ss-section" aria-labelledby="availability">
+            <h2 id="availability" className="ss-display text-[32px] text-ink sm:text-[40px]">
               10. Availability, changes, and experimental features
             </h2>
             <p className="mt-3">
@@ -497,8 +493,8 @@ export default function TermsPage() {
             </p>
           </section>
 
-          <section aria-labelledby="ip">
-            <h2 id="ip" className="text-2xl font-semibold tracking-tight text-ink">
+          <section className="ss-section" aria-labelledby="ip">
+            <h2 id="ip" className="ss-display text-[32px] text-ink sm:text-[40px]">
               11. Intellectual property
             </h2>
             <p className="mt-3">
@@ -511,8 +507,8 @@ export default function TermsPage() {
             </p>
           </section>
 
-          <section aria-labelledby="termination">
-            <h2 id="termination" className="text-2xl font-semibold tracking-tight text-ink">
+          <section className="ss-section" aria-labelledby="termination">
+            <h2 id="termination" className="ss-display text-[32px] text-ink sm:text-[40px]">
               12. Termination
             </h2>
             <p className="mt-3">
@@ -545,8 +541,8 @@ export default function TermsPage() {
             </p>
           </section>
 
-          <section aria-labelledby="warranty">
-            <h2 id="warranty" className="text-2xl font-semibold tracking-tight text-ink">
+          <section className="ss-section" aria-labelledby="warranty">
+            <h2 id="warranty" className="ss-display text-[32px] text-ink sm:text-[40px]">
               13. Disclaimers and limitation of liability
             </h2>
             <p className="mt-3">
@@ -581,8 +577,8 @@ export default function TermsPage() {
             </p>
           </section>
 
-          <section aria-labelledby="indemnity">
-            <h2 id="indemnity" className="text-2xl font-semibold tracking-tight text-ink">
+          <section className="ss-section" aria-labelledby="indemnity">
+            <h2 id="indemnity" className="ss-display text-[32px] text-ink sm:text-[40px]">
               14. Indemnification
             </h2>
             <p className="mt-3">
@@ -595,8 +591,8 @@ export default function TermsPage() {
             </p>
           </section>
 
-          <section aria-labelledby="disputes">
-            <h2 id="disputes" className="text-2xl font-semibold tracking-tight text-ink">
+          <section className="ss-section" aria-labelledby="disputes">
+            <h2 id="disputes" className="ss-display text-[32px] text-ink sm:text-[40px]">
               15. Governing law and disputes
             </h2>
             <p className="mt-3">
@@ -621,8 +617,8 @@ export default function TermsPage() {
             </p>
           </section>
 
-          <section aria-labelledby="changes">
-            <h2 id="changes" className="text-2xl font-semibold tracking-tight text-ink">
+          <section className="ss-section" aria-labelledby="changes">
+            <h2 id="changes" className="ss-display text-[32px] text-ink sm:text-[40px]">
               16. Changes to these Terms
             </h2>
             <p className="mt-3">
@@ -634,11 +630,11 @@ export default function TermsPage() {
             </p>
           </section>
 
-          <section aria-labelledby="general">
-            <h2 id="general" className="text-2xl font-semibold tracking-tight text-ink">
+          <section className="ss-section" aria-labelledby="general">
+            <h2 id="general" className="ss-display text-[32px] text-ink sm:text-[40px]">
               17. General
             </h2>
-            <ul className="mt-3 list-disc space-y-1 pl-6">
+            <ul role="list" className="mt-4 list-none pl-0 [&>li]:border-b [&>li]:border-line [&>li]:py-3">
               <li>
                 <strong className="text-ink">Severability.</strong> If any part of these
                 Terms is held unenforceable, that part is limited or removed to the
@@ -675,8 +671,8 @@ export default function TermsPage() {
             </ul>
           </section>
 
-          <section aria-labelledby="contact">
-            <h2 id="contact" className="text-2xl font-semibold tracking-tight text-ink">
+          <section className="ss-section" aria-labelledby="contact">
+            <h2 id="contact" className="ss-display text-[32px] text-ink sm:text-[40px]">
               18. Contact
             </h2>
             <p className="mt-3">
@@ -684,7 +680,7 @@ export default function TermsPage() {
               can also reach us through the contact form on the{" "}
               <Link
                 href="/about"
-                className="text-accent underline hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className={LINK}
               >
                 About page
               </Link>

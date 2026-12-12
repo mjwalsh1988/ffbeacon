@@ -119,7 +119,7 @@ export function LeagueDetailSheet({
             type="button"
             onClick={onClose}
             aria-label="Close league details"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line text-ink-muted hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center border-2 border-line text-ink hover:bg-wash"
           >
             <X aria-hidden="true" className="h-4 w-4" />
           </button>
@@ -215,7 +215,7 @@ export function LeagueDetailSheet({
             phone, where a button sharing a row with its own explanation ends up
             narrow, right-aligned, and awkward to hit one-handed. The helper text
             sits above it instead. */}
-        <div className="border-t border-line bg-surface px-5 py-4 sm:px-6 sm:py-5">
+        <div className="border-t border-line bg-ground px-5 py-4 sm:px-6 sm:py-5">
           <p className="text-xs text-ink-muted">
             {teamStatus
               ? "Opens the deep view, including rosters, transactions, and power rankings."

@@ -5,7 +5,7 @@ import { authorJsonLd, serializeJsonLd } from "@/lib/json-ld";
 import { formatEasternDate } from "@/lib/datetime";
 import { findPublishedGuide } from "@/lib/guides/published";
 import { PageBody } from "@/components/app-shell/page-body";
-import { PageMasthead } from "@/components/app-shell/page-masthead";
+import { GuideMasthead } from "@/components/guides/guide-masthead";
 import { GuideShell } from "@/components/guides/guide-shell";
 import { GuideToc } from "@/components/guides/guide-toc";
 import { GuideSectionHeader, GuideSubheading } from "@/components/guides/guide-section-header";
@@ -261,7 +261,7 @@ export default async function IdpFantasyFootballGuide() {
       />
 
       <PageBody flush>
-        <PageMasthead
+        <GuideMasthead
           eyebrow="Guides"
           title="IDP fantasy football"
           chips={[
@@ -270,24 +270,24 @@ export default async function IdpFantasyFootballGuide() {
             { label: `${LESSONS.length} lessons`, tone: "cyan" },
           ]}
         >
-          <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-ink-subtle">
+          <p className="flex flex-col gap-2">
             <time dateTime={PUBLISHED_AT}>{formatEasternDate(PUBLISHED_AT)}</time>
             <span>
               By{" "}
               <Link
                 rel="author"
                 href={SITE.author.bylineHref}
-                className="font-semibold text-ink-muted underline underline-offset-2 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="font-semibold underline underline-offset-2"
               >
                 {SITE.author.name}
               </Link>
             </span>
           </p>
-        </PageMasthead>
+        </GuideMasthead>
       </PageBody>
 
       <GuideShell toc={<GuideToc items={TOC_ITEMS} />}>
-        <article className="text-[15px] sm:text-base">
+        <article className="text-[17px] leading-[1.6] sm:text-[19px]">
           <section aria-labelledby="short-heading">
             <h2 id="short-heading" className="text-xl font-semibold text-ink">
               The short version

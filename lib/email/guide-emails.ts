@@ -15,6 +15,7 @@ import {
   emailHeading,
   emailParagraph,
   emailQuoteCard,
+  EMAIL_COLORS,
 } from "./layout";
 
 export type SubmissionEmailData = {
@@ -53,7 +54,7 @@ function buildMessageConfirmationEmail(data: SubmissionEmailData) {
       { label: "Sent from", value: pageTitle },
     ])}
     ${emailParagraph(
-      `Have something to add? Reply to this email. For a lineup or trade question, the fastest answer is on <a href="${EMAIL_DISCORD_URL}" target="_blank" style="color:#7C3AED;font-weight:bold;text-decoration:none;">Discord</a>.`,
+      `Have something to add? Reply to this email. For a lineup or trade question, the fastest answer is on <a href="${EMAIL_DISCORD_URL}" target="_blank" style="color:${EMAIL_COLORS.link};font-weight:bold;text-decoration:none;">Discord</a>.`,
     )}`;
 
   const text = `Thanks, ${data.name}. We got your message.
@@ -90,7 +91,7 @@ export function buildAskerConfirmationEmail(data: SubmissionEmailData) {
       { label: "Page", value: pageTitle },
     ])}
     ${emailParagraph(
-      `Need a hand sooner? Reply to this email or join us on <a href="${EMAIL_DISCORD_URL}" target="_blank" style="color:#7C3AED;font-weight:bold;text-decoration:none;">Discord</a>.`,
+      `Need a hand sooner? Reply to this email or join us on <a href="${EMAIL_DISCORD_URL}" target="_blank" style="color:${EMAIL_COLORS.link};font-weight:bold;text-decoration:none;">Discord</a>.`,
     )}`;
 
   const text = `Thanks, ${data.name}. We got your question.

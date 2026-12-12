@@ -46,13 +46,17 @@ import { DiffChip, PULSE_LINK, PlayerAvatar, PlayerName, PositionBadge, TeamTag,
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
-function strip(away: TeamSide, home: TeamSide): string {
-  const a = away.color && HEX.test(away.color) ? away.color : "#A855F7";
-  const h = home.color && HEX.test(home.color) ? home.color : "#22D3EE";
-  return `linear-gradient(90deg, ${a} 0%, #A855F7 50%, ${h} 100%)`;
+/** The team color bar: two flat fills from the teams' own colors, a token when a color is missing. */
+function TeamStrip({ away, home }: { away: TeamSide; home: TeamSide }) {
+  const a = away.color && HEX.test(away.color) ? away.color : "rgb(var(--c-violet))";
+  const h = home.color && HEX.test(home.color) ? home.color : "rgb(var(--c-ink))";
+  return (
+    <span aria-hidden="true" className="flex h-1.5">
+      <span className="flex-1" style={{ backgroundColor: a }} />
+      <span className="flex-1" style={{ backgroundColor: h }} />
+    </span>
+  );
 }
-
-const CARD_BACKGROUND = "radial-gradient(120% 140% at 0% 0%, #1B1B33 0%, #12121F 45%, #0B0B14 100%)";
 
 function TeamBlock({
   side,
@@ -82,7 +86,7 @@ function TeamBlock({
         <span className="hidden break-words text-sm font-semibold text-ink sm:block">{side.name}</span>
         {figure !== null && (
           <span
-            className={`block font-mono text-3xl font-bold tabular-nums ${strong ? "text-ink" : "text-ink-subtle"}`}
+            className={`ss-display block text-[34px] ${strong ? "text-ink" : "text-ink-subtle"}`}
           >
             {figure}
             <span className="sr-only"> {figureLabel}</span>
@@ -95,13 +99,14 @@ function TeamBlock({
 
 /* ---------- Weather ---------- */
 
+/** A band is a square tag with its words; heavier bands get a heavier fill, never color alone. */
 const BAND_STYLE: Record<WeatherBand, { icon: LucideIcon; chip: string }> = {
-  unknown: { icon: CloudOff, chip: "border-line bg-ground/60 text-ink-muted" },
-  indoors: { icon: Home, chip: "border-line bg-ground/60 text-ink-muted" },
-  clear: { icon: Sun, chip: "border-signal-success/40 bg-signal-success/10 text-signal-success" },
-  watch: { icon: Wind, chip: "border-accent/40 bg-accent/10 text-accent" },
-  downgrade: { icon: Wind, chip: "border-signal-warning/50 bg-signal-warning/10 text-signal-warning" },
-  heavy: { icon: Wind, chip: "border-[#F87171]/50 bg-[#F87171]/10 text-[#F87171]" },
+  unknown: { icon: CloudOff, chip: "ss-tag-dashed" },
+  indoors: { icon: Home, chip: "" },
+  clear: { icon: Sun, chip: "" },
+  watch: { icon: Wind, chip: "ss-tag-wash" },
+  downgrade: { icon: Wind, chip: "ss-tag-ink" },
+  heavy: { icon: Wind, chip: "ss-tag-flare" },
 };
 
 function bandIcon(read: WeatherRead, weather: GameWeather | null): LucideIcon {
@@ -116,7 +121,7 @@ export function WeatherChip({ weather }: { weather: GameWeather | null }) {
   const Icon = bandIcon(read, weather);
   return (
     <span
-      className={`inline-flex items-center gap-1.5 border px-2.5 py-1 text-xs font-semibold ${BAND_STYLE[read.band].chip}`}
+      className={`ss-tag inline-flex items-center gap-1.5 normal-case ${BAND_STYLE[read.band].chip}`}
     >
       <Icon aria-hidden="true" className="h-3.5 w-3.5" />
       {read.label}
@@ -126,9 +131,9 @@ export function WeatherChip({ weather }: { weather: GameWeather | null }) {
 
 function WeatherStat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="min-w-0 border border-line/80 bg-ground/60 px-2.5 py-2">
-      <dt className="text-[10px] font-semibold uppercase tracking-[0.1em] text-ink-subtle">{label}</dt>
-      <dd className="mt-0.5 font-mono text-sm font-bold tabular-nums text-ink">{value}</dd>
+    <div className="min-w-0 border-t border-line pt-2">
+      <dt className="ss-label text-ink-subtle">{label}</dt>
+      <dd className="ss-fig mt-0.5 text-sm font-bold text-ink">{value}</dd>
     </div>
   );
 }
@@ -158,9 +163,9 @@ export function WeatherBlock({
   const from = windDirectionWord(weather?.windDirDeg ?? null);
 
   return (
-    <div className="border border-line bg-ground/50 p-3 sm:p-4">
+    <div>
       <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-        <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">Weather</span>
+        <span className="ss-label text-ink-subtle">Weather</span>
         <WeatherChip weather={weather} />
         {where && <span className="text-xs text-ink-subtle">{where}</span>}
       </p>
@@ -241,11 +246,11 @@ export function ResultCard({ game, scoringLabel }: { game: GameResult; scoringLa
     <article
       id={headingId}
       aria-labelledby={`${headingId}-h`}
-      className="scroll-mt-32 p-px xl:scroll-mt-28"
-      style={{ backgroundImage: strip(game.away, game.home) }}
+      className="scroll-mt-8"
     >
-      <div className="flex h-full flex-col p-4 sm:p-5" style={{ background: CARD_BACKGROUND }}>
-        <h3 id={`${headingId}-h`} className="text-base font-bold leading-snug tracking-tight text-ink sm:text-lg">
+      <TeamStrip away={game.away} home={game.home} />
+      <div className="flex h-full flex-col border-b border-line pb-5 pt-4">
+        <h3 id={`${headingId}-h`} className="text-lg font-bold leading-snug text-ink">
           {game.recapHeadline ? (
             <>
               <span className="sr-only">{`${game.away.name} at ${game.home.name}: `}</span>
@@ -266,7 +271,7 @@ export function ResultCard({ game, scoringLabel }: { game: GameResult; scoringLa
             strong={game.winner === game.away.code}
             align="left"
           />
-          <span className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">at</span>
+          <span className="ss-label shrink-0 text-ink-subtle">at</span>
           <TeamBlock
             side={game.home}
             figure={homeScore}
@@ -279,18 +284,10 @@ export function ResultCard({ game, scoringLabel }: { game: GameResult; scoringLa
         {(game.coverText || totalText) && (
           <ul role="list" className="mt-3 flex flex-wrap gap-1.5 text-xs">
             {game.spreadText && (
-              <li className="border border-line bg-ground/60 px-2.5 py-1 text-ink-muted">
-                Closed {named(game.spreadText)}
-              </li>
+              <li className="ss-fig text-ink-muted">Closed {named(game.spreadText)}</li>
             )}
-            {game.coverText && (
-              <li className="border border-line bg-ground/60 px-2.5 py-1 text-ink-muted">
-                {named(game.coverText)}
-              </li>
-            )}
-            {totalText && (
-              <li className="border border-line bg-ground/60 px-2.5 py-1 text-ink-muted">{totalText}</li>
-            )}
+            {game.coverText && <li className="ss-fig text-ink-muted">{named(game.coverText)}</li>}
+            {totalText && <li className="ss-fig text-ink-muted">{totalText}</li>}
           </ul>
         )}
 
@@ -298,11 +295,11 @@ export function ResultCard({ game, scoringLabel }: { game: GameResult; scoringLa
           <div className="mt-4">
             <p
               id={`${headingId}-lines`}
-              className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle"
+              className="ss-label text-ink-subtle"
             >
               Top fantasy lines<span className="sr-only">{`, ${game.away.name} at ${game.home.name}`}</span>
             </p>
-            <ol role="list" aria-labelledby={`${headingId}-lines`} className="mt-1 divide-y divide-line/60">
+            <ol role="list" aria-labelledby={`${headingId}-lines`} className="mt-1 divide-y divide-line">
               {game.topLines.map((p) => (
                 <li key={p.id} className="flex items-start gap-2.5 py-2">
                   <span className="mt-1.5">
@@ -316,7 +313,7 @@ export function ResultCard({ game, scoringLabel }: { game: GameResult; scoringLa
                     <span className="-mt-1.5 block text-xs leading-snug text-ink-muted">{p.line}.</span>
                   </span>
                   <span className="shrink-0 text-right">
-                    <span className="block font-mono text-base font-bold tabular-nums text-ink">
+                    <span className="ss-fig block text-base font-bold text-ink">
                       {points(p.points)}
                       <span className="sr-only"> {scoringLabel} points</span>
                     </span>
@@ -376,11 +373,11 @@ export function UpcomingCard({
     <article
       id={headingId}
       aria-labelledby={`${headingId}-h`}
-      className="scroll-mt-32 p-px xl:scroll-mt-28"
-      style={{ backgroundImage: strip(game.away, game.home) }}
+      className="scroll-mt-8"
     >
-      <div className="flex h-full flex-col p-4 sm:p-5" style={{ background: CARD_BACKGROUND }}>
-        <h3 id={`${headingId}-h`} className="text-base font-bold leading-snug tracking-tight text-ink sm:text-lg">
+      <TeamStrip away={game.away} home={game.home} />
+      <div className="flex h-full flex-col border-b border-line pb-5 pt-4">
+        <h3 id={`${headingId}-h`} className="text-lg font-bold leading-snug text-ink">
           {game.away.name} at {game.home.name}
         </h3>
         <p className="mt-1 text-xs text-ink-subtle">
@@ -397,7 +394,7 @@ export function UpcomingCard({
             strong={(game.away.implied ?? 0) >= (game.home.implied ?? 0)}
             align="left"
           />
-          <span className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">at</span>
+          <span className="ss-label shrink-0 text-ink-subtle">at</span>
           <TeamBlock
             side={game.home}
             figure={game.home.implied === null ? null : String(game.home.implied)}
@@ -408,14 +405,8 @@ export function UpcomingCard({
         </p>
 
         <ul role="list" className="mt-3 flex flex-wrap gap-1.5 text-xs">
-          <li className="border border-line bg-ground/60 px-2.5 py-1 text-ink-muted">
-            {favorite ?? "No line published yet"}
-          </li>
-          {game.total !== null && (
-            <li className="border border-line bg-ground/60 px-2.5 py-1 text-ink-muted">
-              Combined {game.total} expected
-            </li>
-          )}
+          <li className="ss-fig text-ink-muted">{favorite ?? "No line published yet"}</li>
+          {game.total !== null && <li className="ss-fig text-ink-muted">Combined {game.total} expected</li>}
         </ul>
 
         <div className="mt-4">
@@ -434,13 +425,13 @@ export function UpcomingCard({
 
         {game.toWatch.length > 0 && (
           <div className="mt-4">
-            <p id={`${headingId}-watch`} className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+            <p id={`${headingId}-watch`} className="ss-label text-ink-subtle">
               Projected to score the most
               <span className="sr-only">{`, ${game.away.name} at ${game.home.name}, ${game.projectedBy} projections with our adjustments`}</span>
             </p>
             <ul role="list" aria-labelledby={`${headingId}-watch`} className="mt-1 grid gap-x-4 sm:grid-cols-2">
               {game.toWatch.map((p) => (
-                <li key={p.id} className="flex items-center gap-2.5 border-b border-line/60 py-1.5">
+                <li key={p.id} className="flex items-center gap-2.5 border-b border-line py-1.5">
                   <PlayerAvatar position={p.position} sleeperId={p.sleeperId} team={p.gameTeam} size={28} />
                   <span className="min-w-0 flex-1">
                     <PlayerName slug={p.slug} name={p.name} />

@@ -14,7 +14,7 @@ export default async function OrderSettingsPage() {
   const settings = await loadCommerceSettings(createAdminClient());
   return (
     <div className="mx-auto max-w-5xl">
-      <h1 className="text-2xl font-semibold tracking-tight text-ink">Store settings</h1>
+      <h1 className="ss-display text-[clamp(40px,5vw,64px)]">Store settings</h1>
       <p className="mt-2 max-w-2xl text-sm text-ink-muted">
         Whether reviews are on sale, how they are paid for, and who hears about what. A save lands within a minute.
       </p>

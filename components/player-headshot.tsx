@@ -1,10 +1,9 @@
 import { ImageWithFallback } from "@/components/image-with-fallback";
 
 /**
- * The single radius for every player photo on the site. Player photos are never
- * circular: circles are reserved for people and team avatars (Sleeper users,
- * Signal profiles) so the two read as different kinds of thing at a glance.
- * Change this one constant to restyle every headshot at once.
+ * The corner class for every player photo on the site. Everything is square
+ * now (the theme sets every radius to zero), so this is empty. Change this one
+ * constant to restyle every headshot at once.
  */
 export const PLAYER_PHOTO_RADIUS = "";
 
@@ -34,7 +33,7 @@ const PLAYER_IMAGE_BASE = "https://sleepercdn.com/content/nfl/players";
  * helper so no player photo can ever render as a broken image.
  *
  * The shape is fixed at PLAYER_PHOTO_RADIUS and is not a per-call-site choice.
- * The rare frame that needs no radius of its own (a transparent cutout standing
+ * The rare frame that needs no frame of its own (a transparent cutout standing
  * on the page rather than sitting in a photo frame) overrides it with
  * `!` on className.
  */

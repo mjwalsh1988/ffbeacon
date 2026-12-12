@@ -49,12 +49,12 @@ export function SettingField({
     });
 
   return (
-    <div className={`border border-line bg-surface/60 p-4${isLongText ? " sm:col-span-2" : ""}`}>
-      <label htmlFor={id} className="block text-sm font-semibold text-ink">
+    <div className={`ss-rule-section pt-4${isLongText ? " sm:col-span-2" : ""}`}>
+      <label htmlFor={id} className="ss-field-label">
         {setting.label}
       </label>
       {setting.description && (
-        <p id={`${id}-desc`} className="mt-1 text-xs leading-relaxed text-ink-muted">
+        <p id={`${id}-desc`} className="mt-1 text-sm text-ink-muted">
           {setting.description}
         </p>
       )}
@@ -66,7 +66,7 @@ export function SettingField({
             aria-describedby={setting.description ? `${id}-desc` : undefined}
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            className="w-full border border-line bg-ground px-3 py-2 font-mono text-sm leading-relaxed text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
+            className="ss-field w-full font-mono leading-relaxed"
           />
         ) : setting.value_type === "boolean" ? (
           <select
@@ -74,7 +74,7 @@ export function SettingField({
             aria-describedby={setting.description ? `${id}-desc` : undefined}
             value={value === "true" ? "true" : "false"}
             onChange={(e) => setValue(e.target.value)}
-            className="min-h-[44px] border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
+            className="ss-field w-auto"
           >
             <option value="true">On</option>
             <option value="false">Off</option>
@@ -85,7 +85,7 @@ export function SettingField({
             aria-describedby={setting.description ? `${id}-desc` : undefined}
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            className="min-h-[44px] border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
+            className="ss-field w-auto"
           >
             {options.map((o) => (
               <option key={o} value={o}>
@@ -101,7 +101,7 @@ export function SettingField({
             aria-describedby={setting.description ? `${id}-desc` : undefined}
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            className="min-h-[44px] w-40 border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
+            className="ss-field w-40"
           />
         )}
         <div className={isLongText ? "flex items-center gap-2" : "contents"}>
@@ -109,11 +109,11 @@ export function SettingField({
             type="button"
             disabled={pending || !dirty}
             onClick={save}
-            className="min-h-[44px] border border-line bg-ground px-3 text-sm font-semibold text-ink transition-colors hover:border-accent disabled:opacity-50"
+            className="ss-btn ss-btn-outline ss-btn-sm"
           >
             {pending ? "Saving..." : "Save"}
           </button>
-          <span aria-live="polite" className="text-xs text-ink-muted">
+          <span aria-live="polite" className="text-sm text-ink-muted">
             {status}
           </span>
         </div>

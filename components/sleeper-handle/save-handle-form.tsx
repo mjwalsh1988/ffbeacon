@@ -102,7 +102,7 @@ export function SaveHandleForm({
         <button
           type="submit"
           disabled={pending}
-          className="inline-flex h-11 min-h-11 w-full items-center justify-center border border-violet-ink/40 bg-violet/10 px-4 text-sm font-medium text-ink transition-colors hover:border-violet-ink disabled:opacity-50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
+          className="ss-btn ss-btn-outline ss-btn-sm w-full sm:w-auto"
         >
           {pending ? "Saving..." : submitLabel}
         </button>

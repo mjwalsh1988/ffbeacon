@@ -11,8 +11,10 @@
  * two-column sections with the label in a margin column and the content in
  * the body column, so every figure sits on the same two vertical lines.
  *
- * Brand: FF Beacon dark, purple to cyan, Geist; no DPC colors or wording. The
- * gradient appears on the overall grade, the rank numerals and the bar fills.
+ * Brand: FF Beacon night palette, Big Shoulders for the team name and grade,
+ * Martian Mono for figures; no DPC colors or wording. Flat fills and rules in
+ * place of boxes, no radius, no gradient. The overall grade is the one lamp
+ * highlight; bars and rings are ink or violet.
  */
 
 import { ImageResponse } from "next/og";
@@ -27,16 +29,7 @@ import { SHARE_GAP, SHARE_WIDTH, shareLayout } from "@/lib/league-blueprint/shar
 import { ringRowSvg, ringRowWidth } from "@/lib/league-blueprint/ring-geometry";
 import { gaugeGeometry, gaugeSvg } from "@/lib/league-blueprint/gauge-geometry";
 import { loadRemoteImages, OG_FONTS, sleeperPlayerImageUrl } from "@/lib/og/assets";
-import {
-  fitText,
-  OG_COLORS as C,
-  OG_GRADIENT,
-  OG_POSITION_COLORS,
-  OG_ROOT_STYLE,
-  OgAccentBar,
-  OgBrandMark,
-  ogResponseOptions,
-} from "@/lib/og/brand";
+import { fitText, OG_COLORS as C, OG_COLORS, OG_DISPLAY_STYLE, OG_MONO_STYLE, OG_POSITION_COLORS, OG_ROOT_STYLE, OgAccentBar, OgBrandMark, ogResponseOptions } from "@/lib/og/brand";
 import { clip } from "@/lib/og/display-name";
 import { renderHeadlineCard } from "@/lib/og/headline-card";
 import { svgToDataUri } from "@/app/api/og/war/[league_id]/card";
@@ -50,8 +43,9 @@ export const MISSING_LEAGUE_CACHE = "public, max-age=0, s-maxage=60";
 export const SHARE_TOOLS = ["League Pulse", "Trade Calculator", "Rankings Builder", "Manager Pulse", "On The Clock", "Start / Sit"];
 export const SHARE_TAGLINE = "Free fantasy football tools for Sleeper leagues";
 
-const LINE_ACCENT = "#2A2A47";
-const WARNING = "#F59E0B";
+const LINE_ACCENT = OG_COLORS.ink;
+/** The "sells" segment of the activity split: muted, so lamp stays the one highlight. */
+const WARNING = OG_COLORS.muted;
 
 /** The admin's Low and High cut points for the trade activity gauge. */
 export type GaugeBands = [number, number];
@@ -161,7 +155,8 @@ async function rosterTeamName(
 
 // ---- shared pieces ---------------------------------------------------------
 
-const RING_OPTS = { stroke: 7, trackColor: C.line, fromColor: C.purple, toColor: C.cyan };
+/** Both ends are the same violet, so the ring fill is flat. */
+const RING_OPTS = { stroke: 7, trackColor: C.ink, fromColor: C.violetInk, toColor: C.violetInk };
 
 function Pill({ text, size = 20 }: { text: string; size?: number }) {
   return (
@@ -169,8 +164,7 @@ function Pill({ text, size = 20 }: { text: string; size?: number }) {
       style={{
         display: "flex",
         padding: `${Math.round(size * 0.3)}px ${Math.round(size * 0.7)}px`,
-        borderRadius: 999,
-        border: `1px solid ${C.line}`,
+        border: `1px solid ${C.ink}`,
         color: C.ink,
         fontSize: size,
         fontWeight: 500,
@@ -182,8 +176,10 @@ function Pill({ text, size = 20 }: { text: string; size?: number }) {
 }
 
 /** A small uppercase label, the kind a form prints beside a blank. */
-function Label({ children, size = 15, color = C.inkSubtle }: { children: string; size?: number; color?: string }) {
+function Label({ children, size = 15, color = C.muted }: { children: string; size?: number; color?: string }) {
   return (
+    // Body face, not mono: the margin column is 154 px and the section heights are
+    // fixed by share-layout, so a wider face would wrap "Recommended trade activity" again.
     <div style={{ display: "flex", fontSize: size, fontWeight: 900, color, letterSpacing: "0.14em", textTransform: "uppercase" }}>
       {children}
     </div>
@@ -200,10 +196,10 @@ function BrandBand({ width, height, pillSize, tools }: { width: number; height: 
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", width }}>
         <div style={{ display: "flex", flexDirection: "column" }}>
           <OgBrandMark size={pillSize >= 16 ? 42 : 36} />
-          <div style={{ display: "flex", marginTop: 8, fontSize: pillSize + 2, color: C.inkMuted }}>{SHARE_TAGLINE}</div>
+          <div style={{ display: "flex", marginTop: 8, fontSize: pillSize + 2, color: C.muted }}>{SHARE_TAGLINE}</div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
-          <Label size={pillSize - 3} color={C.cyan}>Free tools</Label>
+          <Label size={pillSize - 3}>Free tools</Label>
           <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: 8, marginTop: 8, maxWidth: Math.round(width * 0.58) }}>
             {tools.map((t) => (
               <Pill key={t} text={t} size={pillSize} />
@@ -237,24 +233,21 @@ function GradeBox({ overall, width, numberSize }: { overall: number; width: numb
         alignItems: "center",
         justifyContent: "center",
         width,
-        padding: "22px 16px 20px 16px",
-        border: `2px solid ${LINE_ACCENT}`,
-        borderRadius: 18,
-        background: "rgba(7,7,13,0.45)",
+        padding: "20px 16px 20px 16px",
+        borderTop: `6px solid ${LINE_ACCENT}`,
       }}
     >
-      <Label size={15} color={C.cyan}>Overall grade</Label>
+      <Label size={15}>Overall grade</Label>
+      {/* The one lamp highlight in the image: the overall grade. */}
       <div
         style={{
+          ...OG_DISPLAY_STYLE,
           display: "flex",
           marginTop: 6,
           fontSize: numberSize,
-          fontWeight: 900,
           lineHeight: 1,
           paddingBottom: 6,
-          backgroundImage: OG_GRADIENT,
-          backgroundClip: "text",
-          color: "transparent",
+          color: OG_COLORS.lamp,
         }}
       >
         {overall.toFixed(1)}
@@ -293,7 +286,7 @@ function Rings({ card, size, gap }: { card: BlueprintShareCard; size: number; ga
               fontSize: g.grade === null ? Math.round(size * 0.19) : Math.round(size * 0.36),
               fontWeight: 900,
               lineHeight: 1.1,
-              color: g.grade === null ? C.inkSubtle : C.ink,
+              color: g.grade === null ? C.muted : C.ink,
             }}
           >
             {g.grade === null ? (
@@ -319,7 +312,7 @@ function Rings({ card, size, gap }: { card: BlueprintShareCard; size: number; ga
               alignItems: "center",
               fontSize: size >= 60 ? 15 : 12,
               fontWeight: 900,
-              color: C.inkMuted,
+              color: C.muted,
               letterSpacing: "0.06em",
               whiteSpace: "nowrap",
             }}
@@ -334,14 +327,19 @@ function Rings({ card, size, gap }: { card: BlueprintShareCard; size: number; ga
   );
 }
 
-/** A thin bar filled to a fraction of its track, with an optional mark. */
-function Bar({ fraction, width, height = 8, fill = OG_GRADIENT, mark }: { fraction: number; width: number; height?: number; fill?: string; mark?: number }) {
+/**
+ * A thin bar filled to a fraction of its track, with an optional mark. The
+ * track is a 1 px ink outline drawn absolutely, so it adds nothing to the
+ * layout; the fill is a flat violet unless the caller passes another.
+ */
+function Bar({ fraction, width, height = 8, fill = OG_COLORS.violetInk, mark }: { fraction: number; width: number; height?: number; fill?: string; mark?: number }) {
   const f = Math.min(1, Math.max(0, fraction));
   return (
-    <div style={{ display: "flex", position: "relative", width, height, borderRadius: 999, background: "rgba(255,255,255,0.08)" }}>
-      <div style={{ display: "flex", width: Math.round(width * f), height, borderRadius: 999, background: fill }} />
+    <div style={{ display: "flex", position: "relative", width, height }}>
+      <div style={{ display: "flex", position: "absolute", top: 0, left: 0, right: 0, bottom: 0, border: `1px solid ${OG_COLORS.ink}` }} />
+      <div style={{ display: "flex", width: Math.round(width * f), height, background: fill }} />
       {mark !== undefined && (
-        <div style={{ display: "flex", position: "absolute", left: Math.round(width * Math.min(1, Math.max(0, mark))) - 1, top: -3, width: 2, height: height + 6, background: "rgba(244,244,248,0.7)" }} />
+        <div style={{ display: "flex", position: "absolute", left: Math.round(width * Math.min(1, Math.max(0, mark))) - 1, top: -3, width: 2, height: height + 6, background: OG_COLORS.ink }} />
       )}
     </div>
   );
@@ -397,11 +395,11 @@ export function renderPreview(card: BlueprintShareCard): ImageResponse {
 
         <div style={{ display: "flex", flex: 1, paddingTop: 26 }}>
           <div style={{ display: "flex", flexDirection: "column", width: leftW }}>
-            <Label size={17} color={C.cyan}>Team Blueprint</Label>
-            <div style={{ display: "flex", marginTop: 10, fontSize: name.fontSize, fontWeight: 900, lineHeight: 1.05, letterSpacing: -1 }}>
+            <Label size={17}>Team Blueprint</Label>
+            <div style={{ ...OG_DISPLAY_STYLE, display: "flex", marginTop: 10, fontSize: name.fontSize, lineHeight: 1.05 }}>
               {name.text}
             </div>
-            <div style={{ display: "flex", marginTop: 10, fontSize: 19, color: C.inkMuted }}>{metaLine(card, 70)}</div>
+            <div style={{ display: "flex", marginTop: 10, fontSize: 19, color: C.muted }}>{metaLine(card, 70)}</div>
             <div style={{ display: "flex", gap: 24, marginTop: 14 }}>
               <LeaderRow label="Standing" value={clip(card.statusLabel ?? "Not computed yet", 22)} width={(leftW - 24) / 2} size={17} />
               <LeaderRow label="Format" value={clip(card.formatDisplay, 24)} width={(leftW - 24) / 2} size={17} />
@@ -412,7 +410,7 @@ export function renderPreview(card: BlueprintShareCard): ImageResponse {
             </div>
             {first.text && (
               <div style={{ display: "flex", marginTop: 22, alignItems: "flex-start", gap: 12 }}>
-                <div style={{ display: "flex", fontSize: 24, fontWeight: 900, backgroundImage: OG_GRADIENT, backgroundClip: "text", color: "transparent" }}>1</div>
+                <div style={{ ...OG_MONO_STYLE, display: "flex", fontSize: 24, color: C.ink }}>1</div>
                 <div style={{ display: "flex", flex: 1, fontSize: first.fontSize, fontWeight: 500, color: C.ink, lineHeight: 1.3 }}>
                   {first.text}
                 </div>
@@ -420,8 +418,8 @@ export function renderPreview(card: BlueprintShareCard): ImageResponse {
             )}
             {rest.map((r, i) => (
               <div key={i} style={{ display: "flex", marginTop: 10, alignItems: "flex-start", gap: 12 }}>
-                <div style={{ display: "flex", width: 24, fontSize: 19, fontWeight: 900, backgroundImage: OG_GRADIENT, backgroundClip: "text", color: "transparent" }}>{String(i + 2)}</div>
-                <div style={{ display: "flex", flex: 1, fontSize: 19, fontWeight: 500, color: C.inkMuted, lineHeight: 1.3 }}>{r.text}</div>
+                <div style={{ ...OG_MONO_STYLE, display: "flex", width: 24, fontSize: 19, color: C.muted }}>{String(i + 2)}</div>
+                <div style={{ display: "flex", flex: 1, fontSize: 19, fontWeight: 500, color: C.muted, lineHeight: 1.3 }}>{r.text}</div>
               </div>
             ))}
           </div>
@@ -433,11 +431,11 @@ export function renderPreview(card: BlueprintShareCard): ImageResponse {
           </div>
         </div>
 
-        <div style={{ display: "flex", height: 58, alignItems: "center", justifyContent: "space-between", borderTop: `1px solid ${C.line}` }}>
-          <div style={{ display: "flex", fontSize: 17, color: C.inkSubtle }}>
+        <div style={{ display: "flex", height: 58, alignItems: "center", justifyContent: "space-between", borderTop: `1px solid ${C.ink}` }}>
+          <div style={{ display: "flex", fontSize: 17, color: C.muted }}>
             {clip(`Prepared ${formatEastern(card.generatedAt)}. ${card.formatDisplay} values by ${card.sourceDisplay}.`, 90)}
           </div>
-          <div style={{ display: "flex", fontSize: 17, fontWeight: 900, color: C.inkMuted }}>ffbeacon.com/tools/league-pulse</div>
+          <div style={{ display: "flex", fontSize: 17, fontWeight: 900, color: C.muted }}>ffbeacon.com/tools/league-pulse</div>
         </div>
       </div>
     ),
@@ -453,7 +451,7 @@ const LABEL_W = 170;
 /** One ruled section: the label in the margin column, the content beside it. */
 function Section({ label, height, width, children }: { label: string; height: number; width: number; children: React.ReactNode }) {
   return (
-    <div style={{ display: "flex", width, height, borderTop: `1px solid ${C.line}`, paddingTop: 22 }}>
+    <div style={{ display: "flex", width, height, borderTop: `3px solid ${C.ink}`, paddingTop: 20 }}>
       <div style={{ display: "flex", width: LABEL_W, flexShrink: 0, paddingRight: 16 }}>
         <Label size={15}>{label}</Label>
       </div>
@@ -485,10 +483,10 @@ export async function renderPortrait(card: BlueprintShareCard, bands?: GaugeBand
     width: gaugeW,
     stroke: 20,
     bands,
-    trackColor: C.line,
-    fromColor: C.purple,
-    toColor: C.cyan,
-    tickColor: C.inkSubtle,
+    trackColor: C.ink,
+    fromColor: C.violetInk,
+    toColor: C.violetInk,
+    tickColor: C.muted,
   });
   const h = Object.fromEntries(layout.sections.map((s) => [s.key, s.height]));
   const topStarter = card.lineup.reduce((m, r) => Math.max(m, r.value ?? 0), 0);
@@ -515,9 +513,9 @@ export async function renderPortrait(card: BlueprintShareCard, bands?: GaugeBand
         {/* Letterhead: the team at left, the grade box at right. */}
         <div style={{ display: "flex", width: W, height: h.letterhead, justifyContent: "space-between" }}>
           <div style={{ display: "flex", flexDirection: "column", width: nameW }}>
-            <Label size={17} color={C.cyan}>Team Blueprint</Label>
-            <div style={{ display: "flex", fontSize: name.fontSize, fontWeight: 900, lineHeight: 1.05, letterSpacing: -1, marginTop: 10 }}>{name.text}</div>
-            <div style={{ display: "flex", fontSize: 20, color: C.inkMuted, marginTop: 10 }}>{metaLine(card, 64)}</div>
+            <Label size={17}>Team Blueprint</Label>
+            <div style={{ ...OG_DISPLAY_STYLE, display: "flex", fontSize: name.fontSize, lineHeight: 1.05, marginTop: 10 }}>{name.text}</div>
+            <div style={{ display: "flex", fontSize: 20, color: C.muted, marginTop: 10 }}>{metaLine(card, 64)}</div>
             <div style={{ display: "flex", gap: 24, marginTop: 14 }}>
               <LeaderRow label="Standing" value={clip(card.statusLabel ?? "Not computed yet", 22)} width={(nameW - 24) / 2} />
               <LeaderRow label="Format" value={clip(card.formatDisplay, 26)} width={(nameW - 24) / 2} />
@@ -534,9 +532,9 @@ export async function renderPortrait(card: BlueprintShareCard, bands?: GaugeBand
           <div style={{ display: "flex", alignItems: "flex-start", gap: 36 }}>
             <Rings card={card} size={64} gap={14} />
             <div style={{ display: "flex", flexDirection: "column", gap: 6, paddingTop: 4 }}>
-              <div style={{ display: "flex", fontSize: 18, color: C.inkMuted }}>{clip(`Team direction: ${card.valueArchetype ?? "not computed yet"}`, 32)}</div>
-              <div style={{ display: "flex", fontSize: 18, color: C.inkMuted }}>{clip(`Outlook: ${card.outlook ?? "one season"}`, 32)}</div>
-              <div style={{ display: "flex", fontSize: 16, color: C.inkSubtle }}>{`10 is the best of ${card.teamCount} teams`}</div>
+              <div style={{ display: "flex", fontSize: 18, color: C.muted }}>{clip(`Team direction: ${card.valueArchetype ?? "not computed yet"}`, 32)}</div>
+              <div style={{ display: "flex", fontSize: 18, color: C.muted }}>{clip(`Outlook: ${card.outlook ?? "one season"}`, 32)}</div>
+              <div style={{ display: "flex", fontSize: 16, color: C.muted }}>{`10 is the best of ${card.teamCount} teams`}</div>
             </div>
           </div>
         </Section>
@@ -544,25 +542,24 @@ export async function renderPortrait(card: BlueprintShareCard, bands?: GaugeBand
         <Section label="Starting lineup" height={h.lineup} width={W}>
           <div style={{ display: "flex", flexDirection: "column" }}>
             {card.lineup.map((r, i) => (
-              <div key={i} style={{ display: "flex", alignItems: "center", height: 52, gap: 14, borderBottom: i === card.lineup.length - 1 ? "none" : `1px solid rgba(31,31,51,0.7)` }}>
-                <div style={{ display: "flex", width: 60, fontSize: 20, color: C.inkSubtle, fontWeight: 900 }}>{clip(shareSlotLabel(r.slotLabel), 5)}</div>
+              <div key={i} style={{ display: "flex", alignItems: "center", height: 52, gap: 14, borderBottom: i === card.lineup.length - 1 ? "none" : `1px solid ${OG_COLORS.ink}` }}>
+                <div style={{ display: "flex", width: 60, fontSize: 20, color: C.muted, fontWeight: 900 }}>{clip(shareSlotLabel(r.slotLabel), 5)}</div>
                 {photos[i] ? (
                   // Satori renders plain img elements only; next/image cannot run here.
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={photos[i]!} width={38} height={38} style={{ width: 38, height: 38, borderRadius: 8 }} alt="" />
+                  <img src={photos[i]!} width={38} height={38} style={{ width: 38, height: 38 }} alt="" />
                 ) : (
                   <div
                     style={{
                       display: "flex",
                       width: 38,
                       height: 38,
-                      borderRadius: 8,
-                      background: C.line,
+                      background: C.ink,
                       alignItems: "center",
                       justifyContent: "center",
                       fontSize: 13,
                       fontWeight: 900,
-                      color: OG_POSITION_COLORS[r.position ?? ""] ?? C.inkMuted,
+                      color: OG_POSITION_COLORS[r.position ?? ""] ?? C.muted,
                     }}
                   >
                     {r.position ?? ""}
@@ -570,12 +567,12 @@ export async function renderPortrait(card: BlueprintShareCard, bands?: GaugeBand
                 )}
                 <div style={{ display: "flex", flex: 1, fontSize: 24, fontWeight: 500 }}>{r.name ? clip(r.name, 24) : "Empty"}</div>
                 <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", width: 130 }}>
-                  <div style={{ display: "flex", fontSize: r.value === null ? 15 : 24, fontWeight: 900, whiteSpace: "nowrap" }}>
+                  <div style={{ ...(r.value === null ? { fontWeight: 900 } : OG_MONO_STYLE), display: "flex", fontSize: r.value === null ? 15 : 22, whiteSpace: "nowrap" }}>
                     {r.value === null ? (r.name ? "No market value" : "") : r.value.toLocaleString("en-US")}
                   </div>
                   {r.value !== null && <Bar fraction={topStarter > 0 ? r.value / topStarter : 0} width={110} height={4} />}
                 </div>
-                <div style={{ display: "flex", width: 76, justifyContent: "flex-end", fontSize: 18, color: C.inkSubtle }}>
+                <div style={{ display: "flex", width: 76, justifyContent: "flex-end", fontSize: 18, color: C.muted }}>
                   {r.positionRank !== null && r.position ? `${r.position}${r.positionRank}` : ""}
                 </div>
                 <div style={{ display: "flex", width: 150, justifyContent: "flex-end" }}>
@@ -596,13 +593,13 @@ export async function renderPortrait(card: BlueprintShareCard, bands?: GaugeBand
             ).map(([label, f, none]) => (
               <div key={label} style={{ display: "flex", flexDirection: "column", width: (CW - 40) / 2 }}>
                 <Label size={14}>{label}</Label>
-                <div style={{ display: "flex", fontSize: f.pct === null ? 30 : 54, fontWeight: 900, lineHeight: f.pct === null ? 1.7 : 1.05 }}>{pct(f.pct, none)}</div>
-                <div style={{ display: "flex", fontSize: 17, color: C.inkSubtle, marginBottom: 10 }}>{ordinalShort(f.rank, card.teamCount)}</div>
+                <div style={{ ...(f.pct === null ? { fontWeight: 900 } : OG_MONO_STYLE), display: "flex", fontSize: f.pct === null ? 30 : 50, lineHeight: f.pct === null ? 1.7 : 1.05 }}>{pct(f.pct, none)}</div>
+                <div style={{ display: "flex", fontSize: 17, color: C.muted, marginBottom: 10 }}>{ordinalShort(f.rank, card.teamCount)}</div>
                 {f.pct !== null && <Bar fraction={f.pct / shareScale} width={(CW - 40) / 2} height={10} mark={even / shareScale} />}
               </div>
             ))}
           </div>
-          <div style={{ display: "flex", fontSize: 15, color: C.inkSubtle, marginTop: 10 }}>{`The mark on each bar is an even ${even.toFixed(1)}% share.`}</div>
+          <div style={{ display: "flex", fontSize: 15, color: C.muted, marginTop: 10 }}>{`The mark on each bar is an even ${even.toFixed(1)}% share.`}</div>
         </Section>
 
         <Section label="Recommended trade activity" height={h.calls} width={W}>
@@ -611,36 +608,36 @@ export async function renderPortrait(card: BlueprintShareCard, bands?: GaugeBand
               {/* Satori renders plain img elements only; next/image cannot run here. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={svgToDataUri(gauge)} width={gaugeW} height={gaugeGeo.height} style={{ width: gaugeW, height: gaugeGeo.height }} alt="" />
-              <div style={{ display: "flex", fontSize: 36, fontWeight: 900, backgroundImage: OG_GRADIENT, backgroundClip: "text", color: "transparent", paddingBottom: 4 }}>
+              <div style={{ ...OG_DISPLAY_STYLE, display: "flex", fontSize: 40, color: C.ink, paddingBottom: 4 }}>
                 {card.activity.band}
               </div>
-              <div style={{ display: "flex", fontSize: 16, color: C.inkSubtle }}>{`${card.activity.score} of 100`}</div>
-              <div style={{ display: "flex", fontSize: 14, color: C.inkSubtle, marginTop: 4 }}>
+              <div style={{ display: "flex", fontSize: 16, color: C.muted }}>{`${card.activity.score} of 100`}</div>
+              <div style={{ display: "flex", fontSize: 14, color: C.muted, marginTop: 4 }}>
                 {`Low under ${(bands ?? [34, 66])[0]}, High over ${(bands ?? [34, 66])[1]}`}
               </div>
             </div>
             <div style={{ display: "flex", flexDirection: "column", width: splitW }}>
-              <div style={{ display: "flex", width: splitW, height: 14, borderRadius: 999, overflow: "hidden", background: "rgba(255,255,255,0.08)", gap: 2 }}>
+              <div style={{ display: "flex", width: splitW, height: 14, overflow: "hidden", gap: 2 }}>
                 <div style={{ display: "flex", width: Math.round((splitW * card.activity.sellsPct) / 100), height: 14, background: WARNING }} />
-                <div style={{ display: "flex", width: Math.round((splitW * card.activity.cutsPct) / 100), height: 14, background: "#EF4444" }} />
-                <div style={{ display: "flex", width: Math.round((splitW * card.activity.buildsPct) / 100), height: 14, background: C.purple }} />
-                <div style={{ display: "flex", width: Math.round((splitW * card.activity.holdsPct) / 100), height: 14, background: "rgba(244,244,248,0.35)" }} />
+                <div style={{ display: "flex", width: Math.round((splitW * card.activity.cutsPct) / 100), height: 14, background: OG_COLORS.flareInk }} />
+                <div style={{ display: "flex", width: Math.round((splitW * card.activity.buildsPct) / 100), height: 14, background: C.violetInk }} />
+                <div style={{ display: "flex", width: Math.round((splitW * card.activity.holdsPct) / 100), height: 14, background: OG_COLORS.ink }} />
               </div>
               <div style={{ display: "flex", gap: 22, marginTop: 12 }}>
                 {(
                   [
                     ["Sells", card.activity.sellsPct, WARNING],
-                    ["Cuts", card.activity.cutsPct, "#EF4444"],
-                    ["Builds", card.activity.buildsPct, C.purple],
-                    ["Holds", card.activity.holdsPct, "rgba(244,244,248,0.5)"],
+                    ["Cuts", card.activity.cutsPct, OG_COLORS.flareInk],
+                    ["Builds", card.activity.buildsPct, C.violetInk],
+                    ["Holds", card.activity.holdsPct, OG_COLORS.ink],
                   ] as const
                 ).map(([l, v, color]) => (
                   <div key={l} style={{ display: "flex", flexDirection: "column" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                      <div style={{ display: "flex", width: 10, height: 10, borderRadius: 2, background: color }} />
+                      <div style={{ display: "flex", width: 10, height: 10, background: color }} />
                       <Label size={13}>{l}</Label>
                     </div>
-                    <div style={{ display: "flex", fontSize: 30, fontWeight: 900 }}>{`${v}%`}</div>
+                    <div style={{ ...OG_MONO_STYLE, display: "flex", fontSize: 28 }}>{`${v}%`}</div>
                   </div>
                 ))}
               </div>
@@ -654,11 +651,11 @@ export async function renderPortrait(card: BlueprintShareCard, bands?: GaugeBand
                   <div key={l} style={{ display: "flex", flexDirection: "column", flex: 1 }}>
                     <Label size={13}>{l}</Label>
                     {list.length === 0 ? (
-                      <div style={{ display: "flex", fontSize: 18, color: C.inkMuted, marginTop: 4 }}>None</div>
+                      <div style={{ display: "flex", fontSize: 18, color: C.muted, marginTop: 4 }}>None</div>
                     ) : (
                       list.map((x) => (
                         <div key={x.name} style={{ display: "flex", fontSize: 18, gap: 8, marginTop: 4 }}>
-                          <div style={{ display: "flex", width: 34, color: OG_POSITION_COLORS[x.position] ?? C.inkMuted, fontWeight: 900 }}>{x.position}</div>
+                          <div style={{ display: "flex", width: 34, color: OG_POSITION_COLORS[x.position] ?? C.muted, fontWeight: 900 }}>{x.position}</div>
                           <div style={{ display: "flex" }}>{clip(x.name, 20)}</div>
                         </div>
                       ))
@@ -674,14 +671,14 @@ export async function renderPortrait(card: BlueprintShareCard, bands?: GaugeBand
           <div style={{ display: "flex", gap: 40 }}>
             {(
               [
-                ["Rising", card.risers, "#10B981"],
-                ["Falling", card.fallers, WARNING],
+                ["Rising", card.risers, OG_COLORS.violetInk],
+                ["Falling", card.fallers, OG_COLORS.flareInk],
               ] as const
             ).map(([l, list, color]) => (
               <div key={l} style={{ display: "flex", flexDirection: "column", width: (CW - 40) / 2 }}>
                 <Label size={13}>{l}</Label>
                 {list.length === 0 ? (
-                  <div style={{ display: "flex", fontSize: 18, color: C.inkMuted, marginTop: 6 }}>No player moved enough to list.</div>
+                  <div style={{ display: "flex", fontSize: 18, color: C.muted, marginTop: 6 }}>No player moved enough to list.</div>
                 ) : (
                   list.map((m) => (
                     <div key={m.name} style={{ display: "flex", flexDirection: "column", marginTop: 8 }}>
@@ -703,9 +700,9 @@ export async function renderPortrait(card: BlueprintShareCard, bands?: GaugeBand
         {card.capital !== null && (
         <Section label="Draft capital" height={h.capital} width={W}>
           {card.capital.length === 0 ? (
-            <div style={{ display: "flex", fontSize: 20, color: C.inkMuted }}>This roster holds no future picks.</div>
+            <div style={{ display: "flex", fontSize: 20, color: C.muted }}>This roster holds no future picks.</div>
           ) : capitalUnpriced ? (
-            <div style={{ display: "flex", fontSize: 20, color: C.inkMuted }}>No pick values</div>
+            <div style={{ display: "flex", fontSize: 20, color: C.muted }}>No pick values</div>
           ) : (
             card.capital.map((s) => (
               <div key={s.season} style={{ display: "flex", height: 44, alignItems: "center", gap: 20 }}>
@@ -714,7 +711,7 @@ export async function renderPortrait(card: BlueprintShareCard, bands?: GaugeBand
                   <Bar fraction={topSeason > 0 ? s.value / topSeason : 0} width={CW - 70 - 150 - 150 - 60} height={10} />
                 </div>
                 <div style={{ display: "flex", width: 150, justifyContent: "flex-end", fontSize: 22, fontWeight: 900 }}>{s.value.toLocaleString("en-US")}</div>
-                <div style={{ display: "flex", width: 150, justifyContent: "flex-end", fontSize: 17, color: C.inkSubtle }}>{ordinalShort(s.rank, card.teamCount)}</div>
+                <div style={{ display: "flex", width: 150, justifyContent: "flex-end", fontSize: 17, color: C.muted }}>{ordinalShort(s.rank, card.teamCount)}</div>
               </div>
             ))
           )}
@@ -730,14 +727,12 @@ export async function renderPortrait(card: BlueprintShareCard, bands?: GaugeBand
                   width: 30,
                   fontSize: i === 0 ? 30 : 24,
                   fontWeight: 900,
-                  backgroundImage: i < 3 ? OG_GRADIENT : undefined,
-                  backgroundClip: i < 3 ? "text" : undefined,
-                  color: i < 3 ? "transparent" : C.inkSubtle,
+                  color: i < 3 ? C.ink : C.muted,
                 }}
               >
                 {String(i + 1)}
               </div>
-              <div style={{ display: "flex", flex: 1, fontSize: i === 0 ? 30 : 24, lineHeight: 1.27, fontWeight: i === 0 ? 900 : 500, color: i === 0 ? C.ink : C.inkMuted }}>
+              <div style={{ display: "flex", flex: 1, fontSize: i === 0 ? 30 : 24, lineHeight: 1.27, fontWeight: i === 0 ? 900 : 500, color: i === 0 ? C.ink : C.muted }}>
                 {priorityText(p)}
               </div>
             </div>
@@ -748,7 +743,7 @@ export async function renderPortrait(card: BlueprintShareCard, bands?: GaugeBand
           {card.strategy.map((s) => (
             <div key={s.label} style={{ display: "flex", flexDirection: "column", marginBottom: 12 }}>
               <div style={{ display: "flex", fontSize: 22, fontWeight: 900 }}>{s.label}</div>
-              <div style={{ display: "flex", fontSize: 20, lineHeight: 1.25, color: C.inkMuted }}>{strategyText(s)}</div>
+              <div style={{ display: "flex", fontSize: 20, lineHeight: 1.25, color: C.muted }}>{strategyText(s)}</div>
             </div>
           ))}
         </Section>
@@ -764,16 +759,16 @@ export async function renderPortrait(card: BlueprintShareCard, bands?: GaugeBand
         <div style={{ display: "flex", width: W, height: h.footer, alignItems: "center", justifyContent: "space-between", borderTop: `1px solid ${LINE_ACCENT}` }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             <OgBrandMark size={32} />
-            <div style={{ display: "flex", fontSize: 16, color: C.inkSubtle }}>
+            <div style={{ display: "flex", fontSize: 16, color: C.muted }}>
               {clip(`Prepared ${formatEastern(card.generatedAt)}. ${card.formatDisplay} values by ${card.sourceDisplay}.`, 96)}
             </div>
-            <div style={{ display: "flex", fontSize: 15, color: C.inkSubtle }}>
+            <div style={{ display: "flex", fontSize: 15, color: C.muted }}>
               {card.hasDefenders ? "Defenders carry no market value. Not a promise about any player." : "Not a promise about any player; the league's numbers as they stand."}
             </div>
           </div>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
-            <Label size={13} color={C.cyan}>Build yours</Label>
-            <div style={{ display: "flex", fontSize: 17, fontWeight: 900, color: C.inkMuted, marginTop: 4 }}>ffbeacon.com/tools/league-pulse</div>
+            <Label size={13}>Build yours</Label>
+            <div style={{ display: "flex", fontSize: 17, fontWeight: 900, color: C.muted, marginTop: 4 }}>ffbeacon.com/tools/league-pulse</div>
           </div>
         </div>
       </div>

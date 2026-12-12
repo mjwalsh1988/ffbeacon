@@ -96,7 +96,7 @@ export function ProjectionsTab({
     <div className="space-y-5">
       <SectionHeading />
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="grid gap-x-6 gap-y-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {rows.map((row, i) => (
           <SummaryCard key={row.player.slug} row={row} style={style(i)} />
         ))}
@@ -120,8 +120,8 @@ export function ProjectionsTab({
 function SectionHeading() {
   return (
     <div>
-      <h3 className="flex items-center gap-1.5 text-lg font-semibold tracking-tight text-ink sm:text-xl">
-        <CalendarRange aria-hidden="true" className="h-4 w-4 text-accent" />
+      <h3 className="ss-display flex items-center gap-2 text-[28px] text-ink">
+        <CalendarRange aria-hidden="true" className="h-5 w-5" />
         What is left to come
       </h3>
       <p className="mt-1 text-sm text-ink-muted">
@@ -133,17 +133,15 @@ function SectionHeading() {
 
 function SummaryCard({ row, style }: { row: Row; style: SeriesStyle }) {
   const { player, projection } = row;
-  const border = { borderColor: `${style.color}66` };
   const text = { color: style.color };
 
   if (!projection) {
     return (
       <section
         aria-label={`${player.name} projected outlook`}
-        className="border bg-ground/40 p-4"
-        style={border}
+        className="border-t-3 border-line pt-3"
       >
-        <p className="text-sm font-semibold" style={text}>
+        <p className="text-sm font-bold" style={text}>
           {player.name}
         </p>
         <p className="mt-2 text-sm text-ink-muted">
@@ -158,10 +156,9 @@ function SummaryCard({ row, style }: { row: Row; style: SeriesStyle }) {
   return (
     <section
       aria-label={`${player.name} projected outlook`}
-      className="border bg-ground/40 p-4"
-      style={border}
+      className="border-t-3 border-line pt-3"
     >
-      <p className="text-sm font-semibold" style={text}>
+      <p className="text-sm font-bold" style={text}>
         {player.name}
       </p>
       <dl className="mt-3 grid grid-cols-2 gap-2">
@@ -188,11 +185,9 @@ function SummaryCard({ row, style }: { row: Row; style: SeriesStyle }) {
 
 function Stat({ label, value, suffix }: { label: string; value: string; suffix?: string }) {
   return (
-    <div className="border border-line/60 bg-surface/40 px-2.5 py-2">
-      <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
-        {label}
-      </dt>
-      <dd className="mt-0.5 font-mono text-base font-bold tabular-nums text-ink">
+    <div className="border-t border-line pt-2">
+      <dt className="ss-label font-semibold text-ink-subtle">{label}</dt>
+      <dd className="ss-fig mt-0.5 text-base font-bold text-ink">
         {value}
         {suffix && <span className="ml-1 font-sans text-[10px] font-medium text-ink-subtle">{suffix}</span>}
       </dd>
@@ -330,10 +325,11 @@ function WeeklyProjectionChart({ rows }: { rows: Row[] }) {
               x2={PAD.l + INNER_W}
               y1={ys(v)}
               y2={ys(v)}
-              stroke="#1F1F33"
+              stroke="rgb(var(--c-ink-subtle))"
               strokeWidth="1"
+              strokeDasharray="2 3"
             />
-            <text x={PAD.l - 6} y={ys(v) + 3} textAnchor="end" fill="#6B6B7D" fontSize="9">
+            <text x={PAD.l - 6} y={ys(v) + 3} textAnchor="end" fill="rgb(var(--c-ink-subtle))" fontSize="9">
               {v}
             </text>
           </g>
@@ -344,7 +340,7 @@ function WeeklyProjectionChart({ rows }: { rows: Row[] }) {
             x={xs(week)}
             y={H - 8}
             textAnchor="middle"
-            fill="#6B6B7D"
+            fill="rgb(var(--c-ink-subtle))"
             fontSize="9"
           >
             {week}
@@ -383,12 +379,12 @@ function WeeklyProjectionChart({ rows }: { rows: Row[] }) {
 /* ------------------------------------------------------------------ */
 
 /** Matchup multiplier to a swatch. Never color alone: each cell is labeled. */
-function matchupTone(m: number): { bg: string; label: string } {
-  if (m >= 1.08) return { bg: "rgba(16,185,129,0.55)", label: "Great" };
-  if (m >= 1.02) return { bg: "rgba(16,185,129,0.28)", label: "Good" };
-  if (m > 0.98) return { bg: "rgba(107,107,125,0.35)", label: "Even" };
-  if (m > 0.92) return { bg: "rgba(245,158,11,0.32)", label: "Tough" };
-  return { bg: "rgba(239,68,68,0.4)", label: "Hard" };
+function matchupTone(m: number): { cls: string; label: string } {
+  if (m >= 1.08) return { cls: "border-line bg-ink text-ground", label: "Great" };
+  if (m >= 1.02) return { cls: "border-line bg-ink-muted text-ground", label: "Good" };
+  if (m > 0.98) return { cls: "border-line bg-wash text-ink", label: "Even" };
+  if (m > 0.92) return { cls: "border-dashed border-line text-ink", label: "Tough" };
+  return { cls: "border-flare bg-flare text-on-flare", label: "Hard" };
 }
 
 function ScheduleStrip({ rows }: { rows: Row[] }) {
@@ -469,14 +465,15 @@ function ScheduleStrip({ rows }: { rows: Row[] }) {
                     return (
                       <li
                         key={week}
-                        className="flex w-11 shrink-0 flex-col items-center border border-line/60 py-1 text-center"
-                        style={tone ? { backgroundColor: tone.bg } : undefined}
+                        className={`flex w-11 shrink-0 flex-col items-center border-2 py-1 text-center ${
+                          tone ? tone.cls : "border-dashed border-line text-ink"
+                        }`}
                       >
-                        <span className="text-[9px] font-semibold text-ink-subtle">W{week}</span>
-                        <span className="text-[10px] font-bold text-ink">
+                        <span className="text-[9px] font-semibold">W{week}</span>
+                        <span className="text-[10px] font-bold">
                           {w ? (w.opponent ?? "-") : "Bye"}
                         </span>
-                        <span className="text-[9px] text-ink-muted">{tone?.label ?? ""}</span>
+                        <span className="text-[9px]">{tone?.label ?? ""}</span>
                       </li>
                     );
                   })}
@@ -554,19 +551,17 @@ function RangeBars({ rows }: { rows: Row[] }) {
               </div>
               <div
                 aria-hidden="true"
-                className="relative mt-1 h-5 w-full border border-line bg-ground"
+                className="relative mt-1 h-5 w-full border-2 border-line bg-ground"
               >
                 <span
-                  className="absolute inset-y-0 "
+                  className="absolute inset-y-0 bg-ink-subtle"
                   style={{
                     left: `${left}%`,
                     width: `${Math.max(width, 1)}%`,
-                    backgroundColor: color,
-                    opacity: 0.35,
                   }}
                 />
                 <span
-                  className="absolute inset-y-0 w-0.5"
+                  className="absolute inset-y-0 w-1"
                   style={{ left: `${mid}%`, backgroundColor: color }}
                 />
               </div>

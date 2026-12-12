@@ -17,7 +17,7 @@ import { formatEastern } from "@/lib/datetime";
 import { rebuildFaabPriors, runFaabReplay, saveFaabSettings } from "./actions";
 
 const inputCls =
-  "mt-1 min-h-11 w-full border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "ss-field mt-1 w-full";
 const labelCls = "block text-xs font-medium text-ink-subtle";
 
 /* Smooth controlled number input: keeps a local text buffer so decimals can be
@@ -123,7 +123,7 @@ function ValidationNotes({ problems }: { problems: string[] }) {
   return (
     <div aria-live="polite" className="mt-3">
       {problems.length > 0 && (
-        <ul className="space-y-1 border border-signal-danger/50 bg-signal-danger/10 p-3 text-xs leading-relaxed text-signal-danger">
+        <ul className="space-y-1 text-xs leading-relaxed text-signal-danger border-t-3 border-flare-ink pt-3">
           {problems.map((problem) => (
             <li key={problem}>{problem}</li>
           ))}
@@ -192,21 +192,21 @@ function overpayCell(value: number | null, wins: number): string {
 /** One row of the replay table. Scored on the SAME figures the script prints. */
 function ReplayRow({ bucket }: { bucket: ReplayBucket }) {
   return (
-    <tr className="border-t border-line">
-      <th scope="row" className="py-2 pr-3 text-left font-medium text-ink">
+    <tr>
+      <th scope="row">
         {bucket.label}
       </th>
-      <td className="py-2 pr-3 tabular-nums text-ink-muted">{bucket.sampleSize}</td>
-      <td className="py-2 pr-3 tabular-nums text-ink-muted">
+      <td className="tabular-nums text-ink-muted">{bucket.sampleSize}</td>
+      <td className="tabular-nums text-ink-muted">
         {sharePct(bucket.valueWinShare)}
       </td>
-      <td className="py-2 pr-3 tabular-nums text-ink-muted">
+      <td className="tabular-nums text-ink-muted">
         {sharePct(bucket.sureWinShare)}
       </td>
-      <td className="py-2 pr-3 tabular-nums text-ink-muted">
+      <td className="tabular-nums text-ink-muted">
         {overpayCell(bucket.valueMedianOverpayPct, bucket.valueWins)}
       </td>
-      <td className="py-2 tabular-nums text-ink-muted">
+      <td className="tabular-nums text-ink-muted">
         {overpayCell(bucket.sureMedianOverpayPct, bucket.sureWins)}
       </td>
     </tr>
@@ -219,9 +219,9 @@ function ReplayTable({ summary }: { summary: ReplaySummary }) {
       role="region"
       aria-label="Replay results by bucket"
       tabIndex={0}
-      className="mt-3 overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      className="mt-3 overflow-x-auto focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ss-scroll"
     >
-      <table className="w-full min-w-[46rem] border-collapse text-left text-xs">
+      <table className="ss-table w-full min-w-[46rem] text-left text-xs">
         <caption className="px-3 pt-3 text-left text-xs text-ink-subtle">
           Every bucket, with the number of auctions behind it. Win share counts
           a bid over the real winner as a win and a bid level with it as half.
@@ -230,22 +230,22 @@ function ReplayTable({ summary }: { summary: ReplaySummary }) {
         </caption>
         <thead>
           <tr>
-            <th scope="col" className="px-3 py-2 font-semibold text-ink">
+            <th scope="col">
               Bucket
             </th>
-            <th scope="col" className="py-2 pr-3 font-semibold text-ink">
+            <th scope="col">
               Auctions
             </th>
-            <th scope="col" className="py-2 pr-3 font-semibold text-ink">
+            <th scope="col">
               Good value wins
             </th>
-            <th scope="col" className="py-2 pr-3 font-semibold text-ink">
+            <th scope="col">
               Make sure wins
             </th>
-            <th scope="col" className="py-2 pr-3 font-semibold text-ink">
+            <th scope="col">
               Good value overpay
             </th>
-            <th scope="col" className="py-2 font-semibold text-ink">
+            <th scope="col">
               Make sure overpay
             </th>
           </tr>
@@ -253,11 +253,11 @@ function ReplayTable({ summary }: { summary: ReplaySummary }) {
         <tbody className="[&_th]:px-3 [&_td:first-of-type]:pl-0">
           <ReplayRow bucket={summary.overall} />
           {summary.standard.length > 0 && (
-            <tr className="border-t border-line">
+            <tr>
               <th
                 scope="colgroup"
                 colSpan={6}
-                className="py-2 text-left text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-subtle"
+               
               >
                 Standard leagues, by time of season
               </th>
@@ -267,11 +267,11 @@ function ReplayTable({ summary }: { summary: ReplaySummary }) {
             <ReplayRow key={bucket.key} bucket={bucket} />
           ))}
           {summary.chopped.length > 0 && (
-            <tr className="border-t border-line">
+            <tr>
               <th
                 scope="colgroup"
                 colSpan={6}
-                className="py-2 text-left text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-subtle"
+               
               >
                 Chopped leagues, by how much of the field is left
               </th>
@@ -320,7 +320,7 @@ function SignalRow({
   onMax: (pct: number) => void;
 }) {
   return (
-    <fieldset className="border border-line bg-ground/40 p-3">
+    <fieldset className="border-t-3 border-line pt-4">
       <legend className="px-1 text-xs font-semibold text-ink">{title}</legend>
       <p className="mt-1 text-[11px] leading-relaxed text-ink-subtle">{hint}</p>
       <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:items-end">
@@ -350,13 +350,13 @@ type BadgeTone = "most-used" | "strategy" | "advanced" | "public";
 function Badge({ tone, children }: { tone: BadgeTone; children: React.ReactNode }) {
   const cls =
     tone === "strategy"
-      ? "border-violet-ink/40 bg-violet/10 text-violet-ink"
+      ? "ss-tag-ink"
       : tone === "most-used"
-        ? "border-accent/40 bg-accent/10 text-accent"
-        : "border-line bg-ground text-ink-subtle";
+        ? "ss-tag-lamp"
+        : "ss-tag-dashed";
   return (
     <span
-      className={`inline-flex items-center border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] ${cls}`}
+      className={`ss-tag uppercase ${cls}`}
     >
       {children}
     </span>
@@ -378,10 +378,10 @@ function SectionCard({
   return (
     <section
       aria-labelledby={headingId}
-      className="border border-line bg-surface/40 p-4 sm:p-5"
+      className="border-t-3 border-line pt-4"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <h2 id={headingId} className="text-lg font-semibold text-ink">
+        <h2 id={headingId} className="ss-display text-[clamp(24px,3vw,32px)]">
           {title}
         </h2>
         {badge && <Badge tone={badge.tone}>{badge.label}</Badge>}
@@ -406,11 +406,11 @@ function CollapsibleSection({
   children: React.ReactNode;
 }) {
   return (
-    <details className="group border border-line bg-surface/40">
+    <details className="group border-t-3 border-line pt-4">
       <summary className="flex cursor-pointer list-none items-start justify-between gap-3 p-4 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:p-5">
         <span className="min-w-0">
           <span className="flex flex-wrap items-center gap-2">
-            <h2 className="text-lg font-semibold text-ink">{title}</h2>
+            <h2 className="ss-display text-[clamp(24px,3vw,32px)]">{title}</h2>
             {badge && <Badge tone={badge.tone}>{badge.label}</Badge>}
           </span>
           <span className="mt-1 block text-sm text-ink-muted">{blurb}</span>
@@ -429,17 +429,8 @@ function CollapsibleSection({
 function IntroCard() {
   return (
     <div
-      className="relative overflow-hidden border border-line bg-surface p-4 sm:p-5"
-      style={{ boxShadow: "0 0 64px -48px rgba(168, 85, 247, 0.6)" }}
+      className="border-t-3 border-line pt-4"
     >
-      <span
-        aria-hidden="true"
-        className="absolute inset-y-0 left-0 w-px"
-        style={{
-          backgroundImage:
-            "linear-gradient(180deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-        }}
-      />
       <p className="text-sm leading-relaxed text-ink-muted">
         Use this page to tune how the FAAB calculator thinks. Most changes should
         happen in <span className="font-medium text-ink">Quick setup</span> or{" "}
@@ -447,7 +438,7 @@ function IntroCard() {
         advanced math settings are available if you want deeper control, but the
         defaults are designed to be safe starting points.
       </p>
-      <p className="mt-3 border border-line bg-ground/60 px-3 py-2 text-sm leading-relaxed text-ink-muted">
+      <p className="mt-3 text-sm leading-relaxed text-ink-muted border-t-3 border-line pt-4">
         <span className="font-semibold text-ink">Recommended workflow:</span> Start
         with the defaults, test 10-20 real waiver players, then adjust the main
         strategy controls if bids feel too high or too low.
@@ -1104,7 +1095,7 @@ export function FaabSettingsManager({
         badge={{ tone: "strategy", label: "Strategy" }}
         blurb="This controls the baseline bid before need, value, and league-depth adjustments are applied."
       >
-        <div className="border border-line bg-ground/40 p-3 text-xs leading-relaxed text-ink-muted">
+        <div className="text-xs leading-relaxed text-ink-muted border-t-3 border-line pt-4">
           <p>
             Each tier covers a range of player importance. Lower numbers mean the
             player ranks closer to the weekly starter range. Higher numbers mean
@@ -1122,7 +1113,7 @@ export function FaabSettingsManager({
             return (
               <div
                 key={band.id}
-                className="border border-line bg-ground/40 p-3"
+                className="border-t-3 border-line pt-4"
               >
                 <Field label="Tier name" htmlFor={`${ids}-band-${i}-label`}>
                   <input
@@ -1133,7 +1124,7 @@ export function FaabSettingsManager({
                   />
                 </Field>
                 <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-3">
-                  <fieldset className="border border-line/60 p-3">
+                  <fieldset className="border-t-3 border-line pt-4">
                     <legend className="px-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-subtle">
                       Player importance range
                     </legend>
@@ -1167,7 +1158,7 @@ export function FaabSettingsManager({
                     </label>
                   </fieldset>
 
-                  <fieldset className="border border-line/60 p-3">
+                  <fieldset className="border-t-3 border-line pt-4">
                     <legend className="px-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-subtle">
                       Starting bid range (% of budget)
                     </legend>
@@ -1191,7 +1182,7 @@ export function FaabSettingsManager({
                     </div>
                   </fieldset>
 
-                  <fieldset className="border border-line/60 p-3">
+                  <fieldset className="border-t-3 border-line pt-4">
                     <legend className="px-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-subtle">
                       Max bid allowed for this tier
                     </legend>
@@ -1210,7 +1201,7 @@ export function FaabSettingsManager({
                     type="button"
                     onClick={() => removeBand(i)}
                     aria-label={`Remove tier ${band.tierLabel}`}
-                    className="inline-flex h-11 items-center gap-1.5 border border-line px-3 text-sm text-ink-muted hover:border-signal-danger/60 hover:text-signal-danger focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
+                    className="ss-btn ss-btn-flare ss-btn-sm"
                   >
                     <Trash2 aria-hidden="true" className="h-4 w-4" />
                     Remove
@@ -1222,7 +1213,7 @@ export function FaabSettingsManager({
           <button
             type="button"
             onClick={addBand}
-            className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-4 text-sm font-semibold text-ink hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
+            className="ss-btn ss-btn-outline ss-btn-sm"
           >
             <Plus aria-hidden="true" className="h-4 w-4" />
             Add tier
@@ -1671,7 +1662,7 @@ export function FaabSettingsManager({
             onMax={(maxAdjustPct) => patchSignal("matchup", { maxAdjustPct })}
           />
 
-          <fieldset className="border border-line bg-ground/40 p-3">
+          <fieldset className="border-t-3 border-line pt-4">
             <legend className="px-1 text-xs font-semibold text-ink">
               Boom or bust (widens the range instead of moving it)
             </legend>
@@ -1717,7 +1708,7 @@ export function FaabSettingsManager({
             onMax={(maxAdjustPct) => patchMarket("rivalNeed", { maxAdjustPct })}
           />
 
-          <fieldset className="border border-line bg-ground/40 p-3">
+          <fieldset className="border-t-3 border-line pt-4">
             <legend className="px-1 text-xs font-semibold text-ink">
               What this league actually pays
             </legend>
@@ -1784,7 +1775,7 @@ export function FaabSettingsManager({
             </div>
           </fieldset>
 
-          <p className="border border-line bg-ground/40 p-3 text-xs leading-relaxed text-ink-subtle">
+          <p className="text-xs leading-relaxed text-ink-subtle border-t-3 border-line pt-4">
             Time of season moved out of this list. It is now the calendar bands
             under Time of season, further down the page.
           </p>
@@ -1988,7 +1979,7 @@ export function FaabSettingsManager({
             </Field>
           </div>
 
-          <fieldset className="border border-line bg-ground/40 p-3">
+          <fieldset className="border-t-3 border-line pt-4">
             <legend className="px-1 text-xs font-semibold text-ink">
               How far heat and habit may move a price
             </legend>
@@ -2175,7 +2166,7 @@ export function FaabSettingsManager({
           Apply the calendar multiplier
         </label>
 
-        <p className="mt-3 border border-line bg-ground/40 p-3 text-xs leading-relaxed text-ink-muted">
+        <p className="mt-3 text-xs leading-relaxed text-ink-muted border-t-3 border-line pt-4">
           The bands must cover every week with no gap and no overlap: they start
           at week 1, each one picks up where the last ended, and the final band
           runs to the end of the season. A multiplier of 1 leaves prices alone.
@@ -2187,7 +2178,7 @@ export function FaabSettingsManager({
             return (
               <div
                 key={`calendar-${i}`}
-                className="border border-line bg-ground/40 p-3"
+                className="border-t-3 border-line pt-4"
               >
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                   <Field label="From week" htmlFor={`${ids}-cal-${i}-from`}>
@@ -2249,7 +2240,7 @@ export function FaabSettingsManager({
                     type="button"
                     onClick={() => removeCalendarBand(i)}
                     aria-label={`Remove the band starting at week ${band.fromWeek}`}
-                    className="inline-flex h-11 items-center gap-1.5 border border-line px-3 text-sm text-ink-muted hover:border-signal-danger/60 hover:text-signal-danger focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
+                    className="ss-btn ss-btn-flare ss-btn-sm"
                   >
                     <Trash2 aria-hidden="true" className="h-4 w-4" />
                     Remove
@@ -2261,7 +2252,7 @@ export function FaabSettingsManager({
           <button
             type="button"
             onClick={addCalendarBand}
-            className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-4 text-sm font-semibold text-ink hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
+            className="ss-btn ss-btn-outline ss-btn-sm"
           >
             <Plus aria-hidden="true" className="h-4 w-4" />
             Add band
@@ -2269,7 +2260,7 @@ export function FaabSettingsManager({
         </div>
         <ValidationNotes problems={calendarIssues} />
 
-        <details className="mt-4 border border-line bg-ground/40">
+        <details className="mt-4 border-t-3 border-line pt-4">
           <summary className="flex min-h-11 cursor-pointer items-center gap-2 p-3 text-xs font-semibold text-ink-subtle focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
             Superseded: the old urgency settings
           </summary>
@@ -2386,7 +2377,7 @@ export function FaabSettingsManager({
           </Field>
         </div>
 
-        <fieldset className="mt-5 border border-line bg-ground/40 p-3">
+        <fieldset className="mt-5 border-t-3 border-line pt-4">
           <legend className="px-1 text-xs font-semibold text-ink">
             How hard the room bids
           </legend>
@@ -2440,7 +2431,7 @@ export function FaabSettingsManager({
           </div>
         </fieldset>
 
-        <div className="mt-5 border border-line bg-ground/60 p-3">
+        <div className="mt-5 border-t-3 border-line pt-4">
           <p className="text-sm text-ink-muted">
             {priorsStatus.builtAt
               ? `Last built ${formatEastern(priorsStatus.builtAt)}: ${priorsStatus.cells} cells across this season and last, the widest drawn from ${priorsStatus.leagues} leagues.`
@@ -2450,7 +2441,7 @@ export function FaabSettingsManager({
             type="button"
             onClick={rebuildPriors}
             disabled={isRebuilding}
-            className="mt-3 inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-4 text-sm font-semibold text-ink hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="ss-btn ss-btn-outline ss-btn-sm mt-3"
           >
             <RefreshCw aria-hidden="true" className="h-4 w-4" />
             {isRebuilding ? "Rebuilding..." : "Full rebuild"}
@@ -2660,7 +2651,7 @@ export function FaabSettingsManager({
             }
           />
 
-          <fieldset className="border border-line bg-ground/40 p-3">
+          <fieldset className="border-t-3 border-line pt-4">
             <legend className="px-1 text-xs font-semibold text-ink">
               A role that has just grown
             </legend>
@@ -2860,7 +2851,7 @@ export function FaabSettingsManager({
               {settings.chopped.priceByAliveFraction.map((row, i) => (
                 <div
                   key={`alive-${i}`}
-                  className="grid grid-cols-2 gap-3 border border-line bg-ground/40 p-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+                  className="grid grid-cols-2 gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end border-t-3 border-line pt-4"
                 >
                   <Field
                     label="Share of teams still alive, from"
@@ -2894,7 +2885,7 @@ export function FaabSettingsManager({
                     type="button"
                     onClick={() => removeAliveRow(i)}
                     aria-label={`Remove the alive-fraction band starting at ${row.minFraction}`}
-                    className="col-span-2 inline-flex h-11 items-center justify-center gap-1.5 border border-line px-3 text-sm text-ink-muted hover:border-signal-danger/60 hover:text-signal-danger focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus sm:col-span-1"
+                    className="ss-btn ss-btn-flare ss-btn-sm col-span-2 sm:col-span-1"
                   >
                     <Trash2 aria-hidden="true" className="h-4 w-4" />
                     Remove
@@ -2904,7 +2895,7 @@ export function FaabSettingsManager({
               <button
                 type="button"
                 onClick={addAliveRow}
-                className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-4 text-sm font-semibold text-ink hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
+                className="ss-btn ss-btn-outline ss-btn-sm"
               >
                 <Plus aria-hidden="true" className="h-4 w-4" />
                 Add alive-fraction band
@@ -2925,7 +2916,7 @@ export function FaabSettingsManager({
               {settings.chopped.paceTargets.map((row, i) => (
                 <div
                   key={`pace-${i}`}
-                  className="grid grid-cols-2 gap-3 border border-line bg-ground/40 p-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+                  className="grid grid-cols-2 gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end border-t-3 border-line pt-4"
                 >
                   <Field
                     label="Through week"
@@ -2959,7 +2950,7 @@ export function FaabSettingsManager({
                     type="button"
                     onClick={() => removePaceRow(i)}
                     aria-label={`Remove the pace target through week ${row.throughWeek}`}
-                    className="col-span-2 inline-flex h-11 items-center justify-center gap-1.5 border border-line px-3 text-sm text-ink-muted hover:border-signal-danger/60 hover:text-signal-danger focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus sm:col-span-1"
+                    className="ss-btn ss-btn-flare ss-btn-sm col-span-2 sm:col-span-1"
                   >
                     <Trash2 aria-hidden="true" className="h-4 w-4" />
                     Remove
@@ -2969,7 +2960,7 @@ export function FaabSettingsManager({
               <button
                 type="button"
                 onClick={addPaceRow}
-                className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-4 text-sm font-semibold text-ink hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
+                className="ss-btn ss-btn-outline ss-btn-sm"
               >
                 <Plus aria-hidden="true" className="h-4 w-4" />
                 Add pace target
@@ -3102,7 +3093,7 @@ export function FaabSettingsManager({
         badge={{ tone: "advanced", label: "Advanced" }}
         blurb="Run the price model against every settled auction of this season and last, the seasons the prices are built from, and see how often its recommended bid would have won. Reads only: nothing is written, nothing is synced, and no reader sees anything change."
       >
-        <p className="border border-line bg-ground/40 p-3 text-xs leading-relaxed text-ink-muted">
+        <p className="text-xs leading-relaxed text-ink-muted border-t-3 border-line pt-4">
           Historical rosters are not stored, so the replay cannot apply the
           worth cap and does not know what the bidder had left to spend. The win
           shares below are an upper bound on the real ones. Read them as a
@@ -3116,7 +3107,7 @@ export function FaabSettingsManager({
           type="button"
           onClick={runReplay}
           disabled={isReplaying}
-          className="mt-3 inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-4 text-sm font-semibold text-ink hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="ss-btn ss-btn-outline ss-btn-sm mt-3"
         >
           <RefreshCw aria-hidden="true" className="h-4 w-4" />
           {isReplaying ? "Replaying..." : "Run replay"}
@@ -3175,12 +3166,12 @@ export function FaabSettingsManager({
       </SectionCard>
 
       {/* Actions */}
-      <div className="sticky bottom-0 flex flex-wrap gap-2 border-t border-line bg-ground/85 py-4">
+      <div className="sticky bottom-[calc(56px+3px+env(safe-area-inset-bottom))] flex flex-wrap gap-2 border-t-3 border-line bg-ground py-4 lg:bottom-0">
         <button
           type="button"
           onClick={save}
           disabled={isPending}
-          className="inline-flex min-h-11 items-center bg-violet px-5 text-sm font-semibold text-on-violet hover:opacity-90 disabled:opacity-50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="ss-btn ss-btn-sm"
         >
           {isPending ? "Saving..." : "Save settings"}
         </button>
@@ -3188,7 +3179,7 @@ export function FaabSettingsManager({
           type="button"
           onClick={resetDefaults}
           disabled={isPending}
-          className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-4 text-sm font-semibold text-ink hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="ss-btn ss-btn-outline ss-btn-sm"
         >
           <RotateCcw aria-hidden="true" className="h-4 w-4" />
           Reset to recommended defaults

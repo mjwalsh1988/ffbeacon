@@ -257,14 +257,14 @@ export function MarketStats({ facts }: { facts: MarketFacts | null }) {
   if (!facts) return null;
 
   return (
-    <section aria-labelledby="faab-market-stats" className="mt-14 sm:mt-16">
+    <section aria-labelledby="faab-market-stats" className="ss-section mt-14 sm:mt-16">
       <h2
         id="faab-market-stats"
-        className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl"
+        className="ss-display text-[clamp(32px,4.5vw,44px)] text-ink"
       >
         What leagues actually pay
       </h2>
-      <p className="mt-3 max-w-3xl text-sm leading-relaxed text-ink-muted">
+      <p className="mt-3 max-w-3xl text-base leading-normal text-ink-muted">
         Redraft, dynasty and chopped leagues are measured separately and never
         mixed, because each pays differently for the same player, and the
         calculator prices your claim from your own league type only. The first
@@ -304,7 +304,7 @@ export function MarketStats({ facts }: { facts: MarketFacts | null }) {
       </div>
 
       {facts.runnerUpRatio !== null && (
-        <p className="mt-6 max-w-3xl text-sm leading-relaxed text-ink-muted">
+        <p className="mt-6 max-w-3xl text-base leading-normal text-ink-muted">
           In redraft leagues, winners paid a median of{" "}
           {ratio(facts.runnerUpRatio)} times the second-highest bid. That gap is why the calculator prices the
           competition rather than the player alone.
@@ -340,10 +340,10 @@ function BiddersBlock({ rows }: { rows: MarketRow[] }) {
 
   return (
     <div>
-      <h3 className="text-lg font-semibold tracking-tight text-ink">
+      <h3 className="ss-display text-[28px] text-ink">
         Redraft leagues, by how many teams bid
       </h3>
-      <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-muted">
+      <p className="mt-2 max-w-3xl text-base leading-normal text-ink-muted">
         The single biggest thing that decides what a claim costs is how many
         other managers file one.
       </p>
@@ -388,7 +388,7 @@ function BiddersBlock({ rows }: { rows: MarketRow[] }) {
                     x={0}
                     y={y + barHeight / 2 + 4}
                     fontSize={12}
-                    fill="#A8A8B8"
+                    fill="rgb(var(--c-ink-muted))"
                   >
                     {row.label}
                   </text>
@@ -398,14 +398,12 @@ function BiddersBlock({ rows }: { rows: MarketRow[] }) {
                     width={barWidth}
                     height={barHeight}
                     fill={SERIES_B}
-                    opacity={0.85}
-                    rx={3}
                   />
                   <text
                     x={labelWidth + barWidth + 8}
                     y={y + barHeight / 2 + 4}
                     fontSize={12}
-                    fill="#F4F4F8"
+                    fill="rgb(var(--c-ink))"
                   >
                     {pct(row.median)}
                   </text>
@@ -446,7 +444,7 @@ function TableBlock({
 
   return (
     <div>
-      <h3 id={id} className="text-lg font-semibold tracking-tight text-ink">
+      <h3 id={id} className="ss-display text-[28px] text-ink">
         {heading}
       </h3>
       <div className="mt-3">
@@ -473,58 +471,52 @@ export function MarketTable({
   rows: MarketRow[];
 }) {
   return (
-    <table className="w-full border-collapse text-left text-xs sm:text-sm">
-      <caption className="mb-2 text-left text-xs leading-relaxed text-ink-subtle">
-        {caption}
-      </caption>
-      <thead>
-        <tr className="border-b border-line text-[10px] uppercase tracking-wide text-ink-subtle">
-          <th scope="col" className="py-1.5 pr-2 font-semibold">
-            {firstColumn}
-          </th>
-          <th scope="col" className="py-1.5 pr-2 text-right font-semibold">
-            Median
-          </th>
-          <th scope="col" className="py-1.5 pr-2 text-right font-semibold">
-            1 in 4 paid more than
-          </th>
-          <th scope="col" className="py-1.5 pr-2 text-right font-semibold">
-            1 in 10 paid more than
-          </th>
-          <th scope="col" className="py-1.5 text-right font-semibold">
-            Auctions
-          </th>
-        </tr>
-      </thead>
-      <tbody className="divide-y divide-line/60">
-        {rows.map((row) => (
-          <tr key={row.label}>
-            <th scope="row" className="py-2 pr-2 text-left font-medium text-ink">
-              {row.label}
+    <div className="ss-scroll overflow-x-auto">
+      <table className="ss-table">
+        <caption className="mb-2 text-left text-sm leading-normal text-ink-subtle">
+          {caption}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">{firstColumn}</th>
+            <th scope="col" className="text-right">
+              Median
             </th>
-            {row.enough ? (
-              <>
-                <td className="py-2 pr-2 text-right tabular-nums text-ink-muted">
-                  {pct(row.median)}
-                </td>
-                <td className="py-2 pr-2 text-right tabular-nums text-ink-muted">
-                  {pct(row.p75)}
-                </td>
-                <td className="py-2 pr-2 text-right tabular-nums text-ink-muted">
-                  {pct(row.p90)}
-                </td>
-              </>
-            ) : (
-              <td colSpan={3} className="py-2 pr-2 text-right text-ink-subtle">
-                Not enough data yet
-              </td>
-            )}
-            <td className="py-2 text-right tabular-nums text-ink-muted">
-              {row.sampleSize.toLocaleString()}
-            </td>
+            <th scope="col" className="text-right">
+              1 in 4 paid more than
+            </th>
+            <th scope="col" className="text-right">
+              1 in 10 paid more than
+            </th>
+            <th scope="col" className="text-right">
+              Auctions
+            </th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.label}>
+              <th scope="row" className="font-bold text-ink">
+                {row.label}
+              </th>
+              {row.enough ? (
+                <>
+                  <td className="ss-fig text-right text-ink-muted">{pct(row.median)}</td>
+                  <td className="ss-fig text-right text-ink-muted">{pct(row.p75)}</td>
+                  <td className="ss-fig text-right text-ink-muted">{pct(row.p90)}</td>
+                </>
+              ) : (
+                <td colSpan={3} className="text-right text-ink-subtle">
+                  Not enough data yet
+                </td>
+              )}
+              <td className="ss-fig text-right text-ink-muted">
+                {row.sampleSize.toLocaleString()}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

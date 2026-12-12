@@ -84,22 +84,22 @@ export function ImpactGrid({ view }: { view: BidView }) {
   return (
     <section
       aria-labelledby={headingId}
-      className="border border-line bg-surface/40 p-4"
+      className="border-t-3 border-line pt-4"
     >
       <h4
         id={headingId}
-        className="flex items-center gap-2 text-sm font-semibold text-ink"
+        className="ss-display flex items-center gap-2 text-[28px] text-ink"
       >
-        <TrendingUp aria-hidden="true" className="h-4 w-4 text-accent" />
+        <TrendingUp aria-hidden="true" className="h-5 w-5 shrink-0" />
         {view.mode === "league"
           ? "What he adds to your team"
           : "What he adds over replacement"}
       </h4>
-      <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-4">
         {cells.map((cell) => (
-          <div key={cell.label} className="border border-line bg-ground/50 p-3">
-            <dt className="text-xs text-ink-subtle">{cell.label}</dt>
-            <dd className="mt-1 font-mono text-sm font-bold tabular-nums text-ink">
+          <div key={cell.label} className="border-t border-line pt-2">
+            <dt className="ss-label text-ink-subtle">{cell.label}</dt>
+            <dd className="ss-fig mt-1 text-xl font-bold text-ink">
               {cell.value}
               {cell.extra && <span className="sr-only">{cell.extra}</span>}
             </dd>

@@ -4,7 +4,16 @@ import { describeSource, getActiveFormats, getAvailableSources, resolveSourceFor
 import { formatPhrase, type RankingFormat } from "@/lib/rankings-formats";
 import { loadRemoteImages, sleeperPlayerImageUrl } from "@/lib/og/assets";
 import { renderHeadlineCard } from "@/lib/og/headline-card";
-import { fitText, OG_COLORS as C, OG_ROOT_STYLE, OgAccentBar, OgBrandMark, ogResponseOptions } from "@/lib/og/brand";
+import {
+  fitText,
+  OG_COLORS as C,
+  OG_DISPLAY_STYLE,
+  OG_MONO_STYLE,
+  OG_ROOT_STYLE,
+  OgAccentBar,
+  OgBrandMark,
+  ogResponseOptions,
+} from "@/lib/og/brand";
 
 export const runtime = "nodejs";
 
@@ -77,14 +86,14 @@ export async function GET(_request: Request, { params }: { params: Promise<{ for
         <OgAccentBar />
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexShrink: 0 }}>
           <OgBrandMark />
-          <p style={{ fontSize: 20, fontWeight: 900, color: C.cyan, margin: 0, letterSpacing: 4, textTransform: "uppercase" }}>
+          <p style={{ ...OG_MONO_STYLE, fontSize: 20, color: C.muted, margin: 0, letterSpacing: 4, textTransform: "uppercase" }}>
             Player rankings
           </p>
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", flex: 1, justifyContent: "center", minHeight: 0 }}>
-          <p style={{ fontSize: title.fontSize, fontWeight: 900, letterSpacing: -1.5, lineHeight: 1.1, margin: 0 }}>{title.text}</p>
-          <p style={{ fontSize: 23, color: C.inkMuted, margin: "10px 0 0 0" }}>
+          <p style={{ ...OG_DISPLAY_STYLE, fontSize: title.fontSize, lineHeight: 1.1, margin: 0 }}>{title.text}</p>
+          <p style={{ fontSize: 23, color: C.muted, margin: "10px 0 0 0" }}>
             Updated daily, with the seven-day move beside every player
           </p>
 
@@ -101,24 +110,28 @@ export async function GET(_request: Request, { params }: { params: Promise<{ for
                     flexDirection: "column",
                     alignItems: "center",
                     width: TILE_WIDTH,
-                    padding: "16px 12px",
-                    borderRadius: 16,
-                    border: `1px solid ${i === 0 ? C.purple : C.line}`,
-                    background: "rgba(15,15,26,0.8)",
+                    padding: "16px 0 0 0",
+                    borderTop: `3px solid ${C.ink}`,
                   }}
                 >
-                  <p style={{ fontSize: 22, fontWeight: 900, color: C.cyan, margin: 0 }}>#{r.overall_rank}</p>
+                  {i === 0 ? (
+                    <p style={{ ...OG_MONO_STYLE, fontSize: 22, background: C.lamp, color: C.onLamp, margin: 0, padding: "0 8px" }}>
+                      #{r.overall_rank}
+                    </p>
+                  ) : (
+                    <p style={{ ...OG_MONO_STYLE, fontSize: 22, color: C.ink, margin: 0 }}>#{r.overall_rank}</p>
+                  )}
                   {photo ? (
                     // Satori draws this into the PNG; there is no browser here.
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={photo} alt="" width={PHOTO} height={PHOTO} style={{ width: PHOTO, height: PHOTO, borderRadius: 14, marginTop: 10, objectFit: "cover" }} />
+                    <img src={photo} alt="" width={PHOTO} height={PHOTO} style={{ width: PHOTO, height: PHOTO, marginTop: 10, objectFit: "cover" }} />
                   ) : (
-                    <div style={{ width: PHOTO, height: PHOTO, borderRadius: 14, marginTop: 10, background: C.line }} />
+                    <div style={{ width: PHOTO, height: PHOTO, marginTop: 10, background: C.ink }} />
                   )}
                   <p style={{ fontSize: name.fontSize, fontWeight: 900, margin: "10px 0 0 0", textAlign: "center", lineHeight: 1.15 }}>
                     {name.text}
                   </p>
-                  <p style={{ fontSize: 16, color: C.inkMuted, margin: "4px 0 0 0" }}>
+                  <p style={{ fontSize: 16, color: C.muted, margin: "4px 0 0 0" }}>
                     {[p.position && r.position_rank ? `${p.position}${r.position_rank}` : p.position, p.team ?? "FA"].filter(Boolean).join(", ")}
                   </p>
                 </div>
@@ -132,13 +145,13 @@ export async function GET(_request: Request, { params }: { params: Promise<{ for
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
-            borderTop: `1px solid ${C.line}`,
+            borderTop: `1px solid ${C.ink}`,
             paddingTop: 16,
             flexShrink: 0,
           }}
         >
-          <p style={{ fontSize: 20, color: C.inkSubtle, margin: 0 }}>Values on {describeSource(registry, source)}</p>
-          <p style={{ fontSize: 20, fontWeight: 900, color: C.inkMuted, margin: 0 }}>ffbeacon.com/rankings/{slug}</p>
+          <p style={{ fontSize: 20, color: C.muted, margin: 0 }}>Values on {describeSource(registry, source)}</p>
+          <p style={{ fontSize: 20, fontWeight: 900, color: C.muted, margin: 0 }}>ffbeacon.com/rankings/{slug}</p>
         </div>
       </div>
     ),

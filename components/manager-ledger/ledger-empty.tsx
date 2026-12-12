@@ -18,10 +18,10 @@
  *     3. A heading that says these are not this league's numbers.
  *     4. The table's own <caption>, which is the first thing a screen reader
  *        hears when it enters the table, and which says it again.
- *     5. A dashed border and a lowered contrast, so it does not read as the
- *        same class of object as a real panel.
+ *     5. A dashed top rule and a dashed tag, so it does not read as the same
+ *        class of object as a real panel.
  *
- *   The badge and the border are the two a screen reader cannot use, which is
+ *   The badge and the rule are the two a screen reader cannot use, which is
  *   exactly why the other three are words.
  *
  * WHY THE EXAMPLE IS NOT THE REAL `LedgerTable`
@@ -157,22 +157,22 @@ export function LedgerEmpty({ state }: { state: LedgerEmptyState }) {
   return (
     <div className="space-y-6">
       <Panel title={state.title} headingLevel={2}>
-        <p className="max-w-2xl text-sm leading-relaxed text-ink-muted">{state.body}</p>
+        <p className="max-w-2xl text-base leading-relaxed text-ink-muted">{state.body}</p>
         {state.next ? (
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">{state.next}</p>
+          <p className="mt-2 max-w-2xl text-base leading-relaxed text-ink-muted">{state.next}</p>
         ) : null}
 
         {state.showPreview ? (
-          <ul className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <ul className="mt-5 grid gap-x-8 gap-y-5 sm:grid-cols-2 xl:grid-cols-4">
             {LEDGERS.map((ledger) => (
               <li
                 key={ledger.name}
-                className="border border-line bg-surface px-3.5 py-3"
+                className="border-t border-line pt-3"
               >
-                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
+                <p className="ss-kicker">
                   {ledger.name}
                 </p>
-                <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">{ledger.line}</p>
+                <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">{ledger.line}</p>
               </li>
             ))}
           </ul>
@@ -188,121 +188,108 @@ function LedgerPreview() {
   return (
     <section
       aria-labelledby="ledger-preview-heading"
-      className="relative overflow-hidden border border-dashed border-line-accent bg-surface/40 p-5 sm:p-6"
+      className="border-t-3 border-dashed border-line pt-4"
     >
-      {/* Decorative, and pointer-events-none so it never becomes the thing a
-          hovering screen reader finds instead of the content under it. Same
-          treatment the page's own intro section uses, dimmed, so this reads as
-          a quieter relative of a real panel rather than a different species. */}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px opacity-50"
-        style={{
-          backgroundImage:
-            "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-        }}
-      />
-      <p className="inline-flex items-center gap-2 border border-accent/40 bg-accent/10 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
+      <p className="ss-tag ss-tag-dashed">
         Sample
       </p>
 
       <h2
         id="ledger-preview-heading"
-        className="mt-3 text-lg font-semibold text-ink sm:text-xl"
+        className="ss-display mt-3 text-[clamp(28px,4vw,40px)] text-ink"
       >
         What this looks like once games have been played
       </h2>
-      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
+      <p className="mt-2 max-w-2xl text-base leading-relaxed text-ink-muted">
         These four teams are made up, and so is every number beside them. Your
         league&apos;s own managers replace them once a week finishes.
       </p>
 
-      <div className="mt-4 overflow-x-auto">
-        {/* Lower contrast than a real table, and dashed above, so this does not
-            read as the same class of object as the leaderboard it stands in
-            for. The words do the work for anyone who cannot see either. */}
-        <table className="w-full text-sm opacity-90">
+      <div className="ss-scroll mt-4 overflow-x-auto">
+        {/* The dashed rule above and the Sample tag keep this from reading as the
+            same class of object as the leaderboard it stands in for. The words do the work for anyone who cannot see either. */}
+        <table className="ss-table">
           <caption className="sr-only">
             A made-up example, not your league. Columns: rank, team, the share
             of their own points the manager started, points left on the bench,
             their record, the record their best lineup would have produced,
             losses the bench would have won, and their rank on points scored.
           </caption>
-          <thead className="text-left text-xs font-semibold uppercase tracking-wide text-ink-subtle">
+          <thead>
             <tr>
-              <th scope="col" className="whitespace-nowrap px-2 py-2 text-center">
+              <th scope="col" className="whitespace-nowrap text-center">
                 <span aria-hidden="true">#</span>
                 <span className="sr-only">Rank</span>
               </th>
-              <th scope="col" className="px-2 py-2">
+              <th scope="col" >
                 Team
               </th>
-              <th scope="col" className="px-2 py-2 text-center">
+              <th scope="col" className="text-center">
                 Started
               </th>
-              <th scope="col" className="whitespace-nowrap px-2 py-2 text-right">
+              <th scope="col" className="whitespace-nowrap text-right">
                 Left behind
               </th>
-              <th scope="col" className="px-2 py-2 text-center">
+              <th scope="col" className="text-center">
                 Record
               </th>
-              <th scope="col" className="whitespace-nowrap px-2 py-2 text-center">
+              <th scope="col" className="whitespace-nowrap text-center">
                 Best lineup
               </th>
-              <th scope="col" className="whitespace-nowrap px-2 py-2 text-center">
+              <th scope="col" className="whitespace-nowrap text-center">
                 Wins left
               </th>
-              <th scope="col" className="whitespace-nowrap px-2 py-2 text-right">
+              <th scope="col" className="whitespace-nowrap text-right">
                 Points rank
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-line">
+          <tbody>
             {EXAMPLE_ROWS.map((row) => {
               const gap = gapWords(row.rank, row.pointsRank);
               return (
                 <tr key={row.team}>
-                  <td className="whitespace-nowrap px-2 py-2.5 text-center font-mono text-sm font-bold tabular-nums text-ink-muted">
+                  <td className="whitespace-nowrap text-center ss-fig font-bold text-ink-muted">
                     {row.rank}
                   </td>
-                  <th scope="row" className="px-2 py-2.5 text-left font-medium text-ink">
+                  <th scope="row" className="text-left font-medium text-ink">
                     {row.team}
                   </th>
-                  <td className="px-2 py-2.5 text-center font-mono text-base font-extrabold tabular-nums text-ink">
+                  <td className="text-center ss-fig font-bold text-ink">
                     {row.started}
                   </td>
-                  <td className="whitespace-nowrap px-2 py-2.5 text-right font-mono text-xs tabular-nums text-ink-muted">
+                  <td className="whitespace-nowrap text-right ss-fig text-sm text-ink-muted">
                     {row.leftOnBench}
-                    <span className="block text-[10px] text-ink-subtle">
+                    <span className="block text-xs text-ink-subtle">
                       {row.perWeek}
                       <span aria-hidden="true">/wk</span>
                       <span className="sr-only"> per week</span>
                     </span>
                   </td>
-                  <td className="px-2 py-2.5 text-center font-mono text-xs tabular-nums text-ink-muted">
+                  <td className="text-center ss-fig text-sm text-ink-muted">
                     {row.record}
                   </td>
-                  <td className="px-2 py-2.5 text-center font-mono text-xs tabular-nums text-ink">
+                  <td className="text-center ss-fig text-sm text-ink">
                     {row.bestLineup}
                   </td>
-                  <td className="px-2 py-2.5 text-center">
-                    <span className="font-mono text-sm font-bold tabular-nums text-violet-ink">
+                  <td className="text-center">
+                    <span className="ss-fig font-bold text-violet-ink">
                       <span aria-hidden="true">{row.winsLeft}</span>
                       <span className="sr-only">
                         {row.winsLeft} games lost that the bench would have won
                       </span>
                     </span>
                   </td>
-                  <td className="px-2 py-2.5 text-right">
+                  <td className="text-right">
                     <span className="inline-flex flex-col items-end leading-tight">
-                      <span className="font-mono text-xs tabular-nums text-ink">
+                      <span className="ss-fig text-sm text-ink">
                         <span aria-hidden="true">{row.pointsRank}</span>
                         <span className="sr-only">
                           {row.pointsRank} of 4 on points scored
                         </span>
                       </span>
                       <span
-                        className={`font-mono text-[10px] font-semibold tabular-nums ${gap.className}`}
+                        className={`ss-fig text-xs font-semibold ${gap.className}`}
                       >
                         <span aria-hidden="true">{gap.short}</span>
                         <span className="sr-only">{gap.spoken}</span>
@@ -316,13 +303,13 @@ function LedgerPreview() {
         </table>
       </div>
 
-      <p className="mt-4 max-w-2xl text-sm leading-relaxed text-ink-muted">
+      <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-muted">
         The last two columns together are the point. Example team A has the
         third best roster here and gets the most out of it. Example team D
         scored more than anyone and left five winnable games on the bench.
       </p>
 
-      <p className="mt-3 text-xs leading-relaxed text-ink-subtle">
+      <p className="mt-3 text-sm leading-relaxed text-ink-subtle">
         Opening a real manager gives their week by week season, every pickup,
         every trade and every draft pick.
       </p>

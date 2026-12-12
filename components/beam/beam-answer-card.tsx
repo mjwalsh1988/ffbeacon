@@ -110,7 +110,7 @@ function PlayerTable({ table }: { table: BeamPlayerTable }) {
             onClick={() => setPage((p) => Math.max(0, p - 1))}
             aria-disabled={page === 0}
             aria-controls={captionId}
-            className="inline-flex min-h-11 items-center gap-1 border border-line px-3 text-sm font-medium text-ink transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:opacity-40"
+            className="ss-btn ss-btn-outline ss-btn-sm focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:opacity-40"
           >
             <ChevronLeft aria-hidden="true" className="h-4 w-4" />
             Previous
@@ -123,7 +123,7 @@ function PlayerTable({ table }: { table: BeamPlayerTable }) {
             onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}
             aria-disabled={page >= pageCount - 1}
             aria-controls={captionId}
-            className="inline-flex min-h-11 items-center gap-1 border border-line px-3 text-sm font-medium text-ink transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:opacity-40"
+            className="ss-btn ss-btn-outline ss-btn-sm focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:opacity-40"
           >
             Next
             <ChevronRight aria-hidden="true" className="h-4 w-4" />
@@ -172,7 +172,7 @@ export function BeamAnswerCard({
   const narrative = answer.facts.filter((f) => isNarrative(f.value));
 
   return (
-    <div className="border border-line bg-surface/60 p-4 sm:p-5">
+    <div className="border-t-3 border-line pt-4">
       <p className="text-base font-semibold leading-relaxed text-ink sm:text-lg">
         {answer.headline}
       </p>
@@ -297,7 +297,7 @@ export function BeamAnswerCard({
             <li key={link.href}>
               <Link
                 href={link.href}
-                className="inline-flex min-h-[44px] items-center gap-1.5 border border-line bg-ground px-3 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="ss-btn ss-btn-outline ss-btn-sm focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 {link.label}
                 <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />

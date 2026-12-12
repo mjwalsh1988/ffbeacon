@@ -188,7 +188,7 @@ export async function BriefFeed({
             hasEditions ? (
               <Link
                 href="/brief/editions"
-                className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="ss-btn ss-btn-outline ss-btn-sm"
               >
                 <BookOpen aria-hidden="true" className="h-4 w-4" />
                 Every edition of the Brief
@@ -239,10 +239,10 @@ export async function BriefFeed({
         {content !== undefined ? (
           content
         ) : relays.length === 0 ? (
-          <div className="flex flex-col items-center border border-dashed border-line bg-ground/40 px-6 py-16 text-center">
+          <div className="flex flex-col items-center border-y border-line py-16 text-center">
             <span
               aria-hidden="true"
-              className="flex h-12 w-12 items-center justify-center border border-line bg-surface text-accent"
+              className="flex h-12 w-12 items-center justify-center border-t border-line text-accent"
             >
               <Newspaper className="h-6 w-6" />
             </span>

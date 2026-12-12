@@ -3,7 +3,6 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import dynamic from "next/dynamic";
-import { HelpCircle } from "lucide-react";
 import { resolveGuidePageKey } from "@/lib/guide/registry";
 import {
   setSignalGuideAvailable,
@@ -39,9 +38,9 @@ function GuideLoadingFallback() {
       // its content rather than its label. The real GuidePanel names itself, so
       // this only has to hold the name steady across the swap.
       aria-label="Signal Guide"
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 sm:items-stretch sm:justify-end"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-ground/80 sm:items-stretch sm:justify-end"
     >
-      <div className="flex h-[85vh] w-full max-w-2xl items-center justify-center border border-line bg-surface-elevated sm:h-full sm:max-w-md sm:border-y-0 sm:border-r-0">
+      <div className="flex h-[85vh] w-full max-w-2xl items-center justify-center border-2 border-line bg-ground text-ink sm:h-full sm:max-w-md sm:border-y-0 sm:border-r-0">
         <span className="sr-only">Loading the Signal Guide</span>
       </div>
     </div>
@@ -144,12 +143,11 @@ export function SignalGuideMount() {
 
   return (
     <>
-      {/* Fixed to the viewport and pinned bottom-left, which from lg up is
-          where the navigation rail is. The extra left padding clears it, and
-          it tracks the rail's width so collapsing the rail moves the trigger
-          with it. The Discord bubble needs no equivalent: it sits bottom-right,
-          away from the rail. */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-start px-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 lg:pl-[calc(var(--app-rail-w)+2rem)]">
+      {/* Fixed to the viewport and pinned bottom-left. Below lg the five-tab
+          bar (components/mobile-tab-bar.tsx) is fixed to the bottom, 56 px plus
+          its 3 px rule plus the safe-area inset, so the button sits above it.
+          The Discord bubble sits bottom-right, away from this one. */}
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(56px+3px+env(safe-area-inset-bottom))] z-30 flex justify-start px-4 pb-4 sm:px-6 lg:bottom-0 lg:pb-[max(1rem,env(safe-area-inset-bottom))]">
         <button
           ref={triggerRef}
           type="button"
@@ -164,12 +162,9 @@ export function SignalGuideMount() {
           aria-haspopup="dialog"
           aria-expanded={panelOpen}
           aria-label={`Open the Signal Guide for ${content.page.title}: help and definitions for this page`}
-          className="pointer-events-auto inline-flex min-h-[44px] items-center gap-2 border border-accent/40 bg-surface/95 py-2 pl-2 pr-3 text-sm font-semibold text-ink transition-transform hover:scale-[1.02] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="ss-btn ss-btn-outline ss-btn-sm pointer-events-auto bg-ground"
         >
-          <span className="inline-flex h-7 w-7 items-center justify-center text-black">
-            <HelpCircle aria-hidden="true" className="h-4 w-4" />
-          </span>
-          <span>Guide</span>
+          Guide
         </button>
       </div>
 

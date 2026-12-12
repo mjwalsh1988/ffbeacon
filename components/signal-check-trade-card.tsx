@@ -5,11 +5,11 @@
  * directly (see lib/league-signal-check.ts), so trades on the transactions feed
  * are graded, not just listed.
  *
- * Trades are visually elevated above the plain transaction rows: a purple beacon
- * glow, a gradient wash, and the big gradient margin number make a graded trade
- * the standout element in the feed. Presentational server component; every
- * colored element is paired with text, and the value-balance bars carry an
- * sr-only prose summary so the graph is not color-only.
+ * Trades stand out from the plain transaction rows by a 3 px top rule, a large
+ * display margin figure and flat bars; a startup trade has a heavier 6 px rule.
+ * Presentational server component; every colored element is paired with text,
+ * and the value-balance bars carry an sr-only prose summary so the graph is not
+ * color-only.
  */
 
 import { missingValueNote } from "@/lib/signal-check/copy";
@@ -84,35 +84,15 @@ export function SignalCheckTradeCard({
       // linear reader when they enter the card, rather than after every number
       // it qualifies, with no change to where it sits on screen.
       aria-describedby={isStartup ? noteId : undefined}
-      className={`relative overflow-hidden bg-surface/60 ${
-        isStartup ? "border-2 border-accent/60" : "border border-violet-ink/40"
-      }`}
-      style={{
-        boxShadow: isStartup
-          ? "0 0 90px -50px rgba(34, 211, 238, 0.7)"
-          : "0 0 90px -50px rgba(168, 85, 247, 0.6)",
-        backgroundImage: isStartup
-          ? "radial-gradient(ellipse at 50% -20%, rgba(34, 211, 238, 0.16) 0%, transparent 60%), radial-gradient(ellipse at 100% 120%, rgba(168, 85, 247, 0.10) 0%, transparent 55%)"
-          : "radial-gradient(ellipse at 50% -20%, rgba(168, 85, 247, 0.16) 0%, transparent 60%), radial-gradient(ellipse at 100% 120%, rgba(34, 211, 238, 0.10) 0%, transparent 55%)",
-      }}
+      className={`border-line pb-6 ${isStartup ? "border-t-6" : "border-t-3"}`}
     >
-      {/* Top-edge beacon hairline, decorative. */}
-      <span
-        aria-hidden="true"
-        className="absolute inset-x-0 top-0 h-0.5"
-        style={{
-          backgroundImage:
-            "linear-gradient(90deg, transparent 0%, #A855F7 35%, #22D3EE 65%, transparent 100%)",
-        }}
-      />
-
       {/* Header: identity + timing + share. Eyebrow and date/share sit on one
-          vertically-centered row; the week / status chips drop below. */}
-      <div className="border-b border-line/60 px-4 py-3 sm:px-5">
+          vertically-centered row; the week / status tags drop below. */}
+      <div className="border-b border-line py-3">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
           <p
             id={headingId}
-            className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-accent"
+            className="ss-kicker flex items-center gap-1.5"
           >
             <Scale aria-hidden="true" className="h-3.5 w-3.5" />
             {isStartup
@@ -143,58 +123,49 @@ export function SignalCheckTradeCard({
         {(week != null || (!isComplete && status) || isStartup) && (
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             {/*
-              The chip is the visible half of the border treatment, so the
-              color is never the only carrier. No aria-label: a bare span is
+              The tag is the visible half of the heavier rule on a startup
+              trade, so the rule is never the only carrier. No aria-label: a bare span is
               role="generic", where ARIA prohibits an accessible name, so the
               label would be honored by Chrome and dropped by Firefox. The
               visible text already says it, and the card heading says it again
               for anyone who did not reach the chip.
             */}
             {isStartup && (
-              <span className="inline-flex items-center gap-1 border border-accent/50 bg-accent/10 px-2 py-0.5 text-xs font-medium text-accent">
+              <span className="ss-tag ss-tag-lamp inline-flex items-center gap-1">
                 <Layers aria-hidden="true" className="h-3 w-3" />
                 {startup.season} startup draft
               </span>
             )}
             {isStartup && startup.timingLabel && (
-              <span className="border border-line px-2 py-0.5 text-xs text-ink-muted">
-                {startup.timingLabel}
-              </span>
+              <span className="ss-tag">{startup.timingLabel}</span>
             )}
             {week != null && (
-              <span className="border border-line px-2 py-0.5 text-xs text-ink-muted">
+              <span className="ss-tag">
                 {week === 0 ? "Preseason" : `Week ${week}`}
               </span>
             )}
             {!isComplete && status && (
-              <span className="border border-signal-warning/50 bg-signal-warning/10 px-2 py-0.5 text-xs text-signal-warning">
-                Status: {status}
-              </span>
+              <span className="ss-tag ss-tag-dashed">Status: {status}</span>
             )}
           </div>
         )}
       </div>
 
-      <div className="space-y-5 px-4 py-5 sm:px-5">
+      <div className="space-y-5 py-5">
         {/* Verdict hero. */}
         <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">
-            {view.resultLabel}
-          </p>
+          <p className="ss-kicker">{view.resultLabel}</p>
           <div className="mt-1.5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <h3 className="max-w-xl text-xl font-semibold leading-tight tracking-tight text-ink sm:text-2xl">
+            <h3 className="ss-display max-w-xl text-[clamp(28px,4vw,40px)]">
               {view.verdictLabel}
             </h3>
             {/* No verdict, no margin (plan R-19): a 0% would read as an even trade. */}
             {view.graded !== false && (
               <div className="shrink-0 sm:text-right">
-                <p
-                  className="font-mono text-3xl font-bold tabular-nums sm:text-4xl"
-                  style={{ backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)" }}
-                >
+                <p className="ss-display text-[clamp(40px,6vw,64px)] tabular-nums">
                   {view.marginPct}%
                 </p>
-                <p className="text-[11px] text-ink-subtle">
+                <p className="ss-label text-ink-subtle">
                   {view.isNeutral ? "value spread" : "value margin"}
                 </p>
               </div>
@@ -224,7 +195,7 @@ export function SignalCheckTradeCard({
         )}
 
         {/* Per-side breakdown. */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2">
           {view.sides.map((s) => {
             const meta = assetMeta[s.side];
             const isWinner = view.winnerSide === s.side;
@@ -232,31 +203,29 @@ export function SignalCheckTradeCard({
               <section
                 key={s.side}
                 aria-labelledby={`tx-${sleeperTransactionId}-side-${s.side}`}
-                className={`border p-4 ${
-                  isWinner ? "border-accent/50 bg-accent/[0.05]" : "border-line bg-ground/40"
-                }`}
+                className="border-t-3 border-line pt-3"
               >
                 <div className="flex items-baseline justify-between gap-2">
                   <h4
                     id={`tx-${sleeperTransactionId}-side-${s.side}`}
-                    className="flex min-w-0 items-center gap-2 text-sm font-semibold text-ink"
+                    className="flex min-w-0 items-center gap-2 text-sm font-bold text-ink"
                   >
                     <span className="truncate">{sideLabel(view, s.side)}</span>
                     {isWinner && (
-                      <span className="inline-flex shrink-0 items-center gap-1 bg-accent/15 px-2 py-0.5 text-[11px] font-medium text-accent">
+                      <span className="ss-tag ss-tag-ink inline-flex shrink-0 items-center gap-1">
                         <Trophy aria-hidden="true" className="h-3 w-3" />
                         Wins
                       </span>
                     )}
                   </h4>
                   {s.total !== null && (
-                    <span className="shrink-0 font-mono text-sm font-semibold tabular-nums text-ink-muted">
+                    <span className="ss-fig shrink-0 text-sm font-semibold text-ink-muted">
                       {s.total.toLocaleString()}
                     </span>
                   )}
                 </div>
 
-                <p className="mt-2 text-[11px] uppercase tracking-wider text-ink-subtle">Receives</p>
+                <p className="ss-label mt-2 text-ink-subtle">Receives</p>
                 <ul role="list" className="mt-1.5 space-y-1.5">
                   {s.assets.map((a, i) => {
                     const m = meta?.[i];
@@ -294,7 +263,7 @@ export function SignalCheckTradeCard({
                             // one truncated line can hold. It wraps rather than
                             // being cut off, at every width.
                             <span
-                              className={`block text-xs text-ink-subtle ${
+                              className={`block text-xs text-ink-muted ${
                                 viaPick ? "break-words" : "truncate"
                               }`}
                             >
@@ -308,7 +277,7 @@ export function SignalCheckTradeCard({
                           <span className="shrink-0 text-xs text-ink-subtle">No market value</span>
                         ) : (
                           a.value !== null && (
-                            <span className="shrink-0 font-mono text-xs font-semibold tabular-nums text-ink-muted">
+                            <span className="ss-fig shrink-0 text-xs font-semibold text-ink-muted">
                               {a.value.toLocaleString()}
                             </span>
                           )
@@ -342,7 +311,7 @@ export function SignalCheckTradeCard({
         </div>
 
         {/* Plain-language read. */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2">
           <ExplainerCard icon={ScrollText} title="The read">
             {view.explanation}
           </ExplainerCard>
@@ -448,7 +417,7 @@ function AssetGlyph({
     <span
       aria-hidden="true"
       title={name}
-      className="inline-flex h-8 w-8 shrink-0 items-center justify-center border border-violet-ink/40 bg-violet/10 text-accent"
+      className="inline-flex h-8 w-8 shrink-0 items-center justify-center border-2 border-line text-ink"
     >
       <span className="text-[10px] font-semibold leading-none tracking-tight">
         {round ? (ORDINALS[round] ?? `R${round}`) : "PICK"}
@@ -459,31 +428,28 @@ function AssetGlyph({
 
 function Chip({ label, value }: { label: string; value: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5 border border-line bg-ground px-3 py-1 text-xs">
+    <span className="ss-tag inline-flex items-center gap-1.5">
       <span className="text-ink-subtle">{label}:</span>
-      <span className="font-medium text-ink">{value}</span>
+      <span className="text-ink">{value}</span>
     </span>
   );
 }
 
 function ConfidenceChip({ label, level }: { label: string; level: string }) {
   const filled = level === "high" ? 3 : level === "medium" ? 2 : 1;
-  const color =
-    level === "high"
-      ? "bg-signal-success"
-      : level === "medium"
-        ? "bg-lamp"
-        : "bg-lamp";
   return (
     <span
-      className="inline-flex items-center gap-1.5 border border-line bg-ground px-3 py-1 text-xs"
+      className="ss-tag inline-flex items-center gap-1.5"
       aria-label={`Confidence: ${label}`}
     >
       <span className="text-ink-subtle">Confidence:</span>
-      <span className="font-medium text-ink">{label}</span>
+      <span className="text-ink">{label}</span>
       <span aria-hidden="true" className="flex items-center gap-0.5">
         {[0, 1, 2].map((i) => (
-          <span key={i} className={`h-2.5 w-1 ${i < filled ? color : "bg-line"}`} />
+          <span
+            key={i}
+            className={`h-2.5 w-1 border border-line ${i < filled ? "bg-ink" : ""}`}
+          />
         ))}
       </span>
     </span>
@@ -500,9 +466,9 @@ function ExplainerCard({
   children: React.ReactNode;
 }) {
   return (
-    <div className="border border-line bg-surface/40 p-4">
-      <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-        <Icon aria-hidden="true" className="h-4 w-4 text-accent" />
+    <div className="border-t border-line pt-3">
+      <p className="flex items-center gap-2 text-sm font-bold text-ink">
+        <Icon aria-hidden="true" className="h-4 w-4" />
         {title}
       </p>
       <p className="mt-2 text-sm leading-relaxed text-ink-muted">{children}</p>
@@ -562,17 +528,14 @@ function ValueBalance({
         } is favored.`;
 
   return (
-    <div className="border border-line bg-ground/40 p-4 sm:p-5">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-subtle">
-        Value balance
-      </p>
+    <div className="border-t border-line pt-3">
+      <p className="ss-label font-semibold text-ink-subtle">Value balance</p>
       <div aria-hidden="true" className="mt-3 space-y-3">
         <Bar
           label={sideALabel}
           fillPct={(shareA / maxShare) * 100}
           sharePct={rA}
           total={haveTotals ? (totalA as number) : null}
-          accent="purple"
           favored={winnerSide === "a" && !isNeutral}
         />
         <Bar
@@ -580,7 +543,6 @@ function ValueBalance({
           fillPct={(shareB / maxShare) * 100}
           sharePct={rB}
           total={haveTotals ? (totalB as number) : null}
-          accent="cyan"
           favored={winnerSide === "b" && !isNeutral}
         />
       </div>
@@ -594,29 +556,23 @@ function Bar({
   fillPct,
   sharePct,
   total,
-  accent,
   favored,
 }: {
   label: string;
   fillPct: number;
   sharePct: number;
   total: number | null;
-  accent: "purple" | "cyan";
   favored: boolean;
 }) {
-  const gradient =
-    accent === "purple"
-      ? "linear-gradient(90deg, #7C3AED 0%, #A855F7 100%)"
-      : "linear-gradient(90deg, #06B6D4 0%, #22D3EE 100%)";
   return (
     <div className="flex items-center gap-3">
       <span className="w-16 shrink-0 truncate text-xs font-medium text-ink-muted sm:w-24">
         {label}
       </span>
-      <span className="relative h-3.5 flex-1 overflow-hidden bg-line/60">
+      <span className={`ss-bar flex-1 ${favored ? "" : "border-dashed"}`}>
         <span
-          className={`absolute inset-y-0 left-0 ${favored ? "" : "opacity-60"}`}
-          style={{ width: `${Math.max(fillPct, 4)}%`, backgroundImage: gradient }}
+          className="ss-bar-fill block"
+          style={{ width: `${Math.max(fillPct, 4)}%` }}
         />
       </span>
       <span className="w-14 shrink-0 text-right text-xs font-semibold tabular-nums text-ink sm:w-16">

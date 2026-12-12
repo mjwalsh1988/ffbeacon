@@ -9,24 +9,21 @@ import { BEACON_SUBPAGES } from "@/lib/beacon-admin-nav";
  *  active page for assistive tech. */
 export function BeaconSubNav() {
   const pathname = usePathname();
-  const chip = (active: boolean) =>
-    `inline-flex min-h-[44px] shrink-0 items-center border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-      active ? "border-violet-ink bg-violet/10 text-ink" : "border-line bg-surface text-ink-muted hover:text-ink"
-    }`;
+  const chip = () => "ss-subnav-link";
 
   return (
-    <nav aria-label="Values, Rankings, and Sources sections" className="flex flex-wrap gap-2">
+    <nav aria-label="Values, Rankings, and Sources sections" className="ss-rule-section flex flex-wrap gap-x-6 gap-y-1 border-b border-line">
       <Link
         href="/admin/beacon"
         aria-current={pathname === "/admin/beacon" ? "page" : undefined}
-        className={chip(pathname === "/admin/beacon")}
+        className={chip()}
       >
         Overview
       </Link>
       {BEACON_SUBPAGES.map((p) => {
         const active = pathname === p.href;
         return (
-          <Link key={p.href} href={p.href} aria-current={active ? "page" : undefined} className={chip(active)}>
+          <Link key={p.href} href={p.href} aria-current={active ? "page" : undefined} className={chip()}>
             {p.label}
           </Link>
         );

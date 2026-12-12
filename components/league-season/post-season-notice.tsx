@@ -55,11 +55,11 @@ export function PostSeasonNotice({
       <p className="text-sm leading-relaxed text-ink-muted">{explanation}</p>
 
       {champion && (
-        <p className="mt-4 flex items-center gap-2 border border-line bg-ground/50 px-3 py-2.5 text-sm text-ink">
+        <p className="mt-4 flex items-center gap-2 border-t-3 border-line pt-3 text-sm text-ink">
           {/* Decorative: the word "won" beside it is the meaning. */}
           <Trophy
             aria-hidden="true"
-            className="h-4 w-4 shrink-0 text-accent"
+            className="h-4 w-4 shrink-0 text-ink"
           />
           <span className="min-w-0">
             <span className="font-semibold">{champion.name}</span>
@@ -70,15 +70,15 @@ export function PostSeasonNotice({
 
       {links.length > 0 && (
         <>
-          <h3 className="mt-5 text-[10px] font-bold uppercase tracking-[0.16em] text-ink-subtle">
+          <h3 className="ss-kicker mt-5">
             Still worth reading
           </h3>
-          <ul className="mt-2 space-y-2">
+          <ul className="mt-2">
             {links.map((link) => (
               <li key={link.href}>
                 <Link
                   href={link.href}
-                  className="flex min-h-11 items-center justify-between gap-3 border border-line bg-ground/50 px-3 py-2.5 text-sm transition-colors hover:border-accent/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  className="ss-row flex min-h-11 items-center justify-between gap-3 text-sm transition-colors hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   <span className="min-w-0">
                     <span className="block font-medium text-ink">

@@ -41,10 +41,10 @@ export default async function SystemSettingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-accent">
+        <p className="ss-kicker">
           Admin
         </p>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+        <h1 className="ss-display text-[clamp(40px,5vw,64px)] mt-1">
           System Settings
         </h1>
         <p className="mt-2 max-w-3xl text-sm text-ink-muted">
@@ -57,7 +57,7 @@ export default async function SystemSettingsPage() {
           <li key={section.href}>
             <Link
               href={section.href}
-              className="group flex h-full flex-col justify-between gap-3 border border-line bg-surface/60 p-5 transition-colors hover:border-accent/40 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="group flex h-full flex-col justify-between gap-3 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus border-t-3 border-line pt-3"
             >
               <div>
                 <p className="font-semibold text-ink">{section.title}</p>

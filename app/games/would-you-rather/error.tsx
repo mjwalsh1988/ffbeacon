@@ -8,7 +8,7 @@ import Link from "next/link";
  *
  * Covers a render-time failure the client's own state machine cannot: its
  * failure strip only handles a fetch that came back wrong AFTER the page had
- * rendered. Same branded retry card as the Signal Scout boundary and
+ * rendered. Same ruled retry block as the Signal Scout boundary and
  * components/league-load-error.tsx.
  *
  * `error.message` is deliberately never rendered. It can carry internal detail,
@@ -30,29 +30,29 @@ export default function WouldYouRatherError({
       <div className="mx-auto flex min-h-[60vh] max-w-2xl flex-col items-center justify-center px-4 py-20 sm:px-6 lg:px-8">
         <div
           role="alert"
-          className="w-full border border-line bg-surface-elevated px-8 py-10 text-center"
+          className="w-full border-t-[6px] border-line pt-6"
         >
-          <p className="mb-2 text-sm font-medium uppercase tracking-wider text-accent">
+          <p className="ss-kicker mb-2">
             Would You Rather
           </p>
-          <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+          <h1 className="ss-display text-[clamp(44px,6vw,84px)] text-ink">
             That trade would not load
           </h1>
-          <p className="mx-auto mt-3 max-w-md text-sm text-ink-muted">
+          <p className="mt-4 max-w-xl text-base text-ink-muted">
             Nothing was recorded, so retrying costs you nothing. If it keeps
             happening, the other games are unaffected.
           </p>
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-7 flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={reset}
-              className="inline-flex min-h-11 items-center gap-1.5 bg-violet px-5 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="ss-btn ss-btn-violet"
             >
               Retry
             </button>
             <Link
               href="/games"
-              className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="ss-btn ss-btn-outline"
             >
               Back to games
             </Link>

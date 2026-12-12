@@ -54,14 +54,14 @@ export function BurnConfirmDialog({
       desktopPlacement="center"
     >
       <div className="p-5 sm:p-6">
-        <h3 className="text-lg font-semibold tracking-tight text-ink">Burn out your signal?</h3>
-        <p className="mt-2 text-sm text-ink-muted">
+        <h3 className="ss-display text-[32px] text-ink">Burn out your signal?</h3>
+        <p className="mt-2 text-base text-ink-muted">
           This {tierName} hint costs {cost} points and you only have {score}. Buying it will burn
           out your signal. You can still solve the round, but it cannot score and your Signal
           Streak will reset.
         </p>
-        <div className="mt-4 flex items-start gap-2 border border-signal-warning/40 bg-signal-warning/10 px-3 py-2.5 text-sm text-signal-warning">
-          <Flame aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+        <div className="mt-4 flex items-start gap-2 border-t-[3px] border-line pt-3 text-sm font-bold text-ink">
+          <Flame aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-signal-danger" />
           <span>No points can be earned after burnout.</span>
         </div>
 
@@ -69,7 +69,7 @@ export function BurnConfirmDialog({
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex min-h-11 flex-1 items-center justify-center border border-line bg-surface px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="ss-btn ss-btn-outline flex-1"
           >
             Keep my signal
           </button>
@@ -78,7 +78,7 @@ export function BurnConfirmDialog({
             onClick={onConfirm}
             disabled={pending}
             aria-busy={pending}
-            className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 bg-lamp px-5 py-3 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-wait disabled:opacity-60"
+            className="ss-btn ss-btn-lamp flex-1"
           >
             {pending ? "Burning..." : "Burn it and reveal the clue"}
           </button>

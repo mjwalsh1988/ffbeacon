@@ -14,8 +14,7 @@
 import { useEffect, useId, useState } from "react";
 import { RotateCcw } from "lucide-react";
 
-export const settingsInputCls =
-  "mt-1 min-h-11 w-full border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
+export const settingsInputCls = "ss-field mt-1";
 
 function NumberInput({
   id,
@@ -87,7 +86,7 @@ export function NumberField({
   const hintId = `${id}-hint`;
   return (
     <div>
-      <label htmlFor={id} className="block text-xs font-medium text-ink-subtle">
+      <label htmlFor={id} className="ss-field-label">
         {label}
       </label>
       <NumberInput
@@ -100,7 +99,7 @@ export function NumberField({
         describedBy={hint ? hintId : undefined}
       />
       {hint && (
-        <p id={hintId} className="mt-1 text-[11px] leading-tight text-ink-subtle">
+        <p id={hintId} className="mt-1 text-sm text-ink-muted">
           {hint}
         </p>
       )}
@@ -127,7 +126,7 @@ export function CheckboxField({
     <div>
       <label
         htmlFor={id}
-        className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-medium text-ink"
+        className="flex min-h-11 cursor-pointer items-center gap-2.5 font-bold text-ink"
       >
         <input
           id={id}
@@ -135,12 +134,12 @@ export function CheckboxField({
           checked={checked}
           onChange={(e) => onChange(e.target.checked)}
           aria-describedby={hint ? hintId : undefined}
-          className="h-5 w-5 shrink-0 border-line bg-ground text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="h-5 w-5 shrink-0 accent-violet"
         />
         {label}
       </label>
       {hint && (
-        <p id={hintId} className="mt-1 text-[11px] leading-tight text-ink-subtle">
+        <p id={hintId} className="mt-1 text-sm text-ink-muted">
           {hint}
         </p>
       )}
@@ -158,9 +157,9 @@ export function SettingsSection({
   children: React.ReactNode;
 }) {
   return (
-    <section className="border border-line bg-surface/40 p-4 sm:p-5">
-      <h2 className="text-sm font-semibold tracking-tight text-ink">{title}</h2>
-      <p className="mt-1 text-xs leading-relaxed text-ink-muted">{description}</p>
+    <section className="ss-rule-section pt-4">
+      <h2 className="ss-display text-[clamp(22px,2.5vw,28px)]">{title}</h2>
+      <p className="mt-2 text-sm text-ink-muted">{description}</p>
       <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{children}</div>
     </section>
   );
@@ -185,14 +184,14 @@ export function SettingsSaveBar({
         type="button"
         onClick={onSave}
         disabled={pending}
-        className="inline-flex min-h-11 items-center bg-violet px-5 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60"
+        className="ss-btn ss-btn-sm"
       >
         {pending ? "Saving..." : saveLabel}
       </button>
       <button
         type="button"
         onClick={onReset}
-        className="inline-flex min-h-11 items-center gap-1.5 border border-line px-4 py-2.5 text-sm font-medium text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="ss-btn ss-btn-outline ss-btn-sm"
       >
         <RotateCcw aria-hidden="true" className="h-4 w-4" />
         Reset to defaults

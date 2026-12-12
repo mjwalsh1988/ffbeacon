@@ -18,14 +18,14 @@
  *
  * LAYOUT: FIVE BANDS, IN THE ORDER A DRAFTER READS THEM.
  * A hero carrying the one figure they came back for (the grade, set at display
- * size in the beacon gradient), the supporting numbers as icon tiles, the ways
+ * size in the display face), the supporting numbers as ruled figures, the ways
  * back into the draft, the Personal Team Review offer (the one paid thing on
  * the screen, components/commerce/post-draft-offer.tsx), and then the League
  * Pulse handoff, which is deliberately the largest and loudest thing on the
  * screen. Bands two and three use the
  * cockpit's own `Panel` rather than a local imitation of it, so the completion
- * screen inherits the beacon hairline, the eyebrow, and the tinted header band
- * every other section of the room already wears, and can never drift from them.
+ * screen inherits the ruled section, the eyebrow and the title every other
+ * section of the room already wears, and can never drift from them.
  *
  * EVERY NUMBER HERE IS ALREADY COMPUTED. The grade, the rank, the Draft Pulse
  * score, the best and worst pick all come from the props the cockpit already
@@ -66,13 +66,6 @@ import { Panel } from "./panel";
 
 /** The views this screen links out to. Must exist in the cockpit's VIEWS list. */
 export type DraftCompleteView = "grades" | "rankings" | "rosters" | "history";
-
-/** The beacon, as a value, for the two places type is painted with it. */
-const BEACON_GRADIENT = "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)";
-
-/** The hairline every panel in the cockpit wears along its top edge. */
-const BEACON_HAIRLINE =
-  "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)";
 
 export interface DraftCompleteProps {
   leagueName: string;
@@ -132,9 +125,9 @@ function ordinal(n: number): string {
 type TileAccent = "cyan" | "purple" | "warning";
 
 const TILE_ACCENT: Record<TileAccent, string> = {
-  cyan: "border-accent/40 text-accent",
-  purple: "border-violet-ink/40 text-violet-ink",
-  warning: "border-signal-warning/40 text-signal-warning",
+  cyan: "text-accent",
+  purple: "text-violet-ink",
+  warning: "text-signal-warning",
 };
 
 /**
@@ -161,29 +154,29 @@ function Tile({
   wide?: boolean;
 }) {
   return (
-    <div className="border border-line-accent bg-ground/60 p-4">
+    <div className="border-t border-line py-4">
       <div className="flex items-center gap-2.5">
         <span
           aria-hidden="true"
-          className={`flex h-8 w-8 shrink-0 items-center justify-center border bg-surface ${TILE_ACCENT[accent]}`}
+          className={`flex h-5 w-5 shrink-0 items-center justify-center ${TILE_ACCENT[accent]}`}
         >
           <Icon className="h-4 w-4" />
         </span>
-        <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-subtle">
+        <p className="ss-label text-ink-subtle">
           {label}
         </p>
       </div>
       <p
-        className={`mt-3 font-bold leading-tight tracking-tight text-ink ${
+        className={`mt-3 text-ink ${
           wide
-            ? "break-words text-lg sm:text-xl"
-            : "text-3xl tabular-nums sm:text-4xl"
+            ? "break-words text-lg font-bold leading-tight sm:text-xl"
+            : "ss-display text-5xl tabular-nums sm:text-6xl"
         }`}
       >
         {value}
       </p>
       {detail ? (
-        <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
+        <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
           {detail}
         </p>
       ) : null}
@@ -202,15 +195,15 @@ function PulseFeature({
   body: string;
 }) {
   return (
-    <li className="border border-line-accent bg-ground/70 p-4">
+    <li className="border-t border-line py-4">
       <span
         aria-hidden="true"
-        className="flex h-10 w-10 items-center justify-center border border-accent/40 bg-surface text-accent"
+        className="flex h-6 w-6 items-center justify-center text-accent"
       >
         <Icon className="h-[18px] w-[18px]" />
       </span>
-      <p className="mt-3 text-sm font-bold tracking-tight text-ink">{name}</p>
-      <p className="mt-1 text-xs leading-relaxed text-ink-muted">{body}</p>
+      <p className="mt-3 text-base font-bold text-ink">{name}</p>
+      <p className="mt-1 text-sm leading-relaxed text-ink-muted">{body}</p>
     </li>
   );
 }
@@ -401,30 +394,13 @@ export function DraftComplete({
   return (
     <section aria-labelledby="otc-draft-complete-title" className="space-y-5">
       {/* ---- 1. THE HERO. The grade, at the size the grade deserves. ---- */}
-      <div
-        className="relative overflow-hidden border border-line-accent bg-surface/50 p-5 sm:p-7"
-        style={{ boxShadow: "0 0 90px -50px rgba(168, 85, 247, 0.6)" }}
-      >
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-px"
-          style={{ backgroundImage: BEACON_HAIRLINE }}
-        />
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{
-            backgroundImage:
-              "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.16) 0%, transparent 58%), radial-gradient(ellipse at 100% 0%, rgba(34, 211, 238, 0.14) 0%, transparent 62%)",
-          }}
-        />
-
-        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="border-t-6 border-line pt-5">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <p className="flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">
+            <p className="ss-kicker flex items-center gap-2.5">
               <span
                 aria-hidden="true"
-                className="flex h-7 w-7 shrink-0 items-center justify-center border border-accent/40 bg-ground text-accent"
+                className="flex h-5 w-5 shrink-0 items-center justify-center"
               >
                 <Trophy className="h-3.5 w-3.5" />
               </span>
@@ -432,28 +408,27 @@ export function DraftComplete({
             </p>
             <h2
               id="otc-draft-complete-title"
-              className="mt-3 text-2xl font-bold leading-tight tracking-tight text-ink sm:text-4xl"
+              className="ss-display mt-3 text-[clamp(40px,6vw,64px)] text-ink"
             >
               Your draft is in the books
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+            <p className="mt-2 text-base leading-relaxed text-ink-muted">
               {leagueName}, {season}, {teamCount} teams. There is nobody left to
               pick, so here is how it went.
             </p>
           </div>
 
           {myGrade ? (
-            <div className="shrink-0 border border-violet-ink/40 bg-ground/70 px-6 py-4 text-center sm:min-w-[178px]">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">
+            <div className="shrink-0 sm:min-w-[178px] sm:text-right">
+              <p className="ss-kicker">
                 Your draft grade
               </p>
               <p
-                className="mt-1 text-6xl font-bold leading-none tracking-tight sm:text-7xl"
-                style={{ backgroundImage: BEACON_GRADIENT }}
+                className="ss-display mt-1 text-[clamp(88px,14vw,140px)] text-ink"
               >
                 {myGrade.letter}
               </p>
-              <p className="mt-2 text-xs text-ink-muted">
+              <p className="mt-2 text-sm text-ink-muted">
                 {ordinal(myGrade.rank)} of {teamCount} in the room
               </p>
             </div>
@@ -464,7 +439,7 @@ export function DraftComplete({
             <div
               role="status"
               aria-busy="true"
-              className="flex shrink-0 items-center justify-center gap-2.5 border border-violet-ink/40 bg-ground/70 px-6 py-4 text-sm text-ink-muted sm:min-w-[178px]"
+              className="flex shrink-0 items-center justify-center gap-2.5 py-4 text-sm text-ink-muted sm:min-w-[178px]"
             >
               <Loader2
                 aria-hidden="true"
@@ -489,17 +464,17 @@ export function DraftComplete({
           </div>
 
           {myGrade?.review ? (
-            <div className="mt-4 border border-line-accent bg-ground/60 p-4">
-              <p className="flex items-center gap-2.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-violet-ink">
+            <div className="mt-4 border-t-3 border-line py-4">
+              <p className="ss-label flex items-center gap-2.5 text-violet-ink">
                 <span
                   aria-hidden="true"
-                  className="flex h-7 w-7 shrink-0 items-center justify-center border border-violet-ink/40 bg-surface"
+                  className="flex h-5 w-5 shrink-0 items-center justify-center"
                 >
                   <ClipboardList className="h-3.5 w-3.5" />
                 </span>
                 The read on your draft
               </p>
-              <p className="mt-3 text-sm leading-relaxed text-ink">
+              <p className="mt-3 text-base leading-relaxed text-ink">
                 {myGrade.review}
               </p>
             </div>
@@ -520,25 +495,25 @@ export function DraftComplete({
               key={view}
               type="button"
               onClick={() => onGoToView(view)}
-              className="group flex min-h-11 items-center gap-3 border border-line-accent bg-ground/60 px-4 py-3.5 text-left transition-colors hover:border-accent/60 hover:bg-surface-elevated focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="group flex min-h-11 items-center gap-3 border-t border-line py-3.5 text-left hover:bg-wash"
             >
               <span
                 aria-hidden="true"
-                className="flex h-10 w-10 shrink-0 items-center justify-center border border-accent/40 bg-surface text-accent"
+                className="flex h-6 w-6 shrink-0 items-center justify-center text-accent"
               >
                 <Icon className="h-[18px] w-[18px]" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-bold text-ink">
+                <span className="block text-base font-bold text-ink">
                   {label}
                 </span>
-                <span className="block text-xs leading-relaxed text-ink-muted">
+                <span className="block text-sm leading-relaxed text-ink-muted">
                   {detail}
                 </span>
               </span>
               <ChevronRight
                 aria-hidden="true"
-                className="h-4 w-4 shrink-0 text-ink-subtle transition-colors group-hover:text-accent"
+                className="h-4 w-4 shrink-0 text-ink-subtle"
               />
             </button>
           ))}
@@ -559,31 +534,19 @@ export function DraftComplete({
               distance the biggest thing on it. ---- */}
       <section
         aria-labelledby="otc-draft-complete-pulse-title"
-        className="relative overflow-hidden border border-violet-ink/40 bg-surface/40 p-5 sm:p-8"
-        style={{
-          boxShadow: "0 0 130px -55px rgba(168, 85, 247, 0.8)",
-          backgroundImage:
-            "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.22) 0%, transparent 58%), radial-gradient(ellipse at 100% 0%, rgba(34, 211, 238, 0.18) 0%, transparent 60%), radial-gradient(ellipse at 50% 130%, rgba(124, 58, 237, 0.20) 0%, transparent 62%)",
-        }}
+        className="border-t-6 border-line pt-5"
       >
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-[2px]"
-          style={{ backgroundImage: BEACON_HAIRLINE }}
-        />
-
-        <div className="relative">
-          <p className="flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">
+        <div>
+          <p className="ss-kicker flex items-center gap-2.5">
             <span
               aria-hidden="true"
-              className="pointer-events-none h-4 w-1 shrink-0 bg-violet"
+              className="h-4 w-1 shrink-0 bg-violet"
             />
             Continue your journey with
           </p>
           <h3
             id="otc-draft-complete-pulse-title"
-            className="mt-2 text-3xl font-bold leading-none tracking-tight sm:text-5xl"
-            style={{ backgroundImage: BEACON_GRADIENT }}
+            className="ss-display mt-2 text-[clamp(48px,7vw,88px)]"
           >
             League Pulse
           </h3>
@@ -608,7 +571,7 @@ export function DraftComplete({
               players is now on IR has a reason to open the page today rather
               than in September. */}
           {changedSinceDraft !== null && changedSinceDraft > 0 ? (
-            <p className="mt-6 flex items-start gap-3 border border-signal-warning/50 bg-signal-warning/10 p-4 text-sm leading-relaxed text-ink">
+            <p className="mt-6 flex items-start gap-3 border-t border-line py-4 text-base leading-relaxed text-ink">
               <ShieldAlert
                 aria-hidden="true"
                 className="mt-0.5 h-5 w-5 shrink-0 text-signal-warning"
@@ -624,17 +587,17 @@ export function DraftComplete({
             </p>
           ) : null}
 
-          <div className="mt-7 flex flex-col gap-3 border-t border-line-accent pt-6 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-7 flex flex-col gap-3 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
             <Link
               href={leagueHref ?? "/tools/league-pulse"}
-              className="inline-flex min-h-12 items-center justify-center gap-2 bg-violet px-6 py-3 text-sm font-bold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:text-base"
+              className="ss-btn ss-btn-violet"
             >
               {leagueHref
                 ? `Open ${leagueName} in League Pulse`
                 : "Find your league in League Pulse"}
               <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
             </Link>
-            <p className="text-xs leading-relaxed text-ink-subtle sm:max-w-xs sm:text-right">
+            <p className="text-sm leading-relaxed text-ink-subtle sm:max-w-xs sm:text-right">
               {leagueHref
                 ? "Opens straight to this league. Nothing to set up."
                 : "Enter the Sleeper username you drafted with and it loads from there."}

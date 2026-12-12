@@ -1,44 +1,41 @@
 /**
- * FF Beacon branded email shell (light, brand-accurate, Gmail-safe).
+ * FF Beacon branded email shell: the Signal Sheet night edition.
  *
- * Why this is a LIGHT email:
- *   The Gmail mobile app ignores the color-scheme meta tags and runs its own
- *   luminance remap. A dark email gets mangled (our near-black background turned
- *   white with muddy text). The robust, professional answer used across the
- *   industry is a LIGHT email: Gmail renders light emails as designed in light
- *   mode and produces a clean, coherent dark version in dark mode, instead of the
- *   broken half-inversion a dark email suffers. So this shell is a white card on a
- *   light-gray page with FF Beacon purple/cyan accents.
+ * Email clients cannot read CSS variables, so this file is the ONE email
+ * palette (EMAIL_COLORS) and every template reads it. Flat ground, ink text,
+ * square buttons, 3 px and 1 px rules, no gradients, no rounded corners, no
+ * shadows. Table-based, inline-styled HTML with web-safe font stacks (Arial
+ * Narrow / Arial for headings, Arial for text, Courier New for figures).
  *
- * What is image-based on purpose (Gmail never recolors IMAGES, only CSS/HTML):
- *   - the logo, served as a black-circle badge PNG (ff-beacon-logo-email.png), so
- *     the mark always sits on its intended backdrop, and
- *   - the social icons, served as brand purple-to-cyan gradient circle PNGs
- *     (/img/email/social-*.png), so they stay on-brand and crisp everywhere.
+ * The color-scheme meta tags declare the email dark on purpose: the ground is
+ * already dark, so a client that remaps colors has nothing to invert.
  *
- * Every cell also carries an explicit bgcolor attribute alongside inline CSS so a
- * client that drops CSS still paints the right surface. buildBrandedEmail()
+ * Every cell also carries an explicit bgcolor attribute alongside inline CSS so
+ * a client that drops CSS still paints the right surface. buildBrandedEmail()
  * returns { html, text }; pass inner content as escaped HTML plus a plain-text
  * body.
  */
 
 import { SITE } from "@/lib/site";
 
-const C = {
-  pageBg: "#EDEFF4", // outer page background (light gray)
-  card: "#FFFFFF", // content card
-  ink: "#1B1F2A", // headings / strong text
-  inkBody: "#454C5A", // body text
-  inkSubtle: "#5B6271", // fine print
-  line: "#E5E7EB", // hairline borders
-  purple: "#7C3AED", // links / accents (AA contrast on white)
-  purpleBright: "#A855F7", // gradient start
-  cyan: "#22D3EE", // gradient end
-  quoteBg: "#F6F4FF", // tinted echo card
-  buttonFrom: "#7C3AED",
-  buttonTo: "#9333EA",
+/** The night edition as literal hex. Violet and flare as TEXT use the lighter inks. */
+export const EMAIL_COLORS = {
+  ground: "#121019",
+  ink: "#EDEEE9",
+  muted: "#C4C6BF",
+  link: "#B9A4FF", // violet as text
+  violet: "#5A1EF5", // violet fill, white text
+  lamp: "#EEF23B", // the one highlight, #111312 text
+  onLamp: "#111312",
+  flare: "#B92D14", // flare fill, white text
+  flareInk: "#FF8A73", // flare as text
   white: "#FFFFFF",
-};
+} as const;
+
+const C = EMAIL_COLORS;
+const FONT_HEAD = "'Arial Narrow',Arial,Helvetica,sans-serif";
+const FONT_BODY = "Arial,Helvetica,sans-serif";
+const FONT_MONO = "'Courier New',Courier,monospace";
 
 /** Absolute site origin for links/images in email (never a relative URL). */
 function siteUrl(): string {
@@ -62,13 +59,13 @@ export function esc(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
-/** A brand-gradient CTA button (bulletproof: VML-free, solid bgcolor fallback). */
+/** The main action: a square lamp button with dark text (solid bgcolor, no VML needed). */
 export function emailButton(label: string, href: string): string {
   return `
     <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:20px 0 4px;">
       <tr>
-        <td align="center" bgcolor="${C.buttonFrom}" style="border-radius:10px;background-color:${C.buttonFrom};background-image:linear-gradient(135deg,${C.buttonFrom} 0%,${C.buttonTo} 100%);">
-          <a href="${esc(href)}" target="_blank" style="display:inline-block;padding:14px 30px;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:bold;color:${C.white};text-decoration:none;border-radius:10px;">${esc(label)}</a>
+        <td align="center" bgcolor="${C.lamp}" style="background-color:${C.lamp};">
+          <a href="${esc(href)}" target="_blank" style="display:inline-block;padding:14px 30px;font-family:${FONT_BODY};font-size:15px;font-weight:bold;color:${C.onLamp};text-decoration:none;">${esc(label)}</a>
         </td>
       </tr>
     </table>`;
@@ -82,11 +79,11 @@ const SOCIALS: Array<{ label: string; href: string; icon: string }> = [
   { label: "Instagram", href: "https://instagram.com/ffbeacon", icon: "social-instagram.png" },
 ];
 
-/** Centered row of image-based social icons (gradient circles). */
+/** Centered row of image-based social icons . */
 function socialRow(): string {
   const cells = SOCIALS.map(
     (s) => `
-        <td style="padding:0 5px;">
+        <td style="padding:0 10px 0 0;">
           <a href="${esc(s.href)}" target="_blank" style="text-decoration:none;">
             <img src="${EMAIL_SITE_URL}/img/email/${s.icon}" width="38" height="38" alt="FF Beacon on ${esc(s.label)}" style="display:block;border:0;outline:none;text-decoration:none;width:38px;height:38px;" />
           </a>
@@ -118,44 +115,42 @@ export function buildBrandedEmail(opts: {
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-  <meta name="color-scheme" content="light" />
-  <meta name="supported-color-schemes" content="light" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="supported-color-schemes" content="dark" />
   <title>${esc(opts.title)}</title>
   <style>
-    :root { color-scheme: light; supported-color-schemes: light; }
-    body { margin:0; padding:0; width:100% !important; background-color:${C.pageBg}; }
-    a { color:${C.purple}; }
+    :root { color-scheme: dark; supported-color-schemes: dark; }
+    body { margin:0; padding:0; width:100% !important; background-color:${C.ground}; }
+    a { color:${C.link}; }
   </style>
 </head>
-<body style="margin:0;padding:0;background-color:${C.pageBg};">
-  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:${C.pageBg};font-size:1px;line-height:1px;">${esc(opts.preheader)}</div>
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${C.pageBg}" style="background-color:${C.pageBg};">
+<body style="margin:0;padding:0;background-color:${C.ground};">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:${C.ground};font-size:1px;line-height:1px;">${esc(opts.preheader)}</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${C.ground}" style="background-color:${C.ground};">
     <tr>
-      <td align="center" bgcolor="${C.pageBg}" style="background-color:${C.pageBg};padding:28px 12px;">
+      <td align="center" bgcolor="${C.ground}" style="background-color:${C.ground};padding:28px 12px;">
         <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;">
-          <!-- Header / brand -->
+          <!-- Header / brand: 6 px ink rule, then the logo -->
           <tr>
-            <td align="center" bgcolor="${C.card}" style="background-color:${C.card};border:1px solid ${C.line};border-bottom:none;border-radius:16px 16px 0 0;padding:32px 24px 22px;">
-              <img src="${logo}" width="78" alt="FF Beacon" style="display:block;margin:0 auto;border:0;outline:none;text-decoration:none;width:78px;height:auto;" />
-              <div style="height:5px;width:104px;margin:18px auto 0;border-radius:999px;background-color:${C.purpleBright};background-image:linear-gradient(135deg,${C.purpleBright} 0%,${C.cyan} 100%);"></div>
-              <p style="margin:14px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;font-style:italic;color:${C.inkSubtle};">${esc(EMAIL_TAGLINE)}</p>
+            <td align="left" bgcolor="${C.ground}" style="background-color:${C.ground};border-top:6px solid ${C.ink};padding:24px 0 18px;">
+              <img src="${logo}" width="78" alt="FF Beacon" style="display:block;border:0;outline:none;text-decoration:none;width:78px;height:auto;" />
+              <p style="margin:14px 0 0;font-family:${FONT_MONO};font-size:12px;letter-spacing:0.06em;text-transform:uppercase;color:${C.muted};">${esc(EMAIL_TAGLINE)}</p>
             </td>
           </tr>
           <!-- Body -->
           <tr>
-            <td bgcolor="${C.card}" style="background-color:${C.card};border-left:1px solid ${C.line};border-right:1px solid ${C.line};padding:6px 32px 30px;">
+            <td bgcolor="${C.ground}" style="background-color:${C.ground};border-top:3px solid ${C.ink};padding:6px 0 30px;">
               ${opts.innerHtml}
             </td>
           </tr>
           <!-- Footer -->
           <tr>
-            <td align="center" bgcolor="${C.card}" style="background-color:${C.card};border:1px solid ${C.line};border-top:none;border-radius:0 0 16px 16px;padding:8px 24px 30px;">
-              <div style="height:1px;line-height:1px;font-size:1px;background-color:${C.line};margin:0 0 22px;">&nbsp;</div>
+            <td align="left" bgcolor="${C.ground}" style="background-color:${C.ground};border-top:1px solid ${C.ink};padding:22px 0 8px;">
               ${socialRow()}
-              <p style="margin:18px 0 4px;font-family:Arial,Helvetica,sans-serif;font-size:14px;">
-                <a href="${EMAIL_SITE_URL}" target="_blank" style="color:${C.purple};text-decoration:none;font-weight:bold;">ffbeacon.com</a>
+              <p style="margin:18px 0 4px;font-family:${FONT_BODY};font-size:14px;">
+                <a href="${EMAIL_SITE_URL}" target="_blank" style="color:${C.link};text-decoration:underline;font-weight:bold;">ffbeacon.com</a>
               </p>
-              <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.6;color:${C.inkSubtle};">
+              <p style="margin:0;font-family:${FONT_BODY};font-size:12px;line-height:1.6;color:${C.muted};">
                 ${esc(EMAIL_TAGLINE)}<br />
                 &copy; ${new Date().getFullYear()} FF Beacon. All rights reserved.
               </p>
@@ -180,12 +175,12 @@ Discord: ${EMAIL_DISCORD_URL}`;
 
 /** A standard body paragraph. */
 export function emailParagraph(html: string): string {
-  return `<p style="margin:16px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.65;color:${C.inkBody};">${html}</p>`;
+  return `<p style="margin:16px 0 0;font-family:${FONT_BODY};font-size:15px;line-height:1.65;color:${C.ink};">${html}</p>`;
 }
 
-/** A body heading. */
+/** A body heading: Arial Narrow, bold, uppercase. */
 export function emailHeading(text: string): string {
-  return `<h1 style="margin:22px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:22px;line-height:1.3;color:${C.ink};">${esc(text)}</h1>`;
+  return `<h1 style="margin:22px 0 0;font-family:${FONT_HEAD};font-size:30px;line-height:1.15;font-weight:bold;text-transform:uppercase;color:${C.ink};">${esc(text)}</h1>`;
 }
 
 /**
@@ -194,16 +189,16 @@ export function emailHeading(text: string): string {
  * `emailHeading` emits an h1, which is right for the one heading that names the
  * message. An email with two of them has no structure for a reader navigating by
  * heading, and the donation receipt was the first message here to need a second
- * level. Same type scale, one step down in weight and size.
+ * level. Same type, one step down in size.
  */
 export function emailSubheading(text: string): string {
-  return `<h2 style="margin:22px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:17px;line-height:1.35;color:${C.ink};">${esc(text)}</h2>`;
+  return `<h2 style="margin:22px 0 0;font-family:${FONT_HEAD};font-size:20px;line-height:1.25;font-weight:bold;text-transform:uppercase;color:${C.ink};">${esc(text)}</h2>`;
 }
 
 /**
- * A numbered step list (badge + title + body + link). `body` is raw HTML so a step
- * can include an inline link; pass only trusted static copy there. `title` and
- * `linkLabel` are escaped.
+ * A numbered step list (square number + title + body + link). `body` is raw HTML
+ * so a step can include an inline link; pass only trusted static copy there.
+ * `title` and `linkLabel` are escaped.
  */
 export function emailStepList(
   steps: Array<{ title: string; body: string; linkLabel: string; href: string }>,
@@ -211,19 +206,19 @@ export function emailStepList(
   return steps
     .map(
       (s, i) => `
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:18px 0 0;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:18px 0 0;border-top:1px solid ${C.ink};">
       <tr>
-        <td valign="top" width="42" style="width:42px;">
+        <td valign="top" width="42" style="width:42px;padding-top:12px;">
           <table role="presentation" cellpadding="0" cellspacing="0" border="0">
             <tr>
-              <td align="center" valign="middle" width="30" height="30" bgcolor="${C.purple}" style="width:30px;height:30px;border-radius:15px;background-color:${C.purple};color:${C.white};font-family:Arial,Helvetica,sans-serif;font-size:14px;font-weight:bold;line-height:30px;">${i + 1}</td>
+              <td align="center" valign="middle" width="30" height="30" bgcolor="${C.violet}" style="width:30px;height:30px;background-color:${C.violet};color:${C.white};font-family:${FONT_MONO};font-size:14px;font-weight:bold;line-height:30px;">${i + 1}</td>
             </tr>
           </table>
         </td>
-        <td valign="top">
-          <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:${C.ink};">${esc(s.title)}</p>
-          <p style="margin:5px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.6;color:${C.inkBody};">${s.body}</p>
-          <p style="margin:7px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:14px;"><a href="${esc(s.href)}" target="_blank" style="color:${C.purple};font-weight:bold;text-decoration:none;">${esc(s.linkLabel)}</a></p>
+        <td valign="top" style="padding-top:12px;">
+          <p style="margin:0;font-family:${FONT_BODY};font-size:16px;font-weight:bold;color:${C.ink};">${esc(s.title)}</p>
+          <p style="margin:5px 0 0;font-family:${FONT_BODY};font-size:14px;line-height:1.6;color:${C.ink};">${s.body}</p>
+          <p style="margin:7px 0 0;font-family:${FONT_BODY};font-size:14px;"><a href="${esc(s.href)}" target="_blank" style="color:${C.link};font-weight:bold;text-decoration:underline;">${esc(s.linkLabel)}</a></p>
         </td>
       </tr>
     </table>`,
@@ -231,21 +226,21 @@ export function emailStepList(
     .join("");
 }
 
-/** A tinted "quote" card with a purple accent rule, echoing the visitor's input. */
+/** The visitor's input echoed back: a 3 px rule on top, 1 px rules between rows, labels in Courier New. */
 export function emailQuoteCard(rows: Array<{ label: string; value: string }>): string {
   const body = rows
     .map(
       (r) => `
       <tr>
-        <td style="padding:11px 18px 0;font-family:Arial,Helvetica,sans-serif;font-size:11px;font-weight:bold;text-transform:uppercase;letter-spacing:0.08em;color:${C.purple};">${esc(r.label)}</td>
+        <td style="padding:11px 0 0;border-top:1px solid ${C.ink};font-family:${FONT_MONO};font-size:11px;font-weight:bold;text-transform:uppercase;letter-spacing:0.08em;color:${C.link};">${esc(r.label)}</td>
       </tr>
       <tr>
-        <td style="padding:3px 18px 12px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:${C.ink};">${esc(r.value)}</td>
+        <td style="padding:3px 0 12px;font-family:${FONT_BODY};font-size:15px;line-height:1.55;color:${C.ink};">${esc(r.value)}</td>
       </tr>`,
     )
     .join("");
   return `
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${C.quoteBg}" style="margin:20px 0 0;background-color:${C.quoteBg};border:1px solid ${C.line};border-left:4px solid ${C.purpleBright};border-radius:10px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:20px 0 0;border-top:3px solid ${C.ink};">
       ${body}
     </table>`;
 }

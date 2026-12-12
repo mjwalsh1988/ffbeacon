@@ -45,28 +45,13 @@ export function ChampionCard({
     <Panel
       eyebrow={season ? `${season} champion` : "Champion"}
       title={lastStanding ? "Last one standing" : mostPoints ? "Most points standing" : "League champion"}
-      bodyClassName="px-4 py-4 sm:px-5"
-      glow
+      bodyClassName="py-4"
     >
-      <div
-        className="relative overflow-hidden border border-accent/60 p-4 sm:p-5"
-        style={{
-          backgroundImage:
-            "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.22) 0%, transparent 62%), radial-gradient(ellipse at 100% 100%, rgba(34, 211, 238, 0.20) 0%, transparent 62%)",
-        }}
-      >
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-0.5"
-          style={{
-            backgroundImage:
-              "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-          }}
-        />
+      <div className="band px-4 py-5 sm:px-5">
         <div className="flex flex-wrap items-center gap-3 sm:gap-4">
           <span
             aria-hidden="true"
-            className="flex h-12 w-12 shrink-0 items-center justify-center border border-accent/50 bg-accent/10 text-accent sm:h-14 sm:w-14"
+            className="flex h-12 w-12 shrink-0 items-center justify-center text-accent sm:h-14 sm:w-14"
           >
             <Trophy className="h-6 w-6 sm:h-7 sm:w-7" />
           </span>
@@ -80,11 +65,11 @@ export function ChampionCard({
             size={48}
           />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-xl font-extrabold tracking-tight text-ink sm:text-2xl">
+            <p className="ss-display truncate text-[clamp(32px,5vw,56px)] text-ink">
               {champion.name}
             </p>
             {champion.ownerLabel && (
-              <p className="truncate text-sm font-semibold text-accent">
+              <p className="truncate text-sm font-semibold text-ink">
                 {champion.ownerLabel}
               </p>
             )}

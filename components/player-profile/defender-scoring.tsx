@@ -150,10 +150,10 @@ export function DefenderScoringProvider({
   return (
     <ScoringContext.Provider value={{ option }}>
       <fieldset
-        className="border border-line bg-surface/60 p-4"
+        className="border-0 border-t-3 border-line p-0 pt-4"
         aria-describedby={`${groupId}-help`}
       >
-        <legend className="px-1 text-sm font-semibold text-ink">Score this player as</legend>
+        <legend className="pr-2 text-sm font-semibold text-ink">Score this player as</legend>
         <p id={`${groupId}-help`} className="text-xs leading-relaxed text-ink-subtle">
           Every point figure below is worked out from the stat line under the scoring you pick.
           Tackle and sack values differ a lot between leagues.
@@ -164,10 +164,10 @@ export function DefenderScoringProvider({
             return (
               <label
                 key={o.id}
-                className={`flex min-h-11 cursor-pointer items-center gap-2 border px-3 py-2 text-sm transition-colors focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus ${
+                className={`flex min-h-11 cursor-pointer items-center gap-2 border-2 border-line px-3 py-2 text-sm focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus ${
                   checked
-                    ? "border-accent bg-accent/10 text-ink"
-                    : "border-line bg-ground/60 text-ink-muted hover:border-line-accent"
+                    ? "bg-wash font-bold text-ink"
+                    : "text-ink-muted hover:bg-wash"
                 }`}
               >
                 <input
@@ -280,12 +280,12 @@ export function DefenderGameLog({
   const cols = DEFENDER_COLUMNS;
   return (
     <StatScroll caption={`${playerName}, ${season} weekly defensive stat lines, scored in ${option.label}`}>
-      <table className="w-full min-w-[900px] text-sm">
+      <table className="ss-table min-w-[900px] text-sm">
         <caption className="sr-only">
           {playerName}, {season} weekly defensive stat lines. Points are in {option.label}.
         </caption>
-        <thead className="text-left text-[11px] uppercase tracking-wider text-ink-subtle">
-          <tr className="border-b border-line">
+        <thead className="text-left text-ink-subtle">
+          <tr>
             <Th numeric={false} title="Week">Wk</Th>
             <Th numeric={false} title="Opponent">Opp</Th>
             <Th title="Share of team defensive snaps">Snap%</Th>
@@ -300,14 +300,14 @@ export function DefenderGameLog({
             <Th title="Points against projection">+/-</Th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-line">
+        <tbody>
           {weeks.map((w) => {
             const proj = w.projected ? pointsFor(w.projected, option.map) : null;
             if (w.status === "played") {
               const pts = pointsFor(w.line, option.map);
               const delta = proj !== null ? pts - proj : null;
               return (
-                <tr key={w.week} className="align-top hover:bg-surface">
+                <tr key={w.week} className="align-top hover:bg-wash">
                   <th scope="row" className="whitespace-nowrap px-3 py-2 text-left font-mono font-medium text-ink">
                     {w.week}
                   </th>
@@ -346,7 +346,7 @@ export function DefenderGameLog({
                 key={w.week}
                 className={`align-top ${
                   w.status === "bye"
-                    ? "bg-black/55 "
+                    ? "bg-wash "
                     : ""
                 }`}
               >
@@ -389,12 +389,12 @@ export function DefenderCareerTable({
   }
   return (
     <StatScroll caption={`${playerName}, career defensive totals by season, scored in ${option.label}`}>
-      <table className="w-full min-w-[980px] text-sm">
+      <table className="ss-table min-w-[980px] text-sm">
         <caption className="sr-only">
           {playerName}, regular-season defensive totals by season. Points are in {option.label}.
         </caption>
-        <thead className="text-left text-[11px] uppercase tracking-wider text-ink-subtle">
-          <tr className="border-b border-line">
+        <thead className="text-left text-ink-subtle">
+          <tr>
             <Th numeric={false}>Season</Th>
             <Th numeric={false} title="Position">Pos</Th>
             <Th title="Games">G</Th>
@@ -410,11 +410,11 @@ export function DefenderCareerTable({
             <Th title="Points per game">PPG</Th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-line">
+        <tbody>
           {seasons.map((s) => {
             const pts = pointsFor(s.line, option.map);
             return (
-              <tr key={s.season} className="align-top hover:bg-surface">
+              <tr key={s.season} className="align-top hover:bg-wash">
                 <th scope="row" className="whitespace-nowrap px-3 py-2 text-left font-mono font-medium text-ink">
                   {s.season}
                 </th>
@@ -493,7 +493,7 @@ export function DefenderThisWeek({
       helper={`${engineDisplay} projection, ${option.label}`}
       headingLevel={headingLevel}
     >
-      <p className="font-mono text-3xl font-bold tabular-nums text-violet-ink">
+      <p className="font-mono text-3xl font-bold tabular-nums text-ink">
         {pts.toFixed(1)}
         <span className="ml-2 font-sans text-sm font-medium text-ink-muted">projected points</span>
       </p>

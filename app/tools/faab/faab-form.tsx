@@ -244,21 +244,11 @@ export function FaabForm({
 
       <form
         onSubmit={(event) => event.preventDefault()}
-        className="relative space-y-6 border border-line bg-surface p-6 sm:p-7"
-        style={{ boxShadow: "0 0 64px -44px rgba(168, 85, 247, 0.6)" }}
+        className="relative space-y-6 border-t-6 border-line pt-6"
         aria-labelledby="faab-form-heading"
       >
-      {/* Beacon hairline inset from the corners so it does not poke past the
-          rounded edges. The form intentionally avoids overflow-hidden so the
-          player combobox listbox can extend past the card bounds. */}
-      <span
-        aria-hidden="true"
-        className="absolute inset-x-6 top-0 h-px"
-        style={{
-          backgroundImage:
-            "linear-gradient(90deg, transparent 0%, #A855F7 35%, #22D3EE 65%, transparent 100%)",
-        }}
-      />
+      {/* The form is a ruled section, not a box, and intentionally avoids
+          overflow-hidden so the player combobox listbox can extend past it. */}
       {/* Setup on the left, the bid on the right, from lg up. Both columns are
           there before a player is picked too: the right one holds the empty
           state that explains what it will show, which is a better use of the
@@ -272,10 +262,13 @@ export function FaabForm({
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-start lg:gap-8">
       <div className="relative z-10 space-y-6">
       <div>
-        <h2 id="faab-form-heading" className="text-lg font-semibold tracking-tight text-ink">
+        <h2
+          id="faab-form-heading"
+          className="ss-display text-[clamp(30px,4vw,40px)] text-ink"
+        >
           No league? Enter your setup instead
         </h2>
-        <p className="mt-1 text-sm leading-relaxed text-ink-muted">
+        <p className="mt-3 text-base leading-normal text-ink-muted">
           We price him against the best player you could already start in a league
           this size, then adjust for his projections, usage, and the calendar.
         </p>
@@ -312,9 +305,9 @@ export function FaabForm({
       {/* League setup, in the order a reader thinks about it: what kind of
           league, how it is shaped, what the money is, how the room bids, and
           only then what this particular claim is worth to them. */}
-      <fieldset className="border border-line bg-ground/40 p-4">
-        <legend className="px-1 text-sm font-semibold text-ink">League setup</legend>
-        <div className="mt-2 space-y-5">
+      <fieldset className="min-w-0 border-0 p-0">
+        <legend className="ss-kicker w-full border-t-3 border-line pt-3">League setup</legend>
+        <div className="mt-3 space-y-5">
           <ChoiceGroup
             label="What kind of league?"
             help="A chopped or guillotine league eliminates the lowest score every week, which changes what a claim is worth and what it costs."
@@ -359,7 +352,7 @@ export function FaabForm({
 
           <div className="grid gap-5 sm:grid-cols-2">
             <div>
-              <label htmlFor="faab-budget" className="block text-sm font-medium text-ink">
+              <label htmlFor="faab-budget" className="ss-field-label">
                 Your remaining FAAB
               </label>
               <input
@@ -374,23 +367,20 @@ export function FaabForm({
                 onChange={(event) =>
                   setBudget(Number.parseInt(event.target.value || "0", 10))
                 }
-                className="mt-2 min-h-11 w-full max-w-xs border border-line bg-ground px-3 py-2.5 text-sm text-ink caret-violet-ink focus:border-violet-ink focus:outline-none focus:ring-2 focus:ring-violet-ink/30"
+                className="ss-field max-w-xs"
               />
               {!budgetValid && (
                 <p
                   id="faab-budget-error"
                   role="alert"
-                  className="mt-1.5 text-xs text-signal-danger"
+                  className="mt-1.5 text-sm font-semibold text-signal-danger"
                 >
                   Enter a remaining budget of at least 1 FAAB.
                 </p>
               )}
             </div>
             <div>
-              <label
-                htmlFor="faab-league-budget"
-                className="block text-sm font-medium text-ink"
-              >
+              <label htmlFor="faab-league-budget" className="ss-field-label">
                 League starting budget
               </label>
               <input
@@ -405,11 +395,11 @@ export function FaabForm({
                 onChange={(event) =>
                   setLeagueBudget(Number.parseInt(event.target.value || "0", 10))
                 }
-                className="mt-2 min-h-11 w-full max-w-xs border border-line bg-ground px-3 py-2.5 text-sm text-ink caret-violet-ink focus:border-violet-ink focus:outline-none focus:ring-2 focus:ring-violet-ink/30"
+                className="ss-field max-w-xs"
               />
               <p
                 id="faab-league-budget-help"
-                className="mt-1.5 text-xs leading-relaxed text-ink-subtle"
+                className="mt-1.5 text-sm leading-normal text-ink-subtle"
               >
                 What everyone started the season with. Every price we quote is a
                 share of this, so 12% is 12 of 100 and 120 of 1,000.
@@ -443,20 +433,21 @@ export function FaabForm({
           />
 
           <fieldset aria-describedby="faab-need-help">
-            <legend className="block text-sm font-medium text-ink">
+            <legend className="ss-field-label mb-0">
               How badly do you need this position?
             </legend>
             <p
               id="faab-need-help"
-              className="mt-1 text-xs leading-relaxed text-ink-subtle"
+              className="mt-1 text-sm leading-normal text-ink-subtle"
             >
               Manual mode only. With a league connected we read your need from
               your roster.
             </p>
-            <div className="mt-2 flex max-w-md flex-col gap-2">
-              {(["low", "medium", "high"] as NeedLevel[]).map((level) => (
+            <div className="mt-2 flex max-w-md flex-col">
+              {(["low", "medium", "high"] as NeedLevel[]).map((level, index) => (
                 <NeedOption
                   key={level}
+                  first={index === 0}
                   level={level}
                   selected={need === level}
                   onSelect={() => setNeed(level)}
@@ -465,28 +456,25 @@ export function FaabForm({
             </div>
           </fieldset>
           {isChopped && (
-            <div className="space-y-5 border border-line bg-surface/40 p-4">
+            <div className="space-y-5 border-t-3 border-line pt-4">
               {!onGuillotinePage && (
-                <p className="text-sm leading-relaxed text-ink-muted">
+                <p className="text-base leading-normal text-ink-muted">
                   This mode has its own page:{" "}
                   <Link
                     href="/tools/faab/guillotine"
-                    className="font-medium text-accent underline underline-offset-2 hover:text-accent/80 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                    className="font-medium text-accent underline underline-offset-2 hover:text-accent/80"
                   >
                     the guillotine FAAB calculator
                   </Link>
                   , with chopped-league notes and what chopped leagues actually pay.
                 </p>
               )}
-              <p className="text-sm font-semibold text-ink">
+              <p className="ss-kicker">
                 Your chopped league, this week
               </p>
               <div className="grid gap-5 sm:grid-cols-2">
                 <div>
-                  <label
-                    htmlFor="faab-start-count"
-                    className="block text-sm font-medium text-ink"
-                  >
+                  <label htmlFor="faab-start-count" className="ss-field-label">
                     Teams at the start
                   </label>
                   <input
@@ -499,14 +487,11 @@ export function FaabForm({
                     onChange={(event) =>
                       setStartCount(Number.parseInt(event.target.value || "0", 10))
                     }
-                    className="mt-2 min-h-11 w-full max-w-xs border border-line bg-ground px-3 py-2.5 text-sm text-ink caret-violet-ink focus:border-violet-ink focus:outline-none focus:ring-2 focus:ring-violet-ink/30"
+                    className="ss-field max-w-xs"
                   />
                 </div>
                 <div>
-                  <label
-                    htmlFor="faab-alive-count"
-                    className="block text-sm font-medium text-ink"
-                  >
+                  <label htmlFor="faab-alive-count" className="ss-field-label">
                     Teams still alive
                   </label>
                   <input
@@ -520,11 +505,11 @@ export function FaabForm({
                     onChange={(event) =>
                       setAliveCount(Number.parseInt(event.target.value || "0", 10))
                     }
-                    className="mt-2 min-h-11 w-full max-w-xs border border-line bg-ground px-3 py-2.5 text-sm text-ink caret-violet-ink focus:border-violet-ink focus:outline-none focus:ring-2 focus:ring-violet-ink/30"
+                    className="ss-field max-w-xs"
                   />
                   <p
                     id="faab-alive-help"
-                    className="mt-1.5 text-xs leading-relaxed text-ink-subtle"
+                    className="mt-1.5 text-sm leading-normal text-ink-subtle"
                   >
                     Prices fall as the field shrinks, because fewer teams are
                     left to bid and the pool is full of starters.
@@ -545,10 +530,7 @@ export function FaabForm({
               />
 
               <div>
-                <label
-                  htmlFor="faab-platform"
-                  className="block text-sm font-medium text-ink"
-                >
+                <label htmlFor="faab-platform" className="ss-field-label">
                   Platform rules
                 </label>
                 <select
@@ -558,7 +540,7 @@ export function FaabForm({
                     setPlatform(event.target.value as ChoppedPlatformKey)
                   }
                   aria-describedby="faab-platform-help"
-                  className="mt-2 min-h-11 w-full max-w-xs border border-line bg-ground px-3 py-2.5 text-sm text-ink focus:border-violet-ink focus:outline-none focus:ring-2 focus:ring-violet-ink/30"
+                  className="ss-field max-w-xs"
                 >
                   {CHOPPED_PLATFORMS.map((option) => (
                     <option key={option.key} value={option.key}>
@@ -568,7 +550,7 @@ export function FaabForm({
                 </select>
                 <p
                   id="faab-platform-help"
-                  className="mt-1.5 text-xs leading-relaxed text-ink-subtle"
+                  className="mt-1.5 text-sm leading-normal text-ink-subtle"
                 >
                   Sets the smallest bid your platform accepts, and the last week
                   a chopped roster is released back onto waivers.
@@ -582,7 +564,7 @@ export function FaabForm({
 
       </div>
 
-      <div className="lg:sticky lg:top-24">
+      <div className="lg:sticky lg:top-4">
       <ManualResult
         player={selectedPlayer}
         formatSlug={formatSlug}
@@ -614,10 +596,7 @@ function OrDivider() {
       className="my-16 flex items-center gap-4 sm:my-20"
     >
       <span aria-hidden="true" className="h-px flex-1 bg-line" />
-      <span
-        aria-hidden="true"
-        className="flex h-11 w-11 items-center justify-center border border-line bg-surface text-xs font-semibold uppercase tracking-[0.12em] text-ink-muted"
-      >
+      <span aria-hidden="true" className="ss-tag">
         or
       </span>
       <span aria-hidden="true" className="h-px flex-1 bg-line" />
@@ -627,15 +606,15 @@ function OrDivider() {
 
 
 /**
- * The same pill radiogroup as PillGroup, for the controls whose options are
- * words rather than numbers.
+ * The same joined segmented radiogroup as PillGroup, for the controls whose
+ * options are words rather than numbers.
  *
  * Kept as its own component rather than making PillGroup generic, because the
  * two differ in what they render (a tabular number against a label that can
  * wrap) and merging them would mean a component with two layouts and a flag.
  * Native radios either way, so arrow keys, the selected state and the group's
- * name all come from the platform, and the selected pill carries a tick as
- * well as the gradient.
+ * name all come from the platform, and the selected segment carries a tick as
+ * well as the ink fill.
  */
 function ChoiceGroup<T extends string>({
   label,
@@ -657,18 +636,21 @@ function ChoiceGroup<T extends string>({
   const helpId = useId();
   return (
     <fieldset aria-describedby={helpId}>
-      <legend className="flex items-center gap-2 text-sm font-medium text-ink">
-        <Icon aria-hidden="true" className="h-4 w-4 text-accent" />
+      <legend className="ss-field-label mb-0 flex items-center gap-2">
+        <Icon aria-hidden="true" className="h-4 w-4" />
         {label}
       </legend>
-      <p id={helpId} className="mt-1 text-xs leading-relaxed text-ink-subtle">
+      <p id={helpId} className="mt-1 text-sm leading-normal text-ink-subtle">
         {help}
       </p>
-      <div className="mt-2 flex flex-wrap gap-2">
-        {options.map((option) => {
+      <div className="mt-2 flex flex-wrap">
+        {options.map((option, index) => {
           const selected = option.key === value;
           return (
-            <label key={option.key} className="relative cursor-pointer">
+            <label
+              key={option.key}
+              className={`relative cursor-pointer ${index > 0 ? "-ml-0.5" : ""}`}
+            >
               <input
                 type="radio"
                 name={name}
@@ -678,25 +660,10 @@ function ChoiceGroup<T extends string>({
                 className="peer sr-only"
               />
               <span
-                className={`flex min-h-11 min-w-11 items-center justify-center gap-1.5 border px-4 py-2 text-sm font-semibold motion-safe:transition-all peer-focus-visible:outline peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus ${
-                  selected
-                    ? "border-transparent text-ink"
-                    : "border-line bg-ground text-ink-muted hover:border-line-accent hover:text-ink"
-                }`}
-                style={
-                  selected
-                    ? {
-                        backgroundImage:
-                          "linear-gradient(135deg, rgba(168,85,247,0.22) 0%, rgba(34,211,238,0.14) 100%)",
-                        borderColor: "rgba(168,85,247,0.55)",
-                        boxShadow: "0 0 28px -16px rgba(168,85,247,0.7)",
-                      }
-                    : undefined
-                }
+                data-active={selected}
+                className="ss-seg gap-1.5 peer-focus-visible:outline peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus"
               >
-                {selected && (
-                  <Check aria-hidden="true" className="h-3.5 w-3.5 text-accent" />
-                )}
+                {selected && <Check aria-hidden="true" className="h-3.5 w-3.5" />}
                 {option.label}
               </span>
             </label>
@@ -708,11 +675,11 @@ function ChoiceGroup<T extends string>({
 }
 
 /**
- * Accessible pill-style radiogroup for the team count and starter count. Native
+ * Accessible joined-segment radiogroup for the team count and starter count. Native
  * radios are kept (visually hidden) so keyboard + screen reader semantics are
- * preserved; the selected pill lights up with the beacon gradient. The help
- * text is always visible (best for screen readers) and wired via
- * aria-describedby on the group.
+ * preserved; the selected segment is filled ink. The help text is always
+ * visible (best for screen readers) and wired via aria-describedby on the
+ * group.
  */
 function PillGroup({
   label,
@@ -734,18 +701,21 @@ function PillGroup({
   const helpId = useId();
   return (
     <fieldset aria-describedby={helpId}>
-      <legend className="flex items-center gap-2 text-sm font-medium text-ink">
-        <Icon aria-hidden="true" className="h-4 w-4 text-accent" />
+      <legend className="ss-field-label mb-0 flex items-center gap-2">
+        <Icon aria-hidden="true" className="h-4 w-4" />
         {label}
       </legend>
-      <p id={helpId} className="mt-1 text-xs leading-relaxed text-ink-subtle">
+      <p id={helpId} className="mt-1 text-sm leading-normal text-ink-subtle">
         {help}
       </p>
-      <div className="mt-2 flex flex-wrap gap-2">
-        {options.map((opt) => {
+      <div className="mt-2 flex flex-wrap">
+        {options.map((opt, index) => {
           const selected = opt === value;
           return (
-            <label key={opt} className="relative cursor-pointer">
+            <label
+              key={opt}
+              className={`relative cursor-pointer ${index > 0 ? "-ml-0.5" : ""}`}
+            >
               <input
                 type="radio"
                 name={name}
@@ -755,25 +725,12 @@ function PillGroup({
                 className="peer sr-only"
               />
               <span
-                className={`flex h-11 min-w-11 items-center justify-center gap-1 border px-4 text-sm font-semibold tabular-nums motion-safe:transition-all peer-focus-visible:outline peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus ${
-                  selected
-                    ? "border-transparent text-ink"
-                    : "border-line bg-ground text-ink-muted hover:border-line-accent hover:text-ink"
-                }`}
-                style={
-                  selected
-                    ? {
-                        backgroundImage:
-                          "linear-gradient(135deg, rgba(168,85,247,0.22) 0%, rgba(34,211,238,0.14) 100%)",
-                        borderColor: "rgba(168,85,247,0.55)",
-                        boxShadow: "0 0 28px -16px rgba(168,85,247,0.7)",
-                      }
-                    : undefined
-                }
+                data-active={selected}
+                className="ss-seg gap-1 tabular-nums peer-focus-visible:outline peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus"
               >
-                {/* Non-color selection cue (alongside the gradient fill) so the
-                    active pill is distinguishable without relying on color. */}
-                {selected && <Check aria-hidden="true" className="h-3.5 w-3.5 text-accent" />}
+                {/* Non-color selection cue (alongside the ink fill) so the
+                    active segment is distinguishable without relying on color. */}
+                {selected && <Check aria-hidden="true" className="h-3.5 w-3.5" />}
                 {opt}
               </span>
             </label>
@@ -785,25 +742,27 @@ function PillGroup({
 }
 
 /**
- * Roster-need selector rendered as a card-style radio. The native radio is
- * kept (visually hidden) so the group stays a real, keyboard-and-screen-reader
- * accessible radiogroup; the visible card carries an icon, a title, and an
- * intensity hint. The selected card lights up with the beacon gradient. Focus
- * is mirrored onto the card via the peer-focus-visible ring.
+ * Roster-need selector rendered as a stacked, joined radio. The native radio
+ * is kept (visually hidden) so the group stays a real, keyboard-and-screen-
+ * reader accessible radiogroup; the visible row carries an icon, a title, and
+ * an intensity hint. The selected row is filled ink. Focus is mirrored onto
+ * the row via the peer-focus-visible outline.
  */
 function NeedOption({
   level,
   selected,
+  first,
   onSelect,
 }: {
   level: NeedLevel;
   selected: boolean;
+  first: boolean;
   onSelect: () => void;
 }) {
   const meta = NEED_META[level];
   const Icon = meta.icon;
   return (
-    <label className="group relative block cursor-pointer">
+    <label className={`group relative block cursor-pointer ${first ? "" : "-mt-0.5"}`}>
       <input
         type="radio"
         name="need"
@@ -813,47 +772,15 @@ function NeedOption({
         className="peer sr-only"
       />
       <span
-        className={`flex min-h-11 items-center gap-3 border p-3 motion-safe:transition-all peer-focus-visible:outline peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus ${
-          selected
-            ? "border-transparent text-ink"
-            : "border-line bg-ground/60 text-ink-muted hover:border-line-accent hover:text-ink"
-        }`}
-        style={
-          selected
-            ? {
-                backgroundImage:
-                  "linear-gradient(135deg, rgba(168,85,247,0.20) 0%, rgba(34,211,238,0.12) 100%)",
-                borderColor: "rgba(168,85,247,0.55)",
-                boxShadow: "0 0 36px -18px rgba(168,85,247,0.7)",
-              }
-            : undefined
-        }
+        data-active={selected}
+        className="ss-seg w-full justify-start gap-3 py-2 text-left peer-focus-visible:outline peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus"
       >
-        <span
-          aria-hidden="true"
-          className={`flex h-9 w-9 shrink-0 items-center justify-center border ${
-            selected ? "" : "border-line bg-ground text-accent"
-          }`}
-          style={
-            selected
-              ? {
-                  backgroundImage:
-                    "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)",
-                  borderColor: "transparent",
-                  color: "#07070D",
-                }
-              : undefined
-          }
-        >
-          <Icon className="h-4 w-4" />
-        </span>
+        <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
         <span className="min-w-0">
-          <span className="block text-sm font-semibold">{meta.title}</span>
-          <span className="block text-xs text-ink-subtle">{meta.hint}</span>
+          <span className="block text-base font-bold">{meta.title}</span>
+          <span className="block text-sm font-normal">{meta.hint}</span>
         </span>
-        {selected && (
-          <Check aria-hidden="true" className="ml-auto h-4 w-4 text-accent" />
-        )}
+        {selected && <Check aria-hidden="true" className="ml-auto h-4 w-4" />}
       </span>
     </label>
   );
@@ -862,7 +789,8 @@ function NeedOption({
 /**
  * Small banner pinned to the top of the form so the user always knows which
  * (source, format) pair is feeding rankings + values. Mirrors the design of
- * the league overview header chips: icon + label + value, brand-cyan accents.
+ * the league overview header chips: icon + label + value, set as plain text
+ * between two hairlines.
  */
 function SourceContextBar({
   formatName,
@@ -874,35 +802,23 @@ function SourceContextBar({
   valueSourceName: string | null;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-2 border border-line bg-ground/60 px-3 py-2.5 text-xs text-ink-muted">
-      <ContextChip
-        icon={Trophy}
-        label="Format"
-        value={formatName}
-        tone="purple"
-      />
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-y border-line py-2.5 text-sm text-ink-muted">
+      <ContextChip icon={Trophy} label="Format" value={formatName} />
       <ContextChip
         icon={BarChart3}
         label="Rankings"
         value={rankingsSourceName ?? "-"}
-        tone="cyan"
       />
       {valueSourceName && valueSourceName !== rankingsSourceName ? (
-        <ContextChip
-          icon={Database}
-          label="Values"
-          value={valueSourceName}
-          tone="cyan"
-        />
+        <ContextChip icon={Database} label="Values" value={valueSourceName} />
       ) : (
         <ContextChip
           icon={Database}
           label="Values"
           value={valueSourceName ?? rankingsSourceName ?? "-"}
-          tone="cyan"
         />
       )}
-      <p className="ml-auto text-[11px] text-ink-subtle">
+      <p className="ml-auto text-sm text-ink-subtle">
         Change source or format from the site header.
       </p>
     </div>
@@ -913,41 +829,15 @@ function ContextChip({
   icon: Icon,
   label,
   value,
-  tone,
 }: {
   icon: typeof Trophy;
   label: string;
   value: string;
-  tone: "cyan" | "purple";
 }) {
-  const palette =
-    tone === "cyan"
-      ? {
-          backgroundColor: "rgba(34, 211, 238, 0.08)",
-          borderColor: "rgba(34, 211, 238, 0.30)",
-          iconColor: "#22D3EE",
-        }
-      : {
-          backgroundColor: "rgba(168, 85, 247, 0.08)",
-          borderColor: "rgba(168, 85, 247, 0.30)",
-          iconColor: "#A855F7",
-        };
   return (
-    <span
-      className="inline-flex items-center gap-2 border px-2.5 py-1 text-xs"
-      style={{
-        backgroundColor: palette.backgroundColor,
-        borderColor: palette.borderColor,
-      }}
-    >
-      <Icon
-        className="h-3.5 w-3.5"
-        style={{ color: palette.iconColor }}
-        aria-hidden="true"
-      />
-      <span className="font-semibold uppercase tracking-[0.14em] text-ink-subtle">
-        {label}
-      </span>
+    <span className="inline-flex items-center gap-2 text-sm">
+      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+      <span className="ss-label text-ink-subtle">{label}</span>
       <span className="font-semibold text-ink">{value}</span>
     </span>
   );
@@ -976,17 +866,8 @@ function SelectedPlayerCard({
   return (
     <section
       aria-label="Selected player"
-      className="relative overflow-hidden border border-line bg-ground/60 p-4"
+      className="border-t-3 border-line pt-4"
     >
-      {/* Left-edge gradient accent strip, the shared FF Beacon card motif. */}
-      <span
-        aria-hidden="true"
-        className="absolute inset-y-0 left-0 w-px"
-        style={{
-          backgroundImage:
-            "linear-gradient(180deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-        }}
-      />
       <div className="flex flex-wrap items-start gap-4">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <PlayerHeadshot
@@ -996,8 +877,8 @@ function SelectedPlayerCard({
             size={48}
           />
           <div className="min-w-0">
-            <h3 className="truncate text-base font-semibold text-ink">{player.name}</h3>
-            <p className="truncate text-xs text-ink-subtle">
+            <h3 className="ss-display truncate text-[28px] text-ink">{player.name}</h3>
+            <p className="mt-1 truncate text-sm text-ink-subtle">
               {player.position}
               {player.team ? `, ${player.team}` : ""}, {formatName}
             </p>
@@ -1005,7 +886,7 @@ function SelectedPlayerCard({
         </div>
       </div>
 
-      <dl className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
+      <dl className="mt-4 grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-3">
         <Metric
           label={`${player.position} rank`}
           value={`#${player.position_rank}`}
@@ -1042,11 +923,11 @@ function SelectedPlayerCard({
       {/* `unranked` is the flag the manual list's defenders carry
           (calculator-data.ts): no value source prices one. */}
       {player.unranked && (
-        <p className="mt-3 text-sm leading-relaxed text-ink-muted">
+        <p className="mt-3 text-base leading-normal text-ink-muted">
           No value source prices a defender. See where he sits in our{" "}
           <Link
             href="/rankings/idp"
-            className="font-medium text-accent underline underline-offset-2 hover:text-accent/80 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="font-medium text-accent underline underline-offset-2 hover:text-accent/80"
           >
             IDP rankings
           </Link>
@@ -1079,14 +960,10 @@ function Metric({
   attribution: string;
 }) {
   return (
-    <div className="border border-line/60 bg-surface px-3 py-2.5">
-      <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
-        {label}
-      </dt>
-      <dd className="mt-0.5 font-mono text-lg font-semibold tabular-nums text-ink">
-        {value}
-      </dd>
-      <p className="mt-0.5 text-[10px] text-ink-subtle">via {attribution}</p>
+    <div className="border-t border-line pt-2">
+      <dt className="ss-label text-ink-subtle">{label}</dt>
+      <dd className="ss-fig mt-0.5 text-xl font-semibold text-ink">{value}</dd>
+      <p className="mt-0.5 text-sm text-ink-subtle">via {attribution}</p>
     </div>
   );
 }

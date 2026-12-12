@@ -105,7 +105,7 @@ export function NewOrderForm({ products }: { products: ProductChoice[] }) {
             {matches.map((match) => (
               <label
                 key={match.userId}
-                className="flex min-h-11 cursor-pointer items-center gap-3 border border-line bg-surface/60 p-3 has-[:checked]:border-accent has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus"
+                className="flex min-h-11 cursor-pointer items-center gap-3 border-t-3 border-line pt-3"
               >
                 <input
                   type="radio"

@@ -45,37 +45,38 @@ export async function PublicStandings({
           No rosters synced yet. Try refreshing in a moment.
         </p>
       ) : (
-        <table className="w-full text-left text-sm">
+        <div className="overflow-x-auto ss-scroll">
+        <table className="ss-table w-full text-left text-sm">
           <caption className="sr-only">
             League standings, ordered by wins and then points for. {ranked.length} teams.
           </caption>
           <thead>
-            <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-subtle">
-              <th scope="col" className="px-4 py-2 font-medium sm:px-5">
+            <tr>
+              <th scope="col">
                 Rank
               </th>
-              <th scope="col" className="px-2 py-2 font-medium">
+              <th scope="col">
                 Team
               </th>
-              <th scope="col" className="px-2 py-2 text-right font-medium">
+              <th scope="col" className="text-right">
                 Record
               </th>
-              <th scope="col" className="px-4 py-2 text-right font-medium sm:px-5">
+              <th scope="col" className="text-right">
                 Points for
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-line">
+          <tbody>
             {ranked.map((team, index) => (
               <tr key={team.id}>
-                <td className="px-4 py-3 font-mono tabular-nums text-ink-subtle sm:px-5">
+                <td className="ss-display text-3xl">
                   {index + 1}
                 </td>
-                <th scope="row" className="min-w-0 px-2 py-1 font-normal">
+                <th scope="row" className="min-w-0 font-normal">
                   <Link
                     href={`/leagues/${sleeperLeagueId}/teams/${team.sleeperRosterId}${carry}`}
                     prefetch={false}
-                    className="inline-flex min-h-11 flex-col justify-center font-medium text-ink underline-offset-2 hover:text-accent hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                    className="inline-flex min-h-11 flex-col justify-center font-medium text-ink underline-offset-2 hover:text-ink hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                   >
                     <span className="break-words">{team.teamName}</span>
                     {team.ownerHandle ? (
@@ -85,16 +86,17 @@ export async function PublicStandings({
                     ) : null}
                   </Link>
                 </th>
-                <td className="px-2 py-3 text-right font-mono tabular-nums text-ink">
+                <td className="text-right font-mono tabular-nums text-ink">
                   {`${team.wins}-${team.losses}${team.ties ? `-${team.ties}` : ""}`}
                 </td>
-                <td className="px-4 py-3 text-right font-mono tabular-nums text-ink sm:px-5">
+                <td className="text-right font-mono tabular-nums text-ink">
                   {team.pointsFor.toFixed(2)}
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
+        </div>
       )}
     </Panel>
   );

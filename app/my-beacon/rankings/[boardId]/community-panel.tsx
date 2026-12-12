@@ -75,9 +75,9 @@ export function CommunityPanel({
   } else eligibility = "Counts toward the community rankings in its format.";
 
   return (
-    <aside aria-label="Community rankings" className="border border-line bg-surface p-4">
+    <aside aria-label="Community rankings" className="border-t border-line pt-4">
       <div className="flex items-start gap-3">
-        <Users aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+        <Users aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
         <div className="min-w-0 flex-1 space-y-3">
           <div className="flex flex-wrap items-center gap-3">
             <button
@@ -88,35 +88,35 @@ export function CommunityPanel({
               aria-describedby={hintId}
               disabled={pending}
               onClick={toggle}
-              className={`relative inline-flex h-6 w-11 shrink-0 items-center border transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-                !optOut ? "border-violet-ink bg-violet/30" : "border-line bg-ground"
+              className={`relative inline-flex h-7 w-12 shrink-0 items-center border-2 border-line ${
+                !optOut ? "bg-violet" : "bg-ground"
               }`}
             >
               <span
                 aria-hidden="true"
-                className={`inline-block h-4 w-4 transform bg-ink transition-transform ${
-                  !optOut ? "translate-x-6" : "translate-x-1"
+                className={`inline-block h-4 w-4 transform ${
+                  !optOut ? "translate-x-6 bg-on-violet" : "translate-x-1 bg-ink"
                 }`}
               />
             </button>
-            <label htmlFor={switchId} className="text-sm font-medium text-ink">
+            <label htmlFor={switchId} className="text-base font-bold text-ink">
               Include in community rankings
             </label>
           </div>
-          <p id={hintId} className="text-xs text-ink-muted">
+          <p id={hintId} className="text-sm text-ink-muted">
             {eligibility} Boards are merged anonymously; no single board is ever shown.
           </p>
           {!formatSaved && !optOut && (
             <div className="flex flex-wrap items-end gap-2">
               <div>
-                <label htmlFor={formatId} className="block text-xs font-medium text-ink">
+                <label htmlFor={formatId} className="ss-field-label">
                   Which format is this board for?
                 </label>
                 <select
                   id={formatId}
                   value={formatSlug}
                   onChange={(e) => setFormatSlug(e.target.value)}
-                  className="mt-1 min-h-11 border border-line bg-ground px-3 text-base text-ink focus:border-violet-ink focus:outline-none sm:text-sm"
+                  className="ss-field"
                 >
                   <option value="">Choose a format</option>
                   {formats.map((f) => (
@@ -130,13 +130,13 @@ export function CommunityPanel({
                 type="button"
                 onClick={saveFormat}
                 disabled={!formatSlug || pending}
-                className="inline-flex min-h-11 items-center border border-line px-3 text-sm font-medium text-ink hover:border-line-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
+                className="ss-btn ss-btn-outline ss-btn-sm"
               >
                 Save format
               </button>
             </div>
           )}
-          <p role="status" className="text-xs text-ink-subtle">
+          <p role="status" className="text-sm text-ink-muted">
             {status}
           </p>
         </div>

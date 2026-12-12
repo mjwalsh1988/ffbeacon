@@ -82,21 +82,18 @@ const EASY_EDGE = 0.95;
  * column a side. It is drawn on the cells rather than on a `col` element
  * because `border` on `<col>` is ignored under border-collapse in most engines.
  */
-const COL_RULE = "border-r border-line/60";
+const COL_RULE = "";
 
 /**
  * Every body cell: padding, and the hover wash.
  *
  * The hover used to sit on the `tr`. In the separate border model a row's
  * background paints behind its cells and ignores any radius, so with the week
- * cell rounded it would have shown a square corner behind a curved border on
+ * cell styled it would have shown a mismatch behind the border on
  * every hover. Painting the wash on the cells instead lets each one clip its
- * own background, which is what makes the rounded corner hold.
+ * own background.
  *
- * The wash itself is a white overlay at 4.5% rather than a named surface
- * color. It lifts whatever is underneath by the same small amount wherever the
- * table is used, so it cannot land as "no visible change" on one background and
- * a hard block on another, which is what picking a fixed color risks.
+ * The wash is the `wash` token, the one step off the ground in both editions.
  *
  * The gap BETWEEN rows is border-spacing on the table, not padding here.
  *
@@ -113,31 +110,25 @@ const COL_RULE = "border-r border-line/60";
  * order.
  */
 const CELL_PAD =
-  "px-2.5 pt-4 pb-2.5 transition-colors group-hover/row:bg-ink/[0.045] sm:pb-4 md:pl-6";
+  "px-2.5 pt-4 pb-2.5 transition-colors group-hover/row:bg-wash sm:pb-4 md:pl-6";
 
 /**
- * The rule under one row.
+ * The rule under one row, on the cells of the phone row.
  *
- * The table runs in the SEPARATE border model (`border-separate` plus
- * `border-spacing-y-1.5` on the element) so that the space between two weeks is
- * real spacing rather than more padding inside the cells. That is the only way
- * to put a gap between table rows: `margin` does nothing on a `tr`, and under
- * the collapsed model a thick transparent border on the cells would collapse
- * against the divider and swallow it.
- *
- * The trade is that borders set on a `tr` are not painted in the separate
- * model, so the divider cannot live on the row and sits on each cell instead.
+ * The table is an ss-table, which already draws a 1 px ink rule under every
+ * cell (borders set on a `tr` are not painted in the separate border model, so
+ * the rule lives on the cells).
  */
-const ROW_RULE = "border-b border-line-accent";
+const ROW_RULE = "border-b border-line";
 
 /**
- * The same rule, on the cells of a week's MAIN row.
+ * The cells of a week's MAIN row.
  *
- * From sm up it is the closing edge of the week. Below sm it is not: the win
- * chance row renders underneath and carries the rule instead, so the two rows
- * read as one week rather than as two.
+ * From sm up the ss-table rule is the closing edge of the week. Below sm it is
+ * not: the win chance row renders underneath and carries the rule instead, so
+ * the two rows read as one week rather than as two.
  */
-const BODY_ROW_RULE = "sm:border-b sm:border-line-accent";
+const BODY_ROW_RULE = "max-sm:border-b-0";
 
 /**
  * The header band stays tight. It is one line of labels, not a row of data.
@@ -302,15 +293,10 @@ export function TeamSeason({
 
       {/* The table can never push the page sideways, whatever a team name does
           to the opponent column. */}
-      <div className="mt-4 overflow-x-auto">
-        {/* The row gap is OFF below sm, and that is what lets the colored state
-            edge run unbroken down a week: on a phone a week is two rows, and
-            six pixels of border-spacing between them would put a visible break
-            in the middle of that edge. With the gap at zero the two cells touch
-            and the edge reads as one bar. Weeks are still separated on a phone,
-            by the rule under the win chance row plus the padding either side of
-            it. From sm up a week is one row again and the gap comes back. */}
-        <table className="w-full border-separate border-spacing-x-0 border-spacing-y-0 text-sm sm:border-spacing-y-1.5">
+      <div className="ss-scroll mt-4 overflow-x-auto">
+        {/* Below sm a week is two rows with no gap between them, so the pair
+            reads as one week; the rule under the win chance row closes it. */}
+        <table className="ss-table">
           <caption className="sr-only">
             {team.teamName} week by week. Columns: week, opponent with record and Power
             Pulse rank, result or projection, win chance, and difficulty. On a narrow
@@ -323,7 +309,7 @@ export function TeamSeason({
               an icon. The icons are decorative and every one of them sits beside
               the word it illustrates, so nothing here depends on recognizing a
               glyph. */}
-          <thead className="bg-surface-elevated/70 text-left text-xs font-semibold uppercase tracking-wide text-ink-subtle">
+          <thead className="text-ink-subtle">
             <tr>
               <HeadCell Icon={CalendarDays} label="Week" />
               <HeadCell Icon={Users} label="Opponent" />
@@ -371,7 +357,7 @@ function HeadCell({
   return (
     <th
       scope="col"
-      className={`${HEAD_PAD} ${ROW_RULE} ${last ? "" : COL_RULE} ${
+      className={`${HEAD_PAD} ${last ? "" : COL_RULE} ${
         smUp ? "hidden sm:table-cell" : ""
       }`}
     >
@@ -395,7 +381,7 @@ function StatTile({
   Icon: LucideIcon;
 }) {
   return (
-    <div className="border border-line bg-ground/50 px-3 py-2.5">
+    <div className="border-t border-line pt-2.5">
       <dt className={`${EYEBROW} flex items-center gap-1.5`}>
         <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
         {label}
@@ -488,7 +474,7 @@ function SeasonTableRow({
   return (
     <>
       {dividerBefore && (
-        <tr className="bg-surface">
+        <tr>
           {/* A real structural header for the block below it, not a styled
               spacer row. colSpan covers the win probability column too, which
               is display:none below sm rather than absent from the table. */}
@@ -504,22 +490,12 @@ function SeasonTableRow({
           </th>
         </tr>
       )}
-      {/* The state edge, on the week cell rather than the row, because a border
-          on a <tr> is not painted under border-collapse in every engine. Same
-          three colors as the week cards, so the two views read the same way:
-          purple still to play, cyan the live week, gray settled. The word is
-          right underneath it, so the color is reinforcement. */}
+      {/* State is said in words: the week cell carries "This week", "Final",
+          "Playoffs" or "Upcoming" underneath the week number, and stateEdgeClass
+          adds no class. */}
       <tr className="group/row align-top">
         <th
           scope="row"
-          // The colored state edge turns the corner into the row instead of
-          // ending in two square points. Small on purpose: any more and the cell
-          // reads as a separate card rather than the start of a row.
-          //
-          // Only the TOP corner below sm. Down there the win chance row sits
-          // directly underneath and carries the bottom corner, so the two make
-          // one rounded left edge for the week. From sm up the week is a single
-          // row and takes both corners itself.
           className={`relative ${CELL_PAD} ${BODY_ROW_RULE} ${COL_RULE} text-left font-medium text-ink ${stateEdgeClass(
             {
               isFinal: row.isFinal,
@@ -541,7 +517,7 @@ function SeasonTableRow({
             {opponent !== null && (
               <ChevronRight
                 aria-hidden="true"
-                className="h-3.5 w-3.5 shrink-0 text-accent opacity-70 transition-all motion-safe:group-hover/row:translate-x-0.5 group-hover/row:opacity-100"
+                className="h-3.5 w-3.5 shrink-0 text-accent transition-transform motion-safe:group-hover/row:translate-x-0.5"
               />
             )}
           </span>
@@ -618,25 +594,18 @@ function SeasonTableRow({
           not fit at 360px anyway, so they get a full-width row of their own
           directly under the week they belong to.
 
-          THREE THINGS TIE IT TO THAT WEEK, and it needs all three, because a
-          full-width row under a table row is otherwise just the next thing down.
-          It carries the SAME colored state edge as the week cell above, and
-          with the row gap off below sm the two touch, so the edge runs unbroken
-          down the pair. It takes the bottom-left corner the week cell gives up.
-          And it owns the rule that closes the week, which the main row's cells
-          drop below sm, so the divider lands after the meter rather than
-          between the two halves of one week.
-
-          The hairline across the top is the lighter COL_RULE gray, not the
-          week-closing accent, so it reads as a fold inside the week rather than
-          as a second week starting. Two weights, two meanings.
+          TWO THINGS TIE IT TO THAT WEEK, because a full-width row under a table
+          row is otherwise just the next thing down. The two rows touch, and it
+          owns the rule that closes the week, which the main row's cells drop
+          below sm, so the divider lands after the meter rather than between the
+          two halves of one week.
 
           colSpan is 5, the full width of the table. The two hidden columns are
           display:none rather than absent from the markup, so they still count. */}
       <tr className="sm:hidden">
         <td
           colSpan={5}
-          className={`relative border-t border-line/60 ${ROW_RULE} px-2.5 pb-4 pt-2.5 ${stateEdgeClass(
+          className={`relative ${ROW_RULE} px-2.5 pb-4 pt-2.5 ${stateEdgeClass(
             {
               isFinal: row.isFinal,
               isCurrent: row.isCurrent,
@@ -661,22 +630,6 @@ function SeasonTableRow({
         </td>
       </tr>
 
-      {/* THE GAP BETWEEN TWO WEEKS, below sm. An empty row, and it has to be.
-          On desktop this gap is `border-spacing-y-1.5` on the table, but that
-          property applies to EVERY gap equally, and below sm a week is two rows,
-          so any value big enough to separate two weeks also put the same break
-          between a week and its own win chance meter and cut the colored state
-          edge in half. Hence border-spacing-y-0 below sm, and the gap drawn
-          where it is actually wanted: after the meter, never inside a week.
-
-          Padding cannot do this job either. It lands INSIDE the cell, above the
-          rule that closes the week, so more of it just makes the meter row taller
-          rather than moving the next week further away.
-
-          aria-hidden because it is spacing and carries nothing. */}
-      <tr aria-hidden="true" className="sm:hidden">
-        <td colSpan={5} className="h-4" />
-      </tr>
     </>
   );
 }
@@ -754,8 +707,8 @@ function WinChance({
     );
   }
 
-  const tone = winProb >= 0.5 ? "text-signal-success" : "text-violet-ink";
-  const fill = winProb >= 0.5 ? "bg-signal-success" : "bg-violet";
+  const tone = winProb >= 0.5 ? "text-ink" : "text-violet-ink";
+  const fill = winProb >= 0.5 ? "bg-ink" : "bg-violet";
 
   return (
     <>
@@ -773,13 +726,17 @@ function WinChance({
       </span>
       <span
         aria-hidden="true"
-        className="relative mt-1 block h-2 w-full overflow-hidden border border-line bg-ground"
+        className="ss-bar ss-bar-sm relative mt-1 block w-full overflow-hidden"
       >
         <span
           className={`block h-full ${fill}`}
           style={{ width: `${Math.max(3, Math.round(winProb * 100))}%` }}
         />
-        <span className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 border-l border-dashed border-ink/50" />
+        <span
+          className={`absolute inset-y-0 left-1/2 w-0 -translate-x-1/2 border-l-2 border-dashed ${
+            winProb >= 0.5 ? "border-ground" : "border-ink"
+          }`}
+        />
       </span>
     </>
   );
@@ -861,7 +818,7 @@ function OutcomeLabel({
           : word === "Bye"
             ? CalendarDays
             : null;
-  const tone = word === "Won" ? "text-signal-success" : "text-ink-subtle";
+  const tone = word === "Won" ? "text-ink" : "text-ink-subtle";
 
   return (
     <span
@@ -917,10 +874,10 @@ function DifficultyChip({
     difficulty === "hard" ? ArrowUp : difficulty === "easy" ? ArrowDown : Minus;
   const tone =
     difficulty === "hard"
-      ? "border-signal-warning/50 bg-signal-warning/10 text-signal-warning"
+      ? "ss-tag-lamp"
       : difficulty === "easy"
-        ? "border-signal-success/50 bg-signal-success/10 text-signal-success"
-        : "border-line bg-surface text-ink-muted";
+        ? "ss-tag-wash"
+        : "ss-tag";
 
   if (difficulty === "unknown") {
     return <span className="text-[11px] text-ink-subtle">Not available</span>;

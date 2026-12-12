@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cache } from "react";
-import { ArrowDown, ArrowUp } from "lucide-react";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { getActiveFormats } from "@/lib/source";
 import { resolveFormatSlug } from "@/lib/preferences";
@@ -63,8 +62,7 @@ type CommunityFormat = RankingFormat & { id: string };
 
 const POSITION_ORDER: readonly string[] = [...POSITIONS, ...IDP_POSITIONS];
 
-const LINK =
-  "font-semibold text-ink underline underline-offset-2 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
+const LINK = "ss-link font-bold text-ink";
 
 function first(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
@@ -194,7 +192,6 @@ export default async function CommunityRankingsPage({ searchParams }: PageProps)
         <PageMasthead
           eyebrow="Rankings"
           title="Community fantasy football rankings"
-          description={`Every saved Beacon Ranker board in ${phrase} merged head to head into one ranking, rebuilt nightly. No single board is ever shown, and nobody who built one is named.`}
           stats={[
             { label: "Boards counted", value: String(state.boards), accent: "cyan" },
             {
@@ -207,14 +204,6 @@ export default async function CommunityRankingsPage({ searchParams }: PageProps)
               accent: "plain",
             },
           ]}
-          actions={
-            <Link
-              href="/tools/custom-rankings"
-              className="inline-flex min-h-11 items-center border border-violet-ink/50 bg-violet/10 px-4 text-sm font-semibold text-ink hover:bg-violet/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
-            >
-              Build your own rankings
-            </Link>
-          }
         />
 
         <FormatPicker
@@ -240,13 +229,13 @@ export default async function CommunityRankingsPage({ searchParams }: PageProps)
               />
             ) : null}
             {groups.length > 1 ? (
-              <p className="mt-6 max-w-3xl text-sm leading-relaxed text-ink-muted">
+              <p className="mt-6 max-w-[70ch] text-base leading-relaxed text-ink-muted">
                 Nobody has ranked these groups against each other yet, so they are
                 shown separately rather than in one invented order.
               </p>
             ) : null}
             {shown.length === 0 ? (
-              <p className="mt-8 text-sm text-ink-muted">
+              <p className="mt-8 text-base text-ink-muted">
                 The community board for {phrase} could not be read just now. Try
                 again in a minute.
               </p>
@@ -264,6 +253,18 @@ export default async function CommunityRankingsPage({ searchParams }: PageProps)
             )}
           </>
         )}
+
+        {/* The page intro and the build-your-own link sit under the tables. */}
+        <div className="ss-rule-section mt-10 max-w-[70ch] pt-4">
+          <p className="text-[17px] leading-normal text-ink">
+            {`Every saved Beacon Ranker board in ${phrase} merged head to head into one ranking, rebuilt nightly. No single board is ever shown, and nobody who built one is named.`}
+          </p>
+          <div className="mt-4">
+            <Link href="/tools/custom-rankings" className="ss-btn ss-btn-outline">
+              Build your own rankings
+            </Link>
+          </div>
+        </div>
       </PageBody>
     </main>
   );
@@ -283,28 +284,24 @@ function FormatPicker({
     <nav aria-labelledby="community-format-heading" className="mt-8">
       <h2
         id="community-format-heading"
-        className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-subtle"
+        className="ss-label mb-2 font-semibold text-ink-muted"
       >
         Format
       </h2>
-      <ul role="list" className="mt-3 flex flex-wrap gap-2">
-        {formats.map((f) => {
+      <ul role="list" className="flex flex-wrap">
+        {formats.map((f, i) => {
           const current = f.slug === currentSlug;
           const published = publishedSlugs.includes(f.slug);
           return (
-            <li key={f.slug}>
+            <li key={f.slug} className={i === 0 ? "" : "-ml-0.5"}>
               <Link
                 href={`/rankings/community?format=${f.slug}`}
                 aria-current={current ? "page" : undefined}
-                className={`inline-flex min-h-11 items-center border px-4 text-sm transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-                  current
-                    ? "border-violet-ink bg-violet/15 font-semibold text-ink"
-                    : "border-line bg-surface text-ink-muted hover:border-line-accent hover:text-ink"
-                }`}
+                className="ss-seg"
               >
                 {formatPhrase(f)}
                 {published ? null : (
-                  <span className="ml-1.5 text-xs text-ink-subtle">(not enough boards yet)</span>
+                  <span className="ml-1.5 text-sm font-normal">(not enough boards yet)</span>
                 )}
               </Link>
             </li>
@@ -324,36 +321,30 @@ function PositionFilter({
   positions: string[];
   current: string | null;
 }) {
-  const pill = (active: boolean) =>
-    `inline-flex min-h-11 min-w-11 items-center justify-center border px-4 text-sm transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-      active
-        ? "border-accent bg-accent/10 font-semibold text-ink"
-        : "border-line bg-surface text-ink-muted hover:border-line-accent hover:text-ink"
-    }`;
   return (
     <nav aria-labelledby="community-position-heading" className="mt-6">
       <h2
         id="community-position-heading"
-        className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-subtle"
+        className="ss-label mb-2 font-semibold text-ink-muted"
       >
         Position
       </h2>
-      <ul role="list" className="mt-3 flex flex-wrap gap-2">
-        <li>
+      <ul role="list" className="ss-scroll flex overflow-x-auto pl-0.5">
+        <li className="shrink-0">
           <Link
             href={`/rankings/community?format=${formatSlug}`}
             aria-current={current === null ? "page" : undefined}
-            className={pill(current === null)}
+            className="ss-seg"
           >
             All
           </Link>
         </li>
         {positions.map((p) => (
-          <li key={p}>
+          <li key={p} className="-ml-0.5 shrink-0">
             <Link
               href={`/rankings/community?format=${formatSlug}&pos=${p}`}
               aria-current={current === p ? "page" : undefined}
-              className={pill(current === p)}
+              className="ss-seg"
             >
               {p}
               {positionNoun(p).toUpperCase() !== p ? (
@@ -381,12 +372,12 @@ function BuildingState({
   return (
     <section
       aria-labelledby="community-building-heading"
-      className="mt-10 max-w-2xl border border-line bg-surface p-5"
+      className="ss-rule-section mt-10 max-w-2xl pt-4"
     >
-      <h2 id="community-building-heading" className="text-xl font-semibold tracking-tight">
+      <h2 id="community-building-heading" className="ss-display text-[clamp(32px,4vw,44px)]">
         Not enough people ranking {phrase} yet
       </h2>
-      <p id="community-building-count" className="mt-3 text-sm leading-relaxed text-ink-muted">
+      <p id="community-building-count" className="mt-3 text-base leading-relaxed text-ink-muted">
         Boards from {people} of the {needed} people needed so far ({boards}{" "}
         {boards === 1 ? "board" : "boards"} counted). The community board for this
         format appears once {needed} different people each have a board that
@@ -400,7 +391,7 @@ function BuildingState({
         ariaLabelledBy="community-building-count"
         valueText={`${people} of ${needed} people`}
       />
-      <p className="mt-4 text-sm">
+      <p className="mt-4 text-base">
         <Link href="/tools/custom-rankings" className={LINK}>
           Build yours to help
         </Link>
@@ -435,54 +426,49 @@ function GroupTable({
 
   return (
     <section aria-labelledby={headingId} className="mt-8">
-      <h2 id={headingId} className="text-2xl font-semibold tracking-tight">
+      <h2 id={headingId} className="ss-display text-[clamp(32px,4vw,44px)]">
         {heading}
       </h2>
-      <div className="mt-4 overflow-hidden border border-line">
-        <table className="w-full text-sm">
+      <div className="ss-scroll mt-4 overflow-x-auto">
+        <table className="ss-table">
           <caption className="sr-only">
             {heading}. Rank, movement since the last rebuild, player, team, how many
             boards ranked him, and strength, the fitted score behind the order.
           </caption>
-          <thead className="bg-surface text-xs font-semibold uppercase tracking-wide text-ink-subtle">
+          <thead>
             <tr>
-              <th scope="col" className="w-14 py-3 pl-4 pr-2 text-center">
+              <th scope="col" className="w-14 text-center">
                 {rankLabel}
               </th>
-              <th scope="col" className="px-3 py-3 text-left">
-                Player
-              </th>
-              <th scope="col" className="hidden px-3 py-3 text-center sm:table-cell">
+              <th scope="col">Player</th>
+              <th scope="col" className="hidden sm:table-cell">
                 Team
               </th>
-              <th scope="col" className="hidden px-3 py-3 text-center sm:table-cell">
+              <th scope="col" className="hidden sm:table-cell">
                 Movement
               </th>
-              <th scope="col" className="hidden px-3 py-3 text-center sm:table-cell">
+              <th scope="col" className="hidden sm:table-cell">
                 Boards
               </th>
-              <th scope="col" className="py-3 pl-2 pr-4 text-right sm:w-48">
+              <th scope="col" className="text-right sm:w-48">
                 Strength
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-line">
+          <tbody>
             {rows.map((r) => {
               const rank = pos ? r.positionRank : r.overallRank;
               return (
                 <tr key={r.playerId}>
-                  <th
-                    scope="row"
-                    className="py-3 pl-4 pr-2 text-center font-mono font-normal tabular-nums text-ink"
-                  >
+                  <th scope="row" className="ss-display w-14 text-center text-[34px] font-black">
                     {rank}
                     {pos ? (
-                      <span className="block text-[11px] text-ink-subtle">
+                      <span className="ss-label block font-normal normal-case text-ink-muted">
                         {r.overallRank} overall
                       </span>
                     ) : null}
                   </th>
-                  <td className="px-3 py-3">
+                  <td>
                     <div className="flex items-center gap-2.5">
                       <PlayerHeadshot
                         sleeperId={r.sleeperId}
@@ -494,7 +480,7 @@ function GroupTable({
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                           <Link
                             href={`/players/${r.slug}`}
-                            className="inline-flex min-h-11 items-center font-medium text-ink hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:min-h-0"
+                            className="inline-flex min-h-11 items-center font-bold text-ink hover:underline sm:min-h-0"
                           >
                             {r.name}
                           </Link>
@@ -502,35 +488,35 @@ function GroupTable({
                         </div>
                         {/* Below sm the Team, Movement and Boards columns fold into
                             this second line, so no figure is lost on a phone. */}
-                        <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-ink-muted sm:hidden">
+                        <p className="ss-fig mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-ink-muted sm:hidden">
                           <span>{r.team ?? "Free agent"}</span>
                           <MovementText previous={r.previousRank} current={r.overallRank} />
-                          <span className="text-ink-subtle">on {r.boardsCount} {r.boardsCount === 1 ? "board" : "boards"}</span>
+                          <span>on {r.boardsCount} {r.boardsCount === 1 ? "board" : "boards"}</span>
                         </p>
                       </div>
                     </div>
                   </td>
-                  <td className="hidden px-3 py-3 text-center text-ink-muted sm:table-cell">
+                  <td className="hidden text-ink-muted sm:table-cell">
                     {r.team ?? "Free agent"}
                   </td>
-                  <td className="hidden px-3 py-3 text-center sm:table-cell">
+                  <td className="hidden sm:table-cell">
                     <MovementText previous={r.previousRank} current={r.overallRank} />
                   </td>
-                  <td className="hidden px-3 py-3 text-center text-ink-subtle sm:table-cell">
+                  <td className="hidden text-ink-muted sm:table-cell">
                     on {r.boardsCount} {r.boardsCount === 1 ? "board" : "boards"}
                   </td>
-                  <td className="py-3 pl-2 pr-4">
-                    <div className="flex items-center justify-end gap-2">
+                  <td>
+                    <div className="flex items-center justify-end gap-3">
                       <span
                         aria-hidden="true"
-                        className="hidden h-2 w-24 overflow-hidden bg-ground sm:block"
+                        className="ss-bar ss-bar-sm hidden w-24 sm:block"
                       >
                         <span
-                          className="block h-full bg-violet"
+                          className="ss-bar-fill block"
                           style={{ width: `${strengthPercent(r.strength, min, max)}%` }}
                         />
                       </span>
-                      <span className="font-mono tabular-nums text-ink">
+                      <span className="ss-fig font-semibold text-ink">
                         {r.strength.toFixed(1)}
                       </span>
                     </div>
@@ -545,25 +531,19 @@ function GroupTable({
   );
 }
 
-/** Movement in color AND words: "up 3", "down 2", "new", "same". */
+/** Movement in words AND a triangle: "up 3", "down 2", "new", "same". */
 function MovementText({ previous, current }: { previous: number | null; current: number }) {
   const m = communityMovement(previous, current);
   if (m.kind === "up" || m.kind === "down") {
-    const Icon = m.kind === "up" ? ArrowUp : ArrowDown;
     return (
-      <span
-        className={`inline-flex items-center gap-1 ${
-          m.kind === "up" ? "text-signal-positive" : "text-signal-warning"
-        }`}
-      >
-        <Icon aria-hidden="true" className="h-3.5 w-3.5" />
+      <span className={m.kind === "up" ? "ss-up" : "ss-down"}>
         {m.words}
         <span className="sr-only"> since the last rebuild</span>
       </span>
     );
   }
   return (
-    <span className={m.kind === "new" ? "text-accent" : "text-ink-muted"}>
+    <span className={m.kind === "new" ? "font-bold text-ink" : "text-ink-muted"}>
       {m.words}
       <span className="sr-only">
         {m.kind === "new" ? ", not listed at the last rebuild" : " as the last rebuild"}

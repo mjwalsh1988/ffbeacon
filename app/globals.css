@@ -598,315 +598,72 @@
 }
 
 /**
- * Continuous horizontal marquee for the On The Clock feature cards. The track
- * holds two identical card sets; translating it by -50% loops seamlessly because
- * each card carries its own trailing margin, so both halves are exactly equal
- * width. The motion pauses on hover/focus so a reader can stop on a card, and
- * respects reduced-motion by halting the animation and falling back to a
- * manually scrollable row (every card stays reachable).
+ * On The Clock feature list: a plain ruled list below the tool. Each item is
+ * separated by a 1 px rule; two columns from the md breakpoint up.
  */
-@keyframes otc-marquee {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
+.otc-feature-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  column-gap: 32px;
+  border-top: 3px solid rgb(var(--c-ink));
+}
+
+@media (min-width: 768px) {
+  .otc-feature-list {
+    grid-template-columns: 1fr 1fr;
   }
 }
 
-.otc-marquee {
-  overflow: hidden;
-}
-
-.otc-marquee-track {
-  animation: otc-marquee 38s linear infinite;
-  will-change: transform;
-}
-
-.otc-marquee:hover .otc-marquee-track,
-.otc-marquee:focus-within .otc-marquee-track {
-  animation-play-state: paused;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .otc-marquee {
-    overflow-x: auto;
-    overflow-y: hidden;
-  }
-
-  .otc-marquee-track {
-    animation: none;
-  }
+.otc-feature-item {
+  padding: 16px 0;
+  border-bottom: 1px solid rgb(var(--c-ink));
 }
 
 /**
- * On The Clock draft-board "on the clock" cell: a gold shine traces the cell
- * border continuously, like a spotlight sweeping the edge. Built from a conic
- * gradient on a masked ::after ring whose start angle animates a full turn (the
- * registered custom property makes the angle animatable). Reduced-motion falls
- * back to a static gold ring so the cell is still clearly marked.
+ * On The Clock draft-board "on the clock" cell: a static 3 px lamp outline,
+ * drawn inside the cell so it never shifts the grid. The cell also carries the
+ * words that say who is on the clock, so color is never the only signal.
  */
-@property --otc-shine-angle {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 0deg;
-}
-
 .otc-onclock-cell {
   position: relative;
-  border-radius: 6px;
-}
-
-.otc-onclock-cell::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 2px;
-  background: conic-gradient(
-    from var(--otc-shine-angle),
-    transparent 0deg,
-    transparent 270deg,
-    #fde68a 320deg,
-    #fffbeb 342deg,
-    #fde68a 360deg
-  );
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  pointer-events: none;
-  animation: otc-border-shine 2.4s linear infinite;
-}
-
-@keyframes otc-border-shine {
-  to {
-    --otc-shine-angle: 360deg;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .otc-onclock-cell::after {
-    animation: none;
-    background: none;
-    box-shadow: inset 0 0 0 2px #fde68a;
-  }
+  outline: 3px solid rgb(var(--c-lamp));
+  outline-offset: -3px;
 }
 
 /**
- * Team anthem banner (player profile). A compact pennant that flows a team's
- * three brand colors and carries the crowd chant. Layers stack:
- *   1. `.team-anthem-sweep`: a looping linear gradient built from the team's
- *      three colors (set inline as --anthem-c1/2/3), animated by shifting its
- *      background-position so the colors flow across the banner.
- *   2. `.team-anthem-glow`: drifting, pulsing radial "spotlights" in the same
- *      three colors, screen-blended over the sweep for a lively stadium-lights
- *      feel (this is what makes each team's banner read as distinct and hype).
- *   3. `.team-anthem-crest`: the team's own crest, oversized, tilted and bled
- *      off the right edge, sitting under the color layers so the band reads as
- *      having a back wall. Static, so it costs one image and no frame work.
- *   4. a soft corner vignette (Tailwind bg on the component) for framing only.
- *   5. a faded-black plate behind the chant text (on the component) so the white
- *      text stays legible over any color without darkening the whole banner.
- *   6. `.team-anthem` ::after sheen: a diagonal highlight sweeping across for a
- *      premium "trophy shine".
- * All animation halts under prefers-reduced-motion, leaving a static, still
- * fully legible and fully colored banner.
+ * Team anthem banner and player masthead crest (player profile). Flat bands in
+ * the team's own colors: the primary color fills the band (set inline as
+ * --anthem-c1), the secondary and tertiary colors are solid stripes along its
+ * lower edge (--anthem-c2, --anthem-c3). No gradient, glow, sheen or motion.
+ * The crest is a static, low-strength image.
  */
-@keyframes anthem-sweep {
-  from {
-    background-position: 0% 50%;
-  }
-  to {
-    background-position: 200% 50%;
-  }
-}
-
 .team-anthem-sweep {
-  background-image: linear-gradient(
-    110deg,
-    var(--anthem-c1) 0%,
-    var(--anthem-c2) 25%,
-    var(--anthem-c3) 50%,
-    var(--anthem-c2) 75%,
-    var(--anthem-c1) 100%
-  );
-  background-size: 200% 100%;
-  animation: anthem-sweep 7s linear infinite;
-  will-change: background-position;
+  background-color: var(--anthem-c1);
 }
 
-/* Drifting team-color spotlights that also pulse in brightness. Screen blend
-   keeps the team hues vivid rather than muddy. */
-@keyframes anthem-drift {
-  0% {
-    background-position: 12% 22%, 88% 76%, 50% 48%;
-  }
-  50% {
-    background-position: 72% 60%, 24% 32%, 36% 70%;
-  }
-  100% {
-    background-position: 12% 22%, 88% 76%, 50% 48%;
-  }
+.team-anthem-stripe-2 {
+  background-color: var(--anthem-c2);
 }
 
-@keyframes anthem-pulse {
-  0%,
-  100% {
-    opacity: 0.6;
-  }
-  50% {
-    opacity: 0.95;
-  }
+.team-anthem-stripe-3 {
+  background-color: var(--anthem-c3);
 }
 
-.team-anthem-glow {
-  background-image:
-    radial-gradient(circle at center, var(--anthem-c1) 0%, transparent 68%),
-    radial-gradient(circle at center, var(--anthem-c2) 0%, transparent 68%),
-    radial-gradient(circle at center, var(--anthem-c3) 0%, transparent 64%);
-  background-repeat: no-repeat;
-  background-size: 65% 130%, 60% 130%, 52% 120%;
-  mix-blend-mode: screen;
-  animation:
-    anthem-drift 11s ease-in-out infinite,
-    anthem-pulse 4.5s ease-in-out infinite;
-  will-change: background-position, opacity;
-}
-
-/* The player masthead's corner crest: the same crest at texture strength,
-   filling the empty top corner of the card. The radial mask feathers the edge
-   so a crest with a solid silhouette (the Raiders shield, the Patriots
-   wordmark) fades into the card instead of ending on a hard line. */
 .player-hero-crest {
-  opacity: 0.05;
-  -webkit-mask-image: radial-gradient(
-    circle at 50% 50%,
-    rgba(0, 0, 0, 1) 40%,
-    rgba(0, 0, 0, 0) 76%
-  );
-  mask-image: radial-gradient(
-    circle at 50% 50%,
-    rgba(0, 0, 0, 1) 40%,
-    rgba(0, 0, 0, 0) 76%
-  );
+  opacity: 0.08;
 }
 
-/* The anthem band's crest, faded back into the color. Plain opacity rather
-   than a blend mode, because soft-light over the brighter team colors erased
-   the crest entirely. The drop shadow gives the edge enough definition to
-   survive a pale team, where a light crest on a light sweep would otherwise
-   flatten out, and the same radial mask feathers the silhouette. Rotation is
-   a Tailwind utility on the element so it composes with the centering
-   translate. */
 .team-anthem-crest {
   opacity: 0.32;
-  filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.45));
-  -webkit-mask-image: radial-gradient(
-    circle at 50% 50%,
-    rgba(0, 0, 0, 1) 38%,
-    rgba(0, 0, 0, 0.55) 62%,
-    rgba(0, 0, 0, 0) 78%
-  );
-  mask-image: radial-gradient(
-    circle at 50% 50%,
-    rgba(0, 0, 0, 1) 38%,
-    rgba(0, 0, 0, 0.55) 62%,
-    rgba(0, 0, 0, 0) 78%
-  );
-}
-
-@keyframes anthem-sheen {
-  from {
-    background-position: 160% 0;
-  }
-  to {
-    background-position: -60% 0;
-  }
-}
-
-.team-anthem::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image: linear-gradient(
-    105deg,
-    transparent 40%,
-    rgba(255, 255, 255, 0.3) 50%,
-    transparent 60%
-  );
-  background-size: 250% 100%;
-  animation: anthem-sheen 4.8s ease-in-out infinite;
-  pointer-events: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .team-anthem-sweep {
-    animation: none;
-    background-position: 0% 50%;
-  }
-
-  .team-anthem-glow {
-    animation: none;
-    opacity: 0.75;
-  }
-
-  .team-anthem::after {
-    animation: none;
-    background-image: none;
-  }
 }
 
 /**
- * Signal Scout mystery profile silhouette: a static repeating-line "scanline"
- * texture plus one slow animated sweep line, standing in for the redacted
- * portrait while the target is unknown. The sweep is a thin cyan-tinted
- * gradient band translating down the portrait on a ::after; the static line
- * pattern lives on the element itself so the texture survives even when the
- * sweep animation is disabled. Reduced-motion keeps the static lines and
- * removes only the moving sweep, so the "scanning" read stays legible
- * without motion.
+ * Signal Scout mystery profile silhouette: a flat wash block standing in for
+ * the redacted portrait while the target is unknown. Nothing moves, so there
+ * is nothing to switch off under prefers-reduced-motion.
  */
 .scout-scanline {
-  background-image: repeating-linear-gradient(
-    0deg,
-    rgba(34, 211, 238, 0.06) 0px,
-    rgba(34, 211, 238, 0.06) 1px,
-    transparent 1px,
-    transparent 4px
-  );
-}
-
-.scout-scanline::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image: linear-gradient(
-    180deg,
-    transparent 0%,
-    rgba(34, 211, 238, 0.25) 48%,
-    transparent 100%
-  );
-  background-size: 100% 220%;
-  animation: scout-scanline-sweep 4.5s linear infinite;
-  pointer-events: none;
-}
-
-@keyframes scout-scanline-sweep {
-  from {
-    background-position: 0% -220%;
-  }
-  to {
-    background-position: 0% 100%;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .scout-scanline::after {
-    animation: none;
-    background-image: none;
-  }
+  background-color: rgb(var(--c-wash));
 }
 
 /**
@@ -931,649 +688,11 @@
 }
 
 /**
- * Signal Scout score meter "live current": makes the remaining-signal bar read
- * as an energized wire rather than a static progress fill. Two decorative
- * layers ride on the fill's purple->cyan gradient, both drawn INSIDE the fill
- * (which clips them), so neither can ever paint past the score's real value
- * and imply signal that is not there:
- *   1. ::before, a bright narrow band that travels the length of the fill on a
- *      loop, like a charge running down a wire. Translated rather than
- *      background-positioned so it animates on the compositor. Its width is a
- *      percentage of the fill, so the charge stays proportional as the score
- *      drops and the fill shrinks.
- *   2. ::after, a bright edge pinned to the fill's leading tip, pulsing so the
- *      frontier of the signal looks alive.
- * The caller only applies this class while the signal is live (score above
- * zero and not burned out): a burned signal is dead and must look dead.
- * Purely decorative. The bar is aria-hidden and the meter's real value is
- * announced by the sr-only summary sentence in score-meter.tsx, so nothing
- * here is load-bearing for a screen reader. Under reduced-motion the
- * traveling band is removed outright and the leading edge settles to a steady
- * unpulsing glow, keeping the energized look with zero movement.
+ * Signal Scout score meter: the remaining-signal bar is a plain flat bar (.ss-bar
+ * with an .ss-bar-fill). It has no sweep and no pulse, so there is no animation
+ * to remove for prefers-reduced-motion. The bar is aria-hidden and the meter's
+ * real value is announced by the sr-only summary sentence in score-meter.tsx.
  */
-@keyframes scout-current-flow {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    /* Fully clears the right edge: the band is 45% of the fill, so it must
-       travel (100 / 45) * 100 of its own width to put its left edge at the
-       fill's right edge. */
-    transform: translateX(222%);
-  }
-}
-
-.scout-current::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 45%;
-  background-image: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(236, 254, 255, 0.85) 50%,
-    transparent 100%
-  );
-  animation: scout-current-flow 2.4s linear infinite;
-  will-change: transform;
-  pointer-events: none;
-}
-
-@keyframes scout-current-tip {
-  0%,
-  100% {
-    opacity: 0.4;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
-.scout-current::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  right: 0;
-  width: 10px;
-  background-image: linear-gradient(90deg, transparent 0%, rgba(236, 254, 255, 0.9) 100%);
-  animation: scout-current-tip 1.6s ease-in-out infinite;
-  pointer-events: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .scout-current::before {
-    animation: none;
-    background-image: none;
-  }
-
-  .scout-current::after {
-    animation: none;
-    opacity: 0.75;
-  }
-}
-
-
-/**
- * Homepage hero backdrop: a lava lamp in the FF Beacon palette.
- *
- * THE MERGE IS REAL. Every wax element lives inside one container carrying
- * `filter: url(#hero-lava-goo)`, the metaball recipe: blur the whole group, then
- * push the blurred alpha through a steep contrast ramp (`0 0 0 24 -11`) so
- * anything above roughly 46% alpha snaps to solid and anything below vanishes.
- * Two shapes drifting toward each other therefore stay separate, then their blur
- * halos overlap enough to cross the threshold and a narrow bridge appears
- * between them, thickens as they close, and pinches back off as they part. That
- * is a metaball field computed per pixel, which is why the bridges have surface
- * tension a stack of blurred divs can never produce.
- *
- * Three independent motions, deliberately decoupled so nothing ever looks like
- * it is on a track:
- *
- *   1. `.lava-wander-a/b/c/d`: where a clump travels. NOT a rise-and-sink
- *      convection cycle. Each path is a closed loop of eleven waypoints that
- *      reverses direction several times: up and right, then left, then down,
- *      then back across itself. Reach is per-clump via `--lava-span-x` and
- *      `--lava-span-y`, so one keyframe list drives clumps covering very
- *      different areas at very different speeds (28s to 52s).
- *
- *   2. `.lava-morph-a/b/c/d`: what a clump looks like while it travels. This
- *      runs on a nested element at its own much faster tempo (7s to 12s),
- *      animating `border-radius`, a hard non-uniform `scale(x, y)`, and a real
- *      rotation. The scale swings between roughly 0.78 and 1.28 on each axis
- *      independently, so a clump visibly squashes wide, then stretches tall,
- *      then rolls over, several times per trip. Because the morph period never
- *      divides the travel period, it never repeats the same shape in the same
- *      place.
- *
- *      Animating `border-radius` paints rather than composites, which the rest
- *      of this stylesheet avoids on principle. It is the right call here: the
- *      goo filter re-rasterizes the whole layer every frame regardless, so
- *      transform-only motion buys nothing, and real radius morphing is the only
- *      way to get a shape that genuinely reshapes instead of a scaled circle.
- *
- *   3. `.lava-wash-a/b/c`: the field the clumps swim in. Wide, soft color
- *      washes in bright and deep purples with teal mixed through, drifting on
- *      44s to 76s cycles so the background is never a flat plate. These sit
- *      OUTSIDE the filter and move transform-only, so they cost almost nothing.
- *
- * `.lava-pool` is the one piece of structure kept from a real lamp: a shallow
- * mass across the base that clumps sink into and separate from, which gives the
- * merge something to happen against near the bottom of the frame.
- *
- * The filter has to run again on every frame anything inside it moves, and this
- * hero is on every page, so section 4 at the bottom of this block is where the
- * cost is actually managed: containment, a tighter filter region on wide
- * screens, a hard pause when the hero is off screen, and a cheaper single-pass
- * fallback for machines that measured too slow to run the merge.
- *
- * Under prefers-reduced-motion the whole field freezes into a still molten
- * frame, which is a perfectly good static background.
- */
-
-/* --- 1. Travel. Wandering closed loops, several direction changes each. --- */
-
-@keyframes lava-wander-a {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0);
-  }
-  9% {
-    transform: translate3d(calc(var(--lava-span-x) * 0.35), calc(var(--lava-span-y) * -0.22), 0);
-  }
-  19% {
-    transform: translate3d(calc(var(--lava-span-x) * 0.15), calc(var(--lava-span-y) * -0.55), 0);
-  }
-  28% {
-    transform: translate3d(calc(var(--lava-span-x) * -0.3), calc(var(--lava-span-y) * -0.72), 0);
-  }
-  38% {
-    transform: translate3d(calc(var(--lava-span-x) * -0.62), calc(var(--lava-span-y) * -0.44), 0);
-  }
-  47% {
-    transform: translate3d(calc(var(--lava-span-x) * -0.4), calc(var(--lava-span-y) * -0.08), 0);
-  }
-  56% {
-    transform: translate3d(calc(var(--lava-span-x) * 0.1), calc(var(--lava-span-y) * 0.18), 0);
-  }
-  65% {
-    transform: translate3d(calc(var(--lava-span-x) * 0.55), calc(var(--lava-span-y) * -0.05), 0);
-  }
-  74% {
-    transform: translate3d(calc(var(--lava-span-x) * 0.72), calc(var(--lava-span-y) * -0.38), 0);
-  }
-  83% {
-    transform: translate3d(calc(var(--lava-span-x) * 0.38), calc(var(--lava-span-y) * -0.66), 0);
-  }
-  91% {
-    transform: translate3d(calc(var(--lava-span-x) * -0.05), calc(var(--lava-span-y) * -0.35), 0);
-  }
-}
-
-@keyframes lava-wander-b {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0);
-  }
-  8% {
-    transform: translate3d(calc(var(--lava-span-x) * -0.4), calc(var(--lava-span-y) * 0.18), 0);
-  }
-  17% {
-    transform: translate3d(calc(var(--lava-span-x) * -0.68), calc(var(--lava-span-y) * -0.12), 0);
-  }
-  27% {
-    transform: translate3d(calc(var(--lava-span-x) * -0.35), calc(var(--lava-span-y) * -0.5), 0);
-  }
-  36% {
-    transform: translate3d(calc(var(--lava-span-x) * 0.12), calc(var(--lava-span-y) * -0.72), 0);
-  }
-  46% {
-    transform: translate3d(calc(var(--lava-span-x) * 0.5), calc(var(--lava-span-y) * -0.5), 0);
-  }
-  55% {
-    transform: translate3d(calc(var(--lava-span-x) * 0.7), calc(var(--lava-span-y) * -0.14), 0);
-  }
-  64% {
-    transform: translate3d(calc(var(--lava-span-x) * 0.44), calc(var(--lava-span-y) * 0.22), 0);
-  }
-  73% {
-    transform: translate3d(calc(var(--lava-span-x) * 0.02), calc(var(--lava-span-y) * 0.36), 0);
-  }
-  82% {
-    transform: translate3d(calc(var(--lava-span-x) * -0.3), calc(var(--lava-span-y) * 0.1), 0);
-  }
-  91% {
-    transform: translate3d(calc(var(--lava-span-x) * -0.12), calc(var(--lava-span-y) * -0.25), 0);
-  }
-}
-
-@keyframes lava-wander-c {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0);
-  }
-  7% {
-    transform: translate3d(calc(var(--lava-span-x) * 0.22), calc(var(--lava-span-y) * -0.3), 0);
-  }
-  15% {
-    transform: translate3d(calc(var(--lava-span-x) * -0.1), calc(var(--lava-span-y) * -0.52), 0);
-  }
-  24% {
-    transform: translate3d(calc(var(--lava-span-x) * 0.3), calc(var(--lava-span-y) * -0.68), 0);
-  }
-  33% {
-    transform: translate3d(calc(var(--lava-span-x) * 0.6), calc(var(--lava-span-y) * -0.4), 0);
-  }
-  42% {
-    transform: translate3d(calc(var(--lava-span-x) * 0.3), calc(var(--lava-span-y) * -0.15), 0);
-  }
-  51% {
-    transform: translate3d(calc(var(--lava-span-x) * 0.55), calc(var(--lava-span-y) * 0.2), 0);
-  }
-  60% {
-    transform: translate3d(calc(var(--lava-span-x) * 0.1), calc(var(--lava-span-y) * 0.34), 0);
-  }
-  69% {
-    transform: translate3d(calc(var(--lava-span-x) * -0.35), calc(var(--lava-span-y) * 0.12), 0);
-  }
-  78% {
-    transform: translate3d(calc(var(--lava-span-x) * -0.6), calc(var(--lava-span-y) * -0.26), 0);
-  }
-  87% {
-    transform: translate3d(calc(var(--lava-span-x) * -0.28), calc(var(--lava-span-y) * -0.48), 0);
-  }
-  94% {
-    transform: translate3d(calc(var(--lava-span-x) * -0.05), calc(var(--lava-span-y) * -0.2), 0);
-  }
-}
-
-@keyframes lava-wander-d {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0);
-  }
-  10% {
-    transform: translate3d(calc(var(--lava-span-x) * 0.3), calc(var(--lava-span-y) * 0.24), 0);
-  }
-  20% {
-    transform: translate3d(calc(var(--lava-span-x) * 0.62), calc(var(--lava-span-y) * -0.06), 0);
-  }
-  30% {
-    transform: translate3d(calc(var(--lava-span-x) * 0.34), calc(var(--lava-span-y) * -0.42), 0);
-  }
-  40% {
-    transform: translate3d(calc(var(--lava-span-x) * -0.08), calc(var(--lava-span-y) * -0.6), 0);
-  }
-  50% {
-    transform: translate3d(calc(var(--lava-span-x) * -0.5), calc(var(--lava-span-y) * -0.42), 0);
-  }
-  60% {
-    transform: translate3d(calc(var(--lava-span-x) * -0.7), calc(var(--lava-span-y) * -0.05), 0);
-  }
-  70% {
-    transform: translate3d(calc(var(--lava-span-x) * -0.4), calc(var(--lava-span-y) * 0.28), 0);
-  }
-  80% {
-    transform: translate3d(calc(var(--lava-span-x) * 0.05), calc(var(--lava-span-y) * 0.4), 0);
-  }
-  90% {
-    transform: translate3d(calc(var(--lava-span-x) * 0.28), calc(var(--lava-span-y) * 0.08), 0);
-  }
-}
-
-.lava-wax {
-  position: absolute;
-  animation-iteration-count: infinite;
-  /* Gentle in-out on every segment: the clump eases through each waypoint
-     rather than cornering, which is what makes a direction change read as
-     drifting instead of a turn. */
-  animation-timing-function: cubic-bezier(0.45, 0.05, 0.55, 0.95);
-}
-
-.lava-wander-a {
-  animation-name: lava-wander-a;
-}
-.lava-wander-b {
-  animation-name: lava-wander-b;
-}
-.lava-wander-c {
-  animation-name: lava-wander-c;
-}
-.lava-wander-d {
-  animation-name: lava-wander-d;
-}
-
-/* --- 2. Shape. Hard, constant deformation, independent of travel. --- */
-
-@keyframes lava-morph-a {
-  0%,
-  100% {
-    border-radius: 52% 48% 45% 55% / 48% 52% 48% 52%;
-    transform: scale(1, 1) rotate(0deg);
-  }
-  16% {
-    border-radius: 70% 30% 58% 42% / 34% 64% 36% 66%;
-    transform: scale(1.24, 0.8) rotate(14deg);
-  }
-  33% {
-    border-radius: 30% 70% 34% 66% / 66% 32% 68% 34%;
-    transform: scale(0.78, 1.3) rotate(-16deg);
-  }
-  50% {
-    border-radius: 64% 36% 70% 30% / 38% 68% 32% 62%;
-    transform: scale(1.2, 0.85) rotate(24deg);
-  }
-  67% {
-    border-radius: 26% 74% 46% 54% / 62% 34% 66% 38%;
-    transform: scale(0.82, 1.26) rotate(-20deg);
-  }
-  84% {
-    border-radius: 58% 42% 28% 72% / 52% 44% 56% 48%;
-    transform: scale(1.12, 0.9) rotate(9deg);
-  }
-}
-
-@keyframes lava-morph-b {
-  0%,
-  100% {
-    border-radius: 45% 55% 58% 42% / 55% 45% 55% 45%;
-    transform: scale(0.96, 1.05) rotate(0deg);
-  }
-  14% {
-    border-radius: 66% 34% 30% 70% / 36% 68% 32% 64%;
-    transform: scale(1.28, 0.79) rotate(-18deg);
-  }
-  29% {
-    border-radius: 28% 72% 60% 40% / 68% 30% 70% 32%;
-    transform: scale(0.8, 1.27) rotate(21deg);
-  }
-  44% {
-    border-radius: 72% 28% 44% 56% / 42% 62% 38% 58%;
-    transform: scale(1.19, 0.86) rotate(-8deg);
-  }
-  60% {
-    border-radius: 40% 60% 72% 28% / 30% 70% 32% 68%;
-    transform: scale(0.85, 1.22) rotate(17deg);
-  }
-  76% {
-    border-radius: 60% 40% 34% 66% / 64% 34% 62% 36%;
-    transform: scale(1.15, 0.88) rotate(-24deg);
-  }
-  90% {
-    border-radius: 50% 50% 48% 52% / 46% 56% 44% 54%;
-    transform: scale(0.92, 1.1) rotate(7deg);
-  }
-}
-
-@keyframes lava-morph-c {
-  0%,
-  100% {
-    border-radius: 50% 50% 52% 48% / 51% 49% 51% 49%;
-    transform: scale(1.04, 0.97) rotate(0deg);
-  }
-  18% {
-    border-radius: 32% 68% 68% 32% / 64% 32% 66% 34%;
-    transform: scale(0.79, 1.29) rotate(19deg);
-  }
-  36% {
-    border-radius: 74% 26% 42% 58% / 34% 66% 32% 68%;
-    transform: scale(1.27, 0.81) rotate(-22deg);
-  }
-  54% {
-    border-radius: 44% 56% 62% 38% / 70% 30% 68% 32%;
-    transform: scale(0.86, 1.24) rotate(12deg);
-  }
-  72% {
-    border-radius: 62% 38% 28% 72% / 40% 64% 36% 60%;
-    transform: scale(1.21, 0.84) rotate(-14deg);
-  }
-  88% {
-    border-radius: 38% 62% 54% 46% / 58% 40% 60% 42%;
-    transform: scale(0.9, 1.13) rotate(6deg);
-  }
-}
-
-@keyframes lava-morph-d {
-  0%,
-  100% {
-    border-radius: 47% 53% 49% 51% / 53% 47% 53% 47%;
-    transform: scale(1.01, 0.98) rotate(0deg);
-  }
-  15% {
-    border-radius: 68% 32% 64% 36% / 32% 70% 30% 68%;
-    transform: scale(1.26, 0.8) rotate(-20deg);
-  }
-  31% {
-    border-radius: 26% 74% 38% 62% / 66% 34% 70% 30%;
-    transform: scale(0.78, 1.31) rotate(15deg);
-  }
-  47% {
-    border-radius: 56% 44% 74% 26% / 44% 58% 42% 56%;
-    transform: scale(1.22, 0.83) rotate(26deg);
-  }
-  64% {
-    border-radius: 36% 64% 30% 70% / 60% 38% 62% 40%;
-    transform: scale(0.83, 1.25) rotate(-11deg);
-  }
-  81% {
-    border-radius: 64% 36% 52% 48% / 48% 54% 46% 52%;
-    transform: scale(1.14, 0.89) rotate(18deg);
-  }
-}
-
-.lava-morph {
-  position: relative;
-  height: 100%;
-  width: 100%;
-  animation-iteration-count: infinite;
-  animation-timing-function: ease-in-out;
-}
-
-.lava-morph-a {
-  animation-name: lava-morph-a;
-}
-.lava-morph-b {
-  animation-name: lava-morph-b;
-}
-.lava-morph-c {
-  animation-name: lava-morph-c;
-}
-.lava-morph-d {
-  animation-name: lava-morph-d;
-}
-
-/* --- 2b. Color drift. ---
- *
- * A tint plate over a clump's own fill, cross-faded in and out on a long cycle.
- * Animating opacity is the only way to move between two gradients smoothly:
- * gradients themselves do not interpolate. `border-radius: inherit` keeps the
- * plate locked to the morphing silhouette, and its alpha profile matches the
- * fill beneath so the metaball threshold never sees the shape flicker.
- *
- * `--lava-tint-peak` is set per clump, and each drifting clump gets its own
- * duration and negative delay, so no two crest together. Only some clumps carry
- * a plate at all. */
-@keyframes lava-tint-drift {
-  0%,
-  12% {
-    opacity: 0;
-  }
-  34% {
-    opacity: var(--lava-tint-peak, 0.7);
-  }
-  58% {
-    opacity: calc(var(--lava-tint-peak, 0.7) * 0.78);
-  }
-  82%,
-  100% {
-    opacity: 0;
-  }
-}
-
-.lava-tint {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  opacity: 0;
-  animation-name: lava-tint-drift;
-  animation-iteration-count: infinite;
-  animation-timing-function: ease-in-out;
-}
-
-/* The pool churns at its surface rather than traveling, so clumps always have
-   a mass to sink into and separate from near the base of the frame. */
-@keyframes lava-pool {
-  0%,
-  100% {
-    border-radius: 48% 52% 0 0 / 62% 58% 0 0;
-    transform: translate3d(0, 0, 0) scale(1, 1);
-  }
-  22% {
-    border-radius: 64% 36% 0 0 / 48% 74% 0 0;
-    transform: translate3d(-2.5rem, -1.1rem, 0) scale(1.04, 1.24);
-  }
-  44% {
-    border-radius: 34% 66% 0 0 / 78% 46% 0 0;
-    transform: translate3d(2rem, 0.9rem, 0) scale(0.97, 0.84);
-  }
-  68% {
-    border-radius: 58% 42% 0 0 / 54% 70% 0 0;
-    transform: translate3d(3.2rem, -0.7rem, 0) scale(1.06, 1.14);
-  }
-  86% {
-    border-radius: 40% 60% 0 0 / 70% 52% 0 0;
-    transform: translate3d(-1.2rem, 0.4rem, 0) scale(0.99, 0.94);
-  }
-}
-
-.lava-pool {
-  animation-name: lava-pool;
-}
-
-/* --- 3. The color field the clumps swim in. Outside the filter, cheap. --- */
-
-@keyframes lava-wash-a {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  33% {
-    transform: translate3d(10%, 8%, 0) scale(1.22);
-  }
-  66% {
-    transform: translate3d(-8%, 12%, 0) scale(0.88);
-  }
-}
-
-@keyframes lava-wash-b {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1.1);
-  }
-  40% {
-    transform: translate3d(-12%, -10%, 0) scale(0.9);
-  }
-  72% {
-    transform: translate3d(9%, -5%, 0) scale(1.24);
-  }
-}
-
-@keyframes lava-wash-c {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(0.93);
-  }
-  45% {
-    transform: translate3d(11%, -9%, 0) scale(1.26);
-  }
-  78% {
-    transform: translate3d(-10%, 7%, 0) scale(1.04);
-  }
-}
-
-/* No `will-change: transform` here on purpose. A running transform animation
-   already gets its own compositor layer, so the hint changed nothing while the
-   field was moving and cost six large layers of GPU memory per hero the rest of
-   the time, on every page, whether the hero was on screen or not. */
-.lava-wash {
-  position: absolute;
-  animation-iteration-count: infinite;
-  animation-timing-function: cubic-bezier(0.42, 0, 0.58, 1);
-}
-
-.lava-wash-a {
-  animation-name: lava-wash-a;
-}
-.lava-wash-b {
-  animation-name: lava-wash-b;
-}
-.lava-wash-c {
-  animation-name: lava-wash-c;
-}
-
-/* --- 4. The layer everything above lives on, and what it costs. --- */
-
-/* Containment tells the browser that nothing inside this backdrop can change
-   the size, position, or painting of anything outside it. The field repaints
-   constantly, so keeping that invalidation from being walked back up through
-   the page on every frame is worth having. */
-.lava-field {
-  contain: layout paint;
-}
-
-/* The wax layer carries the goo filter and the opacity that keeps the clumps
-   reading as part of the field rather than as objects on top of it.
-
-   The filter region is a percentage of this element, which is why there are two
-   of them. At 375px wide, 20% is 75px, about what the 26px blur reaches. At
-   1920px the same 20% is 384px a side, all of it blurred at full resolution and
-   then thrown away by the hero's `overflow: hidden`. Past 1280px the tighter
-   region still gives the blur 77px or more and cuts the filtered area by a
-   fifth. */
-.lava-wax-layer {
-  filter: url(#hero-lava-goo);
-  opacity: 0.88;
-}
-
-@media (min-width: 1280px) {
-  .lava-wax-layer {
-    filter: url(#hero-lava-goo-wide);
-  }
-}
-
-/* Off screen, or in a background tab. Pausing rather than hiding holds every
-   clump exactly where it was, so scrolling back finds the field where it was
-   left instead of snapped to a new arrangement. A paused field is a static
-   picture: the filter result stays cached and the whole backdrop drops to zero
-   per-frame cost. */
-.lava-idle .lava-wax,
-.lava-idle .lava-morph,
-.lava-idle .lava-tint,
-.lava-idle .lava-wash {
-  animation-play-state: paused;
-}
-
-/* The downgrade for machines that measured too slow to run the merge. One blur
-   pass instead of four, so clumps keep their color, motion, and soft edges but
-   stop bridging into each other. See the probe in
-   components/hero-lava-lamp.tsx for when this engages. */
-.lava-field.lava-lite .lava-wax-layer {
-  filter: blur(9px);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .lava-wax,
-  .lava-morph,
-  .lava-tint,
-  .lava-wash {
-    animation: none;
-  }
-
-  /* The tint plate holds at its resting opacity of 0, so a frozen field shows
-     each clump in its own base color. */
-}
 
 /* Live "online now" indicator dot, used on the Discord stats card. It is a
    flat square that blinks in opacity; no ring or glow. */
@@ -1910,64 +1029,10 @@ summary [aria-hidden="true"],
   }
 }
 
-@layer components {
-  /**
-   * Manager Pulse progress bar decoration (docs/manager-pulse-audit-and-speed-plan.md
-   * MPS-T024). Both segments are rendered aria-hidden in progress-bar.tsx: the
-   * fill's counted width and text already carry the real progress, so nothing
-   * here may ever be the only place a fact appears.
-   *
-   * .mp-processing is a static striped segment marking leagues currently being
-   * read, just ahead of the solid fill. It does not move on its own.
-   *
-   * .mp-current is a flat ink marker over the read portion of the bar that
-   * pulses in opacity. .mp-current-waiting slows and dims it while the run
-   * looks stalled (no recent worker heartbeat), without stopping it outright,
-   * since work may still resume. Reduced motion drops the pulse entirely and
-   * hides the marker rather than merely slowing it further.
-   */
-  /*
-   * Flat ink at half strength beside the solid fill. It carries no text, and
-   * 50 percent ink over the ground clears the 3:1 threshold for a non-text
-   * graphic in both editions. Recompute before changing the alpha.
-   */
-  .mp-processing {
-    background-color: rgb(var(--c-ink) / 0.5);
-  }
-
-  .mp-current {
-    background-color: rgb(var(--c-ground) / 0.6);
-    animation: mp-current 2.4s ease-in-out infinite;
-  }
-
-  .mp-current-waiting {
-    animation-duration: 5s;
-    opacity: 0.5;
-  }
-
-  @keyframes mp-current {
-    0%,
-    100% {
-      opacity: 0.1;
-    }
-    50% {
-      opacity: 1;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .mp-current {
-      animation: none;
-      background-color: transparent;
-    }
-  }
-}
-
 /*
  * Beacon Ranker (plan section 13.3). The next pair slides in, and the card
- * the reader chose lifts for a moment with a purple glow. CSS only: the site
- * carries no motion library. Under prefers-reduced-motion both are an
- * instant change.
+ * the reader chose lifts a few pixels for a moment. CSS only, no shadow or
+ * glow. Under prefers-reduced-motion both are an instant change.
  */
 @keyframes ranker-enter {
   from {
@@ -1983,15 +1048,12 @@ summary [aria-hidden="true"],
 @keyframes ranker-lift {
   0% {
     transform: translateY(0);
-    box-shadow: 0 0 0 rgba(168, 85, 247, 0);
   }
   40% {
     transform: translateY(-4px);
-    box-shadow: 0 0 32px rgba(168, 85, 247, 0.35);
   }
   100% {
     transform: translateY(0);
-    box-shadow: 0 0 0 rgba(168, 85, 247, 0);
   }
 }
 

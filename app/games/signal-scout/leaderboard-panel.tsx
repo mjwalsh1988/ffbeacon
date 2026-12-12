@@ -104,7 +104,7 @@ function rowSummary(board: Board, row: LeaderboardRow): RowSummary {
 }
 
 function RankBadge({ rank }: { rank: number }) {
-  // Top 3 get a styled treatment but the plain number stays visible either way.
+  // Top 3 get a lamp fill but the plain number stays visible either way.
   // Fixed width keeps every row's avatar and name on the same left edge no
   // matter how many digits the rank has.
   const isTop3 = rank <= 3;
@@ -112,8 +112,8 @@ function RankBadge({ rank }: { rank: number }) {
     <span
       className={
         isTop3
-          ? "mt-0.5 inline-flex w-7 shrink-0 items-center justify-center border border-accent/50 bg-accent/10 py-0.5 text-xs font-bold text-accent"
-          : "mt-0.5 inline-flex w-7 shrink-0 items-center justify-center py-0.5 text-xs text-ink-muted"
+          ? "ss-fig mt-0.5 inline-flex w-7 shrink-0 items-center justify-center bg-lamp py-0.5 text-xs font-bold text-on-lamp"
+          : "ss-fig mt-0.5 inline-flex w-7 shrink-0 items-center justify-center py-0.5 text-xs text-ink-muted"
       }
     >
       <span className="sr-only">Rank </span>
@@ -139,7 +139,7 @@ function RowContent({ board, row }: { board: Board; row: LeaderboardRow }) {
             {row.scout}
           </span>
           {row.isYou && (
-            <span className="inline-flex shrink-0 items-center border border-accent/60 bg-accent/15 px-1.5 py-0.5 text-[10px] font-semibold text-accent">
+            <span className="ss-tag ss-tag-ink shrink-0">
               You
             </span>
           )}
@@ -171,7 +171,7 @@ export function LeaderboardPanel({
   onRetry,
   onPageChange,
 }: {
-  /** "rail" draws its own card chrome and heading; "sheet" is bare, because
+  /** "rail" draws its own ruled heading; "sheet" is bare, because
    * the slide-up modal supplies both. */
   variant: "rail" | "sheet";
   boards: Board[];
@@ -215,12 +215,11 @@ export function LeaderboardPanel({
 
   // The rail copy is xl and up, where a pointer is the input and CLAUDE.md's
   // 44px floor (which is about the compact mobile layout) does not apply. It
-  // gets 36px tall tabs and a tighter frame so three boards cost less of a
-  // 340px column. The sheet copy is the one a thumb uses, so it keeps 44px.
+  // gets 36px tall tabs so three boards cost less of a 340px column. The sheet copy is the one a thumb uses, so it keeps 44px.
   const compactTabs = variant === "rail";
   const tabListClass = compactTabs
-    ? "grid grid-cols-3 gap-0.5 border border-line-accent bg-ground/50 p-0.5"
-    : "grid grid-cols-3 gap-1 border border-line-accent bg-ground/50 p-1";
+    ? "grid grid-cols-3"
+    : "grid grid-cols-3";
   const tabHeightClass = compactTabs ? "min-h-9" : "min-h-11";
 
   const body = (
@@ -245,11 +244,8 @@ export function LeaderboardPanel({
                 tabIndex={selected ? 0 : -1}
                 onClick={() => onSelectBoard(tab.id)}
                 onKeyDown={(event) => onTabKeyDown(event, index)}
-                className={`flex ${tabHeightClass} items-center justify-center gap-1.5 border px-1 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-                  selected
-                    ? "border-accent/70 bg-accent/15 text-accent "
-                    : "border-transparent text-ink-muted hover:bg-surface hover:text-ink"
-                }`}
+                data-active={selected ? "true" : undefined}
+                className={`ss-seg ${index > 0 ? "-ml-0.5" : ""} ${tabHeightClass} min-w-0 gap-1.5 px-1 text-xs`}
               >
                 <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
                 {tab.short}
@@ -279,7 +275,7 @@ export function LeaderboardPanel({
         {teaser ? (
           <SignInCard />
         ) : error ? (
-          <div className="border border-signal-danger/40 bg-signal-danger/10 p-3">
+          <div className="border-t-[3px] border-signal-danger pt-3">
             <div role="alert" className="flex items-start gap-2 text-sm text-signal-danger">
               <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{error}</span>
@@ -287,7 +283,7 @@ export function LeaderboardPanel({
             <button
               type="button"
               onClick={onRetry}
-              className="mt-3 inline-flex min-h-11 items-center border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="ss-btn ss-btn-outline ss-btn-sm mt-3"
             >
               Try again
             </button>
@@ -304,9 +300,9 @@ export function LeaderboardPanel({
               <div
                 role="group"
                 aria-label="Your rank"
-                className="mb-3 border border-accent/50 bg-accent/5 px-2 py-2"
+                className="ss-row-mine mb-3 px-2 py-2"
               >
-                <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-accent">
+                <p className="ss-label mb-1 font-semibold">
                   Your rank
                 </p>
                 <div className="flex items-start gap-2.5">
@@ -320,12 +316,12 @@ export function LeaderboardPanel({
                 {EMPTY_COPY[activeBoard]}
               </p>
             ) : (
-              <ol className="space-y-0.5">
+              <ol>
                 {(view?.rows ?? []).map((row) => (
                   <li
                     key={row.rank}
-                    className={`flex items-start gap-2.5 px-2 py-1.5 ${
-                      row.isYou ? "bg-accent/5" : ""
+                    className={`flex items-start gap-2.5 border-b border-line px-2 py-1.5 ${
+                      row.isYou ? "ss-row-mine" : ""
                     }`}
                   >
                     <RowContent board={activeBoard} row={row} />
@@ -353,32 +349,20 @@ export function LeaderboardPanel({
   return (
     <section
       aria-labelledby={`${baseId}-heading`}
-      className="relative overflow-hidden border border-violet-ink/25 bg-surface/30 p-4"
-      style={{
-        backgroundImage:
-          "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.10) 0%, transparent 55%), radial-gradient(ellipse at 100% 0%, rgba(34, 211, 238, 0.08) 0%, transparent 60%)",
-      }}
+      className="border-t-[3px] border-line pt-4"
     >
-      <span
-        aria-hidden="true"
-        className="absolute inset-x-0 top-0 h-px"
-        style={{
-          backgroundImage:
-            "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-        }}
-      />
       <div className="mb-3 flex items-center gap-2.5">
         <span
           aria-hidden="true"
-          className="flex h-9 w-9 shrink-0 items-center justify-center border border-accent/40 bg-ground text-accent"
+          className="flex h-9 w-9 shrink-0 items-center justify-center text-accent"
         >
-          <Trophy className="h-4 w-4" />
+          <Trophy className="h-6 w-6" />
         </span>
         <div className="min-w-0">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">
+          <p className="ss-kicker">
             Signal Scout
           </p>
-          <h2 id={`${baseId}-heading`} className="text-base font-semibold tracking-tight text-ink">
+          <h2 id={`${baseId}-heading`} className="ss-display text-[28px] text-ink">
             Leaderboards
           </h2>
         </div>
@@ -400,7 +384,7 @@ function Pager({
   onPageChange: (page: number) => void;
 }) {
   const btn =
-    "inline-flex min-h-11 items-center gap-1 border border-line bg-surface px-2.5 text-xs font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:border-line disabled:bg-surface/40 disabled:text-ink-subtle disabled:opacity-60 disabled:hover:text-ink-subtle";
+    "ss-btn ss-btn-outline ss-btn-sm gap-1 px-2.5 text-xs";
 
   return (
     <nav
@@ -440,8 +424,8 @@ function Pager({
  */
 function SignInCard() {
   return (
-    <div className="border border-line bg-ground/40 p-4 text-center">
-      <h3 className="text-sm font-semibold tracking-tight text-ink">
+    <div className="border-t-[3px] border-line pt-4 text-center">
+      <h3 className="text-base font-bold text-ink">
         Sign in to view the leaderboards
       </h3>
       <p className="mx-auto mt-1.5 text-xs leading-relaxed text-ink-muted">
@@ -449,7 +433,7 @@ function SignInCard() {
       </p>
       <Link
         href="/login"
-        className="mt-4 inline-flex min-h-11 items-center justify-center bg-violet px-4 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="ss-btn ss-btn-violet mt-4"
       >
         Create a free account
       </Link>

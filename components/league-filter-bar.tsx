@@ -63,7 +63,7 @@ export function LeagueFilterBar({
         <div
           role="group"
           aria-label="Show only one league type"
-          className="flex flex-wrap gap-1.5"
+          className="flex flex-wrap"
         >
           <TypeChip
             active={type === "all"}
@@ -114,13 +114,8 @@ function TypeChip({
       // and pressing the active chip again returns to All.
       aria-pressed={active}
       aria-describedby={countId}
-      className={[
-        "inline-flex min-h-11 items-center border px-3 text-sm font-medium transition-colors",
-        active
-          ? "border-violet-ink bg-violet/10 text-ink"
-          : "border-line bg-surface text-ink-muted hover:border-line-accent hover:text-ink",
-        "focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus",
-      ].join(" ")}
+      data-active={active ? "true" : undefined}
+      className="ss-seg -ml-0.5 first:ml-0"
     >
       {children}
     </button>

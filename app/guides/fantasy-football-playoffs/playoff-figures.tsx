@@ -49,11 +49,11 @@ import { buildLuckExample } from "@/lib/guides/playoff-luck-example";
  * accessibility tree.
  */
 
-const PURPLE = "#A855F7";
-const CYAN = "#22D3EE";
-const INK = "#F4F4F8";
-const INK_SUBTLE = "#8A8A9C";
-const LINE = "#2A2A47";
+const PURPLE = "rgb(var(--c-violet-ink))";
+const CYAN = "rgb(var(--c-accent))";
+const INK = "rgb(var(--c-ink))";
+const INK_SUBTLE = "rgb(var(--c-ink-subtle))";
+const LINE = "rgb(var(--c-ink-subtle))";
 
 /* ---------- Lesson 1: a six-team bracket ---------- */
 
@@ -115,7 +115,7 @@ export function BracketFigure() {
         {ROUNDS.map((r) => (
           <li
             key={r.name}
-            className="border border-line bg-ground/40 p-3"
+            className="border-t-3 border-line pt-3"
           >
             <p className="text-sm font-semibold text-ink">{r.name}</p>
             <p className="text-xs text-ink-subtle">{r.weekNote}</p>
@@ -123,10 +123,8 @@ export function BracketFigure() {
               {r.games.map((g) => (
                 <li
                   key={g}
-                  className={`border px-2.5 py-1.5 text-xs leading-relaxed ${
-                    g.includes("bye")
-                      ? "border-accent/60 bg-accent/10 text-ink"
-                      : "border-line bg-ground/60 text-ink-muted"
+                  className={`border-t border-line py-1.5 text-xs leading-relaxed ${
+                    g.includes("bye") ? "font-semibold text-ink" : "text-ink-muted"
                   }`}
                 >
                   {g}
@@ -343,7 +341,7 @@ export function LuckFigure() {
         {[a, b].map((t) => (
           <li
             key={t.name}
-            className="border border-line bg-ground/40 p-3"
+            className="border-t-3 border-line pt-3"
           >
             <p className="text-sm font-semibold text-ink">
               {t.name}: {t.pointsFor} points, {rec(t.record)}
@@ -356,10 +354,10 @@ export function LuckFigure() {
               {t.weeks.map((w) => (
                 <li
                   key={w.week}
-                  className={`flex flex-wrap items-baseline justify-between gap-x-2 border px-2.5 py-1.5 text-xs ${
+                  className={`flex flex-wrap items-baseline justify-between gap-x-2 py-1.5 text-xs ${
                     w.won
-                      ? "border-accent/50 bg-accent/10"
-                      : "border-line bg-ground/60"
+                      ? "border-t-2 border-line"
+                      : "border-t border-dashed border-line"
                   }`}
                 >
                   <span className="font-semibold text-ink">
@@ -381,10 +379,10 @@ export function LuckFigure() {
 /* ---------- Lesson 4: the deadline grid ---------- */
 
 const CALL_CELL: Record<string, string> = {
-  buy: "border-accent/60 bg-accent/15",
-  "buy-small": "border-accent/30 bg-accent/5",
-  hold: "border-violet-ink/40 bg-violet/10",
-  sell: "border-line bg-ground/60",
+  buy: "border-t-4 border-line",
+  "buy-small": "border-t-2 border-line",
+  hold: "border-t border-line",
+  sell: "border-t border-dashed border-line",
 };
 
 export function DeadlineGridFigure() {
@@ -431,7 +429,7 @@ export function DeadlineGridFigure() {
         {ODDS_BANDS.map((b) => (
           <li
             key={b.key}
-            className="border border-line bg-ground/40 p-2.5"
+            className="border-t-3 border-line pt-2.5"
           >
             <p className="text-xs font-semibold text-ink">
               {b.label}{" "}
@@ -443,7 +441,7 @@ export function DeadlineGridFigure() {
                 return (
                   <li
                     key={w.key}
-                    className={`border px-2.5 py-1.5 text-xs ${CALL_CELL[r.call]}`}
+                    className={`pt-1.5 text-xs ${CALL_CELL[r.call]}`}
                   >
                     <span className="block text-[11px] text-ink-subtle">
                       {w.label}
@@ -768,7 +766,7 @@ export function ConsolationFigure() {
         {BRACKETS.map((b) => (
           <li
             key={b.name}
-            className="border border-line bg-ground/40 p-3"
+            className="border-t-3 border-line pt-3"
           >
             <p className="text-sm font-semibold text-ink">{b.name}</p>
             <p className="mt-1 text-xs leading-relaxed text-ink-muted">

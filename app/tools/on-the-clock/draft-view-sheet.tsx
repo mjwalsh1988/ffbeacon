@@ -52,27 +52,14 @@ export function DraftViewSheet<Id extends string>({
         // than expanding in place.
         aria-haspopup="dialog"
         aria-label={`Draft view: ${current.label}. Change view.`}
-        className="relative flex h-12 min-w-0 flex-1 items-center gap-2.5 overflow-hidden border border-line-accent bg-surface-elevated px-4 text-left transition-colors hover:border-accent/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus lg:hidden"
-        style={{
-          backgroundImage:
-            "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.14) 0%, transparent 60%), radial-gradient(ellipse at 100% 100%, rgba(34, 211, 238, 0.12) 0%, transparent 60%)",
-        }}
+        className="flex min-h-12 min-w-0 flex-1 items-center gap-2.5 border-t-3 border-line px-4 text-left hover:bg-wash lg:hidden"
       >
-        {/* Beacon hairline, matching the room's other elevated surfaces. */}
-        <span
-          aria-hidden="true"
-          className="absolute inset-x-0 top-0 h-px"
-          style={{
-            backgroundImage:
-              "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-          }}
-        />
-        <CurrentIcon aria-hidden="true" className="h-4 w-4 shrink-0 text-accent" />
+        <CurrentIcon aria-hidden="true" className="h-4 w-4 shrink-0 text-ink" />
         <span aria-hidden="true" className="min-w-0 flex-1 truncate">
-          <span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-ink-muted">
+          <span className="ss-label block font-semibold text-ink-muted">
             View
           </span>
-          <span className="block truncate text-sm font-semibold leading-tight text-ink">
+          <span className="block truncate text-sm font-bold leading-tight text-ink">
             {current.label}
           </span>
         </span>
@@ -88,21 +75,21 @@ export function DraftViewSheet<Id extends string>({
         showClose={false}
       >
         <div className="flex items-center justify-between gap-3 px-4 pb-1 pt-3">
-          <h2 id={headingId} className="text-lg font-semibold tracking-tight text-ink">
+          <h2 id={headingId} className="ss-display text-[30px] text-ink">
             Draft views
           </h2>
           <button
             type="button"
             onClick={close}
             aria-label="Close draft views"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center border-2 border-line text-ink hover:bg-wash"
           >
             <X aria-hidden="true" className="h-4 w-4" />
           </button>
         </div>
 
-        <nav aria-label="Draft views" className="px-3 pb-4 pt-2">
-          <ul className="space-y-2">
+        <nav aria-label="Draft views" className="px-4 pb-4 pt-2">
+          <ul className="border-t-3 border-line">
             {views.map((v) => {
               const Icon = navIcon(v.icon);
               const isActive = v.id === activeView;
@@ -117,31 +104,25 @@ export function DraftViewSheet<Id extends string>({
                     // "true" rather than "page": a draft view is a state of this
                     // page rather than a page of its own.
                     aria-current={isActive ? "true" : undefined}
-                    className={`flex min-h-[3.25rem] w-full items-center gap-3 border px-3 py-2 text-left transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-                      isActive
-                        ? "border-accent/40 bg-accent/10"
-                        : "border-line bg-ground/60 hover:border-line-accent"
+                    className={`flex min-h-[3.25rem] w-full items-center gap-3 border-b border-line px-1 py-2 text-left hover:bg-wash ${
+                      isActive ? "bg-wash" : ""
                     }`}
                   >
                     <span
                       aria-hidden="true"
-                      className={`flex h-9 w-9 shrink-0 items-center justify-center border ${
-                        isActive
-                          ? "border-accent/40 text-accent"
-                          : "border-line text-ink-muted"
-                      }`}
+                      className="flex h-9 w-9 shrink-0 items-center justify-center text-ink"
                     >
                       <Icon className="h-[18px] w-[18px]" />
                     </span>
                     <span className="min-w-0 flex-1">
                       <span
-                        className={`block text-sm font-semibold ${
-                          isActive ? "text-accent" : "text-ink"
+                        className={`block text-base text-ink ${
+                          isActive ? "font-extrabold underline decoration-[3px] underline-offset-4" : "font-semibold"
                         }`}
                       >
                         {v.label}
                       </span>
-                      <span className="block text-xs text-ink-muted">{v.hint}</span>
+                      <span className="block text-sm text-ink-muted">{v.hint}</span>
                     </span>
                   </button>
                 </li>

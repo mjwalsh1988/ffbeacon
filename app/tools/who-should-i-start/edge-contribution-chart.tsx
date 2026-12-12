@@ -35,16 +35,16 @@ const MIN_VISIBLE = 0.002;
 
 /** Decorative only; every segment's share is also a real text node beside it. */
 const CATEGORY_PALETTE = [
-  "bg-violet",
-  "bg-lamp",
-  "bg-signal-success",
-  "bg-lamp",
-  "bg-violet",
+  "bg-ink",
   "bg-ink-subtle",
-  "bg-line-accent",
-  "bg-violet/60",
-  "bg-accent/60",
-  "bg-signal-success/60",
+  "bg-ink-muted",
+  "bg-wash",
+  "bg-ink",
+  "bg-ink-subtle",
+  "bg-ink-muted",
+  "bg-wash",
+  "bg-ink",
+  "bg-ink-subtle",
 ];
 
 function points(contribution: number): string {
@@ -131,19 +131,19 @@ function PairChart({ sides, edge }: { sides: BreakdownPlayer[]; edge: GroupEdge 
       {/* Column key. Decorative: every row below also names its own player in text. */}
       <div
         aria-hidden="true"
-        className="grid grid-cols-2 gap-2 border-b border-line pb-2 text-[11px] font-semibold uppercase tracking-wide"
+        className="ss-label grid grid-cols-2 gap-2 border-b-3 border-line pb-2 font-semibold"
       >
-        <span className="text-right text-violet-ink">&#9664; {a.name}</span>
-        <span className="text-accent">{b.name} &#9654;</span>
+        <span className="text-right">&#9664; {a.name}</span>
+        <span>{b.name} &#9654;</span>
       </div>
 
-      <ul role="list" className="mt-2 divide-y divide-line/60">
+      <ul role="list" className="mt-2">
         {shown.map((c) => {
           const favorsA = c.contribution > 0;
           const width = maxAbs > 0 ? (Math.abs(c.contribution) / maxAbs) * 100 : 0;
           const name = favorsA ? a.name : b.name;
           return (
-            <li key={c.key} className="py-2.5">
+            <li key={c.key} className="border-b border-line py-2.5">
               <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
                 <p className="text-sm font-medium text-ink">{c.label}</p>
                 <p className="text-[11px] text-ink-subtle">
@@ -161,25 +161,17 @@ function PairChart({ sides, edge }: { sides: BreakdownPlayer[]; edge: GroupEdge 
                 <div className="flex h-4 flex-1 justify-end">
                   {favorsA && (
                     <div
-                      className="h-full "
-                      style={{
-                        width: `${width}%`,
-                        backgroundImage:
-                          "linear-gradient(270deg, #A855F7 0%, rgba(168,85,247,0.55) 100%)",
-                      }}
+                      className="h-full bg-ink"
+                      style={{ width: `${width}%` }}
                     />
                   )}
                 </div>
-                <span className="h-5 w-px shrink-0 bg-line" />
+                <span className="h-5 w-0.5 shrink-0 bg-line" />
                 <div className="flex h-4 flex-1 justify-start">
                   {!favorsA && (
                     <div
-                      className="h-full "
-                      style={{
-                        width: `${width}%`,
-                        backgroundImage:
-                          "linear-gradient(90deg, rgba(34,211,238,0.55) 0%, #22D3EE 100%)",
-                      }}
+                      className="h-full border-2 border-line bg-ground"
+                      style={{ width: `${width}%` }}
                     />
                   )}
                 </div>
@@ -187,8 +179,8 @@ function PairChart({ sides, edge }: { sides: BreakdownPlayer[]; edge: GroupEdge 
 
               <p
                 aria-hidden="true"
-                className={`mt-1 text-[11px] font-semibold tabular-nums ${
-                  favorsA ? "text-right text-violet-ink" : "text-accent"
+                className={`ss-fig mt-1 text-[11px] font-semibold text-ink ${
+                  favorsA ? "text-right" : ""
                 }`}
               >
                 {points(c.contribution)} pts to {name}
@@ -223,12 +215,12 @@ function GroupChart({ sides, edge }: { sides: BreakdownPlayer[]; edge: GroupEdge
   // without a per-instance id three copies of this heading would collide.
   const headingId = useId();
   return (
-    <section aria-labelledby={headingId}>
+    <section aria-labelledby={headingId} className="border-t-3 border-line pt-4">
       <h3
         id={headingId}
-        className="flex items-center gap-1.5 text-lg font-semibold tracking-tight text-ink sm:text-xl"
+        className="ss-display flex items-center gap-2 text-[28px] text-ink"
       >
-        <Scale aria-hidden="true" className="h-4 w-4 text-accent" />
+        <Scale aria-hidden="true" className="h-5 w-5" />
         Where each player&apos;s composite comes from
       </h3>
       <p className="mt-1 text-sm text-ink-muted">
@@ -236,7 +228,7 @@ function GroupChart({ sides, edge }: { sides: BreakdownPlayer[]; edge: GroupEdge
         for the active lens.
       </p>
 
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+      <div className="mt-4 grid gap-x-8 gap-y-6 sm:grid-cols-2">
         {sides.map((player, index) => (
           <PlayerContributionChart
             key={player.slug}

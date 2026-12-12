@@ -31,22 +31,11 @@ const TYPE_EXCLUSIVE_LABEL: Record<"dynasty" | "redraft", string> = {
   redraft: "Redraft only",
 };
 
-/**
- * Alternates the top-edge hairline so a long report does not
- * read as one gray column. Purely decorative; every section still carries the
- * same real heading and body regardless of which accent it gets.
- */
-const ACCENT_GRADIENT: Record<"purple" | "cyan", string> = {
-  purple: "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-  cyan: "linear-gradient(90deg, transparent 0%, #22D3EE 30%, #A855F7 70%, transparent 100%)",
-};
-
 export function SectionFrame({
   id,
   title,
   sampleNote,
   typeExclusive,
-  accent = "purple",
   isSample,
   children,
 }: {
@@ -57,6 +46,7 @@ export function SectionFrame({
   sampleNote?: string;
   /** Appends a plain label to the heading when the section applies to one game only. */
   typeExclusive?: "dynasty" | "redraft";
+  /** Kept so callers compile; sections are now one ruled style. */
   accent?: "purple" | "cyan";
   /** True on the guest sample report. Folds a plain-language disclaimer
    *  directly into this section's own `<h2>`, so a reader navigating by
@@ -71,27 +61,13 @@ export function SectionFrame({
     <section
       id={id}
       aria-labelledby={headingId}
-      className="relative scroll-mt-24 overflow-hidden border border-line bg-surface/50"
+      className="scroll-mt-6 border-t-3 border-line pt-3.5"
     >
-      {/* Decorative top-edge hairline. Nothing here carries meaning on its
-          own; the heading text is the real label. */}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px"
-        style={{ backgroundImage: ACCENT_GRADIENT[accent] }}
-      />
-
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-line bg-surface-elevated/50 px-4 py-3 sm:px-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2
           id={headingId}
-          className="flex min-w-0 items-center gap-2 text-[17px] font-bold leading-tight tracking-tight text-ink"
+          className="ss-display flex min-w-0 flex-wrap items-baseline gap-x-2 text-[clamp(28px,4vw,40px)] text-ink"
         >
-          <span
-            aria-hidden="true"
-            className={`pointer-events-none h-4 w-1 shrink-0 ${
-              accent === "cyan" ? "bg-lamp" : "bg-violet"
-            }`}
-          />
           {title}
           {typeExclusive && (
             <span className="align-middle text-xs font-semibold normal-case tracking-normal text-ink-subtle">
@@ -109,7 +85,7 @@ export function SectionFrame({
         )}
       </div>
 
-      <div className="space-y-3 px-4 py-4 sm:px-5">{children}</div>
+      <div className="space-y-4 pb-2 pt-4">{children}</div>
     </section>
   );
 }

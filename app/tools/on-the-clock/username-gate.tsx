@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Username entry for On The Clock, styled like the League Pulse form.
+ * Username entry for On The Clock: the white form box the page opens on.
  *
  * Two things sit on top of the plain lookup it started as:
  *
@@ -95,24 +95,11 @@ export function UsernameGate({
     <form
       onSubmit={submit}
       aria-describedby="otc-username-help"
-      className="relative overflow-hidden border border-violet-ink/30 bg-surface p-5 sm:p-6"
-      style={{
-        boxShadow: "0 0 90px -36px rgba(168, 85, 247, 0.55)",
-        backgroundImage:
-          "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.12) 0%, transparent 55%), radial-gradient(ellipse at 100% 100%, rgba(34, 211, 238, 0.10) 0%, transparent 55%)",
-      }}
+      className="ss-form-box"
     >
-      <span
-        aria-hidden="true"
-        className="absolute inset-x-0 top-0 h-px"
-        style={{
-          backgroundImage:
-            "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-        }}
-      />
       <div className="grid gap-4 md:grid-cols-[1fr_140px_auto]">
         <div>
-          <label htmlFor="otc-username" className="block text-sm font-medium text-ink">
+          <label htmlFor="otc-username" className="ss-field-label">
             Sleeper username
           </label>
           <input
@@ -127,11 +114,11 @@ export function UsernameGate({
             placeholder="your-sleeper-handle"
             aria-describedby={formError ? errorId : undefined}
             aria-invalid={formError ? true : undefined}
-            className="mt-2 w-full border border-line bg-ground px-3 py-2.5 text-sm placeholder:text-ink-subtle focus:border-violet-ink focus:outline-none focus:ring-2 focus:ring-violet-ink/30"
+            className="ss-field"
           />
         </div>
         <div>
-          <label htmlFor="otc-season" className="block text-sm font-medium text-ink">
+          <label htmlFor="otc-season" className="ss-field-label">
             Season
           </label>
           <input
@@ -141,14 +128,14 @@ export function UsernameGate({
             pattern="[0-9]{4}"
             value={season}
             onChange={(e) => setSeason(e.target.value)}
-            className="mt-2 w-full border border-line bg-ground px-3 py-2.5 text-sm font-mono tabular-nums focus:border-violet-ink focus:outline-none focus:ring-2 focus:ring-violet-ink/30"
+            className="ss-field ss-fig"
           />
         </div>
         <div className="md:self-end">
           <button
             type="submit"
             disabled={busy || !username.trim()}
-            className="inline-flex h-11 w-full items-center justify-center gap-1.5 bg-violet px-5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 disabled:opacity-50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus md:w-auto"
+            className="ss-btn w-full md:w-auto"
           >
             <Search aria-hidden="true" className="h-3.5 w-3.5" />
             {saving ? "Saving..." : pending ? "Finding..." : "Find my drafts"}
@@ -161,14 +148,14 @@ export function UsernameGate({
         // the only way a 16px checkbox reaches the tap-target minimum.
         <label
           htmlFor={saveId}
-          className="mt-2 inline-flex min-h-11 cursor-pointer items-center gap-2.5 py-2 text-sm text-ink-muted"
+          className="mt-3 inline-flex min-h-11 cursor-pointer items-center gap-2.5 py-2 text-base text-ink"
         >
           <input
             id={saveId}
             type="checkbox"
             checked={save}
             onChange={(e) => setSave(e.target.checked)}
-            className="h-4 w-4 shrink-0 border-line bg-ground text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="h-5 w-5 shrink-0 accent-violet"
           />
           Save this as my Sleeper username
         </label>
@@ -185,7 +172,7 @@ export function UsernameGate({
           <ErrorCard message={error} />
         </div>
       )}
-      <p id="otc-username-help" className="mt-4 text-xs text-ink-subtle">
+      <p id="otc-username-help" className="mt-4 text-sm text-ink-subtle">
         We show every league with a draft, grouped by drafting now, pre-draft, and
         completed.
       </p>

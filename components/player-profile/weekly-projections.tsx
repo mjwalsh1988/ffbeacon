@@ -2,9 +2,9 @@
 
 /**
  * Weekly projections (statistics tab). A deliberately distinct treatment from
- * the plain stat tables: a gradient-outlined, softly glowing "Outlook" zone with
- * a season summary hero, a current-season projection trend chart, and a grid of
- * clickable week cards on near-black tiles so the big numbers pop. Tapping a card
+ * the plain stat tables: a 3 px ruled "Outlook" zone with a season summary of
+ * ruled figures, a current-season projection trend chart, and a grid of
+ * clickable week buttons with big mono numbers. Tapping a button
  * opens a SidePanel (right drawer on desktop, bottom sheet on mobile) with the
  * full projected stat line for that week. Points are computed on the server (TEP
  * already applied) and passed in as plain numbers, so this client component only
@@ -24,9 +24,6 @@ import {
   type BeatRate,
   type StatAccuracy,
 } from "@/components/player-profile/stat-shaping";
-
-/** Near-black tile so the bright stat numbers stand out. */
-const TILE = "#0A0A12";
 
 export type ProjectionWeekCard = {
   week: number;
@@ -97,26 +94,19 @@ export function WeeklyProjections({
   const hasChart = accuracyPoints.some((p) => p.projected != null);
 
   return (
-    // Gradient hairline border + soft glow set this zone apart from the tables.
-    <div className="p-px">
+    // A ruled section: a 3 px rule sets this zone apart from the tables.
+    <div>
       <section
         aria-labelledby="weekly-projections-heading"
-        className="relative overflow-hidden"
+        className="relative border-t-3 border-line"
       >
-        {/* Soft top glow. */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-28"
-          style={{ background: "radial-gradient(65% 100% at 50% 0%, rgba(168,85,247,0.20), transparent 70%)" }}
-        />
-
-        <div className="relative px-4 py-4 sm:px-5">
+        <div className="relative py-4">
           <div className="flex items-center justify-between gap-3">
-            <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-violet-ink">
+            <p className="ss-kicker flex items-center gap-1.5">
               <Target aria-hidden="true" className="h-3.5 w-3.5" />
               {season ?? ""} Outlook
             </p>
-            <span className="border border-violet-ink/40 bg-violet/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.16em] text-violet-ink">
+            <span className="ss-tag">
               Projections
             </span>
           </div>
@@ -128,26 +118,26 @@ export function WeeklyProjections({
             full projected stat line.
           </p>
 
-          {/* Season summary hero (near-black tiles). */}
-          <dl className="mt-4 grid grid-cols-3 gap-2">
-            <div className="border border-violet-ink/30 px-3 py-2.5" style={{ backgroundColor: TILE }}>
-              <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
+          {/* Season summary: three ruled figures. */}
+          <dl className="mt-4 grid grid-cols-3 gap-x-4">
+            <div className="border-t-3 border-line pt-2">
+              <dt className="ss-label text-ink-subtle">
                 {totalLabel} pts
               </dt>
-              <dd className="mt-0.5 font-mono text-xl font-bold tabular-nums text-violet-ink">
+              <dd className="mt-0.5 font-mono text-xl font-bold tabular-nums text-ink">
                 {totalPoints.toFixed(1)}
               </dd>
             </div>
-            <div className="border border-line px-3 py-2.5" style={{ backgroundColor: TILE }}>
-              <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
+            <div className="border-t-3 border-line pt-2">
+              <dt className="ss-label text-ink-subtle">
                 Per game
               </dt>
-              <dd className="mt-0.5 font-mono text-xl font-bold tabular-nums text-accent">
+              <dd className="mt-0.5 font-mono text-xl font-bold tabular-nums text-ink">
                 {perGame != null ? perGame.toFixed(1) : "-"}
               </dd>
             </div>
-            <div className="border border-line px-3 py-2.5" style={{ backgroundColor: TILE }}>
-              <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
+            <div className="border-t-3 border-line pt-2">
+              <dt className="ss-label text-ink-subtle">
                 Weeks left
               </dt>
               <dd className="mt-0.5 font-mono text-xl font-bold tabular-nums text-ink">{upcomingWeeks}</dd>
@@ -157,13 +147,13 @@ export function WeeklyProjections({
           {/* Current-season projection trend (actual overlays as games play). */}
           {season != null && hasChart && (
             <>
-              <div className="mt-4 border border-line p-3" style={{ backgroundColor: TILE }}>
+              <div className="mt-4 border-t border-line pt-3">
                 <div className="mb-2 flex items-center justify-between gap-2">
-                  <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-accent">
+                  <p className="ss-kicker flex items-center gap-1.5">
                     <LineChart aria-hidden="true" className="h-3.5 w-3.5" />
                     {season} projection trend
                   </p>
-                  <p className="text-[10px] text-ink-subtle">actual overlays as games play</p>
+                  <p className="text-[11px] text-ink-subtle">actual overlays as games play</p>
                 </div>
                 <ProjectionActualChart points={accuracyPoints} scoringLabel={scoringLabel} season={season} />
               </div>
@@ -182,8 +172,8 @@ export function WeeklyProjections({
             </>
           )}
 
-          {/* Week cards (near-black tiles). */}
-          <ul className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+          {/* Week buttons (ruled cells). */}
+          <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3 lg:grid-cols-4">
             {cards.map((c) => (
               <li key={c.week}>
                 <button
@@ -193,25 +183,24 @@ export function WeeklyProjections({
                   aria-label={`Week ${c.week}${
                     c.opponent ? ` versus ${c.opponent}` : ""
                   }, ${fmtPts(c.points)} projected ${scoringLabel} points. Open the full projection.`}
-                  style={{ backgroundColor: TILE }}
-                  className="group flex w-full flex-col border border-line p-3 text-left transition-all hover:-translate-y-0.5 hover:border-accent/50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  className="group flex min-h-[44px] w-full flex-col border-t border-line py-2 text-left hover:bg-wash"
                 >
                   <span className="flex items-center justify-between gap-1">
-                    <span className="text-[10px] font-bold uppercase tracking-wide text-ink-subtle">
+                    <span className="ss-label font-bold text-ink-subtle">
                       Wk {c.week}
                     </span>
-                    <span className="truncate text-[11px] font-medium text-ink-muted">
+                    <span className="text-[11px] font-medium text-ink-muted">
                       {c.opponent ? `vs ${c.opponent}` : "TBD"}
                     </span>
                   </span>
-                  <span className="mt-2 font-mono text-2xl font-bold tabular-nums text-accent">
+                  <span className="mt-2 font-mono text-2xl font-bold tabular-nums text-ink">
                     {fmtPts(c.points)}
                   </span>
-                  <span className="mt-0.5 flex items-center justify-between text-[10px] text-ink-subtle">
+                  <span className="mt-0.5 flex items-center justify-between text-[11px] text-ink-subtle">
                     <span>proj {scoringLabel}</span>
                     <ChevronRight
                       aria-hidden="true"
-                      className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:text-accent"
+                      className="h-3.5 w-3.5"
                     />
                   </span>
                 </button>
@@ -269,11 +258,11 @@ function ProjectionDetail({
   return (
     <div className="space-y-4">
       {/* Projected points hero */}
-      <div className="border border-accent/25 px-4 py-4 text-center">
-        <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
+      <div className="border-t-3 border-line py-4 text-center">
+        <p className="ss-label text-ink-subtle">
           Projected {scoringLabel} points
         </p>
-        <p className="mt-1 font-mono text-4xl font-bold tabular-nums text-accent">
+        <p className="mt-1 font-mono text-4xl font-bold tabular-nums text-ink">
           {fmtPts(card.points)}
         </p>
         <p className="mt-1 text-xs text-ink-muted">
@@ -284,10 +273,10 @@ function ProjectionDetail({
 
       {/* Projected component stat line */}
       {cols.length > 0 ? (
-        <dl className="grid grid-cols-2 gap-2">
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
           {cols.map((c) => (
-            <div key={c.label} className="border border-line bg-ground/40 px-3 py-2">
-              <dt className="text-[10px] font-medium uppercase tracking-wide text-ink-subtle">
+            <div key={c.label} className="border-t border-line pt-2">
+              <dt className="ss-label text-ink-subtle">
                 {c.label}
               </dt>
               <dd className="mt-0.5 font-mono text-lg font-bold tabular-nums text-ink">
@@ -303,7 +292,7 @@ function ProjectionDetail({
       )}
 
       {tePremiumBonus > 0 && (
-        <p className="border border-dashed border-line bg-ground/30 px-3 py-2 text-[11px] leading-relaxed text-ink-subtle">
+        <p className="border-t border-line pt-2 text-[11px] leading-relaxed text-ink-subtle">
           Includes a tight end premium of +{tepPoints.toFixed(1)} points (+{tePremiumBonus} per
           reception x {line.rec.toFixed(1)} projected receptions).
         </p>

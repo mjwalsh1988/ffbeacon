@@ -56,25 +56,11 @@ export function ManagerSearchForm({ defaultHandle = "" }: { defaultHandle?: stri
     <form
       onSubmit={submit}
       noValidate
-      className="relative overflow-hidden border border-violet-ink/30 bg-surface p-5 sm:p-6"
-      style={{
-        boxShadow: "0 0 90px -36px rgba(168, 85, 247, 0.55)",
-        backgroundImage:
-          "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.12) 0%, transparent 55%), radial-gradient(ellipse at 100% 100%, rgba(34, 211, 238, 0.10) 0%, transparent 55%)",
-      }}
+      className="ss-form-box"
     >
-      <span
-        aria-hidden="true"
-        className="absolute inset-x-0 top-0 h-px"
-        style={{
-          backgroundImage:
-            "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-        }}
-      />
-
       <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
         <div>
-          <label htmlFor="manager-handle" className="block text-sm font-medium text-ink">
+          <label htmlFor="manager-handle" className="ss-field-label">
             Sleeper handle
           </label>
           <input
@@ -90,16 +76,14 @@ export function ManagerSearchForm({ defaultHandle = "" }: { defaultHandle?: stri
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? `${errorId} ${helpId}` : helpId}
             placeholder="their-sleeper-handle"
-            className={`mt-2 min-h-11 w-full border bg-ground px-3 py-2.5 text-sm placeholder:text-ink-subtle focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-              error ? "border-signal-danger" : "border-line"
-            }`}
+            className="ss-field"
           />
         </div>
         <div className="sm:self-end">
           <button
             type="submit"
             disabled={pending}
-            className="inline-flex h-11 w-full items-center justify-center gap-1.5 bg-violet px-5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 disabled:opacity-50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
+            className="ss-btn ss-btn-violet w-full sm:w-auto"
           >
             <Search aria-hidden="true" className="h-3.5 w-3.5" />
             {pending ? "Looking up..." : "Look up manager"}
@@ -108,11 +92,11 @@ export function ManagerSearchForm({ defaultHandle = "" }: { defaultHandle?: stri
       </div>
 
       {error && (
-        <p id={errorId} role="alert" className="mt-3 text-xs font-medium text-signal-danger">
+        <p id={errorId} role="alert" className="mt-3 text-sm font-medium text-flare-ink">
           {error}
         </p>
       )}
-      <p id={helpId} className="mt-3 text-xs text-ink-subtle">
+      <p id={helpId} className="mt-3 text-sm text-ink-muted">
         We read their public Sleeper history directly. Nothing changes on
         their account, and looking them up does not notify them.
       </p>

@@ -90,45 +90,31 @@ export function MyDraft({
 
   return (
     <div>
-      <h3 className="text-base font-semibold text-ink">Your roster shape</h3>
-      <ul role="list" className="mt-2 flex flex-wrap gap-2">
+      <h3 className="ss-display text-[26px] text-ink">Your roster shape</h3>
+      <ul role="list" className="mt-3 flex flex-wrap gap-x-4 gap-y-2">
         {POSITION_ORDER.map((pos) => (
-          <li
-            key={pos}
-            className="inline-flex items-center gap-1.5 border border-line px-2 py-1 text-xs font-medium"
-          >
-            <span
-              className={`px-1.5 py-0.5 text-[10px] font-bold tracking-[0.12em] ${POSITION_BADGE[pos]}`}
-            >
-              {pos}
-            </span>
-            <span className="font-semibold text-ink">{counts[pos] ?? 0}</span>
+          <li key={pos} className="inline-flex items-center gap-1.5">
+            <span className={POSITION_BADGE[pos]}>{pos}</span>
+            <span className="ss-fig text-base font-bold text-ink">{counts[pos] ?? 0}</span>
           </li>
         ))}
       </ul>
 
-      <h3 className="mt-5 text-base font-semibold text-ink">
+      <h3 className="ss-display mt-6 text-[26px] text-ink">
         Your picks ({mine.length})
       </h3>
-      <div className="mt-2 space-y-3">
+      <div className="mt-3 space-y-4">
         {orderedPositions.map((pos) => {
           const items = byPosition.get(pos) ?? [];
           const posKey = normalizePositionColor(pos);
           const badgeCls = posKey ? POSITION_BADGE[posKey] : POSITION_BADGE_FALLBACK;
           return (
             <div key={pos}>
-              <h4 className="flex items-center gap-1.5 text-xs font-semibold text-ink-subtle">
-                <span
-                  className={`px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] ${badgeCls}`}
-                >
-                  {pos}
-                </span>
+              <h4 className="flex items-center gap-1.5 text-sm font-semibold text-ink-subtle">
+                <span className={badgeCls}>{pos}</span>
                 <span className="font-medium text-ink-muted">({items.length})</span>
               </h4>
-              <ul
-                role="list"
-                className="mt-1 divide-y divide-line/60 border border-line"
-              >
+              <ul role="list" className="mt-1.5 border-t-3 border-line">
                 {items.map((p) => {
                   // Name, then team and position as subtle inline text, all on one line
                   // (the sidebar is narrow, so the whole left side truncates together);
@@ -137,13 +123,13 @@ export function MyDraft({
                   return (
                     <li
                       key={p.pickNo}
-                      className="flex items-baseline justify-between gap-3 px-3 py-2"
+                      className="flex items-baseline justify-between gap-3 border-b border-line py-2.5"
                     >
                       <span className="min-w-0 truncate">
                         <span className="font-semibold text-ink">{fullName(p)}</span>
-                        {meta && <span className="ml-2 text-xs text-ink-muted">{meta}</span>}
+                        {meta && <span className="ml-2 text-sm text-ink-muted">{meta}</span>}
                       </span>
-                      <span className="shrink-0 font-mono text-xs tabular-nums text-ink-subtle">
+                      <span className="ss-fig shrink-0 text-sm text-ink-subtle">
                         #{p.pickNo}
                       </span>
                     </li>

@@ -38,15 +38,15 @@ export function StatTilesBlock({
       {tiles.length === 0 ? (
         <p className="text-sm text-ink-muted">No figures were recorded for this period.</p>
       ) : (
-        <ul role="list" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <ul role="list" className="grid grid-cols-2 gap-x-6 sm:grid-cols-3">
           {tiles.map((t) => (
-            <li key={t.label} className="border border-line bg-surface/60 px-3 py-3">
+            <li key={t.label} className="border-b border-line py-3">
               {/* One paragraph, read as "Label: value". The label is set small
                   and the value large, like the other figure blocks, and the
                   colon stays in the text for the ear. */}
               <p className="leading-snug">
-                <span className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">{`${t.label}:`}</span>{" "}
-                <span className="mt-1 block font-mono text-lg font-bold tabular-nums text-ink">{groupThousands(t.value)}</span>
+                <span className="ss-label block text-ink-subtle">{`${t.label}:`}</span>{" "}
+                <span className="mt-1 block font-mono text-3xl font-bold tabular-nums text-ink">{groupThousands(t.value)}</span>
               </p>
               {t.detail && <p className="mt-1 text-xs leading-snug text-ink-subtle">{t.detail}</p>}
             </li>

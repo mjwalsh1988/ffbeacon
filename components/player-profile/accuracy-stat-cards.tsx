@@ -1,6 +1,6 @@
 /**
- * Three summary tiles that sit under a projected-vs-actual chart, styled like the
- * season projection hero cards (near-black tiles, big mono numbers). The first
+ * Three ruled figures that sit under a projected-vs-actual chart (a 3 px rule,
+ * a mono label, a big mono number, a caption). The first
  * two are shared: how often the player beat projection, and the average per-week
  * differential. The third depends on `mode`:
  *   - "projection": a pace-based full-season total (this year's per-game average
@@ -13,9 +13,6 @@
 
 import type { ReactNode } from "react";
 import type { AccuracyPoint, BeatRate } from "@/components/player-profile/stat-shaping";
-
-/** Near-black tile so the bright numbers stand out (matches the hero cards). */
-const TILE = "#0A0A12";
 
 function signed(v: number, digits = 0): string {
   return `${v >= 0 ? "+" : ""}${v.toFixed(digits)}`;
@@ -69,7 +66,7 @@ export function AccuracyStatCards({
   // Third tile.
   let thirdLabel: string;
   let thirdValue: string;
-  let thirdValueClass = "text-violet-ink";
+  let thirdValueClass = "text-ink";
   let thirdSub: ReactNode;
 
   if (mode === "projection") {
@@ -115,21 +112,21 @@ export function AccuracyStatCards({
   }
 
   return (
-    <dl className="mt-3 grid grid-cols-3 gap-2">
-      <div className="border border-line px-3 py-2.5" style={{ backgroundColor: TILE }}>
-        <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
+    <dl className="mt-3 grid grid-cols-3 gap-x-4">
+      <div className="border-t-3 border-line pt-2">
+        <dt className="ss-label text-ink-subtle">
           Beat rate
         </dt>
-        <dd className="mt-0.5 font-mono text-xl font-bold tabular-nums text-accent">
+        <dd className="mt-0.5 font-mono text-xl font-bold tabular-nums text-ink">
           {beatPct != null ? `${beatPct}%` : "--"}
         </dd>
-        <p className="mt-0.5 text-[10px] leading-tight text-ink-subtle">
+        <p className="mt-0.5 text-[11px] leading-tight text-ink-subtle">
           {resolvedBeat ? `${resolvedBeat.beats} of ${resolvedBeat.total} weeks over` : "no results yet"}
         </p>
       </div>
 
-      <div className="border border-line px-3 py-2.5" style={{ backgroundColor: TILE }}>
-        <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
+      <div className="border-t-3 border-line pt-2">
+        <dt className="ss-label text-ink-subtle">
           Avg vs proj
         </dt>
         <dd
@@ -139,17 +136,17 @@ export function AccuracyStatCards({
         >
           {avgDiff != null ? signed(avgDiff, 1) : "--"}
         </dd>
-        <p className="mt-0.5 text-[10px] leading-tight text-ink-subtle">points per week</p>
+        <p className="mt-0.5 text-[11px] leading-tight text-ink-subtle">points per week</p>
       </div>
 
-      <div className="border border-line px-3 py-2.5" style={{ backgroundColor: TILE }}>
-        <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
+      <div className="border-t-3 border-line pt-2">
+        <dt className="ss-label text-ink-subtle">
           {thirdLabel}
         </dt>
         <dd className={`mt-0.5 font-mono text-xl font-bold tabular-nums ${thirdValueClass}`}>
           {thirdValue}
         </dd>
-        <p className="mt-0.5 text-[10px] leading-tight text-ink-subtle">{thirdSub}</p>
+        <p className="mt-0.5 text-[11px] leading-tight text-ink-subtle">{thirdSub}</p>
       </div>
     </dl>
   );

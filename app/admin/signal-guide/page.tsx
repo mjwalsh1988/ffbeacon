@@ -51,7 +51,7 @@ export default async function AdminSignalGuidePage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+      <h1 className="ss-display text-[clamp(40px,5vw,64px)]">
         Signal Guide
       </h1>
       <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
@@ -64,10 +64,10 @@ export default async function AdminSignalGuidePage() {
 
       <Link
         href="/admin/signal-guide/submissions"
-        className="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border border-violet-ink/40 bg-violet/5 p-4 transition-colors hover:border-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus border-t-3 border-line pt-3"
       >
         <div className="flex items-center gap-3">
-          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center bg-violet/15 text-accent">
+          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center text-accent border-t-3 border-line pt-3">
             <Inbox aria-hidden="true" className="h-5 w-5" />
           </span>
           <div className="min-w-0">
@@ -79,7 +79,7 @@ export default async function AdminSignalGuidePage() {
         </div>
         <span className="inline-flex items-center gap-2">
           {pending > 0 && (
-            <span className="inline-flex min-w-[1.75rem] items-center justify-center bg-violet px-2 py-0.5 text-sm font-semibold text-black">
+            <span className="inline-flex min-w-[1.75rem] items-center justify-center bg-violet px-2 py-0.5 text-sm font-semibold text-on-violet">
               {pending}
             </span>
           )}
@@ -95,7 +95,7 @@ export default async function AdminSignalGuidePage() {
           <li key={p.id}>
             <Link
               href={`/admin/signal-guide/${encodeURIComponent(p.page_key)}`}
-              className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border border-line bg-surface p-4 transition-colors hover:border-violet-ink/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus border-t-3 border-line pt-3"
             >
               <div className="min-w-0">
                 <p className="font-semibold text-ink">{p.title}</p>

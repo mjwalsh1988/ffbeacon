@@ -72,33 +72,22 @@ export function ManagerMasthead({
     <section
       id="identity"
       aria-labelledby="manager-masthead-heading"
-      className="relative scroll-mt-24 overflow-hidden border border-line bg-surface-elevated/60"
+      className="scroll-mt-6 border-t-6 border-line"
     >
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px"
-        style={{
-          backgroundImage:
-            "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-        }}
-      />
-
-      <div className="px-4 py-5 sm:px-6 sm:py-6">
+      <div className="py-5 sm:py-6">
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
           <div className="flex min-w-0 items-center gap-4">
             <ImageWithFallback
               src={identity.avatarUrl}
               alt={`${identity.handle}'s avatar`}
               size={64}
-              className="shrink-0 ring-1 ring-line"
+              className="shrink-0"
             />
             <div className="min-w-0">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">
-                Manager Pulse
-              </p>
+              <p className="ss-kicker">Manager Pulse</p>
               <Heading
                 id="manager-masthead-heading"
-                className="mt-0.5 truncate text-2xl font-bold tracking-tight text-ink sm:text-3xl"
+                className="ss-display mt-1 break-words text-[clamp(36px,6vw,64px)] text-ink"
               >
                 {identity.handle}
                 {isSample && (
@@ -149,16 +138,10 @@ function MastheadFigure({
   lead?: boolean;
 }) {
   return (
-    <div
-      className={`border px-3 py-2 ${
-        lead ? "border-accent/40 bg-accent/5" : "border-line bg-ground/40"
-      }`}
-    >
-      <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
-        {label}
-      </dt>
+    <div className={lead ? "border-t-3 border-line pt-2" : "pt-2"}>
+      <dt className="ss-label font-semibold text-ink-subtle">{label}</dt>
       <dd
-        className={`mt-0.5 font-mono text-xl font-extrabold tabular-nums ${
+        className={`ss-display mt-0.5 text-[clamp(28px,3.5vw,40px)] ${
           lead ? "text-accent" : "text-ink"
         }`}
       >

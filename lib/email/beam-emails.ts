@@ -15,6 +15,7 @@ import {
   emailHeading,
   emailParagraph,
   emailQuoteCard,
+  EMAIL_COLORS,
 } from "./layout";
 
 export type BeamRequestEmailData = {
@@ -38,7 +39,7 @@ export function buildBeamAskerEmail(data: BeamRequestEmailData) {
     ${emailParagraph("Here is what you sent, for your records:")}
     ${emailQuoteCard(rows)}
     ${emailParagraph(
-      `Want an answer sooner? Real people will happily take a swing at it on <a href="${EMAIL_DISCORD_URL}" target="_blank" style="color:#7C3AED;font-weight:bold;text-decoration:none;">Discord</a>.`,
+      `Want an answer sooner? Real people will happily take a swing at it on <a href="${EMAIL_DISCORD_URL}" target="_blank" style="color:${EMAIL_COLORS.link};font-weight:bold;text-decoration:none;">Discord</a>.`,
     )}`;
 
   const text = `Thanks, ${firstName}. BEAM is taking notes.

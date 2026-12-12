@@ -9,7 +9,7 @@
  * disclosure rather than just the two headline percentages a pairwise meter
  * could get away with.
  *
- * Server component. The bars are decorative; every composite lives in
+ * Server component. The bars are flat ink fills; every composite lives in
  * high-contrast text beside its bar, and one sr-only sentence carries the
  * whole ranking.
  */
@@ -22,14 +22,14 @@ import type { BreakdownPlayer, GroupEdge } from "@/lib/beacon-breakdown";
 
 /** Decorative only; every bar's number is also a real text node beside it. */
 const BAR_PALETTE = [
-  "bg-violet",
-  "bg-lamp",
-  "bg-signal-success",
-  "bg-lamp",
-  "bg-violet",
+  "bg-ink",
+  "bg-ink-muted",
+  "bg-ink-muted",
   "bg-ink-subtle",
-  "bg-line-accent",
-  "bg-violet/60",
+  "bg-ink-subtle",
+  "bg-ink-subtle",
+  "bg-ink-subtle",
+  "bg-ink-subtle",
 ];
 
 export function BeaconEdgeMeter({
@@ -84,18 +84,10 @@ export function BeaconEdgeMeter({
   return (
     <section
       aria-labelledby={headingId}
-      className="relative overflow-hidden border border-line bg-surface/60 p-5 sm:p-6"
+      className="border-t-3 border-line pt-4"
     >
-      <span
-        aria-hidden="true"
-        className="absolute inset-x-0 top-0 h-px"
-        style={{
-          backgroundImage:
-            "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-        }}
-      />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-accent">
+        <p className="ss-kicker flex items-center gap-1.5">
           <Gauge aria-hidden="true" className="h-3.5 w-3.5" />
           Beacon Edge
         </p>
@@ -104,8 +96,7 @@ export function BeaconEdgeMeter({
 
       <h3
         id={headingId}
-        className="mt-2 text-2xl font-bold tracking-tight forced-colors:text-ink sm:text-3xl"
-        style={{ backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)" }}
+        className="ss-display mt-2 text-[clamp(32px,4vw,48px)]"
       >
         {headline}
       </h3>

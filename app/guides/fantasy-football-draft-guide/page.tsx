@@ -6,7 +6,7 @@ import { SITE } from "@/lib/site";
 import { authorJsonLd, serializeJsonLd } from "@/lib/json-ld";
 import { formatEastern, formatEasternDate } from "@/lib/datetime";
 import { PageBody } from "@/components/app-shell/page-body";
-import { PageMasthead } from "@/components/app-shell/page-masthead";
+import { GuideMasthead } from "@/components/guides/guide-masthead";
 import { GuideShell } from "@/components/guides/guide-shell";
 import { GuideToc } from "@/components/guides/guide-toc";
 import {
@@ -232,9 +232,9 @@ export default async function DraftGuidePage({
       {/* The masthead spans the shell, the way every other page's does. */}
       <PageBody flush>
         {/* The headline is a single text node now rather than two
-            gradient-split spans, so the aria-label that used to collapse them
+            split spans, so the aria-label that used to collapse them
             is gone: the announced name and the visible text are the same. */}
-        <PageMasthead
+        <GuideMasthead
           eyebrow="Guides"
           title="The draft guide: who the room is late on"
           chips={[
@@ -247,7 +247,7 @@ export default async function DraftGuidePage({
             { label: "Fades", value: String(board.fades.length) },
           ]}
         >
-          <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-ink-subtle">
+          <p className="flex flex-col gap-2">
             <time dateTime={PUBLISHED_AT}>{formatEasternDate(PUBLISHED_AT)}</time>
             {board.computedAt ? (
               <time dateTime={board.computedAt}>
@@ -259,13 +259,13 @@ export default async function DraftGuidePage({
               <Link
                 rel="author"
                 href={SITE.author.bylineHref}
-                className="font-semibold text-ink-muted underline underline-offset-2 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="font-semibold underline underline-offset-2"
               >
                 {SITE.author.name}
               </Link>
             </span>
           </p>
-        </PageMasthead>
+        </GuideMasthead>
       </PageBody>
 
       <GuideShell
@@ -281,7 +281,7 @@ export default async function DraftGuidePage({
         <article>
           <TheShortVersion market={market} format={activeFormat?.display ?? activeSlug} />
 
-          <div className="text-[15px] sm:text-base">
+          <div className="text-[17px] leading-[1.6] sm:text-[19px]">
             <HowThisWorks market={market} />
 
             <BoardSection
@@ -333,37 +333,30 @@ export default async function DraftGuidePage({
   );
 }
 
-/* ---------- Summary card ---------- */
+/* ---------- Summary ---------- */
 
 /**
- * The summary card.
- *
- * Colors are set explicitly rather than through the translucent
- * `bg-white/[0.03]` wash the section headings use, matching the same block on
- * /guides/fantasy-football-terms. A near-transparent fill takes whatever is
- * behind it, and this card sits high on the page where that is not always the
- * dark page ground, which left the copy rendering black on a near-white panel.
- * An opaque surface plus an explicit ink color cannot land in that state.
+ * The summary: a 3 px rule and plain text on the page ground, matching the same
+ * block on /guides/fantasy-football-terms. No fill, so the copy always sits on
+ * the ground in the ink token.
  */
 function TheShortVersion({ market, format }: { market: string; format: string }) {
   return (
     <section
       aria-labelledby="short-version"
       // No top margin: the shell's own padding is the gap under the masthead.
-      className="p-px"
-      style={{ backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)" }}
+      className="border-t-3 border-line"
     >
-      <div className="p-4 sm:p-5" style={{ background: "#16162A" }}>
+      <div className="pt-4">
         <h2
           id="short-version"
           className="text-[11px] font-semibold uppercase tracking-[0.14em]"
-          style={{ color: "#22D3EE" }}
+          style={{ color: "rgb(var(--c-accent))" }}
         >
           The short version
         </h2>
         <p
           className="mt-2 text-[15px] leading-relaxed sm:text-base"
-          style={{ color: "#F4F4F8" }}
         >
           We work out where each player should come off the board in {format}, using what he is
           worth as an asset and how many points he projects above the last starter a league
@@ -390,7 +383,7 @@ function FormatSwitcher({
   return (
     <nav
       aria-labelledby="format-switcher-heading"
-      className="border border-line bg-surface/60 p-3 sm:p-4"
+      className="border-t-[3px] border-line pt-3"
     >
       <h2
         id="format-switcher-heading"
@@ -404,19 +397,15 @@ function FormatSwitcher({
           {formats[0]?.display}. Your saved preference has not been changed.
         </p>
       ) : null}
-      <ul className="mt-3 flex flex-wrap gap-2">
-        {formats.map((format) => {
+      <ul className="mt-3 flex flex-wrap gap-y-2">
+        {formats.map((format, index) => {
           const isActive = format.slug === activeSlug;
           return (
-            <li key={format.slug}>
+            <li key={format.slug} className={index > 0 ? "-ml-0.5" : undefined}>
               <Link
                 href={`/guides/fantasy-football-draft-guide?format=${format.slug}`}
                 aria-current={isActive ? "page" : undefined}
-                className={
-                  isActive
-                    ? "inline-flex min-h-[44px] items-center border border-accent bg-accent/15 px-4 py-2 text-sm font-semibold text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                    : "inline-flex min-h-[44px] items-center border border-white/15 px-4 py-2 text-sm font-medium text-ink-muted hover:border-accent/50 hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                }
+                className="ss-seg"
               >
                 {format.display}
               </Link>
@@ -489,7 +478,7 @@ function BoardSection({
       <p className="mt-3 leading-relaxed text-ink-muted">{blurb}</p>
 
       {entries.length === 0 ? (
-        <p className="mt-6 border border-white/10 bg-white/[0.02] p-4 text-sm text-ink-muted">
+        <p className="mt-6 border-t-[3px] border-line pt-4 text-sm text-ink-muted">
           {emptyText}
         </p>
       ) : (

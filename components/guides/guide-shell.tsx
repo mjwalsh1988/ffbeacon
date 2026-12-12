@@ -1,24 +1,19 @@
 /**
  * The frame a published guide renders inside.
  *
- * A guide used to run in a centered reading column, masthead included, which
- * left it narrower than its own index page and narrower than every tool beside
- * it. The masthead now spans the shell like every other page's does, and the
- * body takes the width with a rail beside it.
+ * Under the title block, a 3 px rule opens a two column layout: the numbered
+ * contents list at the left, the article in a single reading column at most
+ * 780 px wide. A line of body copy across a dashboard is unreadable, so the
+ * article keeps that measure and the space beside it is space.
  *
- * The prose does NOT take that width. A line of body copy across a dashboard is
- * unreadable, so the main column keeps a measure and the space the rail leaves
- * is space, not longer lines.
+ * Below lg the contents list leads the article instead, which is where a
+ * contents list belongs on a phone. There is one copy of it either way: the same
+ * node moves, so no anchor id is ever in the document twice. DOM order puts it
+ * first at both sizes, so a keyboard reaches it before the prose, the way a
+ * contents page comes before a chapter.
  *
- * The rail is on the right from xl and follows you down the page, capped at the
- * viewport and scrolling inside itself. Below xl it leads the content instead,
- * which is where a contents list belongs on a phone and where the glossary's
- * jump list already sat. There is one copy of it either way: the same node
- * moves, so no anchor id is ever in the document twice.
- *
- * DOM order puts the rail first at both sizes. It is navigation for the page, so
- * a keyboard reaches it before the prose, the way a contents page comes before
- * a chapter.
+ * From lg the list follows you down the page, capped at the viewport and
+ * scrolling inside itself. The masthead is not sticky, so it sticks to the top.
  *
  * Presentational server component.
  */
@@ -30,26 +25,23 @@ export function GuideShell({
   toc,
   children,
 }: {
-  /** The rail: an on-this-page nav, plus whatever else the guide steers with. */
+  /** The contents list, plus whatever else the guide steers with. */
   toc: ReactNode;
   children: ReactNode;
 }) {
   return (
     <PageBody>
-      {/* The prose track fills the width it is given and stops at a readable
-          measure. Past that the pair centers as a unit rather than leaving the
-          rail stranded against the far edge of a very wide screen. */}
-      <div className="grid gap-8 xl:grid-cols-[minmax(0,56rem)_18rem] xl:justify-center">
+      <div className="grid gap-8 border-t-[3px] border-line pt-5 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)] lg:gap-16">
         <aside
           aria-label="Guide contents"
           // Focusable so the scroll inside it is reachable from the keyboard.
           tabIndex={0}
-          className="ss-scroll min-w-0 space-y-6 xl:order-2 xl:sticky xl:top-[5.5rem] xl:max-h-[calc(100dvh-7rem)] xl:self-start xl:overflow-y-auto xl:pr-1"
+          className="ss-scroll min-w-0 space-y-6 lg:sticky lg:top-0 lg:max-h-[100dvh] lg:self-start lg:overflow-y-auto lg:pb-4 lg:pr-1"
         >
           {toc}
         </aside>
 
-        <div className="min-w-0 max-w-4xl xl:order-1">{children}</div>
+        <div className="min-w-0 max-w-[780px]">{children}</div>
       </div>
     </PageBody>
   );

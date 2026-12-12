@@ -364,15 +364,15 @@ function SignalOfflineNotice() {
   return (
     <div
       role="status"
-      className="mx-auto max-w-2xl border border-line bg-surface/50 p-6 text-center sm:p-8"
+      className="mx-auto max-w-2xl border-t-[3px] border-line pt-6 text-center sm:pt-8"
     >
-      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
+      <p className="ss-kicker">
         Signal Scout
       </p>
-      <h2 className="mt-3 text-xl font-semibold tracking-tight text-ink">
+      <h2 className="ss-display mt-3 text-[clamp(32px,5vw,44px)] text-ink">
         Signal offline
       </h2>
-      <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+      <p className="mt-2 text-base leading-relaxed text-ink-muted">
         Signal Scout is taking a breather. Check back soon.
       </p>
     </div>
@@ -427,14 +427,14 @@ function HeroBullet({
   body: string;
 }) {
   return (
-    <li className="flex flex-col items-center border border-line bg-surface/60 p-2.5 text-center sm:items-start sm:p-4 sm:text-left">
+    <li className="flex flex-col items-center border-t-[3px] border-line pt-2.5 text-center sm:items-start sm:pt-4 sm:text-left">
       <span
         aria-hidden="true"
-        className="flex h-7 w-7 items-center justify-center border border-line bg-ground text-accent sm:h-9 sm:w-9"
+        className="flex h-7 w-7 items-center justify-center text-accent sm:h-9 sm:w-9"
       >
-        <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+        <Icon className="h-5 w-5 sm:h-6 sm:w-6" />
       </span>
-      <p className="mt-2 text-xs font-semibold leading-tight text-ink sm:mt-3 sm:text-sm">
+      <p className="mt-2 text-xs font-bold leading-tight text-ink sm:mt-3 sm:text-sm">
         {title}
       </p>
       <p className="mt-1 text-[11px] leading-snug text-ink-muted sm:text-xs sm:leading-relaxed">

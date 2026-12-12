@@ -3,8 +3,8 @@
 /**
  * The result reveal (plan 5.3 and 18A.8). Replaces the picker in place. A
  * <section> whose visible h2 "Result for prompt {n}" is the focus target. The
- * headshot in a tier-colored frame, the points counting up beside the tier
- * chip, the full field strip with the new marker landing, the room line, the
+ * headshot in a flat tier-colored frame, the points counting up at poster size beside the tier
+ * tag, the full field strip with the new marker landing, the room line, the
  * room bars, and Next (the next prompt's clock starts only when it is pressed).
  */
 
@@ -84,7 +84,7 @@ export const ResultPanel = forwardRef<
         id={`ls-result-${result.position}`}
         ref={headingRef}
         tabIndex={-1}
-        className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-ink-subtle focus:outline-none focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-focus"
+        className="ss-kicker"
       >
         Result for prompt {result.position}
       </h2>
@@ -95,7 +95,7 @@ export const ResultPanel = forwardRef<
             <PlayerHeadshot sleeperId={result.sleeperId} name="" size={72} className="block" />
           </span>
         ) : (
-          <span className="h-[78px] w-[78px] shrink-0 border-2 border-dashed border-line-accent" />
+          <span className="h-[78px] w-[78px] shrink-0 border-2 border-dashed border-line" />
         )}
         <div className="min-w-0">
           <p className="truncate text-xl font-semibold text-ink">
@@ -112,8 +112,7 @@ export const ResultPanel = forwardRef<
 
       <div className="mt-5 flex flex-wrap items-end gap-4">
         <p
-          className={`text-6xl font-black leading-none tracking-tight tabular-nums sm:text-7xl ${style ? style.text : "text-ink-subtle"}`}
-          style={result.tier === "long_shot" ? { filter: "drop-shadow(0 0 16px rgba(34,211,238,0.6))" } : undefined}
+          className={`ss-display text-[clamp(88px,22vw,144px)] tabular-nums ${style ? style.text : "text-ink-subtle"}`}
         >
           {shown}
           <span className="sr-only"> points</span>
@@ -132,8 +131,8 @@ export const ResultPanel = forwardRef<
         />
       </div>
 
-      <div className="mt-6 border-t border-line pt-5">
-        <h3 className="text-sm font-semibold uppercase tracking-[0.14em] text-ink-subtle">The room</h3>
+      <div className="mt-6 border-t-3 border-line pt-5">
+        <h3 className="ss-kicker">The room</h3>
         <p className="mt-2 text-sm text-ink">{roomLine(result, prompt.mode)}</p>
         {result.mostGiven.length > 0 && <p className="mt-3 text-sm text-ink-muted">Most given so far:</p>}
         <div className="mt-2">
@@ -146,7 +145,7 @@ export const ResultPanel = forwardRef<
           type="button"
           disabled={busy}
           onClick={onNext}
-          className="inline-flex h-12 w-full items-center justify-center bg-lamp px-6 text-base font-bold text-[#07070D] transition-colors hover:bg-lamp focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60 sm:w-auto"
+          className="ss-btn ss-btn-lamp min-h-14 w-full sm:w-auto"
         >
           {last ? "See your day" : "Next"}
         </button>

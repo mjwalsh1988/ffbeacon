@@ -3,7 +3,6 @@
 import { useId, useState } from "react";
 import { CheckCircle2, Circle } from "lucide-react";
 import { positionHeading, positionNoun } from "@/lib/site";
-import { ringGeometry } from "@/lib/league-blueprint/ring-geometry";
 import {
   CAPITAL_POSITIONS,
   DRAFT_CAPITAL,
@@ -26,7 +25,7 @@ import {
  * The interactive pieces of the dynasty rookie draft guide.
  *
  * PickFinder lists the picks a team holds from its draft slot, in a linear or
- * a snake draft. PickOdds draws the Dynasty Nerds hit rates as two meters.
+ * a snake draft. PickOdds draws the Dynasty Nerds hit rates as two bars.
  * CapitalExplorer is the Footballguys draft capital study, one position at a
  * time, as a real table whose cells carry their own bars. RookieSorter and
  * ClockCall run the guide's own rules of thumb, and say that is what they are.
@@ -39,10 +38,9 @@ import {
  * arrowing through a group does not re-read a paragraph per option.
  */
 
-const LABEL = "text-[10px] font-semibold uppercase tracking-wide text-ink-subtle";
-const BOX_TITLE = "text-[11px] font-semibold uppercase tracking-[0.14em] text-accent";
-const SELECT_CLASS =
-  "mt-1.5 block min-h-11 w-full border border-line bg-ground px-3 py-2 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
+const LABEL = "ss-label text-ink-subtle";
+const BOX_TITLE = "ss-kicker";
+const SELECT_CLASS = "ss-field mt-1.5 block";
 
 function RadioChips<T extends string | number>({
   legend,
@@ -68,8 +66,8 @@ function RadioChips<T extends string | number>({
               key={String(opt.value)}
               className={`flex min-h-11 cursor-pointer items-center gap-2 border px-3 py-2 text-sm transition-colors focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus ${
                 checked
-                  ? "border-accent bg-accent/10 text-ink"
-                  : "border-line bg-ground/60 text-ink-muted hover:border-line-accent"
+                  ? "border-accent bg-wash text-ink"
+                  : "border-line bg-ground text-ink-muted hover:bg-wash"
               }`}
             >
               <input
@@ -94,14 +92,11 @@ function RadioChips<T extends string | number>({
   );
 }
 
-/** The gradient-edged box every "try it" piece sits in. */
+/** The ruled section every "try it" piece sits in. */
 function TryBox({ title, intro, children }: { title: string; intro: string; children: React.ReactNode }) {
   return (
-    <div
-      className="mt-6 p-px"
-      style={{ backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)" }}
-    >
-      <div className="bg-surface-elevated p-4 sm:p-5">
+    <div className="mt-6 border-t-[3px] border-line">
+      <div className="pt-4">
         <h3 className={BOX_TITLE}>{title}</h3>
         <p className="mt-1 text-xs leading-relaxed text-ink-subtle">{intro}</p>
         {children}
@@ -192,7 +187,7 @@ export function PickFinder() {
         </div>
       </div>
 
-      <div className="mt-5 border-l-4 border-accent/60 bg-ground/60 p-3 sm:p-4">
+      <div className="mt-5 border-y-[3px] border-line py-3">
         <p className={LABEL}>Your picks</p>
         <p aria-live="polite" aria-atomic="true" className="mt-1 text-sm font-semibold text-ink">
           {order === "linear"
@@ -216,48 +211,25 @@ export function PickFinder() {
 
 /* ---------- Lesson 3: the odds at each slot ---------- */
 
-const RING_SIZE = 132;
-const RING_STROKE = 11;
-
-function Meter({ id, pct, label, tone }: { id: string; pct: number; label: string; tone: "beacon" | "purple" }) {
-  const r = ringGeometry(pct, RING_SIZE, RING_STROKE, 100);
+/** A hit rate as a plain bar with the number written beside it as real text. */
+function Meter({ id: _id, pct, label, tone }: { id: string; pct: number; label: string; tone: "beacon" | "purple" }) {
+  const width = Math.max(0, Math.min(100, pct));
   return (
-    <div className="flex flex-col items-center">
-      <div className="relative" style={{ width: RING_SIZE, height: RING_SIZE }}>
-        <svg
-          width={RING_SIZE}
-          height={RING_SIZE}
-          viewBox={`0 0 ${RING_SIZE} ${RING_SIZE}`}
-          aria-hidden="true"
-          className="pointer-events-none"
-        >
-          <defs>
-            <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stopColor="#A855F7" />
-              <stop offset="1" stopColor={tone === "beacon" ? "#22D3EE" : "#A855F7"} />
-            </linearGradient>
-          </defs>
-          <circle cx={r.cx} cy={r.cy} r={r.r} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth={RING_STROKE} />
-          {r.fraction > 0 && (
-            <circle
-              cx={r.cx}
-              cy={r.cy}
-              r={r.r}
-              fill="none"
-              stroke={`url(#${id})`}
-              strokeWidth={RING_STROKE}
-              strokeLinecap="round"
-              strokeDasharray={r.dashArray}
-              transform={r.transform}
-              style={{ transition: "stroke-dasharray 320ms ease" }}
-            />
-          )}
-        </svg>
-        <span className="absolute inset-0 flex items-center justify-center font-mono text-4xl font-black tabular-nums text-ink">
+    <div className="min-w-0">
+      <span className={LABEL}>{label}</span>
+      <div className="mt-1 flex items-center gap-3">
+        <span aria-hidden="true" className="ss-bar min-w-[7rem] flex-1">
+          <span
+            className={`ss-bar-fill block motion-safe:transition-[width] motion-safe:duration-300 ${
+              tone === "beacon" ? "" : "bg-violet"
+            }`}
+            style={{ width: `${width}%` }}
+          />
+        </span>
+        <span className="w-16 shrink-0 text-right font-mono text-3xl font-black tabular-nums text-ink">
           {Math.round(pct)}%
         </span>
       </div>
-      <span className={`mt-2 ${LABEL}`}>{label}</span>
     </div>
   );
 }
@@ -291,12 +263,12 @@ export function PickOdds() {
         />
       </div>
       <div className="mt-5 grid gap-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center">
-        <div aria-live="polite" aria-atomic="true" className="flex justify-center gap-6">
+        <div aria-live="polite" aria-atomic="true" className="flex flex-col gap-4 sm:min-w-[18rem]">
           <span className="sr-only">{rate.slot}: </span>
           <Meter id={`${groupId}-hit`} pct={rate.hit} label="Hit" tone="beacon" />
           <Meter id={`${groupId}-mid`} pct={rate.hitOrMid} label="Hit or mid" tone="purple" />
         </div>
-        <div className="border-l-4 border-accent/60 bg-ground/60 p-3 sm:p-4">
+        <div className="border-y-[3px] border-line py-3">
           <p className={LABEL}>{rate.slot}</p>
           <p className="mt-1 text-base font-semibold text-ink">
             About {n} of every 10 picks here became a hit.
@@ -319,9 +291,9 @@ function BarCell({ pct, tone }: { pct: number; tone: "cyan" | "purple" }) {
     <span className="flex items-center justify-end gap-2">
       {/* The track is decoration; below sm the column is the number alone, so
           the table fits a phone without scrolling sideways. */}
-      <span aria-hidden="true" className="hidden h-3 min-w-0 flex-1 overflow-hidden bg-ink/[0.06] sm:block">
+      <span aria-hidden="true" className="ss-bar ss-bar-sm hidden min-w-0 flex-1 sm:block">
         <span
-          className={`block h-full ${tone === "cyan" ? "bg-lamp" : "bg-violet"}`}
+          className={`ss-bar-fill block ${tone === "cyan" ? "" : "bg-violet"}`}
           style={{ width: `${pct}%` }}
         />
       </span>
@@ -381,43 +353,41 @@ export function CapitalExplorer() {
       </div>
 
       <div
-        className="mt-5 overflow-x-auto focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
+        className="ss-scroll mt-5 overflow-x-auto focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
         tabIndex={0}
         role="region"
         aria-label={`${positionHeading(pos)}: rookie-season finishes by NFL draft round`}
       >
-        <table className="w-full border-collapse text-left text-xs sm:min-w-[26rem]">
+        <table className="ss-table sm:min-w-[26rem]">
           <caption className="sr-only">
             {positionHeading(pos)} drafted 2016 to 2025: share who finished in the top {study.wideRank} and in the top
             12 at the position in their rookie season, by NFL draft round.
           </caption>
           <thead>
-            <tr className="border-b border-line text-[10px] uppercase tracking-wide text-ink-subtle">
-              <th scope="col" className="py-1.5 pr-3 font-semibold">
-                NFL round
-              </th>
-              <th scope="col" className="py-1.5 pr-3 text-right font-semibold">
+            <tr>
+              <th scope="col">NFL round</th>
+              <th scope="col" className="!text-right">
                 Drafted
               </th>
-              <th scope="col" className="py-1.5 pr-3 text-right font-semibold sm:w-[36%] sm:text-left">
+              <th scope="col" className="!text-right sm:w-[36%] sm:!text-left">
                 Top {study.wideRank}
               </th>
-              <th scope="col" className="py-1.5 text-right font-semibold sm:w-[36%] sm:text-left">
+              <th scope="col" className="!text-right sm:w-[36%] sm:!text-left">
                 Top 12
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-line/60">
+          <tbody>
             {study.rounds.map((r) => (
               <tr key={r.round}>
-                <th scope="row" className="py-2 pr-3 text-left font-semibold text-ink">
+                <th scope="row" className="text-left font-semibold text-ink">
                   Round {r.round}
                 </th>
-                <td className="py-2 pr-3 text-right font-mono tabular-nums text-ink-muted">{r.players}</td>
-                <td className="py-2 pr-3">
+                <td className="!text-right font-mono tabular-nums text-ink-muted">{r.players}</td>
+                <td>
                   <BarCell pct={r.wide} tone="cyan" />
                 </td>
-                <td className="py-2">
+                <td>
                   <BarCell pct={r.top12} tone="purple" />
                 </td>
               </tr>
@@ -470,7 +440,7 @@ export function RookieSorter() {
           onChange={setPath}
         />
       </div>
-      <div className="mt-5 border-l-4 border-accent/60 bg-ground/60 p-3 sm:p-4">
+      <div className="mt-5 border-y-[3px] border-line py-3">
         <p className={LABEL}>He is a</p>
         <p aria-live="polite" aria-atomic="true" className="mt-1">
           <span className="block text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">{result.title}</span>
@@ -531,7 +501,7 @@ export function ClockCall() {
           onChange={setTier}
         />
       </div>
-      <div className="mt-5 border-l-4 border-accent/60 bg-ground/60 p-3 sm:p-4">
+      <div className="mt-5 border-y-[3px] border-line py-3">
         <p className={LABEL}>The call</p>
         <p
           aria-live="polite"
@@ -565,7 +535,7 @@ export function PostDraftChecklist() {
   const fraction = count / AFTER_DRAFT.length;
 
   return (
-    <div className="mt-6 border border-line bg-surface/60 p-4 sm:p-5">
+    <div className="mt-6 border-t-[3px] border-line pt-4">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <div>
           <h3 className={BOX_TITLE}>The week after your draft</h3>
@@ -578,15 +548,15 @@ export function PostDraftChecklist() {
           <span className={`mt-1 block ${LABEL}`}>Done</span>
         </p>
       </div>
-      <span aria-hidden="true" className="mt-3 block h-1.5 w-full overflow-hidden bg-ink/[0.08]">
+      <span aria-hidden="true" className="ss-bar ss-bar-sm mt-3 block w-full overflow-hidden">
         <span
-          className="block h-full bg-violet transition-[width] duration-300"
+          className="ss-bar-fill block bg-violet transition-[width] duration-300"
           style={{ width: `${Math.round(fraction * 100)}%` }}
         />
       </span>
       <fieldset className="mt-4">
         <legend className="sr-only">Jobs for the week after your rookie draft</legend>
-        <ul role="list" className="divide-y divide-line/70 border-y border-line">
+        <ul role="list" className="divide-y divide-line border-y border-line">
           {AFTER_DRAFT.map((item) => (
             <li key={item.id}>
               <label
@@ -598,7 +568,7 @@ export function PostDraftChecklist() {
                   type="checkbox"
                   checked={!!done[item.id]}
                   onChange={(e) => setDone((d) => ({ ...d, [item.id]: e.target.checked }))}
-                  className="mt-0.5 h-5 w-5 shrink-0 border-line bg-ground accent-[#22D3EE]"
+                  className="mt-0.5 h-5 w-5 shrink-0 border-line bg-ground accent-ink"
                 />
                 <span className={done[item.id] ? "text-ink" : ""}>{item.label}</span>
               </label>

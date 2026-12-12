@@ -20,7 +20,7 @@ import type { PassedOn } from "@/lib/on-the-clock/draft-recap";
 export function PassedOnPanel({ entries }: { entries: PassedOn[] }) {
   if (entries.length === 0) {
     return (
-      <p className="border border-dashed border-line bg-surface/40 px-3 py-2 text-sm text-ink-muted">
+      <p className="border-t border-line py-3 text-base text-ink-muted">
         At every one of your picks you took the most valuable player on the board. That is rarer
         than it sounds.
       </p>
@@ -31,47 +31,47 @@ export function PassedOnPanel({ entries }: { entries: PassedOn[] }) {
       tabIndex={0}
       role="region"
       aria-label="What your picks cost you, scrollable"
-      className="overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+      className="ss-scroll overflow-x-auto"
     >
-      <table className="w-max min-w-full border-collapse text-sm sm:w-full">
+      <table className="ss-table w-max min-w-full sm:w-full">
         <caption className="sr-only">
           Your picks where a more valuable player was still available, largest gap first.
         </caption>
-        <thead className="bg-surface/60 text-xs uppercase tracking-wide text-ink-subtle">
+        <thead>
           <tr>
-            <th scope="col" className="px-3 py-2 text-left font-semibold">
+            <th scope="col">
               Pick
             </th>
-            <th scope="col" className="px-3 py-2 text-left font-semibold">
+            <th scope="col">
               You took
             </th>
-            <th scope="col" className="px-3 py-2 text-left font-semibold">
+            <th scope="col">
               Best on the board
             </th>
-            <th scope="col" className="px-3 py-2 text-right font-semibold">
+            <th scope="col" className="text-right">
               Gap
             </th>
           </tr>
         </thead>
         <tbody>
           {entries.map((e) => (
-            <tr key={e.pickNo} className="border-t border-line/60">
-              <th scope="row" className="px-3 py-2 text-left font-normal font-mono tabular-nums text-ink-muted">
+            <tr key={e.pickNo}>
+              <th scope="row" className="ss-fig font-normal text-ink-muted">
                 #{e.pickNo}
               </th>
-              <td className="px-3 py-2 text-ink">
+              <td className="text-ink">
                 {e.tookName}
-                <span className="ml-1.5 font-mono text-xs tabular-nums text-ink-subtle">
+                <span className="ss-fig ml-1.5 text-xs text-ink-subtle">
                   {e.tookValue.toLocaleString()}
                 </span>
               </td>
-              <td className="px-3 py-2 text-ink">
+              <td className="text-ink">
                 {e.bestName}
-                <span className="ml-1.5 font-mono text-xs tabular-nums text-ink-subtle">
+                <span className="ss-fig ml-1.5 text-xs text-ink-subtle">
                   {e.bestValue.toLocaleString()}
                 </span>
               </td>
-              <td className="px-3 py-2 text-right font-mono tabular-nums text-amber-300">
+              <td className="ss-fig text-right text-ink">
                 {e.gap.toLocaleString()}
               </td>
             </tr>
@@ -107,16 +107,16 @@ export function RecapBox({ text }: { text: string }) {
         <button
           type="button"
           onClick={() => void copy()}
-          className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-3 py-2 text-sm font-semibold text-ink hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="ss-btn ss-btn-outline ss-btn-sm"
         >
           {copied ? (
-            <Check aria-hidden="true" className="h-4 w-4 text-emerald-300" />
+            <Check aria-hidden="true" className="h-4 w-4 text-ink" />
           ) : (
             <ClipboardCopy aria-hidden="true" className="h-4 w-4" />
           )}
           Copy recap
         </button>
-        <p role="status" aria-live="polite" className="text-xs text-ink-muted">
+        <p role="status" aria-live="polite" className="text-sm text-ink-muted">
           {copied ? "Recap copied to your clipboard." : ""}
         </p>
       </div>
@@ -128,7 +128,7 @@ export function RecapBox({ text }: { text: string }) {
         readOnly
         value={text}
         rows={Math.min(16, text.split("\n").length + 1)}
-        className="w-full border border-line bg-ground p-3 font-mono text-xs text-ink"
+        className="ss-field ss-fig py-3 text-sm"
       />
     </div>
   );
@@ -174,12 +174,12 @@ export function RoomSummary({ build }: { build: () => string }) {
           setText("");
           window.setTimeout(() => setText(buildRef.current()), 60);
         }}
-        className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-3 py-1.5 text-xs font-semibold text-ink-muted hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="ss-btn ss-btn-outline ss-btn-sm"
       >
         <Volume2 aria-hidden="true" className="h-3.5 w-3.5" />
         Read the room
       </button>
-      <span className="text-[11px] text-ink-subtle">or press Shift and R</span>
+      <span className="text-sm text-ink-subtle">or press Shift and R</span>
       <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
         {text}
       </p>

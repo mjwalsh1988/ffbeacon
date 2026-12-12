@@ -64,15 +64,12 @@ export function GlossaryFinder({ entries }: { entries: GlossarySearchEntry[] }) 
   }, [sentence, typed]);
 
   return (
-    <div
-      className="p-px"
-      style={{ backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)" }}
-    >
+    <div className="border-t-3 border-line">
       {/* A search landmark, and Enter jumps to the best match. */}
       <form
         role="search"
         aria-label="Glossary"
-        className="bg-surface-elevated p-4 sm:p-5"
+        className="pt-4"
         onSubmit={(e) => {
           e.preventDefault();
           if (results[0]) window.location.hash = results[0].id;
@@ -100,7 +97,7 @@ export function GlossaryFinder({ entries }: { entries: GlossarySearchEntry[] }) 
             autoComplete="off"
             spellCheck={false}
             placeholder="OPRK, handcuff, W/R/T..."
-            className="min-h-11 w-full border border-line bg-ground/80 py-2 pl-9 pr-3 text-base text-ink placeholder:text-ink-subtle focus-visible:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:text-sm"
+            className="min-h-11 w-full border-2 border-line bg-field text-on-field py-2 pl-9 pr-3 text-base focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:text-sm"
           />
         </div>
 
@@ -117,21 +114,21 @@ export function GlossaryFinder({ entries }: { entries: GlossarySearchEntry[] }) 
               <li key={r.id}>
                 <a
                   href={`#${r.id}`}
-                  className="group flex min-h-11 items-start gap-3 border border-line bg-ground/60 px-3 py-2 transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  className="group flex min-h-11 items-start gap-3 border-2 border-line bg-field text-on-field px-3 py-2 transition-colors hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold text-ink">
+                    <span className="block text-sm font-semibold text-on-field">
                       {r.label}
                       {r.aka && (
-                        <span className="ml-1.5 font-normal text-ink-subtle">({r.aka})</span>
+                        <span className="ml-1.5 font-normal text-on-field">({r.aka})</span>
                       )}
                     </span>
-                    <span className="mt-0.5 block text-xs leading-relaxed text-ink-muted">{r.gist}</span>
-                    <span className="mt-0.5 block text-[11px] text-ink-subtle">In: {r.group}</span>
+                    <span className="mt-0.5 block text-xs leading-relaxed text-on-field">{r.gist}</span>
+                    <span className="mt-0.5 block text-[11px] text-on-field">In: {r.group}</span>
                   </span>
                   <ArrowRight
                     aria-hidden="true"
-                    className="mt-1 h-4 w-4 shrink-0 text-accent transition-transform motion-safe:group-hover:translate-x-0.5"
+                    className="mt-1 h-4 w-4 shrink-0 text-on-field transition-transform motion-safe:group-hover:translate-x-0.5"
                   />
                 </a>
               </li>
@@ -140,7 +137,7 @@ export function GlossaryFinder({ entries }: { entries: GlossarySearchEntry[] }) 
         )}
 
         <nav aria-label="Most looked-up terms" className="mt-4">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+          <p className="ss-label text-ink-subtle">
             Most looked up
           </p>
           <ul role="list" className="mt-2 flex flex-wrap gap-2">
@@ -148,7 +145,7 @@ export function GlossaryFinder({ entries }: { entries: GlossarySearchEntry[] }) 
               <li key={link.id}>
                 <a
                   href={`#${link.id}`}
-                  className="inline-flex min-h-11 min-w-11 items-center justify-center border border-line bg-ground/60 px-3 font-mono text-sm text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center border-2 border-line bg-field text-on-field px-3 font-mono text-sm transition-colors hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   {link.label}
                 </a>
@@ -242,8 +239,8 @@ export function ScoringSwitcher() {
   const radioClass = (checked: boolean) =>
     `flex min-h-11 cursor-pointer items-center gap-2 border px-3 py-2 text-sm transition-colors focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus ${
       checked
-        ? "border-accent bg-accent/10 text-ink"
-        : "border-line bg-ground/60 text-ink-muted hover:border-line-accent"
+        ? "border-accent bg-wash text-ink"
+        : "border-line bg-ground text-ink-muted hover:bg-wash"
     }`;
 
   return (
@@ -309,7 +306,7 @@ export function ScoringSwitcher() {
 
       <ol role="list" className="mt-4 space-y-2">
         {order.map((o, i) => (
-          <li key={o.key} className="border border-line bg-surface/60 p-3">
+          <li key={o.key} className="border-t border-line pt-3">
             <div className="flex items-baseline justify-between gap-3">
               <span className="min-w-0 text-sm font-semibold text-ink">
                 <span className="mr-2 font-mono text-accent">{i + 1}.</span>
@@ -321,15 +318,12 @@ export function ScoringSwitcher() {
               </span>
             </div>
             {/* The bar repeats the number beside it. Decorative. */}
-            <span aria-hidden="true" className="mt-2 block h-2 w-full overflow-hidden bg-ground">
+            <span aria-hidden="true" className="ss-bar ss-bar-sm mt-2 block w-full">
               <span
-                className="block h-full motion-safe:transition-[width] motion-safe:duration-300"
-                style={{
-                  width: `${(o.pts / MAX_PTS) * 100}%`,
-                  backgroundImage: o.isTe
-                    ? "linear-gradient(90deg, #A855F7, #C084FC)"
-                    : "linear-gradient(90deg, #A855F7, #22D3EE)",
-                }}
+                className={`ss-bar-fill block motion-safe:transition-[width] motion-safe:duration-300 ${
+                  o.isTe ? "bg-lamp" : ""
+                }`}
+                style={{ width: `${(o.pts / MAX_PTS) * 100}%` }}
               />
             </span>
             <span className="mt-1.5 block text-xs text-ink-muted">{o.line}</span>
@@ -340,7 +334,7 @@ export function ScoringSwitcher() {
       <p aria-live="polite" aria-atomic="true" className="sr-only">
         {sentence}
       </p>
-      <p className="mt-3 border border-accent/30 bg-accent/5 px-3 py-2 text-sm text-ink">
+      <p className="mt-3 border-t border-line pt-3 text-sm text-ink">
         Same players, same Sunday. The only thing that changed is what a catch is worth, and it
         reshuffled the whole list.
       </p>

@@ -113,7 +113,7 @@ export default async function AdminBeamGapsPage() {
         Back to Ask BEAM
       </Link>
 
-      <h1 className="mt-4 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+      <h1 className="ss-display text-[clamp(40px,5vw,64px)] mt-4">
         Unanswered questions
       </h1>
       <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-muted">
@@ -134,7 +134,7 @@ export default async function AdminBeamGapsPage() {
             {reasons.map(([reason, count]) => (
               <div
                 key={reason}
-                className="flex items-baseline justify-between gap-3 border border-line bg-surface/60 px-3 py-2"
+                className="flex items-baseline justify-between gap-3 border-t-3 border-line pt-4"
               >
                 <dt className="text-sm text-ink">{REASON_LABEL[reason] ?? reason}</dt>
                 <dd className="text-sm font-semibold text-ink">
@@ -154,7 +154,7 @@ export default async function AdminBeamGapsPage() {
           Most asked
         </h2>
         {questions.length === 0 ? (
-          <p className="mt-3 border border-line bg-surface/60 p-4 text-sm text-ink-muted">
+          <p className="mt-3 text-sm text-ink-muted border-t-3 border-line pt-4">
             Nothing yet. Either BEAM is answering everything, or nobody has asked.
           </p>
         ) : (
@@ -162,7 +162,7 @@ export default async function AdminBeamGapsPage() {
             {questions.map((entry) => (
               <li
                 key={entry.sample + entry.latest}
-                className="border border-line bg-surface/60 p-3"
+                className="border-t-3 border-line pt-4"
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <p className="text-sm font-medium text-ink">{entry.sample}</p>

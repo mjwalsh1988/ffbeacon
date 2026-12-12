@@ -122,21 +122,21 @@ export default async function BriefEditionsPage() {
         />
 
         {briefs.length === 0 ? (
-          <p className="mt-6 border border-dashed border-line bg-ground/40 px-6 py-10 text-center text-sm text-ink-muted">
+          <p className="mt-6 border-y border-line py-10 text-sm text-ink-muted">
             No edition has been published yet. The latest reports are on <Link href="/brief" className="font-semibold text-accent underline underline-offset-2">the Brief hub</Link>.
           </p>
         ) : (
           groups.map((g) => (
-            <section key={g.season} aria-labelledby={`season-${g.season}`} className="mt-8">
-              <h2 id={`season-${g.season}`} className="text-lg font-semibold tracking-tight text-ink">
+            <section key={g.season} aria-labelledby={`season-${g.season}`} className="ss-section mt-8">
+              <h2 id={`season-${g.season}`} className="ss-display text-[clamp(28px,3.5vw,40px)]">
                 {g.season === "Undated" ? "Undated" : `${g.season} season`}
               </h2>
               <ul role="list" className="mt-3 space-y-3">
                 {g.briefs.map((b) => {
                   const period = formatPeriod(b.periodStart, b.periodEnd);
                   return (
-                    <li key={b.slug} className="border border-line bg-surface/40 p-4 sm:p-5">
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">{periodLabel(b.week, b.phase)}</p>
+                    <li key={b.slug} className="border-b border-line py-4 sm:py-5">
+                      <p className="ss-kicker">{periodLabel(b.week, b.phase)}</p>
                       <h3 className="mt-1 text-base font-semibold leading-snug text-ink sm:text-lg">
                         <Link
                           href={`/brief/${b.slug}`}

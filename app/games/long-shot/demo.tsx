@@ -121,7 +121,7 @@ export function LongShotDemo() {
       <p className="sr-only" role="status" aria-live="polite">
         {announcement}
       </p>
-      <span className="inline-block border border-[#F59E0B] px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-[#F59E0B]">
+      <span className="ss-tag ss-tag-lamp uppercase">
         Sample
       </span>
       <h2 id={headingId} className="mt-3 pr-16 text-2xl font-bold text-ink">
@@ -136,19 +136,19 @@ export function LongShotDemo() {
           <button
             type="button"
             onClick={() => setTimed(true)}
-            className="flex min-h-[120px] w-full flex-col items-start gap-2 border-2 border-accent bg-ground/60 p-5 text-left focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="group flex min-h-[120px] w-full flex-col items-start gap-2 border-2 border-line bg-ground p-5 text-left hover:bg-wash"
           >
             <Clock aria-hidden="true" className="h-7 w-7 text-accent" />
-            <span className="text-2xl font-black text-ink">With the clock</span>
+            <span className="ss-display text-[32px] text-ink">With the clock</span>
             <span className="text-sm text-ink-muted">{LIMIT} seconds a prompt, like Hurry-Up.</span>
           </button>
           <button
             type="button"
             onClick={() => setTimed(false)}
-            className="flex min-h-[120px] w-full flex-col items-start gap-2 border-2 border-violet-ink bg-ground/60 p-5 text-left focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-violet-ink"
+            className="group flex min-h-[120px] w-full flex-col items-start gap-2 border-2 border-line bg-ground p-5 text-left hover:bg-wash"
           >
             <Hourglass aria-hidden="true" className="h-7 w-7 text-violet-ink" />
-            <span className="text-2xl font-black text-ink">No clock</span>
+            <span className="ss-display text-[32px] text-ink">No clock</span>
             <span className="text-sm text-ink-muted">Take as long as you like.</span>
           </button>
         </div>
@@ -157,7 +157,7 @@ export function LongShotDemo() {
           <h3 ref={headingRef} tabIndex={-1} className="text-xl font-bold text-ink focus:outline-none focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus">
             Your demo day
           </h3>
-          <p className="mt-3 text-7xl font-black leading-none tracking-tight tabular-nums text-ink">
+          <p className="ss-display mt-3 text-[clamp(96px,26vw,168px)] tabular-nums text-ink">
             {total}
             <span className="sr-only"> points</span>
           </p>
@@ -167,14 +167,14 @@ export function LongShotDemo() {
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             <Link
               href="/login?next=/games/long-shot"
-              className="inline-flex h-12 items-center justify-center bg-lamp px-6 text-base font-bold text-[#07070D] hover:bg-lamp focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="ss-btn ss-btn-lamp min-h-14"
             >
               Sign in to play today&apos;s five
             </Link>
             <button
               type="button"
               onClick={restart}
-              className="inline-flex h-12 items-center justify-center border border-line px-5 text-sm font-semibold text-ink hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="ss-btn ss-btn-outline"
             >
               Play the demo again
             </button>
@@ -186,7 +186,7 @@ export function LongShotDemo() {
             id={`${headingId}-result`}
             ref={headingRef}
             tabIndex={-1}
-            className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-ink-subtle focus:outline-none focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
+            className="ss-kicker focus:outline-none focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
           >
             Result for prompt {last.position}
           </h3>
@@ -196,10 +196,10 @@ export function LongShotDemo() {
                 <PlayerHeadshot sleeperId={last.sleeperId} name="" size={72} className="block" />
               </span>
             ) : (
-              <span className="h-[78px] w-[78px] border-2 border-dashed border-line-accent" />
+              <span className="h-[78px] w-[78px] border-2 border-dashed border-line" />
             )}
             <div>
-              <p className={`text-6xl font-black leading-none tracking-tight tabular-nums ${last.tier ? TIER_STYLE[last.tier].text : "text-ink-subtle"}`}>
+              <p className={`ss-display text-[clamp(88px,22vw,144px)] tabular-nums ${last.tier ? TIER_STYLE[last.tier].text : "text-ink-subtle"}`}>
                 {last.points}
                 <span className="sr-only"> points</span>
               </p>
@@ -219,7 +219,7 @@ export function LongShotDemo() {
             <button
               type="button"
               onClick={next}
-              className="inline-flex h-12 w-full items-center justify-center bg-lamp px-6 text-base font-bold text-[#07070D] hover:bg-lamp focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
+              className="ss-btn ss-btn-lamp min-h-14 w-full sm:w-auto"
             >
               {index + 1 >= DEMO_PROMPTS.length ? "See your demo day" : "Next"}
             </button>
@@ -228,7 +228,7 @@ export function LongShotDemo() {
       ) : (
         <div className="mt-6">
           <div className="flex items-start justify-between gap-4">
-            <p className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-ink-subtle">
+            <p className="ss-kicker">
               Prompt {index + 1} of {DEMO_PROMPTS.length}, {timed ? "with the clock" : "no clock"}
             </p>
             {timed && (
@@ -249,7 +249,7 @@ export function LongShotDemo() {
           >
             {prompt.text}
           </h3>
-          <div className="mt-6 border-t border-line pt-6">
+          <div className="mt-6 border-t-3 border-line pt-6">
             <PlayerGuessCombobox
               key={`demo-picker-${index}`}
               disabled={false}
@@ -281,7 +281,7 @@ export function LongShotDemo() {
               type="button"
               disabled={!chosen}
               onClick={() => submit(false)}
-              className="mt-4 inline-flex h-12 items-center justify-center bg-lamp px-6 text-base font-bold text-[#07070D] hover:bg-lamp focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-50"
+              className="ss-btn ss-btn-lamp min-h-14 mt-4"
             >
               Answer
             </button>

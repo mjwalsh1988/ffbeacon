@@ -81,8 +81,8 @@ function RadioChips<T extends string | number>({
               key={String(opt.value)}
               className={`flex min-h-11 cursor-pointer items-center gap-2 border px-3 py-2 text-sm transition-colors focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus ${
                 checked
-                  ? "border-accent bg-accent/10 text-ink"
-                  : "border-line bg-ground/60 text-ink-muted hover:border-line-accent"
+                  ? "border-accent bg-wash text-ink"
+                  : "border-line bg-ground text-ink-muted hover:bg-wash"
               }`}
             >
               <input
@@ -130,12 +130,9 @@ export function MoveTheLine() {
 
   return (
     <div
-      className="p-px"
-      style={{
-        backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)",
-      }}
+      className="border-t-3 border-line"
     >
-      <div className="bg-surface-elevated p-4 sm:p-5">
+      <div className="pt-4">
         <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
           Try it: move the line
         </h3>
@@ -181,13 +178,13 @@ export function MoveTheLine() {
         <div
           aria-live="polite"
           aria-atomic="true"
-          className="mt-4 border-l-4 border-accent/60 bg-ground/60 p-3 sm:p-4"
+          className="mt-4 border-y-[3px] border-line py-3"
         >
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
             Where the line lands
           </p>
           <dl className="mt-2 grid gap-3 sm:grid-cols-2">
-            <div className="border border-line bg-ground/60 px-3 py-2">
+            <div className="border-t border-line pt-2">
               <dt className="text-sm font-semibold text-ink">Quarterback</dt>
               <dd className="mt-1 text-sm leading-relaxed text-ink-muted">
                 The league starts {teams * qb} quarterbacks, so the replacement
@@ -206,7 +203,7 @@ export function MoveTheLine() {
                 .
               </dd>
             </div>
-            <div className="border border-line bg-ground/60 px-3 py-2">
+            <div className="border-t border-line pt-2">
               <dt className="text-sm font-semibold text-ink">Running back</dt>
               <dd className="mt-1 text-sm leading-relaxed text-ink-muted">
                 Counting a share of the flex, the replacement is about RB
@@ -283,7 +280,7 @@ export function WhichQuestion() {
   const correct = picked.filter((p, i) => p === QUIZ[i].answer).length;
 
   return (
-    <div className="border border-line bg-surface/60 p-4 sm:p-5">
+    <div className="border-t-[3px] border-line pt-4">
       <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-violet-ink">
         Try it: which question am I asking?
       </h3>
@@ -311,8 +308,8 @@ export function WhichQuestion() {
                         key={value}
                         className={`flex min-h-11 cursor-pointer items-center gap-2 border px-3 py-2 text-sm transition-colors focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus ${
                           checked
-                            ? "border-accent bg-accent/10 text-ink"
-                            : "border-line bg-ground/60 text-ink-muted hover:border-line-accent"
+                            ? "border-accent bg-wash text-ink"
+                            : "border-line bg-ground text-ink-muted hover:bg-wash"
                         }`}
                       >
                         <input
@@ -351,10 +348,10 @@ export function WhichQuestion() {
               >
                 {choice !== null && (
                   <p
-                    className={`border-l-4 bg-ground/60 px-3 py-2 ${
+                    className={`border-l-4 bg-ground px-3 py-2 ${
                       isRight
-                        ? "border-accent/60"
-                        : "border-violet-ink/60"
+                        ? "border-line"
+                        : "border-line"
                     }`}
                   >
                     <span className="font-semibold text-ink">

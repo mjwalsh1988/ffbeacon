@@ -148,7 +148,7 @@ export function SidebarShell({
           // there is no aria-label clobbering the hint.
           aria-controls={open ? "profile-info-panel" : undefined}
           onClick={() => setOpen(true)}
-          className="flex min-h-11 w-full items-center gap-2 border border-line bg-surface px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="flex min-h-11 w-full items-center gap-2 ss-btn ss-btn-outline ss-btn-sm justify-start"
         >
           <Menu aria-hidden="true" className="h-4 w-4 text-accent" />
           Profile info
@@ -171,13 +171,13 @@ export function SidebarShell({
               type="button"
               aria-label="Close profile info overlay"
               onClick={() => setOpen(false)}
-              className={`absolute inset-0 bg-black/60 motion-safe:transition-opacity motion-safe:duration-200 ${
+              className={`absolute inset-0 bg-ground/80 motion-safe:transition-opacity motion-safe:duration-200 ${
                 entered ? "opacity-100" : "opacity-0"
               }`}
             />
             <div
               ref={dialogRef}
-              className={`ss-scroll relative ml-auto flex h-full w-80 max-w-full flex-col overflow-y-auto bg-surface-elevated p-6 motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out ${
+              className={`ss-scroll relative ml-auto flex h-full w-80 max-w-full flex-col overflow-y-auto border-l-2 border-line bg-ground p-6 motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out ${
                 entered ? "translate-x-0" : "translate-x-full"
               }`}
             >
@@ -193,7 +193,7 @@ export function SidebarShell({
                   type="button"
                   aria-label="Close profile info"
                   onClick={() => setOpen(false)}
-                  className="inline-flex h-11 w-11 items-center justify-center border border-line text-ink transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  className="inline-flex h-11 w-11 items-center justify-center border-2 border-line text-ink hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   <X aria-hidden="true" className="h-4 w-4" />
                 </button>

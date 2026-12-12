@@ -80,10 +80,10 @@ export default async function LeagueHealthPage() {
   return (
     <div className="space-y-8">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-accent">
+        <p className="ss-kicker">
           System Settings
         </p>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+        <h1 className="ss-display text-[clamp(40px,5vw,64px)] mt-1">
           League health
         </h1>
         <p className="mt-2 max-w-3xl text-sm text-ink-muted">
@@ -97,7 +97,7 @@ export default async function LeagueHealthPage() {
       <section aria-labelledby="lh-counts">
         <h2
           id="lh-counts"
-          className="text-lg font-semibold tracking-tight text-ink"
+          className="ss-display text-[clamp(24px,3vw,32px)]"
         >
           Counts by status
         </h2>
@@ -106,7 +106,7 @@ export default async function LeagueHealthPage() {
           <StatusCountCard title="Positional WAR" counts={positionalWarCounts} />
           <StatusCountCard title="Manager Ledger" counts={managerLedgerCounts} />
         </div>
-        <div className="mt-3 border border-line bg-surface/60 p-4">
+        <div className="mt-3 border-t-3 border-line pt-4">
           <p className="text-xs font-medium uppercase tracking-wide text-ink-subtle">
             Fingerprint collisions
           </p>
@@ -127,7 +127,7 @@ export default async function LeagueHealthPage() {
       <section aria-labelledby="lh-table">
         <h2
           id="lh-table"
-          className="text-lg font-semibold tracking-tight text-ink"
+          className="ss-display text-[clamp(24px,3vw,32px)]"
         >
           Leagues needing attention
         </h2>
@@ -140,39 +140,39 @@ export default async function LeagueHealthPage() {
         </p>
 
         {rows.length === 0 ? (
-          <p className="mt-4 border border-line bg-surface/40 p-6 text-sm text-ink-muted">
+          <p className="mt-4 text-sm text-ink-muted border-t-3 border-line pt-4">
             No leagues currently match either signal.
           </p>
         ) : (
-          <div className="mt-4 overflow-x-auto border border-line">
-            <table className="w-full text-sm">
+          <div className="mt-4 overflow-x-auto ss-scroll">
+            <table className="ss-table w-full">
               <caption className="sr-only">
                 Leagues with a Power Pulse, Positional WAR or Manager Ledger
                 fault, newest pulsed first, errors first
               </caption>
               <thead>
-                <tr className="border-b border-line bg-surface/60 text-left text-xs uppercase tracking-wide text-ink-subtle">
-                  <th scope="col" className="px-3 py-2">
+                <tr className="text-left text-xs uppercase tracking-wide text-ink-subtle">
+                  <th scope="col">
                     League
                   </th>
-                  <th scope="col" className="px-3 py-2">
+                  <th scope="col">
                     Last pulsed
                   </th>
-                  <th scope="col" className="px-3 py-2">
+                  <th scope="col">
                     Power Pulse
                   </th>
-                  <th scope="col" className="px-3 py-2">
+                  <th scope="col">
                     Positional WAR
                   </th>
-                  <th scope="col" className="px-3 py-2">
+                  <th scope="col">
                     Manager Ledger
                   </th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((lg) => (
-                  <tr key={lg.id} className="border-b border-line/60 last:border-b-0 align-top">
-                    <td className="px-3 py-2">
+                  <tr key={lg.id} className="last:border-b-0 align-top">
+                    <td>
                       <p className="font-medium text-ink">
                         {lg.name ?? "Unnamed league"}
                       </p>
@@ -183,10 +183,10 @@ export default async function LeagueHealthPage() {
                         {lg.sleeper_league_id}
                       </p>
                     </td>
-                    <td className="px-3 py-2 text-ink-muted">
+                    <td className="text-ink-muted">
                       {formatEastern(lg.last_pulsed_at)}
                     </td>
-                    <td className="px-3 py-2">
+                    <td>
                       <FeatureCell
                         status={lg.power_pulse_status}
                         detail={lg.power_pulse_detail}
@@ -194,7 +194,7 @@ export default async function LeagueHealthPage() {
                         succeededAt={lg.power_pulse_succeeded_at}
                       />
                     </td>
-                    <td className="px-3 py-2">
+                    <td>
                       <FeatureCell
                         status={lg.positional_war_status}
                         detail={lg.positional_war_detail}
@@ -202,7 +202,7 @@ export default async function LeagueHealthPage() {
                         succeededAt={lg.positional_war_succeeded_at}
                       />
                     </td>
-                    <td className="px-3 py-2">
+                    <td>
                       <FeatureCell
                         status={lg.manager_ledger_status}
                         detail={lg.manager_ledger_detail}
@@ -330,7 +330,7 @@ function StatusCountCard({
 }) {
   const order: Status[] = ["ok", "skipped", "settled", "error", "pending"];
   return (
-    <div className="border border-line bg-surface/60 p-4">
+    <div className="border-t-3 border-line pt-4">
       <p className="text-sm font-semibold text-ink">{title}</p>
       <dl className="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-5">
         {order.map((status) => (
@@ -367,9 +367,7 @@ function FeatureCell({
   return (
     <div className="space-y-1">
       <span
-        className={`inline-flex items-center border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${statusTone(
-          label,
-        )}`}
+        className={statusTone(label)}
       >
         {label}
       </span>
@@ -387,10 +385,10 @@ function FeatureCell({
 }
 
 function statusTone(status: string): string {
-  if (status === "error") return "border-signal-danger/40 bg-signal-danger/10 text-signal-danger";
-  if (status === "ok") return "border-signal-success/40 bg-signal-success/10 text-signal-success";
-  if (status === "settled") return "border-accent/40 bg-accent/10 text-accent";
+  if (status === "error") return "ss-tag ss-tag-flare";
+  if (status === "ok") return "ss-tag";
+  if (status === "settled") return "ss-tag";
   if (status === "skipped")
-    return "border-signal-warning/40 bg-signal-warning/10 text-signal-warning";
-  return "border-line bg-surface text-ink-muted";
+    return "ss-tag";
+  return "ss-tag";
 }

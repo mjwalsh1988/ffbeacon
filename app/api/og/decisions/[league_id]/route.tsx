@@ -17,7 +17,7 @@ export const runtime = "nodejs";
  * Ledger): the league-wide figures the page opens with at the left, and the
  * top five of its leaderboard at the right, in the page's own order (the share
  * of their own points each manager started, or points rank in best ball). FF
- * Beacon brand only: the beacon gradient, Geist, the wordmark.
+ * Beacon brand only: the night palette, the brand faces, the wordmark.
  *
  * Content comes from buildLedgerShareCard, the same object the page's copy
  * button reads back as a sentence, so the picture and its description cannot

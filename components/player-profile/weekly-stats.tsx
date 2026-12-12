@@ -100,7 +100,7 @@ export function WeeklyStats({
         <div className="flex items-center gap-2">
           <label
             htmlFor="weekly-season"
-            className="text-xs font-semibold uppercase tracking-wide text-ink-subtle"
+            className="ss-label font-semibold text-ink-subtle"
           >
             Season
           </label>
@@ -108,7 +108,7 @@ export function WeeklyStats({
             id="weekly-season"
             value={season}
             onChange={(e) => setSeason(Number(e.target.value))}
-            className="min-h-[44px] border border-line bg-surface px-3 py-1.5 text-sm font-medium text-ink transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="ss-field !w-auto"
           >
             {seasons.map((s) => (
               <option key={s} value={s}>
@@ -122,11 +122,7 @@ export function WeeklyStats({
           type="button"
           onClick={() => setCompare((v) => !v)}
           aria-pressed={compare}
-          className={`inline-flex min-h-[44px] items-center gap-1.5 border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-            compare
-              ? "border-accent/50 bg-accent/10 text-accent"
-              : "border-line bg-surface text-ink-muted hover:text-ink"
-          }`}
+          className="ss-seg gap-1.5"
         >
           <span
             aria-hidden="true"
@@ -145,8 +141,8 @@ export function WeeklyStats({
       )}
 
       {hasAccuracy && (
-        <div className="mb-5 border border-line bg-ground/30 p-3 sm:p-4">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-subtle">
+        <div className="mb-5 border-t border-line pt-3">
+          <p className="ss-label mb-2 font-semibold text-ink-subtle">
             {season} actual vs projection
           </p>
           <ProjectionActualChart

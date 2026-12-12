@@ -23,14 +23,13 @@
  */
 
 import Link from "next/link";
-import { CircleAlert, LayoutGrid } from "lucide-react";
 import type {
   BoardEmptyReason,
   BoardPosition,
   WaiverBoard,
 } from "@/lib/waiver-wire/types";
 import { OFFENSE_POSITIONS, positionNoun, positionNounMap } from "@/lib/site";
-import { POSITION_HEX, WaiverPlayerCard } from "./player-card";
+import { WaiverPlayerCard } from "./player-card";
 import { BoardTabs, RevealGrid, type BoardTab } from "./board-tabs";
 import { BudgetConverter } from "./budget-context";
 
@@ -88,17 +87,16 @@ const EMPTY_COPY: Record<BoardEmptyReason, { heading: string; body: string }> = 
 function EmptyBoard({ reason }: { reason: BoardEmptyReason }) {
   const copy = EMPTY_COPY[reason];
   return (
-    <div className="border border-dashed border-line-accent bg-surface/40 p-6 sm:p-8">
+    <div className="border-t-3 border-line pt-4">
       <div className="flex items-start gap-3">
-        <CircleAlert aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
         <div className="min-w-0">
-          <h3 className="text-base font-semibold text-ink">{copy.heading}</h3>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">{copy.body}</p>
-          <p className="mt-4 text-sm leading-relaxed text-ink-muted">
+          <h3 className="text-[20px] font-bold text-ink">{copy.heading}</h3>
+          <p className="mt-2 max-w-2xl text-[16px] leading-relaxed text-ink-muted">{copy.body}</p>
+          <p className="mt-4 text-[16px] leading-relaxed text-ink-muted">
             The{" "}
             <Link
               href="/tools/faab"
-              className="font-medium text-accent underline underline-offset-2 hover:text-accent/80"
+              className="ss-link font-medium"
             >
               FAAB calculator
             </Link>{" "}
@@ -112,10 +110,9 @@ function EmptyBoard({ reason }: { reason: BoardEmptyReason }) {
 }
 
 /**
- * Two abreast from the smallest phone up; three only at 2xl, where the main
- * column still has room beside the site sidebar and the rail.
+ * One ruled row per player, two columns of rows from lg up.
  */
-const GRID_CLASS = "grid grid-cols-2 gap-2 sm:gap-3 2xl:grid-cols-3";
+const GRID_CLASS = "grid grid-cols-1 gap-x-10 lg:grid-cols-2";
 
 export function WaiverBoardPanel({
   board,
@@ -139,7 +136,7 @@ export function WaiverBoardPanel({
   if (board.emptyReason) {
     return (
       <section aria-labelledby={headingId}>
-        <h2 id={headingId} className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+        <h2 id={headingId} className="ss-display text-[34px] text-ink sm:text-[40px]">
           {heading}
         </h2>
         <div className="mt-5">
@@ -176,18 +173,18 @@ export function WaiverBoardPanel({
       short: position,
       label: TAB_LABEL[position],
       count: total,
-      hue: POSITION_HEX[position],
+      hue: "",
       content: (
         <>
-          <div className="mb-3 flex flex-col gap-1 px-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4 sm:px-0">
-            <h3 className="text-lg font-bold tracking-tight text-ink">
+          <div className="mb-2 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+            <h3 className="ss-display text-[26px] text-ink">
               {GROUP_HEADING[position]}
-              <span className="ml-2 font-mono text-sm font-semibold text-ink-subtle">
+              <span className="ss-fig ml-2 text-[16px] font-semibold text-ink-muted">
                 {total}
                 <span className="sr-only"> worth a claim in week {board.week}</span>
               </span>
             </h3>
-            <p className="text-xs leading-relaxed text-ink-muted sm:max-w-md sm:text-right">
+            <p className="text-[15px] leading-relaxed text-ink-muted sm:max-w-md sm:text-right">
               {GROUP_HELPER[position]}
             </p>
           </div>
@@ -207,51 +204,26 @@ export function WaiverBoardPanel({
   const initialKey = activePosition ?? tabs[0]?.key ?? "RB";
 
   return (
-    <section
-      aria-labelledby={headingId}
-      className="relative overflow-hidden border border-line bg-surface/40 p-2.5 sm:p-5"
-    >
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px"
-        style={{
-          backgroundImage:
-            "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-        }}
-      />
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute -left-24 -top-24 h-64 w-64 opacity-20 blur-3xl"
-        style={{ background: "#A855F7" }}
-      />
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-24 top-24 h-64 w-64 opacity-10 blur-3xl"
-        style={{ background: "#22D3EE" }}
-      />
-
-      <div className="relative px-1.5 pt-1.5 sm:px-0 sm:pt-0">
-        <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">
-          <LayoutGrid aria-hidden="true" className="h-3.5 w-3.5" />
-          Week {board.week} board
-        </p>
+    <section aria-labelledby={headingId} className="ss-rule-section pt-4">
+      <div>
+        <p className="ss-kicker">Week {board.week} board</p>
         <h2
           id={headingId}
-          className="mt-1 scroll-mt-24 text-2xl font-bold tracking-tight text-ink sm:text-3xl"
+          className="ss-display mt-2 scroll-mt-4 text-[34px] text-ink sm:text-[44px]"
         >
           {heading}
         </h2>
-        <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
+        <p className="mt-2 text-[16px] leading-relaxed text-ink-muted">
           {board.rows.length} players worth a claim, ranked within each position. Every bid is a
           share of your season budget.
         </p>
       </div>
 
-      <div className="relative mt-4">
+      <div className="mt-4">
         <BudgetConverter />
       </div>
 
-      <div className="relative mt-4">
+      <div className="mt-4">
         <BoardTabs
           tabs={tabs}
           initialKey={initialKey}

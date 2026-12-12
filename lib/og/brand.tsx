@@ -13,42 +13,66 @@
  */
 
 import type { ReactElement } from "react";
-import { OG_FONT_FAMILY, OG_FONTS, OG_LOGO_DATA_URI, OG_WORDMARK } from "./assets";
+import {
+  OG_DISPLAY_FAMILY,
+  OG_FONT_FAMILY,
+  OG_FONTS,
+  OG_LOGO_DATA_URI,
+  OG_MONO_FAMILY,
+  OG_WORDMARK,
+} from "./assets";
 
 export const OG_SIZE = { width: 1200, height: 630 } as const;
 
-/** FF Beacon brand colors (CLAUDE.md). No DPC gold or violet, no #0c0c18. */
+/**
+ * The ONE palette every share card reads: the Signal Sheet night edition as
+ * literal hex, because satori cannot read CSS variables. No card carries its
+ * own colors. No gradients, glows or rounded corners anywhere in an image.
+ * Violet as a fill takes white text, lamp as a fill takes onLamp text, flare
+ * as a fill takes white text; violetInk and flareInk are the text versions.
+ */
 export const OG_COLORS = {
-  bg: "#0F0F1A",
-  bgBase: "#07070D",
-  ink: "#F4F4F8",
-  inkMuted: "#A8A8B8",
-  inkSubtle: "#8A8A9C",
-  purple: "#A855F7",
-  cyan: "#22D3EE",
-  line: "#1F1F33",
+  ground: "#121019",
+  ink: "#EDEEE9",
+  muted: "#C4C6BF",
+  violet: "#5A1EF5",
+  onViolet: "#FFFFFF",
+  violetInk: "#B9A4FF",
+  lamp: "#EEF23B",
+  onLamp: "#111312",
+  flare: "#B92D14",
+  onFlare: "#FFFFFF",
+  flareInk: "#FF8A73",
 } as const;
 
 /**
- * The position hues the site's pills use (tailwind.config.ts `position.*`), as
- * hex for satori, which cannot read a Tailwind class. Five older cards still
- * carry their own copy of this map; new cards read it from here.
+ * Position hues for satori, read from the palette. Positions differ by label
+ * in an image, so the hue only needs to stay inside the night palette.
  */
 export const OG_POSITION_COLORS: Readonly<Record<string, string>> = {
-  QB: "#F87171",
-  RB: "#34D399",
-  WR: "#60A5FA",
-  TE: "#FBBF24",
-  K: "#F472B6",
-  DEF: "#94A3B8",
-  DL: "#A3E635",
-  LB: "#E879F9",
-  DB: "#818CF8",
+  QB: OG_COLORS.ink,
+  RB: OG_COLORS.violetInk,
+  WR: OG_COLORS.muted,
+  TE: OG_COLORS.lamp,
+  K: OG_COLORS.muted,
+  DEF: OG_COLORS.muted,
+  DL: OG_COLORS.ink,
+  LB: OG_COLORS.violetInk,
+  DB: OG_COLORS.muted,
 };
 
-export const OG_GRADIENT =`linear-gradient(90deg, ${OG_COLORS.purple} 0%, ${OG_COLORS.cyan} 100%)`;
+/** Display face style for headlines, verdicts and rank numerals: uppercase Big Shoulders 900. */
+export const OG_DISPLAY_STYLE = {
+  fontFamily: OG_DISPLAY_FAMILY,
+  fontWeight: 900,
+  textTransform: "uppercase",
+  letterSpacing: 0,
+} as const;
 
-/** The ImageResponse options every card passes: size, Geist, and a cache policy. */
+/** Mono face style for figures, tags and small labels. */
+export const OG_MONO_STYLE = { fontFamily: OG_MONO_FAMILY, fontWeight: 500 } as const;
+
+/** The ImageResponse options every card passes: size, the brand fonts, and a cache policy. */
 export function ogResponseOptions(cacheControl: string, extra: { status?: number } = {}) {
   return {
     ...OG_SIZE,
@@ -68,20 +92,18 @@ export const OG_ROOT_STYLE = {
   color: OG_COLORS.ink,
   fontFamily: OG_FONT_FAMILY,
   fontWeight: 500,
-  background: `linear-gradient(135deg, ${OG_COLORS.bgBase} 0%, ${OG_COLORS.bg} 60%, ${OG_COLORS.bgBase} 100%)`,
+  background: OG_COLORS.ground,
 } as const;
 
 /**
- * The accent bar across the top edge.
+ * The 6 px ink rule across the top edge.
  *
  * Pinned with left AND right rather than `width: 100%`. Inside a padded root,
- * satori resolves a percentage width against the content box, which is why the
- * bar on most cards stopped about a hundred pixels short of the right edge.
+ * satori resolves a percentage width against the content box, which would stop
+ * the rule short of the right edge.
  */
 export function OgAccentBar(): ReactElement {
-  return (
-    <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 6, background: OG_GRADIENT }} />
-  );
+  return <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 6, background: OG_COLORS.ink }} />;
 }
 
 /** The logo and wordmark, the same lockup the five on-brand cards already used. */
@@ -91,14 +113,14 @@ export function OgBrandMark({ size = 40 }: { size?: number }): ReactElement {
       {/* Satori draws this into a PNG; next/image has nothing to optimize here. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={OG_LOGO_DATA_URI} alt="" width={size} height={size} style={{ width: size, height: size }} />
-      <p style={{ fontSize: Math.round(size * 0.72), fontWeight: 900, letterSpacing: -0.5, margin: 0 }}>{OG_WORDMARK}</p>
+      <p style={{ ...OG_MONO_STYLE, fontSize: Math.round(size * 0.55), margin: 0 }}>{OG_WORDMARK}</p>
     </div>
   );
 }
 
 /**
  * Average advance of one character as a fraction of the font size, measured
- * for Geist at the two weights the cards load. Black is wider than Medium.
+ * for Schibsted Grotesk at the two weights the cards load. Black is wider than Medium.
  * Deliberately a little generous: overestimating a title's width costs a few
  * points of font size, underestimating it costs an overlap.
  */

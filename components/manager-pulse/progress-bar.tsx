@@ -123,46 +123,29 @@ export function ProgressBar({
       aria-valuetext={valueText ?? state.text}
       aria-label={ariaLabelledBy ? undefined : ariaLabel}
       aria-labelledby={ariaLabelledBy}
-      className={`relative h-2.5 w-full overflow-hidden border border-line bg-surface ${className ?? ""}`}
+      className={`ss-bar relative w-full overflow-hidden ${className ?? ""}`}
+      data-waiting={waiting ? "true" : undefined}
     >
       {state.kind === "determinate" ? (
         <>
           <div
-            className="h-full bg-violet transition-[width] duration-300 motion-reduce:transition-none"
+            className="ss-bar-fill transition-[width] duration-300 motion-reduce:transition-none"
             style={{ width: `${state.fraction * 100}%` }}
           />
-          {/* The striped segment showing leagues currently being read, ahead
-              of the solid fill. Purely decorative: the fill above already
+          {/* The segment showing leagues currently being read, ahead of the
+              solid fill: a flat wash block. Purely decorative: the fill above
               carries the counted fraction, and the bar's accessible name and
               value come from aria-valuetext / aria-valuenow, not from this. */}
           <div
             aria-hidden="true"
-            className="absolute inset-y-0 mp-processing"
+            className="absolute inset-y-0 bg-ink-subtle"
             style={{ left: `${state.fraction * 100}%`, width: `${state.processingFraction * 100}%` }}
-          />
-          {/* The moving highlight sweeping across the read portion of the
-              bar, decorative motion layered on top of the real fill. Slowed
-              and dimmed while `waiting` is true, and dropped entirely under
-              prefers-reduced-motion. */}
-          <div
-            aria-hidden="true"
-            className={`absolute inset-y-0 left-0 mp-current ${waiting ? "mp-current-waiting" : ""}`}
-            style={{ width: `${state.fraction * 100}%` }}
           />
         </>
       ) : (
-        // Indeterminate: a fixed, non-animated pattern rather than a moving
-        // sweep. It never implies a known amount of progress, and it never
-        // moves on its own, so there is nothing for prefers-reduced-motion to
-        // turn off.
-        <div
-          aria-hidden="true"
-          className="h-full w-full opacity-40"
-          style={{
-            backgroundImage:
-              "repeating-linear-gradient(135deg, rgb(168 85 247 / 0.6) 0px, rgb(168 85 247 / 0.6) 6px, transparent 6px, transparent 12px)",
-          }}
-        />
+        // Indeterminate: a fixed, flat half-width block, never animated. It
+        // never implies a known amount of progress.
+        <div aria-hidden="true" className="h-full w-1/3 bg-ink-subtle" />
       )}
     </div>
   );

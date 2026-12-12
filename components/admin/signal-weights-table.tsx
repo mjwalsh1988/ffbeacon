@@ -15,17 +15,17 @@ export type WeightRow = {
 /** Per-signal / per-source weight, confidence cap, and enable toggle editor. */
 export function SignalWeightsTable({ weights }: { weights: WeightRow[] }) {
   return (
-    <div className="overflow-x-auto border border-line">
-      <table className="w-full text-sm">
+    <div className="overflow-x-auto ss-scroll">
+      <table className="ss-table w-full">
         <caption className="sr-only">FF Beacon signal weights, confidence caps, and enable toggles</caption>
         <thead>
-          <tr className="border-b border-line bg-surface/60 text-left text-xs uppercase tracking-wide text-ink-subtle">
-            <th scope="col" className="px-3 py-2">Signal</th>
-            <th scope="col" className="px-3 py-2">Source</th>
-            <th scope="col" className="px-3 py-2">Weight</th>
-            <th scope="col" className="px-3 py-2">Conf. cap</th>
-            <th scope="col" className="px-3 py-2">Enabled</th>
-            <th scope="col" className="px-3 py-2">Save</th>
+          <tr className="text-left text-xs uppercase tracking-wide text-ink-subtle">
+            <th scope="col">Signal</th>
+            <th scope="col">Source</th>
+            <th scope="col">Weight</th>
+            <th scope="col">Conf. cap</th>
+            <th scope="col">Enabled</th>
+            <th scope="col">Save</th>
           </tr>
         </thead>
         <tbody>
@@ -47,26 +47,26 @@ function WeightTableRow({ row }: { row: WeightRow }) {
   const label = `${row.signal_type}${row.source_slug ? ` (${row.source_slug})` : ""}`;
 
   return (
-    <tr className="border-b border-line/60">
-      <td className="px-3 py-2 font-medium text-ink">{row.signal_type}</td>
-      <td className="px-3 py-2 font-mono text-xs text-ink-subtle">{row.source_slug ?? "global"}</td>
-      <td className="px-3 py-2">
+    <tr>
+      <td className="font-medium text-ink">{row.signal_type}</td>
+      <td className="font-mono text-xs text-ink-subtle">{row.source_slug ?? "global"}</td>
+      <td>
         <input
           aria-label={`Weight for ${label}`}
           type="number" step="any" value={weight}
           onChange={(e) => setWeight(e.target.value)}
-          className="min-h-[40px] w-20 border border-line bg-ground px-2 text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
+          className="ss-field w-20"
         />
       </td>
-      <td className="px-3 py-2">
+      <td>
         <input
           aria-label={`Confidence cap for ${label}`}
           type="number" step="0.05" min="0" max="1" value={cap}
           onChange={(e) => setCap(e.target.value)}
-          className="min-h-[40px] w-20 border border-line bg-ground px-2 text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
+          className="ss-field w-20"
         />
       </td>
-      <td className="px-3 py-2">
+      <td>
         <input
           aria-label={`Enable ${label}`}
           type="checkbox" checked={enabled}
@@ -74,7 +74,7 @@ function WeightTableRow({ row }: { row: WeightRow }) {
           className="h-5 w-5 accent-violet-ink"
         />
       </td>
-      <td className="px-3 py-2">
+      <td>
         <button
           type="button"
           disabled={pending}
@@ -89,7 +89,7 @@ function WeightTableRow({ row }: { row: WeightRow }) {
               setStatus(res.ok ? "Saved" : res.error);
             })
           }
-          className="min-h-[40px] border border-line bg-ground px-3 text-xs font-semibold text-ink hover:border-accent disabled:opacity-50"
+          className="ss-btn ss-btn-outline ss-btn-sm"
         >
           {pending ? "..." : "Save"}
         </button>

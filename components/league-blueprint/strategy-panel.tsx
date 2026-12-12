@@ -48,10 +48,10 @@ function Shape({
   const c = entry.card;
   return (
     <article aria-labelledby={`bp-shape-${entry.shape}`} className="flex min-w-0 flex-col border-t border-line pt-3">
-      <h3 id={`bp-shape-${entry.shape}`} className="text-sm font-semibold text-ink">
+      <h3 id={`bp-shape-${entry.shape}`} className="ss-display text-3xl">
         {shape}
       </h3>
-      <p className="text-xs text-ink-muted">{detail}</p>
+      <p className="text-sm text-ink-muted">{detail}</p>
       {!c ? (
         <p className="mt-3 text-sm leading-relaxed text-ink-muted">{entry.emptyText}</p>
       ) : (
@@ -68,14 +68,14 @@ function Shape({
           <dl className="mt-3 grid grid-cols-2 gap-2">
             <div>
               <dt className={SECONDARY_LABEL}>Value change</dt>
-              <dd className="font-mono text-2xl font-black tabular-nums text-ink">
+              <dd className="ss-display text-3xl">
                 {fmtSigned(c.valueDelta)}
                 <span className="sr-only"> value for you</span>
               </dd>
             </div>
             <div>
               <dt className={SECONDARY_LABEL}>Projected wins change</dt>
-              <dd className="font-mono text-2xl font-black tabular-nums text-ink">
+              <dd className="ss-display text-3xl">
                 {c.winsDelta === null ? (
                   <span className="text-sm font-medium text-ink-subtle">No estimate</span>
                 ) : (

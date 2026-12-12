@@ -60,7 +60,7 @@ export function TradeFinderPanel({
         </p>
 
         {unsynced > 0 && (
-          <p className="border border-line bg-ground/40 p-3 text-sm text-ink-muted">
+          <p className="border-b border-line py-3 text-sm text-ink-muted">
             {unsynced} of your {sleeperLeagueIds.length} leagues{" "}
             {unsynced === 1 ? "is" : "are"} not synced, so{" "}
             {unsynced === 1 ? "it is" : "they are"} skipped. Open one to bring it
@@ -69,7 +69,7 @@ export function TradeFinderPanel({
         )}
 
         {!sleeperUserId ? (
-          <p className="border border-dashed border-line bg-ground/40 p-4 text-sm text-ink-muted">
+          <p className="border-b border-line py-4 text-sm text-ink-muted">
             Save your Sleeper username above to use this.
           </p>
         ) : (

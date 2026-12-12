@@ -44,9 +44,9 @@ export function LensSwitch({
 
   return (
     <div>
-      <div className="border border-line bg-surface/40 p-4 sm:p-5">
+      <div className="border-t-3 border-line pt-4">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <h3 className="text-sm font-semibold text-ink" id={headingId}>
+          <h3 className="text-base font-bold text-ink" id={headingId}>
             What are you trying to decide?
           </h3>
           <p className="text-[11px] text-ink-subtle">
@@ -55,21 +55,17 @@ export function LensSwitch({
         </div>
 
         <div role="group" aria-labelledby={headingId} className="mt-3">
-          <ul role="list" className="flex flex-wrap gap-2">
-            {LENSES.map((lens) => {
+          <ul role="list" className="flex flex-wrap">
+            {LENSES.map((lens, lensIndex) => {
               const isActive = lens.id === active;
               return (
-                <li key={lens.id}>
+                <li key={lens.id} className={lensIndex > 0 ? "-ml-0.5" : undefined}>
                   <button
                     type="button"
                     aria-pressed={isActive}
                     aria-describedby={isActive ? blurbId : undefined}
                     onClick={() => setActive(lens.id)}
-                    className={`inline-flex min-h-11 items-center border px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-                      isActive
-                        ? "border-accent/60 bg-accent/10 text-accent"
-                        : "border-line bg-ground text-ink-muted hover:border-accent/40 hover:text-ink"
-                    }`}
+                    className="ss-seg"
                   >
                     {lens.label}
                     {isActive && <span className="sr-only">, selected</span>}

@@ -51,7 +51,7 @@ function MiniTable({
         {title}
       </h3>
       {rows.length === 0 ? (
-        <p className="mt-2 border border-line bg-surface/40 p-3 text-xs text-ink-muted">
+        <p className="mt-2 text-xs text-ink-muted border-t-3 border-line pt-4">
           {emptyText}
         </p>
       ) : (
@@ -59,11 +59,11 @@ function MiniTable({
           tabIndex={0}
           role="region"
           aria-labelledby={id}
-          className="mt-2 overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="mt-2 overflow-x-auto focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ss-scroll"
         >
-          <table className="w-full min-w-[280px] border-collapse text-sm">
+          <table className="ss-table w-full min-w-[280px]">
             <caption className="sr-only">{caption}</caption>
-            <thead className="bg-surface/60">
+            <thead>
               <tr>
                 <th scope="col" className={th}>
                   Rank
@@ -80,7 +80,7 @@ function MiniTable({
               {rows.map((row, index) => {
                 const label = playerLabel(playerNames, row.playerId);
                 return (
-                  <tr key={row.playerId} className="border-t border-line/60">
+                  <tr key={row.playerId}>
                     <th scope="row" className={`${td} font-normal text-ink-muted`}>
                       {index + 1}
                     </th>
@@ -125,7 +125,7 @@ export function PlayerInsightTables({
     <section aria-labelledby="signal-scout-insight-heading">
       <h2
         id="signal-scout-insight-heading"
-        className="text-xl font-semibold tracking-tight text-ink"
+        className="ss-display text-[clamp(24px,3vw,32px)]"
       >
         Player insights
       </h2>

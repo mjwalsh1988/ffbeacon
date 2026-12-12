@@ -1,12 +1,12 @@
 /**
  * This week's wire, on the FAAB calculator page.
  *
- * Five players from the live week's waiver board, each as a profile card: the
- * headshot ringed in his position's color, his team's logo, the bid range the
- * board prices him at as the largest figure on the card, three measured
- * figures, and the one sentence saying why he is on it. The first card is the
- * board's top claim and is drawn larger, with the bid panel beside the profile;
- * the rest sit in a grid under it. The point is a page that changes every
+ * Five players from the live week's waiver board, each as a ruled entry: the
+ * square headshot, a position tag, his team's logo, the bid range the board
+ * prices him at as the largest figure in the entry, three measured figures,
+ * and the one sentence saying why he is on it. The first entry is the board's
+ * top claim and is drawn larger, with the bid panel beside the profile; the
+ * rest sit in a grid under it. The point is a page that changes every
  * Tuesday in its server-rendered HTML, without touching the title or the
  * description that already rank (see the comment above META_TITLE in
  * page.tsx). Plan of record: docs/completed/seo-audit/gsc-growth-plan-2026-10-15.md,
@@ -15,9 +15,9 @@
  * NO MODEL OF ITS OWN. The format, source and settings come from
  * `resolveWaiverContext`, the same resolution the waiver week pages use, and
  * the rows are `loadWaiverBoardCached`'s, in the board's own order. The bid,
- * the tier pill, the meter and the gradient the figure is drawn in are the
- * waiver page's own (`components/waiver-wire/player-card.tsx`), so the two
- * pages cannot print the same claim differently.
+ * the tier tag, the meter and the type the figure is drawn in are the waiver
+ * page's own (`components/waiver-wire/player-card.tsx`), so the two pages
+ * cannot print the same claim differently.
  *
  * NEVER AN EMPTY PANEL. Outside the season, outside weeks 1 to 18, on a board
  * that reports why it is empty, or with fewer than three rows, this renders
@@ -25,12 +25,12 @@
  * never depend on this block.
  *
  * NOTHING VISIBLE IS aria-hidden except decoration: the headshot and the logo
- * (the name and the team are printed beside them), the icons, the glow and the
- * bid meter (its numbers are printed above it). Every figure is one text node
+ * (the name and the team are printed beside them), the icons and the bid
+ * meter (its numbers are printed above it). Every figure is one text node
  * with only the missing words appended as sr-only inside the same element.
  *
- * ONE LINK, THE WHOLE CARD. The name is the only link and it is stretched over
- * the card, so the tap target is the card rather than one line of text.
+ * ONE LINK, THE WHOLE ENTRY. The name is the only link and it is stretched over
+ * the entry, so the tap target is the entry rather than one line of text.
  */
 
 import Link from "next/link";
@@ -48,11 +48,9 @@ import { PlayerHeadshot } from "@/components/player-headshot";
 import { NflTeamLogo } from "@/components/nfl-team-logo";
 import {
   BIDDERS_TEXT,
-  BID_TEXT_CLASS,
-  BID_TEXT_STYLE,
   BidFigure,
   BidMeter,
-  POSITION_HEX,
+  POSITION_TAG,
   TierPill,
   bidSpoken,
 } from "@/components/waiver-wire/player-card";
@@ -78,9 +76,6 @@ const GRID_COLS: Record<number, string> = {
 const POSITION_WORD: Record<BoardPosition, string> = positionNounMap(OFFENSE_POSITIONS, {
   short: ["DEF"],
 });
-
-const CARD_SURFACE =
-  "radial-gradient(120% 140% at 0% 0%, #1B1B33 0%, #12121F 45%, #0B0B14 100%)";
 
 function one(n: number): string {
   return (Math.round(n * 10) / 10).toFixed(1);
@@ -150,27 +145,25 @@ export async function ThisWeekWire({
 
   return (
     <section aria-labelledby={headingId} className="mt-12">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1.5 border border-violet-ink/50 bg-violet/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-violet-ink">
+      <div className="ss-section flex flex-wrap items-center gap-2">
+        <span className="ss-tag ss-tag-ink inline-flex items-center gap-1.5 uppercase">
           <Flame aria-hidden="true" className="h-3 w-3" />
           Waiver wire
         </span>
-        <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
-          Refreshed every waiver week
-        </span>
+        <span className="ss-kicker">Refreshed every waiver week</span>
       </div>
       <h2
         id={headingId}
-        className="mt-3 text-2xl font-semibold tracking-tight text-ink sm:text-3xl"
+        className="ss-display mt-3 text-[clamp(32px,4.5vw,44px)] text-ink"
       >
         Week {week} waiver wire: the {COUNT_WORDS[rows.length]} claims most worth pricing
       </h2>
-      <p className="mt-3 max-w-3xl text-sm leading-relaxed text-ink-muted">
+      <p className="mt-3 max-w-3xl text-base leading-normal text-ink-muted">
         Priced for {board.assumptions.formatName} leagues with {board.assumptions.sourceName}{" "}
         values, as a share of the season budget. The order is the board&apos;s own.
       </p>
 
-      <ol role="list" className={`mt-6 grid gap-3 sm:gap-4 ${GRID_COLS[rest.length] ?? ""}`}>
+      <ol role="list" className={`mt-6 grid gap-x-6 gap-y-8 ${GRID_COLS[rest.length] ?? ""}`}>
         <WireCard row={lead} index={1} featured />
         {rest.map((row, i) => (
           <WireCard key={row.playerId} row={row} index={i + 2} featured={false} />
@@ -180,7 +173,7 @@ export async function ThisWeekWire({
       <p className="mt-5">
         <Link
           href={weekPath(week)}
-          className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface px-5 text-sm font-semibold text-ink transition-colors hover:border-accent/50 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="ss-btn ss-btn-outline"
         >
           Every name on the full week {week} waiver wire
           <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -191,10 +184,11 @@ export async function ThisWeekWire({
 }
 
 /**
- * One measured figure: the label is the dt, the figure the dd. A tile on the
- * featured card, where there is room for three abreast; a label-and-value row
- * on a compact card, whose column is about 230 pixels at four across and
- * cannot fit three tiles without wrapping every word of the detail.
+ * One measured figure: the label is the dt, the figure the dd. A ruled cell
+ * on the featured entry, where there is room for three abreast; a
+ * label-and-value row on a compact entry, whose column is about 230 pixels at
+ * four across and cannot fit three cells without wrapping every word of the
+ * detail.
  */
 function Stat({
   icon: Icon,
@@ -215,12 +209,12 @@ function Stat({
 }) {
   return (
     <div
-      className={`min-w-0 border border-line/70 bg-ground/60 ${
-        row ? "flex items-start justify-between gap-2 px-2.5 py-1.5" : "px-2.5 py-2"
+      className={`min-w-0 border-t border-line ${
+        row ? "flex items-start justify-between gap-2 py-1.5" : "pt-2"
       }`}
     >
       <dt
-        className={`flex shrink-0 items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.1em] text-ink-subtle ${
+        className={`ss-label flex shrink-0 items-center gap-1 text-ink-subtle ${
           row ? "pt-0.5" : ""
         }`}
       >
@@ -228,14 +222,14 @@ function Stat({
         <span className="min-w-0 leading-tight">{label}</span>
       </dt>
       <dd
-        className={`min-w-0 font-mono font-bold leading-tight tabular-nums ${
+        className={`ss-fig min-w-0 font-bold leading-tight ${
           accent ? "text-accent" : "text-ink"
-        } ${row ? "text-right text-[15px]" : "mt-0.5 text-base sm:text-lg"}`}
+        } ${row ? "text-right text-[15px]" : "mt-0.5 text-lg"}`}
       >
         {value}
         {srSuffix && <span className="sr-only"> {srSuffix}</span>}
         {detail && (
-          <span className="mt-0.5 block font-sans text-[10.5px] font-normal leading-tight text-ink-subtle">
+          <span className="mt-0.5 block font-sans text-[13px] font-normal leading-tight text-ink-subtle">
             {detail}
           </span>
         )}
@@ -253,37 +247,34 @@ function BudgetPanel({ row, featured }: { row: BoardRow; featured: boolean }) {
   const { bid, market } = row;
   if (!bid) {
     return (
-      <div className="border border-dashed border-line bg-ground/40 px-4 py-3 text-sm leading-snug text-ink-muted">
+      <div className="border-t-3 border-dashed border-line pt-3 text-base leading-snug text-ink-muted">
         No market read yet, so no bid estimate.
       </div>
     );
   }
   const claimed = market && market.auctions >= 2;
   return (
-    <div className="relative border border-accent/30 bg-ground/70 p-3.5 sm:p-4">
+    <div className="relative border-t-3 border-line pt-3">
       {/* flex-wrap, so a narrow card drops the pill under the label rather
           than breaking "Suggested bid" across two lines. */}
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-        <p className="whitespace-nowrap text-[10px] font-bold uppercase tracking-[0.16em] text-accent">
-          Suggested bid
-        </p>
+        <p className="ss-kicker whitespace-nowrap">Suggested bid</p>
         <TierPill bid={bid} />
       </div>
       <p
-        className={`${BID_TEXT_CLASS} mt-2 leading-none ${
-          featured ? "text-5xl sm:text-6xl" : "text-4xl"
+        className={`ss-display mt-2 leading-none text-ink ${
+          featured ? "text-[clamp(56px,8vw,88px)]" : "text-[48px]"
         }`}
-        style={BID_TEXT_STYLE}
       >
         <BidFigure bid={bid} />
         <span className="sr-only"> {bidSpoken(bid, market)}</span>
       </p>
       <BidMeter bid={bid} market={market} className="mt-3" />
-      <p className="mt-2 text-xs leading-snug text-ink-subtle">
+      <p className="mt-2 text-sm leading-snug text-ink-subtle">
         of your season budget. {BIDDERS_TEXT[bid.bidders]}.
       </p>
       {claimed && (
-        <p className="mt-1 text-xs leading-snug text-ink-subtle">
+        <p className="mt-1 text-sm leading-snug text-ink-subtle">
           Claimed in {market.leagues} {market.leagues === 1 ? "league" : "leagues"}, median{" "}
           {whole(market.p50)}% of budget.
         </p>
@@ -302,7 +293,6 @@ function WireCard({
   index: number;
   featured: boolean;
 }) {
-  const hue = POSITION_HEX[row.position];
   const headingId = `faab-wire-${row.playerId}`;
   const teamName = row.team ? (nflTeamName(row.team) ?? row.team) : null;
   const { projection, rosterRate } = row;
@@ -313,23 +303,9 @@ function WireCard({
     <li className={featured ? "col-span-full min-w-0" : "min-w-0"}>
       <article
         aria-labelledby={headingId}
-        className="group relative h-full p-px transition-transform duration-200 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
-        style={{
-          backgroundImage: `linear-gradient(135deg, ${hue} 0%, rgba(168,85,247,0.55) 50%, rgba(34,211,238,0.55) 100%)`,
-        }}
+        className="group relative h-full"
       >
-        <div
-          className="relative h-full overflow-hidden p-4 sm:p-5"
-          style={{ background: CARD_SURFACE }}
-        >
-          {/* Position-colored light in the corner. Decoration only, and
-              pointer-events-none so a pointer over it still finds the card. */}
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 opacity-25 blur-3xl transition-opacity group-hover:opacity-40"
-            style={{ background: hue }}
-          />
-
+        <div className="relative h-full border-t-6 border-line pt-4">
           {/* DOM order is name, bid, figures, reason on every card. The
               featured card moves the bid panel into a right-hand column from
               lg up with grid placement, so the spoken order never changes. */}
@@ -343,25 +319,13 @@ function WireCard({
             <div className="flex min-w-0 items-start gap-3 sm:gap-4">
               <span className="relative shrink-0">
                 {/* The photo is decorative: the name is the heading beside it. */}
-                <span
-                  aria-hidden="true"
-                  className="block p-[3px]"
-                  style={{
-                    backgroundImage: `linear-gradient(140deg, ${hue} 0%, #A855F7 100%)`,
-                    ["--hue" as string]: hue,
-                  }}
-                >
-                  <span className="block overflow-hidden bg-ground">
-                    <PlayerHeadshot sleeperId={row.sleeperId} name="" size={photo} />
-                  </span>
+                <span aria-hidden="true" className="block overflow-hidden bg-wash">
+                  <PlayerHeadshot sleeperId={row.sleeperId} name="" size={photo} />
                 </span>
                 {/* The rank badge is real text, once, with its missing words
                     inside the same element: a pointer landing on it hears
                     "Number 2 on the board" rather than silence. */}
-                <span
-                  className="absolute -left-1.5 -top-1.5 flex h-6 min-w-6 items-center justify-center border-2 border-[#12121F] px-1.5 font-mono text-[11px] font-bold text-[#07070D]"
-                  style={{ background: hue }}
-                >
+                <span className="ss-tag ss-tag-ink absolute -left-1.5 -top-1.5 flex h-6 min-w-6 items-center justify-center">
                   <span className="sr-only">Number </span>
                   {index}
                   <span className="sr-only"> on the board</span>
@@ -371,28 +335,25 @@ function WireCard({
               <div className="min-w-0 flex-1">
                 <h3
                   id={headingId}
-                  className={`break-words font-bold tracking-tight text-ink ${
-                    featured ? "text-2xl sm:text-3xl" : "text-lg"
+                  className={`ss-display break-words text-ink ${
+                    featured ? "text-[clamp(32px,4vw,44px)]" : "text-[28px]"
                   }`}
                 >
                   <Link
                     href={`/players/${row.slug}`}
-                    className="underline-offset-4 after:absolute after:inset-0 after:z-[1] after:content-[''] hover:text-accent hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                    className="underline-offset-4 after:absolute after:inset-0 after:z-[1] after:content-[''] hover:underline"
                   >
                     {row.name}
                   </Link>
                 </h3>
                 <p
-                  className={`mt-1.5 flex text-ink-muted ${
+                  className={`mt-2 flex text-ink-muted ${
                     featured
-                      ? "flex-wrap items-center gap-x-2 gap-y-1 text-sm"
-                      : "flex-col items-start gap-1 text-xs"
+                      ? "flex-wrap items-center gap-x-2 gap-y-1 text-base"
+                      : "flex-col items-start gap-1 text-sm"
                   }`}
                 >
-                  <span
-                    className="inline-flex items-center px-2 py-0.5 text-xs font-bold"
-                    style={{ background: `${hue}26`, color: hue }}
-                  >
+                  <span className={`ss-tag ${POSITION_TAG[row.position]}`}>
                     {row.position}
                     {row.positionRank}
                     <span className="sr-only">
@@ -469,8 +430,8 @@ function WireCard({
             </dl>
 
             <p
-              className={`leading-relaxed text-ink-muted ${
-                featured ? "max-w-3xl text-[14px] sm:text-[15px]" : "mt-auto text-xs sm:text-[13px]"
+              className={`leading-normal text-ink-muted ${
+                featured ? "max-w-3xl text-base" : "mt-auto text-sm"
               }`}
             >
               {row.reason}

@@ -62,9 +62,9 @@ export function BuildModeSelector({
         role="group"
         aria-label="How you are building this team"
         aria-describedby="otc-build-mode-hint"
-        className="inline-flex overflow-hidden border border-line"
+        className="inline-flex flex-wrap"
       >
-        {OPTIONS.map((option) => {
+        {OPTIONS.map((option, index) => {
           const Icon = option.icon;
           const isActive = option.id === mode;
           return (
@@ -74,8 +74,8 @@ export function BuildModeSelector({
               aria-pressed={isActive}
               disabled={disabled}
               onClick={() => onChange(option.id)}
-              className={`inline-flex min-h-11 items-center gap-1.5 px-3 py-1.5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-50 ${
-                isActive ? "bg-violet text-on-violet" : "bg-ground text-ink-muted hover:text-on-violet"
+              className={`ss-seg gap-1.5 disabled:cursor-not-allowed disabled:opacity-50 ${
+                index > 0 ? "-ml-0.5" : ""
               }`}
             >
               <Icon aria-hidden="true" className="h-3.5 w-3.5" />
@@ -84,7 +84,7 @@ export function BuildModeSelector({
           );
         })}
       </div>
-      <p id="otc-build-mode-hint" className="text-xs text-ink-subtle">
+      <p id="otc-build-mode-hint" className="text-sm text-ink-subtle">
         {active.hint}
       </p>
     </div>

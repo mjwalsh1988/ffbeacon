@@ -132,7 +132,7 @@ export function ReliabilityTab({
         card renders regardless of viewport; nothing is hidden at any
         breakpoint, the grid just reflows.
       */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-x-6 gap-y-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {players.map((side, i) => (
           <ReliabilityCard key={side.player.slug} side={side} series={seriesFor(i)} />
         ))}
@@ -154,8 +154,8 @@ export function ReliabilityTab({
 function SectionHeading() {
   return (
     <div>
-      <h3 className="flex items-center gap-1.5 text-lg font-semibold tracking-tight text-ink sm:text-xl">
-        <Activity aria-hidden="true" className="h-4 w-4 text-accent" />
+      <h3 className="ss-display flex items-center gap-2 text-[28px] text-ink">
+        <Activity aria-hidden="true" className="h-5 w-5" />
         Can you count on them?
       </h3>
       <p className="mt-1 text-sm text-ink-muted">
@@ -173,13 +173,11 @@ function ReliabilityCard({ side, series }: { side: Side; series: SeriesStyle }) 
   return (
     <section
       aria-label={`${player.name} reliability`}
-      className="border bg-ground/40 p-4"
-      // Per-player accent from PLAYER_SERIES rather than a fixed two-color
-      // pair, since the group can hold up to eight players. ~40% opacity
-      // border to match the border-line-weight the two-player version used.
-      style={{ borderColor: `${series.color}66` }}
+      className="border-t-3 border-line pt-3"
     >
-      <p className="text-sm font-semibold" style={{ color: series.color }}>
+      {/* Per-player series style from PLAYER_SERIES rather than a fixed two-color
+          pair, since the group can hold up to eight players. */}
+      <p className="text-sm font-bold" style={{ color: series.color }}>
         {player.name}
       </p>
 
@@ -229,12 +227,10 @@ function Stat({
   const toneClass =
     tone === "good" ? "text-signal-success" : tone === "bad" ? "text-signal-danger" : "text-ink";
   return (
-    <div className="border border-line/60 bg-surface/40 px-2.5 py-2">
-      <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
-        {label}
-      </dt>
+    <div className="border-t border-line pt-2">
+      <dt className="ss-label font-semibold text-ink-subtle">{label}</dt>
       <dd
-        className={`mt-0.5 font-mono font-bold tabular-nums ${small ? "text-sm" : "text-base"} ${toneClass}`}
+        className={`ss-fig mt-0.5 font-bold ${small ? "text-sm" : "text-base"} ${toneClass}`}
       >
         {value}
       </dd>
@@ -325,7 +321,7 @@ function DifferentialStrip({ players }: { players: Side[] }) {
           const scaleX = (d: number) => W / 2 + (d / bound) * (W / 2 - PAD_X);
           return (
             <g key={s.player.slug}>
-              <text x={PAD_X} y={y - 14} fill="#A8A8B8" fontSize="10" fontWeight="600">
+              <text x={PAD_X} y={y - 14} fill="rgb(var(--c-ink-muted))" fontSize="10" fontWeight="600">
                 {s.player.name}
               </text>
               <line
@@ -333,10 +329,10 @@ function DifferentialStrip({ players }: { players: Side[] }) {
                 x2={W - PAD_X}
                 y1={y}
                 y2={y}
-                stroke="#1F1F33"
+                stroke="rgb(var(--c-ink-subtle))"
                 strokeWidth="1"
               />
-              <line x1={W / 2} x2={W / 2} y1={y - 10} y2={y + 10} stroke="#6B6B7D" strokeWidth="1" />
+              <line x1={W / 2} x2={W / 2} y1={y - 10} y2={y + 10} stroke="rgb(var(--c-ink-subtle))" strokeWidth="1" />
               {weeks.map((w) => {
                 const d = (w.actual as number) - (w.projected as number);
                 return (
@@ -344,20 +340,19 @@ function DifferentialStrip({ players }: { players: Side[] }) {
                     key={w.week}
                     d={markerPath(series.marker, scaleX(d), y, 4)}
                     fill={series.color}
-                    fillOpacity="0.75"
                   />
                 );
               })}
             </g>
           );
         })}
-        <text x={PAD_X} y={H - 4} fill="#6B6B7D" fontSize="9">
+        <text x={PAD_X} y={H - 4} fill="rgb(var(--c-ink-subtle))" fontSize="9">
           {`-${bound.toFixed(0)} pts`}
         </text>
-        <text x={W / 2} y={H - 4} textAnchor="middle" fill="#6B6B7D" fontSize="9">
+        <text x={W / 2} y={H - 4} textAnchor="middle" fill="rgb(var(--c-ink-subtle))" fontSize="9">
           met projection
         </text>
-        <text x={W - PAD_X} y={H - 4} textAnchor="end" fill="#6B6B7D" fontSize="9">
+        <text x={W - PAD_X} y={H - 4} textAnchor="end" fill="rgb(var(--c-ink-subtle))" fontSize="9">
           {`+${bound.toFixed(0)} pts`}
         </text>
       </svg>
@@ -392,10 +387,10 @@ function splitOf(weeks: ReliabilityWeek[]): Split {
 }
 
 const BANDS = [
-  { key: "boom", label: "Boom", color: "#10B981", hint: "25% or more above projection" },
-  { key: "met", label: "About right", color: "#6B6B7D", hint: "within 25% of projection" },
-  { key: "bust", label: "Bust", color: "#F59E0B", hint: "25% or more below projection" },
-  { key: "missed", label: "Did not play", color: "#EF4444", hint: "projected but missed" },
+  { key: "boom", label: "Boom", fill: "bg-ink text-ground", hint: "25% or more above projection" },
+  { key: "met", label: "About right", fill: "bg-wash text-ink", hint: "within 25% of projection" },
+  { key: "bust", label: "Bust", fill: "bg-ink-subtle text-ground", hint: "25% or more below projection" },
+  { key: "missed", label: "Did not play", fill: "bg-flare text-on-flare", hint: "projected but missed" },
 ] as const;
 
 function BoomBustBars({ players }: { players: Side[] }) {
@@ -452,7 +447,7 @@ function BoomBustBars({ players }: { players: Side[] }) {
             <p className="text-[11px] font-semibold text-ink">{r.side.player.name}</p>
             <div
               aria-hidden="true"
-              className="mt-1 flex h-6 w-full overflow-hidden border border-line"
+              className="mt-1 flex h-6 w-full overflow-hidden border-2 border-line"
             >
               {BANDS.map((band) => {
                 const count = r.split[band.key];
@@ -460,14 +455,9 @@ function BoomBustBars({ players }: { players: Side[] }) {
                 return (
                   <span
                     key={band.key}
-                    // Explicit near-black on the solid fill. `text-base` would
-                    // have been a font size, not a color, leaving light ink on a
-                    // bright bar; every band color clears 4.5:1 against black.
-                    className="flex items-center justify-center text-[10px] font-bold text-black"
-                    style={{
-                      width: `${(count / r.split.total) * 100}%`,
-                      backgroundColor: band.color,
-                    }}
+                    // Each band is a flat token fill with its own text pair.
+                    className={`flex items-center justify-center text-[10px] font-bold ${band.fill}`}
+                    style={{ width: `${(count / r.split.total) * 100}%` }}
                   >
                     {count}
                   </span>
@@ -488,8 +478,7 @@ function BoomBustBars({ players }: { players: Side[] }) {
           <li key={band.key} className="flex items-center gap-1.5">
             <span
               aria-hidden="true"
-              className="inline-block h-2.5 w-2.5 "
-              style={{ backgroundColor: band.color }}
+              className={`inline-block h-2.5 w-2.5 border border-line ${band.fill}`}
             />
             {band.label}: {band.hint}
           </li>

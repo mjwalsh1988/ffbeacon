@@ -93,10 +93,8 @@ export function FollowControl({
           onClick={toggle}
           aria-pressed={viewerIsFollowing}
           aria-busy={pending}
-          className={`inline-flex h-11 min-w-[44px] items-center justify-center px-5 text-sm font-semibold focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-            viewerIsFollowing
-              ? "border border-line bg-ground text-on-violet hover:border-accent/60"
-              : "bg-violet text-on-violet hover:opacity-90"
+          className={`ss-btn ss-btn-sm min-w-[44px] ${
+            viewerIsFollowing ? "ss-btn-outline" : "ss-btn-violet"
           }`}
         >
           {viewerIsFollowing ? "Following" : "Follow"}

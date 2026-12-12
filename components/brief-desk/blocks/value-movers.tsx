@@ -12,8 +12,8 @@
 import Link from "next/link";
 import { ChartEmpty, ChartFigure, DataTable, SERIES_A, Td, Th } from "@/components/chart-kit";
 
-/** A fall, in the red the game cards and tables use for one (about 6:1 on the card). The sign on every label carries the direction too. */
-const FALL_COLOR = "#F87171";
+/** A fall, in the red the game cards and tables use for one (about 6:1 on the ground). The sign on every label carries the direction too. */
+const FALL_COLOR = "rgb(var(--c-flare-ink))";
 import type { BundleDataset } from "@/lib/brief-desk/types";
 import { formatCell, formatSigned, readNumber, readPlayer } from "@/lib/brief-desk/dataset-read";
 import { BLOCK_LINK_CLASS, DatasetFooter } from "./block-shell";
@@ -74,7 +74,7 @@ function MoversSvg({ movers, layout }: { movers: Mover[]; layout: "wide" | "narr
       className={narrow ? "h-auto w-full sm:hidden" : "hidden h-auto w-full sm:block"}
       style={narrow ? undefined : { maxHeight: `${Math.min(height, 520)}px` }}
     >
-      <line x1={zeroX} y1={TOP + nameH} x2={zeroX} y2={height - TOP} stroke="#6B6B7D" strokeWidth="1" />
+      <line x1={zeroX} y1={TOP + nameH} x2={zeroX} y2={height - TOP} stroke="rgb(var(--c-ink-subtle))" strokeWidth="1" />
       {movers.map((m, i) => {
         const y = TOP + i * rowH;
         const barY = narrow ? y + nameH + 2 : y + 5;
@@ -87,15 +87,15 @@ function MoversSvg({ movers, layout }: { movers: Mover[]; layout: "wide" | "narr
         return (
           <g key={`${m.slug ?? m.name}-${i}`}>
             {narrow ? (
-              <text x={2} y={y + 12} fontSize={fontSize} fill="#D4D4DE">
+              <text x={2} y={y + 12} fontSize={fontSize} fill="rgb(var(--c-ink))">
                 {m.name.length > 34 ? `${m.name.slice(0, 33)}.` : m.name}
               </text>
             ) : (
-              <text x={LABEL_W - 8} y={textY} textAnchor="end" fontSize={fontSize} fill="#A8A8B8">
+              <text x={LABEL_W - 8} y={textY} textAnchor="end" fontSize={fontSize} fill="rgb(var(--c-ink-muted))">
                 {m.name.length > 24 ? `${m.name.slice(0, 23)}.` : m.name}
               </text>
             )}
-            <rect x={x} y={barY} width={Math.max(2, len)} height={barH} rx="3" fill={color} />
+            <rect x={x} y={barY} width={Math.max(2, len)} height={barH} fill={color} />
             <text x={valueX} y={textY} textAnchor={rightward ? "start" : "end"} fontSize={fontSize} fontWeight="600" fill={color}>
               {formatSigned(m.change)}
             </text>

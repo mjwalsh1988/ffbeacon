@@ -19,14 +19,11 @@ import { MatchupRow } from "./matchup-row";
  *   are no matchups the panel says what that means instead, which is the same
  *   rule the lineup check and the empty states follow.
  *
- * WHY NO CARD HERE GETS THE ELEVATED TREATMENT
- *   MatchupRow can raise the live week's card, and that is the right emphasis
- *   on any surface mixing weeks. This board is one week, so on the live week
- *   every card would qualify, and six raised cards is the same as none: there
- *   is nothing left for them to stand out against. The board carries the glow
- *   instead, which keeps exactly one primary surface on the screen and still
- *   says which week is live. The word is in the panel helper either way, so the
- *   emphasis is never the only thing carrying it.
+ * WHY NO ROW HERE GETS THE "THIS WEEK" TAG
+ *   MatchupRow can tag the live week's row, and that is the right emphasis on
+ *   any surface mixing weeks. This board is one week, so on the live week every
+ *   row would qualify, and six tags is the same as none. The board carries it
+ *   once, in the panel helper sentence ("Live week.").
  */
 
 /** "All 6 games are final". The state of the week, condensed to one line. */
@@ -37,8 +34,7 @@ function describeWeek(week: ScheduleWeekView): string {
   // scanning the panel heading finds out first.
   const open = " Tap any matchup for both lineups.";
   const playoffs = week.isPlayoffWeek ? " Playoff week." : "";
-  // The glow on the panel is the only other thing saying which week is live,
-  // and a glow is a color. The sentence carries it too, always.
+  // The sentence says which week is live.
   const live = week.isCurrent ? " Live week." : "";
   const tail = `${open}${playoffs}${live}`;
 
@@ -70,7 +66,6 @@ export function WeekBoard({
       eyebrow="The week"
       title={`Week ${week.week}`}
       helper={describeWeek(week)}
-      glow={week.isCurrent}
     >
       {week.matchups.length === 0 ? (
         <p className="text-sm leading-relaxed text-ink-muted">
@@ -79,7 +74,7 @@ export function WeekBoard({
           problem with the board.
         </p>
       ) : (
-        <ul role="list" className="grid gap-4">
+        <ul role="list">
           {week.matchups.map((matchup) => (
             <li
               key={`${matchup.matchupId ?? "unpaired"}-${matchup.home.sleeperRosterId}`}
@@ -88,12 +83,10 @@ export function WeekBoard({
                 matchup={matchup}
                 sleeperLeagueId={sleeperLeagueId}
                 linkUsername={linkUsername}
-                // Flat, always. See the note at the top of this file: the board
-                // owns the emphasis on a single-week surface.
-                // The real week state, so the card gets its cyan state edge.
+                // See the note at the top of this file: the board owns the
+                // emphasis on a single-week surface.
                 isCurrent={week.isCurrent}
-                // ...but not the raised treatment: every card in this list is
-                // from the same week, so raising all six would raise none.
+                // No "This week" tag: every row in this list is from the same week.
                 emphasize={false}
                 headingLevel={3}
                 isPlayoffWeek={week.isPlayoffWeek}

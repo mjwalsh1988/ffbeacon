@@ -116,7 +116,7 @@ export async function generateMetadata({ params }: { params: Promise<RouteParams
 
 const SECTION = "scroll-mt-32 xl:scroll-mt-28";
 const PAGER =
-  "inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface/70 px-4 text-sm font-semibold text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "ss-btn ss-btn-outline ss-btn-sm gap-1.5";
 
 export default async function SeasonWeekPage({
   params,

@@ -10,11 +10,11 @@ import type { BoardEntry } from "@/lib/draft-value/guide-data";
 /**
  * One player on the draft-guide board.
  *
- * READS AS A PLAYER FIRST. The card leads with a headshot, the name, the
- * position in its own hue, and the team on its own brand color, so a reader
+ * READS AS A PLAYER FIRST. The row leads with a headshot, the name, the
+ * position tag, and the team tag outlined in its own brand color, so a reader
  * scanning the page can tell at a glance that each block is a person rather
- * than a paragraph with numbers in it. A team accent bar runs down the left edge
- * in that team's primary color.
+ * than a paragraph with numbers in it. A flat team accent bar runs down the
+ * left edge in that team's primary color. The row sits under a 3 px rule.
  *
  * THE TWO NUMBERS THAT MATTER ARE THE BIGGEST THINGS ON IT. "Goes at" and
  * "We'd take" are the whole argument, so they are set large and tabular with the
@@ -65,16 +65,19 @@ function parLabel(par: number): string {
 /**
  * A team color light enough to see on a dark card.
  *
- * Several NFL primaries are close to black by design: Pittsburgh is #101820 and
- * Washington is #5A1414. Painted straight onto a #0F0F1A surface those read as
- * nothing at all, so the accent would silently vanish for a handful of teams.
+ * Several NFL primaries are close to black by design: Pittsburgh's is a near
+ * black and Washington's is a very dark red. Painted straight onto the night
+ * ground those read as nothing at all, so the accent would silently vanish for
+ * a handful of teams.
  * This lifts the color toward white until it clears a minimum luminance, which
  * keeps the team's actual hue rather than swapping in a generic accent.
  *
- * Falls back to brand purple only when there is no team color at all.
+ * Falls back to the violet theme token only when there is no team color at all.
  */
+export const ACCENT_FALLBACK = "rgb(var(--c-violet))";
+
 export function readableAccent(hex: string | null): string {
-  if (!hex || !/^#[0-9a-f]{6}$/i.test(hex)) return "#A855F7";
+  if (!hex || !/^#[0-9a-f]{6}$/i.test(hex)) return ACCENT_FALLBACK;
 
   let r = parseInt(hex.slice(1, 3), 16);
   let g = parseInt(hex.slice(3, 5), 16);
@@ -108,10 +111,10 @@ function confidenceWord(confidence: number | null): string {
 
 /** The category badge, in the brand's own language. */
 const CATEGORY_STYLE: Record<string, { label: string; className: string }> = {
-  steal: { label: "Steal", className: "border-accent/50 bg-accent/15 text-accent" },
-  swing: { label: "Late swing", className: "border-violet-ink/50 bg-violet/15 text-violet-ink" },
-  fade: { label: "Fade", className: "border-amber-400/50 bg-amber-400/15 text-amber-300" },
-  fair: { label: "Priced right", className: "border-white/20 bg-white/5 text-ink-muted" },
+  steal: { label: "Steal", className: "ss-tag ss-tag-lamp" },
+  swing: { label: "Late swing", className: "ss-tag ss-tag-wash" },
+  fade: { label: "Fade", className: "ss-tag ss-tag-flare" },
+  fair: { label: "Priced right", className: "ss-tag ss-tag-dashed" },
 };
 
 /** One large headline figure with the word for what it is. */
@@ -126,12 +129,12 @@ function Headline({
 }) {
   return (
     <div className="min-w-0 flex-1">
-      <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
+      <p className="ss-label text-ink-muted">
         {label}
       </p>
       <p
         className="mt-0.5 text-3xl font-semibold leading-none tabular-nums sm:text-4xl"
-        style={{ color: tone === "beacon" ? "#22D3EE" : "#F4F4F8" }}
+        style={{ color: tone === "beacon" ? "rgb(var(--c-accent))" : "rgb(var(--c-ink))" }}
       >
         {value}
       </p>
@@ -142,17 +145,17 @@ function Headline({
 /**
  * One supporting figure and the word for what it is.
  *
- * Mono, bold, and brand purple, matching the stat tiles on the player profile
+ * Mono and bold in ink, matching the stat readouts on the player profile
  * (components/player-profile/overview-sidebar.tsx and weekly-projections.tsx),
  * so a number means the same thing visually wherever it appears on the site.
  */
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="border border-violet-ink/30 bg-violet/[0.07] px-3 py-2.5">
-      <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
+    <div className="border-t border-line py-2.5 pr-3">
+      <p className="ss-label text-ink-muted">
         {label}
       </p>
-      <p className="mt-1 font-mono text-xl font-bold leading-none tabular-nums text-violet-ink">
+      <p className="mt-1 font-mono text-xl font-bold leading-none tabular-nums text-ink">
         {value}
       </p>
     </div>
@@ -167,7 +170,7 @@ export function StealRow({ entry, rank }: { entry: BoardEntry; rank: number }) {
   const accent = readableAccent(entry.teamColor);
 
   return (
-    <article className="relative overflow-hidden border border-white/10 bg-surface/60">
+    <article className="relative overflow-hidden border-t-3 border-line">
       {/* The team's own color, as a spine down the left edge. Decorative: the
           team is also named in text beside it. */}
       <span
@@ -195,7 +198,7 @@ export function StealRow({ entry, rank }: { entry: BoardEntry; rank: number }) {
                 {entry.slug ? (
                   <Link
                     href={`/players/${entry.slug}`}
-                    className="inline-flex min-h-11 -my-2 items-center underline decoration-white/25 underline-offset-4 hover:decoration-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                    className="inline-flex min-h-11 -my-2 items-center underline decoration-ink-subtle underline-offset-4 hover:decoration-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                   >
                     {entry.name}
                   </Link>
@@ -206,9 +209,7 @@ export function StealRow({ entry, rank }: { entry: BoardEntry; rank: number }) {
             </div>
 
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-              <span
-                className={`inline-flex items-center px-2 py-0.5 text-xs font-bold tracking-wide ${positionClass}`}
-              >
+              <span className={positionClass}>
                 {position}
               </span>
               {entry.team ? (
@@ -217,8 +218,8 @@ export function StealRow({ entry, rank }: { entry: BoardEntry; rank: number }) {
                 // redundant, and dropping the full name outright would have
                 // left a screen reader with three unexplained letters.
                 <span
-                  className="inline-flex items-center border px-2 py-0.5 text-xs font-semibold text-ink"
-                  style={{ borderColor: `${accent}80`, background: `${accent}26` }}
+                  className="ss-tag"
+                  style={{ borderColor: accent }}
                 >
                   <span aria-hidden="true">{entry.team}</span>
                   <span className="sr-only">{entry.teamName ?? entry.team}</span>
@@ -226,9 +227,7 @@ export function StealRow({ entry, rank }: { entry: BoardEntry; rank: number }) {
               ) : (
                 <span className="text-xs text-ink-muted">Free agent</span>
               )}
-              <span
-                className={`inline-flex items-center border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${category.className}`}
-              >
+              <span className={category.className}>
                 {category.label}
               </span>
             </div>
@@ -237,7 +236,7 @@ export function StealRow({ entry, rank }: { entry: BoardEntry; rank: number }) {
 
         {/* ---- The argument, as the two numbers it actually is ---- */}
         {entry.marketAdp !== null || entry.beaconPick !== null ? (
-          <div className="mt-4 border border-white/10 bg-black/25 px-4 py-3">
+          <div className="mt-4 border-t border-line pt-3">
             <div className="flex items-end gap-4">
               {entry.marketAdp !== null ? (
                 <Headline label="Goes at" value={pickLabel(entry.marketAdp)} tone="market" />
@@ -247,7 +246,7 @@ export function StealRow({ entry, rank }: { entry: BoardEntry; rank: number }) {
               ) : null}
             </div>
             {entry.valueGap !== null ? (
-              <p className="mt-2 border-t border-white/10 pt-2 text-sm font-medium text-ink">
+              <p className="mt-2 text-sm font-medium text-ink">
                 {gapLabel(entry.valueGap)}
               </p>
             ) : null}

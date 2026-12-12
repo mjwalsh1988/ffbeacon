@@ -13,7 +13,7 @@ export function ReviewInProgressNotice({ review }: { review: ReviewInProgress | 
   return (
     <div role="status">
       {review && (
-        <p className="border-t border-accent/40 bg-accent/10 px-5 py-4 text-sm leading-relaxed text-ink sm:px-8">
+        <p className="border-t-3 border-line py-4 text-sm leading-relaxed text-ink">
           You already have a {review.productName} in progress for {review.teamName} ({review.orderNumber}
           {review.dueAt ? `, due by ${formatEasternShortDate(review.dueAt)}` : ""}). You can still order another
           one, for example after a run of moves.{" "}

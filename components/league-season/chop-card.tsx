@@ -42,11 +42,11 @@ export function ChopCard({
   const title = thisWeek ? "Chopped this week" : `Chopped in week ${chop.week}`;
 
   return (
-    <Panel eyebrow={eyebrow} title={title} bodyClassName="px-4 py-4 sm:px-5">
+    <Panel eyebrow={eyebrow} title={title} bodyClassName="py-4">
       <div className="flex items-start gap-3 sm:gap-4">
         <span
           aria-hidden="true"
-          className="flex h-12 w-12 shrink-0 items-center justify-center border border-violet-ink/50 bg-violet/10 text-violet-ink sm:h-14 sm:w-14"
+          className="flex h-12 w-12 shrink-0 items-center justify-center text-violet-ink sm:h-14 sm:w-14"
         >
           <Axe className="h-6 w-6 sm:h-7 sm:w-7" />
         </span>
@@ -58,7 +58,7 @@ export function ChopCard({
           size={48}
         />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-lg font-semibold tracking-tight text-ink sm:text-xl">
+          <p className="ss-display truncate text-3xl text-ink sm:text-4xl">
             {chop.name}
           </p>
           {chop.ownerLabel && (

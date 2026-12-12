@@ -113,7 +113,7 @@ export async function FeaturedBoardBlock({
       title={board.name}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 border border-line bg-ground px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-accent">
+        <span className="ss-tag inline-flex items-center gap-1.5">
           <ListOrdered aria-hidden="true" className="h-3.5 w-3.5 text-violet-ink" />
           {scopeLabel(board.scope, board.includesDefenders)}
         </span>
@@ -124,11 +124,11 @@ export async function FeaturedBoardBlock({
         )}
       </div>
 
-      <ol role="list" className="mt-4 flex flex-col gap-1.5">
+      <ol role="list" className="mt-4 flex flex-col">
         {players.map((p) => (
           <li
             key={p.playerId}
-            className="flex items-center gap-3 border border-line/60 bg-ground/50 px-3 py-2"
+            className="flex items-center gap-3 border-b border-line py-2"
           >
             <span className="w-6 shrink-0 text-center font-mono text-sm tabular-nums text-ink-muted">
               {p.rank}
@@ -174,7 +174,7 @@ export function FeaturedLeagueBlock({
       eyebrow="League Pulse"
       title={league.name}
     >
-      <div className="border border-line bg-surface p-4 sm:p-5">
+      <div>
         {/* The league's own logo, where a generic trophy used to sit. It is
             decorative: the league name is the block's heading directly above,
             and a league with no logo gets a same-sized placeholder so the card
@@ -202,7 +202,7 @@ export function FeaturedLeagueBlock({
         </dl>
         <Link
           href={`/leagues/${league.sleeperLeagueId}`}
-          className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-accent hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="mt-3 inline-flex items-center gap-1 text-sm font-bold text-ink underline underline-offset-2"
           aria-label={`Open the ${league.name} league`}
         >
           Open league
@@ -234,7 +234,7 @@ export function LinksBlock({
               href={link.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center justify-between gap-3 border border-line bg-surface px-4 py-3 text-sm font-medium text-ink transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="flex min-h-11 items-center justify-between gap-3 border-b border-line py-3 text-sm font-medium text-ink hover:bg-wash"
             >
               <span className="min-w-0 truncate">{link.label}</span>
               <ExternalLink

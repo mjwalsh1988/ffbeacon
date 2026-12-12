@@ -19,7 +19,7 @@
  * TWO SIZES, AND THE LEAD FIGURE OF A SECTION TAKES THE BIG ONE. Every tile
  * being the same weight made a section read as a wall of equally important
  * numbers, which is another way of saying none of them was important. `hero`
- * doubles the figure and paints it in the brand gradient, and a section uses
+ * enlarges the figure, sets it in the accent color under a 3 px rule, and a section uses
  * it exactly once: for the number that answers the question the section
  * exists for.
  */
@@ -56,23 +56,17 @@ export function StatTile({
         : "text-ink";
 
   return (
-    <div
-      className={`border px-4 py-3 ${
-        hero
-          ? "border-accent/40 "
-          : "border-line bg-ground/40"
-      }`}
-    >
+    <div className={hero ? "border-t-3 border-line pt-3" : "pt-1"}>
       <p
-        className={`font-semibold uppercase tracking-wide ${
-          hero ? "text-[11px] text-accent" : "text-[10px] text-ink-subtle"
+        className={`ss-label font-semibold ${
+          hero ? "text-accent" : "text-ink-subtle"
         }`}
       >
         {label}
       </p>
       <p
-        className={`mt-1 font-mono font-extrabold tabular-nums ${
-          hero ? "text-4xl leading-none sm:text-5xl" : "text-3xl sm:text-4xl"
+        className={`ss-display mt-1 ${
+          hero ? "text-[clamp(44px,6vw,72px)]" : "text-[clamp(32px,4vw,44px)]"
         } ${value === null ? "text-ink-subtle" : hero ? "text-accent" : toneClass}`}
       >
         {value === null ? (
@@ -84,9 +78,9 @@ export function StatTile({
           value
         )}
       </p>
-      {sub && <p className="mt-1 text-xs leading-relaxed text-ink-muted">{sub}</p>}
+      {sub && <p className="mt-1 text-sm leading-relaxed text-ink-muted">{sub}</p>}
       {sampleSize && (
-        <p className="mt-1 text-[11px] text-ink-subtle">{sampleSize}</p>
+        <p className="ss-label mt-1 text-ink-subtle">{sampleSize}</p>
       )}
     </div>
   );

@@ -20,7 +20,7 @@ import {
 import { saveLeagueViewAlertSettingsAction } from "./actions";
 
 const inputCls =
-  "mt-1 min-h-11 w-full border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "ss-field mt-1 w-full";
 
 function NumberField({
   label,
@@ -111,7 +111,7 @@ export function LeagueViewAlertSettingsForm({
         save();
       }}
     >
-      <fieldset className="border border-line bg-surface/40 p-4 sm:p-5">
+      <fieldset className="border-t-3 border-line pt-4">
         <legend className="px-1 text-sm font-semibold tracking-tight text-ink">
           When to email
         </legend>
@@ -162,7 +162,7 @@ export function LeagueViewAlertSettingsForm({
         <button
           type="submit"
           disabled={pending}
-          className="inline-flex min-h-11 items-center bg-violet px-5 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60"
+          className="ss-btn ss-btn-sm"
         >
           {pending ? "Saving..." : "Save settings"}
         </button>
@@ -172,7 +172,7 @@ export function LeagueViewAlertSettingsForm({
             setSettings(DEFAULT_LEAGUE_VIEW_ALERT_SETTINGS);
             setStatus("Reset to the defaults. Not saved yet.");
           }}
-          className="inline-flex min-h-11 items-center gap-1.5 border border-line px-4 py-2.5 text-sm font-medium text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="ss-btn ss-btn-outline ss-btn-sm"
         >
           <RotateCcw aria-hidden="true" className="h-4 w-4" />
           Reset to defaults

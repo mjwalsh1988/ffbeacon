@@ -212,7 +212,7 @@ export function LeaderboardRail({
             onClick={() => setOpen(true)}
             aria-haspopup="dialog"
             aria-expanded={open}
-            className="flex min-h-11 w-full items-center justify-center gap-2 border border-violet-ink/30 bg-surface/60 px-4 py-3 text-sm font-semibold text-ink transition-colors hover:border-accent/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="ss-btn ss-btn-outline w-full"
           >
             <PanelLeft aria-hidden="true" className="h-4 w-4 text-accent" />
             View Leaderboards &amp; Info
@@ -226,7 +226,7 @@ export function LeaderboardRail({
         aria-label="Signal Scout leaderboards and info"
         // Focusable so the scroll inside it is reachable from the keyboard.
         tabIndex={0}
-        className="ss-scroll hidden min-w-0 xl:sticky xl:top-[5.5rem] xl:block xl:max-h-[calc(100dvh-7rem)] xl:self-start xl:overflow-y-auto xl:pr-1"
+        className="ss-scroll hidden min-w-0 xl:sticky xl:top-4 xl:block xl:max-h-[calc(100dvh-2rem)] xl:self-start xl:overflow-y-auto xl:pr-1"
       >
         {myStatsRail && <div className="mb-6">{myStatsRail}</div>}
         <LeaderboardPanel variant="rail" {...panelProps} />
@@ -258,7 +258,7 @@ export function LeaderboardRail({
               type="button"
               onClick={() => setOpen(false)}
               aria-label="Close leaderboards"
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line text-ink transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center border-2 border-line text-ink hover:bg-wash"
             >
               <X aria-hidden="true" className="h-4 w-4" />
             </button>

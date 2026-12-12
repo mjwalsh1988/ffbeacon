@@ -24,7 +24,7 @@ export default function Loading() {
           className="flex flex-col items-center gap-4"
         >
           <PulseLoader size={96} decorative />
-          <p className="text-sm font-medium tracking-wide text-ink-muted">
+          <p className="text-base font-medium text-ink-muted">
             Finding a trade to vote on.
           </p>
         </div>

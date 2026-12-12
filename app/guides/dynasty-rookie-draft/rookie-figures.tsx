@@ -32,8 +32,8 @@ import type {
  * disclosure.
  */
 
-const PURPLE = "#A855F7";
-const CYAN = "#22D3EE";
+const PURPLE = "rgb(var(--c-violet-ink))";
+const CYAN = "rgb(var(--c-accent))";
 
 const HERO = "font-mono text-4xl font-black leading-none tabular-nums text-ink sm:text-5xl";
 const FIGURE = "font-mono text-2xl font-black leading-none tabular-nums text-ink sm:text-3xl";
@@ -127,10 +127,10 @@ function ShareBars({ shares, tone }: { shares: Share[]; tone: "cyan" | "purple" 
       {shares.map((s) => (
         <li key={s.key} className="grid grid-cols-[5.5rem_1fr_4.25rem] items-center gap-2 text-xs">
           <span className="font-medium text-ink">{s.label}</span>
-          <span aria-hidden="true" className="h-3 overflow-hidden bg-ink/[0.06]">
+          <span aria-hidden="true" className="ss-bar ss-bar-sm overflow-hidden">
             <span
-              className={`block h-full ${tone === "cyan" ? "bg-lamp" : "bg-violet"} ${
-                s.pct === top ? "" : "opacity-45"
+              className={`ss-bar-fill block ${
+                s.pct === top ? (tone === "cyan" ? "bg-lamp" : "bg-violet") : "bg-wash"
               }`}
               style={{ width: `${Math.max(s.pct, s.count > 0 ? 1 : 0)}%` }}
             />
@@ -251,9 +251,9 @@ export function DraftMonthFigure({ facts }: { facts: RookieDraftFacts }) {
               <span className="whitespace-nowrap font-mono text-xs font-bold tabular-nums text-ink sm:text-sm">
                 {s.pct === 0 && s.count > 0 ? "<1%" : `${s.pct}%`}
               </span>
-              <span aria-hidden="true" className="mt-1 flex h-28 w-full items-end bg-ink/[0.04] sm:h-32">
+              <span aria-hidden="true" className="mt-1 flex h-28 w-full items-end border-b-2 border-line sm:h-32">
                 <span
-                  className={`block w-full ${s.pct === top ? "bg-lamp" : "bg-violet/60"}`}
+                  className={`block w-full ${s.pct === top ? "bg-lamp" : "bg-wash"}`}
                   style={{ height: `${top > 0 ? Math.max(2, (100 * s.pct) / top) : 0}%` }}
                 />
               </span>
@@ -275,7 +275,7 @@ export function DraftMonthFigure({ facts }: { facts: RookieDraftFacts }) {
 
 /* ---------- Lesson 4: the pick ladder ---------- */
 
-const ROUND_TONE = ["bg-lamp", "bg-violet", "bg-violet/60", "bg-ink/40", "bg-ink/30", "bg-ink/25"];
+const ROUND_TONE = ["bg-lamp", "bg-violet", "bg-ink", "bg-ink-muted", "bg-ink-subtle", "bg-wash"];
 
 export function PickLadderFigure({ market }: { market: PickMarket }) {
   const { ladder, sourceName, format, asOf } = market;
@@ -349,8 +349,8 @@ export function PickLadderFigure({ market }: { market: PickMarket }) {
               .map((s) => (
                 <li key={s.key} className="grid grid-cols-[4.75rem_1fr_2.5rem] items-center gap-2 text-xs sm:grid-cols-[5.5rem_1fr_6.5rem]">
                   <span className="font-medium text-ink">{s.label}</span>
-                  <span aria-hidden="true" className="h-4 overflow-hidden bg-ink/[0.06]">
-                    <span className={`block h-full ${ROUND_TONE[i] ?? "bg-ink/25"}`} style={{ width: `${Math.min(100, s.index)}%` }} />
+                  <span aria-hidden="true" className="ss-bar overflow-hidden">
+                    <span className={`ss-bar-fill block ${ROUND_TONE[i] ?? "bg-wash"}`} style={{ width: `${Math.min(100, s.index)}%` }} />
                   </span>
                   <span className="text-right font-mono tabular-nums">
                     <span className="text-sm font-bold text-ink">{s.index}</span>
@@ -459,7 +459,7 @@ export function PriceCalendarFigure() {
         {PERIODS.map((p) => (
           <span
             key={p.months}
-            className={`h-3 ${p.move === "Rising" ? "bg-lamp" : "bg-violet/70"}`}
+            className={`h-3 ${p.move === "Rising" ? "bg-lamp" : "bg-wash"}`}
             style={{ gridColumn: `span ${p.span} / span ${p.span}` }}
           />
         ))}
@@ -469,7 +469,7 @@ export function PriceCalendarFigure() {
           <li
             key={p.months}
             className={`border p-3 ${
-              p.move === "Rising" ? "border-accent/50 bg-accent/5" : "border-violet-ink/50 bg-violet/5"
+              p.move === "Rising" ? "border-line bg-wash" : "border-line bg-wash"
             }`}
           >
             <span className="block font-mono text-[11px] uppercase tracking-[0.14em] text-ink-subtle">{p.months}</span>
@@ -576,7 +576,7 @@ export function PriceHistoryFigure({ market, history }: { market: PickMarket; hi
         preserveAspectRatio="xMidYMid meet"
       >
         {[0.25, 0.5, 0.75].map((f) => (
-          <line key={f} x1={PAD} x2={W - PAD} y1={PAD + f * (H - 2 * PAD)} y2={PAD + f * (H - 2 * PAD)} stroke="rgba(255,255,255,0.07)" strokeWidth="1" />
+          <line key={f} x1={PAD} x2={W - PAD} y1={PAD + f * (H - 2 * PAD)} y2={PAD + f * (H - 2 * PAD)} stroke="rgb(var(--c-ink-subtle))" strokeWidth="1" />
         ))}
         <path d={linePath(secondPts)} fill="none" stroke={CYAN} strokeWidth="3" strokeDasharray="7 5" strokeLinejoin="round" />
         <path d={linePath(firstPts)} fill="none" stroke={PURPLE} strokeWidth="3.5" strokeLinejoin="round" />
@@ -618,9 +618,9 @@ export function PriceHistoryFigure({ market, history }: { market: PickMarket; hi
 /* ---------- Lesson 8: where the class went ---------- */
 
 const POSITION_CHIP: Record<string, string> = {
-  QB: "border-violet-ink/60 text-violet-ink",
-  RB: "border-accent/60 text-accent",
-  WR: "border-line-accent text-ink",
+  QB: "border-line text-violet-ink",
+  RB: "border-line text-accent",
+  WR: "border-line text-ink",
   TE: "border-line text-ink-muted",
 };
 
@@ -678,7 +678,7 @@ export function ClassBoardFigure({ board }: { board: ClassBoard }) {
           <Readout key={b.label} value={b.stdev === null ? "Not measured" : `${b.stdev.toFixed(1)}`} label={b.label} />
         ))}
       </dl>
-      <ol role="list" className="mt-6 divide-y divide-line/70 border-y border-line">
+      <ol role="list" className="mt-6 divide-y divide-line border-y border-line">
         {board.players.map((p) => {
           const lo = Math.max(1, p.adp - (p.stdev ?? 0));
           const hi = p.adp + (p.stdev ?? 0);
@@ -706,13 +706,13 @@ export function ClassBoardFigure({ board }: { board: ClassBoard }) {
                 </span>
               </span>
               <span aria-hidden="true" className="relative col-span-2 mx-1.5 h-4 sm:order-2 sm:col-span-1">
-                <span className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-ink/[0.08]" />
+                <span className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-wash" />
                 <span
-                  className="absolute top-1/2 h-px -translate-y-1/2 bg-ink/40"
+                  className="absolute top-1/2 h-px -translate-y-1/2 bg-ink-subtle"
                   style={{ left: at(p.earliest), right: `calc(100% - ${at(Math.min(p.latest, max))})` }}
                 />
                 <span
-                  className="absolute top-1/2 h-2 -translate-y-1/2 bg-violet opacity-80"
+                  className="absolute top-1/2 h-2 -translate-y-1/2 bg-violet"
                   style={{ left: at(lo), right: `calc(100% - ${at(hi)})`, minWidth: "4px" }}
                 />
                 <span
@@ -768,7 +768,7 @@ export function QbGapFigure({ gap }: { gap: QbGap }) {
         </DataTable>
       }
     >
-      <ul role="list" className="divide-y divide-line/70 border-y border-line">
+      <ul role="list" className="divide-y divide-line border-y border-line">
         {gap.rows.map((r) => (
           <li key={r.name} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5 py-2 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)_auto]">
             {r.slug ? (
@@ -791,9 +791,9 @@ export function QbGapFigure({ gap }: { gap: QbGap }) {
               </span>
             </span>
             <span aria-hidden="true" className="relative col-span-2 mx-1.5 h-4 sm:order-2 sm:col-span-1">
-              <span className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-ink/[0.08]" />
+              <span className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-wash" />
               <span
-                className="absolute top-1/2 h-0.5 -translate-y-1/2 bg-ink/40"
+                className="absolute top-1/2 h-0.5 -translate-y-1/2 bg-ink-subtle"
                 style={{ left: at(Math.min(r.superflex, r.oneQb)), right: `calc(100% - ${at(Math.max(r.superflex, r.oneQb))})` }}
               />
               <span className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 bg-lamp" style={{ left: at(r.superflex) }} />

@@ -45,7 +45,7 @@ export function BeamRequestsManager({ initial }: { initial: BeamRequestRow[] }) 
 
   if (rows.length === 0) {
     return (
-      <p className="border border-line bg-surface/60 p-4 text-sm text-ink-muted">
+      <p className="text-sm text-ink-muted border-t-3 border-line pt-4">
         Nothing waiting. When someone uses the Help BEAM learn this button, it lands here.
       </p>
     );
@@ -84,8 +84,8 @@ export function BeamRequestsManager({ initial }: { initial: BeamRequestRow[] }) 
           role={message.kind === "error" ? "alert" : "status"}
           className={`border px-4 py-2 text-sm ${
             message.kind === "error"
-              ? "border-signal-danger bg-signal-danger/10 text-ink"
-              : "border-accent/50 bg-accent/10 text-ink"
+              ? "ss-tag ss-tag-flare"
+              : "ss-tag"
           }`}
         >
           {message.text}
@@ -94,7 +94,7 @@ export function BeamRequestsManager({ initial }: { initial: BeamRequestRow[] }) 
 
       <ul role="list" className="space-y-3">
         {rows.map((row) => (
-          <li key={row.id} className="border border-line bg-surface/60 p-4">
+          <li key={row.id} className="border-t-3 border-line pt-4">
             <p className="text-sm font-semibold text-ink">{row.question}</p>
             <p className="mt-1 text-xs text-ink-muted">
               {row.name}
@@ -112,7 +112,7 @@ export function BeamRequestsManager({ initial }: { initial: BeamRequestRow[] }) 
               {row.createdAtLabel}
             </p>
             {row.message && (
-              <p className="mt-2 border border-line bg-ground px-3 py-2 text-sm leading-relaxed text-ink-muted">
+              <p className="mt-2 text-sm leading-relaxed text-ink-muted border-t-3 border-line pt-4">
                 {row.message}
               </p>
             )}
@@ -157,7 +157,7 @@ function RequestControls({
           value={status}
           disabled={disabled}
           onChange={(e) => setStatus(e.target.value)}
-          className="min-h-[44px] border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="ss-field"
         >
           {STATUSES.map((s) => (
             <option key={s.value} value={s.value}>
@@ -178,7 +178,7 @@ function RequestControls({
           maxLength={1000}
           disabled={disabled}
           onChange={(e) => setNote(e.target.value)}
-          className="min-h-[44px] border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="ss-field"
         />
       </div>
 
@@ -186,7 +186,7 @@ function RequestControls({
         type="button"
         disabled={disabled}
         onClick={() => onSave(status, note)}
-        className="inline-flex min-h-[44px] items-center justify-center border border-accent bg-accent/10 px-4 text-sm font-semibold text-ink transition-colors hover:bg-accent/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60"
+        className="ss-btn ss-btn-outline ss-btn-sm"
       >
         Save
       </button>
@@ -196,7 +196,7 @@ function RequestControls({
         disabled={disabled}
         onClick={onDelete}
         aria-label={`Delete the request from ${row.name}`}
-        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 border border-line bg-ground px-3 text-sm font-semibold text-ink-muted transition-colors hover:border-signal-danger hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60"
+        className="ss-btn ss-btn-flare ss-btn-sm min-w-[44px]"
       >
         <Trash2 aria-hidden="true" className="h-4 w-4" />
         <span className="sr-only sm:not-sr-only">Delete</span>

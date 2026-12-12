@@ -83,34 +83,24 @@ export function BidResult({
 
   return (
     <div className="space-y-4">
+      {/* The answer: a band, with the bid set huge inside it. A dump candidate
+          also gets a heavy violet rule under the band, never color alone (the
+          headline says it in words too). */}
       <div
-        className={`relative overflow-hidden border p-5 ${
-          view.isDumpCandidate
-            ? "border-violet-ink/40 bg-violet/5"
-            : benchOnly
-              ? "border-line bg-ground/40"
-              : "border-accent/30 bg-accent/5"
+        className={`band px-5 py-6 sm:px-7 ${
+          view.isDumpCandidate ? "border-b-6 border-violet-ink" : ""
         }`}
       >
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-16 -top-16 h-44 w-44 "
-          style={{
-            background: view.isDumpCandidate
-              ? "radial-gradient(circle, rgba(168,85,247,0.20) 0%, rgba(34,211,238,0.06) 50%, transparent 75%)"
-              : "radial-gradient(circle, rgba(34,211,238,0.18) 0%, rgba(168,85,247,0.06) 50%, transparent 75%)",
-          }}
-        />
-        <div className="relative">
-          <p className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-accent">
+        <div>
+          <p className="ss-kicker flex flex-wrap items-center gap-2">
             <Target className="h-3.5 w-3.5" aria-hidden="true" />
             {view.headline}
-            <span className="border border-line px-2 py-0.5 text-[10px] font-medium normal-case tracking-normal text-ink-subtle">
+            <span className="ss-tag text-ink">
               {CONFIDENCE_LABEL[view.confidence]}
             </span>
           </p>
 
-          <h3 className="mt-2 text-base font-semibold text-ink">
+          <h3 className="mt-2 text-lg font-bold text-ink">
             {view.title}
             <span className="ml-2 font-normal text-ink-subtle">{view.subtitle}</span>
           </h3>
@@ -119,7 +109,7 @@ export function BidResult({
 
           <BidHero view={view} goal={goal} />
 
-          <p className="mt-4 text-sm leading-relaxed text-ink">{view.explanation}</p>
+          <p className="mt-4 text-base leading-normal text-ink">{view.explanation}</p>
         </div>
       </div>
 
@@ -155,9 +145,9 @@ export function BidResult({
         view.notices.length > 0) && (
         <details
           ref={detailsRef}
-          className="border border-line bg-surface/40 p-4"
+          className="border-t-3 border-line pt-3"
         >
-          <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
+          <summary className="inline-flex min-h-11 cursor-pointer items-center text-base font-bold text-ink underline underline-offset-2">
             More detail
           </summary>
           <div className="mt-3 space-y-4">
@@ -168,7 +158,7 @@ export function BidResult({
             {view.notices.map((note) => (
               <p
                 key={note}
-                className="border border-dashed border-line bg-ground/40 px-4 py-3 text-sm leading-relaxed text-ink-muted"
+                className="border-t border-line pt-3 text-base leading-normal text-ink-muted"
               >
                 {note}
               </p>

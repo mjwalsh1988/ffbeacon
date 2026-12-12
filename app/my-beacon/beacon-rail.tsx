@@ -4,7 +4,7 @@
  * The Signal card used to ride inside the masthead, where it squeezed the page
  * title on a laptop and pushed the actual page down on everything narrower. It
  * lives here now, at the top of a rail that follows you down the page, with the
- * account facts that used to be a row of tiles on the dashboard underneath it.
+ * account facts (ruled rows, no tiles) that used to sit on the dashboard.
  * Those facts were only ever true of the account rather than of the dashboard,
  * so a rail that shows on every page is where they belong, and the dashboard
  * gets its main column back.
@@ -59,7 +59,7 @@ export function BeaconRail({
         helper="Format and source are your saved preferences. Change them from the header."
         headingLevel={2}
       >
-        <dl className="grid grid-cols-2 gap-2">
+        <dl className="grid grid-cols-2 gap-x-4">
           <RailFact
             label="Format"
             value={facts.formatShort}
@@ -80,7 +80,7 @@ export function BeaconRail({
           />
         </dl>
 
-        <dl className="mt-2 grid gap-2">
+        <dl className="grid">
           <RailFact
             label="Sleeper"
             value={facts.sleeperUsername ? `@${facts.sleeperUsername}` : "Not connected"}
@@ -107,7 +107,7 @@ export function BeaconRail({
 
         <Link
           href="/my-beacon/sleeper-leagues"
-          className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent transition-colors hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-[15px] font-bold text-ink underline underline-offset-4"
         >
           {facts.sleeperUsername ? "Manage your leagues" : "Connect your Sleeper account"}
           <ArrowRight aria-hidden="true" className="h-4 w-4" />
@@ -116,13 +116,10 @@ export function BeaconRail({
 
       {facts.isAdmin && (
         <Panel eyebrow="Admin access" title="You can run the site" headingLevel={2}>
-          <p className="text-sm leading-relaxed text-ink-muted">
+          <p className="text-[15px] leading-normal text-ink-muted">
             System health, user activity, and every cron run are behind one door.
           </p>
-          <Link
-            href="/admin"
-            className="mt-3 inline-flex min-h-11 items-center gap-1.5 bg-violet px-4 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
-          >
+          <Link href="/admin" className="ss-btn ss-btn-violet ss-btn-sm mt-3">
             <ShieldCheck aria-hidden="true" className="h-4 w-4" />
             Open the admin panel
           </Link>
@@ -161,11 +158,9 @@ function RailFact({
         ? "text-ink"
         : "text-accent";
   return (
-    <div className="border border-line bg-ground/50 px-3 py-2">
-      <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
-        {label}
-      </dt>
-      <dd className={`mt-0.5 text-sm font-semibold ${color}`}>
+    <div className="border-b border-line py-2.5">
+      <dt className="ss-label text-ink-subtle">{label}</dt>
+      <dd className={`mt-0.5 text-[16px] font-bold ${color}`}>
         <span className="flex items-center gap-1.5">
           {icon}
           <span className="min-w-0 break-words">

@@ -602,7 +602,7 @@ export function LeaguePanel({
         type="button"
         onClick={priceAll}
         disabled={busy || !player?.sleeper_id}
-        className="inline-flex min-h-11 items-center justify-center gap-2 border border-line bg-surface px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="ss-btn ss-btn-outline ss-btn-sm"
       >
         {checkingAll && (
           <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
@@ -617,37 +617,18 @@ export function LeaguePanel({
   return (
     <section
       aria-labelledby={`${ids}-heading`}
-      className="relative overflow-hidden border border-violet-ink/40 bg-surface p-5 sm:p-6"
-      style={{
-        boxShadow: "0 0 70px -40px rgba(168, 85, 247, 0.9)",
-        backgroundImage:
-          "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.14) 0%, transparent 58%), radial-gradient(ellipse at 100% 0%, rgba(34, 211, 238, 0.10) 0%, transparent 62%)",
-      }}
+      className="relative border-t-6 border-line pt-6"
     >
-      <span
-        aria-hidden="true"
-        className="absolute inset-x-0 top-0 h-px"
-        style={{
-          backgroundImage:
-            "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-        }}
-      />
-
       <div className="flex items-start gap-3">
-        <span
-          aria-hidden="true"
-          className="flex h-10 w-10 shrink-0 items-center justify-center border border-violet-ink/40 bg-violet/10 text-violet-ink"
-        >
-          <Link2 className="h-5 w-5" />
-        </span>
+        <Link2 aria-hidden="true" className="mt-2 h-5 w-5 shrink-0" />
         <div className="min-w-0">
           <h2
             id={`${ids}-heading`}
-            className="text-xl font-semibold tracking-tight text-ink sm:text-2xl"
+            className="ss-display text-[clamp(34px,5vw,56px)] text-ink"
           >
             Price a bid against your actual roster
           </h2>
-          <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
+          <p className="mt-3 text-base leading-normal text-ink-muted">
             We project every remaining week with him and without him, in your
             league&apos;s scoring. Sleeper username only, no account.
           </p>
@@ -682,10 +663,7 @@ export function LeaguePanel({
               className="grid gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end"
             >
               <div>
-                <label
-                  htmlFor={`${ids}-username`}
-                  className="block text-sm font-medium text-ink"
-                >
+                <label htmlFor={`${ids}-username`} className="ss-field-label">
                   Sleeper username
                 </label>
                 <input
@@ -700,7 +678,7 @@ export function LeaguePanel({
                     connectError ? `${ids}-connect-error` : undefined
                   }
                   aria-invalid={connectError ? true : undefined}
-                  className="mt-2 min-h-11 w-full border border-line bg-ground px-3 py-2.5 text-sm text-ink caret-violet-ink focus:border-violet-ink focus:outline-none focus:ring-2 focus:ring-violet-ink/30"
+                  className="ss-field"
                 />
               </div>
               {/* The season lives with the form wherever the form is: inline
@@ -708,17 +686,14 @@ export function LeaguePanel({
                   disclosure for one who is not, because the auto-run has
                   already answered for the current season. */}
               <div>
-                <label
-                  htmlFor={`${ids}-season`}
-                  className="block text-sm font-medium text-ink"
-                >
+                <label htmlFor={`${ids}-season`} className="ss-field-label">
                   Season
                 </label>
                 <select
                   id={`${ids}-season`}
                   value={season}
                   onChange={(e) => setSeason(e.target.value)}
-                  className="mt-2 min-h-11 w-full border border-line bg-ground px-3 py-2.5 text-sm text-ink focus:border-violet-ink focus:outline-none focus:ring-2 focus:ring-violet-ink/30 sm:w-28"
+                  className="ss-field sm:w-28"
                 >
                   {seasons.map((s) => (
                     <option key={s} value={s}>
@@ -730,7 +705,7 @@ export function LeaguePanel({
               <button
                 type="submit"
                 disabled={busy || username.trim().length === 0}
-                className="inline-flex min-h-11 items-center justify-center gap-2 border border-violet-ink/50 bg-violet/15 px-5 py-2.5 text-sm font-semibold text-violet-ink transition-colors hover:bg-violet/25 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="ss-btn ss-btn-violet"
               >
                 {connecting && (
                   <Loader2
@@ -751,11 +726,11 @@ export function LeaguePanel({
                     type="checkbox"
                     checked={saveHandle}
                     onChange={(e) => setSaveHandle(e.target.checked)}
-                    className="h-4 w-4 border-line bg-ground text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                    className="h-5 w-5 accent-violet"
                   />
                   <label
                     htmlFor={`${ids}-save-handle`}
-                    className="flex min-h-11 cursor-pointer items-center text-sm text-ink-muted"
+                    className="flex min-h-11 cursor-pointer items-center text-base text-ink-muted"
                   >
                     Save this as my Sleeper username
                   </label>
@@ -787,7 +762,7 @@ export function LeaguePanel({
               e.preventDefault();
               priceOne();
             }}
-            className="scroll-mt-24 border border-line bg-ground/50 p-4 sm:p-5"
+            className="scroll-mt-4 border-t-3 border-line pt-5"
           >
             <div className="grid gap-5 lg:grid-cols-2 lg:gap-6">
               {/* Pick your league */}
@@ -797,14 +772,9 @@ export function LeaguePanel({
               >
                 <h3
                   id={`${ids}-league-heading`}
-                  className="flex items-center gap-2 text-sm font-semibold text-ink"
+                  className="ss-display flex items-center gap-2 text-[28px] text-ink"
                 >
-                  <span
-                    aria-hidden="true"
-                    className="flex h-7 w-7 shrink-0 items-center justify-center border border-violet-ink/40 bg-violet/10 text-violet-ink"
-                  >
-                    <Trophy className="h-4 w-4" />
-                  </span>
+                  <Trophy aria-hidden="true" className="h-5 w-5 shrink-0" />
                   Pick your league
                 </h3>
 
@@ -834,7 +804,7 @@ export function LeaguePanel({
                   // Pressing it again is idempotent, so there is nothing to
                   // guard against.
                   disabled={!selectedLeagueId || loadingAgents}
-                  className="mt-3 inline-flex h-11 min-h-11 items-center justify-center border border-violet-ink/40 bg-violet/10 px-4 text-sm font-medium text-ink transition-colors hover:border-violet-ink disabled:opacity-50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  className="ss-btn ss-btn-outline ss-btn-sm mt-3"
                 >
                   {loadingAgents
                     ? "Loading free agents..."
@@ -844,10 +814,10 @@ export function LeaguePanel({
                 </button>
 
                 {leagues.some((l) => !l.synced || l.rosterId === null) && (
-                  <p className="mt-3 flex items-start gap-2 text-sm leading-relaxed text-ink-muted">
+                  <p className="mt-3 flex items-start gap-2 text-base leading-normal text-ink-muted">
                     <Layers
                       aria-hidden="true"
-                      className="mt-0.5 h-4 w-4 shrink-0 text-accent"
+                      className="mt-1 h-4 w-4 shrink-0"
                     />
                     <span>
                       Leagues marked &quot;Syncs when picked&quot; are new to
@@ -864,23 +834,18 @@ export function LeaguePanel({
               >
                 <h3
                   id={`${ids}-player-heading`}
-                  className="flex items-center gap-2 text-sm font-semibold text-ink"
+                  className="ss-display flex items-center gap-2 text-[28px] text-ink"
                 >
-                  <span
-                    aria-hidden="true"
-                    className="flex h-7 w-7 shrink-0 items-center justify-center border border-accent/40 bg-accent/10 text-accent"
-                  >
-                    <UserSearch className="h-4 w-4" />
-                  </span>
+                  <UserSearch aria-hidden="true" className="h-5 w-5 shrink-0" />
                   Pick your player
                 </h3>
 
                 <div className="mt-3">
                   {loadingAgents ? (
-                    <p className="flex items-center gap-2 text-sm text-ink-muted">
+                    <p className="flex items-center gap-2 text-base text-ink-muted">
                       <Loader2
                         aria-hidden="true"
-                        className="h-4 w-4 animate-spin text-accent"
+                        className="h-4 w-4 animate-spin"
                       />
                       {syncingLeague
                         ? "Reading this league from Sleeper. A few seconds."
@@ -905,7 +870,7 @@ export function LeaguePanel({
                       helpText={`${freeAgents.length} free agents, in the positions this league starts (${leaguePositions.join(", ")}). ${rosteredCount} ranked players are already owned.`}
                     />
                   ) : (
-                    <p className="text-sm text-ink-muted">
+                    <p className="text-base text-ink-muted">
                       Pick a league first and we will list who is free in it.
                     </p>
                   )}
@@ -919,7 +884,7 @@ export function LeaguePanel({
               <button
                 type="submit"
                 disabled={busy || !player?.sleeper_id || !selected?.rosterId}
-                className="inline-flex min-h-11 items-center justify-center gap-2 bg-violet px-5 py-3 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="ss-btn ss-btn-violet"
               >
                 {pricing ? (
                   <Loader2
@@ -964,13 +929,13 @@ export function LeaguePanel({
         )}
 
         {report && view && (
-          <div id={`${ids}-result`} className="scroll-mt-24 space-y-3">
-            <p className="border border-dashed border-line bg-ground/40 px-4 py-3 text-sm leading-relaxed text-ink-muted">
+          <div id={`${ids}-result`} className="scroll-mt-4 space-y-3">
+            <p className="border-t border-line pt-3 text-base leading-normal text-ink-muted">
               {leagueModeNotice}
             </p>
             {/* The need control's replacement. With a roster in hand we read
                 need off it rather than asking, so this says what we read. */}
-            <p className="border border-line bg-ground/40 px-4 py-3 text-sm leading-relaxed text-ink-muted">
+            <p className="border-t border-line pt-3 text-base leading-normal text-ink-muted">
               {report.injuredStarters.length === 0
                 ? "No starters out. We read your need off your lineup rather than asking for it."
                 : `${report.injuredStarters.length} starter${report.injuredStarters.length === 1 ? "" : "s"} out this week: ${report.injuredStarters
@@ -1020,22 +985,22 @@ function MultiLeagueList({
   return (
     <section
       aria-label={`${playerName ?? "This player"} across your leagues`}
-      className="border border-line bg-ground/50 p-4"
+      className="border-t-3 border-line pt-4"
     >
-      <h3 className="text-sm font-semibold text-ink">
+      <h3 className="ss-display text-[28px] text-ink">
         {playerName ?? "This player"} across your leagues
       </h3>
 
-      <ul role="list" className="mt-3 space-y-2.5">
+      <ul role="list" className="mt-3">
         {rows.map((row) => (
           <li
             key={row.sleeperLeagueId}
-            className="border border-line bg-surface/60 p-3"
+            className="border-b border-line py-3"
           >
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <p className="text-sm font-semibold text-ink">{row.leagueName}</p>
+              <p className="text-base font-bold text-ink">{row.leagueName}</p>
               {row.status === "ok" && row.report && (
-                <p className="text-sm font-semibold text-accent">
+                <p className="ss-fig text-sm font-semibold text-ink">
                   Bid {row.report.ladder.bid.dollars} FAAB
                   {winPercent(row.report.ladder.bid) !== null
                     ? `, ${winPercent(row.report.ladder.bid)}% to win`
@@ -1046,7 +1011,7 @@ function MultiLeagueList({
             </div>
 
             {row.status === "ok" && row.report ? (
-              <p className="mt-1 text-sm leading-relaxed text-ink-muted">
+              <p className="mt-1 text-base leading-normal text-ink-muted">
                 {row.report.marginal?.isBenchOnly
                   ? "Does not crack your lineup here. Bench value only."
                   : `+${row.report.marginal?.netPointsPerWeek.toFixed(1) ?? "0.0"} a week, starts ${row.report.marginal?.weeksStarting ?? 0} of ${row.report.marginal?.weeksConsidered ?? 0} weeks.` +

@@ -8,8 +8,8 @@ import { TIERS, type LongShotSettings } from "@/lib/long-shot/types";
 
 export function HowItWorks({ settings, headingId = "ls-how-it-works" }: { settings: LongShotSettings; headingId?: string }) {
   return (
-    <section aria-labelledby={headingId} className="border border-line bg-surface p-5 sm:p-6">
-      <h2 id={headingId} className="text-lg font-bold text-ink">
+    <section aria-labelledby={headingId} className="border-t-3 border-line pt-4">
+      <h2 id={headingId} className="ss-display text-[32px] text-ink">
         How it works
       </h2>
       <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-ink-muted">

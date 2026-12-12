@@ -41,7 +41,7 @@ export function GuestCapDialog({
       closeLabel="Not now"
     >
       <div className="space-y-4 p-5 sm:p-6">
-        <h2 id={headingId} className="text-lg font-semibold tracking-tight text-ink">
+        <h2 id={headingId} className="ss-display text-[clamp(30px,4vw,40px)] text-ink">
           You&apos;ve ranked your top {cap}.
         </h2>
         <p className="text-sm text-ink-muted">
@@ -60,20 +60,20 @@ export function GuestCapDialog({
         <div className="flex flex-wrap gap-3">
           <a
             href={LOGIN_HREF}
-            className="inline-flex min-h-11 items-center bg-violet px-5 text-sm font-semibold text-on-violet hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="ss-btn ss-btn-violet"
           >
             Sign up
           </a>
           <a
             href={LOGIN_HREF}
-            className="inline-flex min-h-11 items-center border border-line px-5 text-sm font-semibold text-ink hover:border-line-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="ss-btn ss-btn-outline"
           >
             Log in
           </a>
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex min-h-11 items-center px-4 text-sm font-medium text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="inline-flex min-h-11 items-center px-4 text-sm font-medium text-ink-muted underline hover:text-ink"
           >
             Not now
           </button>

@@ -29,7 +29,7 @@ export function StatsCompare({ players }: { players: PlayerStatsPayload[] }) {
 
   if (allSeasons.length === 0) {
     return (
-      <div className="border border-line bg-surface/40 p-6 text-sm text-ink-muted">
+      <div className="border-t-3 border-line pt-4 text-sm text-ink-muted">
         We don&apos;t have any statistical history on file for {listNames(players)} yet.
       </div>
     );
@@ -76,13 +76,13 @@ function SeasonTotals({
   return (
     <section
       aria-labelledby="season-totals-heading"
-      className="border border-line bg-surface/40 p-4 sm:p-6"
+      className="border-t-3 border-line pt-4"
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3
             id="season-totals-heading"
-            className="text-lg font-semibold tracking-tight text-ink"
+            className="ss-display text-[28px] text-ink"
           >
             Season totals
           </h3>
@@ -90,13 +90,13 @@ function SeasonTotals({
             Regular-season totals, side by side. Best marks the top number in each row.
           </p>
         </div>
-        <label className="flex items-center gap-2 text-sm text-ink-muted">
+        <label className="flex items-center gap-2 text-sm font-bold text-ink">
           <span id={selectId}>Season</span>
           <select
             aria-labelledby={selectId}
             value={season}
             onChange={(e) => setSeason(Number(e.target.value))}
-            className="border border-line bg-ground px-3 py-1.5 text-sm font-medium text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-focus/30"
+            className="ss-field w-auto"
           >
             {allSeasons.map((s) => (
               <option key={s} value={s}>
@@ -121,9 +121,7 @@ function SeasonTotals({
             if (groupStats.length === 0) return null;
             return (
               <div key={group}>
-                <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
-                  {group}
-                </p>
+                <p className="ss-kicker mb-1">{group}</p>
                 <StatsTable
                   players={players}
                   rowHeaderLabel="Stat"
@@ -178,11 +176,11 @@ function WeeklyBreakdown({
   return (
     <section
       aria-labelledby="weekly-heading"
-      className="border border-line bg-surface/40 p-4 sm:p-6"
+      className="border-t-3 border-line pt-4"
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 id="weekly-heading" className="text-lg font-semibold tracking-tight text-ink">
+          <h3 id="weekly-heading" className="ss-display text-[28px] text-ink">
             Weekly breakdown
           </h3>
           <p className="mt-0.5 text-xs text-ink-muted">
@@ -190,13 +188,13 @@ function WeeklyBreakdown({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-2 text-sm text-ink-muted">
+          <label className="flex items-center gap-2 text-sm font-bold text-ink">
             <span id={statId}>Stat</span>
             <select
               aria-labelledby={statId}
               value={statKey}
               onChange={(e) => setStatKey(e.target.value)}
-              className="border border-line bg-ground px-3 py-1.5 text-sm font-medium text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-focus/30"
+              className="ss-field w-auto"
             >
               {WEEKLY_STATS.map((s) => (
                 <option key={s.key} value={s.key}>
@@ -205,13 +203,13 @@ function WeeklyBreakdown({
               ))}
             </select>
           </label>
-          <label className="flex items-center gap-2 text-sm text-ink-muted">
+          <label className="flex items-center gap-2 text-sm font-bold text-ink">
             <span id={seasonId}>Season</span>
             <select
               aria-labelledby={seasonId}
               value={season}
               onChange={(e) => setSeason(Number(e.target.value))}
-              className="border border-line bg-ground px-3 py-1.5 text-sm font-medium text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-focus/30"
+              className="ss-field w-auto"
             >
               {allSeasons.map((s) => (
                 <option key={s} value={s}>
@@ -285,20 +283,18 @@ function StatsTable({
       tabIndex={0}
       role="region"
       aria-label={ariaLabel}
-      className="overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+      className="ss-scroll overflow-x-auto"
     >
-      <table className="w-max min-w-full border-collapse text-sm sm:w-full">
+      <table className="ss-table w-max min-w-full sm:w-full">
         <caption className="sr-only">{ariaLabel}</caption>
-        <thead className="bg-surface/60 text-xs uppercase tracking-wide text-ink-subtle">
+        <thead>
           <tr>
-            <th scope="col" className="px-3 py-2 text-left font-semibold">
-              {rowHeaderLabel}
-            </th>
+            <th scope="col">{rowHeaderLabel}</th>
             {players.map((p) => (
               <th
                 key={p.name}
                 scope="col"
-                className="max-w-[10rem] truncate px-3 py-2 text-right font-semibold text-ink"
+                className="max-w-[10rem] truncate !text-right"
                 title={p.name}
               >
                 {p.name}
@@ -306,16 +302,16 @@ function StatsTable({
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-line/50">
+        <tbody>
           {rows.map((row) => {
             const best = bestIndices(row.values, row.better);
             return (
               <tr key={row.key}>
-                <th scope="row" className="px-3 py-2 text-left font-medium text-ink">
+                <th scope="row" className="font-medium text-ink">
                   {row.label}
                 </th>
                 {row.values.map((v, i) => (
-                  <td key={players[i]?.name ?? i} className="px-3 py-2 text-right align-top">
+                  <td key={players[i]?.name ?? i} className="align-top !text-right">
                     <ValueCell
                       text={v == null ? "-" : row.fmt(v)}
                       sub={row.sub?.[i]}
@@ -344,17 +340,11 @@ function ValueCell({
   return (
     <div className="flex flex-col items-end gap-1">
       <p
-        className={`font-mono text-[15px] font-semibold tabular-nums ${
-          isBest ? "text-accent" : "text-ink"
-        }`}
+        className={`ss-fig text-[15px] text-ink ${isBest ? "font-bold" : "font-semibold"}`}
       >
         {text}
       </p>
-      {isBest && (
-        <span className="border border-accent/50 bg-accent/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-accent">
-          Best
-        </span>
-      )}
+      {isBest && <span className="ss-tag ss-tag-ink uppercase">Best</span>}
       {sub && <p className="text-[10px] text-ink-subtle">{sub}</p>}
     </div>
   );

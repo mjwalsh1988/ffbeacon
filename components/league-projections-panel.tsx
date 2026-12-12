@@ -70,7 +70,7 @@ export function LeagueProjectionsPanel({
         <EmptyState />
       ) : (
         <>
-          <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
             <Stat label="1st" value={summary.first} tone="gold" />
             <Stat label="2nd" value={summary.second} tone="silver" />
             <Stat label="3rd" value={summary.third} tone="bronze" />
@@ -82,7 +82,7 @@ export function LeagueProjectionsPanel({
           </dl>
 
           {summary.anecdote && (
-            <p className="mt-4 flex items-start gap-2.5 border border-violet-ink/40 bg-violet/10 px-3 py-2.5 text-xs leading-relaxed text-ink-muted">
+            <p className="mt-4 flex items-start gap-2.5 border-t border-line pt-3 text-sm leading-normal text-ink-muted">
               <Sparkles
                 aria-hidden="true"
                 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-violet-ink"
@@ -112,12 +112,12 @@ export function LeagueProjectionsPanel({
             )}
 
             {visible.length === 0 ? (
-              <p className="border border-dashed border-line bg-ground/40 px-4 py-5 text-sm text-ink-muted">
+              <p className="border-t border-line py-5 text-base text-ink-muted">
                 Nothing matches &quot;{query}&quot;. Try part of a league name
                 or one of the status tags.
               </p>
             ) : (
-              <ul role="list" className="space-y-2">
+              <ul role="list" className="border-t-3 border-line">
                 {visible.map((league) => (
                   <LeagueRow
                     key={league.sleeperLeagueId}
@@ -130,7 +130,7 @@ export function LeagueProjectionsPanel({
           </div>
 
           {unrankedCount > 0 && (
-            <p className="mt-4 border border-line bg-ground/50 px-3 py-2 text-xs leading-relaxed text-ink-muted">
+            <p className="mt-4 border-t border-line pt-3 text-sm leading-normal text-ink-muted">
               {unrankedCount} more{" "}
               {unrankedCount === 1 ? "league has" : "leagues have"} no
               projection yet, usually because nobody has synced{" "}
@@ -146,20 +146,18 @@ export function LeagueProjectionsPanel({
 
 /* ---------- pieces ---------- */
 
+/** The seed tag for each podium place: square tags told apart by fill. */
 const MEDAL_TONE: Record<string, string> = {
-  gold: "border-signal-warning/50 bg-signal-warning/10 text-signal-warning",
-  silver: "border-ink-muted/50 bg-ink-muted/10 text-ink",
-  bronze: "border-[#C77B3A]/60 bg-[#C77B3A]/10 text-[#E09B5A]",
-  plain: "border-line bg-ground/60 text-ink-muted",
+  gold: "ss-tag-lamp",
+  silver: "ss-tag-ink",
+  bronze: "ss-tag-wash",
+  plain: "",
 };
 
 /**
- * One podium count.
+ * One podium count, set under a 3 px rule with the number in mono.
  *
- * The trophy takes its color from the tile's own tone class through
- * currentColor, so gold, silver, and bronze cannot drift apart from the boxes
- * around them: there is one place a tone is defined and both the border and the
- * icon read it.
+ * The icon reads the text color through currentColor.
  *
  * Decorative, hence aria-hidden. The label ("1st") and the number already say
  * everything the trophy says, and a screen reader announcing "trophy" before
@@ -180,13 +178,11 @@ function Stat({
 }) {
   const Icon = tone === "plain" ? TrendingDown : Trophy;
   return (
-    <div className={`border px-3 py-2.5 ${MEDAL_TONE[tone]}`}>
-      <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] opacity-80">
-        {label}
-      </dt>
+    <div className="border-t-3 border-line pt-2">
+      <dt className="ss-label text-ink-muted">{label}</dt>
       <dd className="mt-1 flex items-center gap-2">
-        <Icon aria-hidden="true" className="h-7 w-7 shrink-0" />
-        <span className="font-mono text-2xl font-bold leading-none tabular-nums">
+        <Icon aria-hidden="true" className="h-7 w-7 shrink-0 text-ink" />
+        <span className="ss-display text-[34px] tabular-nums">
           {value}
         </span>
       </dd>
@@ -233,7 +229,7 @@ function LeagueRow({
       <Link
         href={href}
         aria-label={`${ordinal(projectedSeed)} of ${rankedTeamCount} in ${league.leagueName}${league.statusLabel ? `, ${league.statusLabel}` : ""}. Open this league.`}
-        className="flex items-center gap-2.5 border border-line bg-ground/40 px-3 py-2.5 transition-colors hover:border-line-accent hover:bg-surface focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:gap-3"
+        className="flex items-center gap-2.5 border-b border-line py-3 hover:bg-wash sm:gap-3"
       >
         <LeagueLogo
           avatarId={league.avatar}
@@ -242,20 +238,18 @@ function LeagueRow({
         />
         <span
           aria-hidden="true"
-          className={`inline-flex h-9 w-11 shrink-0 items-center justify-center gap-1 border font-mono text-xs font-bold tabular-nums ${
-            medal
-              ? MEDAL_TONE[medal]
-              : "border-line-accent bg-surface text-ink-muted"
+          className={`ss-tag inline-flex min-h-9 w-12 shrink-0 items-center justify-center gap-1 ${
+            medal ? MEDAL_TONE[medal] : ""
           }`}
         >
           {medal && <Medal className="h-3 w-3 shrink-0" />}
           {projectedSeed}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold text-ink">
+          <span className="block truncate text-base font-bold text-ink">
             {league.leagueName}
           </span>
-          <span className="mt-0.5 block text-[11px] text-ink-subtle">
+          <span className="mt-0.5 block text-sm text-ink-muted">
             {ordinal(projectedSeed)} of {rankedTeamCount}
             {league.statusLabel ? `, ${league.statusLabel}` : ""}
           </span>
@@ -267,9 +261,9 @@ function LeagueRow({
 
 function EmptyState() {
   return (
-    <div className="border border-dashed border-line bg-ground/40 p-5">
-      <p className="text-sm font-semibold text-ink">No projections yet.</p>
-      <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
+    <div className="border-t-3 border-line pt-4">
+      <p className="text-base font-bold text-ink">No projections yet.</p>
+      <p className="mt-1.5 text-base leading-normal text-ink-muted">
         A projected finish comes from Power Pulse, which only runs for leagues
         that have been synced. Press Sync all, or open a league, and its finish
         appears here. Opening this panel never starts a sync on its own.

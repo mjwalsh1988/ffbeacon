@@ -110,12 +110,7 @@ function NoMarketValueCard({ playerName }: { playerName: string }) {
   return (
     <Panel eyebrow="Market" title="No market value" headingLevel={3}>
       <div className="flex items-start gap-3">
-        <span
-          aria-hidden="true"
-          className="flex h-9 w-9 shrink-0 items-center justify-center border border-line bg-surface text-accent"
-        >
-          <Scale className="h-4 w-4" />
-        </span>
+        <Scale aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-ink" />
         <p className="text-sm leading-relaxed text-ink-muted">
           No value source prices defensive players, so {playerName} has no trade value or value
           trend. Trades that include him are graded on the other pieces only, and say so.
@@ -205,7 +200,7 @@ export async function DefenderOverviewTab({
           <aside
             aria-label="Player highlights"
             tabIndex={0}
-            className="min-w-0 space-y-5 xl:sticky xl:top-[5.5rem] xl:max-h-[calc(100dvh-7rem)] xl:self-start xl:overflow-y-auto xl:pr-1 ss-scroll"
+            className="min-w-0 space-y-5 xl:sticky xl:top-4 xl:max-h-[calc(100dvh-2rem)] xl:self-start xl:overflow-y-auto xl:pr-1 ss-scroll"
           >
             <DefenderThisWeek
               next={data.nextWeek}
@@ -287,7 +282,7 @@ export async function DefenderStatsTab({ player }: { player: PlayerRow }) {
                   {data.finishes.map((f) => (
                     <li
                       key={f.season}
-                      className="flex items-center justify-between gap-3 border border-line bg-surface/60 px-3 py-2"
+                      className="flex items-center justify-between gap-3 border-b border-line py-2"
                     >
                       <span className="font-mono text-sm font-semibold tabular-nums text-ink">
                         {f.season}

@@ -113,7 +113,7 @@ export function PoolNotice({
       <div
         aria-hidden="true"
         onClick={onClose}
-        className="absolute inset-0 bg-black/60"
+        className="absolute inset-0 bg-ground/80"
       />
       <div
         ref={dialogRef}
@@ -121,29 +121,15 @@ export function PoolNotice({
         aria-modal="true"
         aria-labelledby="otc-pool-notice-title"
         aria-describedby="otc-pool-notice-body"
-        className="relative w-full max-w-md overflow-hidden border border-violet-ink/30 bg-surface p-5 sm:p-6"
+        className="relative w-full max-w-md border-2 border-t-6 border-line bg-ground p-5 sm:p-6"
       >
-        {/* Beacon hairline, matching the cockpit shells. */}
-        <span
-          aria-hidden="true"
-          className="absolute inset-x-0 top-0 h-px"
-          style={{
-            backgroundImage:
-              "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-          }}
-        />
         <div className="flex items-start gap-3">
-          <span
-            aria-hidden="true"
-            className="flex h-11 w-11 shrink-0 items-center justify-center border border-accent/40 bg-ground text-accent"
-          >
-            <Icon className="h-5 w-5" />
+          <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center text-ink">
+            <Icon className="h-6 w-6" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
-              Player pool detected
-            </p>
-            <h2 id="otc-pool-notice-title" className="mt-1 text-lg font-semibold tracking-tight text-ink">
+            <p className="ss-kicker">Player pool detected</p>
+            <h2 id="otc-pool-notice-title" className="ss-display mt-1 text-[30px] text-ink">
               {pool === "rookies" ? "Showing rookies only" : "Showing all players"}
             </h2>
           </div>
@@ -153,14 +139,14 @@ export function PoolNotice({
             type="button"
             onClick={onClose}
             aria-label="Close this notice"
-            className="-mr-2 -mt-2 inline-flex h-11 w-11 shrink-0 items-center justify-center text-ink-muted transition-colors hover:bg-ground hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center border-2 border-line text-ink hover:bg-wash"
           >
             <X aria-hidden="true" className="h-4 w-4" />
           </button>
         </div>
-        <div id="otc-pool-notice-body" className="mt-3 space-y-2 text-sm leading-relaxed text-ink-muted">
+        <div id="otc-pool-notice-body" className="mt-3 space-y-2 text-base leading-normal text-ink-muted">
           <p>{message}</p>
-          <p className="text-xs text-ink-subtle">
+          <p className="text-sm text-ink-subtle">
             Detected format: <span className="font-medium text-ink">{formatLabel}</span>. The pool
             is set automatically from your Sleeper league and draft settings.
           </p>
@@ -170,7 +156,7 @@ export function PoolNotice({
             ref={closeButtonRef}
             type="button"
             onClick={onClose}
-            className="inline-flex min-h-11 w-full items-center justify-center bg-violet px-4 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
+            className="ss-btn w-full sm:w-auto"
           >
             Got it
           </button>
@@ -178,7 +164,7 @@ export function PoolNotice({
             <button
               type="button"
               onClick={onReportFormat}
-              className="inline-flex min-h-11 items-center justify-center px-1 text-xs font-medium text-ink-subtle underline decoration-dotted underline-offset-4 transition-colors hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="inline-flex min-h-11 items-center justify-center px-1 text-sm font-medium text-ink-muted underline underline-offset-4 hover:text-ink"
             >
               Wrong format? Report it
             </button>

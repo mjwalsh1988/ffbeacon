@@ -65,12 +65,12 @@ export default async function DraftValueAdminPage() {
 
   return (
     <div className="mx-auto max-w-5xl">
-      <h1 className="text-2xl font-semibold tracking-tight text-ink">Beacon Steals model</h1>
+      <h1 className="ss-display text-[clamp(40px,5vw,64px)]">Beacon Steals model</h1>
       <p className="mt-2 max-w-2xl text-sm text-ink-muted">
         Every weight and threshold behind the draft guide board and the market line in the On The
         Clock room. Saving does not rebuild anything: the nightly job rescores against whatever is
         stored here when it next runs at 15:00 UTC, or run{" "}
-        <code className="bg-surface px-1 py-0.5 text-[13px]">
+        <code className="px-1 py-0.5 text-[13px]">
           npm run calculate:draft-value
         </code>{" "}
         to do it now. The engine falls back to safe code defaults if a value is ever missing.
@@ -78,33 +78,33 @@ export default async function DraftValueAdminPage() {
 
       {summary ? (
         <dl className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="border border-line bg-surface/40 p-3">
+          <div className="border-t-3 border-line pt-4">
             <dt className="text-xs text-ink-muted">Rows on the board</dt>
             <dd className="mt-0.5 text-lg font-semibold text-ink">
               {summary.total.toLocaleString()} across {summary.formats} formats
             </dd>
           </div>
-          <div className="border border-line bg-surface/40 p-3">
+          <div className="border-t-3 border-line pt-4">
             <dt className="text-xs text-ink-muted">Published buckets</dt>
             <dd className="mt-0.5 text-lg font-semibold text-ink">
               {summary.steals} steals, {summary.swings} swings, {summary.fades} fades
             </dd>
           </div>
-          <div className="border border-line bg-surface/40 p-3">
+          <div className="border-t-3 border-line pt-4">
             <dt className="text-xs text-ink-muted">Last rebuilt</dt>
             <dd className="mt-0.5 text-sm font-semibold text-ink">
               {formatEastern(summary.computedAt)}
             </dd>
           </div>
-          <div className="border border-line bg-surface/40 p-3">
+          <div className="border-t-3 border-line pt-4">
             <dt className="text-xs text-ink-muted">Model that produced it</dt>
             <dd className="mt-0.5 text-lg font-semibold text-ink">{summary.modelVersion}</dd>
           </div>
         </dl>
       ) : (
-        <p className="mt-5 border border-line bg-surface/40 p-4 text-sm text-ink-muted">
+        <p className="mt-5 text-sm text-ink-muted border-t-3 border-line pt-4">
           No board has been built yet. Run{" "}
-          <code className="bg-surface px-1 py-0.5 text-[13px]">
+          <code className="px-1 py-0.5 text-[13px]">
             npm run calculate:draft-value
           </code>{" "}
           or wait for the nightly job.

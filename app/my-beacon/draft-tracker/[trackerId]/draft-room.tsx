@@ -498,8 +498,7 @@ export function DraftRoom({
     );
   }
 
-  const secondaryButton =
-    "inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-3 text-sm font-semibold text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:opacity-50";
+  const secondaryButton = "ss-btn ss-btn-outline ss-btn-sm";
 
   return (
     <div className="space-y-6">
@@ -510,10 +509,9 @@ export function DraftRoom({
         // thing that card cannot: every tap is already saved.
         helper="Saved as you go. Close the page and pick it back up from your saved drafts."
         headingLevel={2}
-        glow
       >
         {sourceFallback && (
-          <p className="mb-4 border border-violet-ink/40 bg-violet/10 px-3 py-2 text-xs leading-relaxed text-ink">
+          <p className="mb-4 border-t-3 border-line pt-2 text-sm leading-relaxed text-ink">
             {sourceFallback.from} does not publish {tracker.formatLabel}, so this
             board is using {sourceFallback.to}. Your saved source has not been
             changed.
@@ -551,7 +549,7 @@ export function DraftRoom({
         {/* These buttons stay mounted whether or not they have anything to do.
             A button that disappears when the last pick is undone takes the
             reader's focus with it. */}
-        <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
+        <div className="mt-4 flex flex-wrap gap-2 border-t-3 border-line pt-4">
           <button
             type="button"
             aria-disabled={!lastPick}
@@ -584,7 +582,7 @@ export function DraftRoom({
               if (orderedPicks.length === 0) return;
               setConfirmClear(true);
             }}
-            className={`${secondaryButton} hover:border-signal-danger/60 hover:text-signal-danger`}
+            className="ss-btn ss-btn-flare ss-btn-sm"
           >
             <Eraser aria-hidden="true" className="h-4 w-4" />
             Start the board over

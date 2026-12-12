@@ -179,15 +179,15 @@ export default async function SleeperLeaguesPage() {
           <SectionEyebrow>Sleeper connection</SectionEyebrow>
           <h2
             id="connect-heading"
-            className="mt-2 text-xl font-semibold tracking-tight sm:text-2xl"
+            className="ss-display mt-2 text-[34px] sm:text-[40px]"
           >
             Link your Sleeper username.
           </h2>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
+          <p className="mt-2 max-w-2xl text-base leading-relaxed text-ink-muted">
             We save your handle so every visit auto-loads your leagues, no
             re-typing, no re-pasting. Change it anytime.
           </p>
-          <div className="mt-6 border border-line bg-surface p-5">
+          <div className="mt-6 border-t-3 border-line pt-5">
             <SaveHandleForm submitLabel="Save username" />
           </div>
         </section>
@@ -196,17 +196,20 @@ export default async function SleeperLeaguesPage() {
       {/* Not "leagues-heading": LeagueResults renders its own sr-only h2 under
           that id, and two of them on one page means this section's
           aria-labelledby resolves to whichever came first. */}
-      <section aria-labelledby="my-leagues-heading">
+      <section
+        aria-labelledby="my-leagues-heading"
+        className="border-t-3 border-line pt-4"
+      >
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <SectionEyebrow>Active leagues</SectionEyebrow>
             <h2
               id="my-leagues-heading"
-              className="mt-2 text-xl font-semibold tracking-tight sm:text-2xl"
+              className="ss-display mt-2 text-[34px] sm:text-[40px]"
             >
               Your {season} season
             </h2>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
+            <p className="mt-2 max-w-2xl text-base leading-relaxed text-ink-muted">
               Every league in one place. Click a name to open its deep view, use
               the star and eye on each row to control what your public profile
               shows, and use the quick links below to look across all of them at
@@ -280,16 +283,11 @@ export default async function SleeperLeaguesPage() {
 
 function EmptyState({ title, body }: { title: string; body: string }) {
   return (
-    <div className="mt-6 flex items-start gap-4 border border-dashed border-line bg-ground/40 p-6">
-      <span
-        aria-hidden="true"
-        className="flex h-11 w-11 shrink-0 items-center justify-center border border-line bg-surface text-accent"
-      >
-        <Trophy className="h-5 w-5" />
-      </span>
+    <div className="mt-6 flex items-start gap-4 border-y border-line py-5">
+      <Trophy aria-hidden="true" className="h-5 w-5 shrink-0 text-accent" />
       <div>
-        <p className="text-base font-semibold text-ink">{title}</p>
-        <p className="mt-1 text-sm leading-relaxed text-ink-muted">{body}</p>
+        <p className="text-base font-bold text-ink">{title}</p>
+        <p className="mt-1 text-base leading-relaxed text-ink-muted">{body}</p>
       </div>
     </div>
   );
@@ -297,8 +295,6 @@ function EmptyState({ title, body }: { title: string; body: string }) {
 
 function SectionEyebrow({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
-      {children}
-    </p>
+    <p className="ss-kicker">{children}</p>
   );
 }

@@ -110,7 +110,7 @@ export function ReportButton({
           aria-expanded={open}
           aria-controls={panelId}
           aria-label={`Report this ${targetType}`}
-          className="inline-flex h-11 items-center gap-1.5 px-2 text-xs font-medium text-ink-subtle hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="ss-btn ss-btn-outline ss-btn-sm"
         >
           <Flag aria-hidden="true" className="h-3.5 w-3.5" />
           Report
@@ -121,7 +121,7 @@ export function ReportButton({
         <form
           id={panelId}
           onSubmit={submit}
-          className="mt-2 border border-line bg-ground p-3"
+          className="mt-2 border-t-3 border-line pt-3"
         >
           <fieldset>
             <legend id={legendId} className="text-xs font-semibold text-ink">
@@ -140,7 +140,7 @@ export function ReportButton({
                     value={r.value}
                     checked={reason === r.value}
                     onChange={() => setReason(r.value)}
-                    className="h-4 w-4 accent-[#A855F7]"
+                    className="h-4 w-4 accent-violet"
                   />
                   {r.label}
                 </label>
@@ -155,15 +155,15 @@ export function ReportButton({
               maxLength={DETAILS_MAX}
               onChange={(e) => setDetails(e.target.value)}
               rows={2}
-              className="mt-1 w-full resize-y border border-line bg-surface px-3 py-2 text-sm text-ink caret-violet-ink focus:border-violet-ink focus:outline-none"
+              className="mt-1 ss-field resize-y py-2 text-sm"
             />
           </label>
 
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="mt-3 flex flex-wrap gap-2 border-t border-line pt-3">
             <button
               type="submit"
               disabled={pending}
-              className="inline-flex h-11 items-center bg-violet px-4 text-sm font-semibold text-on-violet hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
+              className="ss-btn ss-btn-violet ss-btn-sm"
             >
               {pending ? "Submitting..." : "Submit report"}
             </button>
@@ -171,7 +171,7 @@ export function ReportButton({
               type="button"
               disabled={pending}
               onClick={closePanel}
-              className="inline-flex h-11 items-center border border-line px-4 text-sm font-medium text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="ss-btn ss-btn-outline ss-btn-sm"
             >
               Cancel
             </button>

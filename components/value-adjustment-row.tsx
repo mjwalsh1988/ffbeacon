@@ -14,8 +14,8 @@ import { PLAYER_PHOTO_RADIUS } from "@/components/player-headshot";
  * The percentage carries the same meaning without exposing the value scale, so
  * the line stays honest at either setting rather than disappearing at one.
  *
- * The badge takes PLAYER_PHOTO_RADIUS, the same corner as every headshot and
- * pick badge on the site, so the column of squares reads as one shape.
+ * The badge takes PLAYER_PHOTO_RADIUS, the same corner class as every headshot
+ * and pick badge on the site, so the column of squares reads as one shape.
  *
  * No hooks, so the client builder and the server-rendered share page can both
  * use it.
@@ -45,24 +45,24 @@ export function ValueAdjustmentRow({
     <li className="flex items-center gap-2.5">
       <span
         aria-hidden="true"
-        className={`flex shrink-0 items-center justify-center ${PLAYER_PHOTO_RADIUS} border border-dashed border-accent/50 bg-accent/[0.06] text-accent`}
+        className={`flex shrink-0 items-center justify-center ${PLAYER_PHOTO_RADIUS} border-2 border-dashed border-line text-ink`}
         style={{ width: size, height: size }}
       >
         <Plus className="h-4 w-4" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium text-ink">{label}</span>
+        <span className="block truncate text-base font-bold text-ink">{label}</span>
         {/*
           Says only what is true on every trade that earns a credit. "Credit for
           holding the best asset" is the obvious wording and it is wrong: the
           favored side is the one whose value is concentrated, which is usually
           but not always the side holding the single biggest piece.
         */}
-        <span className="block text-xs text-ink-subtle">
+        <span className="block text-[13px] text-ink-muted">
           Consolidation credit, for value concentrated in stronger assets
         </span>
       </span>
-      <span className="shrink-0 text-xs font-semibold tabular-nums text-accent">{amount}</span>
+      <span className="ss-fig shrink-0 text-[15px] font-semibold text-ink">{amount}</span>
     </li>
   );
 }

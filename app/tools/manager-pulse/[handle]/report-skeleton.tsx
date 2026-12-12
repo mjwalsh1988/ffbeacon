@@ -11,7 +11,7 @@
  * asked for reduced motion gets a static block instead.
  */
 
-const SHIMMER = "motion-safe:animate-pulse bg-surface/60";
+const SHIMMER = "motion-safe:animate-pulse bg-wash";
 
 export function ManagerReportSkeleton() {
   return (
@@ -45,7 +45,7 @@ export function ManagerReportSkeleton() {
 /** The avatar, the handle, the lens switch, and the five figure tiles. */
 function MastheadSkeleton() {
   return (
-    <div className="border border-line bg-surface-elevated/40 px-4 py-5 sm:px-6 sm:py-6">
+    <div className="border-t border-line px-4 py-5 sm:px-6 sm:py-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-center gap-4">
           <div className={`h-16 w-16 ${SHIMMER}`} />
@@ -69,7 +69,7 @@ function MastheadSkeleton() {
 /** One collapsible rail card: a summary row and a few figure rows. */
 function RailCardSkeleton({ rows = 4 }: { rows?: number }) {
   return (
-    <div className="overflow-hidden border border-line bg-surface/40">
+    <div className="overflow-hidden border-t border-line">
       <div className="border-b border-line px-4 py-3">
         <div className={`h-4 w-32 ${SHIMMER}`} />
       </div>
@@ -101,7 +101,7 @@ export function SectionSkeleton({
     <div
       aria-hidden="true"
       data-skeleton-for={label}
-      className="overflow-hidden border border-line bg-surface/40 p-5 sm:p-6"
+      className="overflow-hidden border-t border-line p-5 sm:p-6"
     >
       <div className={`h-3 w-32 ${SHIMMER}`} />
       <div className={`mt-3 h-10 w-40 ${SHIMMER}`} />

@@ -44,20 +44,20 @@ function resultTone(outcome: WeekRecap["outcome"]): {
     return {
       label: "Won",
       icon: <Trophy aria-hidden="true" className="h-4 w-4" />,
-      chip: "border-accent/50 bg-accent/10 text-accent",
+      chip: "ss-tag-ink",
     };
   }
   if (outcome === "loss") {
     return {
       label: "Lost",
       icon: <XCircle aria-hidden="true" className="h-4 w-4" />,
-      chip: "border-violet-ink/50 bg-violet/10 text-violet-ink",
+      chip: "ss-tag-dashed",
     };
   }
   return {
     label: "Tied",
     icon: <MinusCircle aria-hidden="true" className="h-4 w-4" />,
-    chip: "border-line-accent bg-ground/60 text-ink-muted",
+    chip: "ss-tag-wash",
   };
 }
 
@@ -83,21 +83,20 @@ export function WeekRecapPanel({
       title={`How week ${week} went`}
       helper="What your lineup did, measured against what each player was projected for."
       headingLevel={2}
-      glow
     >
       {/* THE SCORELINE. The two totals side by side, because a result is a
           comparison and printing one number would make a reader hunt for the
           other. */}
       {hasResult ? (
-        <div className="border border-line bg-ground/50 px-4 py-3">
+        <div className="border-t border-line py-3">
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span
-              className={`inline-flex items-center gap-1.5 border px-3 py-1 text-xs font-bold uppercase tracking-[0.12em] ${tone.chip}`}
+              className={`ss-tag inline-flex items-center gap-1.5 ${tone.chip}`}
             >
               {tone.icon}
               {tone.label}
             </span>
-            <span className="font-mono text-4xl font-black leading-none tabular-nums text-ink sm:text-5xl">
+            <span className="ss-fig text-4xl font-black leading-none text-ink sm:text-5xl">
               {fmtPoints(recap.scored ?? 0)}
               <span className="sr-only"> points, your team,</span>
             </span>
@@ -105,7 +104,7 @@ export function WeekRecapPanel({
                 pointer landing on it back to the whole paragraph. It also reads
                 correctly between the two sr-only clauses. */}
             <span className="text-sm text-ink-subtle">to</span>
-            <span className="font-mono text-2xl font-black tabular-nums text-ink-muted">
+            <span className="ss-fig text-2xl font-black text-ink-muted">
               {fmtPoints(opponent.actual ?? 0)}
               <span className="sr-only"> points, {opponent.teamName}</span>
             </span>
@@ -114,7 +113,7 @@ export function WeekRecapPanel({
               says who they are, so repeating the name here left a fragment
               ("against Team B, by 17.8 points") standing on its own. */}
           {recap.roundScored !== null && recap.roundOpponent !== null && (
-            <p className="mt-2 font-mono text-sm tabular-nums text-ink">
+            <p className="mt-2 ss-fig text-sm text-ink">
               Both legs: {fmtPoints(recap.roundScored)} to {fmtPoints(recap.roundOpponent)}
             </p>
           )}
@@ -125,7 +124,7 @@ export function WeekRecapPanel({
           </p>
         </div>
       ) : (
-        <p className="border border-line bg-ground/50 px-4 py-3 text-sm leading-relaxed text-ink-muted">
+        <p className="border-t border-line py-3 text-sm leading-relaxed text-ink-muted">
           {recap.scored === null
             ? "This week has not settled, so there is no final score yet."
             : `You scored ${fmtPoints(recap.scored)}. Sleeper published no opponent for this week, so there is no result to report.`}
@@ -135,11 +134,7 @@ export function WeekRecapPanel({
       {/* THE FINDING, and it only appears when there is one. */}
       {recap.costTheGame && (
         <div
-          className="mt-3 flex items-start gap-3 border border-violet-ink/50 px-4 py-3"
-          style={{
-            backgroundImage:
-              "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.18) 0%, transparent 65%)",
-          }}
+          className="mt-3 flex items-start gap-3 border-t-3 border-line py-3"
         >
           <Flame aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-violet-ink" />
           <p className="text-sm leading-relaxed text-ink">
@@ -155,7 +150,7 @@ export function WeekRecapPanel({
       )}
 
       {recap.outcome === "loss" && !recap.costTheGame && recap.bestPossible !== null && (
-        <p className="mt-3 border border-line bg-ground/40 px-4 py-3 text-sm leading-relaxed text-ink-muted">
+        <p className="mt-3 border-t border-line py-3 text-sm leading-relaxed text-ink-muted">
           Your best possible lineup scored {fmtPoints(recap.bestPossible)}, which still would
           not have caught {opponent?.teamName ?? "your opponent"}. This one was not about the
           lineup.
@@ -184,7 +179,7 @@ export function WeekRecapPanel({
           they were projected for.{" "}
           <a
             href={decisionsHref}
-            className="font-semibold text-accent underline-offset-2 transition-colors hover:text-violet-ink hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="font-semibold text-accent underline-offset-2 hover:text-violet-ink hover:underline"
           >
             See every manager&apos;s season on the Decisions page
           </a>
@@ -211,12 +206,12 @@ function SwingList({
     <section aria-labelledby={headingId}>
       <h3
         id={headingId}
-        className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle"
+        className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle"
       >
         {tone === "up" ? (
           <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5 text-accent" />
         ) : (
-          <ArrowDownRight aria-hidden="true" className="h-3.5 w-3.5 text-signal-warning" />
+          <ArrowDownRight aria-hidden="true" className="h-3.5 w-3.5 text-flare-ink" />
         )}
         {title}
       </h3>
@@ -227,7 +222,7 @@ function SwingList({
           {swings.map((swing) => (
             <li
               key={swing.player.sleeperId}
-              className="flex items-center gap-2.5 border border-line bg-ground/50 px-3 py-2"
+              className="flex items-center gap-2.5 border-t border-line py-3"
             >
               <span aria-hidden="true" className="shrink-0">
                 <PlayerHeadshot sleeperId={swing.player.sleeperId} name="" size={28} />
@@ -236,7 +231,7 @@ function SwingList({
                 <span className="block truncate text-[13px] font-semibold text-ink">
                   {swing.player.name}
                 </span>
-                <span className="block truncate font-mono text-[11px] tabular-nums text-ink-muted">
+                <span className="block truncate ss-fig text-[11px] text-ink-muted">
                   {fmtPoints(swing.actual)}
                   <span className="sr-only"> points scored,</span>
                   <span aria-hidden="true"> from </span>
@@ -246,8 +241,8 @@ function SwingList({
                 </span>
               </span>
               <span
-                className={`shrink-0 font-mono text-sm font-extrabold tabular-nums ${
-                  tone === "up" ? "text-accent" : "text-signal-warning"
+                className={`shrink-0 ss-fig text-sm font-extrabold ${
+                  tone === "up" ? "text-accent" : "text-flare-ink"
                 }`}
               >
                 {fmtSigned(swing.diff)}

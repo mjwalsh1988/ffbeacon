@@ -34,13 +34,13 @@ import {
   pts,
 } from "./bits";
 
-/** The rank numeral. The top three are drawn in the beacon gradient. */
+/** The rank numeral, in the display face. First place takes the lamp mark. */
 export function RankMark({ rank }: { rank: number }) {
   const top = rank <= 3;
   return (
     <span
-      className={`w-8 shrink-0 text-center font-mono text-lg font-black tabular-nums sm:w-9 sm:text-xl ${
-        top ? "" : "text-ink-subtle"
+      className={`ss-display w-9 shrink-0 text-center text-[26px] sm:w-12 sm:text-[30px] ${
+        rank === 1 ? "ss-mark" : top ? "" : "text-ink-subtle"
       }`}
     >
       <span className="sr-only">Rank </span>
@@ -56,7 +56,6 @@ export function RankMark({ rank }: { rank: number }) {
  * a screen reader hears the rank once.
  */
 function RankedAvatar({ rank, player }: { rank: number; player: LeaderboardPlayer }) {
-  const top = rank <= 3;
   return (
     <>
       <span className="hidden sm:contents">
@@ -70,8 +69,8 @@ function RankedAvatar({ rank, player }: { rank: number; player: LeaderboardPlaye
           size={40}
         />
         <span
-          className={`absolute -bottom-1.5 -left-1.5 inline-flex h-5 min-w-5 items-center justify-center border bg-ground px-1 font-mono text-[10px] font-black tabular-nums sm:hidden ${
-            top ? "border-accent/70 text-accent" : "border-line text-ink-muted"
+          className={`absolute -bottom-1.5 -left-1.5 inline-flex h-5 min-w-5 items-center justify-center border border-line bg-ground px-1 font-mono text-[10px] font-bold tabular-nums sm:hidden ${
+            rank === 1 ? "ss-mark" : "text-ink-muted"
           }`}
         >
           <span className="sr-only">Rank </span>
@@ -110,7 +109,7 @@ function NflTeam({ code }: { code: string | null }) {
 
 function rowTone(highlight: boolean): string {
   return highlight
-    ? "bg-accent/[0.06]"
+    ? "ss-row-mine"
     : "";
 }
 
@@ -151,7 +150,7 @@ export function LeaderRow({
         </div>
         <div aria-hidden="true" className="hidden min-w-0 flex-1 items-center gap-5 md:flex">
           <OwnershipStrip ownership={leader.ownership} currentRosterId={leader.currentRosterId} size="lg" />
-          <span className="block h-1.5 min-w-16 flex-1 overflow-hidden bg-ink/[0.07]">
+          <span className="block h-1.5 min-w-16 flex-1 overflow-hidden bg-wash">
             <span className="block h-full bg-violet" style={{ width: `${share * 100}%` }} />
           </span>
         </div>
@@ -227,4 +226,4 @@ export function PlayerWeekRow({
 }
 
 /** The list shell: an ordered list, named by the heading above it. */
-export const LIST_CLASS = "divide-y divide-line/60 overflow-hidden border border-line bg-ground/40";
+export const LIST_CLASS = "ss-rule-section divide-y divide-line";

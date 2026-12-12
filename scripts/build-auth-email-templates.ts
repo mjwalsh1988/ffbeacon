@@ -26,11 +26,12 @@ import {
   emailButton,
   emailHeading,
   emailParagraph,
+  EMAIL_COLORS,
 } from "@/lib/email/layout";
 
 const OUT_DIR = join(process.cwd(), "data", "auth-email-templates");
 
-const LINK_STYLE = "color:#7C3AED;font-weight:bold;text-decoration:none;";
+const LINK_STYLE = `color:${EMAIL_COLORS.link};font-weight:bold;text-decoration:underline;`;
 const CONTACT_LINK = `<a href="${EMAIL_SITE_URL}/contact" target="_blank" style="${LINK_STYLE}">contact us</a>`;
 const ACCOUNT_LINK = `<a href="${EMAIL_SITE_URL}/my-beacon/account" target="_blank" style="${LINK_STYLE}">your account page</a>`;
 
@@ -40,7 +41,7 @@ const ACCOUNT_LINK = `<a href="${EMAIL_SITE_URL}/my-beacon/account" target="_bla
  * which a screen reader reads out in full right after the button.
  */
 function linkFallback(address = "{{ .ConfirmationURL }}"): string {
-  return `<p style="margin:16px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.6;color:#5B6271;word-break:break-all;">If the button does not work, copy this address into your browser:<br />${address}</p>`;
+  return `<p style="margin:16px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.6;color:${EMAIL_COLORS.muted};word-break:break-all;">If the button does not work, copy this address into your browser:<br />${address}</p>`;
 }
 
 /**
@@ -54,9 +55,9 @@ const RESET_PASSWORD_URL = `${EMAIL_SITE_URL}/auth/reset?token_hash={{ .TokenHas
 /** A one-time code, large and spaced so it is easy to read and to copy. */
 function codeBox(): string {
   return `
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F6F4FF" style="margin:20px 0 0;background-color:#F6F4FF;border:1px solid #E5E7EB;border-left:4px solid #A855F7;border-radius:10px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:20px 0 0;border-top:3px solid ${EMAIL_COLORS.ink};border-bottom:1px solid ${EMAIL_COLORS.ink};">
       <tr>
-        <td align="center" style="padding:18px;font-family:'Courier New',Courier,monospace;font-size:28px;font-weight:bold;letter-spacing:0.2em;color:#1B1F2A;">{{ .Token }}</td>
+        <td align="center" style="padding:18px;font-family:'Courier New',Courier,monospace;font-size:28px;font-weight:bold;letter-spacing:0.2em;color:${EMAIL_COLORS.lamp};">{{ .Token }}</td>
       </tr>
     </table>`;
 }

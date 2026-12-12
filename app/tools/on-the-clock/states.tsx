@@ -1,7 +1,7 @@
 /**
  * Shared empty / loading / error blocks for On The Clock. Brand-consistent with
- * the rest of the site (League Pulse / FAAB): dashed-border empty cards, a
- * role="status" loading card, and a role="alert" danger card. No color-only
+ * the rest of the site (League Pulse / FAAB): ruled empty blocks, a
+ * role="status" loading block, and a role="alert" danger block. No color-only
  * state: every block carries text.
  */
 
@@ -11,7 +11,7 @@ export function LoadingCard({ label = "Loading draft..." }: { label?: string }) 
   return (
     <div
       role="status"
-      className="flex items-center gap-3 border border-line bg-surface/60 p-6 text-sm text-ink-muted"
+      className="flex items-center gap-3 border-t border-line p-6 text-sm text-ink-muted"
     >
       <Loader2 aria-hidden="true" className="h-5 w-5 animate-spin text-accent" />
       <span>{label}</span>
@@ -23,7 +23,7 @@ export function ErrorCard({ message }: { message: string }) {
   return (
     <div
       role="alert"
-      className="flex items-start gap-3 border border-signal-danger/40 bg-signal-danger/10 p-4 text-sm text-signal-danger"
+      className="flex items-start gap-3 border-t border-line p-4 text-sm text-signal-danger"
     >
       <AlertTriangle aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0" />
       <p>{message}</p>
@@ -53,16 +53,13 @@ export function EmptyCard({
 }) {
   const Heading = (`h${headingLevel}` as const) as "h2" | "h3" | "h4";
   return (
-    <div className="flex items-start gap-4 border border-dashed border-line bg-ground/40 p-6">
-      <span
-        aria-hidden="true"
-        className="flex h-11 w-11 shrink-0 items-center justify-center border border-line bg-surface text-accent"
-      >
-        <Inbox className="h-5 w-5" />
+    <div className="flex items-start gap-4 border-t-3 border-line py-6">
+      <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center text-ink">
+        <Inbox className="h-6 w-6" />
       </span>
       <div>
-        <Heading className="text-base font-semibold text-ink">{title}</Heading>
-        <p className="mt-1 text-sm leading-relaxed text-ink-muted">{body}</p>
+        <Heading className="ss-display text-[26px] text-ink">{title}</Heading>
+        <p className="mt-2 text-base leading-normal text-ink-muted">{body}</p>
       </div>
     </div>
   );
@@ -101,42 +98,20 @@ export function NotStartedCard({
   // the entire contents of a view.
   const Heading = (`h${headingLevel}` as const) as "h2" | "h3" | "h4";
   return (
-    <div
-      className="relative overflow-hidden border border-violet-ink/25 bg-surface/40 p-6 sm:p-8"
-      style={{
-        backgroundImage:
-          "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.10) 0%, transparent 55%), radial-gradient(ellipse at 100% 0%, rgba(34, 211, 238, 0.08) 0%, transparent 60%)",
-      }}
-    >
-      {/* Beacon hairline, matching the cockpit shells. Decorative. */}
-      <span
-        aria-hidden="true"
-        className="absolute inset-x-0 top-0 h-px"
-        style={{
-          backgroundImage:
-            "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-        }}
-      />
+    <div className="border-t-3 border-line py-6 sm:py-8">
       <div className="flex items-start gap-4">
-        <span
-          aria-hidden="true"
-          className="flex h-11 w-11 shrink-0 items-center justify-center border border-accent/40 bg-ground text-accent"
-        >
-          <Icon className="h-5 w-5" />
+        <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center text-ink">
+          <Icon className="h-6 w-6" />
         </span>
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
-            {eyebrow}
-          </p>
-          <Heading className="mt-1 text-lg font-semibold tracking-tight text-ink sm:text-xl">
-            {title}
-          </Heading>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">{body}</p>
+          <p className="ss-kicker">{eyebrow}</p>
+          <Heading className="ss-display mt-1 text-[30px] text-ink sm:text-[36px]">{title}</Heading>
+          <p className="mt-3 max-w-2xl text-base leading-normal text-ink-muted">{body}</p>
           {points.length > 0 && (
             <ul role="list" className="mt-4 space-y-1.5">
               {points.map((point) => (
                 <li key={point} className="flex items-start gap-2 text-sm text-ink-muted">
-                  <span aria-hidden="true" className="mt-1.5 h-1 w-1 shrink-0 bg-lamp" />
+                  <span aria-hidden="true" className="mt-1.5 h-1.5 w-1.5 shrink-0 bg-ink" />
                   <span>{point}</span>
                 </li>
               ))}

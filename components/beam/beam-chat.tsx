@@ -245,7 +245,7 @@ export function BeamChat({ starters }: { starters: string[] }) {
           <button
             type="button"
             onClick={clear}
-            className="inline-flex min-h-[44px] items-center gap-1.5 px-2 text-xs font-semibold text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="inline-flex min-h-[44px] items-center gap-1.5 px-2 text-xs font-bold text-ink hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
             Clear conversation
@@ -267,7 +267,7 @@ export function BeamChat({ starters }: { starters: string[] }) {
                     it is what every answer below it belongs to, and a screen
                     reader user navigates the transcript by heading. */}
                 <div className="flex justify-end">
-                  <h2 className="max-w-[85%] border border-violet-ink/30 bg-violet/15 px-3.5 py-2 text-sm font-medium leading-relaxed text-ink">
+                  <h2 className="max-w-[85%] border-2 border-line bg-wash px-3.5 py-2 text-sm font-medium leading-relaxed text-ink">
                     <span className="sr-only">You asked:</span>
                     {turn.question}
                   </h2>
@@ -279,7 +279,7 @@ export function BeamChat({ starters }: { starters: string[] }) {
                     {turn.pending && <Thinking />}
 
                     {turn.error && (
-                      <p className="border border-signal-danger bg-signal-danger/10 px-4 py-3 text-sm text-ink">
+                      <p className="border-2 border-signal-danger px-4 py-3 text-sm text-ink">
                         {turn.error}
                       </p>
                     )}
@@ -354,7 +354,7 @@ export function BeamChat({ starters }: { starters: string[] }) {
       {/* Composer. Pinned under the transcript, not sticky inside it, so the
           panel's own scroll never moves it. */}
       <form
-        className="shrink-0 border-t border-line bg-surface-elevated px-4 pb-[max(0.85rem,env(safe-area-inset-bottom))] pt-3 sm:px-5"
+        className="shrink-0 border-t-3 border-line bg-ground text-ink px-4 pb-[max(0.85rem,env(safe-area-inset-bottom))] pt-3 sm:px-5"
         onSubmit={(e) => {
           e.preventDefault();
           void submit(value);
@@ -363,7 +363,7 @@ export function BeamChat({ starters }: { starters: string[] }) {
         <label htmlFor={inputId} className="sr-only">
           Ask BEAM a question
         </label>
-        <div className="flex items-end gap-2 border border-line bg-ground px-3 py-2 transition-colors focus-within:border-accent/70">
+        <div className="flex items-end gap-2 border-2 border-line bg-field px-3 py-2 text-on-field focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus">
           <textarea
             ref={inputRef}
             id={inputId}
@@ -383,7 +383,7 @@ export function BeamChat({ starters }: { starters: string[] }) {
               }
             }}
             placeholder="Ask about a player, a stat, or a matchup"
-            className="ss-scroll max-h-[132px] min-h-[28px] flex-1 resize-none bg-transparent py-1.5 text-sm leading-relaxed text-ink placeholder:text-ink-muted focus:outline-none"
+            className="ss-scroll max-h-[132px] min-h-[28px] flex-1 resize-none bg-transparent py-1.5 text-sm leading-relaxed text-on-field focus:outline-none"
           />
           {/* aria-disabled, not disabled: a disabled button that the reader has
               just tabbed to disappears from the tab order under their hands. */}
@@ -391,10 +391,10 @@ export function BeamChat({ starters }: { starters: string[] }) {
             type="submit"
             aria-disabled={!canSend}
             aria-label={busy ? "BEAM is answering" : "Send question"}
-            className={`inline-flex h-11 w-11 shrink-0 items-center justify-center transition-opacity focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
+            className={`inline-flex h-11 w-11 shrink-0 items-center justify-center border-2 ${
               canSend
-                ? "bg-violet text-on-violet hover:opacity-90"
-                : "bg-line text-ink-muted opacity-70"
+                ? "border-ink bg-ink text-ground hover:bg-ink-muted"
+                : "border-dashed border-ink-subtle bg-field text-ink-subtle"
             }`}
           >
             {busy ? (
@@ -431,20 +431,8 @@ function Welcome({
 }) {
   return (
     <div className="flex flex-col items-center pt-2 text-center">
-      {/* The glow is a radial gradient painted behind the mascot, NOT a
-          drop-shadow filter on the image. A CSS filter over a transparent PNG
-          or WebP makes the browser blur the image's alpha mask on the main
-          thread, and it does it while the panel is mid-slide, which is exactly
-          when there is no frame budget to spare. A gradient is a plain paint. */}
+      {/* The mascot sits on the flat ground with no glow or filter behind it. */}
       <div className="relative flex justify-center">
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{
-            backgroundImage:
-              "radial-gradient(closest-side, rgba(168,85,247,0.30), rgba(168,85,247,0))",
-          }}
-        />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/img/beam-mascot.webp"
@@ -485,7 +473,7 @@ function Welcome({
                   disabled={disabled}
                   onClick={() => onPick(starter)}
                   aria-label={`Ask BEAM: ${starter}`}
-                  className="flex min-h-[44px] w-full items-center border border-line bg-surface/60 px-3 py-2 text-left text-sm leading-snug text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60"
+                  className="flex min-h-[44px] w-full items-center border-t-3 border-line px-3 py-2 text-left text-sm leading-snug text-ink hover:bg-wash disabled:opacity-60"
                 >
                   {starter}
                 </button>

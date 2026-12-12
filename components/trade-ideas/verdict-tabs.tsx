@@ -28,14 +28,13 @@ import {
  *   page. So the panels are rendered on the server, handed here as children, and
  *   this component does nothing but decide which one is visible.
  *
- * WHY THE TAB STRIP IS FRAMED
- *   As two bare cards on the page background they read as a summary of what is
- *   below rather than as a choice: nothing said the second one was reachable, so
- *   the Value half went unvisited for the same reason it would have gone
- *   unscrolled. The strip now sits in its own bordered tray under an eyebrow and
- *   a "Pick a view" hint, the same shape every other control group on the site
- *   wears, and the open tab carries the beacon gradient along its bottom edge.
- *   The affordance is the frame, the hint and the hover, never color alone.
+ * WHY THE TAB STRIP HAS A HEADER
+ *   As two bare buttons on the page background they read as a summary of what
+ *   is below rather than as a choice: nothing said the second one was reachable,
+ *   so the Value half went unvisited for the same reason it would have gone
+ *   unscrolled. The strip sits under a ruled eyebrow and a "Pick a view" hint,
+ *   as a joined row of ss-seg buttons, and the open tab is filled ink. The
+ *   affordance is the rule, the hint and the fill, never color alone.
  *
  * ACCESSIBILITY. The WAI tabs pattern, manual activation: arrow keys move focus
  * between tabs and Enter or Space selects, so a screen reader user can pass over
@@ -136,16 +135,16 @@ export function VerdictTabs({
       {/* The tray. Its visible eyebrow is a plain paragraph, not a label: a
           tablist is named by its aria-label, and a second accessible name would
           have a screen reader announce the group twice before the first tab. */}
-      <div className="border border-line-accent bg-surface/50 p-3 sm:p-4">
+      <div className="ss-section">
         <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">
+          <p className="ss-kicker">
             Explore the detail
           </p>
           {/* Says out loud that these are pressable. They are obvious once you
               have pressed one; this is for the reader who has not. aria-hidden
               because the tablist role already tells a screen reader exactly
               this, in its own words. */}
-          <p aria-hidden="true" className="text-[11px] text-ink-subtle">
+          <p aria-hidden="true" className="ss-label text-ink-subtle">
             Pick a view
           </p>
         </div>
@@ -156,9 +155,9 @@ export function VerdictTabs({
           role="tablist"
           aria-label="Trade evaluation detail"
           onKeyDown={onKeyDown}
-          className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap"
+          className="grid grid-cols-2 sm:flex sm:flex-wrap"
         >
-          {TABS.map(({ key, label, sub, Icon }) => {
+          {TABS.map(({ key, label, sub, Icon }, index) => {
             const selected = key === active;
             return (
               <button
@@ -177,46 +176,15 @@ export function VerdictTabs({
                 // makes a reader pass through every tab to reach the panel.
                 tabIndex={selected ? 0 : -1}
                 onClick={() => setActive(key)}
-                className={`group relative flex min-h-11 flex-col justify-center overflow-hidden border px-3 py-2.5 text-left transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:flex-1 sm:px-4 ${
-                  selected
-                    ? "border-accent/60 bg-accent/10 "
-                    : "border-line-accent bg-ground/70 hover:border-accent/50 hover:bg-surface-elevated"
+                className={`ss-seg h-auto flex-col items-start justify-center py-2.5 text-left sm:flex-1 ${
+                  index > 0 ? "-ml-0.5" : ""
                 }`}
               >
-                {/* The beacon gradient, under the open tab only. A second signal
-                    beside the fill, so which tab is open survives with no color
-                    perception at all. */}
-                {selected && (
-                  // pointer-events-none: the underline spans the bottom of the
-                  // tab, so without it a hover down there finds a nameless
-                  // decorative span instead of the tab.
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-violet"
-                  />
-                )}
-                <span
-                  className={`flex items-center gap-1.5 text-sm font-semibold transition-colors ${
-                    selected
-                      ? "text-ink"
-                      : "text-ink-muted group-hover:text-ink"
-                  }`}
-                >
-                  <Icon
-                    aria-hidden="true"
-                    className={`h-4 w-4 shrink-0 transition-colors ${
-                      selected
-                        ? "text-accent"
-                        : "text-ink-subtle group-hover:text-accent"
-                    }`}
-                  />
+                <span className="flex items-center gap-1.5 text-sm font-bold">
+                  <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
                   {label}
                 </span>
-                <span
-                  className={`mt-0.5 text-[11px] leading-tight transition-colors ${
-                    selected ? "text-ink-muted" : "text-ink-subtle"
-                  }`}
-                >
+                <span className="ss-label mt-0.5 font-normal normal-case leading-tight">
                   {sub}
                 </span>
               </button>
@@ -234,7 +202,7 @@ export function VerdictTabs({
         aria-labelledby={tabId("impact")}
         tabIndex={0}
         hidden={active !== "impact"}
-        className="mt-4 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="mt-4"
       >
         {impact}
       </div>
@@ -244,7 +212,7 @@ export function VerdictTabs({
         aria-labelledby={tabId("value")}
         tabIndex={0}
         hidden={active !== "value"}
-        className="mt-4 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="mt-4"
       >
         {value}
       </div>

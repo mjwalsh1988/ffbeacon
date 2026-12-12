@@ -15,7 +15,7 @@ export const runtime = "nodejs";
  * 1200x630 share card for a league's Power Pulse: the team the model expects
  * to win it at the left with its odds, and the top five teams by Power Pulse
  * at the right, each with its score, its record and its playoff and title
- * figures. FF Beacon brand only: the beacon gradient, Geist, the wordmark.
+ * figures. FF Beacon brand only: the night palette, the brand faces, the wordmark.
  *
  * Content comes from buildPowerPulseShareCard, the same object the page's
  * copy button reads back as a sentence, so the picture and its description

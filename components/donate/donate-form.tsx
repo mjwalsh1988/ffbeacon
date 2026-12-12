@@ -198,10 +198,10 @@ export function DonateForm({
    */
   const choiceClass = (selected: boolean) =>
     [
-      "flex min-h-11 cursor-pointer items-center justify-center border px-3 py-2 text-base font-semibold transition-colors",
+      "flex min-h-11 cursor-pointer items-center justify-center border-2 border-line px-3 py-2 text-base font-bold",
       selected
-        ? "border-violet-ink bg-violet/15 text-ink forced-colors:outline forced-colors:outline-2 forced-colors:outline-offset-[-4px]"
-        : "border-line bg-surface text-ink-muted hover:border-line-accent hover:text-ink",
+        ? "bg-ink text-ground forced-colors:outline forced-colors:outline-2 forced-colors:outline-offset-[-4px]"
+        : "bg-ground text-ink hover:bg-wash",
       "focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus",
     ].join(" ");
 
@@ -282,8 +282,8 @@ export function DonateForm({
             >
               Your amount, in dollars
             </label>
-            <div className="mt-1.5 flex items-center gap-2 border border-line bg-surface px-3 focus-within:border-violet-ink focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus">
-              <span aria-hidden="true" className="text-base font-semibold text-ink-muted">
+            <div className="mt-1.5 flex items-center gap-2 border-2 border-line bg-field px-3 text-on-field focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus">
+              <span aria-hidden="true" className="text-base font-bold text-on-field">
                 $
               </span>
               <input
@@ -308,7 +308,7 @@ export function DonateForm({
                   fieldError ? `${fieldErrorId} ${otherHintId}` : otherHintId
                 }
                 aria-invalid={fieldError ? true : undefined}
-                className="min-h-11 w-full bg-transparent text-base text-ink outline-none placeholder:text-ink-subtle"
+                className="min-h-11 w-full bg-transparent text-base text-on-field outline-none"
               />
             </div>
             {/* NOT a live region. It is the field's description, and it is
@@ -363,9 +363,8 @@ export function DonateForm({
               aria-disabled={pending || undefined}
               aria-busy={pending || undefined}
               className={[
-                "inline-flex min-h-12 w-full items-center justify-center gap-2 bg-violet px-4 text-sm font-semibold text-on-violet transition-opacity",
-                pending ? "opacity-70" : "hover:opacity-90",
-                "focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus",
+                "ss-btn w-full",
+                pending ? "opacity-70" : "",
               ].join(" ")}
             >
               {pending ? (
@@ -387,7 +386,7 @@ export function DonateForm({
             </p>
           </>
         ) : (
-          <p className="border border-dashed border-line bg-ground/40 p-3 text-xs leading-relaxed text-ink-muted">
+          <p className="border-2 border-dashed border-line p-3 text-xs leading-relaxed text-ink-muted">
             Card and wallet donations are switched off at the moment. PayPal and Venmo
             work as normal and reach exactly the same place.
           </p>
@@ -471,7 +470,7 @@ function ExternalPayOption({
   blockedHintId: string;
 }) {
   const shared =
-    "inline-flex min-h-12 w-full items-center justify-center gap-2 border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
+    "ss-btn ss-btn-outline w-full";
 
   if (href === null) {
     return (

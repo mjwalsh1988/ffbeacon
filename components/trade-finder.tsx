@@ -746,9 +746,9 @@ export function TradeFinder(props: {
             together with no seam between one question and the next. */}
         <section
           aria-labelledby={filtersId}
-          className="overflow-hidden border border-line bg-surface/50"
+          className="border-t-3 border-line"
         >
-          <div className="flex items-center gap-2 border-b border-line bg-surface-elevated/50 px-4 py-3">
+          <div className="flex items-center gap-2 border-b border-line py-3">
             <SlidersHorizontal
               aria-hidden="true"
               className="h-4 w-4 shrink-0 text-accent"
@@ -803,7 +803,7 @@ export function TradeFinder(props: {
                   <legend className="block p-0 text-sm font-semibold text-ink">
                     What the ranking should chase
                   </legend>
-                  <div className="mt-2 flex flex-wrap gap-1.5 border border-line bg-ground/40 p-1.5">
+                  <div className="mt-2 flex flex-wrap gap-1.5 border-b border-line pb-1.5">
                     {TRADE_STRATEGIES.map((option) => (
                       <div key={option.key} className="relative min-w-[8rem] flex-1">
                         <input
@@ -837,7 +837,7 @@ export function TradeFinder(props: {
                           // background images stripped both options would look
                           // identical and nothing on screen would say which is
                           // on.
-                          className="flex min-h-11 cursor-pointer items-center justify-center border border-transparent px-3 py-2 text-center text-sm font-bold text-ink-muted transition-colors hover:bg-surface-elevated/60 hover:text-on-violet peer-checked:bg-violet peer-checked:text-on-violet peer-checked:forced-colors:border-[Highlight] peer-checked:forced-colors:text-[Highlight] peer-focus-visible:outline peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus"
+                          className="flex min-h-11 cursor-pointer items-center justify-center border border-transparent px-3 py-2 text-center text-sm font-bold text-ink-muted transition-colors hover:bg-wash peer-checked:bg-violet peer-checked:text-on-violet peer-checked:forced-colors:border-[Highlight] peer-checked:forced-colors:text-[Highlight] peer-focus-visible:outline peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus"
                         >
                           {/* The label a sighted reader sees, then the
                               difference between the two options, which is the
@@ -962,7 +962,7 @@ export function TradeFinder(props: {
                 </div>
               )}
 
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 bg-ground/30 px-4 py-3.5">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line py-3.5">
               {/* Says what it does. This used to read "Find another trade" and
                   re-ran a deterministic search with unchanged inputs, which
                   handed back the trade already on screen. The sentence that sat
@@ -971,7 +971,7 @@ export function TradeFinder(props: {
               <button
                 type="submit"
                 disabled={pending}
-                className="inline-flex min-h-11 items-center gap-2 bg-violet px-4 py-2 text-sm font-bold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60"
+                className="ss-btn ss-btn-violet"
               >
                 {pending ? (
                   <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
@@ -1001,7 +1001,7 @@ export function TradeFinder(props: {
           a choice rather than as two loose buttons on the page background. Each
           carries its own count, which is the thing a reader actually wants from
           a tab label. */}
-      <div className="flex flex-wrap items-center gap-1.5 border border-line bg-surface/50 p-1.5">
+      <div className="flex items-center">
         <TabButton
           active={tab === "suggestions"}
           Icon={Lightbulb}
@@ -1030,7 +1030,7 @@ export function TradeFinder(props: {
         ) : (
           <Link
             href="/login"
-            className="inline-flex min-h-11 items-center gap-2 border border-dashed border-line px-3 py-2 text-sm font-semibold text-ink-muted transition-colors hover:border-accent/60 hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="ss-btn ss-btn-outline ss-btn-sm border-dashed"
           >
             <Bookmark aria-hidden="true" className="h-4 w-4" />
             Sign in to save
@@ -1039,7 +1039,7 @@ export function TradeFinder(props: {
       </div>
 
       {pending && (
-        <p className="flex items-center gap-2 border border-line bg-surface p-4 text-sm text-ink-muted">
+        <p className="flex items-center gap-2 border-b border-line py-4 text-sm text-ink-muted">
           <Loader2 aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin" />
           Working through the rosters.
         </p>
@@ -1048,7 +1048,7 @@ export function TradeFinder(props: {
       {!pending && error && (
         <p
           role="alert"
-          className="border border-signal-danger/40 bg-signal-danger/10 p-4 text-sm text-signal-danger"
+          className="border-l-4 border-flare-ink pl-3 text-sm text-signal-danger"
         >
           {error}
         </p>
@@ -1066,7 +1066,7 @@ export function TradeFinder(props: {
               A bar rather than three loose controls: the counter sits between
               the two arrows that move it, in its own tray, so the relationship
               is the layout rather than something to work out. */}
-          <div className="flex items-center gap-2 border border-line bg-surface/50 px-2 py-2">
+          <div className="flex items-center gap-2 border-b border-line py-2">
             <button
               type="button"
               onClick={() => go(-1)}
@@ -1088,7 +1088,7 @@ export function TradeFinder(props: {
               {/* What is behind the window, once, in three words rather than a
                   sentence hanging off the end of the row. */}
               {tab === "suggestions" && (meta?.beyondWindow ?? 0) > 0 && (
-                <p className="mt-0.5 flex items-center justify-center gap-1 text-[11px] text-ink-subtle">
+                <p className="mt-0.5 flex items-center justify-center gap-1 text-xs text-ink-subtle">
                   <Layers aria-hidden="true" className="h-3 w-3" />
                   {meta?.beyondWindow} more ranked behind
                 </p>
@@ -1116,7 +1116,7 @@ export function TradeFinder(props: {
           <div
             data-card-focus
             tabIndex={-1}
-            className="focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className=""
           >
             <TradeFinderCard
               suggestion={shownSuggestion}
@@ -1153,7 +1153,7 @@ export function TradeFinder(props: {
               accessible name spells out what a two-word label leaves implied, so
               a screen reader user pulling up the button list finds "Pass on this
               trade" rather than "Pass". */}
-          <div className="flex flex-wrap gap-1.5 border border-line bg-surface/50 p-1.5">
+          <div className="flex flex-wrap gap-2 border-t border-line pt-3">
             <button
               type="button"
               onClick={() => void copyPitch()}
@@ -1196,7 +1196,7 @@ export function TradeFinder(props: {
             ) : (
               <Link
                 href="/login"
-                className="inline-flex min-h-11 items-center gap-2 border border-dashed border-line px-3 py-2 text-sm font-semibold text-ink-muted transition-colors hover:border-accent/60 hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="ss-btn ss-btn-outline ss-btn-sm border-dashed"
               >
                 <Bookmark aria-hidden="true" className="h-4 w-4" />
                 Sign in to save
@@ -1209,7 +1209,7 @@ export function TradeFinder(props: {
                 onClick={() => void decline()}
                 aria-label="Pass on this trade"
                 aria-describedby={passNoteId}
-                className="inline-flex min-h-11 items-center gap-2 border border-line bg-surface px-3 py-2 text-sm font-semibold text-ink-muted transition-colors hover:border-violet-ink/60 hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="ss-btn ss-btn-outline ss-btn-sm"
               >
                 <ThumbsDown aria-hidden="true" className="h-4 w-4" />
                 <span aria-hidden="true">Pass</span>
@@ -1221,7 +1221,7 @@ export function TradeFinder(props: {
               out of the tree the description resolves from, so it stays visible
               text and the button points at it rather than restating it. */}
           {tab === "suggestions" && (
-            <p id={passNoteId} className="text-[11px] text-ink-subtle">
+            <p id={passNoteId} className="text-xs text-ink-subtle">
               Passing hides a trade for two weeks
               {props.isSignedIn ? "" : ", this visit only while signed out"}.
             </p>
@@ -1266,7 +1266,7 @@ export function TradeFinder(props: {
       )}
 
       {!pending && !error && !shownSuggestion && tab === "saved" && saved !== null && (
-        <div className="border border-dashed border-line bg-ground/40 p-5">
+        <div className="border-t-3 border-line py-5">
           <p className="flex items-center gap-2 text-base font-semibold text-ink">
             <Bookmark aria-hidden="true" className="h-4 w-4 text-ink-subtle" />
             No saved trades yet.
@@ -1309,10 +1309,10 @@ function describeFound(count: number): string {
 // The word is a label, not data; the icon plus the button's aria-label carry the
 // same meaning at every width.
 const NAV_BUTTON_CLASS =
-  "inline-flex min-h-11 min-w-11 items-center justify-center gap-1 border border-line bg-surface px-3 py-2 text-sm font-semibold text-ink transition-colors hover:border-accent/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-50";
+  "ss-btn ss-btn-outline ss-btn-sm min-w-11 gap-1";
 
 const ACTION_BUTTON_CLASS =
-  "inline-flex min-h-11 items-center gap-2 border border-line bg-surface px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-accent/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60";
+  "ss-btn ss-btn-outline ss-btn-sm";
 
 /**
  * Two buttons rather than a tablist.
@@ -1343,22 +1343,15 @@ function TabButton({
       // The count rides in the accessible name rather than being read as a
       // stray number after the label, which is what a bare "(3)" does.
       aria-label={count > 0 ? `${children}, ${count}` : children}
-      className={`inline-flex min-h-11 flex-1 items-center justify-center gap-2 border px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:flex-none ${
-        active
-          ? "border-accent/60 bg-accent/10 text-ink"
-          : "border-transparent text-ink-muted hover:border-line hover:bg-surface hover:text-ink"
-      }`}
+      className="ss-seg -ml-[2px] flex-1 gap-2 first:ml-0 sm:flex-none"
     >
-      <Icon
-        aria-hidden="true"
-        className={`h-4 w-4 shrink-0 ${active ? "text-accent" : "text-ink-subtle"}`}
-      />
+      <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
       <span aria-hidden="true">{children}</span>
       {count > 0 && (
         <span
           aria-hidden="true"
-          className={`px-1.5 py-0.5 text-[11px] font-bold tabular-nums ${
-            active ? "bg-accent/20 text-accent" : "bg-line-accent text-ink-muted"
+          className={`ss-tag ss-fig ${
+            active ? "ss-tag-lamp" : "ss-tag-dashed"
           }`}
         >
           {count}
@@ -1419,7 +1412,7 @@ function EmptyState({
   packageAsk: boolean;
 }) {
   return (
-    <div className="border border-dashed border-line bg-ground/40 p-5">
+    <div className="border-t-3 border-line py-5">
       <p className="flex items-center gap-2 text-base font-semibold text-ink">
         <SearchX aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-subtle" />
         {declinedAll ? "That is everything we found." : "No trade to suggest."}

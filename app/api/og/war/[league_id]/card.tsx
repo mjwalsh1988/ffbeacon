@@ -8,6 +8,7 @@
  * directly has to live in a sibling file instead.
  */
 
+import { OG_COLORS, OG_DISPLAY_STYLE } from "@/lib/og/brand";
 import { OFFENSE_POSITIONS, isDefender } from "@/lib/site";
 import { positionNoun } from "@/lib/site";
 import { ImageResponse } from "next/og";
@@ -34,21 +35,21 @@ export const CHART = { width: 1040, height: 380 } as const;
 // gold or violet on #0c0c18. Copied verbatim from
 // app/api/og/league/[league_id]/route.tsx, not retyped, so the two routes
 // can never drift apart on brand.
-const BG = "#0F0F1A";
-const BG_BASE = "#07070D";
-const INK = "#F4F4F8";
-const INK_MUTED = "#A8A8B8";
-const INK_SUBTLE = "#8A8A9C";
-const PURPLE = "#A855F7";
-const CYAN = "#22D3EE";
-const LINE = "#1F1F33";
+const BG = OG_COLORS.ground;
+const BG_BASE = OG_COLORS.ground;
+const INK = OG_COLORS.ink;
+const INK_MUTED = OG_COLORS.muted;
+const INK_SUBTLE = OG_COLORS.muted;
+const VIOLET_INK = OG_COLORS.violetInk;
+const LAMP = OG_COLORS.lamp;
+const LINE = OG_COLORS.ink;
 
 /**
  * Exported so route.test.ts can assert the brand safety rule (E5-3, no gold
  * hex, no #0c0c18) against the constants actually in force here, rather than
  * a second hardcoded copy of the palette living only in the test.
  */
-export const BRAND = { BG, BG_BASE, INK, INK_MUTED, INK_SUBTLE, PURPLE, CYAN, LINE };
+export const BRAND = { BG, BG_BASE, INK, INK_MUTED, INK_SUBTLE, VIOLET_INK, LAMP, LINE };
 
 /** Matches the league route's own validation (E5-5). */
 export function isValidLeagueId(id: string | null | undefined): id is string {
@@ -152,7 +153,7 @@ export function buildLegendRows(curves: PositionCurve[]): LegendRow[] {
     rows.push({
       position,
       label: `${position} ${warLabel} (${curve.structuralDemand} start)`,
-      color: POSITION_SERIES[position].color,
+      color: POSITION_SERIES[position].imageColor ?? POSITION_SERIES[position].color,
     });
   }
   return rows;
@@ -184,11 +185,11 @@ export function buildWarSvg(
     const style = POSITION_SERIES[series.position];
     const dashAttr = style.dash ? ` stroke-dasharray="${style.dash}"` : "";
     parts.push(
-      `<path d="${series.d}" fill="none" stroke="${style.color}" stroke-width="3"${dashAttr} stroke-linecap="round" stroke-linejoin="round" />`,
+      `<path d="${series.d}" fill="none" stroke="${style.imageColor ?? style.color}" stroke-width="3"${dashAttr} stroke-linecap="round" stroke-linejoin="round" />`,
     );
     if (series.markerAt) {
       const markerD = markerPath(style.marker, series.markerAt.x, series.markerAt.y, 7);
-      parts.push(`<path d="${markerD}" fill="${style.color}" />`);
+      parts.push(`<path d="${markerD}" fill="${style.imageColor ?? style.color}" />`);
     }
   }
 
@@ -224,7 +225,7 @@ export function notReadyImage(leagueName: string, season: number): Response {
           fontFamily: OG_FONT_FAMILY,
         }}
       >
-        <p style={{ fontSize: 48, fontWeight: 900, margin: 0 }}>FF Beacon</p>
+        <p style={{ ...OG_DISPLAY_STYLE, fontSize: 64, margin: 0 }}>FF Beacon</p>
         <p style={{ fontSize: 20, color: INK_MUTED, marginTop: 12 }}>
           {clip(leagueName, 60)}, {season}
         </p>
@@ -254,7 +255,7 @@ export function notFoundImage(reason: string): Response {
           fontFamily: OG_FONT_FAMILY,
         }}
       >
-        <p style={{ fontSize: 48, fontWeight: 900, margin: 0 }}>FF Beacon</p>
+        <p style={{ ...OG_DISPLAY_STYLE, fontSize: 64, margin: 0 }}>FF Beacon</p>
         <p style={{ fontSize: 24, color: INK_MUTED, marginTop: 16 }}>{reason}</p>
       </div>
     ),

@@ -32,7 +32,8 @@ import { Flame } from "lucide-react";
  * Published on <html> while the meter is docked, carrying its measured height.
  * Two things consume it:
  *   - app/globals.css pads the body, so the page's last content and the site
- *     footer can still be scrolled clear of the fixed bar.
+ *     footer can still be scrolled clear of the fixed bar. The tab bar's own
+ *     in-flow spacer sits at the end of the body, so the page clears both bars.
  *   - components/discord-cta.tsx lifts the floating invite above the bar
  *     instead of sitting on top of the score readout.
  * Removed as soon as the meter undocks (and on unmount), because an undocked
@@ -44,16 +45,21 @@ const DOCK_HEIGHT_VAR = "--ffb-dock-h";
 const DOCK_MEDIA_QUERY = "(max-width: 639px)";
 
 /** The meter at rest: the card this has always been, on every breakpoint. */
-const INLINE_CLASS = "border border-line bg-ground/40 p-4";
+const INLINE_CLASS = "border-t-3 border-line pt-4";
 
 /**
- * The meter docked to the viewport bottom. z-20 is deliberate. It has to sit
+ * The meter docked to the viewport bottom, lifted above the phone's fixed
+ * five-tab bar (components/mobile-tab-bar.tsx). That bar is 56 px of tab plus
+ * its 3 px top rule plus the device safe-area inset, so the meter's bottom is
+ * offset by the same calc(56px+3px+env(safe-area-inset-bottom)) and carries no
+ * safe-area padding of its own. Docking only happens below 640 px, where the tab
+ * bar is always shown. z-20 is deliberate. It has to sit
  * above the page content it overlays, but below the guess combobox's suggestion
  * list (z-30), which is the round's primary control and must never be covered,
  * and below the leaderboard sheet (z-50).
  */
 const DOCKED_CLASS =
-  "fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]";
+  "fixed inset-x-0 bottom-[calc(56px+3px+env(safe-area-inset-bottom))] z-20 border-t-3 border-line bg-ground p-3";
 
 export interface ScoreMeterProps {
   score: number;
@@ -158,12 +164,6 @@ export function ScoreMeter({ score, startingScore, burned }: ScoreMeterProps) {
   // trade-margin-graph.tsx.
   const fillPct = burned ? 0 : clampedPct === 0 ? 0 : Math.max(clampedPct, 4);
 
-  // The traveling-current animation runs only while there is signal left to
-  // carry it. A burned-out or zeroed meter has no fill to draw it in anyway,
-  // and a dead signal should read as dead rather than still humming.
-  // See the .scout-current block in app/globals.css.
-  const live = !burned && fillPct > 0;
-
   const summary = burned
     ? "Score zero. The signal has burned out; this round can no longer score."
     : `Score ${score} of ${startingScore} points remaining. The signal burns out at zero.`;
@@ -195,25 +195,11 @@ export function ScoreMeter({ score, startingScore, burned }: ScoreMeterProps) {
 
         <div
           aria-hidden="true"
-          className={`relative mt-3 h-3.5 w-full overflow-hidden bg-line/60 ${
-            burned ? "border border-signal-danger/40" : ""
-          }`}
+          className={`ss-bar mt-3 w-full ${burned ? "ss-bar-flare" : ""}`}
         >
-          <span
-            aria-hidden="true"
-            className="absolute inset-y-0 left-0 z-10 w-0.5 bg-signal-danger-deep"
-          />
-          {/* overflow-hidden so the current layers clip to the fill's own pill
-            shape instead of squaring off its leading edge. */}
-          <span
-            className={`absolute inset-y-0 left-0 overflow-hidden transition-[width] duration-500 motion-reduce:transition-none ${
-              live ? "scout-current" : ""
-            }`}
-            style={{
-              width: `${fillPct}%`,
-              backgroundImage:
-                "linear-gradient(90deg, #7C3AED 0%, #A855F7 45%, #22D3EE 100%)",
-            }}
+          <div
+            className="ss-bar-fill transition-[width] duration-500 motion-reduce:transition-none"
+            style={{ width: `${fillPct}%` }}
           />
         </div>
 

@@ -194,20 +194,20 @@ async function loadRunLeagues(
 }
 
 function statusTone(status: string): string {
-  if (status === "error") return "border-signal-danger/40 bg-signal-danger/10 text-signal-danger";
-  if (status === "complete") return "border-signal-success/40 bg-signal-success/10 text-signal-success";
-  if (status === "throttled") return "border-signal-warning/40 bg-signal-warning/10 text-signal-warning";
+  if (status === "error") return "ss-tag ss-tag-flare";
+  if (status === "complete") return "ss-tag";
+  if (status === "throttled") return "ss-tag";
   if (status === "capturing" || status === "computing")
-    return "border-accent/40 bg-accent/10 text-accent";
-  return "border-line bg-surface text-ink-muted";
+    return "ss-tag";
+  return "ss-tag";
 }
 
 function leagueStatusTone(status: string): string {
-  if (status === "failed") return "border-signal-danger/40 bg-signal-danger/10 text-signal-danger";
+  if (status === "failed") return "ss-tag ss-tag-flare";
   if (status === "done" || status === "fresh")
-    return "border-signal-success/40 bg-signal-success/10 text-signal-success";
-  if (status === "queued") return "border-accent/40 bg-accent/10 text-accent";
-  return "border-line bg-surface text-ink-muted";
+    return "ss-tag";
+  if (status === "queued") return "ss-tag";
+  return "ss-tag";
 }
 
 export default async function ManagerPulseRunsPage({
@@ -259,7 +259,7 @@ export default async function ManagerPulseRunsPage({
     <>
       <ManagerPulseSubnav />
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
-        <h1 className="text-2xl font-semibold tracking-tight text-ink">Manager Pulse runs</h1>
+        <h1 className="ss-display text-[clamp(40px,5vw,64px)]">Manager Pulse runs</h1>
         <p className="mt-2 max-w-2xl text-sm text-ink-muted">
           Every requested lookup, newest first: who was looked up, how far the capture got, and what
           it says when something stalls.
@@ -272,7 +272,7 @@ export default async function ManagerPulseRunsPage({
         </p>
 
         <section aria-labelledby="mp-runs-telemetry" className="mt-8">
-          <h2 id="mp-runs-telemetry" className="text-lg font-semibold tracking-tight text-ink">
+          <h2 id="mp-runs-telemetry" className="ss-display text-[clamp(24px,3vw,32px)]">
             Job telemetry, last 24 hours
           </h2>
           <p className="mt-2 max-w-2xl text-sm text-ink-muted">
@@ -280,7 +280,7 @@ export default async function ManagerPulseRunsPage({
             every job that finished in the last 24 hours.
           </p>
           {telemetry.capped ? (
-            <p className="mt-2 border border-signal-warning/40 bg-signal-warning/10 px-3 py-2 text-xs text-signal-warning">
+            <p className="mt-2 text-xs text-signal-warning border-t-3 border-line pt-3">
               This reads at most {TELEMETRY_ROW_CAP} finished jobs, newest first. On a day busier than
               that cap, the figures below reflect a shorter, more recent slice of the 24-hour window
               rather than all of it.
@@ -290,30 +290,30 @@ export default async function ManagerPulseRunsPage({
             tabIndex={0}
             role="region"
             aria-label="Job telemetry table, scrollable"
-            className="mt-3 overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="mt-3 overflow-x-auto focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ss-scroll"
           >
-            <table className="w-full text-sm">
+            <table className="ss-table w-full">
               <caption className="sr-only">
                 Duration and Sleeper call count percentiles by job kind, over the last 24 hours
               </caption>
-              <thead className="bg-surface/60 text-xs uppercase tracking-wide text-ink-subtle">
+              <thead>
                 <tr>
-                  <th scope="col" className="px-3 py-2 text-left font-semibold">
+                  <th scope="col">
                     Job kind
                   </th>
-                  <th scope="col" className="px-3 py-2 text-left font-semibold">
+                  <th scope="col">
                     Duration p50
                   </th>
-                  <th scope="col" className="px-3 py-2 text-left font-semibold">
+                  <th scope="col">
                     Duration p95
                   </th>
-                  <th scope="col" className="px-3 py-2 text-left font-semibold">
+                  <th scope="col">
                     Sleeper calls p50
                   </th>
-                  <th scope="col" className="px-3 py-2 text-left font-semibold">
+                  <th scope="col">
                     Sleeper calls p95
                   </th>
-                  <th scope="col" className="px-3 py-2 text-left font-semibold">
+                  <th scope="col">
                     Sample
                   </th>
                 </tr>
@@ -328,15 +328,15 @@ export default async function ManagerPulseRunsPage({
                   const callsP50 = percentileNearestRank(calls, 0.5);
                   const callsP95 = percentileNearestRank(calls, 0.95);
                   return (
-                    <tr key={kind} className="border-t border-line/60">
-                      <th scope="row" className="px-3 py-2 text-left font-normal text-ink">
+                    <tr key={kind}>
+                      <th scope="row">
                         {JOB_KIND_LABEL[kind]}
                       </th>
-                      <td className="px-3 py-2 text-ink-muted">{formatDuration(durationP50)}</td>
-                      <td className="px-3 py-2 text-ink-muted">{formatDuration(durationP95)}</td>
-                      <td className="px-3 py-2 text-ink-muted">{callsP50 ?? "n/a"}</td>
-                      <td className="px-3 py-2 text-ink-muted">{callsP95 ?? "n/a"}</td>
-                      <td className="px-3 py-2 text-ink-muted">
+                      <td className="text-ink-muted">{formatDuration(durationP50)}</td>
+                      <td className="text-ink-muted">{formatDuration(durationP95)}</td>
+                      <td className="text-ink-muted">{callsP50 ?? "n/a"}</td>
+                      <td className="text-ink-muted">{callsP95 ?? "n/a"}</td>
+                      <td className="text-ink-muted">
                         {durations.length} duration, {calls.length} call sample
                         {calls.length === 1 ? "" : "s"}
                       </td>
@@ -353,7 +353,7 @@ export default async function ManagerPulseRunsPage({
         </section>
 
         {error ? (
-          <p className="mt-6 border border-signal-danger/40 bg-signal-danger/10 px-3 py-2 text-sm text-signal-danger">
+          <p className="mt-6 text-sm text-signal-danger border-t-3 border-flare-ink pt-3">
             Could not load runs. {error.message}
           </p>
         ) : (
@@ -372,7 +372,7 @@ export default async function ManagerPulseRunsPage({
                   id="run-status"
                   name="status"
                   defaultValue={statusFilter ?? ""}
-                  className="min-h-11 w-56 border border-line bg-surface px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  className="ss-field w-56"
                 >
                   <option value="">All statuses</option>
                   {RUN_STATUSES.map((s) => (
@@ -384,7 +384,7 @@ export default async function ManagerPulseRunsPage({
               </div>
               <button
                 type="submit"
-                className="inline-flex min-h-11 items-center border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="ss-btn ss-btn-outline ss-btn-sm"
               >
                 Filter
               </button>
@@ -404,7 +404,7 @@ export default async function ManagerPulseRunsPage({
             </p>
 
             {leaguesCapped ? (
-              <p className="mt-2 border border-signal-warning/40 bg-signal-warning/10 px-3 py-2 text-xs text-signal-warning">
+              <p className="mt-2 text-xs text-signal-warning border-t-3 border-line pt-3">
                 This page reads at most {RUN_LEAGUE_ROW_CAP} league-season rows across the runs shown
                 below. Some runs&apos; league lists on this page may be incomplete; narrow the status
                 filter or move to a different page to see the rest.
@@ -412,7 +412,7 @@ export default async function ManagerPulseRunsPage({
             ) : null}
 
             {runs.length === 0 ? (
-              <p className="mt-4 border border-line bg-surface/40 p-6 text-sm text-ink-muted">
+              <p className="mt-4 text-sm text-ink-muted border-t-3 border-line pt-4">
                 No runs match that filter.
               </p>
             ) : (
@@ -421,36 +421,36 @@ export default async function ManagerPulseRunsPage({
                   tabIndex={0}
                   role="region"
                   aria-label="Manager Pulse runs table, scrollable"
-                  className="mt-4 overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  className="mt-4 overflow-x-auto focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ss-scroll"
                 >
-                  <table className="w-max min-w-full border-collapse text-sm">
+                  <table className="ss-table w-max min-w-full">
                     <caption className="sr-only">
                       Manager Pulse runs, newest first, page {currentPage} of {totalPages}
                     </caption>
-                    <thead className="bg-surface/60 text-xs uppercase tracking-wide text-ink-subtle">
+                    <thead>
                       <tr>
-                        <th scope="col" className="px-3 py-2 text-left font-semibold">
+                        <th scope="col">
                           Handle
                         </th>
-                        <th scope="col" className="px-3 py-2 text-left font-semibold">
+                        <th scope="col">
                           Window
                         </th>
-                        <th scope="col" className="px-3 py-2 text-left font-semibold">
+                        <th scope="col">
                           Status
                         </th>
-                        <th scope="col" className="px-3 py-2 text-left font-semibold">
+                        <th scope="col">
                           Progress
                         </th>
-                        <th scope="col" className="px-3 py-2 text-left font-semibold">
+                        <th scope="col">
                           Requested
                         </th>
-                        <th scope="col" className="px-3 py-2 text-left font-semibold">
+                        <th scope="col">
                           Duration
                         </th>
-                        <th scope="col" className="px-3 py-2 text-left font-semibold">
+                        <th scope="col">
                           Detail
                         </th>
-                        <th scope="col" className="px-3 py-2 text-left font-semibold">
+                        <th scope="col">
                           Leagues
                         </th>
                       </tr>
@@ -463,14 +463,14 @@ export default async function ManagerPulseRunsPage({
                             ? new Date(run.completed_at).getTime() - new Date(run.requested_at).getTime()
                             : null;
                         return (
-                          <tr key={run.id} className="border-t border-line/60 align-top">
-                            <th scope="row" className="px-3 py-2 text-left font-normal text-ink">
+                          <tr key={run.id} className="align-top">
+                            <th scope="row">
                               {run.sleeper_handle ?? run.sleeper_user_id}
                             </th>
-                            <td className="px-3 py-2 text-ink-muted">
+                            <td className="text-ink-muted">
                               {run.season_from} to {run.season_to}
                               {!run.counts_against_cooldown ? (
-                                <span className="ml-1.5 inline-flex items-center border border-accent/40 bg-accent/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-accent">
+                                <span className="ss-kicker ml-1.5">
                                   Free run
                                   <span className="sr-only">
                                     : this run queued no new work, so it did not use the reader&apos;s
@@ -479,14 +479,14 @@ export default async function ManagerPulseRunsPage({
                                 </span>
                               ) : null}
                             </td>
-                            <td className="px-3 py-2">
+                            <td>
                               <span
-                                className={`inline-flex items-center border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${statusTone(run.status)}`}
+                                className={statusTone(run.status)}
                               >
                                 {run.status}
                               </span>
                             </td>
-                            <td className="px-3 py-2 text-ink">
+                            <td className="text-ink">
                               {run.leagues_done} of {run.leagues_total}
                               {run.leagues_failed > 0 ? (
                                 <span className="ml-1 text-signal-danger">
@@ -494,12 +494,12 @@ export default async function ManagerPulseRunsPage({
                                 </span>
                               ) : null}
                             </td>
-                            <td className="px-3 py-2 text-ink-muted">{formatEastern(run.requested_at)}</td>
-                            <td className="px-3 py-2 text-ink-muted">{formatDuration(durationMs)}</td>
-                            <td className="max-w-xs px-3 py-2 text-ink-muted">
+                            <td className="text-ink-muted">{formatEastern(run.requested_at)}</td>
+                            <td className="text-ink-muted">{formatDuration(durationMs)}</td>
+                            <td className="max-w-xs text-ink-muted">
                               {run.detail ?? ""}
                             </td>
-                            <td className="px-3 py-2">
+                            <td>
                               <details>
                                 <summary className="min-h-11 cursor-pointer select-none px-2 py-2 text-xs font-semibold text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
                                   {leagues.length} league{leagues.length === 1 ? "" : "s"}
@@ -513,14 +513,14 @@ export default async function ManagerPulseRunsPage({
                                     {leagues.map((lg) => (
                                       <li
                                         key={`${lg.run_id}-${lg.sleeper_league_id}-${lg.season}`}
-                                        className="border border-line/60 bg-surface/40 p-2"
+                                        className="border-t-3 border-line pt-4"
                                       >
                                         <p className="text-xs font-medium text-ink">
                                           {lg.league_name ?? "Unnamed league"}{" "}
                                           <span className="text-ink-subtle">{lg.season}</span>
                                         </p>
                                         <span
-                                          className={`mt-1 inline-flex items-center border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${leagueStatusTone(lg.status)}`}
+                                          className={`mt-1 ${leagueStatusTone(lg.status)}`}
                                         >
                                           {lg.status}
                                         </span>

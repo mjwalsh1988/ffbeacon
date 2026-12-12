@@ -1,3 +1,4 @@
+import { OG_COLORS, OG_DISPLAY_STYLE, OG_MONO_STYLE } from "@/lib/og/brand";
 import { ImageResponse } from "next/og";
 import { normalizeHandle, validateHandleFormat } from "@/lib/signal";
 import { isReservedRouteSegment } from "@/lib/signal/reserved-routes";
@@ -28,25 +29,24 @@ const CACHE_CONTROL = "public, s-maxage=3600, stale-while-revalidate=86400";
 // (lib/og/assets.ts carries the font, mark and photo helpers, not a palette).
 // NEVER reference DPC's gold or violet on #0c0c18. The quietest visible text
 // here is INK_MUTED, lighter than the #8A8A9C floor.
-const BG = "#0F0F1A";
-const BG_BASE = "#07070D";
-const INK = "#F4F4F8";
-const INK_MUTED = "#A8A8B8";
-const PURPLE = "#A855F7";
-const CYAN = "#22D3EE";
-const LINE = "#1F1F33";
+const BG_BASE = OG_COLORS.ground;
+const INK = OG_COLORS.ink;
+const INK_MUTED = OG_COLORS.muted;
+const VIOLET_INK = OG_COLORS.violetInk;
+const LAMP = OG_COLORS.lamp;
+const LINE = OG_COLORS.ink;
 
 /** Same hues the position pills use on the site (tailwind.config.ts `position.*`). */
 const POSITION_COLOR: Record<string, string> = {
-  QB: "#F87171",
-  RB: "#34D399",
-  WR: "#60A5FA",
-  TE: "#FBBF24",
-  K: "#F472B6",
-  DEF: "#94A3B8",
-  DL: "#A3E635",
-  LB: "#E879F9",
-  DB: "#818CF8",
+  QB: OG_COLORS.ink,
+  RB: OG_COLORS.violetInk,
+  WR: OG_COLORS.muted,
+  TE: OG_COLORS.ink,
+  K: OG_COLORS.muted,
+  DEF: OG_COLORS.muted,
+  DL: OG_COLORS.ink,
+  LB: OG_COLORS.violetInk,
+  DB: OG_COLORS.muted,
 };
 
 const PREVIEW_COUNT = 5;
@@ -129,7 +129,7 @@ export async function GET(
           height: "100%",
           display: "flex",
           flexDirection: "column",
-          background: `linear-gradient(180deg, ${BG} 0%, ${BG_BASE} 100%)`,
+          background: OG_COLORS.ground,
           color: INK,
           fontFamily: OG_FONT_FAMILY,
           fontWeight: 500,
@@ -137,7 +137,7 @@ export async function GET(
           position: "relative",
         }}
       >
-        {/* Beacon gradient accent bar */}
+        {/* Ink rule along the top edge */}
         <div
           style={{
             position: "absolute",
@@ -145,7 +145,7 @@ export async function GET(
             left: 0,
             width: "100%",
             height: 6,
-            background: `linear-gradient(135deg, ${PURPLE} 0%, ${CYAN} 100%)`,
+            background: OG_COLORS.ink,
           }}
         />
 
@@ -177,13 +177,12 @@ export async function GET(
                 display: "flex",
                 alignItems: "baseline",
                 gap: 10,
-                padding: "8px 16px",
-                borderRadius: 999,
-                border: `1px solid ${CYAN}66`,
-                background: `${CYAN}14`,
+                padding: "8px 0 0 0",
+                borderTop: `3px solid ${LINE}`,
               }}
             >
-              <p style={{ fontSize: 26, fontWeight: 900, margin: 0, color: CYAN }}>
+              {/* The one lamp highlight in the image: the agreement figure. */}
+              <p style={{ ...OG_MONO_STYLE, fontSize: 28, margin: 0, color: LAMP }}>
                 {`${extras.agreementPercent}%`}
               </p>
               <p style={{ fontSize: 18, margin: 0, color: INK_MUTED }}>
@@ -195,21 +194,20 @@ export async function GET(
 
         <p
           style={{
+            ...OG_MONO_STYLE,
             fontSize: 18,
-            color: CYAN,
+            color: INK_MUTED,
             margin: "22px 0 0 0",
             textTransform: "uppercase",
             letterSpacing: 3,
-            fontWeight: 900,
           }}
         >
           {clip(eyebrow, 60)}
         </p>
         <h1
           style={{
-            fontSize: 50,
-            fontWeight: 900,
-            letterSpacing: -1.5,
+            ...OG_DISPLAY_STYLE,
+            fontSize: 64,
             margin: "8px 0 6px 0",
             lineHeight: 1.05,
           }}
@@ -248,7 +246,7 @@ export async function GET(
             marginTop: "auto",
           }}
         >
-          <p style={{ fontSize: 17, fontWeight: 900, color: INK_MUTED, margin: 0 }}>
+          <p style={{ ...OG_MONO_STYLE, fontSize: 17, color: INK_MUTED, margin: 0 }}>
             ffbeacon.com
           </p>
         </div>
@@ -287,17 +285,15 @@ function PlayerRow({
         alignItems: "center",
         gap: 16,
         height: 54,
-        padding: "0 16px",
-        borderRadius: 12,
-        border: `1px solid ${LINE}`,
-        background: "rgba(168, 85, 247, 0.05)",
+        padding: "0",
+        borderBottom: `1px solid ${LINE}`,
       }}
     >
       <p
         style={{
-          fontSize: 24,
-          fontWeight: 900,
-          color: CYAN,
+          ...OG_DISPLAY_STYLE,
+          fontSize: 32,
+          color: INK,
           margin: 0,
           width: 44,
         }}
@@ -315,9 +311,8 @@ function PlayerRow({
           style={{
             width: 40,
             height: 40,
-            borderRadius: 8,
             objectFit: "cover",
-            border: `2px solid ${posColor}88`,
+            border: `2px solid ${posColor}`,
             background: BG_BASE,
           }}
         />
@@ -326,15 +321,13 @@ function PlayerRow({
           style={{
             width: 40,
             height: 40,
-            borderRadius: 8,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
+            ...OG_MONO_STYLE,
             fontSize: 12,
-            fontWeight: 900,
             color: posColor,
-            border: `2px solid ${posColor}55`,
-            background: `${posColor}1A`,
+            border: `2px solid ${posColor}`,
           }}
         >
           {position}
@@ -348,14 +341,12 @@ function PlayerRow({
       {tier ? (
         <p
           style={{
+            ...OG_MONO_STYLE,
             fontSize: 14,
-            fontWeight: 900,
             margin: 0,
             padding: "3px 10px",
-            borderRadius: 999,
-            color: PURPLE,
-            background: `${PURPLE}1F`,
-            border: `1px solid ${PURPLE}66`,
+            color: VIOLET_INK,
+            border: `1px solid ${VIOLET_INK}`,
           }}
         >
           {tier}
@@ -456,7 +447,7 @@ function fallbackImage(): Response {
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
-          background: `linear-gradient(180deg, ${BG} 0%, ${BG_BASE} 100%)`,
+          background: OG_COLORS.ground,
           color: INK,
           fontFamily: OG_FONT_FAMILY,
           fontWeight: 500,
@@ -470,7 +461,7 @@ function fallbackImage(): Response {
           height={64}
           style={{ width: 64, height: 64 }}
         />
-        <p style={{ fontSize: 46, fontWeight: 900, margin: "16px 0 0 0" }}>{OG_WORDMARK}</p>
+        <p style={{ ...OG_DISPLAY_STYLE, fontSize: 64, margin: "16px 0 0 0" }}>{OG_WORDMARK}</p>
         <p style={{ fontSize: 24, color: INK_MUTED, marginTop: 14 }}>
           Your signal through the fantasy noise.
         </p>

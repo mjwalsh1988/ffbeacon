@@ -1,3 +1,4 @@
+import { OG_COLORS, OG_DISPLAY_STYLE, OG_MONO_STYLE } from "@/lib/og/brand";
 import { ImageResponse } from "next/og";
 import { createAdminClient } from "@/lib/supabase/server";
 import { resolveLeagueContext } from "@/lib/league-format-resolution";
@@ -18,28 +19,27 @@ import { clip, defenderFooterLine, displayName } from "@/lib/og/display-name";
 export const runtime = "nodejs";
 
 const SIZE = { width: 1200, height: 630 } as const;
-const BG = "#0F0F1A";
-const BG_BASE = "#07070D";
-const INK = "#F4F4F8";
-const INK_MUTED = "#A8A8B8";
-const INK_SUBTLE = "#8A8A9C";
-const PURPLE = "#A855F7";
-const CYAN = "#22D3EE";
-const AMBER = "#F59E0B";
-const LINE = "#1F1F33";
-const PANEL = "#0B0B14";
+const BG = OG_COLORS.ground;
+const INK = OG_COLORS.ink;
+const INK_MUTED = OG_COLORS.muted;
+const INK_SUBTLE = OG_COLORS.muted;
+const LINE = OG_COLORS.ink;
 
-/** Same hues the roster columns use on the site (tailwind.config.ts `position.*`). */
+/**
+ * Position label hues, kept inside ink, muted and violet text so the one lamp
+ * highlight on the card stays the Total tile. Positions also differ by the
+ * letters printed in each column header.
+ */
 const POSITION_COLOR: Record<string, string> = {
-  QB: "#F87171",
-  RB: "#34D399",
-  WR: "#60A5FA",
-  TE: "#FBBF24",
-  K: "#F472B6",
-  DEF: "#94A3B8",
-  DL: "#A3E635",
-  LB: "#E879F9",
-  DB: "#818CF8",
+  QB: OG_COLORS.ink,
+  RB: OG_COLORS.violetInk,
+  WR: OG_COLORS.muted,
+  TE: OG_COLORS.ink,
+  K: OG_COLORS.muted,
+  DEF: OG_COLORS.muted,
+  DL: OG_COLORS.ink,
+  LB: OG_COLORS.violetInk,
+  DB: OG_COLORS.muted,
 };
 
 /**
@@ -48,7 +48,7 @@ const POSITION_COLOR: Record<string, string> = {
  * They are the SAME lucide paths the site renders (Star and Scissors, v0.460),
  * copied here rather than imported, because Satori resolves `currentColor` from
  * nothing and a component's default attributes would arrive strokeless. The
- * colors are the site's own: cyan for strength, amber for caution.
+ * colors come from the share palette: ink for strength, muted for caution.
  *
  * A data URI is decoded in-process, so neither of these costs a network fetch
  * at render time. Built once at module load, not per row.
@@ -66,13 +66,13 @@ function iconDataUri(
 
 const STAR_ICON = iconDataUri(
   '<path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/>',
-  { fill: CYAN, stroke: CYAN },
+  { fill: OG_COLORS.ink, stroke: OG_COLORS.ink },
 );
 
 const SCISSORS_ICON = iconDataUri(
   '<circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/>' +
     '<circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/>',
-  { fill: "none", stroke: AMBER },
+  { fill: "none", stroke: OG_COLORS.muted },
 );
 
 /** Rendered size of a mark inside a roster row, and the room it needs. */
@@ -174,7 +174,7 @@ export async function GET(
         height: "100%",
         display: "flex",
         flexDirection: "column",
-        background: `linear-gradient(180deg, ${BG} 0%, ${BG_BASE} 100%)`,
+        background: OG_COLORS.ground,
         color: INK,
         fontFamily: OG_FONT_FAMILY,
         fontWeight: 500,
@@ -182,7 +182,7 @@ export async function GET(
         position: "relative",
       }}
     >
-      {/* Beacon gradient accent */}
+      {/* Ink rule along the top edge */}
       <div
         style={{
           position: "absolute",
@@ -190,7 +190,7 @@ export async function GET(
           left: 0,
           width: "100%",
           height: 6,
-          background: `linear-gradient(135deg, ${PURPLE} 0%, ${CYAN} 100%)`,
+          background: OG_COLORS.ink,
         }}
       />
 
@@ -218,10 +218,9 @@ export async function GET(
           />
           <p
             style={{
+              ...OG_MONO_STYLE,
               fontSize: 23,
-              fontWeight: 900,
               margin: 0,
-              letterSpacing: -0.5,
             }}
           >
             {OG_WORDMARK}
@@ -252,29 +251,26 @@ export async function GET(
               justifyContent: "center",
               width: 62,
               height: 62,
-              borderRadius: 14,
-              border: `1px solid rgba(168, 85, 247, 0.45)`,
-              background: "rgba(168, 85, 247, 0.10)",
             }}
           >
             <p
               style={{
+                ...OG_MONO_STYLE,
                 fontSize: 9,
                 margin: 0,
                 letterSpacing: 2,
-                color: "rgba(168, 85, 247, 0.75)",
-                fontWeight: 700,
+                color: INK_SUBTLE,
               }}
             >
               RANK
             </p>
             <p
               style={{
-                fontSize: 28,
+                ...OG_DISPLAY_STYLE,
+                fontSize: 44,
+                lineHeight: 1,
                 margin: 0,
-                fontWeight: 700,
-                color: PURPLE,
-                fontFamily: "monospace",
+                color: INK,
               }}
             >
               {team.overallRank}
@@ -292,9 +288,8 @@ export async function GET(
         >
           <p
             style={{
-              fontSize: 38,
-              fontWeight: 700,
-              letterSpacing: -0.8,
+              ...OG_DISPLAY_STYLE,
+              fontSize: 48,
               margin: 0,
             }}
           >
@@ -372,7 +367,7 @@ export async function GET(
           <LegendMark icon={STAR_ICON} label="Top 14 at the position" />
           <LegendMark icon={SCISSORS_ICON} label="Cut candidate" />
         </div>
-        <p style={{ fontSize: 15, fontWeight: 900, color: INK_MUTED, margin: 0 }}>
+        <p style={{ ...OG_MONO_STYLE, fontSize: 15, color: INK_MUTED, margin: 0 }}>
           {OG_WORDMARK}
         </p>
       </div>
@@ -405,10 +400,7 @@ function PositionColumn({
         display: "flex",
         flexDirection: "column",
         width,
-        borderRadius: 12,
-        border: `1px solid ${LINE}`,
-        borderTop: `2px solid ${color}`,
-        background: PANEL,
+        borderTop: `3px solid ${LINE}`,
         overflow: "hidden",
       }}
     >
@@ -417,31 +409,29 @@ function PositionColumn({
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          padding: "7px 9px",
+          padding: "7px 0",
           borderBottom: `1px solid ${LINE}`,
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
           <p
             style={{
+              ...OG_MONO_STYLE,
               fontSize: 11,
-              fontWeight: 700,
               letterSpacing: 1.4,
               margin: 0,
               color,
-              padding: "2px 5px",
-              borderRadius: 5,
-              background: `${color}26`,
+              padding: "2px 0",
             }}
           >
             {group.position}
           </p>
           <p
             style={{
+              ...OG_MONO_STYLE,
               fontSize: 10,
               color: INK_SUBTLE,
               margin: 0,
-              fontFamily: "monospace",
             }}
           >
             {group.rank != null
@@ -451,11 +441,10 @@ function PositionColumn({
         </div>
         <p
           style={{
+            ...OG_MONO_STYLE,
             fontSize: 12,
-            fontWeight: 700,
             color: INK,
             margin: 0,
-            fontFamily: "monospace",
           }}
         >
           {formatNumber(group.value)}
@@ -464,7 +453,7 @@ function PositionColumn({
 
       {visible.length === 0 ? (
         <p
-          style={{ fontSize: 11, color: INK_SUBTLE, margin: 0, padding: "9px" }}
+          style={{ fontSize: 11, color: INK_SUBTLE, margin: 0, padding: "9px 0" }}
         >
           No {group.position}s
         </p>
@@ -477,8 +466,8 @@ function PositionColumn({
                 display: "flex",
                 alignItems: "center",
                 gap: 5,
-                padding: "4px 9px",
-                borderTop: i === 0 ? "none" : `1px solid rgba(31, 31, 51, 0.6)`,
+                padding: "4px 0",
+                borderTop: i === 0 ? "none" : `1px solid ${OG_COLORS.ink}`,
               }}
             >
               {/* Starter marker, the same ST chip the roster card uses. */}
@@ -489,19 +478,18 @@ function PositionColumn({
                   justifyContent: "center",
                   width: 17,
                   height: 13,
-                  borderRadius: 4,
                   background: p.starter
-                    ? "rgba(34, 211, 238, 0.20)"
+                    ? OG_COLORS.ink
                     : "transparent",
                 }}
               >
                 <p
                   style={{
+                    ...OG_MONO_STYLE,
                     fontSize: 8,
-                    fontWeight: 700,
                     letterSpacing: 0.6,
                     margin: 0,
-                    color: p.starter ? CYAN : "transparent",
+                    color: p.starter ? OG_COLORS.ground : "transparent",
                   }}
                 >
                   ST
@@ -530,10 +518,10 @@ function PositionColumn({
               </p>
               <p
                 style={{
+                  ...OG_MONO_STYLE,
                   fontSize: 11,
                   color: INK_MUTED,
                   margin: 0,
-                  fontFamily: "monospace",
                 }}
               >
                 {formatNumber(p.value)}
@@ -546,8 +534,8 @@ function PositionColumn({
                 fontSize: 10,
                 color: INK_SUBTLE,
                 margin: 0,
-                padding: "4px 9px",
-                borderTop: `1px solid rgba(31, 31, 51, 0.6)`,
+                padding: "4px 0",
+                borderTop: `1px solid ${OG_COLORS.ink}`,
               }}
             >
               +{hidden} more
@@ -573,10 +561,7 @@ function PicksColumn({
         display: "flex",
         flexDirection: "column",
         width,
-        borderRadius: 12,
-        border: `1px solid ${LINE}`,
-        borderTop: `2px solid ${INK_SUBTLE}`,
-        background: PANEL,
+        borderTop: `3px solid ${LINE}`,
         overflow: "hidden",
       }}
     >
@@ -585,30 +570,28 @@ function PicksColumn({
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          padding: "7px 9px",
+          padding: "7px 0",
           borderBottom: `1px solid ${LINE}`,
         }}
       >
         <p
           style={{
+            ...OG_MONO_STYLE,
             fontSize: 11,
-            fontWeight: 700,
             letterSpacing: 1.4,
             margin: 0,
             color: INK,
-            padding: "2px 5px",
-            borderRadius: 5,
-            background: "rgba(244, 244, 248, 0.10)",
+            padding: "2px 0",
           }}
         >
           PICKS
         </p>
         <p
           style={{
+            ...OG_MONO_STYLE,
             fontSize: 10,
             color: INK_SUBTLE,
             margin: 0,
-            fontFamily: "monospace",
           }}
         >
           {picks.length} pick{picks.length === 1 ? "" : "s"}
@@ -617,7 +600,7 @@ function PicksColumn({
 
       {visible.length === 0 ? (
         <p
-          style={{ fontSize: 11, color: INK_SUBTLE, margin: 0, padding: "9px" }}
+          style={{ fontSize: 11, color: INK_SUBTLE, margin: 0, padding: "9px 0" }}
         >
           No picks
         </p>
@@ -630,17 +613,16 @@ function PicksColumn({
                 display: "flex",
                 alignItems: "center",
                 gap: 6,
-                padding: "4px 9px",
-                borderTop: i === 0 ? "none" : `1px solid rgba(31, 31, 51, 0.6)`,
+                padding: "4px 0",
+                borderTop: i === 0 ? "none" : `1px solid ${OG_COLORS.ink}`,
               }}
             >
               <p
                 style={{
+                  ...OG_MONO_STYLE,
                   fontSize: 12,
                   color: INK,
                   margin: 0,
-                  fontFamily: "monospace",
-                  fontWeight: 600,
                 }}
               >
                 {p.label}
@@ -648,7 +630,7 @@ function PicksColumn({
               <p
                 style={{
                   fontSize: 9,
-                  color: p.isOwn ? INK_SUBTLE : CYAN,
+                  color: p.isOwn ? INK_SUBTLE : INK,
                   margin: 0,
                   marginLeft: "auto",
                 }}
@@ -663,8 +645,8 @@ function PicksColumn({
                 fontSize: 10,
                 color: INK_SUBTLE,
                 margin: 0,
-                padding: "4px 9px",
-                borderTop: `1px solid rgba(31, 31, 51, 0.6)`,
+                padding: "4px 0",
+                borderTop: `1px solid ${OG_COLORS.ink}`,
               }}
             >
               +{hidden} more
@@ -702,32 +684,28 @@ function ValueTile({
         display: "flex",
         flexDirection: "column",
         padding: "8px 12px",
-        borderRadius: 10,
-        border: `1px solid ${accent ? PURPLE : LINE}`,
-        background: accent
-          ? "rgba(168, 85, 247, 0.08)"
-          : "rgba(255, 255, 255, 0.02)",
+        borderTop: `3px solid ${LINE}`,
+        background: accent ? OG_COLORS.lamp : undefined,
         minWidth: 96,
       }}
     >
       <p
         style={{
+          ...OG_MONO_STYLE,
           fontSize: 10,
-          color: INK_SUBTLE,
+          color: accent ? OG_COLORS.onLamp : INK_SUBTLE,
           margin: 0,
           letterSpacing: 1.6,
-          fontWeight: 700,
         }}
       >
         {label.toUpperCase()}
       </p>
       <p
         style={{
+          ...OG_MONO_STYLE,
           fontSize: 22,
-          fontWeight: 700,
-          color: INK,
+          color: accent ? OG_COLORS.onLamp : INK,
           margin: "5px 0 0 0",
-          fontFamily: "monospace",
         }}
       >
         {formatNumber(value)}
@@ -760,7 +738,7 @@ function notFoundImage(reason: string): Response {
         height={64}
         style={{ width: 64, height: 64 }}
       />
-      <p style={{ fontSize: 46, fontWeight: 900, margin: "16px 0 0 0" }}>
+      <p style={{ ...OG_DISPLAY_STYLE, fontSize: 64, margin: "16px 0 0 0" }}>
         {OG_WORDMARK}
       </p>
       <p style={{ fontSize: 24, fontWeight: 500, color: INK_MUTED, marginTop: 14 }}>

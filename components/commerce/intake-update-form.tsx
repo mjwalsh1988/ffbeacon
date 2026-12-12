@@ -34,21 +34,21 @@ export function IntakeUpdateForm({ orderId }: { orderId: string }) {
   };
 
   return (
-    <form onSubmit={submit} className="max-w-2xl space-y-4">
+    <form onSubmit={submit} className="ss-form-box max-w-2xl space-y-4">
       <fieldset className="min-w-0">
         <legend className="text-sm font-semibold text-ink">{TEAM_REVIEW_QUESTIONS.direction.legend}</legend>
         <div className="mt-2 grid gap-2 sm:grid-cols-3">
           {TEAM_REVIEW_QUESTIONS.direction.options.map((option) => (
             <label
               key={option.value}
-              className="flex min-h-11 cursor-pointer items-center gap-3 border border-line bg-surface/60 p-3 has-[:checked]:border-accent has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus"
+              className="flex min-h-11 cursor-pointer items-center gap-3 border-2 border-line p-3 hover:bg-wash has-[:checked]:border-t-6 has-[:checked]:bg-wash has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus"
             >
               <input
                 type="radio"
                 name={`${ids}-direction`}
                 checked={direction === option.value}
                 onChange={() => setDirection(option.value)}
-                className="h-4 w-4 shrink-0 accent-accent"
+                className="h-5 w-5 shrink-0 accent-violet"
               />
               <span className="text-sm font-medium text-ink">{option.label}</span>
             </label>
@@ -79,7 +79,7 @@ export function IntakeUpdateForm({ orderId }: { orderId: string }) {
       <button
         type="submit"
         disabled={pending}
-        className="inline-flex min-h-11 w-full items-center justify-center bg-violet px-5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60 sm:w-auto"
+        className="ss-btn ss-btn-violet w-full sm:w-auto"
       >
         {pending ? "Sending..." : "Send us your answers"}
       </button>

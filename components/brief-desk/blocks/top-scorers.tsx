@@ -32,8 +32,7 @@ const SORTS: Array<{ column: string; label: string }> = [
   { column: "snap_pct", label: "Snap share" },
 ];
 
-const SELECT_CLASS =
-  "min-h-11 border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
+const SELECT_CLASS = "ss-field !w-auto";
 
 function one(v: unknown): string {
   const n = toNumber((v ?? null) as string | number | null);

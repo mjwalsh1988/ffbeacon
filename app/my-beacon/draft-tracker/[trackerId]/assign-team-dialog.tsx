@@ -87,7 +87,7 @@ export function AssignTeamDialog({
             </div>
           </div>
 
-          <h2 id={headingId} className="mt-4 text-sm font-semibold text-ink">
+          <h2 id={headingId} className="ss-display mt-4 text-[30px]">
             {isMove ? `Move ${playerName} to which team?` : "Who took him?"}
           </h2>
 
@@ -101,17 +101,13 @@ export function AssignTeamDialog({
                     type="button"
                     onClick={() => onAssign(slot)}
                     aria-current={current ? "true" : undefined}
-                    className={`flex min-h-11 w-full items-center justify-between gap-2 border px-3 py-2.5 text-left text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-                      current
-                        ? "border-accent/60 bg-accent/10 text-accent"
-                        : mine
-                          ? "border-violet-ink/50 bg-violet/10 text-ink hover:border-violet-ink"
-                          : "border-line bg-ground text-ink hover:border-line-accent"
+                    className={`ss-seg w-full justify-between gap-2 py-2.5 text-left ${
+                      mine && !current ? "ss-row-mine" : ""
                     }`}
                   >
                     <span className="min-w-0 truncate">{teamLabel(teamNames, slot)}</span>
                     {(mine || current) && (
-                      <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                      <span className="ss-label shrink-0">
                         {current ? "On this team" : "You"}
                       </span>
                     )}
@@ -125,7 +121,7 @@ export function AssignTeamDialog({
             type="button"
             onClick={() => onAssign(null)}
             aria-current={isMove && currentSlot === null ? "true" : undefined}
-            className="mt-3 inline-flex min-h-11 w-full items-center gap-2 border border-dashed border-line px-3 py-2.5 text-sm font-semibold text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="ss-btn ss-btn-outline mt-3 w-full justify-start border-dashed"
           >
             <HelpCircle aria-hidden="true" className="h-4 w-4 shrink-0" />
             Not sure yet, just take him off the board

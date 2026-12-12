@@ -1,7 +1,7 @@
 /**
  * The headline card: the layout the fixed pages, the guides and the Discord
- * invite all share. An eyebrow, a two-line headline (the second line in the
- * beacon gradient), a subhead, up to three pills and a footer.
+ * invite all share. A mono eyebrow, a two-line display headline (the second
+ * line is the one lamp highlight), a subhead, up to three ruled tags and a footer.
  *
  * One template rather than three copies. The page, guide and join routes each
  * carried their own copy of this markup, and all three had drifted the same
@@ -12,14 +12,23 @@
  */
 
 import { ImageResponse } from "next/og";
-import { fitText, OG_COLORS as C, OG_GRADIENT, OG_ROOT_STYLE, OgAccentBar, OgBrandMark, ogResponseOptions } from "./brand";
+import {
+  fitText,
+  OG_COLORS as C,
+  OG_DISPLAY_STYLE,
+  OG_MONO_STYLE,
+  OG_ROOT_STYLE,
+  OgAccentBar,
+  OgBrandMark,
+  ogResponseOptions,
+} from "./brand";
 
 export interface HeadlineCard {
   /** Small uppercase line above the headline. Says what kind of thing this is. */
   eyebrow: string;
   /** First headline line, in plain ink. */
   headlineTop: string;
-  /** Second headline line, in the beacon gradient. */
+  /** Second headline line, in the lamp highlight. */
   headlineBottom: string;
   /** The sentence under it: what you get, in the words a reader would use. */
   subhead: string;
@@ -49,61 +58,52 @@ export function renderHeadlineCard(card: HeadlineCard, cacheControl = HEADLINE_C
     (
       <div style={{ ...OG_ROOT_STYLE, padding: "52px 64px 40px 64px" }}>
         <OgAccentBar />
-        {/* Corner glows, the same two the site paints behind its own panels. */}
-        <div
-          style={{
-            position: "absolute",
-            top: -140,
-            left: -140,
-            width: 520,
-            height: 520,
-            borderRadius: 260,
-            background: "radial-gradient(circle, rgba(168,85,247,0.20) 0%, rgba(168,85,247,0) 70%)",
-          }}
-        />
-        <div
-          style={{
-            position: "absolute",
-            top: -120,
-            right: -160,
-            width: 480,
-            height: 480,
-            borderRadius: 240,
-            background: "radial-gradient(circle, rgba(34,211,238,0.16) 0%, rgba(34,211,238,0) 70%)",
-          }}
-        />
-
         <div style={{ display: "flex", flexShrink: 0 }}>
           <OgBrandMark />
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", flex: 1, justifyContent: "center", minHeight: 0 }}>
-          <p style={{ fontSize: 19, fontWeight: 900, color: C.cyan, margin: 0, textTransform: "uppercase", letterSpacing: 4 }}>
-            {card.eyebrow}
-          </p>
-          <p style={{ fontSize: size, fontWeight: 900, letterSpacing: -1.5, margin: "14px 0 0 0", lineHeight: 1.1 }}>
-            {top.text}
-          </p>
-          {/* A taller line box and bottom padding on the gradient line: with
-              background-clip text, satori clips to the line box, which is what
-              cut the descenders off g, j and y at the old 1.04 line height. */}
           <p
             style={{
+              ...OG_MONO_STYLE,
+              fontSize: 19,
+              color: C.muted,
+              margin: 0,
+              textTransform: "uppercase",
+              letterSpacing: 4,
+              display: "flex",
+            }}
+          >
+            {card.eyebrow}
+          </p>
+          <p
+            style={{
+              ...OG_DISPLAY_STYLE,
               fontSize: size,
-              fontWeight: 900,
-              letterSpacing: -1.5,
+              letterSpacing: 0,
+              margin: "14px 0 0 0",
+              lineHeight: 1.1,
+              display: "flex",
+            }}
+          >
+            {top.text}
+          </p>
+          {/* The one lamp highlight in the image: the second headline line. */}
+          <p
+            style={{
+              ...OG_DISPLAY_STYLE,
+              fontSize: size,
+              letterSpacing: 0,
               margin: 0,
               lineHeight: 1.22,
               paddingBottom: 6,
-              background: OG_GRADIENT,
-              backgroundClip: "text",
-              color: "transparent",
+              color: C.lamp,
               display: "flex",
             }}
           >
             {bottom.text}
           </p>
-          <p style={{ fontSize: subhead.fontSize, color: C.inkMuted, margin: "14px 0 0 0", lineHeight: 1.4, maxWidth: 1000 }}>
+          <p style={{ fontSize: subhead.fontSize, color: C.muted, margin: "14px 0 0 0", lineHeight: 1.4, maxWidth: 1000 }}>
             {subhead.text}
           </p>
           {facts.length > 0 && (
@@ -114,12 +114,11 @@ export function renderHeadlineCard(card: HeadlineCard, cacheControl = HEADLINE_C
                   style={{
                     display: "flex",
                     alignItems: "center",
-                    border: `1px solid ${C.line}`,
-                    borderRadius: 999,
+                    ...OG_MONO_STYLE,
+                    border: `1px solid ${C.ink}`,
                     padding: "8px 18px",
                     fontSize: 20,
-                    color: C.inkMuted,
-                    background: "rgba(15,15,26,0.7)",
+                    color: C.muted,
                   }}
                 >
                   {fact}
@@ -134,13 +133,13 @@ export function renderHeadlineCard(card: HeadlineCard, cacheControl = HEADLINE_C
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
-            borderTop: `1px solid ${C.line}`,
+            borderTop: `1px solid ${C.ink}`,
             paddingTop: 16,
             flexShrink: 0,
           }}
         >
-          <p style={{ fontSize: 20, color: C.inkSubtle, margin: 0 }}>{card.footerLeft}</p>
-          <p style={{ fontSize: 20, fontWeight: 900, color: C.inkMuted, margin: 0 }}>{card.badge}</p>
+          <p style={{ ...OG_MONO_STYLE, fontSize: 20, color: C.muted, margin: 0 }}>{card.footerLeft}</p>
+          <p style={{ ...OG_MONO_STYLE, fontSize: 20, color: C.muted, margin: 0 }}>{card.badge}</p>
         </div>
       </div>
     ),

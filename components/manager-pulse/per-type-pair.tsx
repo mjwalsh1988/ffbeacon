@@ -123,7 +123,7 @@ export function PerTypePair<T>({
   const stacked = sides.length > 1;
 
   return (
-    <div className="border border-line bg-ground/40 px-3 py-2.5">
+    <div className="border-t border-line px-3 py-2.5">
       <h3 className="text-sm font-semibold text-ink">{label}</h3>
       <div
         className={
@@ -136,7 +136,7 @@ export function PerTypePair<T>({
           return (
             <div
               key={side.type}
-              className={stacked ? "border border-line/60 bg-surface/40 px-3 py-2" : undefined}
+              className={stacked ? "border-t border-line px-3 py-2" : undefined}
             >
               {stacked && (
                 <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">

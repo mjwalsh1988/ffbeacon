@@ -26,50 +26,50 @@ export function SignInGate({ votesUsed }: { votesUsed: number }) {
   const played = votesUsed === 1 ? "one trade" : `${votesUsed} trades`;
 
   return (
-    <div className="border border-violet-ink/40 bg-surface/50 p-6 text-center">
+    <div className="border-t-[3px] border-line pt-6">
       <span
         aria-hidden="true"
-        className="mx-auto flex h-12 w-12 items-center justify-center bg-violet text-on-violet"
+        className="flex h-12 w-12 items-center justify-center bg-violet text-on-violet"
       >
         <Lock className="h-6 w-6" />
       </span>
 
       {/* h3 because the Panel wrapping this renders the h2. Level, not size:
           the type scale is set by the class, so the outline stays correct. */}
-      <h3 className="mt-4 text-xl font-semibold tracking-tight text-ink">
+      <h3 className="ss-display mt-4 text-[clamp(32px,5vw,56px)] text-ink">
         That is your free run. Sign in to keep going.
       </h3>
 
-      <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink-muted">
+      <p className="mt-3 max-w-xl text-base leading-relaxed text-ink-muted">
         You called {played}, and those votes are already counted. Every vote after
         this one needs an account, because a vote only means something if it can
         be counted once per person, and that is the part the percentages you have
         been reading depend on.
       </p>
 
-      <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-ink-muted">
+      <p className="mt-3 max-w-xl text-base leading-relaxed text-ink-muted">
         An account is free, and it keeps your record: which trades you have
         called, and how often you landed on the same side as Signal Check.
       </p>
 
-      <div className="mt-5 flex flex-col items-center justify-center gap-2.5 sm:flex-row">
+      <div className="mt-5 flex flex-col gap-3 sm:flex-row">
         <Link
           href={`/login?next=${next}`}
-          className="inline-flex min-h-11 w-full items-center justify-center gap-2 bg-violet px-5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
+          className="ss-btn ss-btn-violet w-full sm:w-auto"
         >
           <LogIn aria-hidden="true" className="h-4 w-4" />
           Sign in
         </Link>
         <Link
           href={`/login?next=${next}`}
-          className="inline-flex min-h-11 w-full items-center justify-center gap-2 border border-line bg-ground px-5 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
+          className="ss-btn ss-btn-outline w-full sm:w-auto"
         >
           <UserPlus aria-hidden="true" className="h-4 w-4" />
           Create a free account
         </Link>
       </div>
 
-      <p className="mt-4 text-xs text-ink-subtle">
+      <p className="mt-4 text-sm text-ink-muted">
         Nothing else on FF Beacon is behind a sign-in. The rankings, the tools and
         the other game stay open.
       </p>

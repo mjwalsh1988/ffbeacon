@@ -53,15 +53,15 @@ export function AccentPicker({ initialAccent }: { initialAccent: SignalAccent })
   const preview = resolveAccent(selected);
 
   return (
-    <div className="border border-line bg-surface p-5 sm:p-6">
+    <div>
       <fieldset disabled={pending}>
         <legend
           id={legendId}
-          className="text-sm font-medium text-ink"
+          className="ss-field-label"
         >
           Accent color
         </legend>
-        <p className="mt-1 text-xs text-ink-subtle">
+        <p className="text-sm text-ink-subtle">
           Sets the color of buttons, chips, and highlights on your public
           profile. Use the arrow keys to move between colors.
         </p>
@@ -76,7 +76,7 @@ export function AccentPicker({ initialAccent }: { initialAccent: SignalAccent })
             return (
               <label
                 key={slug}
-                className="group flex cursor-pointer items-center gap-2 border border-line bg-ground p-2 has-[:checked]:border-line-accent has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus"
+                className="group flex cursor-pointer items-center gap-2 border-2 border-line bg-ground p-2 has-[:checked]:bg-wash has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus"
               >
                 <input
                   type="radio"
@@ -105,8 +105,8 @@ export function AccentPicker({ initialAccent }: { initialAccent: SignalAccent })
       </fieldset>
 
       {/* Live preview of both accent uses. */}
-      <div className="mt-5 border border-line bg-ground/60 p-4">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+      <div className="ss-section mt-6">
+        <p className="ss-label text-ink-subtle">
           Preview
         </p>
         <div className="mt-2 flex flex-wrap items-center gap-3">
@@ -124,7 +124,7 @@ export function AccentPicker({ initialAccent }: { initialAccent: SignalAccent })
           </span>
           <span
             style={{ borderColor: accentInkColor(selected) }}
-            className="inline-flex h-9 items-center border px-4 text-sm font-semibold text-ink"
+            className="inline-flex h-9 items-center border-2 px-4 text-sm font-semibold text-ink"
           >
             {preview.label} outline
           </span>
@@ -136,7 +136,7 @@ export function AccentPicker({ initialAccent }: { initialAccent: SignalAccent })
       </p>
       <div aria-live="assertive" className="min-h-[1.25rem]">
         {error && (
-          <p role="alert" className="mt-3 text-sm text-signal-danger">
+          <p role="alert" className="mt-3 border-l-4 border-flare-ink pl-3 text-sm font-semibold text-signal-danger">
             {error}
           </p>
         )}

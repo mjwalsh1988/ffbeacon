@@ -45,7 +45,7 @@ export function ReferenceActions({
         disabled={pending}
         aria-describedby={statusId}
         onClick={() => (armed === "rebuild" ? run("rebuild") : setArmed("rebuild"))}
-        className="min-h-[44px] border border-line bg-ground px-3 text-sm font-semibold text-ink transition-colors hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
+        className="ss-btn ss-btn-outline ss-btn-sm"
       >
         {armed === "rebuild"
           ? `Confirm: replace the ${formatSlug} reference`
@@ -58,7 +58,7 @@ export function ReferenceActions({
           disabled={pending}
           aria-describedby={statusId}
           onClick={() => (armed === "rollback" ? run("rollback") : setArmed("rollback"))}
-          className="min-h-[44px] border border-line bg-ground px-3 text-sm font-semibold text-ink transition-colors hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
+          className="ss-btn ss-btn-outline ss-btn-sm"
         >
           {armed === "rollback"
             ? `Confirm: go back to ${rollbackVersionLabel}`
@@ -71,7 +71,7 @@ export function ReferenceActions({
           type="button"
           disabled={pending}
           onClick={() => setArmed(null)}
-          className="min-h-[44px] border border-line bg-ground px-3 text-sm text-ink-muted transition-colors hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="ss-btn ss-btn-outline ss-btn-sm"
         >
           Cancel
         </button>

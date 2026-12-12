@@ -39,7 +39,7 @@ export async function RecentGuessesTable({ page }: { page: number }) {
 
   if (!rows || rows.length === 0) {
     return (
-      <p className="mt-4 border border-line bg-surface/40 p-6 text-sm text-ink-muted">
+      <p className="mt-4 text-sm text-ink-muted border-t-3 border-line pt-4">
         No guesses have been made yet.
       </p>
     );
@@ -59,27 +59,27 @@ export async function RecentGuessesTable({ page }: { page: number }) {
         tabIndex={0}
         role="region"
         aria-label="Recent Signal Scout guesses table, scrollable"
-        className="mt-4 overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="mt-4 overflow-x-auto focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ss-scroll"
       >
-        <table className="w-max min-w-full border-collapse text-sm">
+        <table className="ss-table w-max min-w-full">
           <caption className="sr-only">
             Most recent Signal Scout guesses, newest first, page {currentPage} of {totalPages}.
           </caption>
-          <thead className="bg-surface/60 text-xs uppercase tracking-wide text-ink-subtle">
+          <thead>
             <tr>
-              <th scope="col" className="px-3 py-2 text-left font-semibold">
+              <th scope="col">
                 Time
               </th>
-              <th scope="col" className="px-3 py-2 text-left font-semibold">
+              <th scope="col">
                 Guessed player
               </th>
-              <th scope="col" className="px-3 py-2 text-left font-semibold">
+              <th scope="col">
                 Correct
               </th>
-              <th scope="col" className="px-3 py-2 text-left font-semibold">
+              <th scope="col">
                 Guess number
               </th>
-              <th scope="col" className="px-3 py-2 text-left font-semibold">
+              <th scope="col">
                 Round id
               </th>
             </tr>
@@ -89,21 +89,21 @@ export async function RecentGuessesTable({ page }: { page: number }) {
               const player = playerById.get(guess.guessed_player_id);
               const playerName = player?.full_name || `${player?.first_name ?? ""} ${player?.last_name ?? ""}`.trim() || "Unknown player";
               return (
-                <tr key={`${guess.round_id}-${guess.guess_number}-${index}`} className="border-t border-line/60 align-top">
-                  <th scope="row" className="px-3 py-2 text-left text-xs font-normal text-ink-muted">
+                <tr key={`${guess.round_id}-${guess.guess_number}-${index}`} className="align-top">
+                  <th scope="row">
                     <span title={formatEastern(guess.created_at)}>
                       {formatRelative(guess.created_at, nowMs)}
                     </span>
                   </th>
-                  <td className="px-3 py-2 text-ink">
+                  <td className="text-ink">
                     {playerName}
                     {player?.position ? (
                       <span className="ml-1.5 text-xs text-ink-subtle">{player.position}</span>
                     ) : null}
                   </td>
-                  <td className="px-3 py-2 text-ink">{guess.is_correct ? "Yes" : "No"}</td>
-                  <td className="px-3 py-2 text-ink">{guess.guess_number}</td>
-                  <td className="px-3 py-2 font-mono text-xs text-ink-subtle" title={guess.round_id}>
+                  <td className="text-ink">{guess.is_correct ? "Yes" : "No"}</td>
+                  <td className="text-ink">{guess.guess_number}</td>
+                  <td className="font-mono text-xs text-ink-subtle" title={guess.round_id}>
                     <span aria-hidden="true">{guess.round_id.slice(0, 8)}</span>
                     <span className="sr-only">{guess.round_id}</span>
                   </td>
@@ -127,7 +127,7 @@ export async function RecentGuessesTable({ page }: { page: number }) {
 
 function ErrorBox({ message }: { message: string }) {
   return (
-    <p className="mt-4 border border-signal-danger/40 bg-signal-danger/10 px-3 py-2 text-sm text-signal-danger">
+    <p className="mt-4 text-sm text-signal-danger border-t-3 border-flare-ink pt-3">
       {message}
     </p>
   );

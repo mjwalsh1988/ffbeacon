@@ -112,8 +112,7 @@ export default async function GuidesPage() {
 /* ---------- Masthead ---------- */
 
 /**
- * The headline is one text node now rather than two gradient-split spans, so it
- * needs no aria-label: what a screen reader announces and what the page shows
+ * The headline is one text node, so it needs no aria-label: what a screen reader announces and what the page shows
  * are the same string.
  */
 function Masthead({ published }: { published: number }) {
@@ -304,12 +303,10 @@ const GUIDES: Guide[] = [
 function GuidesSection() {
   return (
     <section aria-labelledby="guides-heading" className="mt-10">
-      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
-        The guides shelf
-      </p>
+      <p className="ss-kicker">The guides shelf</p>
       <h2
         id="guides-heading"
-        className="mt-3 max-w-2xl text-3xl font-semibold tracking-tight sm:text-4xl"
+        className="ss-display mt-3 max-w-2xl text-[clamp(32px,4vw,44px)]"
       >
         Start with the vocabulary, then go draft.
       </h2>
@@ -323,10 +320,7 @@ function GuidesSection() {
         can try for yourself.
       </p>
 
-      <ul
-        className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3"
-        role="list"
-      >
+      <ul className="mt-10 border-t-6 border-line" role="list">
         {GUIDES.map((guide) => (
           <GuideCard key={guide.title} guide={guide} />
         ))}
@@ -338,89 +332,53 @@ function GuidesSection() {
 function GuideCard({ guide }: { guide: Guide }) {
   const Icon = guide.icon;
   return (
-    <li className="flex">
+    <li className="border-b border-line">
       {/* The stretched link below draws no outline of its own (it covers the whole
-          card, so an outline around it would trace the card edge twice), so the
-          keyboard focus ring is drawn on the card via focus-within. Removing an
+          row, so an outline around it would trace the row edge twice), so the
+          keyboard focus ring is drawn on the row via focus-within. Removing an
           outline without a replacement is the one thing the a11y rules never allow. */}
-      <article
-        className="relative flex w-full flex-col overflow-hidden border border-line-accent bg-surface p-6 transition-colors focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus motion-safe:transition-transform motion-safe:hover:-translate-y-0.5"
-        style={{
-          // Tinted panel plus a real purple glow, the same treatment the closing
-          // CTA panels get, so every guide reads as a lit one on the shelf.
-          backgroundImage:
-            "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.14) 0%, transparent 55%), radial-gradient(ellipse at 100% 100%, rgba(34, 211, 238, 0.12) 0%, transparent 55%)",
-          boxShadow: "0 0 60px -32px rgba(168, 85, 247, 0.75)",
-        }}
-      >
-        {/* Top-edge gradient accent. Decorative. */}
-        <span
-          aria-hidden="true"
-          className="absolute inset-x-0 top-0 h-0.5"
-          style={{
-            backgroundImage: "linear-gradient(90deg, #A855F7 0%, #22D3EE 100%)",
-          }}
-        />
-        <div className="flex items-start justify-between gap-3">
-          <span
+      <article className="relative grid gap-6 py-8 focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-10">
+        <div>
+          <div className="flex items-center gap-3">
+            <Icon aria-hidden="true" className="h-5 w-5 shrink-0 text-ink" />
+            <span className="ss-tag">Free to read</span>
+          </div>
+          <h3 className="ss-display mt-4 text-[clamp(30px,3.6vw,44px)]">
+            {/* Stretched link: the heading carries the accessible name and the
+                whole row is clickable, but the row contributes exactly one tab
+                stop rather than a heading and a duplicate "read more" link. */}
+            <Link
+              href={guide.href}
+              className="after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none"
+            >
+              {guide.title}
+            </Link>
+          </h3>
+          <p className="mt-3 text-base leading-relaxed text-ink-muted">
+            {guide.description}
+          </p>
+          {/* Visual affordance only. The stretched link on the heading is the real
+              control, so this is hidden from assistive tech to avoid announcing a
+              second link that goes to the same place. */}
+          <p
             aria-hidden="true"
-            className="flex h-11 w-11 items-center justify-center border border-line bg-ground text-accent"
+            className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-ink"
           >
-            <Icon className="h-5 w-5" />
-          </span>
-          {/* Solid beacon-gradient pill on black text, the same weight as a
-              primary button, so "free" is unmistakable at a glance. */}
-          <span
-            className="inline-flex items-center px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-black"
-            style={{
-              backgroundImage:
-                "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)",
-            }}
-          >
-            Free to read
-          </span>
+            Read the guide
+            <ArrowRight className="h-4 w-4" />
+          </p>
         </div>
-        <h3 className="mt-5 text-lg font-semibold text-ink">
-          {/* Stretched link: the heading carries the accessible name and the
-              whole card is clickable, but the card contributes exactly one tab
-              stop rather than a heading and a duplicate "read more" link. */}
-          <Link
-            href={guide.href}
-            className="after:absolute after:inset-0 after:content-[''] hover:text-accent focus-visible:outline-none"
-          >
-            {guide.title}
-          </Link>
-        </h3>
-        <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-          {guide.description}
-        </p>
-        <p className="mb-2 mt-5 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
-          What you&apos;ll learn
-        </p>
-        <ul
-          role="list"
-          className="space-y-1.5 text-sm leading-relaxed text-ink"
-        >
-          {guide.bullets.map((bullet) => (
-            <li key={bullet} className="flex gap-2">
-              <Check
-                aria-hidden="true"
-                className="mt-1 h-3.5 w-3.5 shrink-0 text-accent"
-              />
-              <span>{bullet}</span>
-            </li>
-          ))}
-        </ul>
-        {/* Visual affordance only. The stretched link on the heading is the real
-            control, so this is hidden from assistive tech to avoid announcing a
-            second link that goes to the same place. */}
-        <p
-          aria-hidden="true"
-          className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-accent"
-        >
-          Read the guide
-          <ArrowRight className="h-4 w-4" />
-        </p>
+        <div>
+          <p className="ss-label mb-2 text-ink-subtle">What you&apos;ll learn</p>
+          <ul role="list" className="space-y-1.5 text-base leading-relaxed text-ink">
+            {guide.bullets.map((bullet) => (
+              <li key={bullet} className="flex gap-2">
+                <Check aria-hidden="true" className="mt-1.5 h-3.5 w-3.5 shrink-0 text-ink" />
+                <span>{bullet}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       </article>
     </li>
   );

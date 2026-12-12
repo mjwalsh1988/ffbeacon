@@ -13,8 +13,10 @@ import "./globals.css";
  *
  * Kept deliberately plain: the header, footer, fonts, and every other layout
  * component are exactly what is presumed broken here, so nothing from the layout
- * is imported. globals.css is imported directly so brand tokens still apply and
- * no color is hardcoded. The reload is a full document load rather than reset(),
+ * is imported. globals.css is imported directly so the theme tokens still apply
+ * and no color is hardcoded. The html element carries data-edition="night" so
+ * the night tokens are set without the layout. The layout's font variables are
+ * absent here, so type falls back to the system and Arial Narrow stacks. The reload is a full document load rather than reset(),
  * because a root layout that failed once will usually fail again on a re-render
  * of the same tree.
  */
@@ -30,45 +32,33 @@ export default function GlobalError({
   }, [error]);
 
   return (
-    <html lang="en" className="dark">
-      <body className="antialiased">
-        <main className="mx-auto flex min-h-screen max-w-2xl flex-col items-center justify-center px-4 py-20 sm:px-6">
-          <div
-            role="alert"
-            className="w-full border border-line bg-surface-elevated px-8 py-10 text-center"
-          >
-            <p className="mb-2 text-sm font-medium uppercase tracking-wider text-accent">
-              FF Beacon
-            </p>
-            <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+    <html lang="en" data-edition="night" className="dark">
+      <body className="font-sans antialiased">
+        <main className="mx-auto flex min-h-screen max-w-2xl flex-col justify-center px-4 py-20 sm:px-6">
+          <div role="alert" className="w-full border-t-6 border-line pt-4">
+            <p className="ss-kicker">FF Beacon</p>
+            <h1 className="ss-display mt-3 text-[clamp(44px,6vw,84px)] text-ink">
               The site hit an error
             </h1>
-            <p className="mx-auto mt-3 max-w-md text-sm text-ink-muted">
+            <p className="mt-5 max-w-md text-[17px] leading-normal text-ink-muted">
               Something failed before the page could render. Reloading usually
               clears it.
             </p>
             {error.digest && (
-              <p className="mt-3 text-xs text-ink-subtle">
+              <p className="ss-label mt-3 text-ink-subtle">
                 Reference code:{" "}
-                <span className="font-mono text-ink-muted">{error.digest}</span>
+                <span className="ss-fig text-ink-muted">{error.digest}</span>
               </p>
             )}
-            <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-              <button
-                type="button"
-                onClick={() => reset()}
-                className="inline-flex min-h-11 items-center bg-violet px-5 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
-              >
+            <div className="mt-7 flex flex-wrap items-center gap-3">
+              <button type="button" onClick={() => reset()} className="ss-btn">
                 Try again
               </button>
               {/* A plain anchor on purpose: this screen replaces the root
                   layout after a crash, so a full page load is the recovery,
                   not a client-side navigation through the broken tree. */}
               {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-              <a
-                href="/"
-                className="inline-flex min-h-11 items-center border border-line bg-surface px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
-              >
+              <a href="/" className="ss-btn ss-btn-outline">
                 Reload the home page
               </a>
             </div>

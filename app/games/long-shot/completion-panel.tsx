@@ -2,8 +2,7 @@
 
 /**
  * The completion sheet (plan 5.4 and 18A.9). The h2 "Your day" is the focus
- * target. The total (in the beacon gradient when any answer reached Long
- * Shot), the settled bonus once there is one, the full field strip with every
+ * target. The total at poster size, the settled bonus once there is one, the full field strip with every
  * marker labeled and the record list with faces, the letter tiles the share
  * text encodes, a stats strip in Hurry-Up, the two copy buttons and the next
  * step.
@@ -16,7 +15,7 @@ import { CopyLinkButton } from "@/components/copy-link-button";
 import { CopyTextButton } from "@/components/copy-text-button";
 import { trackEvent } from "@/lib/analytics";
 import { buildShareText } from "@/lib/long-shot/share";
-import { MISS_STYLE, TIER_STYLE } from "@/lib/long-shot/tier-style";
+import { TIER_STYLE } from "@/lib/long-shot/tier-style";
 import { MISS_LETTER, TIER_LETTERS, type CompletedDto, type Tier } from "@/lib/long-shot/types";
 import { stripRecords } from "./strip-records";
 
@@ -24,11 +23,11 @@ function Tile({ tier }: { tier: Tier | null }) {
   const style = tier ? TIER_STYLE[tier] : null;
   return (
     <li
-      className={`flex h-14 w-14 items-center justify-center border-2 text-2xl font-black ${
-        style ? `${style.border} ${style.tint}` : MISS_STYLE.border
+      className={`ss-display flex h-14 w-14 items-center justify-center border-2 text-[32px] ${
+        style ? `border-line ${tier === "long_shot" ? "bg-lamp text-on-lamp" : ""}` : "border-flare-ink"
       }`}
     >
-      <span className={style ? style.text : MISS_STYLE.text}>
+      <span className={tier === "long_shot" ? "" : style ? "text-ink" : "text-signal-danger"}>
         {tier ? TIER_LETTERS[tier] : MISS_LETTER}
         <span className="sr-only">, {style ? style.word : "miss"}</span>
       </span>
@@ -39,11 +38,11 @@ function Tile({ tier }: { tier: Tier | null }) {
 function Figure({ value, unit, label }: { value: string; unit: string; label: string }) {
   return (
     <div className="min-w-0">
-      <p className="text-4xl font-black leading-none tracking-tight tabular-nums text-ink">
+      <p className="ss-display text-[40px] tabular-nums text-ink">
         {value}
         <span className="sr-only"> {unit}</span>
       </p>
-      <p className="mt-2 text-xs uppercase tracking-[0.18em] text-ink-subtle">{label}</p>
+      <p className="ss-label mt-2 text-ink-subtle">{label}</p>
     </div>
   );
 }
@@ -67,26 +66,26 @@ export const CompletionPanel = forwardRef<
 
   return (
     <section aria-labelledby="ls-your-day">
-      <p className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-ink-subtle">Day complete</p>
+      <p className="ss-kicker">Day complete</p>
       <h2
         id="ls-your-day"
         ref={headingRef}
         tabIndex={-1}
-        className="mt-1 text-2xl font-bold text-ink focus:outline-none focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-focus"
+        className="ss-display mt-1 text-[clamp(32px,4vw,44px)] text-ink"
       >
         Your day
       </h2>
       <p
-        className={`mt-4 text-7xl font-black leading-none tracking-tight tabular-nums sm:text-8xl ${
-          anyLongShot ? "" : "text-ink"
+        className={`ss-display mt-4 text-[clamp(96px,26vw,168px)] tabular-nums ${
+          anyLongShot ? "text-accent" : "text-ink"
         }`}
       >
         {a.basePoints}
         <span className="sr-only"> points</span>
       </p>
       {a.settled && a.bonusPoints > 0 && (
-        <p className="mt-3 inline-flex items-center gap-2 text-base font-semibold text-accent">
-          <RadioTower aria-hidden="true" className="h-5 w-5" />+{a.bonusPoints} Lone Signal
+        <p className="ss-tag ss-tag-lamp mt-3 inline-flex items-center gap-2">
+          <RadioTower aria-hidden="true" className="h-3.5 w-3.5" />+{a.bonusPoints} Lone Signal
         </p>
       )}
 
@@ -94,8 +93,8 @@ export const CompletionPanel = forwardRef<
         <FieldStrip records={stripRecords(a.answers, a.promptCount)} total={a.basePoints} labelMarkers showHeadshots />
       </div>
 
-      <div className="mt-6 border-t border-line pt-5">
-        <h3 className="text-sm font-semibold uppercase tracking-[0.14em] text-ink-subtle">Your letters</h3>
+      <div className="mt-6 border-t-3 border-line pt-5">
+        <h3 className="ss-kicker">Your letters</h3>
         <ol className="mt-3 flex flex-wrap gap-2" aria-label="Tier letters in prompt order">
           {tiers.map((t, i) => (
             <Tile key={i} tier={t} />
@@ -104,13 +103,13 @@ export const CompletionPanel = forwardRef<
       </div>
 
       {hurry ? (
-        <div className="mt-6 grid grid-cols-3 gap-4 border-t border-line pt-5">
+        <div className="mt-6 grid grid-cols-3 gap-4 border-t-3 border-line pt-5">
           <Figure value={completed.rank ? `#${completed.rank}` : "-"} unit="today's rank" label="Today's rank" />
           <Figure value={String(completed.currentStreak ?? 0)} unit="day streak" label="Streak" />
           <Figure value={String(completed.bestDayPoints ?? a.basePoints)} unit="points, best day" label="Best day" />
         </div>
       ) : (
-        <p className="mt-6 border-t border-line pt-5 text-sm text-ink-muted">Practice round. Nothing was recorded.</p>
+        <p className="mt-6 border-t-3 border-line pt-5 text-sm text-ink-muted">Practice round. Nothing was recorded.</p>
       )}
       {hurry && (
         <p className="mt-4 text-sm text-ink-muted">
@@ -118,7 +117,7 @@ export const CompletionPanel = forwardRef<
         </p>
       )}
 
-      <div className="mt-6 flex flex-wrap items-start gap-3 border-t border-line pt-5">
+      <div className="mt-6 flex flex-wrap items-start gap-3 border-t-3 border-line pt-5">
         <CopyTextButton
           text={share}
           label="Copy result"
@@ -133,7 +132,7 @@ export const CompletionPanel = forwardRef<
           onCopied={() => trackEvent("long_shot_share", { method: "copy_link" })}
         />
       </div>
-      <pre className="mt-3 whitespace-pre-wrap border border-line bg-ground/60 p-3 font-mono text-xs text-ink-muted">
+      <pre className="mt-3 whitespace-pre-wrap bg-wash p-3 font-mono text-xs text-ink-muted">
         {share}
       </pre>
 
@@ -143,7 +142,7 @@ export const CompletionPanel = forwardRef<
             type="button"
             disabled={busy}
             onClick={onFilmRoom}
-            className="inline-flex h-12 items-center justify-center border-2 border-violet-ink px-5 text-sm font-bold text-ink hover:bg-violet/10 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-violet-ink disabled:opacity-60"
+            className="ss-btn ss-btn-violet"
           >
             Replay today in Film Room
           </button>
@@ -154,7 +153,7 @@ export const CompletionPanel = forwardRef<
               type="button"
               disabled={busy}
               onClick={onBack}
-              className="inline-flex h-12 items-center justify-center border border-line px-5 text-sm font-semibold text-ink hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="ss-btn ss-btn-outline"
             >
               Back
             </button>
@@ -163,7 +162,7 @@ export const CompletionPanel = forwardRef<
                 type="button"
                 disabled={busy}
                 onClick={onFilmRoom}
-                className="inline-flex h-12 items-center justify-center border-2 border-violet-ink px-5 text-sm font-bold text-ink hover:bg-violet/10 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-violet-ink disabled:opacity-60"
+                className="ss-btn ss-btn-violet"
               >
                 Play again in Film Room
               </button>

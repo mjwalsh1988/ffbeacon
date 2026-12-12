@@ -47,7 +47,7 @@ import {
 } from "./actions";
 
 const inputCls =
-  "mt-1 min-h-11 w-full border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "ss-field mt-1 w-full";
 
 export interface WebhookOption {
   id: string;
@@ -218,7 +218,7 @@ export function WouldYouRatherSettingsManager({
           onChange={(id) => patch({ discord: { ...settings.discord, webhook_id: id } })}
         />
 
-        <fieldset className="border border-line bg-ground/40 p-4">
+        <fieldset className="border-t-3 border-line pt-4">
           <legend className="px-1 text-xs font-medium text-ink">
             A channel per league type
           </legend>
@@ -275,7 +275,7 @@ export function WouldYouRatherSettingsManager({
           onChange={(ids) => patch({ discord: { ...settings.discord, mention_role_ids: ids } })}
         />
 
-        <p className="border border-line bg-ground/50 px-3 py-2.5 text-xs leading-relaxed text-ink-muted">
+        <p className="text-xs leading-relaxed text-ink-muted border-t-3 border-line pt-4">
           <span className="font-medium text-ink">Current schedule: </span>
           {settings.discord.enabled
             ? describeSchedule(settings.discord.post_hours)
@@ -309,7 +309,7 @@ export function WouldYouRatherSettingsManager({
             save();
           }}
           disabled={saving}
-          className="inline-flex min-h-11 items-center gap-2 bg-violet px-5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-50"
+          className="ss-btn ss-btn-sm"
         >
           <Check aria-hidden="true" className="h-4 w-4" />
           {saving ? "Saving" : dirty ? "Save changes" : "Saved"}
@@ -320,7 +320,7 @@ export function WouldYouRatherSettingsManager({
             setSettings(DEFAULT_WOULD_YOU_RATHER_SETTINGS);
             setStatus(null);
           }}
-          className="inline-flex min-h-11 items-center gap-2 border border-line bg-ground px-4 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="ss-btn ss-btn-outline ss-btn-sm"
         >
           <RotateCcw aria-hidden="true" className="h-4 w-4" />
           Reset the form to defaults
@@ -334,10 +334,10 @@ export function WouldYouRatherSettingsManager({
 
       {status && (
         <p
-          className={`flex items-start gap-2 border px-3.5 py-3 text-sm leading-relaxed ${
+          className={`flex items-start gap-2 border-t-3 pt-3 text-sm font-semibold leading-relaxed ${
             status.tone === "ok"
-              ? "border-signal-success/40 bg-signal-success/10 text-ink"
-              : "border-signal-danger/40 bg-signal-danger/10 text-ink"
+              ? "border-line text-ink"
+              : "border-flare-ink text-signal-danger"
           }`}
         >
           {status.tone === "ok" ? (
@@ -380,7 +380,7 @@ export function WouldYouRatherSettingsManager({
                 );
               })
             }
-            className="inline-flex min-h-11 items-center gap-2 border border-line bg-ground px-4 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-50"
+            className="ss-btn ss-btn-outline ss-btn-sm"
           >
             <Sprout aria-hidden="true" className="h-4 w-4" />
             {running ? "Working" : "Add trades to the pool"}
@@ -401,7 +401,7 @@ export function WouldYouRatherSettingsManager({
                 );
               })
             }
-            className="inline-flex min-h-11 items-center gap-2 border border-line bg-ground px-4 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-50"
+            className="ss-btn ss-btn-outline ss-btn-sm"
           >
             <Send aria-hidden="true" className="h-4 w-4" />
             {running ? "Working" : "Post a poll to Discord now"}
@@ -430,7 +430,7 @@ function Group({
   children: React.ReactNode;
 }) {
   return (
-    <fieldset className="border border-line bg-surface/40 p-5">
+    <fieldset className="border-t-3 border-line pt-4">
       <legend className="px-1 text-sm font-semibold text-ink">{legend}</legend>
       {note && <p className="mb-4 max-w-2xl text-xs leading-relaxed text-ink-muted">{note}</p>}
       <div className="space-y-4">{children}</div>
@@ -629,8 +629,8 @@ function PostHours({
               key={hour}
               className={`flex min-h-11 cursor-pointer items-center gap-2 border px-2.5 text-xs transition-colors ${
                 on
-                  ? "border-accent/60 bg-accent/10 text-accent"
-                  : "border-line bg-ground text-ink-muted hover:border-line-accent"
+                  ? "border-ink bg-ink font-semibold text-ground"
+                  : "border-line bg-ground text-ink hover:bg-wash"
               }`}
             >
               <input

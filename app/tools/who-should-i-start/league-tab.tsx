@@ -51,8 +51,8 @@ export function LeagueTab({
   return (
     <div className="space-y-5">
       <div>
-        <h3 className="flex items-center gap-1.5 text-lg font-semibold tracking-tight text-ink sm:text-xl">
-          <Users aria-hidden="true" className="h-4 w-4 text-accent" />
+        <h3 className="ss-display flex items-center gap-2 text-[28px] text-ink">
+          <Users aria-hidden="true" className="h-5 w-5" />
           Where each one fits on {report.team.name}
         </h3>
         <p className="mt-1 text-sm text-ink-muted">
@@ -66,7 +66,7 @@ export function LeagueTab({
           {report.notices.map((notice) => (
             <li
               key={notice}
-              className="border border-dashed border-line bg-surface/60 px-3 py-2 text-xs leading-relaxed text-ink-muted"
+              className="border-b border-line py-2 text-xs leading-relaxed text-ink-muted"
             >
               {notice}
             </li>
@@ -83,7 +83,7 @@ export function LeagueTab({
         <>
           <Headline sides={sides} />
 
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid gap-x-6 gap-y-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {sides.map((side) => (
               <ImpactCard key={side.player.slug} side={side} measured={measured} />
             ))}
@@ -112,7 +112,7 @@ function Headline({ sides }: { sides: Side[] }) {
 
     case "single":
       return (
-        <p className="border border-line bg-surface/60 p-4 text-sm leading-relaxed text-ink">
+        <p className="border-t-3 border-line pt-3 text-base leading-normal text-ink">
           {plan.name} adds {signed(plan.net)} points a week to your starting lineup, starting for
           you in {plan.weeksStarting} of {plan.weeksConsidered} weeks.
         </p>
@@ -120,8 +120,8 @@ function Headline({ sides }: { sides: Side[] }) {
 
     case "all-bench":
       return (
-        <div className="border border-line bg-surface/60 p-4 sm:p-5">
-          <p className="text-sm leading-relaxed text-ink sm:text-base">
+        <div className="border-t-3 border-line pt-3">
+          <p className="text-base leading-normal text-ink">
             {plan.pairwise ? (
               <>
                 Neither {listNames(plan.names)} cracks your starting lineup in any remaining
@@ -139,8 +139,8 @@ function Headline({ sides }: { sides: Side[] }) {
 
     case "pair-even":
       return (
-        <div className="border border-line bg-surface/60 p-4 sm:p-5">
-          <p className="text-sm leading-relaxed text-ink sm:text-base">
+        <div className="border-t-3 border-line pt-3">
+          <p className="text-base leading-normal text-ink">
             For your lineup they are effectively the same player: {signed(plan.leaderNet)}{" "}
             against {signed(plan.trailerNet)} points a week. Decide it on the rest of the
             breakdown.
@@ -150,8 +150,8 @@ function Headline({ sides }: { sides: Side[] }) {
 
     case "pair-lead":
       return (
-        <div className="border border-line bg-surface/60 p-4 sm:p-5">
-          <p className="text-sm leading-relaxed text-ink sm:text-base">
+        <div className="border-t-3 border-line pt-3">
+          <p className="text-base leading-normal text-ink">
             <span className="font-semibold">{plan.leaderName}</span> is worth{" "}
             {plan.gap.toFixed(1)} more points a week to this roster: {signed(plan.leaderNet)}{" "}
             against {plan.trailerName} at {signed(plan.trailerNet)}. That player starts for you in{" "}
@@ -163,8 +163,8 @@ function Headline({ sides }: { sides: Side[] }) {
 
     case "group-even":
       return (
-        <div className="border border-line bg-surface/60 p-4 sm:p-5">
-          <p className="text-sm leading-relaxed text-ink sm:text-base">
+        <div className="border-t-3 border-line pt-3">
+          <p className="text-base leading-normal text-ink">
             The top of this group is effectively even:{" "}
             <span className="font-semibold">{plan.leaderName}</span> and {plan.secondName} are
             both worth about {signed(plan.net)} points a week to this roster. Decide between them
@@ -175,8 +175,8 @@ function Headline({ sides }: { sides: Side[] }) {
 
     case "group-lead":
       return (
-        <div className="border border-line bg-surface/60 p-4 sm:p-5">
-          <p className="text-sm leading-relaxed text-ink sm:text-base">
+        <div className="border-t-3 border-line pt-3">
+          <p className="text-base leading-normal text-ink">
             <span className="font-semibold">{plan.leaderName}</span> is worth the most to this
             roster, {signed(plan.leaderNet)} points a week, starting for you in{" "}
             {plan.leaderWeeksStarting} of {plan.leaderWeeksConsidered} weeks. {plan.secondName} is
@@ -199,9 +199,9 @@ function ImpactCard({ side, measured }: { side: Side; measured: MeasuredSide[] }
     return (
       <section
         aria-label={`${player.name} league impact`}
-        className="border border-line bg-ground/40 p-4"
+        className="border-t-3 border-line pt-3"
       >
-        <p className="text-sm font-semibold text-ink">{player.name}</p>
+        <p className="text-sm font-bold text-ink">{player.name}</p>
         <p className="mt-2 text-sm text-ink-muted">
           No weekly projections on file from here on, so we cannot place that player in your lineup.
         </p>
@@ -220,27 +220,15 @@ function ImpactCard({ side, measured }: { side: Side; measured: MeasuredSide[] }
   return (
     <section
       aria-label={`${player.name} league impact`}
-      className={`border p-4 ${isBest ? "border-accent/40" : "border-line"} bg-ground/40`}
+      className={`pt-3 ${isBest ? "border-t-6" : "border-t-3"} border-line`}
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className={`text-sm font-semibold ${isBest ? "text-accent" : "text-ink"}`}>
-          {player.name}
-        </p>
+        <p className="text-sm font-bold text-ink">{player.name}</p>
         <div className="flex flex-wrap items-center gap-1.5">
-          {isBest && (
-            <span className="border border-accent/40 bg-accent/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-accent">
-              Best fit
-            </span>
-          )}
-          {impact.onYourRoster && (
-            <span className="border border-line bg-surface px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-muted">
-              On your roster
-            </span>
-          )}
+          {isBest && <span className="ss-tag ss-tag-ink uppercase">Best fit</span>}
+          {impact.onYourRoster && <span className="ss-tag uppercase">On your roster</span>}
           {!impact.onYourRoster && impact.rosteredBy && (
-            <span className="border border-line bg-surface px-2 py-0.5 text-[10px] font-medium text-ink-muted">
-              Rostered by {impact.rosteredBy}
-            </span>
+            <span className="ss-tag">Rostered by {impact.rosteredBy}</span>
           )}
         </div>
       </div>
@@ -308,14 +296,11 @@ function Stat({
   hint?: string;
   tone?: "good" | "bad";
 }) {
-  const toneClass =
-    tone === "good" ? "text-signal-success" : tone === "bad" ? "text-signal-danger" : "text-ink";
+  const toneClass = tone === "bad" ? "text-signal-danger" : "text-ink";
   return (
-    <div className="border border-line/60 bg-surface/40 px-2.5 py-2">
-      <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
-        {label}
-      </dt>
-      <dd className={`mt-0.5 font-mono text-sm font-bold tabular-nums ${toneClass}`}>{value}</dd>
+    <div className="border-t border-line pt-2">
+      <dt className="ss-label font-semibold text-ink-subtle">{label}</dt>
+      <dd className={`ss-fig mt-0.5 text-sm font-bold ${toneClass}`}>{value}</dd>
       {hint && <p className="mt-0.5 text-[10px] tabular-nums text-ink-subtle">{hint}</p>}
     </div>
   );
@@ -397,17 +382,17 @@ function WeeklyStartGrid({ sides }: { sides: Side[] }) {
                     return (
                       <li
                         key={week}
-                        className={`flex w-12 shrink-0 flex-col items-center border py-1 text-center ${
-                          starts
-                            ? "border-accent/50 bg-accent/15"
-                            : "border-line/60 bg-ground/40"
+                        className={`flex w-12 shrink-0 flex-col items-center border-2 border-line py-1 text-center ${
+                          starts ? "bg-ink text-ground" : "border-dashed"
                         }`}
                       >
-                        <span className="text-[9px] font-semibold text-ink-subtle">W{week}</span>
-                        <span className="text-[10px] font-bold text-ink">
+                        <span className={`text-[9px] font-semibold ${starts ? "" : "text-ink-subtle"}`}>
+                          W{week}
+                        </span>
+                        <span className={`text-[10px] font-bold ${starts ? "" : "text-ink"}`}>
                           {starts ? "Start" : w ? "Bench" : "Bye"}
                         </span>
-                        <span className="text-[9px] tabular-nums text-ink-muted">
+                        <span className={`ss-fig text-[9px] ${starts ? "" : "text-ink-muted"}`}>
                           {w ? signed(w.pointsAdded) : ""}
                         </span>
                       </li>

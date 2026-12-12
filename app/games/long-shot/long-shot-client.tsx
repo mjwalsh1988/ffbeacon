@@ -355,7 +355,7 @@ export function LongShotClient({
     const a = view.attempt;
     main = (
       <div>
-        <h2 className="text-2xl font-bold text-ink">
+        <h2 className="ss-display text-[clamp(32px,4vw,44px)] text-ink">
           {a.mode === "hurry_up" ? "Your Hurry-Up is in progress" : "Your Film Room is in progress"}
         </h2>
         <p className="mt-3 text-base text-ink-muted">
@@ -366,7 +366,7 @@ export function LongShotClient({
           type="button"
           disabled={busy}
           onClick={() => goNext(a.attemptId)}
-          className="mt-5 inline-flex h-12 items-center justify-center bg-lamp px-6 text-base font-bold text-[#07070D] hover:bg-lamp focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60"
+          className="ss-btn ss-btn-lamp mt-5 min-h-14 w-full sm:w-auto"
         >
           Continue
         </button>
@@ -376,7 +376,7 @@ export function LongShotClient({
   } else {
     main = (
       <div>
-        <h2 className="text-2xl font-bold text-ink">
+        <h2 className="ss-display text-[clamp(32px,4vw,44px)] text-ink">
           {hurryToday?.status === "abandoned" ? "Today's Hurry-Up is closed" : "Play today's five"}
         </h2>
         {hurryToday?.status === "abandoned" && (
@@ -413,8 +413,8 @@ export function LongShotClient({
             {leaderboardsEnabled ? (
               <LeaderboardPanel key={boardsKey} initialView={boardsKey === 0 ? initialBoardView : null} refresh={boardsKey > 0} />
             ) : (
-              <section aria-labelledby="ls-boards-paused" className="border border-line bg-surface p-5 sm:p-6">
-                <h2 id="ls-boards-paused" className="text-lg font-bold text-ink">
+              <section aria-labelledby="ls-boards-paused" className="border-t-3 border-line pt-4">
+                <h2 id="ls-boards-paused" className="ss-display text-[32px] text-ink">
                   Boards
                 </h2>
                 <p className="mt-3 text-sm text-ink-muted">Boards are paused.</p>

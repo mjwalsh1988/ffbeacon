@@ -13,14 +13,15 @@
  * the disagreement worth seeing. Both render at every width: on a phone the
  * four lists stack, and no list is dropped.
  *
- * Presentational server component. Everything comes from
- * `lib/rankings/insights.ts topMovers`, which reads the rows the table is
- * already rendering, so there is no extra query and no way for this panel to
- * contradict the board under it.
+ * Presentational server component. A ruled section: each window is a 3 px
+ * rule over its lists, and each mover is a row with a 1 px rule under it.
+ * Everything comes from `lib/rankings/insights.ts topMovers`, which reads the
+ * rows the table is already rendering, so there is no extra query and no way
+ * for this panel to contradict the board under it. Direction is written in
+ * words and signs, never by color alone.
  */
 
 import Link from "next/link";
-import { ArrowDown, ArrowUp, TrendingUp } from "lucide-react";
 import { PlayerHeadshot } from "@/components/player-headshot";
 import type { Mover, Movers } from "@/lib/rankings/insights";
 
@@ -36,29 +37,24 @@ function MoverList({
   heading: string;
 }) {
   const up = direction === "up";
-  const tone = up ? "text-signal-positive" : "text-signal-warning";
-  const Icon = up ? ArrowUp : ArrowDown;
+  const tone = up ? "ss-up" : "ss-down";
 
   return (
     <div className="min-w-0">
-      <h4
-        id={headingId}
-        className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle"
-      >
-        <Icon aria-hidden="true" className={`h-3.5 w-3.5 ${tone}`} />
+      <h4 id={headingId} className="ss-label font-semibold text-ink-muted">
         {heading}
       </h4>
       {movers.length === 0 ? (
-        <p className="mt-2 text-sm text-ink-muted">
+        <p className="mt-2 text-base text-ink-muted">
           Nothing moved {up ? "up" : "down"} enough to list.
         </p>
       ) : (
-        <ol aria-labelledby={headingId} role="list" className="mt-2 space-y-1">
+        <ol aria-labelledby={headingId} role="list" className="mt-2">
           {movers.map((mover) => (
-            <li key={mover.slug}>
+            <li key={mover.slug} className="border-b border-line">
               <Link
                 href={`/players/${mover.slug}`}
-                className="group flex min-h-11 items-center gap-2.5 px-2 py-1.5 transition-colors hover:bg-ground focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="group flex min-h-11 items-center gap-2.5 py-2 hover:bg-wash"
               >
                 <PlayerHeadshot
                   sleeperId={mover.sleeper_id}
@@ -67,10 +63,10 @@ function MoverList({
                   size={28}
                 />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium text-ink group-hover:text-accent">
+                  <span className="block truncate text-base font-bold text-ink group-hover:underline">
                     {mover.name}
                   </span>
-                  <span className="block text-[11px] leading-tight text-ink-subtle">
+                  <span className="block text-sm leading-tight text-ink-muted">
                     {mover.position}
                     {mover.team ? `, ${mover.team}` : ""}
                     {mover.rankChange !== null && mover.rankChange !== 0
@@ -79,7 +75,7 @@ function MoverList({
                   </span>
                 </span>
                 <span
-                  className={`shrink-0 font-mono text-sm font-semibold tabular-nums ${tone}`}
+                  className={`ss-fig shrink-0 text-base font-semibold ${tone}`}
                 >
                   {mover.pct > 0 ? "+" : ""}
                   {mover.pct.toFixed(1)}%
@@ -107,15 +103,15 @@ function WindowColumn({
   return (
     <section
       aria-labelledby={`${idPrefix}-heading`}
-      className="min-w-0 border border-line bg-ground/40 p-4"
+      className="ss-rule-section min-w-0 pt-3"
     >
       <h3
         id={`${idPrefix}-heading`}
-        className="text-sm font-semibold tracking-tight text-ink"
+        className="ss-display text-[34px] text-ink"
       >
         {windowLabel}
       </h3>
-      <p className="mt-1 text-xs leading-relaxed text-ink-muted">{note}</p>
+      <p className="mt-2 text-base leading-snug text-ink-muted">{note}</p>
       <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-1 lg:gap-4">
         <MoverList
           movers={movers.risers}
@@ -150,25 +146,21 @@ export function MarketMovers({
   const weekly = cadence === "weekly";
 
   return (
-    <section
-      aria-labelledby="market-movers-heading"
-      className="mb-6 overflow-hidden border border-line bg-surface p-4 sm:p-5"
-    >
+    <section aria-labelledby="market-movers-heading" className="mb-6">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2
           id="market-movers-heading"
-          className="flex items-center gap-2 text-base font-semibold tracking-tight text-ink"
+          className="ss-display text-[clamp(32px,4vw,44px)] text-ink"
         >
-          <TrendingUp aria-hidden="true" className="h-4 w-4 text-accent" />
           Market movers
         </h2>
-        <p className="text-xs text-ink-muted">
+        <p className="text-sm text-ink-muted">
           The deepest part of the board is left out, where a four-point week
           reads as twelve percent.
         </p>
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      <div className="mt-4 grid gap-8 lg:grid-cols-2">
         {week.considered > 0 && (
           <WindowColumn
             movers={week}

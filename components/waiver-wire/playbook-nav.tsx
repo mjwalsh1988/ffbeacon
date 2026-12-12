@@ -84,14 +84,14 @@ export function PlaybookNav({
 
   const progress = activeIndex >= 0 ? (activeIndex + 1) / items.length : 0;
 
-  // The sticky bar sits under the sticky site header, so anything scrolled
-  // into view by focus or an anchor needs to clear both (WCAG 2.4.11). Set on
+  // The sticky bar sits at the top of the page, so anything scrolled
+  // into view by focus or an anchor needs to clear it (WCAG 2.4.11). Set on
   // the page's scroll container while the bar is mounted, restored after.
   useEffect(() => {
     if (variant !== "bar") return;
     const root = document.documentElement;
     const previous = root.style.scrollPaddingTop;
-    root.style.scrollPaddingTop = "8.5rem";
+    root.style.scrollPaddingTop = "4.5rem";
     return () => {
       root.style.scrollPaddingTop = previous;
     };
@@ -101,7 +101,7 @@ export function PlaybookNav({
     return (
       <nav
         aria-label={label}
-        className="sticky top-[4.5rem] z-20 -mx-4 border-b border-line bg-ground/85 px-4 py-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 xl:hidden"
+        className="sticky top-0 z-20 -mx-4 border-b border-line bg-ground px-4 py-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 xl:hidden"
       >
         <ul
           ref={barRef}
@@ -115,11 +115,8 @@ export function PlaybookNav({
                 <a
                   href={`#${item.id}`}
                   aria-current={current ? "location" : undefined}
-                  className={`flex min-h-11 items-center gap-1.5 border px-3 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-                    current
-                      ? "border-accent/60 bg-accent/15 text-accent"
-                      : "border-line bg-surface/70 text-ink-muted hover:text-ink"
-                  }`}
+                  data-active={current ? "true" : undefined}
+                  className="ss-subnav-link gap-1.5 px-3"
                 >
                   <span aria-hidden="true" className="font-mono text-[10px] opacity-70">
                     {String(i + 1).padStart(2, "0")}
@@ -130,64 +127,37 @@ export function PlaybookNav({
             );
           })}
         </ul>
-        <span aria-hidden="true" className="absolute inset-x-0 bottom-0 block h-0.5 bg-transparent">
-          <span
-            className="block h-full transition-[width] duration-300 motion-reduce:transition-none"
-            style={{
-              width: `${progress * 100}%`,
-              backgroundImage: "linear-gradient(90deg, #A855F7 0%, #22D3EE 100%)",
-            }}
-          />
-        </span>
       </nav>
     );
   }
 
   return (
-    <nav aria-label={label} className="border border-line bg-surface/50 p-4">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">
+    <nav aria-label={label} className="ss-section">
+      <p className="ss-kicker">
         The playbook
       </p>
-      <p className="mt-1 text-xs text-ink-muted">
+      <p className="mt-1 text-[14px] text-ink-muted">
         {activeIndex >= 0
           ? `Section ${activeIndex + 1} of ${items.length}`
           : `${items.length} sections`}
       </p>
-      <span aria-hidden="true" className="mt-2 block h-1 w-full overflow-hidden bg-ink/10">
-        <span
-          className="block h-full transition-[width] duration-300 motion-reduce:transition-none"
-          style={{
-            width: `${Math.max(4, progress * 100)}%`,
-            backgroundImage: "linear-gradient(90deg, #A855F7 0%, #22D3EE 100%)",
-          }}
-        />
+      <span aria-hidden="true" className="ss-bar ss-bar-sm mt-2 block w-full">
+        <span className="ss-bar-fill block" style={{ width: `${Math.max(4, progress * 100)}%` }} />
       </span>
-      <ol role="list" className="mt-3 space-y-0.5">
+      <ol role="list" className="mt-3">
         {items.map((item, i) => {
           const current = item.id === active;
-          const done = activeIndex > i;
-          return (
+                    return (
             <li key={item.id}>
               <a
                 href={`#${item.id}`}
                 aria-current={current ? "location" : undefined}
-                className={`flex min-h-11 items-center gap-3 px-2.5 py-1.5 text-sm transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-                  current
-                    ? "bg-accent/10 font-semibold text-ink"
-                    : "text-ink-muted hover:bg-ink/[0.04] hover:text-ink"
+                className={`flex min-h-11 items-center gap-3 border-b border-line px-1 py-1.5 text-[15px] hover:bg-wash ${
+                  current ? "font-bold text-ink" : "text-ink-muted"
                 }`}
               >
-                <span
-                  aria-hidden="true"
-                  className={`flex h-6 w-6 shrink-0 items-center justify-center font-mono text-[10px] font-bold ${
-                    current
-                      ? "bg-lamp text-[#07070D]"
-                      : done
-                        ? "bg-violet/25 text-violet-ink"
-                        : "bg-ink/[0.06] text-ink-subtle"
-                  }`}
-                >
-                  {i + 1}
+                <span aria-hidden="true" className="ss-fig w-6 shrink-0 text-[13px]">
+                  {String(i + 1).padStart(2, "0")}
                 </span>
                 <span className="min-w-0">{item.title}</span>
               </a>

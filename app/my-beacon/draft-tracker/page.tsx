@@ -57,7 +57,6 @@ export default async function DraftTrackerPage() {
         title="Track a draft we cannot see."
         helper="For a draft in a room, or on a site we do not connect to yet."
         headingLevel={2}
-        glow
       >
         <p className="text-sm leading-relaxed text-ink-muted">
           You get one long list of players in whatever order you want them. Tap a
@@ -68,7 +67,7 @@ export default async function DraftTrackerPage() {
 
         <Link
           href="/my-beacon/draft-tracker/new"
-          className="mt-4 inline-flex min-h-11 items-center gap-2 bg-violet px-5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="ss-btn ss-btn-violet mt-4"
         >
           <Plus aria-hidden="true" className="h-4 w-4" />
           Set up a draft
@@ -78,7 +77,7 @@ export default async function DraftTrackerPage() {
           come back to it.
         </p>
 
-        <ul className="mt-5 grid gap-2 border-t border-line pt-4 sm:grid-cols-3">
+        <ul className="mt-5 grid gap-x-6 gap-y-0 border-t-3 border-line sm:grid-cols-3">
           <HowItWorks
             icon={ListChecks}
             title="One list, your order"
@@ -112,7 +111,7 @@ function HowItWorks({
   body: string;
 }) {
   return (
-    <li className="border border-line bg-ground/40 p-3">
+    <li className="border-b border-line py-3 sm:border-b-0">
       <p className="flex items-center gap-2 text-sm font-semibold text-ink">
         <Icon aria-hidden="true" className="h-4 w-4 shrink-0 text-accent" />
         {title}

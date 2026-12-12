@@ -317,7 +317,7 @@ export default async function SeasonPulsePage({
               {hasBoard && (
                 <a
                   href="#leaders"
-                  className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 bg-violet px-5 py-3 text-sm font-semibold text-[#07070D] transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
+                  className="ss-btn ss-btn-violet w-full sm:w-auto"
                 >
                   <Search aria-hidden="true" className="h-4 w-4" />
                   Find a player&apos;s rank
@@ -325,7 +325,7 @@ export default async function SeasonPulsePage({
               )}
               <Link
                 href="/season/weather"
-                className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 border border-line bg-surface px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
+                className="ss-btn ss-btn-outline w-full sm:w-auto"
               >
                 <CloudSun aria-hidden="true" className="h-4 w-4" />
                 This week&apos;s weather

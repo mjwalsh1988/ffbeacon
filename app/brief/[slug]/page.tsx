@@ -480,51 +480,35 @@ export default async function BriefArticlePage({ params }: PageProps) {
             column that wide is unreadable at body size, so the article, what
             follows it, and the divider rules between them all keep a measure and
             sit centered in the space. */}
-        <article className="mx-auto max-w-4xl">
-          {/* The article header is the page masthead: same card, same beacon
-              hairline, same gradient title treatment the rest of the site uses.
+        <article className="mx-auto max-w-[780px]">
+          {/* The article header is the page masthead: ruled opening, kicker, poster title.
               It keeps its own markup rather than calling PageMasthead because the
               category chip is a link and the byline carries rel="author". */}
-          <header
-            className="relative overflow-hidden border border-line-accent bg-surface/40 p-5 sm:p-6 lg:p-7"
-            style={{
-              backgroundImage:
-                "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.14) 0%, transparent 58%), radial-gradient(ellipse at 100% 0%, rgba(34, 211, 238, 0.10) 0%, transparent 60%)",
-            }}
-          >
-            {/* Top-edge beacon hairline, decorative. */}
-            <span
-              aria-hidden="true"
-              className="absolute inset-x-0 top-0 h-px"
-              style={{
-                backgroundImage:
-                  "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-              }}
-            />
+          <header className="border-t-[6px] border-line pb-2 pt-5">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
               {article.category ? (
                 <Link
                   href={`/brief/category/${article.category.slug}`}
-                  className="inline-flex items-center border border-accent/40 bg-accent/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-accent hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  className="ss-kicker inline-flex min-h-11 items-center underline underline-offset-2 hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   {article.category.name}
                 </Link>
               ) : (
-                <span className="inline-flex items-center border border-accent/40 bg-accent/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-accent">
+                <span className="ss-kicker">
                   {categoryLabel}
                 </span>
               )}
               {article.publishedAt && (
                 <time
                   dateTime={article.publishedAt}
-                  className="text-xs text-ink-subtle"
+                  className="ss-label text-ink-muted"
                 >
                   {formatEastern(article.publishedAt)}
                 </time>
               )}
             </div>
 
-            <h1 className="beacon-page-title beacon-page-title-sentence mt-4 text-[clamp(1.75rem,4.6vw,3.1rem)]">
+            <h1 className="ss-display beacon-page-title-sentence mt-4 text-[clamp(32px,4.5vw,56px)]">
               {article.title}
             </h1>
 
@@ -550,11 +534,11 @@ export default async function BriefArticlePage({ params }: PageProps) {
 
           {/* The gist: the article summary.
 
-              Colors here are INLINE STYLES on purpose, not Tailwind classes.
+              The summary uses plain token classes.
 
               The summary text was reported as unreadably dark twice. The utility
               classes are provably correct: `.text-ink` compiles to
-              `color: rgb(244 244 248)` in the built CSS, body is #F4F4F8 on #07070D,
+              the built CSS,
               globals.css declares color in exactly one place, there are no Tailwind
               plugins, and no rule anywhere in any CSS chunk targets this element. So
               whatever is darkening it is not in this stylesheet: a browser extension,
@@ -565,30 +549,23 @@ export default async function BriefArticlePage({ params }: PageProps) {
               so the color is stated literally here and cannot be lost. Layout and
               spacing stay as classes; only the colors are pinned.
 
-              #F4F4F8 on #16162A is about 15:1, comfortably past WCAG AAA. */}
+              Ink on the ground clears WCAG AAA in both editions. */}
           {article.tlDr && (
             <aside
               aria-label="Summary"
-              className="mt-6 p-px"
-              style={{
-                backgroundImage:
-                  "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)",
-              }}
+              className="mt-6 border-t-[3px] border-line"
             >
               <div
                 className="p-4 sm:p-5"
-                style={{ backgroundColor: "#16162A", color: "#F4F4F8" }}
               >
                 <p
-                  className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em]"
-                  style={{ color: "#22D3EE" }}
+                  className="ss-kicker mb-2 flex items-center gap-1.5"
                 >
                   <Sparkles aria-hidden="true" className="h-3.5 w-3.5" />
                   The gist
                 </p>
                 <p
-                  className="text-sm font-medium leading-relaxed sm:text-base"
-                  style={{ color: "#F4F4F8" }}
+                  className="text-[19px] font-medium leading-[1.6]"
                 >
                   {article.tlDr}
                 </p>
@@ -629,7 +606,7 @@ export default async function BriefArticlePage({ params }: PageProps) {
                     <Link
                       key={p.slug}
                       href={`/players/${p.slug}`}
-                      className="inline-flex items-center border border-line bg-ground px-2.5 py-1 text-xs text-ink-muted hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                      className="ss-tag inline-flex min-h-11 items-center hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                     >
                       {p.name}
                     </Link>
@@ -649,7 +626,7 @@ export default async function BriefArticlePage({ params }: PageProps) {
                     <Link
                       key={t.abbreviation}
                       href={`/brief/team/${t.abbreviation}`}
-                      className="inline-flex items-center border border-line bg-ground px-2.5 py-1 text-xs text-ink-muted hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                      className="ss-tag inline-flex min-h-11 items-center hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                     >
                       {t.name}
                     </Link>
@@ -679,7 +656,7 @@ export default async function BriefArticlePage({ params }: PageProps) {
                   <li key={tag}>
                     <Link
                       href={`/brief/tag/${encodeURIComponent(tag)}`}
-                      className="inline-flex items-center border border-line bg-ground px-2.5 py-1 text-xs text-ink-muted hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                      className="ss-tag inline-flex min-h-11 items-center hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                     >
                       {tag}
                     </Link>
@@ -720,7 +697,7 @@ export default async function BriefArticlePage({ params }: PageProps) {
         <div className="mx-auto mt-12 max-w-4xl">
           <Link
             href="/brief"
-            className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="ss-btn ss-btn-outline ss-btn-sm"
           >
             <ArrowLeft aria-hidden="true" className="h-4 w-4" />
             All Beacon Brief articles

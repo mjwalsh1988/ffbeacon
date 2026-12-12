@@ -26,11 +26,11 @@ import {
 } from "./actions";
 
 const inputCls =
-  "mt-1 min-h-11 w-full border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "ss-field mt-1 w-full";
 const btnCls =
-  "inline-flex min-h-11 items-center justify-center border border-line bg-surface px-4 text-sm font-semibold text-ink hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60";
+  "ss-btn ss-btn-outline ss-btn-sm";
 const primaryCls =
-  "inline-flex min-h-11 items-center justify-center bg-lamp px-5 text-sm font-bold text-[#07070D] hover:bg-lamp focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60";
+  "ss-btn ss-btn-lamp";
 
 function Status({ result }: { result: ActionResult | null }) {
   return (
@@ -85,7 +85,7 @@ function Toggle({ label, help, checked, onChange }: { label: string; help: strin
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
         aria-describedby={`${id}-help`}
-        className="mt-1 h-5 w-5 accent-[#22D3EE]"
+        className="mt-1 h-5 w-5 accent-violet"
       />
       <div>
         <label htmlFor={id} className="text-sm font-medium text-ink">
@@ -118,7 +118,7 @@ export function LongShotSettingsManager({ initialSettings }: { initialSettings: 
       }}
       className="space-y-6"
     >
-      <fieldset className="space-y-4 border border-line p-4">
+      <fieldset className="space-y-4 border-t-3 border-line pt-4">
         <legend className="px-1 text-sm font-semibold text-ink">Switches</legend>
         <Toggle label="Game on" help="Off shows a paused panel and every route answers 503." checked={s.game_enabled} onChange={(v) => set((d) => void (d.game_enabled = v))} />
         <Toggle label="Film Room on" help="Off hides the Film Room button and refuses Film Room starts." checked={s.film_room_enabled} onChange={(v) => set((d) => void (d.film_room_enabled = v))} />
@@ -126,13 +126,13 @@ export function LongShotSettingsManager({ initialSettings }: { initialSettings: 
         <Toggle label="Hide admins from the boards" help="Keep on: an admin who opens Today's room has seen answers." checked={s.leaderboards.hide_admin_users} onChange={(v) => set((d) => void (d.leaderboards.hide_admin_users = v))} />
       </fieldset>
 
-      <fieldset className="grid gap-4 border border-line p-4 sm:grid-cols-2">
+      <fieldset className="grid gap-4 sm:grid-cols-2 border-t-3 border-line pt-4">
         <legend className="px-1 text-sm font-semibold text-ink">Clock</legend>
         <NumberField label="Seconds per prompt" help={`${B.timer_seconds.min} to ${B.timer_seconds.max}. Frozen on each attempt when it starts.`} value={s.timer.seconds} onChange={(v) => set((d) => void (d.timer.seconds = v))} />
         <NumberField label="Grace seconds" help={`${B.grace_seconds.min} to ${B.grace_seconds.max}. Absorbs network latency; never shown to players.`} value={s.timer.grace_seconds} onChange={(v) => set((d) => void (d.timer.grace_seconds = v))} />
       </fieldset>
 
-      <fieldset className="grid gap-4 border border-line p-4 sm:grid-cols-2">
+      <fieldset className="grid gap-4 sm:grid-cols-2 border-t-3 border-line pt-4">
         <legend className="px-1 text-sm font-semibold text-ink">History pool</legend>
         <NumberField
           label="Oldest season asked about"
@@ -142,7 +142,7 @@ export function LongShotSettingsManager({ initialSettings }: { initialSettings: 
         />
       </fieldset>
 
-      <fieldset className="grid gap-4 border border-line p-4 sm:grid-cols-2">
+      <fieldset className="grid gap-4 sm:grid-cols-2 border-t-3 border-line pt-4">
         <legend className="px-1 text-sm font-semibold text-ink">Tiers</legend>
         {(["long_shot", "sleeper", "deep", "field"] as const).map((k) => (
           <NumberField
@@ -181,45 +181,45 @@ export function LongShotSettingsManager({ initialSettings }: { initialSettings: 
         />
       </fieldset>
 
-      <fieldset className="grid gap-4 border border-line p-4 sm:grid-cols-3">
+      <fieldset className="grid gap-4 sm:grid-cols-3 border-t-3 border-line pt-4">
         <legend className="px-1 text-sm font-semibold text-ink">Lone Signal bonus</legend>
         <NumberField label="Smallest room" help={`${B.min_room.min} to ${B.min_room.max} finished Hurry-Ups before any bonus is paid.`} value={s.bonus.min_room} onChange={(v) => set((d) => void (d.bonus.min_room = v))} />
         <NumberField label="Share under" help="Between 0 and 1. An answer given by less than this share qualifies." step={0.01} value={s.bonus.lone_share} onChange={(v) => set((d) => void (d.bonus.lone_share = v))} />
         <NumberField label="Bonus points" help={`${B.bonus_points.min} to ${B.bonus_points.max} per qualifying answer.`} value={s.bonus.points} onChange={(v) => set((d) => void (d.bonus.points = v))} />
       </fieldset>
 
-      <fieldset className="border border-line p-4">
+      <fieldset className="border-t-3 border-line pt-4">
         <legend className="px-1 text-sm font-semibold text-ink">Prompt families</legend>
         <p className="text-xs text-ink-subtle">
           Answer bounds: minimum {B.min_answers.min} to {B.min_answers.max}, maximum at least the minimum and at most {B.max_answers.max}. A set outside its bounds is redrawn, never truncated.
         </p>
-        <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[520px] text-sm">
+        <div className="mt-3 overflow-x-auto ss-scroll">
+          <table className="ss-table w-full min-w-[520px]">
             <caption className="sr-only">Prompt families, on or off, with answer bounds</caption>
             <thead>
               <tr className="text-left text-xs uppercase tracking-wide text-ink-subtle">
-                <th scope="col" className="py-2 pr-3">Family</th>
-                <th scope="col" className="py-2 pr-3">On</th>
-                <th scope="col" className="py-2 pr-3">Min answers</th>
-                <th scope="col" className="py-2">Max answers</th>
+                <th scope="col">Family</th>
+                <th scope="col">On</th>
+                <th scope="col">Min answers</th>
+                <th scope="col">Max answers</th>
               </tr>
             </thead>
             <tbody>
               {TEMPLATE_KEYS.map((k) => (
-                <tr key={k} className="border-t border-line">
-                  <th scope="row" className="py-2 pr-3 text-left font-medium text-ink">
+                <tr key={k}>
+                  <th scope="row">
                     {TEMPLATE_LABELS[k]}
                   </th>
-                  <td className="py-2 pr-3">
+                  <td>
                     <input
                       type="checkbox"
                       aria-label={`${TEMPLATE_LABELS[k]} on`}
                       checked={s.templates[k].enabled}
                       onChange={(e) => set((d) => void (d.templates[k].enabled = e.target.checked))}
-                      className="h-5 w-5 accent-[#22D3EE]"
+                      className="h-5 w-5 accent-violet"
                     />
                   </td>
-                  <td className="py-2 pr-3">
+                  <td>
                     <input
                       type="number"
                       aria-label={`${TEMPLATE_LABELS[k]} minimum answers`}
@@ -228,7 +228,7 @@ export function LongShotSettingsManager({ initialSettings }: { initialSettings: 
                       className={inputCls}
                     />
                   </td>
-                  <td className="py-2">
+                  <td>
                     <input
                       type="number"
                       aria-label={`${TEMPLATE_LABELS[k]} maximum answers`}
@@ -311,7 +311,7 @@ export function ModerationControls({ hidden }: { hidden: Array<{ userId: string;
       {hidden.length === 0 ? (
         <p className="mt-3 text-sm text-ink-muted">Nobody is hidden.</p>
       ) : (
-        <ul className="mt-3 divide-y divide-line border border-line">
+        <ul className="mt-3 divide-y divide-line border-y border-line">
           {hidden.map((h) => (
             <li key={h.userId} className="flex flex-wrap items-center justify-between gap-3 p-3 text-sm">
               <span>

@@ -26,7 +26,7 @@ export function StackedTable({
       tabIndex={0}
       role="region"
       aria-label={regionLabel}
-      className="mt-4 overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      className="mt-4 overflow-x-auto focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ss-scroll"
     >
       <table role="table" className={TABLE_CLASS}>
         <caption className="sr-only">{caption}</caption>

@@ -50,8 +50,8 @@ function record(wins: number | null, losses: number | null): string | null {
  */
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="min-w-0 border border-line bg-ground/50 px-3 py-2">
-      <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
+    <div className="min-w-0 border-t border-line pt-2">
+      <dt className="ss-label font-semibold text-ink-subtle">
         {label}
       </dt>
       <dd className="mt-0.5 truncate text-sm font-semibold tabular-nums text-ink">{value}</dd>
@@ -120,14 +120,14 @@ export function PulseFavoriteCard({
     <Panel
       eyebrow={champion ? "Final" : "Projected"}
       title={champion ? "League champion" : "Who wins this league"}
-      bodyClassName="px-4 py-4 sm:px-5"
+      bodyClassName="pt-4"
     >
       <div className="flex items-start gap-3">
         <span className="shrink-0">
           <SleeperAvatar avatarId={favorite.avatarId} title={favorite.label} size={40} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-violet-ink">
+          <p className="ss-kicker flex items-center gap-1.5">
             {/* Decorative: the words "Title favorite" beside it carry the
                 meaning, so the icon adds recognition rather than information. */}
             <Trophy aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
@@ -141,12 +141,7 @@ export function PulseFavoriteCard({
           {title && (
             <p className="mt-1.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
               <span
-                className="font-mono text-4xl font-black tabular-nums leading-none text-transparent sm:text-5xl"
-                style={{
-                  backgroundImage: "linear-gradient(90deg, #A855F7 0%, #22D3EE 100%)",
-                  WebkitBackgroundClip: "text",
-                  backgroundClip: "text",
-                }}
+                className="font-mono text-4xl font-black tabular-nums leading-none text-ink sm:text-5xl"
               >
                 {title}
               </span>
@@ -171,7 +166,7 @@ export function PulseFavoriteCard({
 
       <Link
         href={powerPulseHref}
-        className="mt-3 flex min-h-11 items-center gap-1.5 text-xs font-semibold text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="mt-3 flex min-h-11 items-center gap-1.5 text-xs font-semibold text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         View the full Power Pulse
         <ArrowRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />

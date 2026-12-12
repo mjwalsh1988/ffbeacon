@@ -38,9 +38,12 @@ import {
  * `aria-label` summary, so a screen reader hears the entry once. See the note
  * at the bottom of lib/league-activity/types.ts.
  *
- * COLOR CARRIES NOTHING ON ITS OWN. The accent rail, the tinted icon tile and
- * the win/loss coloring all repeat in text: the eyebrow names the kind, the
- * column headings say "Winner" and "Loser", and every icon is aria-hidden.
+ * COLOR CARRIES NOTHING ON ITS OWN. The accent text color and the win/loss
+ * coloring all repeat in words: the eyebrow names the kind, the column
+ * headings say "Winner" and "Loser", and every icon is aria-hidden.
+ *
+ * THERE IS NO BOX. An entry opens on a 3 px top rule, its parts are separated
+ * by 1 px rules and whitespace, and tags are the only things with an outline.
  */
 export function ActivityCard({
   card,
@@ -61,44 +64,24 @@ export function ActivityCard({
   return (
     <article
       aria-labelledby={titleId}
-      className="group relative overflow-hidden border border-line bg-surface/80 transition-colors hover:border-line-accent focus-within:border-line-accent"
+      className="group relative border-t-3 border-line"
     >
-      {/* The category rail. Decorative: the eyebrow says the same thing in
-          words, and pointer-events-none keeps a mouse-tracking screen reader
-          from announcing an unnamed element sitting over the card's edge. */}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 left-0 w-[3px]"
-        style={{ backgroundImage: accent.rail }}
-      />
-      {/* A soft wash under the header so the icon tile does not float on flat
-          color. Sized to the header band, not the whole card. */}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-24"
-        style={{
-          backgroundImage: `radial-gradient(120% 100% at 0% 0%, ${accent.glow} 0%, transparent 70%)`,
-        }}
-      />
-
-      <div className="relative pl-4 pr-3.5 py-3.5 sm:pl-5 sm:pr-4 sm:py-4">
+      <div className="relative pt-3.5 sm:pt-4">
         <header className="flex items-start gap-3">
           <span
             aria-hidden="true"
-            className={`grid h-9 w-9 shrink-0 place-items-center ${accent.tile}`}
+            className={`grid h-9 w-9 shrink-0 place-items-center ${accent.text}`}
           >
             <Icon className="h-[18px] w-[18px]" strokeWidth={2} />
           </span>
 
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <p
-                className={`text-[10px] font-semibold uppercase tracking-[0.16em] ${accent.text}`}
-              >
+              <p className={`ss-kicker ${accent.text}`}>
                 {card.eyebrow}
               </p>
               {card.weekLabel && (
-                <span className="border border-line-accent bg-ground/60 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-muted">
+                <span className="ss-tag">
                   {card.weekLabel}
                 </span>
               )}
@@ -143,7 +126,7 @@ export function ActivityCard({
         {card.stats.length > 0 && <Stats stats={card.stats} />}
 
         {card.footnote && (
-          <p className="mt-3 flex items-start gap-2 border border-line bg-ground/50 px-3 py-2 text-[12px] leading-relaxed text-ink-muted">
+          <p className="mt-3 flex items-start gap-2 border-t border-line pt-2 text-[12px] leading-relaxed text-ink-muted">
             <Info aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-subtle" />
             <span>{card.footnote}</span>
           </p>
@@ -162,7 +145,7 @@ export function ActivityCard({
           {card.href && (
             <Link
               href={card.href}
-              className="inline-flex min-h-[44px] items-center gap-1.5 text-[12px] font-semibold text-accent transition-colors hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:min-h-0 sm:py-2"
+              className="inline-flex min-h-[44px] items-center gap-1.5 text-[12px] font-semibold text-ink transition-colors hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:min-h-0 sm:py-2"
             >
               {card.hrefLabel ?? "Open"}
               <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -179,15 +162,6 @@ export function ActivityCard({
 /* -------------------------------------------------------------------------- */
 
 function TeamChip({ chip }: { chip: ActivityChip }) {
-  const tone =
-    chip.tone === "win"
-      ? "border-signal-success/40 bg-signal-success/10"
-      : chip.tone === "loss"
-        ? "border-signal-danger/30 bg-signal-danger/5"
-        : chip.tone === "tie"
-          ? "border-signal-warning/40 bg-signal-warning/10"
-          : "border-line-accent bg-ground/50";
-
   const body = (
     <>
       {/* Decorative: the team name is printed on the next line, so an alt
@@ -204,7 +178,7 @@ function TeamChip({ chip }: { chip: ActivityChip }) {
 
   if (!chip.href) {
     return (
-      <span className={`inline-flex items-center gap-2 border px-2 py-1 ${tone}`}>
+      <span className="inline-flex items-center gap-2 py-1">
         {body}
       </span>
     );
@@ -217,7 +191,7 @@ function TeamChip({ chip }: { chip: ActivityChip }) {
       // saying where it goes turns "Alice FC @alice, link" into something a
       // reader can act on without entering it.
       aria-label={`${chip.label}, open this team`}
-      className={`inline-flex min-h-[44px] items-center gap-2 border px-2 py-1 sm:min-h-[32px] transition-colors hover:border-accent/50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${tone}`}
+      className="inline-flex min-h-[44px] items-center gap-2 py-1 underline underline-offset-2 transition-colors hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:min-h-[32px]"
     >
       {body}
     </Link>
@@ -237,17 +211,9 @@ function Columns({ columns }: { columns: ActivityColumn[] }) {
       className={`mt-3 grid gap-2.5 ${columns.length === 2 ? "sm:grid-cols-2" : "sm:grid-cols-2 lg:grid-cols-3"}`}
     >
       {columns.map((col, i) => {
-        const tone =
-          col.tone === "win"
-            ? "border-signal-success/35 bg-signal-success/[0.06]"
-            : col.tone === "loss"
-              ? "border-line bg-ground/40"
-              : col.tone === "tie"
-                ? "border-signal-warning/35 bg-signal-warning/[0.06]"
-                : "border-line bg-ground/40";
         return (
-          <div key={`${col.heading}-${i}`} className={`border p-3 ${tone}`}>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+          <div key={`${col.heading}-${i}`} className="border-t border-line pt-3">
+            <p className="ss-label font-semibold text-ink-subtle">
               {col.heading}
             </p>
 
@@ -291,7 +257,7 @@ function Columns({ columns }: { columns: ActivityColumn[] }) {
             )}
 
             {col.faab && (
-              <p className="mt-2 inline-flex items-center border border-accent/30 bg-accent/10 px-2 py-0.5 text-[11px] font-semibold text-accent">
+              <p className="ss-tag mt-2">
                 {col.faab}
               </p>
             )}
@@ -305,7 +271,7 @@ function Columns({ columns }: { columns: ActivityColumn[] }) {
 /** A flat in-and-out list: a waiver claim, a lineup swap, a slot change. */
 function Moves({ assets }: { assets: ActivityAsset[] }) {
   return (
-    <ul className="mt-3 space-y-1.5 border border-line bg-ground/40 p-2.5">
+    <ul className="mt-3 space-y-1.5 border-t border-line pt-2.5">
       {assets.map((asset) => (
         <li key={asset.key}>
           <AssetRow asset={asset} showDirection />
@@ -328,9 +294,7 @@ function AssetRow({
       {showDirection && (
         <span
           className={`grid h-5 w-5 shrink-0 place-items-center ${
-            isIn
-              ? "bg-signal-success/15 text-signal-success"
-              : "bg-signal-danger/15 text-signal-danger"
+            isIn ? "text-signal-success" : "text-signal-danger"
           }`}
         >
           {/* The glyph repeats what the visually hidden word says, so the row is
@@ -345,7 +309,7 @@ function AssetRow({
       )}
       {asset.position && (
         <span
-          className={`shrink-0 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide ring-1 ring-inset ${positionTagClass(asset.position)}`}
+          className={`shrink-0 ${positionTagClass(asset.position)}`}
         >
           {asset.position}
         </span>
@@ -370,11 +334,11 @@ function AssetRow({
  */
 function Changes({ changes }: { changes: ActivityChange[] }) {
   return (
-    <dl className="mt-3 divide-y divide-line overflow-hidden border border-line bg-ground/40">
+    <dl className="mt-3 divide-y divide-line border-t border-line">
       {changes.map((change, i) => (
         <div
           key={`${change.label}-${i}`}
-          className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-2"
+          className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2"
         >
           <dt className="text-[12px] font-medium text-ink-muted">{change.label}</dt>
           <dd className="flex items-center gap-2 font-mono text-[12px] tabular-nums">
@@ -407,13 +371,13 @@ function Stats({ stats }: { stats: ActivityStat[] }) {
     // Flex rather than grid: a card with ONE stat ("winning bid, $2") looked
     // absurd stretched across a third of a full-width page. These size to their
     // contents from a sensible floor and wrap when there are several.
-    <dl className="mt-3 flex flex-wrap gap-2">
+    <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
       {stats.map((stat, i) => (
         <div
           key={`${stat.label}-${i}`}
-          className="min-w-[9rem] flex-1 basis-auto border border-line bg-ground/50 px-3 py-2 sm:flex-none"
+          className="min-w-[9rem] flex-1 basis-auto border-t border-line pt-2 sm:flex-none"
         >
-          <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
+          <dt className="ss-label font-semibold text-ink-subtle">
             {stat.label}
           </dt>
           <dd

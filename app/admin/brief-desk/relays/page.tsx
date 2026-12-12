@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 const PAGE_SIZE = 50;
 const selectClass =
-  "min-h-[44px] border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus";
+  "ss-field";
 
 type Params = { q?: string; status?: string; kind?: string; week?: string; team?: string; page?: string };
 
@@ -120,7 +120,7 @@ export default async function BriefDeskRelaysPage({ searchParams }: { searchPara
     >
       <div className="space-y-6">
         <section aria-labelledby="relay-review" className="space-y-3">
-          <h2 id="relay-review" className="text-lg font-semibold tracking-tight text-ink">
+          <h2 id="relay-review" className="ss-display text-[clamp(24px,3vw,32px)]">
             Waiting for your review ({reviewRows.length})
           </h2>
           <RelaysManager
@@ -131,7 +131,7 @@ export default async function BriefDeskRelaysPage({ searchParams }: { searchPara
         </section>
 
         <section aria-labelledby="relay-all" className="space-y-6">
-        <h2 id="relay-all" className="text-lg font-semibold tracking-tight text-ink">
+        <h2 id="relay-all" className="ss-display text-[clamp(24px,3vw,32px)]">
           All Relays
         </h2>
         <form method="get" className="flex flex-wrap items-end gap-3" aria-label="Search and filter Relays">
@@ -185,7 +185,7 @@ export default async function BriefDeskRelaysPage({ searchParams }: { searchPara
           </label>
           <button
             type="submit"
-            className="min-h-[44px] border border-line bg-ground px-4 text-sm font-semibold text-ink transition-colors hover:border-accent"
+            className="ss-btn ss-btn-outline ss-btn-sm"
           >
             Apply
           </button>
@@ -203,12 +203,12 @@ export default async function BriefDeskRelaysPage({ searchParams }: { searchPara
         {pageCount > 1 ? (
           <nav aria-label="Relay pages" className="flex flex-wrap gap-3">
             {pageNum > 1 ? (
-              <Link href={pageHref(params, pageNum - 1)} className="inline-flex min-h-[44px] items-center border border-line bg-ground px-4 text-sm font-semibold text-ink hover:border-accent">
+              <Link href={pageHref(params, pageNum - 1)} className="ss-btn ss-btn-outline ss-btn-sm">
                 Previous page
               </Link>
             ) : null}
             {pageNum < pageCount ? (
-              <Link href={pageHref(params, pageNum + 1)} className="inline-flex min-h-[44px] items-center border border-line bg-ground px-4 text-sm font-semibold text-ink hover:border-accent">
+              <Link href={pageHref(params, pageNum + 1)} className="ss-btn ss-btn-outline ss-btn-sm">
                 Next page
               </Link>
             ) : null}

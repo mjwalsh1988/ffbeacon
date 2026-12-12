@@ -15,14 +15,14 @@ export function BriefDeskPageShell({
 }) {
   return (
     <div className="space-y-6">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-accent">
+      <div className="ss-rule-page pt-4">
+        <p className="ss-kicker">
           Beacon Desk
         </p>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+        <h1 className="ss-display mt-2 text-[clamp(40px,5vw,64px)]">
           {title}
         </h1>
-        <p className="mt-2 max-w-3xl text-sm text-ink-muted">{description}</p>
+        <p className="mt-3 max-w-3xl text-ink-muted">{description}</p>
       </div>
       <BriefDeskSubNav />
       <div>{children}</div>

@@ -103,14 +103,14 @@ export function DynastySection({ facts }: { facts: MarketFacts | null }) {
   );
 
   return (
-    <section aria-labelledby="faab-dynasty" className="mt-14 sm:mt-16">
+    <section aria-labelledby="faab-dynasty" className="ss-section mt-14 sm:mt-16">
       <h2
         id="faab-dynasty"
-        className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl"
+        className="ss-display text-[clamp(32px,4.5vw,44px)] text-ink"
       >
         How dynasty FAAB is different
       </h2>
-      <p className="mt-3 max-w-3xl text-sm leading-relaxed text-ink-muted">
+      <p className="mt-3 max-w-3xl text-base leading-normal text-ink-muted">
         Dynasty managers are not bidding on the rest of a season.
         They are bidding on a player they intend to own next year as well, out
         of a budget that does not come back. That changes what a claim is worth,
@@ -120,10 +120,10 @@ export function DynastySection({ facts }: { facts: MarketFacts | null }) {
 
       <div className="mt-6 space-y-8">
         <div>
-          <h3 className="text-lg font-semibold tracking-tight text-ink">
+          <h3 className="ss-display text-[28px] text-ink">
             Dynasty against redraft, by how many teams bid
           </h3>
-          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-muted">
+          <p className="mt-2 max-w-3xl text-base leading-normal text-ink-muted">
             The headline is not that dynasty bids run higher. It is that they
             run higher only when somebody else wants the player.{" "}
             {uncontested.dynasty.median <= uncontested.redraft.median ? (
@@ -200,11 +200,11 @@ export function DynastySection({ facts }: { facts: MarketFacts | null }) {
           <div>
             <h3
               id="faab-dynasty-position"
-              className="text-lg font-semibold tracking-tight text-ink"
+              className="ss-display text-[28px] text-ink"
             >
               Dynasty by position, when 3 or more teams bid
             </h3>
-            <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-muted">
+            <p className="mt-2 max-w-3xl text-base leading-normal text-ink-muted">
               {dearest.label} is the costliest contested claim in our dynasty
               leagues at {pct(dearest.median)} of budget, against{" "}
               {pct(cheapest.median)} for {cheapest.label}.
@@ -229,10 +229,10 @@ export function DynastySection({ facts }: { facts: MarketFacts | null }) {
         )}
 
         <div>
-          <h3 className="text-lg font-semibold tracking-tight text-ink">
+          <h3 className="ss-display text-[28px] text-ink">
             Three things that move a dynasty bid
           </h3>
-          <div className="mt-3 grid gap-3 sm:grid-cols-3">
+          <div className="mt-3 grid gap-x-6 gap-y-5 sm:grid-cols-3">
             <Point heading="The budget does not come back">
               On Sleeper a FAAB budget never resets or rolls over on its own: a
               commissioner has to do it by hand. In a league where nobody
@@ -258,7 +258,7 @@ export function DynastySection({ facts }: { facts: MarketFacts | null }) {
         </div>
       </div>
 
-      <p className="mt-6 max-w-3xl text-sm leading-relaxed text-ink-muted">
+      <p className="mt-6 max-w-3xl text-base leading-normal text-ink-muted">
         Figures above come from {dynastyAuctions.toLocaleString()} priced
         dynasty auctions and {redraftAuctions.toLocaleString()}{" "}
         redraft and keeper auctions across the Sleeper leagues synced to FF
@@ -277,12 +277,12 @@ export function DynastySection({ facts }: { facts: MarketFacts | null }) {
   );
 }
 
-/** One of the three notes. A card, so the row reads as a set rather than prose. */
+/** One of the three notes, set off by a top rule so the row reads as a set. */
 function Point({ heading, children }: { heading: string; children: React.ReactNode }) {
   return (
-    <div className="border border-line bg-ground/40 p-4">
-      <h4 className="text-sm font-semibold text-ink">{heading}</h4>
-      <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">{children}</p>
+    <div className="border-t-3 border-line pt-3">
+      <h4 className="text-base font-bold text-ink">{heading}</h4>
+      <p className="mt-1.5 text-base leading-normal text-ink-muted">{children}</p>
     </div>
   );
 }
@@ -338,7 +338,7 @@ function PairedBars({ pairs }: { pairs: Pair[] }) {
               x={0}
               y={top + groupHeight / 2 + 4}
               fontSize={13}
-              fill="#F4F4F8"
+              fill="rgb(var(--c-ink))"
             >
               {pair.label}
             </text>
@@ -354,7 +354,7 @@ function PairedBars({ pairs }: { pairs: Pair[] }) {
                     y={y + barHeight / 2 + 4}
                     fontSize={12}
                     textAnchor="end"
-                    fill="#A8A8B8"
+                    fill="rgb(var(--c-ink-muted))"
                   >
                     {entry.name}
                   </text>
@@ -364,14 +364,12 @@ function PairedBars({ pairs }: { pairs: Pair[] }) {
                     width={barWidth}
                     height={barHeight}
                     fill={entry.fill}
-                    opacity={0.9}
-                    rx={3}
                   />
                   <text
                     x={barStart + barWidth + 7}
                     y={y + barHeight / 2 + 4}
                     fontSize={12}
-                    fill="#F4F4F8"
+                    fill="rgb(var(--c-ink))"
                   >
                     {pct(entry.row.median)}
                   </text>

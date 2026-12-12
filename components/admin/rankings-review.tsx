@@ -53,22 +53,22 @@ export function RankingsReview({
           <input key={k} type="hidden" name={k} value={v} />
         ))}
         <label className="text-xs text-ink-muted">Format
-          <select name="format" defaultValue={currentFormat} className="mt-1 block min-h-[44px] border border-line bg-ground px-3 text-sm text-ink">
+          <select name="format" defaultValue={currentFormat} className="ss-field mt-1 block">
             {formats.map((f) => <option key={f.slug} value={f.slug}>{f.slug}</option>)}
           </select>
         </label>
         <label className="text-xs text-ink-muted">Position
-          <select name="position" defaultValue={currentPosition} className="mt-1 block min-h-[44px] border border-line bg-ground px-3 text-sm text-ink">
+          <select name="position" defaultValue={currentPosition} className="ss-field mt-1 block">
             {POSITIONS.map((p) => <option key={p} value={p}>{p}</option>)}
           </select>
         </label>
-        <button type="submit" className="min-h-[44px] border border-violet-ink bg-violet/10 px-4 text-sm font-semibold text-ink hover:bg-violet/20">
+        <button type="submit" className="ss-btn ss-btn-outline ss-btn-sm">
           Apply
         </button>
       </form>
 
       {isPlaceholder && (
-        <p className="border border-signal-warning/40 bg-signal-warning/10 px-3 py-2 text-sm text-signal-warning">
+        <p className="text-sm text-signal-warning border-t-3 border-line pt-3">
           Placeholder format: values are baselined from {baselineSlug ?? "a counterpart"} and not yet tuned for this format. Diverge with manual signals before relying on them.
         </p>
       )}
@@ -79,33 +79,33 @@ export function RankingsReview({
         {total > cap ? `. Capped at ${cap}; narrow by position to see more.` : "."}
       </p>
 
-      <div className="overflow-x-auto border border-line">
-        <table className="w-full text-sm">
+      <div className="overflow-x-auto ss-scroll">
+        <table className="ss-table w-full">
           <caption className="sr-only">FF Beacon values and trend movement for {currentFormat}</caption>
           <thead>
-            <tr className="border-b border-line bg-surface/60 text-left text-xs uppercase tracking-wide text-ink-subtle">
-              <th scope="col" className="px-3 py-2">#</th>
-              <th scope="col" className="px-3 py-2">Player</th>
-              <th scope="col" className="px-3 py-2 text-right">Value</th>
-              <th scope="col" className="px-3 py-2 text-right">7d</th>
-              <th scope="col" className="px-3 py-2 text-right">30d</th>
-              <th scope="col" className="px-3 py-2 text-right">90d</th>
-              <th scope="col" className="px-3 py-2">Breakdown</th>
+            <tr className="text-left text-xs uppercase tracking-wide text-ink-subtle">
+              <th scope="col">#</th>
+              <th scope="col">Player</th>
+              <th scope="col" className="!text-right">Value</th>
+              <th scope="col" className="!text-right">7d</th>
+              <th scope="col" className="!text-right">30d</th>
+              <th scope="col" className="!text-right">90d</th>
+              <th scope="col">Breakdown</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((r) => (
-              <tr key={r.playerId} className="border-b border-line/60 align-top">
-                <td className="px-3 py-2 tabular-nums text-ink-subtle">{r.rank}</td>
-                <td className="px-3 py-2">
+              <tr key={r.playerId} className="align-top">
+                <td className="tabular-nums text-ink-subtle">{r.rank}</td>
+                <td>
                   <span className="font-medium text-ink">{r.name}</span>{" "}
                   <span className="text-xs text-ink-subtle">{r.position}{r.team ? `, ${r.team}` : ""}</span>
                 </td>
-                <td className="px-3 py-2 text-right font-mono tabular-nums text-ink">{Math.round(r.value)}</td>
+                <td className="!text-right font-mono tabular-nums text-ink">{Math.round(r.value)}</td>
                 <Change value={r.change7d} show={r.show7d} window="7 day" />
                 <Change value={r.change30d} show={r.show30d} window="30 day" />
                 <Change value={r.change90d} show={r.show90d} window="90 day" />
-                <td className="px-3 py-2">
+                <td>
                   <Breakdown metadata={r.metadata} />
                 </td>
               </tr>
@@ -119,7 +119,7 @@ export function RankingsReview({
 
 function Change({ value, show, window }: { value: number | null; show: boolean; window: string }) {
   if (!show || value === null) {
-    return <td className="px-3 py-2 text-right text-ink-subtle" aria-label={`No ${window} movement`}>n/a</td>;
+    return <td className="!text-right text-ink-subtle" aria-label={`No ${window} movement`}>n/a</td>;
   }
   const rounded = Math.round(value);
   const up = rounded > 0;

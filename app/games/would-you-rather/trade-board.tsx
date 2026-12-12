@@ -47,10 +47,10 @@ export function TradeBoard({
   const locked = votedSide !== null;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <LeagueStrip round={round} />
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
         {(["a", "b"] as WyrSide[]).map((side) => (
           <SideCard
             key={side}
@@ -67,7 +67,7 @@ export function TradeBoard({
       </div>
 
       {!locked && (
-        <p className="text-center text-xs leading-relaxed text-ink-subtle">
+        <p className="text-sm leading-relaxed text-ink-muted">
           No values, no grade, no hints. Make the call, then see what the numbers
           and everyone else say.
         </p>
@@ -96,29 +96,29 @@ function LeagueStrip({ round }: { round: WyrRound }) {
       : `Week ${round.week}`;
 
   return (
-    <div className="border border-line bg-ground/40 px-4 py-3">
+    <div className="border-b border-line pb-4">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <p className="flex min-w-0 items-center gap-2 text-sm font-semibold text-ink">
-          <Scale aria-hidden="true" className="h-4 w-4 shrink-0 text-accent" />
+        <p className="flex min-w-0 items-center gap-2 text-base font-bold text-ink">
+          <Scale aria-hidden="true" className="h-4 w-4 shrink-0" />
           <span className="truncate">{round.leagueName}</span>
         </p>
-        <p className="text-xs text-ink-subtle">
+        <p className="ss-fig text-xs text-ink-muted">
           {[round.season ? `${round.season} season` : null, timing, when]
             .filter(Boolean)
             .join(", ")}
         </p>
       </div>
 
-      <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">{round.derivedLabel}</p>
+      <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">{round.derivedLabel}</p>
 
       {round.kind === "startup" && (
         <p className="mt-2 flex flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center gap-1 border border-accent/50 bg-accent/10 px-2 py-0.5 text-xs font-medium text-accent">
+          <span className="ss-tag ss-tag-ink inline-flex items-center gap-1">
             <Layers aria-hidden="true" className="h-3 w-3" />
             {round.startupSeason} startup draft trade
           </span>
           {round.startupTimingLabel && (
-            <span className="border border-line px-2 py-0.5 text-xs text-ink-muted">
+            <span className="ss-tag ss-tag-wash">
               {round.startupTimingLabel}
             </span>
           )}
@@ -126,7 +126,7 @@ function LeagueStrip({ round }: { round: WyrRound }) {
       )}
 
       {round.kind === "startup" && (
-        <p className="mt-2 text-xs leading-relaxed text-ink-subtle">
+        <p className="mt-2 text-sm leading-relaxed text-ink-muted">
           Startup draft picks moved here, so each one is shown as the player taken
           at that seat.
         </p>
@@ -156,20 +156,16 @@ function TagRow({
 }) {
   return (
     <div className="mt-2 flex flex-wrap items-center gap-1.5">
-      <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+      <span className="ss-label text-ink-muted">
         {label}
       </span>
       {tags.length === 0 ? (
-        <span className="text-xs text-ink-subtle">{emptyNote}</span>
+        <span className="text-xs text-ink-muted">{emptyNote}</span>
       ) : (
         tags.map((tag) => (
           <span
             key={tag.key}
-            className={`border px-2 py-0.5 text-[11px] ${
-              tag.tone === "format"
-                ? "border-accent/35 bg-accent/[0.07] text-accent"
-                : "border-violet-ink/35 bg-violet/[0.07] text-violet-ink"
-            }`}
+            className={`ss-tag ${tag.tone === "format" ? "" : "ss-tag-dashed"}`}
           >
             {tag.label}
           </span>
@@ -206,35 +202,30 @@ function SideCard({
   const locked = votedSide !== null;
 
   return (
-    <section
-      aria-labelledby={sideHeadingId}
-      className={`flex flex-col border bg-surface/40 transition-colors ${
-        isPick ? "border-accent/60 bg-accent/[0.05]" : "border-line"
-      }`}
-    >
+    <section aria-labelledby={sideHeadingId} className="flex flex-col border-[3px] border-line p-4 sm:p-5">
       <h3
         id={sideHeadingId}
-        className="border-b border-line/70 px-4 py-2.5 text-sm font-semibold text-ink"
+        className="ss-display text-[clamp(28px,4vw,40px)] text-ink"
       >
         {label} receives
       </h3>
 
-      <ul role="list" className="flex-1 space-y-2.5 px-4 py-3.5">
+      <ul role="list" className="mt-4 flex-1 space-y-3">
         {assets.length === 0 && (
-          <li className="text-sm italic text-ink-subtle">Nothing of value.</li>
+          <li className="text-base italic text-ink-muted">Nothing of value.</li>
         )}
         {assets.map((asset) => (
           <AssetRow key={asset.key} asset={asset} />
         ))}
       </ul>
 
-      <div className="px-4 pb-4">
+      <div className="mt-5">
         {locked ? (
           <p
-            className={`flex min-h-14 items-center justify-center gap-2 border px-4 text-sm font-semibold ${
+            className={`flex min-h-14 items-center justify-center gap-2 px-4 text-base font-bold ${
               isPick
-                ? "border-accent/60 bg-accent/10 text-accent"
-                : "border-line bg-ground/50 text-ink-subtle"
+                ? "border-2 border-line bg-ink text-ground"
+                : "border-2 border-dashed border-ink-subtle text-ink-muted"
             }`}
           >
             {isPick && <Check aria-hidden="true" className="h-4 w-4" />}
@@ -260,11 +251,9 @@ function SideCard({
             }
             aria-busy={pending || undefined}
             aria-describedby={headingId}
-            // border-violet-ink/80 rather than /50: at /50 the edge measured
-            // about 2.2:1 against the panel behind it, under the 3:1 WCAG asks
-            // of the boundary of a control. The FILL stays light on purpose,
-            // because a heavier one on either side would be a hint.
-            className="flex min-h-14 w-full items-center justify-center gap-2 border border-violet-ink/80 bg-violet/10 px-4 text-base font-semibold text-ink transition-colors hover:border-accent hover:bg-accent/15 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-60"
+            // Both sides get the identical lamp button: no fill or weight may
+            // favor one side, because that would be a hint.
+            className="ss-btn ss-btn-lamp min-h-14 w-full"
           >
             {pending ? (
               <>
@@ -297,9 +286,9 @@ function AssetRow({ asset }: { asset: WyrAsset }) {
     <li className="flex items-center gap-3">
       <AssetGlyph asset={asset} />
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-medium leading-snug text-ink">{asset.name}</span>
+        <span className="ss-display block text-[clamp(24px,3vw,32px)] text-ink">{asset.name}</span>
         {detail && (
-          <span className="block text-xs leading-snug text-ink-subtle">{detail}</span>
+          <span className="block text-sm leading-snug text-ink-muted">{detail}</span>
         )}
       </span>
     </li>
@@ -317,9 +306,9 @@ function AssetGlyph({ asset }: { asset: WyrAsset }) {
   return (
     <span
       aria-hidden="true"
-      className="inline-flex h-10 w-10 shrink-0 items-center justify-center border border-violet-ink/40 bg-violet/10 text-accent"
+      className="inline-flex h-10 w-10 shrink-0 items-center justify-center border-2 border-line bg-wash text-ink"
     >
-      <span className="text-[11px] font-semibold leading-none tracking-tight">
+      <span className="ss-fig text-[11px] font-semibold leading-none">
         {asset.round ? (ORDINALS[asset.round] ?? `R${asset.round}`) : "PICK"}
       </span>
     </span>

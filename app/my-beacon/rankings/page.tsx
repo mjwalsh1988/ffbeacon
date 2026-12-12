@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, ListOrdered, Layers, Star } from "lucide-react";
+import { ArrowRight, Layers, Star } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import {
   isBoardScope,
@@ -81,31 +81,29 @@ export default async function MyRankingsPage() {
   }));
 
   return (
-    <div className="space-y-6">
-      <section aria-labelledby="rankings-intro-heading">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="max-w-2xl">
-            <SectionEyebrow>Your boards</SectionEyebrow>
-            <h2
-              id="rankings-intro-heading"
-              className="mt-2 text-xl font-semibold tracking-tight sm:text-2xl"
+    <div className="space-y-12">
+      <section aria-labelledby="rankings-intro-heading" className="ss-section">
+        <div className="max-w-2xl">
+          <SectionEyebrow>Your boards</SectionEyebrow>
+          <h2
+            id="rankings-intro-heading"
+            className="ss-display mt-2 text-[clamp(36px,5vw,44px)]"
+          >
+            Rank players your way.
+          </h2>
+          <p className="mt-3 text-[17px] leading-normal text-ink-muted">
+            Build an overall board ranking every active player, or position
+            specific boards, or both. Drag players around or use the move
+            buttons, and draw tier lines whenever you want them. Or skip the
+            dragging and{" "}
+            <Link
+              href="/tools/custom-rankings"
+              className="ss-link font-medium text-violet-ink"
             >
-              Rank players your way.
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-              Build an overall board ranking every active player, or position
-              specific boards, or both. Drag players around or use the move
-              buttons, and draw tier lines whenever you want them. Or skip the
-              dragging and{" "}
-              <Link
-                href="/tools/custom-rankings"
-                className="font-medium text-accent underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
-              >
-                build your rankings by comparing players two at a time
-              </Link>
-              .
-            </p>
-          </div>
+              build your rankings by comparing players two at a time
+            </Link>
+            .
+          </p>
         </div>
 
         <div className="mt-6">
@@ -113,11 +111,11 @@ export default async function MyRankingsPage() {
         </div>
       </section>
 
-      <section aria-labelledby="board-list-heading">
+      <section aria-labelledby="board-list-heading" className="ss-section">
         <SectionEyebrow>Saved boards</SectionEyebrow>
         <h2
           id="board-list-heading"
-          className="mt-2 text-xl font-semibold tracking-tight sm:text-2xl"
+          className="ss-display mt-2 text-[clamp(36px,5vw,44px)]"
         >
           {boards.length === 0
             ? "No boards yet."
@@ -125,86 +123,73 @@ export default async function MyRankingsPage() {
         </h2>
 
         {boards.length === 0 ? (
-          <div className="mt-6 flex items-start gap-4 border border-dashed border-line bg-ground/40 p-6">
-            <span
-              aria-hidden="true"
-              className="flex h-11 w-11 shrink-0 items-center justify-center border border-line bg-surface text-accent"
-            >
-              <ListOrdered className="h-5 w-5" />
-            </span>
-            <div>
-              <p className="text-base font-semibold text-ink">
-                Create your first ranking board above.
-              </p>
-              <p className="mt-1 text-sm leading-relaxed text-ink-muted">
-                Pick &quot;Overall&quot; to rank everyone, or choose a single
-                position to focus on one spot. The quickest way to fill one is
-                the{" "}
-                <Link
-                  href="/tools/custom-rankings"
-                  className="font-medium text-accent underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                >
-                  custom rankings builder
-                </Link>
-                , which asks you about two players at a time.
-              </p>
-            </div>
+          <div className="mt-6 border-t border-line pt-4">
+            <p className="text-[17px] font-bold text-ink">
+              Create your first ranking board above.
+            </p>
+            <p className="mt-1 text-base leading-normal text-ink-muted">
+              Pick &quot;Overall&quot; to rank everyone, or choose a single
+              position to focus on one spot. The quickest way to fill one is
+              the{" "}
+              <Link
+                href="/tools/custom-rankings"
+                className="ss-link font-medium text-violet-ink"
+              >
+                custom rankings builder
+              </Link>
+              , which asks you about two players at a time.
+            </p>
           </div>
         ) : (
-          <ul role="list" className="mt-6 grid gap-4 sm:grid-cols-2">
+          <ul role="list" className="mt-6 border-t-[3px] border-line">
             {boards.map((board) => (
-              <li
-                key={board.id}
-                className="flex flex-col border border-line bg-surface p-5 transition-colors hover:border-violet-ink/60"
-              >
+              <li key={board.id} className="border-b border-line py-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <span className="flex flex-wrap items-center gap-1.5">
-                      <span className="inline-flex items-center gap-1.5 border border-line bg-ground px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-accent">
+                      <span className="ss-tag ss-tag-ink">
                         {scopeLabel(board.scope, board.includesDefenders)}
                       </span>
                       {board.profileIsPrimary ? (
-                        <span className="inline-flex items-center gap-1 border border-violet-ink/50 bg-violet/15 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-violet-ink">
+                        <span className="ss-tag ss-tag-violet inline-flex items-center gap-1">
                           <Star aria-hidden="true" className="h-3 w-3 fill-current" />
                           Primary
                         </span>
                       ) : board.profileVisible ? (
-                        <span className="inline-flex items-center gap-1 border border-line bg-ground px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
-                          On profile
-                        </span>
+                        <span className="ss-tag">On profile</span>
                       ) : null}
                     </span>
-                    <h3 className="mt-3 truncate text-lg font-semibold text-ink">
+                    <h3 className="mt-3 truncate text-xl font-bold text-ink">
                       {board.name}
                     </h3>
-                    <p className="mt-1 text-xs text-ink-subtle">
+                    <p className="mt-1 text-sm text-ink-muted">
                       {scopeDescription(board.scope, board.includesDefenders)}
                     </p>
                   </div>
                   <DeleteBoardButton boardId={board.id} boardName={board.name} />
                 </div>
 
-                <dl className="mt-4 flex flex-wrap gap-2 text-xs">
-                  <span className="inline-flex items-center gap-1.5 border border-line/60 bg-ground/60 px-2.5 py-1 text-ink-muted">
+                <dl className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-muted">
+                  <div className="flex items-center gap-1.5">
                     <dt className="sr-only">Players ranked</dt>
                     <dd>
-                      <span className="font-mono font-semibold text-ink">
+                      <span className="ss-fig font-semibold text-ink">
                         {board.playerCount}
                       </span>{" "}
                       player{board.playerCount === 1 ? "" : "s"}
                     </dd>
-                  </span>
+                  </div>
                   {board.tiers_enabled && (
-                    <span className="inline-flex items-center gap-1.5 border border-line/60 bg-ground/60 px-2.5 py-1 text-ink-muted">
-                      <Layers aria-hidden="true" className="h-3.5 w-3.5 text-violet-ink" />
+                    <div className="flex items-center gap-1.5">
+                      <Layers aria-hidden="true" className="h-3.5 w-3.5" />
                       Tiers shown
-                    </span>
+                    </div>
                   )}
                 </dl>
 
                 <Link
                   href={`/my-beacon/rankings/${board.id}`}
-                  className="mt-4 inline-flex items-center gap-1 self-start text-sm font-semibold text-accent hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  className="ss-btn ss-btn-outline ss-btn-sm mt-3"
                   aria-label={`Open and edit board ${board.name}`}
                 >
                   Open board
@@ -225,7 +210,7 @@ export default async function MyRankingsPage() {
 
 function SectionEyebrow({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
+    <p className="ss-kicker">
       {children}
     </p>
   );

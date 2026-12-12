@@ -5,7 +5,7 @@ import { authorJsonLd, serializeJsonLd } from "@/lib/json-ld";
 import { formatEasternDate } from "@/lib/datetime";
 import { findPublishedGuide } from "@/lib/guides/published";
 import { PageBody } from "@/components/app-shell/page-body";
-import { PageMasthead } from "@/components/app-shell/page-masthead";
+import { GuideMasthead } from "@/components/guides/guide-masthead";
 import { GuideShell } from "@/components/guides/guide-shell";
 import { GuideToc } from "@/components/guides/guide-toc";
 import { GuideSectionHeader } from "@/components/guides/guide-section-header";
@@ -310,7 +310,7 @@ export default async function FaabStrategyGuide() {
       />
 
       <PageBody flush>
-        <PageMasthead
+        <GuideMasthead
           eyebrow="Guides"
           title="FAAB strategy: how much to bid on the waiver wire, and when to spend it all"
           chips={[
@@ -319,20 +319,20 @@ export default async function FaabStrategyGuide() {
             { label: "9 lessons", tone: "cyan" },
           ]}
         >
-          <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-ink-subtle">
+          <p className="flex flex-col gap-2">
             <time dateTime={PUBLISHED_AT}>{formatEasternDate(PUBLISHED_AT)}</time>
             <span>
               By{" "}
               <Link
                 rel="author"
                 href={SITE.author.bylineHref}
-                className="font-semibold text-ink-muted underline underline-offset-2 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="font-semibold underline underline-offset-2"
               >
                 {SITE.author.name}
               </Link>
             </span>
           </p>
-        </PageMasthead>
+        </GuideMasthead>
       </PageBody>
 
       <GuideShell toc={<GuideToc items={TOC_ITEMS} />}>
@@ -340,7 +340,7 @@ export default async function FaabStrategyGuide() {
           <TheShortVersion />
           <Syllabus />
 
-          <div className="text-[15px] sm:text-base">
+          <div className="text-[17px] leading-[1.6] sm:text-[19px]">
             <WhatSection />
             <RuleSection />
             <HowMuchSection market={market} />
@@ -398,7 +398,7 @@ function BulletList({ items }: { items: React.ReactNode[] }) {
  */
 function KeyIdea({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mt-6 border-l-4 border-violet-ink bg-surface p-4 sm:p-5">
+    <div className="mt-6 border-y-[3px] border-line py-4">
       <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-violet-ink">
         Key idea
       </p>
@@ -418,15 +418,12 @@ function TryIt({
   children: React.ReactNode;
 }) {
   return (
-    <div className="mt-6 flex flex-col gap-3 border border-accent/40 bg-accent/5 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+    <div className="mt-6 flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
       <p className="text-sm leading-relaxed text-ink-muted">
         <span className="font-semibold text-accent">Try it. </span>
         {children}
       </p>
-      <Link
-        href={href}
-        className="inline-flex min-h-11 shrink-0 items-center justify-center border border-accent/50 bg-accent/10 px-4 py-2 text-sm font-semibold text-accent transition-colors hover:bg-accent/20 hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
-      >
+      <Link href={href} className="ss-btn ss-btn-outline ss-btn-sm shrink-0">
         {label}
       </Link>
     </div>
@@ -444,13 +441,13 @@ function GuideTable({
   rows: string[][];
 }) {
   return (
-    <div className="mt-5 overflow-x-auto border border-line bg-surface/40">
-      <table className="w-full min-w-[30rem] text-sm">
-        <caption className="px-4 py-3 text-left text-xs text-ink-subtle">{caption}</caption>
+    <div className="ss-scroll mt-5 overflow-x-auto">
+      <table className="ss-table min-w-[30rem]">
+        <caption className="pb-3 text-left text-xs text-ink-subtle">{caption}</caption>
         <thead>
-          <tr className="border-b border-line text-left text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
+          <tr>
             {head.map((h) => (
-              <th key={h} scope="col" className="px-4 py-2">
+              <th key={h} scope="col">
                 {h}
               </th>
             ))}
@@ -458,14 +455,14 @@ function GuideTable({
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={row[0]} className="border-b border-line/60 last:border-0 align-top">
+            <tr key={row[0]} className="align-top">
               {row.map((cell, i) =>
                 i === 0 ? (
-                  <th key={cell} scope="row" className="px-4 py-2.5 text-left font-semibold text-ink">
+                  <th key={cell} scope="row" className="font-semibold text-ink">
                     {cell}
                   </th>
                 ) : (
-                  <td key={`${row[0]}-${i}`} className="px-4 py-2.5 text-ink-muted">
+                  <td key={`${row[0]}-${i}`} className="text-ink-muted">
                     {cell}
                   </td>
                 ),
@@ -484,24 +481,23 @@ function TheShortVersion() {
   return (
     <section
       aria-labelledby="short-version"
-      className="p-px"
-      style={{ backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)" }}
+      className="border-t-3 border-line"
     >
-      <div className="p-4 sm:p-5" style={{ background: "#16162A" }}>
+      <div className="pt-4">
         <h2
           id="short-version"
           className="text-[11px] font-semibold uppercase tracking-[0.14em]"
-          style={{ color: "#22D3EE" }}
+          style={{ color: "rgb(var(--c-accent))" }}
         >
           The short version
         </h2>
-        <p className="mt-2 text-[15px] leading-relaxed sm:text-base" style={{ color: "#F4F4F8" }}>
+        <p className="mt-2 text-[15px] leading-relaxed sm:text-base">
           Bid on what a player does for your lineup, not on how loud the hype is. A new every-week
           starter is worth a big chunk of your budget. A one-week streamer is worth a few dollars.
           Your money is worth more in September than December, so do not sit on it. And the most
           expensive mistake on the waiver wire is winning an auction you should have lost.
         </p>
-        <p className="mt-3 text-sm leading-relaxed" style={{ color: "#F4F4F8" }}>
+        <p className="mt-3 text-sm leading-relaxed">
           Bidding on someone tonight? The free{" "}
           <Link
             href="/tools/faab"
@@ -590,7 +586,7 @@ function Syllabus() {
           <li key={l.n}>
             <a
               href={l.href}
-              className="flex min-h-11 items-start gap-3 border border-line bg-surface/60 p-3 transition-colors hover:border-line-accent hover:bg-ink/[0.04] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="flex min-h-11 items-start gap-3 border-t border-line pt-3 transition-colors hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <span
                 aria-hidden="true"

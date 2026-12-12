@@ -3,14 +3,7 @@ import { teamLabelParts } from "@/lib/team-label";
 import { createAdminClient } from "@/lib/supabase/server";
 import { resolveLeagueContext } from "@/lib/league-format-resolution";
 import type { SleeperLeague } from "@/lib/sleeper";
-import {
-  fitText,
-  OG_COLORS as C,
-  OG_ROOT_STYLE,
-  OgAccentBar,
-  OgBrandMark,
-  ogResponseOptions,
-} from "@/lib/og/brand";
+import { fitText, OG_COLORS as C, OG_DISPLAY_STYLE, OG_MONO_STYLE, OG_ROOT_STYLE, OgAccentBar, OgBrandMark, ogResponseOptions } from "@/lib/og/brand";
 
 export const runtime = "nodejs";
 
@@ -112,7 +105,7 @@ export async function GET(
 
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexShrink: 0 }}>
           <OgBrandMark />
-          <p style={{ fontSize: 20, fontWeight: 900, color: C.cyan, margin: 0, letterSpacing: 4, textTransform: "uppercase" }}>
+          <p style={{ ...OG_MONO_STYLE, fontSize: 20, color: C.muted, margin: 0, letterSpacing: 4, textTransform: "uppercase" }}>
             League Pulse
           </p>
         </div>
@@ -120,13 +113,12 @@ export async function GET(
         <div style={{ display: "flex", flex: 1, alignItems: "center", gap: COLUMN_GAP, minHeight: 0 }}>
           {/* Left: the league itself. */}
           <div style={{ display: "flex", flexDirection: "column", width: LEFT_WIDTH, flexShrink: 0 }}>
-            <p style={{ fontSize: 24, color: C.inkMuted, margin: "0 0 14px 0" }}>{details}</p>
+            <p style={{ fontSize: 24, color: C.muted, margin: "0 0 14px 0" }}>{details}</p>
             <p
               style={{
+                ...OG_DISPLAY_STYLE,
                 fontSize: title.fontSize,
-                fontWeight: 900,
                 lineHeight: TITLE_LINE_HEIGHT,
-                letterSpacing: -1,
                 margin: 0,
                 // Reserved, not merely allowed: the height the fitted title
                 // needs is claimed up front so the line below can never be
@@ -138,19 +130,19 @@ export async function GET(
               {title.text}
             </p>
             {sourceDisplay && (
-              <p style={{ fontSize: 22, color: C.inkSubtle, margin: "18px 0 0 0" }}>Values on {sourceDisplay}</p>
+              <p style={{ fontSize: 22, color: C.muted, margin: "18px 0 0 0" }}>Values on {sourceDisplay}</p>
             )}
           </div>
 
           {/* Right: the top three, or what the page offers when there are none yet. */}
           <div style={{ display: "flex", flexDirection: "column", width: RIGHT_WIDTH, gap: 12, flexShrink: 0 }}>
-            <p style={{ fontSize: 17, fontWeight: 900, color: C.inkSubtle, margin: "0 0 2px 0", letterSpacing: 3, textTransform: "uppercase" }}>
+            <p style={{ ...OG_MONO_STYLE, fontSize: 17, color: C.muted, margin: "0 0 2px 0", letterSpacing: 3, textTransform: "uppercase", borderTop: `3px solid ${C.ink}`, paddingTop: 12 }}>
               {topTeams.length > 0 ? "Most valuable rosters" : "Inside the league"}
             </p>
             {topTeams.length > 0
               ? topTeams.map((t) => <RankRow key={t.rank} team={t} />)
               : ["Every roster and its value", "Power rankings and playoff odds", "Every trade, graded"].map((line) => (
-                  <div key={line} style={{ display: "flex", padding: "16px 18px", borderRadius: 12, border: `1px solid ${C.line}`, background: "rgba(15,15,26,0.7)" }}>
+                  <div key={line} style={{ display: "flex", padding: "16px 0", borderBottom: `1px solid ${C.ink}` }}>
                     <p style={{ fontSize: 24, color: C.ink, margin: 0 }}>{line}</p>
                   </div>
                 ))}
@@ -173,20 +165,19 @@ function RankRow({ team }: { team: TopTeam }) {
         display: "flex",
         alignItems: "center",
         gap: 16,
-        padding: "12px 18px",
+        padding: "12px 0",
         height: 78,
-        borderRadius: 12,
-        border: `1px solid ${C.line}`,
-        background: "rgba(168, 85, 247, 0.06)",
+        borderBottom: `1px solid ${C.ink}`,
         flexShrink: 0,
       }}
     >
-      <p style={{ fontSize: 30, fontWeight: 900, color: C.cyan, margin: 0, width: 52, flexShrink: 0 }}>#{team.rank}</p>
+      {/* The one lamp highlight in the image: the top roster's rank numeral. */}
+      <p style={{ ...OG_DISPLAY_STYLE, fontSize: 34, color: team.rank === 1 ? C.lamp : C.muted, margin: 0, width: 52, flexShrink: 0 }}>#{team.rank}</p>
       <div style={{ display: "flex", flexDirection: "column", width: TEAM_NAME_WIDTH, flexShrink: 0 }}>
         <p style={{ fontSize: name.fontSize, fontWeight: 900, margin: 0, lineHeight: 1.15 }}>{name.text}</p>
-        {owner && <p style={{ fontSize: owner.fontSize, color: C.inkMuted, margin: "2px 0 0 0" }}>{owner.text}</p>}
+        {owner && <p style={{ fontSize: owner.fontSize, color: C.muted, margin: "2px 0 0 0" }}>{owner.text}</p>}
       </div>
-      <p style={{ fontSize: 22, color: C.inkMuted, margin: 0, width: 110, flexShrink: 0, justifyContent: "flex-end", display: "flex" }}>
+      <p style={{ ...OG_MONO_STYLE, fontSize: 20, color: C.muted, margin: 0, width: 110, flexShrink: 0, justifyContent: "flex-end", display: "flex" }}>
         {Math.round(team.totalValue).toLocaleString("en-US")}
       </p>
     </div>
@@ -200,13 +191,13 @@ function Footer() {
         display: "flex",
         justifyContent: "space-between",
         alignItems: "center",
-        borderTop: `1px solid ${C.line}`,
+        borderTop: `1px solid ${C.ink}`,
         paddingTop: 16,
         flexShrink: 0,
       }}
     >
-      <p style={{ fontSize: 20, color: C.inkSubtle, margin: 0 }}>Rosters, trades and power rankings for your Sleeper league</p>
-      <p style={{ fontSize: 20, fontWeight: 900, color: C.inkMuted, margin: 0 }}>ffbeacon.com</p>
+      <p style={{ fontSize: 20, color: C.muted, margin: 0 }}>Rosters, trades and power rankings for your Sleeper league</p>
+      <p style={{ ...OG_MONO_STYLE, fontSize: 20, color: C.muted, margin: 0 }}>ffbeacon.com</p>
     </div>
   );
 }
@@ -217,7 +208,7 @@ function notFoundImage(): Response {
       <div style={{ ...OG_ROOT_STYLE, alignItems: "center", justifyContent: "center", gap: 24 }}>
         <OgAccentBar />
         <OgBrandMark size={64} />
-        <p style={{ fontSize: 30, color: C.inkMuted, margin: 0 }}>League Pulse: every Sleeper league on one page</p>
+        <p style={{ fontSize: 30, color: C.muted, margin: 0 }}>League Pulse: every Sleeper league on one page</p>
       </div>
     ),
     // Short, so a league shared just before its first sync gets its real card

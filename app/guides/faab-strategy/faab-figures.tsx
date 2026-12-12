@@ -33,10 +33,10 @@ import { ChartFigure, DataTable, Td, Th, makeScale } from "@/components/chart-ki
  * from, live, in page.tsx.
  */
 
-const PURPLE = "#A855F7";
-const CYAN = "#22D3EE";
-const INK = "#F4F4F8";
-const INK_SUBTLE = "#8A8A9C";
+const PURPLE = "rgb(var(--c-violet-ink))";
+const CYAN = "rgb(var(--c-accent))";
+const INK = "rgb(var(--c-ink))";
+const INK_SUBTLE = "rgb(var(--c-ink-subtle))";
 
 /* ---------- Lesson 3: the four bid bands ---------- */
 
@@ -87,7 +87,7 @@ export function BidBandsFigure() {
   const y = 44;
   const h = 26;
   const x = makeScale(0, 100, x0, x1);
-  const fills = ["#2A2A47", "#3B3B5E", CYAN, PURPLE];
+  const fills = ["rgb(var(--c-ink-subtle))", "rgb(var(--c-ink-muted))", CYAN, PURPLE];
 
   return (
     <ChartFigure
@@ -229,9 +229,9 @@ const RUNGS: Rung[] = [
 ];
 
 const RUNG_TONE: Record<Rung["tone"], string> = {
-  cyan: "border-accent/60 bg-accent/10",
-  purple: "border-violet-ink/60 bg-violet/10",
-  muted: "border-line bg-ground/60",
+  cyan: "border-line bg-wash",
+  purple: "border-line bg-wash",
+  muted: "border-line bg-ground",
 };
 
 export function BidLadderFigure() {
@@ -283,7 +283,7 @@ export function BidLadderFigure() {
           </li>
         ))}
       </ol>
-      <p className="mt-4 border border-accent/30 bg-accent/5 px-3 py-2 text-sm text-ink">
+      <p className="mt-4 border-t border-line pt-3 text-sm text-ink">
         The first two rungs came from the other teams. The third came from you.
         Keeping them apart is the whole skill.
       </p>
@@ -336,7 +336,7 @@ export function PickupWorthFigure() {
       }
     >
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="border border-accent/60 bg-ground/60 p-3">
+        <div className="border-t-3 border-line pt-3">
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
             A team that needs a back
           </p>
@@ -359,7 +359,7 @@ export function PickupWorthFigure() {
             </div>
           </dl>
         </div>
-        <div className="border border-line bg-ground/60 p-3">
+        <div className="border-t-3 border-line pt-3">
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
             A team with three good backs
           </p>
@@ -381,7 +381,7 @@ export function PickupWorthFigure() {
           </dl>
         </div>
       </div>
-      <p className="mt-4 border border-accent/30 bg-accent/5 px-3 py-2 text-sm text-ink">
+      <p className="mt-4 border-t border-line pt-3 text-sm text-ink">
         Same player, same Sunday, two bids that should be nothing alike. You
         cannot score points from the bench.
       </p>

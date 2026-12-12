@@ -39,8 +39,8 @@ export type BoardTab = {
   /** Full label, e.g. "Running backs". Visible from sm, spoken always. */
   label: string;
   count: number;
-  /** Position color for the active underline and dot. */
-  hue: string;
+  /** Unused by the Signal Sheet tabs; kept so callers need not change. */
+  hue?: string;
   content: ReactNode;
 };
 
@@ -103,7 +103,7 @@ export function BoardTabs({
       <div
         role="tablist"
         aria-label={label}
-        className="ss-scroll grid auto-cols-[minmax(2.75rem,1fr)] grid-flow-col gap-1 overflow-x-auto border border-line bg-ground/60 p-1"
+        className="ss-scroll flex overflow-x-auto pb-1"
       >
         {tabs.map((tab) => {
           const selected = tab.key === active;
@@ -122,18 +122,9 @@ export function BoardTabs({
               tabIndex={selected ? 0 : -1}
               onClick={() => select(tab.key, false)}
               onKeyDown={onKeyDown}
-              className={`relative flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:min-h-14 sm:px-2 sm:text-[13px] ${
-                selected
-                  ? "bg-surface-elevated text-ink "
-                  : "text-ink-muted hover:bg-ink/[0.04] hover:text-ink"
-              }`}
+              className={`ss-seg shrink-0 gap-1.5 ${tab.key === tabs[0]?.key ? "" : "-ml-0.5"}`}
             >
-              <span className="flex items-center gap-1.5 text-center leading-tight">
-                <span
-                  aria-hidden="true"
-                  className="h-1.5 w-1.5 "
-                  style={{ background: tab.hue, opacity: selected ? 1 : 0.55 }}
-                />
+              <span className="text-center leading-tight">
                 {/* The visible text is the start of the accessible name, so a
                     voice-control user can say what they see. */}
                 <span className="sm:hidden">
@@ -142,21 +133,10 @@ export function BoardTabs({
                 </span>
                 <span className="max-sm:hidden">{tab.label}</span>
               </span>
-              <span
-                className={`px-1.5 font-mono text-[10px] tabular-nums sm:text-[11px] ${
-                  selected ? "bg-accent/15 text-accent" : "bg-ink/[0.06] text-ink-subtle"
-                }`}
-              >
+              <span className="ss-fig text-[12px]">
                 {tab.count}
                 <span className="sr-only"> {countLabel}</span>
               </span>
-              {selected && (
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-x-3 -bottom-px h-0.5 "
-                  style={{ background: tab.hue }}
-                />
-              )}
             </button>
           );
         })}
@@ -171,7 +151,7 @@ export function BoardTabs({
           hidden={tab.key !== active}
           data-noscript-show=""
           tabIndex={0}
-          className="mt-4 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-focus"
+          className="mt-4"
         >
           {tab.content}
         </div>
@@ -228,7 +208,7 @@ export function RevealGrid({
           start={restStart}
           hidden={!open}
           data-noscript-show=""
-          className={`mt-2 sm:mt-3 ${className}`}
+          className={className}
         >
           {rest}
         </ol>
@@ -240,7 +220,7 @@ export function RevealGrid({
             setOpen(true);
             setFocusFirstNew(true);
           }}
-          className="mt-3 flex min-h-11 w-full items-center justify-center gap-1.5 border border-line bg-ground/50 px-4 text-sm font-semibold text-ink transition-colors hover:border-accent/50 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="ss-btn ss-btn-outline mt-3 w-full"
         >
           Show {restCount} more {moreLabel}
           <ChevronDown aria-hidden="true" className="h-4 w-4" />

@@ -5,7 +5,7 @@
  * exists (or, before one exists, the idle/guest context). Presentational
  * only, built on the shared Panel + StatReadout shells from
  * components/dashboard-panel.tsx so it matches the rest of the site's
- * cockpit-style stat rows.
+ * ruled stat rows. The score is the largest figure on the screen.
  */
 
 import { Panel, StatReadout } from "@/components/dashboard-panel";
@@ -58,19 +58,14 @@ export function SignalScoutStatusBar({
 
 function ScoreTile({ score, burned }: { score: number | null; burned: boolean }) {
   return (
-    <div className="border border-line bg-ground/50 px-3 py-2">
-      <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
-        {burned ? "Score, burned out" : "Score"}
-      </dt>
+    <div className="col-span-2 border-t-[3px] border-line pt-2 sm:col-span-3 lg:col-span-1">
+      <dt className="ss-label text-ink-subtle">{burned ? "Score, burned out" : "Score"}</dt>
       {burned ? (
-        <dd className="mt-0.5 font-mono text-lg font-bold tabular-nums text-signal-danger">0</dd>
+        <dd className="ss-display mt-1 text-[clamp(48px,8vw,72px)] text-signal-danger">0</dd>
       ) : score === null ? (
-        <dd className="mt-0.5 font-mono text-lg font-bold tabular-nums text-ink-muted">--</dd>
+        <dd className="ss-display mt-1 text-[clamp(48px,8vw,72px)] text-ink-muted">--</dd>
       ) : (
-        <dd
-          className="mt-0.5 font-mono text-lg font-bold tabular-nums"
-          style={{ backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)" }}
-        >
+        <dd className="ss-display mt-1 text-[clamp(48px,8vw,72px)] text-accent">
           {score.toLocaleString("en-US")}
         </dd>
       )}
@@ -87,19 +82,18 @@ function BadReadsTile({
 }) {
   const pips = Array.from({ length: maxWrongGuesses }, (_, i) => i < wrongGuesses);
   return (
-    <div className="border border-line bg-ground/50 px-3 py-2">
-      <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">Bad Reads</dt>
-      <dd className="mt-0.5 flex items-center gap-2">
-        <span className="flex items-center gap-1">
+    <div className="border-t-[3px] border-line pt-2">
+      <dt className="ss-label text-ink-subtle">Bad Reads</dt>
+      <dd className="mt-1 flex items-center gap-2">
+        <span aria-hidden="true" className="flex items-center gap-1">
           {pips.map((used, i) => (
             <span
               key={i}
-              aria-hidden="true"
-              className={`h-2.5 w-2.5 ${used ? "bg-signal-danger-deep" : "bg-line"}`}
+              className={`h-3 w-5 border-2 ${used ? "border-signal-danger-deep bg-signal-danger-deep" : "border-line bg-transparent"}`}
             />
           ))}
         </span>
-        <span className="font-mono text-sm font-semibold tabular-nums text-ink">
+        <span className="ss-fig text-sm font-semibold text-ink">
           {wrongGuesses} of {maxWrongGuesses}
         </span>
       </dd>

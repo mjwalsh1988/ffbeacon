@@ -8,8 +8,8 @@ import { gapShortText, ordinal, type RankGap } from "@/lib/ranking-boards/compar
  * Every visible word is one real text node, and only the MISSING words are
  * appended sr-only inside the same element ("4" + " spots" + " higher" + " than
  * FF Beacon, who has him 18th"). Nothing is drawn twice, so a screen reader
- * following the pointer lands on text rather than on a hidden twin. The arrow
- * is the only aria-hidden part.
+ * following the pointer lands on text rather than on a hidden twin. The
+ * triangle is drawn by CSS (.ss-up / .ss-down), so nothing is aria-hidden.
  *
  * Deliberately not components/trend-chip.tsx: that chip describes a VALUE
  * trend over a time window, and its accessible name says so.
@@ -25,24 +25,24 @@ export function RankGapChip({
 }) {
   if (gap.kind !== "gap") {
     return (
-      <span className={`inline-flex items-center text-xs text-ink-subtle ${className}`}>
+      <span className={`inline-flex items-center text-sm text-ink-muted ${className}`}>
         {gapShortText(gap, subject)}
       </span>
     );
   }
+  // The triangle comes from the shared .ss-up / .ss-down classes; the words
+  // say the direction too, so color is never the only signal.
   const tone =
     gap.direction === "higher"
-      ? "text-signal-positive"
+      ? "ss-up"
       : gap.direction === "lower"
-        ? "text-signal-warning"
+        ? "ss-down"
         : "text-ink-muted";
-  const arrow = gap.direction === "higher" ? "▲" : gap.direction === "lower" ? "▼" : "=";
   const theirs = ordinal(gap.theirRank);
   return (
     <span
-      className={`inline-flex items-center gap-1 font-mono text-xs font-semibold tabular-nums ${tone} ${className}`}
+      className={`ss-fig inline-flex items-center gap-1 text-sm font-semibold ${tone} ${className}`}
     >
-      <span aria-hidden="true">{arrow}</span>
       {gap.direction === "same" ? (
         <span>
           Same<span className="sr-only"> spot as {subject}, {theirs}</span>

@@ -124,7 +124,7 @@ export async function OverviewGameLog({
       action={
         <Link
           href={`/players/${player.slug}?tab=statistics`}
-          className="inline-flex min-h-11 items-center text-sm font-medium text-accent underline underline-offset-2 hover:text-accent/80 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="inline-flex min-h-11 items-center text-sm font-medium text-ink underline underline-offset-2"
         >
           Full stats
           <span className="sr-only"> for {playerName}, including every season</span>

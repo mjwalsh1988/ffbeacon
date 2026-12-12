@@ -21,11 +21,11 @@ export function OrderSearch({ query }: { query: string }) {
           defaultValue={query}
           maxLength={120}
           aria-describedby="order-search-hint"
-          className="min-h-11 min-w-0 flex-1 border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="ss-field min-w-0 flex-1"
         />
         <button
           type="submit"
-          className="inline-flex min-h-11 items-center border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="ss-btn ss-btn-outline ss-btn-sm"
         >
           Search
         </button>

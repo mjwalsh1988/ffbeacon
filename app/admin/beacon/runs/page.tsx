@@ -41,14 +41,14 @@ export default async function BeaconRunsPage() {
         <section aria-labelledby="runs-h">
           <h3 id="runs-h" className="mb-4 text-lg font-semibold tracking-tight text-ink">Recompute runs</h3>
           {(runs ?? []).length === 0 ? (
-            <p className="border border-line bg-surface/40 p-6 text-sm text-ink-muted">No recompute runs recorded yet.</p>
+            <p className="text-sm text-ink-muted border-t-3 border-line pt-4">No recompute runs recorded yet.</p>
           ) : (
             <ul role="list" className="grid gap-3">
               {(runs as RunRow[]).map((r) => {
                 const fresh = Array.isArray(r.source_freshness) ? (r.source_freshness as Array<Record<string, unknown>>) : [];
                 const dropped = fresh.filter((f) => f.droppedForStaleness === true).map((f) => String(f.source));
                 return (
-                  <li key={r.id} className="border border-line bg-surface/60 p-4">
+                  <li key={r.id} className="border-t-3 border-line pt-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <p className="text-sm font-semibold text-ink" title={formatEastern(r.started_at)}>{formatRelative(r.started_at, nowMs)}</p>
                       <CronStatusBadge status={r.status} />
@@ -61,12 +61,12 @@ export default async function BeaconRunsPage() {
                       <RunField label="AI calls">{r.ai_calls ?? "n/a"}</RunField>
                     </dl>
                     {dropped.length > 0 && (
-                      <p className="mt-2 border border-signal-warning/40 bg-signal-warning/10 px-3 py-2 text-xs text-signal-warning">
+                      <p className="mt-2 text-xs text-signal-warning border-t-3 border-line pt-3">
                         Sources dropped for staleness: {dropped.join(", ")}
                       </p>
                     )}
                     {Number(r.factor_saturated ?? 0) > 0 && (
-                      <p className="mt-2 border border-signal-warning/40 bg-signal-warning/10 px-3 py-2 text-xs text-signal-warning">
+                      <p className="mt-2 text-xs text-signal-warning border-t-3 border-line pt-3">
                         {r.factor_saturated} players hit the factor clamp. Weights may be too hot.
                       </p>
                     )}
@@ -86,7 +86,7 @@ export default async function BeaconRunsPage() {
             {CRON_JOBS.map((j) => {
               const run = latestCronByJob.get(j.name);
               return (
-                <li key={j.name} className="flex flex-wrap items-center justify-between gap-3 border border-line bg-surface/60 p-3">
+                <li key={j.name} className="flex flex-wrap items-center justify-between gap-3 border-t-3 border-line pt-4">
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-ink">{j.label} <span className="font-mono text-xs text-ink-subtle">{j.name}</span></p>
                     <p className="text-xs text-ink-subtle">{describeCronSchedule(j.schedule, nowMs)}{run ? `, last ${formatRelative(run.started_at, nowMs)}` : ", no runs yet"}</p>

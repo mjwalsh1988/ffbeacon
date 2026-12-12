@@ -168,7 +168,7 @@ function TeamChips({
     // heading. Omitting the prop leaves the browser owning the state, which is
     // what a disclosure is for.
     <details {...(state.rosterId !== null ? { open: true } : {})} className="group">
-      <summary className="inline-flex min-h-[44px] cursor-pointer list-none items-center gap-1.5 border border-line bg-ground/50 px-3 text-[12px] font-semibold text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
+      <summary className="ss-seg list-none gap-1.5 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
         {active ? `Team: ${active.label}` : "Filter by team"}
         <span aria-hidden="true" className="text-ink-subtle transition-transform group-open:rotate-180">
           {"\u25BE"}
@@ -194,9 +194,7 @@ function Chip({
   disabled?: boolean;
   subtle?: boolean;
 }) {
-  const size = subtle
-    ? "px-2.5 py-1.5 text-[11px]"
-    : "px-3 py-1.5 text-[12px]";
+  const size = subtle ? "text-[13px]" : "";
 
   if (disabled) {
     // Rendered as plain text rather than a link: there is nothing to navigate
@@ -210,7 +208,7 @@ function Chip({
     // that actually reaches the accessibility tree.
     return (
       <span
-        className={`inline-flex min-h-[44px] cursor-default items-center border border-line bg-ground/30 font-semibold text-ink-subtle/60 ${size}`}
+        className={`ss-seg cursor-default border-dashed text-ink-subtle hover:bg-transparent ${size}`}
       >
         {label}
         <span className="sr-only">, nothing in this window</span>
@@ -223,13 +221,9 @@ function Chip({
       href={href}
       aria-label={ariaLabel}
       aria-current={active ? "page" : undefined}
-      className={`inline-flex min-h-[44px] items-center border font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${size} ${
-        active
-          ? // The active chip is not color alone: it also carries the only
-            // filled background and the only bright text in the row.
-            "border-accent/60 bg-accent/15 text-accent"
-          : "border-line bg-ground/50 text-ink-muted hover:border-line-accent hover:text-ink"
-      }`}
+      // The active chip is not color alone: ss-seg fills it with ink under
+      // aria-current, the only filled chip in the row.
+      className={`ss-seg focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${size}`}
     >
       {label}
     </Link>

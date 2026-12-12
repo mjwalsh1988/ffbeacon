@@ -345,7 +345,7 @@ function MenuSurface({
       // inside, which made the menu own a child that is not a menu item.
       aria-label={`Options for the ${bookmarkLabel} bookmark`}
       style={{ left: position.left, top: position.top }}
-      className="fixed z-[60] min-w-[11rem] border border-line bg-surface-elevated p-1"
+      className="fixed z-[60] min-w-[11rem] border-2 border-line bg-ground text-ink"
     >
       {items.map((item) => {
         const Icon = item.icon;
@@ -360,14 +360,12 @@ function MenuSurface({
               if (item.disabled) return;
               onAction(item.action);
             }}
-            className={`flex w-full items-center gap-2.5 px-2.5 py-2 text-left text-sm transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus focus-visible:outline-offset-[-2px] ${
+            className={`flex min-h-[44px] w-full items-center gap-2.5 border-b border-line px-3 py-2 text-left text-sm last:border-b-0 focus-visible:-outline-offset-2 ${
               item.disabled
                 ? "cursor-not-allowed text-ink-subtle"
                 : item.danger
-                  ? // The wash lifts the background enough that #EF4444 on it
-                    // falls under 4.5:1, so the text lightens with it.
-                    "text-signal-danger hover:bg-signal-danger/10 hover:text-rose-300"
-                  : "text-ink hover:bg-ground/70"
+                  ? "font-bold text-signal-danger hover:bg-wash"
+                  : "text-ink hover:bg-wash"
             }`}
           >
             <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />

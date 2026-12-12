@@ -133,8 +133,8 @@ export function BeamAliasesManager({ initial }: { initial: BeamAliasRow[] }) {
           role={message.kind === "error" ? "alert" : "status"}
           className={`border px-4 py-2 text-sm ${
             message.kind === "error"
-              ? "border-signal-danger bg-signal-danger/10 text-ink"
-              : "border-accent/50 bg-accent/10 text-ink"
+              ? "ss-tag ss-tag-flare"
+              : "ss-tag"
           }`}
         >
           {message.text}
@@ -143,7 +143,7 @@ export function BeamAliasesManager({ initial }: { initial: BeamAliasRow[] }) {
 
       <section
         aria-labelledby={`${uid}-add`}
-        className="border border-line bg-surface/40 p-4"
+        className="border-t-3 border-line pt-4"
       >
         <h2 id={`${uid}-add`} className="text-base font-semibold text-ink">
           Add a nickname
@@ -184,7 +184,7 @@ export function BeamAliasesManager({ initial }: { initial: BeamAliasRow[] }) {
               id={`${uid}-kind`}
               value={kind}
               onChange={(e) => setKind(e.target.value)}
-              className="min-h-[44px] border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="ss-field"
             >
               {KINDS.map((k) => (
                 <option key={k.value} value={k.value}>
@@ -203,7 +203,7 @@ export function BeamAliasesManager({ initial }: { initial: BeamAliasRow[] }) {
           <button
             type="submit"
             disabled={pending}
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 bg-violet px-4 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60 sm:col-span-2 sm:w-fit"
+            className="ss-btn ss-btn-sm sm:col-span-2 sm:w-fit"
           >
             <Plus aria-hidden="true" className="h-4 w-4" />
             {pending ? "Adding..." : "Add alias"}
@@ -226,7 +226,7 @@ export function BeamAliasesManager({ initial }: { initial: BeamAliasRow[] }) {
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
               placeholder="Alias or player"
-              className="min-h-[44px] border border-line bg-ground px-3 text-sm text-ink placeholder:text-ink-muted focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="ss-field"
             />
           </div>
         </div>
@@ -236,7 +236,7 @@ export function BeamAliasesManager({ initial }: { initial: BeamAliasRow[] }) {
         </p>
 
         {visible.length === 0 ? (
-          <p className="mt-3 border border-line bg-surface/60 p-4 text-sm text-ink-muted">
+          <p className="mt-3 text-sm text-ink-muted border-t-3 border-line pt-4">
             No aliases match that filter.
           </p>
         ) : (
@@ -244,7 +244,7 @@ export function BeamAliasesManager({ initial }: { initial: BeamAliasRow[] }) {
             {visible.map((row) => (
               <li
                 key={row.id}
-                className="flex flex-wrap items-center justify-between gap-3 border border-line bg-surface/60 px-3 py-2"
+                className="flex flex-wrap items-center justify-between gap-3 border-t-3 border-line pt-4"
               >
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-ink">
@@ -265,7 +265,7 @@ export function BeamAliasesManager({ initial }: { initial: BeamAliasRow[] }) {
                       checked={row.isActive}
                       disabled={pending}
                       onChange={(e) => toggle(row.id, e.target.checked)}
-                      className="h-4 w-4 accent-[#22D3EE] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                      className="h-4 w-4 accent-violet focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                     />
                     <span>Active</span>
                     <span className="sr-only">for the alias {row.alias}</span>
@@ -275,7 +275,7 @@ export function BeamAliasesManager({ initial }: { initial: BeamAliasRow[] }) {
                     disabled={pending}
                     onClick={() => remove(row.id)}
                     aria-label={`Delete the alias ${row.alias} for ${row.playerName}`}
-                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border border-line bg-ground text-ink-muted transition-colors hover:border-signal-danger hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60"
+                    className="ss-btn ss-btn-flare min-w-[44px]"
                   >
                     <Trash2 aria-hidden="true" className="h-4 w-4" />
                   </button>
@@ -317,7 +317,7 @@ function Field({
         aria-required={required ? "true" : undefined}
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
-        className="min-h-[44px] border border-line bg-ground px-3 text-sm text-ink placeholder:text-ink-muted focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="ss-field"
       />
     </div>
   );

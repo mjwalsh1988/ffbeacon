@@ -10,21 +10,17 @@ import type {
   MatchupSlotEntry,
 } from "@/lib/league-schedule/types";
 import { OG_FONT_FAMILY, OG_FONTS } from "@/lib/og/assets";
-import { fitText, OgBrandMark } from "@/lib/og/brand";
+import { fitText, OgBrandMark, OG_COLORS, OG_DISPLAY_STYLE, OG_MONO_STYLE } from "@/lib/og/brand";
 import { resolvePlayoffWeekStart } from "@/lib/power-pulse/playoff-defaults";
 
 export const runtime = "nodejs";
 
 const SIZE = { width: 1200, height: 630 } as const;
-const BG = "#0F0F1A";
-const BG_BASE = "#07070D";
-const INK = "#F4F4F8";
-const INK_MUTED = "#A8A8B8";
-const INK_SUBTLE = "#8A8A9C";
-const PURPLE = "#A855F7";
-const CYAN = "#22D3EE";
-const LINE = "#1F1F33";
-const PANEL = "#0B0B14";
+const BG = OG_COLORS.ground;
+const INK = OG_COLORS.ink;
+const INK_MUTED = OG_COLORS.muted;
+const INK_SUBTLE = OG_COLORS.muted;
+const LINE = OG_COLORS.ink;
 
 /** Starters named on the card. Seven per side fits at 630px with 18px names (rendered and checked). */
 const TOP_STARTERS = 7;
@@ -159,14 +155,14 @@ export async function GET(
         height: "100%",
         display: "flex",
         flexDirection: "column",
-        background: `linear-gradient(180deg, ${BG} 0%, ${BG_BASE} 100%)`,
+        background: OG_COLORS.ground,
         color: INK,
         fontFamily: OG_FONT_FAMILY,
         padding: "36px 40px 28px 40px",
         position: "relative",
       }}
     >
-      {/* Beacon gradient accent */}
+      {/* Ink rule along the top edge */}
       <div
         style={{
           position: "absolute",
@@ -174,7 +170,7 @@ export async function GET(
           left: 0,
           right: 0,
           height: 6,
-          background: `linear-gradient(135deg, ${PURPLE} 0%, ${CYAN} 100%)`,
+          background: OG_COLORS.ink,
         }}
       />
 
@@ -200,7 +196,7 @@ export async function GET(
           total={homeTotal}
           showsResults={showsResults}
           winProb={homeProb}
-          align="left"
+          leading={awayTotal !== null && homeTotal !== null && homeTotal > awayTotal}
         />
 
         <div
@@ -214,8 +210,8 @@ export async function GET(
         >
           <p
             style={{
+              ...OG_MONO_STYLE,
               fontSize: 13,
-              fontWeight: 900,
               letterSpacing: 3,
               color: INK_SUBTLE,
               margin: 0,
@@ -223,14 +219,6 @@ export async function GET(
           >
             VS
           </p>
-          <div
-            style={{
-              width: 2,
-              flex: 1,
-              marginTop: 10,
-              background: `linear-gradient(180deg, ${PURPLE} 0%, ${CYAN} 100%)`,
-            }}
-          />
         </div>
 
         {away ? (
@@ -239,7 +227,7 @@ export async function GET(
             total={awayTotal}
             showsResults={showsResults}
             winProb={homeProb === null ? null : 1 - homeProb}
-            align="right"
+            leading={awayTotal !== null && homeTotal !== null && awayTotal > homeTotal}
           />
         ) : (
           <div
@@ -248,13 +236,12 @@ export async function GET(
               flexDirection: "column",
               justifyContent: "center",
               flex: 1,
-              borderRadius: 14,
-              border: `1px solid ${LINE}`,
-              background: PANEL,
-              padding: "18px 20px",
+              borderBottom: "none",
+              borderTop: `3px solid ${LINE}`,
+              padding: "18px 0 0 0",
             }}
           >
-            <p style={{ fontSize: 26, fontWeight: 900, margin: 0 }}>
+            <p style={{ ...OG_DISPLAY_STYLE, fontSize: 34, margin: 0 }}>
               No opponent
             </p>
             <p style={{ fontSize: 15, color: INK_MUTED, margin: "10px 0 0 0" }}>
@@ -307,14 +294,15 @@ function SidePanel({
   total,
   showsResults,
   winProb,
-  align,
+  leading,
 }: {
   side: MatchupSide;
   total: number | null;
   /** Real points are on the board, so every figure here is a score. */
   showsResults: boolean;
   winProb: number | null;
-  align: "left" | "right";
+  /** This side has the higher total: its total takes the one lamp highlight. */
+  leading: boolean;
 }) {
   const starters = topStarters(side, showsResults);
   const record = `${side.record.wins}-${side.record.losses}${
@@ -328,10 +316,8 @@ function SidePanel({
         flexDirection: "column",
         flex: 1,
         minWidth: 0,
-        borderRadius: 14,
-        border: `1px solid ${LINE}`,
-        borderTop: `2px solid ${align === "left" ? CYAN : PURPLE}`,
-        background: PANEL,
+        borderBottom: "none",
+        borderTop: `3px solid ${LINE}`,
         overflow: "hidden",
       }}
     >
@@ -339,15 +325,14 @@ function SidePanel({
         style={{
           display: "flex",
           flexDirection: "column",
-          padding: "14px 16px",
+          padding: "14px 0",
           borderBottom: `1px solid ${LINE}`,
         }}
       >
         <p
           style={{
-            fontSize: 30,
-            fontWeight: 900,
-            letterSpacing: -0.6,
+            ...OG_DISPLAY_STYLE,
+            fontSize: 38,
             margin: 0,
           }}
         >
@@ -369,11 +354,12 @@ function SidePanel({
         >
           <p
             style={{
+              ...OG_MONO_STYLE,
               fontSize: 52,
-              fontWeight: 900,
               margin: 0,
-              fontFamily: OG_FONT_FAMILY,
-              color: INK,
+              padding: leading ? "0 10px" : 0,
+              background: leading ? OG_COLORS.lamp : undefined,
+              color: leading ? OG_COLORS.onLamp : INK,
             }}
           >
             {total === null ? "--" : total.toFixed(1)}
@@ -405,16 +391,16 @@ function SidePanel({
                 display: "flex",
                 alignItems: "center",
                 gap: 10,
-                padding: "8px 18px",
-                borderTop: i === 0 ? "none" : `1px solid rgba(31, 31, 51, 0.6)`,
+                padding: "8px 0",
+                borderTop: i === 0 ? "none" : `1px solid ${OG_COLORS.ink}`,
               }}
             >
               {/* A fixed column wide enough for the longest label Sleeper
                   uses. At 46px, "SUPERFLEX" ran straight into the name. */}
               <p
                 style={{
+                  ...OG_MONO_STYLE,
                   fontSize: 12,
-                  fontWeight: 900,
                   letterSpacing: 0.5,
                   color: INK_SUBTLE,
                   margin: 0,
@@ -433,11 +419,10 @@ function SidePanel({
               </p>
               <p
                 style={{
+                  ...OG_MONO_STYLE,
                   fontSize: 18,
-                  fontWeight: 900,
                   color: INK_MUTED,
                   margin: 0,
-                  fontFamily: OG_FONT_FAMILY,
                   width: 56,
                   flexShrink: 0,
                   justifyContent: "flex-end",
@@ -505,7 +490,7 @@ function notFoundImage(reason: string): Response {
         fontFamily: OG_FONT_FAMILY,
       }}
     >
-      <p style={{ fontSize: 48, fontWeight: 900, margin: 0 }}>FF Beacon</p>
+      <p style={{ ...OG_DISPLAY_STYLE, fontSize: 64, margin: 0 }}>FF Beacon</p>
       <p style={{ fontSize: 24, color: INK_MUTED, marginTop: 16 }}>{reason}</p>
     </div>,
     {

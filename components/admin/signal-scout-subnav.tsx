@@ -14,9 +14,9 @@ const ITEMS = [
 export function SignalScoutSubnav() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Signal Scout sections" className="border-b border-line">
+    <nav aria-label="Signal Scout sections" className="ss-rule-section border-b border-line">
       <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-        <div className="-mb-px flex gap-1 overflow-x-auto">
+        <div className="flex gap-x-6 overflow-x-auto ss-scroll">
           {ITEMS.map((item) => {
             const active = pathname === item.href;
             return (
@@ -24,9 +24,7 @@ export function SignalScoutSubnav() {
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`inline-flex min-h-11 items-center border-b-[3px] px-4 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-[-4px] focus-visible:outline-focus ${
-                  active ? "border-violet-ink text-ink" : "border-transparent text-ink-muted hover:text-ink"
-                }`}
+                className="ss-subnav-link"
               >
                 {item.label}
               </Link>

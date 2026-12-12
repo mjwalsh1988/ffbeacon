@@ -27,11 +27,9 @@ import { useTransition } from "react";
 
 const SELECT_ID = "start-sit-week-select";
 
-const CONTROL =
-  "min-h-11 min-w-[9.5rem] border border-line bg-ground px-3 py-2 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
+const CONTROL = "ss-field min-w-[9.5rem]";
 
-const SUBMIT =
-  "inline-flex min-h-11 min-w-11 items-center justify-center border border-line bg-surface px-3 text-sm font-semibold text-ink hover:border-line-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
+const SUBMIT = "ss-btn ss-btn-sm";
 
 /** "Week 3 (this week)" for the live week, "Week 4" for every other one. */
 function weekOptionLabel(week: number, currentWeek: number): string {
@@ -82,7 +80,7 @@ export function WeekSelect({
       className="flex flex-wrap items-end gap-2"
     >
       <div className="flex flex-col gap-1">
-        <label htmlFor={SELECT_ID} className="text-xs font-semibold text-ink-muted">
+        <label htmlFor={SELECT_ID} className="ss-field-label mb-0">
           Week
         </label>
         <select

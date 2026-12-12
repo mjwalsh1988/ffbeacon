@@ -849,10 +849,10 @@ function DesktopPublicList({
   sourceSlug: string | null;
 }) {
   return (
-    <div className="hidden overflow-hidden border border-line md:block">
+    <div className="ss-rule-section hidden md:block">
       <div
         aria-hidden="true"
-        className={`grid items-center gap-3 border-b border-line bg-surface px-4 py-3 text-xs font-semibold uppercase tracking-wide text-ink-subtle ${PUBLIC_GRID}`}
+        className={`ss-label grid items-center gap-3 border-b border-line py-3 font-semibold ${PUBLIC_GRID}`}
       >
         {/* An in-flow placeholder holding the logo track open. NOT sr-only:
             that compiles to position:absolute, which takes the element out
@@ -879,7 +879,7 @@ function DesktopPublicList({
           return (
             <li
               key={league.league_id}
-              className={`group grid items-center gap-3 px-4 transition-colors hover:bg-surface/60 focus-within:bg-surface/60 ${PUBLIC_GRID}`}
+              className={`group grid items-center gap-3 hover:bg-wash focus-within:bg-wash ${PUBLIC_GRID}`}
             >
               {/* col-span-4 + subgrid: the link is one grid item that borrows the
                   parent's first four tracks (logo, league, status, teams), so
@@ -904,14 +904,14 @@ function DesktopPublicList({
                   size={48}
                 />
                 <span className="min-w-0">
-                  <span className="flex items-center gap-1.5 text-base font-semibold text-ink">
+                  <span className="flex items-center gap-1.5 text-lg font-bold text-ink">
                     <span className="truncate">{league.name}</span>
                     <ArrowRight
                       aria-hidden="true"
-                      className="h-3.5 w-3.5 shrink-0 opacity-0 transition-all group-hover:translate-x-0.5 group-hover:opacity-100"
+                      className="h-3.5 w-3.5 shrink-0 opacity-0 group-hover:opacity-100"
                     />
                   </span>
-                  <span className="mt-0.5 flex items-center gap-1.5 text-xs text-ink-subtle">
+                  <span className="ss-fig mt-0.5 flex items-center gap-1.5 text-xs text-ink-subtle">
                     {league.season} season
                     {leagueHasIdp(league.roster_positions) && <IdpLeagueTag />}
                   </span>
@@ -919,11 +919,8 @@ function DesktopPublicList({
                 <span className="flex justify-center">
                   <StatusBadge label={label} tone={tone} />
                 </span>
-                <span className="flex items-center justify-center gap-1.5 font-mono tabular-nums text-ink-muted">
-                  <Users
-                    aria-hidden="true"
-                    className="h-3.5 w-3.5 text-accent"
-                  />
+                <span className="ss-fig flex items-center justify-center gap-1.5 text-ink">
+                  <Users aria-hidden="true" className="h-3.5 w-3.5" />
                   {league.total_rosters}
                 </span>
               </LeagueOpenLink>
@@ -992,10 +989,10 @@ function MobilePublicList({
   onOpen: (id: string) => void;
 }) {
   return (
-    <div className="overflow-hidden border border-line md:hidden">
+    <div className="ss-rule-section md:hidden">
       <div
         aria-hidden="true"
-        className={`grid items-center gap-3 border-b border-line bg-surface px-4 py-3 text-xs font-semibold uppercase tracking-wide text-ink-subtle ${MOBILE_LOGO_GRID}`}
+        className={`ss-label grid items-center gap-3 border-b border-line py-3 font-semibold ${MOBILE_LOGO_GRID}`}
       >
         {/* An in-flow placeholder holding the logo track open. NOT sr-only:
             that compiles to position:absolute, which takes the element out
@@ -1018,7 +1015,7 @@ function MobilePublicList({
           return (
             <li
               key={league.league_id}
-              className={`group grid gap-x-3 px-4 transition-colors hover:bg-surface/60 focus-within:bg-surface/60 ${MOBILE_LOGO_GRID}`}
+              className={`group grid gap-x-3 hover:bg-wash focus-within:bg-wash ${MOBILE_LOGO_GRID}`}
             >
               {/* Column one of the row, spanning the name line and the standing
                   line under it, so it is centered against the pair rather than
@@ -1038,14 +1035,11 @@ function MobilePublicList({
                 className={`grid w-full items-center gap-3 pt-4 text-left focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-[-2px] focus-visible:outline-focus ${MOBILE_GRID}`}
               >
                 <span className="min-w-0">
-                  <span className="block truncate text-base font-semibold text-ink">
+                  <span className="block truncate text-lg font-bold text-ink">
                     {league.name}
                   </span>
-                  <span className="mt-1 flex items-center gap-1.5 text-xs text-ink-muted">
-                    <Users
-                      aria-hidden="true"
-                      className="h-3 w-3 text-accent"
-                    />
+                  <span className="ss-fig mt-1 flex items-center gap-1.5 text-xs text-ink-muted">
+                    <Users aria-hidden="true" className="h-3 w-3" />
                     {league.total_rosters} teams, {league.season}
                     {leagueHasIdp(league.roster_positions) && <IdpLeagueTag />}
                   </span>
@@ -1053,7 +1047,7 @@ function MobilePublicList({
                 <span className="flex justify-end text-ink-subtle">
                   <ChevronRight
                     aria-hidden="true"
-                    className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
+                    className="h-4 w-4"
                   />
                 </span>
               </button>
@@ -1101,8 +1095,8 @@ function DesktopDashboardTable({
   onToggleShown: (id: string, next: boolean) => void;
 }) {
   return (
-    <div className="hidden overflow-x-auto border border-line md:block">
-      <table className="w-full text-sm">
+    <div className="ss-scroll hidden overflow-x-auto md:block">
+      <table className="ss-table">
         <caption className="sr-only">
           Your saved Sleeper leagues. {STANDING_ORDER_NOTE} Click a league name
           to open its deep view. Each row starts with two switches, Featured and
@@ -1114,7 +1108,7 @@ function DesktopDashboardTable({
             Featured and Shown used to be columns five and six. They are switches
             now, stacked inside the League cell, which gave the league names back
             the width two labeled pill buttons were spending. */}
-        <thead className="bg-surface text-xs font-semibold uppercase tracking-wide text-ink-subtle">
+        <thead>
           <tr>
             {/* The logo cell holds a decorative image and nothing to announce,
                 so the heading names the column for anyone navigating the table
@@ -1141,7 +1135,7 @@ function DesktopDashboardTable({
             </th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-line">
+        <tbody>
           {leagues.map((league) => {
             const { label, tone } = describeStatus(league.status);
             const summary = teamStatuses[league.league_id] ?? null;
@@ -1149,10 +1143,7 @@ function DesktopDashboardTable({
             const isFeatured = featuredId === league.league_id;
             const isShown = shownIds.has(league.league_id);
             return (
-              <tr
-                key={league.league_id}
-                className="transition-colors hover:bg-surface/40"
-              >
+              <tr key={league.league_id} className="hover:bg-wash">
                 <td className="px-4 py-4 align-middle">
                   <LeagueLogo
                     avatarId={league.avatar}
@@ -1188,14 +1179,14 @@ function DesktopDashboardTable({
                       ariaLabel={`Open ${league.name} deep view${idpLabelPart(league)}`}
                       className="group inline-flex min-w-0 max-w-full flex-col items-start gap-0.5 text-left focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                     >
-                      <span className="inline-flex max-w-full items-center gap-2 text-base font-semibold text-ink group-hover:text-violet-ink">
+                      <span className="inline-flex max-w-full items-center gap-2 text-lg font-bold text-ink group-hover:underline">
                         <span className="truncate">{league.name}</span>
                         <ArrowRight
                           aria-hidden="true"
-                          className="h-3.5 w-3.5 shrink-0 opacity-0 transition-all group-hover:translate-x-0.5 group-hover:opacity-100"
+                          className="h-3.5 w-3.5 shrink-0 opacity-0 group-hover:opacity-100"
                         />
                       </span>
-                      <span className="flex items-center gap-1.5 text-xs text-ink-subtle">
+                      <span className="ss-fig flex items-center gap-1.5 text-xs text-ink-subtle">
                         {league.season} season
                         {leagueHasIdp(league.roster_positions) && <IdpLeagueTag />}
                       </span>
@@ -1206,11 +1197,8 @@ function DesktopDashboardTable({
                   <StatusBadge label={label} tone={tone} />
                 </td>
                 <td className="px-3 py-4 text-center">
-                  <span className="inline-flex items-center gap-1.5 font-mono tabular-nums text-ink-muted">
-                    <Users
-                      aria-hidden="true"
-                      className="h-3.5 w-3.5 text-accent"
-                    />
+                  <span className="ss-fig inline-flex items-center gap-1.5 text-ink">
+                    <Users aria-hidden="true" className="h-3.5 w-3.5" />
                     {league.total_rosters}
                   </span>
                 </td>
@@ -1283,7 +1271,7 @@ function MobileDashboardCards({
     <ul
       role="list"
       aria-label="Your saved Sleeper leagues. Tap any card for that league's details, and to feature it or show it on your profile."
-      className="space-y-3 md:hidden"
+      className="ss-rule-section md:hidden"
     >
       {leagues.map((league) => {
         const { label, tone } = describeStatus(league.status);
@@ -1294,7 +1282,7 @@ function MobileDashboardCards({
         return (
           <li
             key={league.league_id}
-            className={`group grid gap-x-3 border border-line bg-surface px-4 transition-colors hover:bg-surface-elevated focus-within:bg-surface-elevated ${MOBILE_LOGO_GRID}`}
+            className={`group grid gap-x-3 border-b border-line hover:bg-wash focus-within:bg-wash ${MOBILE_LOGO_GRID}`}
           >
             {/* Column one of the card, spanning the name line and the standing
                 line under it, so it is centered against the pair. */}
@@ -1316,17 +1304,14 @@ function MobileDashboardCards({
               className="block w-full pt-4 text-left focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-[-4px] focus-visible:outline-focus"
             >
               <span className="flex flex-wrap items-start justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-base font-semibold text-ink">
+                <span className="inline-flex items-center gap-1.5 text-lg font-bold text-ink">
                   {league.name}
-                  <ChevronRight
-                    aria-hidden="true"
-                    className="h-4 w-4 opacity-60 transition-transform group-hover:translate-x-0.5"
-                  />
+                  <ChevronRight aria-hidden="true" className="h-4 w-4" />
                 </span>
                 <StatusBadge label={label} tone={tone} />
               </span>
-              <span className="mt-1.5 flex items-center gap-1.5 text-xs text-ink-muted">
-                <Users aria-hidden="true" className="h-3 w-3 text-accent" />
+              <span className="ss-fig mt-1.5 flex items-center gap-1.5 text-xs text-ink-muted">
+                <Users aria-hidden="true" className="h-3 w-3" />
                 {league.total_rosters} teams, {league.season}
                 {leagueHasIdp(league.roster_positions) && <IdpLeagueTag />}
               </span>
@@ -1373,15 +1358,10 @@ function DashboardFilter({
     <div
       role="region"
       aria-label="League filters"
-      className="mb-4 flex flex-wrap items-center justify-between gap-3 border border-line bg-surface/40 px-4 py-3"
+      className="mb-4 flex flex-wrap items-center justify-between gap-3 border-t border-line py-3"
     >
       <div className="flex min-w-0 items-center gap-3">
-        <span
-          aria-hidden="true"
-          className="flex h-9 w-9 shrink-0 items-center justify-center border border-line bg-ground text-accent"
-        >
-          <SlidersHorizontal className="h-4 w-4" />
-        </span>
+        <SlidersHorizontal aria-hidden="true" className="h-4 w-4 shrink-0" />
         <div className="min-w-0">
           <p className="text-sm font-semibold text-ink">Filter leagues</p>
           <p className="text-xs text-ink-muted">
@@ -1403,11 +1383,8 @@ function DashboardFilter({
             : "Show all leagues is off. Turn on to see every saved league."
         }
         onClick={() => onChange(!showAll)}
-        className={`inline-flex shrink-0 items-center gap-2 border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-          showAll
-            ? "border-accent bg-accent/15 text-accent"
-            : "border-line bg-ground text-ink-muted hover:border-line-accent hover:text-ink"
-        }`}
+        data-active={showAll ? "true" : "false"}
+        className="ss-seg gap-2 text-sm"
       >
         {showAll ? (
           <Eye aria-hidden="true" className="h-3.5 w-3.5" />
@@ -1448,13 +1425,8 @@ function QueryEmptyState({
     : `You have no ${typeLabel} leagues this season.`;
 
   return (
-    <div className="flex flex-col items-start gap-4 border border-dashed border-line bg-ground/40 p-6 sm:flex-row sm:items-center">
-      <span
-        aria-hidden="true"
-        className="flex h-11 w-11 shrink-0 items-center justify-center border border-line bg-surface text-accent"
-      >
-        <Search className="h-5 w-5" />
-      </span>
+    <div className="ss-rule-section flex flex-col items-start gap-4 py-6 sm:flex-row sm:items-center">
+      <Search aria-hidden="true" className="h-5 w-5 shrink-0" />
       <div className="flex-1">
         <p className="text-base font-semibold text-ink">{headline}</p>
         <p className="mt-1 text-sm leading-relaxed text-ink-muted">
@@ -1465,7 +1437,7 @@ function QueryEmptyState({
       <button
         type="button"
         onClick={onClear}
-        className="inline-flex h-11 min-h-11 items-center border border-line bg-surface px-4 text-sm font-medium text-ink hover:border-line-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="ss-btn ss-btn-outline ss-btn-sm"
       >
         Clear filters
       </button>
@@ -1475,13 +1447,8 @@ function QueryEmptyState({
 
 function FilterEmptyState({ onReset }: { onReset: () => void }) {
   return (
-    <div className="flex flex-col items-start gap-4 border border-dashed border-line bg-ground/40 p-6 sm:flex-row sm:items-center">
-      <span
-        aria-hidden="true"
-        className="flex h-11 w-11 shrink-0 items-center justify-center border border-line bg-surface text-accent"
-      >
-        <Trophy className="h-5 w-5" />
-      </span>
+    <div className="ss-rule-section flex flex-col items-start gap-4 py-6 sm:flex-row sm:items-center">
+      <Trophy aria-hidden="true" className="h-5 w-5 shrink-0" />
       <div className="flex-1">
         <p className="text-base font-semibold text-ink">
           No leagues match this filter.
@@ -1494,7 +1461,7 @@ function FilterEmptyState({ onReset }: { onReset: () => void }) {
       <button
         type="button"
         onClick={onReset}
-        className="inline-flex h-10 items-center border border-line bg-surface px-4 text-sm font-medium text-ink hover:border-line-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="ss-btn ss-btn-outline ss-btn-sm"
       >
         Show all leagues
       </button>
@@ -1506,11 +1473,7 @@ function FilterEmptyState({ onReset }: { onReset: () => void }) {
 
 function StatusBadge({ label, tone }: { label: string; tone: string }) {
   return (
-    <span
-      className={`inline-flex items-center px-2.5 py-1 text-[11px] font-semibold ${tone}`}
-    >
-      {label}
-    </span>
+    <span className={`ss-tag ${tone}`}>{label}</span>
   );
 }
 
@@ -1529,15 +1492,15 @@ function describeStatus(raw: string): { label: string; tone: string } {
   const label = humanizeLeagueStatus(raw);
   const tone =
     raw === "in_season"
-      ? "bg-signal-success/15 text-signal-success"
+      ? "ss-tag-ink"
       : raw === "drafting"
-        ? "bg-accent/15 text-accent"
+        ? "ss-tag-lamp"
         : raw === "pre_draft"
-          ? "bg-signal-warning/15 text-signal-warning"
+          ? "ss-tag-dashed"
           : raw === "complete"
-            ? "bg-ink-subtle/15 text-ink-muted"
+            ? ""
             : raw === "post_season"
-              ? "bg-violet/15 text-violet-ink"
-              : "bg-surface text-ink-muted";
+              ? "ss-tag-wash"
+              : "ss-tag-dotted";
   return { label, tone };
 }

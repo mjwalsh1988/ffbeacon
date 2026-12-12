@@ -153,17 +153,17 @@ export function FormatToggle({
   // to look like its neighbors, and an invisible ::before strip 4px above and
   // below makes the part a finger can hit 44px tall.
   const triggerClass = inline
-    ? "flex min-h-11 w-full items-center justify-between gap-1.5 border border-line bg-surface px-3 text-sm font-medium text-ink hover:border-line-accent aria-disabled:opacity-50"
-    : "relative inline-flex h-9 items-center gap-1.5 border border-line bg-surface px-3 text-sm font-medium text-ink before:absolute before:inset-x-0 before:-inset-y-1 before:content-[''] hover:border-line-accent aria-disabled:opacity-50";
+    ? "flex min-h-11 w-full items-center justify-between gap-1.5 border-2 border-line bg-ground px-3 text-base font-bold text-ink hover:bg-wash aria-disabled:opacity-50"
+    : "inline-flex min-h-[44px] items-center gap-1.5 text-base font-bold text-ink hover:text-accent aria-disabled:opacity-50";
   const menuClass = inline
-    ? "mt-2 w-full overflow-hidden border border-line bg-surface-elevated"
-    : "absolute right-0 z-40 mt-2 w-64 overflow-hidden border border-line bg-surface-elevated";
+    ? "mt-2 w-full overflow-hidden border-2 border-line bg-ground text-ink"
+    : "absolute right-0 z-40 mt-2 w-64 overflow-hidden border-2 border-line bg-ground text-ink";
   // The focused option gets a 2px cyan outline drawn INSIDE the row (the menu
   // clips anything outside it). A background shift alone measured 1.07:1
   // against its neighbors, which is not a focus indicator anyone can see.
   const itemClass = inline
-    ? "flex min-h-11 w-full items-center justify-between px-3 py-2.5 text-left text-sm hover:bg-surface focus:bg-surface focus:outline focus:outline-3 focus:outline-focus focus:-outline-offset-2"
-    : "flex w-full items-center justify-between px-3 py-2.5 text-left text-sm hover:bg-surface focus:bg-surface focus:outline focus:outline-3 focus:outline-focus focus:-outline-offset-2";
+    ? "flex min-h-11 w-full items-center justify-between px-3 py-2.5 text-left text-sm hover:bg-wash focus:outline focus:outline-3 focus:outline-focus focus:-outline-offset-2"
+    : "flex w-full items-center justify-between px-3 py-2.5 text-left text-sm hover:bg-wash focus:outline focus:outline-3 focus:outline-focus focus:-outline-offset-2";
 
   if (visibleOptions.length === 1) {
     // Real text rather than an aria-label on a span: a label on an element
@@ -171,7 +171,7 @@ export function FormatToggle({
     // hidden, so this read as nothing at all.
     return (
       <span
-        className={`items-center gap-1.5 border border-line bg-surface px-3 text-sm font-medium text-ink ${
+        className={`items-center gap-1.5 border-2 border-line px-3 text-sm font-bold text-ink ${
           inline ? "flex min-h-11 w-full" : "inline-flex h-9"
         }`}
       >
@@ -242,13 +242,13 @@ export function FormatToggle({
                   aria-checked={isSelected}
                   tabIndex={index === activeIndex ? 0 : -1}
                   onClick={() => selectFormat(option.slug)}
-                  className={`${itemClass} ${isSelected ? "text-ink" : "text-ink-muted"}`}
+                  className={`${itemClass} ${isSelected ? "bg-ink text-ground" : "text-ink"}`}
                 >
                   <span>
                     <FormatNameText displayName={option.display_name} />
                   </span>
                   {isSelected && (
-                    <span className="text-violet-ink" aria-hidden="true">
+                    <span className="" aria-hidden="true">
                       ✓
                     </span>
                   )}

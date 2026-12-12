@@ -42,22 +42,19 @@ type ToggleSize = keyof typeof SIZE;
 type ToggleVariant = "stack" | "list";
 
 const BASE =
-  "inline-flex shrink-0 items-center justify-center border transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "inline-flex shrink-0 items-center justify-center border-2";
 
-/** Off is never a dimmed gray: on a near-black page that reads as disabled
- *  rather than as off, and these are always operable. */
-const OFF_TONE =
-  "border-line-accent bg-ground/60 text-accent hover:border-accent/60 hover:bg-accent/10";
+/** Off is an outlined square in ink on the ground, never a dimmed gray, so it
+ *  reads as off rather than disabled; these are always operable. */
+const OFF_TONE = "border-line bg-ground text-ink hover:bg-wash";
 
-const FEATURED_ON_TONE =
-  "border-signal-warning/70 bg-signal-warning/15 text-signal-warning hover:bg-signal-warning/25";
+/** On is a filled square: lamp for the one featured league, ink for shown. */
+const FEATURED_ON_TONE = "border-lamp bg-lamp text-on-lamp";
 
-const SHOWN_ON_TONE =
-  "border-accent/70 bg-accent/15 text-accent hover:bg-accent/25";
+const SHOWN_ON_TONE = "border-line bg-ink text-ground";
 
-/** The wash inside a "shown" eye. Translucent on purpose: a solid fill closes
- *  the pupil up and the glyph stops reading as an eye. */
-const EYE_WASH = "rgba(34, 211, 238, 0.22)";
+/** The inside of a "shown" eye. A flat tint so the pupil stays open. */
+const EYE_WASH = "currentColor";
 
 export function FeaturedStarToggle({
   leagueName,

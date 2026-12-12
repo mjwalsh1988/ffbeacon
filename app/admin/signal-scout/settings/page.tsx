@@ -28,7 +28,7 @@ export default async function SignalScoutSettingsPage() {
   return (
     <>
       <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
-        <h1 className="text-2xl font-semibold tracking-tight text-ink">Settings</h1>
+        <h1 className="ss-display text-[clamp(40px,5vw,64px)]">Settings</h1>
         <p className="mt-2 max-w-2xl text-sm text-ink-muted">
           Control the Signal Scout guessing game at <span className="text-ink">/games/signal-scout</span>:
           turn the game on or off, guest limits, scoring costs, clue reveal limits, the eligible

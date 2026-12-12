@@ -3,7 +3,7 @@
  * and production share, each with its league rank and a share bar on ONE
  * common scale with the even split marked, so the two bars can be compared
  * with each other and with an average team. The bar fill is one of the
- * places the beacon gradient is allowed.
+ * places a fill is used.
  */
 
 import { NO_PRODUCTION } from "@/lib/league-blueprint/shares";
@@ -39,9 +39,9 @@ function Share({
             {figure.pct.toFixed(1)}%<span className="sr-only"> of the league</span>
           </p>
           <p className={ROW_SUB}>{rankOf(figure.rank, teamCount)}</p>
-          <div aria-hidden="true" className="relative mt-3 h-2 overflow-hidden bg-ink/[0.08]">
+          <div aria-hidden="true" className="relative mt-3 h-2 overflow-hidden bg-wash">
             <div className="h-full bg-violet" style={{ width: `${width}%` }} />
-            <span className="absolute top-0 h-full w-0.5 bg-ink/60" style={{ left: `${tick}%` }} />
+            <span className="absolute top-0 h-full w-0.5 bg-ink" style={{ left: `${tick}%` }} />
           </div>
           <p className="mt-1.5 text-[11px] text-ink-subtle">
             {figure.pct >= even

@@ -34,58 +34,58 @@ export function DropOptions({
   return (
     <section
       aria-labelledby={headingId}
-      className="border border-line bg-surface/40 p-4"
+      className="border-t-3 border-line pt-4"
     >
       <h4
         id={headingId}
-        className="flex items-center gap-2 text-sm font-semibold text-ink"
+        className="ss-display flex items-center gap-2 text-[28px] text-ink"
       >
-        <UserMinus aria-hidden="true" className="h-4 w-4 text-accent" />
+        <UserMinus aria-hidden="true" className="h-5 w-5 shrink-0" />
         Who you could drop
       </h4>
 
       {options.length > 0 ? (
         <>
-          <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+          <p className="mt-3 text-base leading-normal text-ink-muted">
             Your roster is full, so somebody has to go.{" "}
             {options.length === 1
               ? "Only one player here looks spare. Everyone else is in your lineup or worth more than this claim."
               : `Your lineup would miss these least over the next ${weeksConsidered} week${weeksConsidered === 1 ? "" : "s"}, cheapest first.`}
           </p>
 
-          <ul role="list" className="mt-3 space-y-2">
+          <ul role="list" className="mt-3">
             {options.map((option, index) => (
               <li
                 key={option.playerId}
-                className="border border-line bg-ground/50 p-3"
+                className="border-b border-line py-3"
               >
                 <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
                   <div className="min-w-0">
-                    <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">
+                    <p className="flex flex-wrap items-center gap-2 text-base font-bold text-ink">
                       {option.name}
-                      <span className="border border-line bg-surface px-2 py-0.5 font-mono text-[11px] font-medium text-ink-subtle">
+                      <span className="ss-tag">
                         {[option.position, option.team].filter(Boolean).join(" ") ||
                           "Bench"}
                       </span>
                       {option.injuryStatus && (
-                        <span className="border border-signal-warning/40 bg-signal-warning/10 px-2 py-0.5 text-[11px] font-medium text-signal-warning">
+                        <span className="ss-tag ss-tag-flare">
                           {option.injuryStatus}
                         </span>
                       )}
                       {index === 0 && (
-                        <span className="border border-accent/40 bg-accent/10 px-2 py-0.5 text-[11px] font-medium text-accent">
+                        <span className="ss-tag ss-tag-lamp">
                           Used for the figures above
                         </span>
                       )}
                     </p>
                     {option.note && (
-                      <p className="mt-1 text-sm leading-relaxed text-ink-muted">
+                      <p className="mt-1 text-base leading-normal text-ink-muted">
                         {option.note}
                       </p>
                     )}
                   </div>
 
-                  <p className="shrink-0 text-right text-xs text-ink-subtle">
+                  <p className="ss-fig shrink-0 text-right text-sm text-ink-subtle">
                     {option.pointsPerWeek <= 0.05
                       ? "Free to cut"
                       : `Costs ${option.pointsPerWeek.toFixed(1)} points a week`}
@@ -97,12 +97,12 @@ export function DropOptions({
         </>
       ) : null}
 
-      {note && <p className="mt-3 text-sm leading-relaxed text-ink-muted">{note}</p>}
+      {note && <p className="mt-3 text-base leading-normal text-ink-muted">{note}</p>}
 
       {/* The caveat is part of the answer, not a disclaimer bolted to the end
-          of it, so it sits inside the same card and is read out with the list. */}
-      <p className="mt-3 flex items-start gap-2 border border-dashed border-line bg-ground/40 px-3 py-2.5 text-sm leading-relaxed text-ink-muted">
-        <Info aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+          of it, so it sits inside the same section and is read out with the list. */}
+      <p className="mt-3 flex items-start gap-2 text-base leading-normal text-ink-muted">
+        <Info aria-hidden="true" className="mt-1 h-4 w-4 shrink-0" />
         <span>
           A shortlist, not advice. We only see projected points and market value,
           so we miss what you know: a backup who just became the starter, a rookie

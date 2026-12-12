@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The room's sync control: a small card holding one button, the two countdowns,
+ * The room's sync control: a ruled block holding one button, the two countdowns,
  * and the status line.
  *
  * CONTROLLED and presentational. The parent owns the request and the schedule
@@ -11,12 +11,10 @@
  * re-render the whole board every tick.
  *
  * LAYOUT
- * The card is what stops this reading as three loose lines floating beside the
- * league name. It goes full width on mobile, where it sits on its own row under
- * the title and the button spans it, and shrinks to a fixed column on the right
- * of the header from sm up. The button is deliberately small: it is a repeat
- * action, not the thing you came to the page for. It keeps a 44px tap target on
- * mobile and drops to 32px on desktop, where a pointer is doing the aiming.
+ * The top rule is what stops this reading as three loose lines floating beside
+ * the league name. It goes full width on mobile, where it sits on its own row
+ * under the title and the button spans it, and shrinks to a fixed column on the
+ * right of the header from sm up. The button keeps a 44px tap target.
  *
  * TEXT
  * Two short lines, not three sentences. The timers read "Auto in 42s" and
@@ -137,16 +135,14 @@ export function SyncPanel({
     <div
       role="group"
       aria-label="Draft sync"
-      className="w-full border border-line bg-surface/40 p-2.5 sm:w-56"
+      className="w-full border-t-3 border-line pt-2.5 sm:w-56"
     >
       <button
         type="button"
         onClick={onSync}
         aria-describedby={`${hintId} ${statusId}`}
-        className={`inline-flex w-full min-h-11 items-center justify-center gap-1.5 border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:min-h-8 ${
-          unavailable
-            ? "cursor-not-allowed border-line-accent bg-surface-elevated text-on-violet"
-            : "border-transparent bg-violet text-on-violet hover:opacity-90"
+        className={`ss-btn ss-btn-sm w-full ${
+          unavailable ? "ss-btn-outline cursor-not-allowed border-dashed" : "ss-btn-violet"
         }`}
       >
         <RefreshCw
@@ -170,7 +166,7 @@ export function SyncPanel({
           with the exact wait when it matters. */}
       <p
         aria-hidden="true"
-        className="mt-1.5 flex items-baseline justify-between gap-2 text-[11px] tabular-nums text-ink-subtle"
+        className="ss-fig mt-2 flex items-baseline justify-between gap-2 text-xs text-ink-subtle"
       >
         <span>{autoText}</span>
         {waiting ? <span>Sync in {manualRemaining}s</span> : null}
@@ -181,7 +177,7 @@ export function SyncPanel({
         role="status"
         aria-live="polite"
         aria-atomic="true"
-        className="mt-1 text-[11px] leading-snug text-ink-muted"
+        className="mt-1 text-xs leading-snug text-ink-muted"
       >
         {statusMessage}
       </p>

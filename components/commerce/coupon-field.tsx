@@ -13,7 +13,7 @@ import { formatMoney } from "@/lib/commerce/constants";
 export type AppliedCoupon = { code: string; discountCents: number; amountCents: number };
 
 const BUTTON =
-  "inline-flex min-h-11 items-center justify-center border border-line bg-ground px-4 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60";
+  "ss-btn ss-btn-outline ss-btn-sm";
 
 export function CouponField({
   productSlug,
@@ -55,12 +55,12 @@ export function CouponField({
   };
 
   return (
-    <details className="border-t border-line px-5 py-4 sm:px-8">
-      <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
+    <details className="border-t-3 border-line py-4">
+      <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-ink">
         Have a code?
       </summary>
       <div className="mt-2 max-w-md">
-        <label htmlFor={inputId} className="block text-xs font-medium text-ink-subtle">
+        <label htmlFor={inputId} className="ss-field-label">
           Code
         </label>
         <div className="mt-1 flex flex-wrap gap-2">
@@ -72,7 +72,7 @@ export function CouponField({
             autoCapitalize="characters"
             autoComplete="off"
             onChange={(event) => setCode(event.target.value)}
-            className="min-h-11 min-w-0 flex-1 border border-line bg-ground px-3 font-mono text-sm uppercase text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="ss-field ss-fig min-w-0 flex-1 uppercase"
           />
           <button
             type="button"

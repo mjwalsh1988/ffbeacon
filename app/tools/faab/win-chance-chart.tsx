@@ -27,7 +27,7 @@ import type { GoalKey } from "@/lib/faab/types";
  * published budgets and no market cell), and then there is no chart at all
  * rather than a line through numbers nobody computed.
  *
- * The shaded band is where the top rival bid most likely lands, p50 to p75.
+ * The flat tinted band is where the top rival bid most likely lands, p50 to p75.
  * It is the reason the curve turns where it does.
  */
 
@@ -38,8 +38,8 @@ const PAD_RIGHT = 16;
 const PAD_TOP = 14;
 const PAD_BOTTOM = 30;
 
-const INK_SUBTLE = "#8A8A9C";
-const LINE = "#2A2A47";
+const INK_SUBTLE = "rgb(var(--c-ink-subtle))";
+const LINE = "rgb(var(--c-ink-subtle))";
 
 type Mark = { label: string; dollars: number; chance: number | null; color: string };
 

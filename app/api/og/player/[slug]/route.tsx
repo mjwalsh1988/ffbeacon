@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 import { isDefender } from "@/lib/site";
 import { createAdminClient } from "@/lib/supabase/server";
 import { OG_FONT_FAMILY, OG_FONTS } from "@/lib/og/assets";
-import { OgBrandMark } from "@/lib/og/brand";
+import { OgBrandMark, OG_COLORS, OG_DISPLAY_STYLE, OG_MONO_STYLE } from "@/lib/og/brand";
 
 export const runtime = "nodejs";
 
@@ -10,37 +10,19 @@ const SIZE = { width: 1200, height: 630 } as const;
 
 // FF Beacon brand colors per CLAUDE.md / plan.md. NEVER reference DPC's
 // gold or violet on #0c0c18.
-const BG = "#0F0F1A";
-const BG_BASE = "#07070D";
-const INK = "#F4F4F8";
-const INK_MUTED = "#A8A8B8";
-const INK_SUBTLE = "#8A8A9C";
-const PURPLE = "#A855F7";
-const CYAN = "#22D3EE";
+const BG = OG_COLORS.ground;
+const BG_BASE = OG_COLORS.ground;
+const INK = OG_COLORS.ink;
+const INK_MUTED = OG_COLORS.muted;
+const INK_SUBTLE = OG_COLORS.muted;
 
 const PLAYER_IMAGE_BASE = "https://sleepercdn.com/content/nfl/players";
-
-function positionAccent(position: string): string {
-  const pos = (position ?? "").toUpperCase();
-  if (pos === "QB") return "#F472B6";
-  if (pos === "RB") return "#10B981";
-  if (pos === "WR") return CYAN;
-  if (pos === "TE") return "#F59E0B";
-  // The site hues (tailwind.config.ts position.*) for the rest, so no player
-  // card falls through to gray.
-  if (pos === "K") return "#F472B6";
-  if (pos === "DEF") return "#94A3B8";
-  if (pos === "DL") return "#A3E635";
-  if (pos === "LB") return "#E879F9";
-  if (pos === "DB") return "#818CF8";
-  return "#A8A8B8";
-}
 
 /**
  * GET /api/og/player/[slug]
  *
  * 1200x630 social card for a player profile. FF Beacon brand only: dark
- * gradient field, beacon accent bar, wordmark, the player's Sleeper headshot
+ * flat night ground, ink rule, wordmark, the player's Sleeper headshot
  * (falling back to a position-accent monogram), name, and position/team line.
  * Cached for an hour at the edge.
  */
@@ -76,7 +58,7 @@ export async function GET(
 
   const name = `${player.first_name} ${player.last_name}`;
   const position = player.position ?? "";
-  const accent = positionAccent(position);
+  const accent = INK;
   const sleeperId = (player.external_ids as { sleeper?: string } | null)?.sleeper ?? null;
   const headshot = sleeperId ? `${PLAYER_IMAGE_BASE}/${sleeperId}.jpg` : null;
   // The injury DESIGNATION, not the roster status.
@@ -100,14 +82,14 @@ export async function GET(
           height: "100%",
           display: "flex",
           flexDirection: "column",
-          background: `linear-gradient(180deg, ${BG} 0%, ${BG_BASE} 100%)`,
+          background: OG_COLORS.ground,
           color: INK,
           fontFamily: OG_FONT_FAMILY,
           padding: 64,
           position: "relative",
         }}
       >
-        {/* Beacon gradient accent bar */}
+        {/* Ink rule along the top edge */}
         <div
           style={{
             position: "absolute",
@@ -115,22 +97,9 @@ export async function GET(
             left: 0,
             right: 0,
             height: 6,
-            background: `linear-gradient(135deg, ${PURPLE} 0%, ${CYAN} 100%)`,
+            background: OG_COLORS.ink,
           }}
         />
-        {/* Position-accent radial glow */}
-        <div
-          style={{
-            position: "absolute",
-            top: -120,
-            right: -80,
-            width: 520,
-            height: 520,
-            borderRadius: 9999,
-            background: `radial-gradient(circle at center, ${accent}22 0%, transparent 70%)`,
-          }}
-        />
-
         {/* Brand wordmark */}
         <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 40 }}>
           <OgBrandMark size={36} />
@@ -148,9 +117,8 @@ export async function GET(
               style={{
                 width: 260,
                 height: 260,
-                borderRadius: 24,
                 objectFit: "cover",
-                border: `3px solid ${accent}88`,
+                border: `3px solid ${accent}`,
                 background: BG_BASE,
               }}
             />
@@ -159,15 +127,14 @@ export async function GET(
               style={{
                 width: 260,
                 height: 260,
-                borderRadius: 24,
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
+                ...OG_DISPLAY_STYLE,
                 fontSize: 96,
-                fontWeight: 800,
                 color: accent,
-                border: `3px solid ${accent}55`,
-                background: `${accent}1A`,
+                border: `3px solid ${accent}`,
+                background: OG_COLORS.ground,
               }}
             >
               {(position || "?").slice(0, 3)}
@@ -177,28 +144,31 @@ export async function GET(
           <div style={{ display: "flex", flexDirection: "column", flex: 1, minWidth: 0 }}>
             <p
               style={{
+                ...OG_MONO_STYLE,
                 fontSize: 22,
-                color: accent,
+                color: INK_MUTED,
                 margin: 0,
                 textTransform: "uppercase",
                 letterSpacing: 4,
-                fontWeight: 900,
               }}
             >
               Player Profile
             </p>
             <h1
               style={{
-                fontSize: name.length > 18 ? 64 : 76,
-                fontWeight: 900,
-                letterSpacing: -2,
+                ...OG_DISPLAY_STYLE,
+                fontSize: name.length > 18 ? 72 : 96,
                 margin: "12px 0 14px 0",
                 lineHeight: 1.02,
+                alignSelf: "flex-start",
+                background: OG_COLORS.lamp,
+                color: OG_COLORS.onLamp,
+                padding: "0 14px",
               }}
             >
               {clip(name, 28)}
             </h1>
-            <p style={{ fontSize: 30, color: INK_MUTED, margin: 0, fontWeight: 900 }}>{metaLine}</p>
+            <p style={{ ...OG_MONO_STYLE, fontSize: 28, color: INK_MUTED, margin: 0 }}>{metaLine}</p>
           </div>
         </div>
 
@@ -238,7 +208,7 @@ function notFoundImage(reason: string): Response {
           fontFamily: OG_FONT_FAMILY,
         }}
       >
-        <p style={{ fontSize: 48, fontWeight: 900, margin: 0 }}>FF Beacon</p>
+        <p style={{ ...OG_DISPLAY_STYLE, fontSize: 64, margin: 0 }}>FF Beacon</p>
         <p style={{ fontSize: 24, color: INK_MUTED, marginTop: 16 }}>{reason}</p>
       </div>
     ),

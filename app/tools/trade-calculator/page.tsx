@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { pageShareMetadata } from "@/lib/page-og";
 import Link from "next/link";
-import { Scale, ShieldCheck, ListTree, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { loadSignalCheckSettings } from "@/lib/signal-check/settings";
 import { FFBEACON_SOURCE_SLUG, supportedFormats } from "@/lib/signal-check/format";
@@ -17,7 +17,6 @@ import { DiscordCtaSection } from "@/components/discord-cta-section";
 import { MemberHeroCta } from "@/components/member-hero-cta";
 import { isDiscordMember } from "@/lib/discord-membership";
 import { PageBody } from "@/components/app-shell/page-body";
-import { PageMasthead } from "@/components/app-shell/page-masthead";
 
 export const dynamic = "force-dynamic";
 
@@ -170,16 +169,20 @@ export default async function SignalCheckPage({
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(webApplicationLd) }}
       />
       <PageBody width="tool">
-        <Masthead
-          featureLabel={settings.publicLabel}
-          resultLabel={settings.resultLabel}
-          isMember={isMember}
-        />
+        <div className="pb-4 pt-6">
+          <p className="ss-kicker">Tools</p>
+          <h1
+            id="page-masthead-title"
+            className="ss-display mt-2 text-[clamp(44px,6vw,84px)]"
+          >
+            {buildTradeCalculatorTitle(settings.publicLabel)}
+          </h1>
+        </div>
 
         <section
           id="signal-check-builder-section"
           aria-labelledby="builder-heading"
-          className="mt-8 scroll-mt-24"
+          className="scroll-mt-24"
         >
           {/* The 90rem cap that used to live here is now the page's column, so
               the builder, the explainer and the methodology line below it share
@@ -194,7 +197,7 @@ export default async function SignalCheckPage({
             {!settings.enabled || formats.length === 0 ? (
               <p
                 role="status"
-                className="border border-line bg-surface/40 p-6 text-sm text-ink-muted"
+                className="border-t-[3px] border-line py-6 text-sm text-ink-muted"
               >
                 {settings.publicLabel} is not available right now. Please check back soon.
               </p>
@@ -221,12 +224,18 @@ export default async function SignalCheckPage({
           </div>
         </section>
 
+        <Masthead
+          featureLabel={settings.publicLabel}
+          resultLabel={settings.resultLabel}
+          isMember={isMember}
+        />
+
         <WrittenSections settings={settings} />
 
         <p className="mt-10 text-sm leading-relaxed text-ink-muted">
           <Link
             href="/guides/how-ff-beacon-works"
-            className="font-medium text-accent underline underline-offset-2 hover:text-accent/80"
+            className="ss-link"
           >
             How FF Beacon's values and projections are built, site-wide
           </Link>
@@ -263,81 +272,43 @@ function Masthead({
   // the phrase is already in the title, the description and the heading, and a
   // fourth run of it would read like it was written for a crawler.
   return (
-    <PageMasthead
-      eyebrow="Tools"
-      title={buildTradeCalculatorTitle(featureLabel)}
-      description={`Add players and draft picks to each side. ${featureLabel} weighs them with FF Beacon Values for your league format and returns the ${resultLabel}: who wins, the margin, and a plain-language reason, with no guesswork.`}
-      actions={
-        <>
-          {/* Short labels on purpose: the hero shows two of these three buttons
-              at once, and the longer wording pushed the pair onto two rows at
-              phone width. */}
-          <MemberHeroCta
-            isMember={isMember}
-            size="lg"
-            memberMode="scroll"
-            memberScrollTargetId="signal-check-builder-section"
-            memberLabel="Build Trade"
-            memberIcon="arrow-down"
-            joinLabel="Join Discord"
-          />
-          <Link
-            href="/rankings"
-            className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
-          >
-            Player Rankings
-            <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
-          </Link>
-        </>
-      }
-    >
+    <section aria-label="About this tool" className="mt-12 border-t-[3px] border-line pt-4">
+      <p className="max-w-[820px] text-[17px] leading-normal text-ink">
+        {`Add players and draft picks to each side. ${featureLabel} weighs them with FF Beacon Values for your league format and returns the ${resultLabel}: who wins, the margin, and a plain-language reason, with no guesswork.`}
+      </p>
+      <div className="mt-5 flex flex-wrap gap-3">
+        <MemberHeroCta
+          isMember={isMember}
+          size="lg"
+          memberMode="scroll"
+          memberScrollTargetId="signal-check-builder-section"
+          memberLabel="Build Trade"
+          memberIcon="arrow-down"
+          joinLabel="Join Discord"
+        />
+        <Link href="/rankings" className="ss-btn-outline">
+          Player Rankings
+          <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+        </Link>
+      </div>
       <ul
         role="list"
         aria-label="How Signal Check works"
-        // Three across at every width. On a phone they used to stack into three
-        // full cards, which is a screen of marketing between the hero and the
-        // builder, so there they compress to icon and title on one line and the
-        // supporting line goes screen-reader-only. Matches League Pulse.
-        className="grid grid-cols-3 gap-2 sm:gap-4"
+        className="mt-5 grid gap-x-10 sm:grid-cols-3"
       >
-        <HeroBullet
-          icon={Scale}
-          title="FF Beacon Values"
-          body="One trusted value scale, weighted for your format."
-        />
-        <HeroBullet
-          icon={ListTree}
-          title="Transparent reasons"
-          body="Every adjustment is traced, not hand-waved."
-        />
-        <HeroBullet
-          icon={ShieldCheck}
-          title="Shareable verdicts"
-          body="Freeze a result and share a clean public link."
-        />
+        <HeroBullet title="FF Beacon Values" body="One trusted value scale, weighted for your format." />
+        <HeroBullet title="Transparent reasons" body="Every adjustment is traced, not hand-waved." />
+        <HeroBullet title="Shareable verdicts" body="Freeze a result and share a clean public link." />
       </ul>
-    </PageMasthead>
+    </section>
   );
 }
 
-function HeroBullet({ icon: Icon, title, body }: { icon: typeof Scale; title: string; body: string }) {
+function HeroBullet({ title, body }: { title: string; body: string }) {
   return (
-    <li className="border border-line bg-surface/60 p-2.5 text-center sm:p-4 sm:text-left">
-      <span
-        aria-hidden="true"
-        className="mx-auto flex h-9 w-9 items-center justify-center border border-line bg-ground text-accent sm:mx-0"
-      >
-        <Icon className="h-4 w-4" />
-      </span>
-      <p className="mt-2 text-[11px] font-semibold leading-tight text-ink sm:mt-3 sm:text-sm">
-        {title}
-      </p>
-      {/* sr-only rather than hidden. The line is not worth a third of a phone
-          screen, but it is still the sentence that explains the title, so a
-          screen reader hears it at every width and it reappears from sm up. */}
-      <p className="sr-only sm:not-sr-only sm:mt-1 sm:text-xs sm:leading-relaxed sm:text-ink-muted">
-        {body}
-      </p>
+    <li className="border-t border-line py-3.5">
+      <p className="font-bold text-ink">{title}</p>
+      <p className="mt-1 text-[15px] leading-snug text-ink-muted">{body}</p>
     </li>
   );
 }

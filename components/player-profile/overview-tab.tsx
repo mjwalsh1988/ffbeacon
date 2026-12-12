@@ -252,7 +252,7 @@ export async function OverviewTab({
           // its lower panels parked off screen, and it takes focus so that
           // scroll is reachable from the keyboard.
           tabIndex={0}
-          className="min-w-0 xl:sticky xl:top-[5.5rem] xl:max-h-[calc(100dvh-7rem)] xl:self-start xl:overflow-y-auto xl:pr-1 ss-scroll"
+          className="min-w-0 xl:sticky xl:top-4 xl:max-h-[calc(100dvh-2rem)] xl:self-start xl:overflow-y-auto xl:pr-1 ss-scroll"
         >
           <OverviewSidebar
             valuePoints={valueSeries.points}

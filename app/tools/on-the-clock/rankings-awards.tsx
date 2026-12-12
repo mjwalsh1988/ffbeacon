@@ -3,7 +3,7 @@
 /**
  * The Awards tab for the On The Clock draft room.
  *
- * Bright, distinct trophy cards (one icon and accent per award) showing the
+ * Ruled award entries (one icon and accent per award) showing the
  * team or teams that currently hold each award, with the owner's Sleeper
  * avatar. An unearned award reads "Up for grabs". Everything re-resolves on
  * every resync, so holders change as the picks and trades roll in.
@@ -50,13 +50,10 @@ import type {
 } from "@/lib/on-the-clock/awards";
 import { EmptyCard, ErrorCard, LoadingCard, NotStartedCard } from "./states";
 
-/** Per-award visual identity: icon + accent classes (FF Beacon dark brand). */
+/** Per-award visual identity: an icon and a text accent. */
 type AwardTheme = {
   icon: LucideIcon;
   accentText: string;
-  accentBorder: string;
-  accentBg: string;
-  glow: string;
 };
 
 /**
@@ -65,153 +62,27 @@ type AwardTheme = {
  * would render a card with no icon rather than a card that reads as historical.
  */
 const AWARD_THEME: Record<AwardId | RetiredAwardId, AwardTheme> = {
-  "most-active-trader": {
-    icon: Flame,
-    accentText: "text-amber-300",
-    accentBorder: "border-amber-400/50",
-    accentBg: "bg-amber-400/10",
-    glow: "shadow-[0_0_60px_-40px_rgba(251,191,36,0.9)]",
-  },
-  "most-successful-trader": {
-    icon: Gem,
-    accentText: "text-emerald-300",
-    accentBorder: "border-emerald-400/50",
-    accentBg: "bg-emerald-400/10",
-    glow: "shadow-[0_0_60px_-40px_rgba(52,211,153,0.9)]",
-  },
-  "first-starting-roster": {
-    icon: Sun,
-    accentText: "text-accent",
-    accentBorder: "border-accent/50",
-    accentBg: "bg-accent/10",
-    glow: "shadow-[0_0_60px_-40px_rgba(34,211,238,0.9)]",
-  },
-  "most-boring": {
-    icon: MicOff,
-    accentText: "text-zinc-300",
-    accentBorder: "border-zinc-400/40",
-    accentBg: "bg-zinc-400/10",
-    glow: "shadow-[0_0_60px_-44px_rgba(161,161,170,0.8)]",
-  },
-  "best-drafter": {
-    icon: Star,
-    accentText: "text-violet-ink",
-    accentBorder: "border-violet-ink/50",
-    accentBg: "bg-violet/10",
-    glow: "shadow-[0_0_60px_-40px_rgba(168,85,247,0.9)]",
-  },
-  "worst-drafter": {
-    icon: TrendingDown,
-    accentText: "text-rose-300",
-    accentBorder: "border-rose-400/50",
-    accentBg: "bg-rose-400/10",
-    glow: "shadow-[0_0_60px_-40px_rgba(251,113,133,0.9)]",
-  },
-  "best-starting-lineup": {
-    icon: Activity,
-    accentText: "text-accent",
-    accentBorder: "border-accent/50",
-    accentBg: "bg-accent/10",
-    glow: "shadow-[0_0_60px_-40px_rgba(34,211,238,0.9)]",
-  },
-  "long-game": {
-    icon: Sprout,
-    accentText: "text-emerald-300",
-    accentBorder: "border-emerald-400/50",
-    accentBg: "bg-emerald-400/10",
-    glow: "shadow-[0_0_60px_-40px_rgba(52,211,153,0.9)]",
-  },
-  "most-reliable": {
-    icon: Target,
-    accentText: "text-sky-300",
-    accentBorder: "border-sky-400/50",
-    accentBg: "bg-sky-400/10",
-    glow: "shadow-[0_0_60px_-40px_rgba(125,211,252,0.9)]",
-  },
-  "boom-bust": {
-    icon: Zap,
-    accentText: "text-orange-300",
-    accentBorder: "border-orange-400/50",
-    accentBg: "bg-orange-400/10",
-    glow: "shadow-[0_0_60px_-40px_rgba(253,186,116,0.9)]",
-  },
-  "iron-man": {
-    icon: HeartPulse,
-    accentText: "text-teal-300",
-    accentBorder: "border-teal-400/50",
-    accentBg: "bg-teal-400/10",
-    glow: "shadow-[0_0_60px_-40px_rgba(94,234,212,0.9)]",
-  },
-  "steal-of-draft": {
-    icon: Gem,
-    accentText: "text-violet-ink",
-    accentBorder: "border-violet-ink/50",
-    accentBg: "bg-violet/10",
-    glow: "shadow-[0_0_60px_-40px_rgba(168,85,247,0.9)]",
-  },
-  "reach-of-draft": {
-    icon: TrendingDown,
-    accentText: "text-amber-300",
-    accentBorder: "border-amber-400/50",
-    accentBg: "bg-amber-400/10",
-    glow: "shadow-[0_0_60px_-40px_rgba(251,191,36,0.9)]",
-  },
-  "round-steals": {
-    icon: Gift,
-    accentText: "text-amber-300",
-    accentBorder: "border-amber-400/50",
-    accentBg: "bg-amber-400/10",
-    glow: "shadow-[0_0_60px_-40px_rgba(251,191,36,0.9)]",
-  },
-  "most-balanced": {
-    icon: Scale,
-    accentText: "text-accent",
-    accentBorder: "border-accent/50",
-    accentBg: "bg-accent/10",
-    glow: "shadow-[0_0_60px_-40px_rgba(34,211,238,0.9)]",
-  },
-  "most-top-heavy": {
-    icon: Mountain,
-    accentText: "text-orange-300",
-    accentBorder: "border-orange-400/50",
-    accentBg: "bg-orange-400/10",
-    glow: "shadow-[0_0_60px_-40px_rgba(253,186,116,0.9)]",
-  },
-  "bye-week-nightmare": {
-    icon: CalendarX,
-    accentText: "text-rose-300",
-    accentBorder: "border-rose-400/50",
-    accentBg: "bg-rose-400/10",
-    glow: "shadow-[0_0_60px_-40px_rgba(251,113,133,0.9)]",
-  },
-  "against-the-room": {
-    icon: Shuffle,
-    accentText: "text-violet-300",
-    accentBorder: "border-violet-400/50",
-    accentBg: "bg-violet-400/10",
-    glow: "shadow-[0_0_60px_-40px_rgba(196,181,253,0.9)]",
-  },
-  "late-round-haul": {
-    icon: PackageOpen,
-    accentText: "text-emerald-300",
-    accentBorder: "border-emerald-400/50",
-    accentBg: "bg-emerald-400/10",
-    glow: "shadow-[0_0_60px_-40px_rgba(52,211,153,0.9)]",
-  },
-  "toughest-schedule": {
-    icon: Swords,
-    accentText: "text-red-300",
-    accentBorder: "border-red-400/50",
-    accentBg: "bg-red-400/10",
-    glow: "shadow-[0_0_60px_-40px_rgba(252,165,165,0.9)]",
-  },
-  "scarcity-read": {
-    icon: TrendingUp,
-    accentText: "text-violet-ink",
-    accentBorder: "border-violet-ink/50",
-    accentBg: "bg-violet/10",
-    glow: "shadow-[0_0_60px_-40px_rgba(168,85,247,0.9)]",
-  },
+  "most-active-trader": { icon: Flame, accentText: "text-ink" },
+  "most-successful-trader": { icon: Gem, accentText: "text-ink" },
+  "first-starting-roster": { icon: Sun, accentText: "text-accent" },
+  "most-boring": { icon: MicOff, accentText: "text-ink" },
+  "best-drafter": { icon: Star, accentText: "text-violet-ink" },
+  "worst-drafter": { icon: TrendingDown, accentText: "text-ink" },
+  "best-starting-lineup": { icon: Activity, accentText: "text-accent" },
+  "long-game": { icon: Sprout, accentText: "text-ink" },
+  "most-reliable": { icon: Target, accentText: "text-ink" },
+  "boom-bust": { icon: Zap, accentText: "text-ink" },
+  "iron-man": { icon: HeartPulse, accentText: "text-ink" },
+  "steal-of-draft": { icon: Gem, accentText: "text-violet-ink" },
+  "reach-of-draft": { icon: TrendingDown, accentText: "text-ink" },
+  "round-steals": { icon: Gift, accentText: "text-ink" },
+  "most-balanced": { icon: Scale, accentText: "text-accent" },
+  "most-top-heavy": { icon: Mountain, accentText: "text-ink" },
+  "bye-week-nightmare": { icon: CalendarX, accentText: "text-ink" },
+  "against-the-room": { icon: Shuffle, accentText: "text-ink" },
+  "late-round-haul": { icon: PackageOpen, accentText: "text-ink" },
+  "toughest-schedule": { icon: Swords, accentText: "text-ink" },
+  "scarcity-read": { icon: TrendingUp, accentText: "text-violet-ink" },
 };
 
 /** Awards that depend on the league's trades, used to show a loading-aware note. */
@@ -282,12 +153,12 @@ export function RankingsAwards({
       <section aria-labelledby="otc-awards-title" className="space-y-4">
         <div className="min-w-0">
           <h2
-            className="text-xl font-bold tracking-tight text-ink sm:text-2xl"
+            className="ss-display text-[clamp(32px,5vw,44px)] text-ink"
             id="otc-awards-title"
           >
             Draft awards
           </h2>
-          <p className="mt-1 max-w-2xl text-sm text-ink-muted">
+          <p className="mt-2 max-w-2xl text-base text-ink-muted">
             Live hardware for your league. Holders change on every sync as the
             picks and trades roll in.
           </p>
@@ -301,7 +172,7 @@ export function RankingsAwards({
             <button
               type="button"
               onClick={onRetryTrades}
-              className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-3 py-2 text-sm font-semibold text-ink hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="ss-btn ss-btn-outline ss-btn-sm"
             >
               <RefreshCw aria-hidden="true" className="h-3.5 w-3.5" />
               Retry trades
@@ -317,7 +188,7 @@ export function RankingsAwards({
           {awardsStatus(awards, tradesLoading, tradesError != null)}
         </p>
 
-        <ul role="list" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <ul role="list" className="grid gap-x-8 gap-y-6 sm:grid-cols-2 xl:grid-cols-3">
           {awards.map((award) => (
             <li key={award.id}>
               <AwardCard
@@ -369,43 +240,33 @@ function AwardCard({
   return (
     <article
       aria-labelledby={labelId}
-      className={`relative flex h-full flex-col overflow-hidden border bg-surface/60 ${
-        isPending ? "border-line" : theme.accentBorder
-      } ${isPending ? "" : theme.glow}`}
+      className="flex h-full flex-col border-t-3 border-line pt-3"
     >
-      {/* Themed top hairline (decorative). */}
-      <span
-        aria-hidden="true"
-        className={`absolute inset-x-0 top-0 h-px ${isPending ? "bg-line" : theme.accentBg}`}
-      />
-
-      <div className="flex items-start gap-3 p-4 sm:p-5">
+      <div className="flex items-start gap-3">
         <span
           aria-hidden="true"
-          className={`flex h-11 w-11 shrink-0 items-center justify-center border ${theme.accentBorder} ${theme.accentBg} ${theme.accentText}`}
+          className={`flex h-8 w-8 shrink-0 items-center justify-center ${theme.accentText}`}
         >
           <Icon className="h-5 w-5" />
         </span>
         <div className="min-w-0">
-          <p
-            className={`text-[10px] font-semibold uppercase tracking-[0.16em] ${theme.accentText}`}
-          >
+          <p className="ss-label font-semibold text-ink-muted">
             {award.category}
           </p>
           <h3
             id={labelId}
-            className="text-base font-bold leading-tight tracking-tight text-ink"
+            className="ss-display text-2xl text-ink"
           >
             {award.title}
           </h3>
         </div>
       </div>
 
-      <div className="mt-auto px-4 pb-4 sm:px-5 sm:pb-5">
+      <div className="mt-auto pt-3">
         {isPending ? (
-          <div className="border border-dashed border-line bg-ground/40 px-3 py-3">
-            <p className="text-sm font-semibold text-ink">Up for grabs</p>
-            <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
+          <div className="border-t border-dashed border-line py-3">
+            <p className="text-base font-semibold text-ink">Up for grabs</p>
+            <p className="mt-0.5 text-sm leading-relaxed text-ink-muted">
               {tradesError
                 ? "Trades could not load. Retry above to grade this award."
                 : tradesLoading
@@ -416,9 +277,7 @@ function AwardCard({
         ) : (
           <div className="space-y-2">
             {award.metricLabel && (
-              <span
-                className={`inline-flex items-center border px-2.5 py-0.5 text-xs font-bold tabular-nums ${theme.accentBorder} ${theme.accentBg} ${theme.accentText}`}
-              >
+              <span className="ss-tag ss-tag-ink tabular-nums">
                 {award.metricLabel}
               </span>
             )}
@@ -430,7 +289,7 @@ function AwardCard({
             {/* The pick awards name a moment rather than a season, so the
                 player and the slot sit under the claimant. */}
             {award.pickHighlight && (
-              <p className="border border-line bg-ground/40 px-2.5 py-1.5 text-xs text-ink">
+              <p className="border-t border-line py-1.5 text-sm text-ink">
                 <span className="font-semibold">
                   {award.pickHighlight.playerName}
                 </span>
@@ -441,13 +300,13 @@ function AwardCard({
               </p>
             )}
             {extra > 0 && (
-              <p className="text-xs text-ink-muted">
+              <p className="text-sm text-ink-muted">
                 and {extra} more {extra === 1 ? "team" : "teams"} tied
               </p>
             )}
           </div>
         )}
-        <p className="mt-3 text-xs leading-relaxed text-ink-muted">
+        <p className="mt-3 text-sm leading-relaxed text-ink-muted">
           {award.description}
         </p>
       </div>
@@ -467,17 +326,17 @@ function ClaimantRow({ claimant }: { claimant: AwardClaimant }) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-baseline gap-x-1.5">
-          <span className="truncate text-sm font-bold text-ink">
+          <span className="truncate text-base font-bold text-ink">
             {claimant.ownerName}
           </span>
           {claimant.isYou && (
-            <span className="shrink-0 border border-accent/40 bg-accent/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-accent">
+            <span className="ss-tag ss-tag-violet shrink-0">
               You
             </span>
           )}
         </span>
         {claimant.teamName && (
-          <span className="block truncate text-xs text-ink-muted">
+          <span className="block truncate text-sm text-ink-muted">
             {claimant.teamName}
           </span>
         )}

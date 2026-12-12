@@ -3,7 +3,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { parseEditionMetadata } from "@/lib/brief-desk/edition-metadata";
 import { formatPeriod, periodChipLabel, periodLabel } from "@/lib/brief-desk/period";
 import { OG_FONT_FAMILY, OG_FONTS } from "@/lib/og/assets";
-import { fitText, OG_COLORS, OgBrandMark } from "@/lib/og/brand";
+import { fitText, OG_COLORS, OG_DISPLAY_STYLE, OG_MONO_STYLE, OgBrandMark } from "@/lib/og/brand";
 
 export const runtime = "nodejs";
 
@@ -29,20 +29,18 @@ function parseRatio(request: Request): Ratio {
 
 // FF Beacon brand colors per CLAUDE.md / plan.md. NEVER reference DPC's gold or
 // violet on #0c0c18.
-const BG = "#0F0F1A";
-const BG_BASE = "#07070D";
-const INK = "#F4F4F8";
-const INK_MUTED = "#A8A8B8";
-const INK_SUBTLE = "#8A8A9C";
-const PURPLE = "#A855F7";
-const CYAN = "#22D3EE";
-const LINE = OG_COLORS.line;
+const BG = OG_COLORS.ground;
+const INK = OG_COLORS.ink;
+const INK_MUTED = OG_COLORS.muted;
+const INK_SUBTLE = OG_COLORS.muted;
+const LAMP = OG_COLORS.lamp;
+const LINE = OG_COLORS.ink;
 
 /**
  * GET /api/og/brief/[slug]
  *
  * 1200x630 social card for a Beacon Brief article. FF Beacon brand only: dark
- * gradient field, beacon accent bar, wordmark, category eyebrow, the headline,
+ * flat night ground, ink rule, wordmark, category eyebrow, the headline,
  * and a one-line summary. Cached for an hour at the edge.
  */
 export async function GET(
@@ -93,7 +91,7 @@ export async function GET(
           height: "100%",
           display: "flex",
           flexDirection: "column",
-          background: `linear-gradient(180deg, ${BG} 0%, ${BG_BASE} 100%)`,
+          background: OG_COLORS.ground,
           color: INK,
           fontFamily: OG_FONT_FAMILY,
           padding: 64,
@@ -107,20 +105,11 @@ export async function GET(
             left: 0,
             right: 0,
             height: 6,
-            background: `linear-gradient(135deg, ${PURPLE} 0%, ${CYAN} 100%)`,
+            background: OG_COLORS.ink,
           }}
         />
-        <div
-          style={{
-            position: "absolute",
-            top: -120,
-            right: -80,
-            width: 520,
-            height: 520,
-            borderRadius: 9999,
-            background: `radial-gradient(circle at center, ${PURPLE}22 0%, transparent 70%)`,
-          }}
-        />
+        {/* Flat night ground: no corner glow.
+            */}
 
         {/* Brand wordmark */}
         <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 40 }}>
@@ -128,25 +117,25 @@ export async function GET(
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", flex: 1, justifyContent: "center" }}>
+          {/* The one lamp highlight in the image: the category line. */}
           <p
             style={{
+              ...OG_MONO_STYLE,
               fontSize: 22,
-              color: CYAN,
+              color: LAMP,
               margin: 0,
               textTransform: "uppercase",
               letterSpacing: 4,
-              fontWeight: 900,
             }}
           >
             {clip(eyebrow, 40)}
           </p>
           <h1
             style={{
-              fontSize: title.length > 70 ? 52 : 64,
-              fontWeight: 900,
-              letterSpacing: -1.5,
+              ...OG_DISPLAY_STYLE,
+              fontSize: title.length > 70 ? 68 : 84,
               margin: "14px 0 0 0",
-              lineHeight: 1.06,
+              lineHeight: 1.04,
             }}
           >
             {title}
@@ -158,9 +147,17 @@ export async function GET(
           ) : null}
         </div>
 
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
-          <p style={{ fontSize: 20, color: INK_SUBTLE, margin: 0 }}>The Beacon Brief</p>
-          <p style={{ fontSize: 20, color: INK_SUBTLE, margin: 0 }}>ffbeacon.com</p>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "flex-end",
+            borderTop: `1px solid ${LINE}`,
+            paddingTop: 14,
+          }}
+        >
+          <p style={{ ...OG_MONO_STYLE, fontSize: 20, color: INK_SUBTLE, margin: 0 }}>The Beacon Brief</p>
+          <p style={{ ...OG_MONO_STYLE, fontSize: 20, color: INK_SUBTLE, margin: 0 }}>ffbeacon.com</p>
         </div>
       </div>
     ),
@@ -218,29 +215,27 @@ function editionImage({
           height: "100%",
           display: "flex",
           flexDirection: "column",
-          background: `linear-gradient(180deg, ${BG} 0%, ${BG_BASE} 100%)`,
+          background: OG_COLORS.ground,
           color: INK,
           fontFamily: OG_FONT_FAMILY,
           padding: 64,
           position: "relative",
         }}
       >
-        <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 6, background: `linear-gradient(135deg, ${PURPLE} 0%, ${CYAN} 100%)` }} />
-        <div style={{ position: "absolute", top: -120, right: -80, width: 520, height: 520, borderRadius: 9999, background: `radial-gradient(circle at center, ${PURPLE}22 0%, transparent 70%)` }} />
+        <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 6, background: OG_COLORS.ink }} />
 
         <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: tall ? 48 : 32 }}>
           <OgBrandMark size={36} />
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", flex: 1, justifyContent: "center" }}>
-          <p style={{ fontSize: 22, color: CYAN, margin: 0, textTransform: "uppercase", letterSpacing: 4, fontWeight: 900 }}>
+          <p style={{ ...OG_MONO_STYLE, fontSize: 22, color: INK_MUTED, margin: 0, textTransform: "uppercase", letterSpacing: 4 }}>
             THE BEACON BRIEF
           </p>
           <h1
             style={{
+              ...OG_DISPLAY_STYLE,
               fontSize: headline.fontSize,
-              fontWeight: 900,
-              letterSpacing: -1,
               margin: "14px 0 0 0",
               lineHeight: headlineLineHeight,
               height: Math.ceil(headline.lines * headline.fontSize * headlineLineHeight),
@@ -261,16 +256,15 @@ function editionImage({
                   display: "flex",
                   flexDirection: "column",
                   flex: 1,
-                  padding: "14px 22px",
-                  borderRadius: 14,
-                  border: `1px solid ${i % 2 === 0 ? PURPLE : CYAN}55`,
-                  background: `${BG}CC`,
-                }}
+                  padding: "14px 22px 0 0",
+                  borderTop: `3px solid ${INK}`,
+                  }}
               >
-                <p style={{ fontSize: 15, color: INK_SUBTLE, margin: 0, textTransform: "uppercase", letterSpacing: 1.5, fontWeight: 900, lineHeight: 1.25 }}>
+                <p style={{ ...OG_MONO_STYLE, fontSize: 15, color: INK_SUBTLE, margin: 0, textTransform: "uppercase", letterSpacing: 1.5, lineHeight: 1.25 }}>
                   {fitText(t.label.toUpperCase(), { width: tileLabelWidth, maxSize: 15, minSize: 13, maxLines: 2 }).text}
                 </p>
-                <p style={{ fontSize: t.value.length > 14 ? 26 : 36, fontWeight: 900, margin: "8px 0 0 0", color: i % 2 === 0 ? PURPLE : CYAN, lineHeight: 1.1 }}>
+                {/* The one lamp highlight in the image: the first tile's figure. */}
+                <p style={{ ...OG_MONO_STYLE, fontSize: t.value.length > 14 ? 24 : 34, margin: "8px 0 0 0", color: i === 0 ? LAMP : INK, lineHeight: 1.1 }}>
                   {clip(t.value, 40)}
                 </p>
               </div>
@@ -290,7 +284,7 @@ function editionImage({
           }}
         >
           <p style={{ fontSize: 20, color: INK_SUBTLE, margin: 0 }}>By Michael Walsh, founder of FF Beacon</p>
-          <p style={{ fontSize: 20, fontWeight: 900, color: INK_MUTED, margin: 0 }}>ffbeacon.com</p>
+          <p style={{ ...OG_MONO_STYLE, fontSize: 20, color: INK_MUTED, margin: 0 }}>ffbeacon.com</p>
         </div>
       </div>
     ),
@@ -320,7 +314,7 @@ function notFoundImage(reason: string): Response {
           fontFamily: OG_FONT_FAMILY,
         }}
       >
-        <p style={{ fontSize: 48, fontWeight: 900, margin: 0 }}>FF Beacon</p>
+        <p style={{ ...OG_DISPLAY_STYLE, fontSize: 64, margin: 0 }}>FF Beacon</p>
         <p style={{ fontSize: 24, color: INK_MUTED, marginTop: 16 }}>{reason}</p>
       </div>
     ),

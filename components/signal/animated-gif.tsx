@@ -20,7 +20,7 @@ export function AnimatedGif({ gif }: { gif: WallGif }) {
 
   return (
     <figure className="mt-3 max-w-xs">
-      <div className="relative overflow-hidden border border-line bg-ground">
+      <div className="relative overflow-hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={playing ? gif.url : gif.previewUrl}
@@ -34,7 +34,7 @@ export function AnimatedGif({ gif }: { gif: WallGif }) {
           type="button"
           onClick={() => setPlaying((p) => !p)}
           aria-pressed={playing}
-          className="absolute bottom-2 left-2 inline-flex h-11 items-center gap-1.5 bg-black/75 px-3 text-xs font-semibold text-white hover:bg-black/85 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="ss-btn ss-btn-sm absolute bottom-2 left-2"
         >
           {playing ? (
             <Pause aria-hidden="true" className="h-4 w-4" />

@@ -3,8 +3,8 @@
 import { ArrowDown } from "lucide-react";
 
 /**
- * Mobile-only "Draft Help" shortcut. Smooth-scrolls past the hero feature
- * cards down to the Sleeper connect form. Respects prefers-reduced-motion by
+ * Mobile-only "Draft Help" shortcut. Smooth-scrolls down to the Sleeper
+ * connect form. Respects prefers-reduced-motion by
  * falling back to an instant jump. Hidden from sm and up, where the form is
  * already close at hand.
  */
@@ -22,7 +22,7 @@ export function StartDraftingButton() {
     <button
       type="button"
       onClick={scrollToForm}
-      className="inline-flex w-full items-center justify-center gap-2 bg-violet px-5 py-3 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:hidden"
+      className="ss-btn ss-btn-violet w-full sm:hidden"
     >
       Draft Help
       <ArrowDown aria-hidden="true" className="h-4 w-4" />

@@ -409,7 +409,7 @@ export function TradeBuilder({
                 id={`${baseId}-team`}
                 value={theirRosterId}
                 onChange={(e) => changeTeam(Number.parseInt(e.target.value, 10))}
-                className="mt-1 min-h-11 w-full border border-ink-subtle bg-ground px-3 py-2 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="ss-field mt-1"
               >
                 {/* teamName is already formatTeamLabel output, so it carries
                     the handle when there is one to carry: "Sir Chuddy kid Cudi
@@ -430,9 +430,9 @@ export function TradeBuilder({
           the subtraction a reader would otherwise do in their head on every
           change, and it is the number that decides whether the deal is worth
           sending at all. */}
-      <dl className="mt-4 grid grid-cols-3 gap-2 border border-line bg-ground/50 p-3">
-        <Total label="You receive" value={fmtValue(valueIn)} accent="cyan" />
-        <Total label="You send" value={fmtValue(valueOut)} accent="purple" />
+      <dl className="ss-section mt-4 grid grid-cols-3 gap-2">
+        <Total label="You receive" value={fmtValue(valueIn)} accent="accent" />
+        <Total label="You send" value={fmtValue(valueOut)} accent="violet" />
         {/* The label says who gains, so the figure can be one plain number. */}
         <Total
           label={
@@ -451,7 +451,7 @@ export function TradeBuilder({
         {evaluateHref ? (
           <Link
             href={evaluateHref}
-            className="inline-flex min-h-11 items-center gap-2 bg-violet px-4 py-2 text-sm font-bold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="ss-btn ss-btn-violet"
           >
             <Scale aria-hidden="true" className="h-4 w-4" />
             Evaluate trade
@@ -462,7 +462,7 @@ export function TradeBuilder({
               type="button"
               disabled
               aria-describedby={emptyNoteId}
-              className="inline-flex min-h-11 cursor-not-allowed items-center gap-2 border border-line px-4 py-2 text-sm font-bold text-ink-subtle"
+              className="ss-btn ss-btn-outline"
             >
               <Scale aria-hidden="true" className="h-4 w-4" />
               Evaluate trade
@@ -553,11 +553,7 @@ function DealSide({
   return (
     <section
       aria-labelledby={headingId}
-      className={`border p-3 ${
-        incoming
-          ? "border-accent/30 bg-accent/[0.04]"
-          : "border-violet-ink/30 bg-violet/[0.04]"
-      }`}
+      className="border-t-3 border-line pt-3"
     >
       <h3
         id={headingId}
@@ -576,7 +572,7 @@ function DealSide({
       )}
 
       {assets.length === 0 ? (
-        <p className="mt-3 border border-dashed border-line px-3 py-4 text-sm text-ink-muted">
+        <p className="mt-3 border-b border-line py-4 text-sm text-ink-muted">
           Nothing here yet.
         </p>
       ) : (
@@ -654,7 +650,7 @@ function AddButton({
       disabled={disabled}
       onClick={onClick}
       aria-label={reason ? `${children}. ${reason}` : undefined}
-      className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface px-3 py-2 text-sm font-semibold text-ink transition-colors hover:border-accent/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:border-dashed disabled:text-ink-subtle disabled:hover:border-line"
+      className="ss-btn ss-btn-outline ss-btn-sm gap-1.5"
     >
       <Plus aria-hidden="true" className="h-4 w-4" />
       {children}
@@ -683,7 +679,7 @@ function AssetRow({
 }) {
   const sideWords = side === "in" ? "what you receive" : "what you send";
   const shell =
-    "flex items-center gap-2.5 border border-line bg-surface-elevated p-2";
+    "flex items-center gap-2.5 border-b border-line py-2";
 
   if (found === null) {
     const name =
@@ -749,7 +745,7 @@ function RemoveButton({ label, onClick }: { label: string; onClick: () => void }
       type="button"
       onClick={onClick}
       aria-label={label}
-      className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line text-ink-muted transition-colors hover:border-signal-danger/60 hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      className="inline-flex h-11 w-11 shrink-0 items-center justify-center border-2 border-line text-ink-muted hover:bg-wash hover:text-ink"
     >
       <X aria-hidden="true" className="h-4 w-4" />
     </button>
@@ -763,23 +759,23 @@ function Total({
 }: {
   label: string;
   value: string;
-  accent: "cyan" | "purple" | "ink";
+  accent: "accent" | "violet" | "ink";
 }) {
   const color =
-    accent === "purple"
+    accent === "violet"
       ? "text-violet-ink"
-      : accent === "cyan"
+      : accent === "accent"
         ? "text-accent"
         : "text-ink";
   return (
     <div>
-      <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
+      <dt className="ss-label text-ink-subtle">
         {label}
       </dt>
       {/* Steps down a size on a phone so three totals fit one row at 320px
           rather than any of them being dropped to a breakpoint. */}
       <dd
-        className={`mt-0.5 font-mono text-sm font-bold tabular-nums sm:text-base ${color}`}
+        className={`mt-0.5 ss-fig text-sm font-bold sm:text-base ${color}`}
       >
         {value}
       </dd>
@@ -821,7 +817,7 @@ function Total({
  *
  * WHY THE PICK ROWS LOOK LIKE THAT
  *   See components/trade-ideas/pick-tag.tsx. Which pick, where in the round as a
- *   pill, and whose it originally was. The last one decides the second, and it
+ *   tag, and whose it originally was. The last one decides the second, and it
  *   is the question a manager actually asks out loud.
  */
 function AssetPickerPanel({
@@ -932,7 +928,7 @@ function AssetPickerPanel({
       </p>
 
       {atCap && (
-        <p className="mb-4 border border-line bg-ground/50 px-3 py-2 text-sm text-ink-muted">
+        <p className="mb-4 border-b border-line py-2 text-sm text-ink-muted">
           That side already holds {MAX_BUILD_ASSETS_PER_SIDE} assets, which is the most
           one side can carry. Remove one below to add another.
         </p>
@@ -949,7 +945,7 @@ function AssetPickerPanel({
       )}
 
       {shown === 0 ? (
-        <p className="border border-dashed border-line px-3 py-6 text-center text-sm text-ink-muted">
+        <p className="border-b border-line py-6 text-center text-sm text-ink-muted">
           {query.trim()
             ? "Nothing on this roster matches that."
             : kind === "player"
@@ -1035,7 +1031,7 @@ function AssetPickerPanel({
  * it back out on the right.
  *
  * THE ROW SAYS IT IS IN, THREE WAYS
- *   A cyan border and wash on the whole card, a check on the button, and the
+ *   A check on the button, and the
  *   word Remove where Add was. Color is never the only signal, so the state
  *   survives with no color perception at all, and the button's accessible name
  *   spells it out for a reader who sees neither.
@@ -1071,11 +1067,7 @@ function PickerRow({
   const disabled = atCap && !added;
   return (
     <div
-      className={`flex items-center gap-3 border p-2.5 transition-colors ${
-        added
-          ? "border-accent/60 bg-accent/10 "
-          : "border-line bg-surface"
-      }`}
+      className="flex items-center gap-3 border-b border-line py-2.5"
     >
       <span className="min-w-0 flex-1">{children}</span>
       <button
@@ -1089,11 +1081,7 @@ function PickerRow({
               ? `Add ${name} to what you ${sideWords}. That side is full, so remove something first.`
               : `Add ${name} to what you ${sideWords}`
         }
-        className={`inline-flex h-11 shrink-0 items-center justify-center gap-1 border px-3 text-sm font-bold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:border-dashed disabled:border-line disabled:bg-transparent disabled:text-ink-subtle ${
-          added
-            ? "border-accent/70 bg-accent/20 text-accent hover:border-signal-danger/70 hover:bg-signal-danger/10 hover:text-signal-danger"
-            : "border-accent/50 bg-accent/10 text-accent hover:bg-accent/20"
-        }`}
+        className={`ss-btn ss-btn-sm shrink-0 gap-1 ${added ? "ss-btn-outline" : ""}`}
       >
         {added ? (
           <Check aria-hidden="true" className="h-4 w-4" />

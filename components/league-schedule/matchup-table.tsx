@@ -111,7 +111,7 @@ function pairSlots(home: MatchupSide, away: MatchupSide | null): PairedRow[] {
  * accessible name, and the tint is applied to a `td` with no role of its own, so
  * nothing announces it and nothing is lost without it.
  */
-const WINNING_HALF = "bg-accent/[0.055]";
+const WINNING_HALF = "bg-wash";
 
 /**
  * Which half of a paired row is ahead, or neither.
@@ -242,15 +242,15 @@ export function MatchupTable({
         </p>
       )}
 
-      <div className="overflow-x-auto">
-        <table className="w-full table-fixed text-sm">
+      <div className="ss-scroll overflow-x-auto">
+        <table className="ss-table table-fixed">
           <caption className="sr-only">
             {away === null
               ? `Week ${week} starting lineup, ${home.teamName}, with no opponent this week.`
               : `Week ${week} starting lineups, ${home.teamName} against ${away.teamName}.`}
           </caption>
 
-          <thead className="bg-surface text-xs font-semibold uppercase tracking-wide text-ink-subtle">
+          <thead className="text-ink-subtle">
             <tr>
               <th id={homeColId} scope="col" className="px-2 py-3 text-left">
                 {home.teamName}
@@ -267,8 +267,8 @@ export function MatchupTable({
           </thead>
 
           {rows.map(({ group, rows: groupRowsList }) => (
-            <tbody key={group} className="divide-y divide-line border-t border-line">
-              <tr className="bg-ground/60">
+            <tbody key={group}>
+              <tr>
                 <th
                   scope="colgroup"
                   colSpan={colCount}
@@ -336,7 +336,7 @@ export function MatchupTable({
               working behind it. They used to render at the same weight, which
               made the block read as four equally important numbers and left the
               eye to find the one that mattered. */}
-          <tfoot className="border-t-2 border-line-accent bg-surface-elevated/60">
+          <tfoot>
             {showsResults && (
               <TotalRow
                 // The label is the state, so a running score is never presented
@@ -491,7 +491,7 @@ function PlayerCell({
       onClick={() => onOpen(player)}
       aria-haspopup="dialog"
       aria-label={spokenPlayer(player, showsResults)}
-      className={`flex min-h-11 w-full items-start gap-2 px-1 py-1.5 text-left transition-colors hover:bg-surface focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
+      className={`flex min-h-11 w-full items-start gap-2 px-1 py-1.5 text-left transition-colors hover:bg-wash ${
         align === "end" ? "flex-row-reverse text-right" : ""
       }`}
     >
@@ -536,7 +536,7 @@ function PlayerCell({
             </span>
           )}
           {player.injuryStatus && (
-            <span className={`mt-1 ${CHIP} border-signal-warning/50 text-signal-warning`}>
+            <span className={`mt-1 ${CHIP} ss-tag-flare`}>
               {player.injuryStatus}
             </span>
           )}
@@ -626,7 +626,6 @@ function TotalRow({
   awayValue,
   hasAway,
   emphasis = false,
-  secondary = false,
   signed = false,
 }: {
   label: string;
@@ -649,11 +648,9 @@ function TotalRow({
   const figure = emphasis
     ? "text-xl font-extrabold text-ink sm:text-2xl"
     : "text-xs font-semibold text-ink-subtle";
-  const rowTone = emphasis
-    ? "bg-accent/[0.06]"
-    : secondary
-      ? "border-t border-line/60"
-      : "";
+  // The headline total sits on the wash; the supporting rows keep the plain
+  // 1 px row rule from ss-table.
+  const rowTone = emphasis ? "bg-wash" : "";
 
   const render = (value: number | null, align: "left" | "right") => (
     <td

@@ -33,9 +33,9 @@ export function UserModeration({
   const [note, setNote] = useState("");
 
   const btnClass =
-    "inline-flex min-h-11 items-center justify-center border border-line bg-surface px-3 text-xs font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60";
+    "ss-btn ss-btn-outline ss-btn-sm";
   const confirmBtnClass =
-    "inline-flex min-h-11 items-center justify-center border border-signal-danger/50 bg-signal-danger/10 px-3 text-xs font-semibold text-signal-danger transition-colors hover:bg-signal-danger/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60";
+    "ss-btn ss-btn-flare ss-btn-sm";
 
   function submitHide() {
     if (note.trim().length === 0) {
@@ -105,7 +105,7 @@ export function UserModeration({
             maxLength={ADMIN_NOTE_MAX}
             required
             rows={2}
-            className="w-full min-w-[200px] border border-line bg-surface px-3 py-2 text-xs text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="ss-field w-full min-w-[200px]"
           />
           <div className="flex gap-2">
             <button type="button" onClick={submitHide} disabled={isPending} className={confirmBtnClass}>

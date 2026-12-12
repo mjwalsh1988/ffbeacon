@@ -61,7 +61,7 @@ export default async function MarketSignalsAdminPage() {
 
   return (
     <div className="mx-auto max-w-5xl">
-      <h1 className="text-2xl font-semibold tracking-tight text-ink">Market Signals</h1>
+      <h1 className="ss-display text-[clamp(40px,5vw,64px)]">Market Signals</h1>
       <p className="mt-2 max-w-2xl text-sm text-ink-muted">
         The nightly engine that places each priced player&apos;s value inside a band built from
         his own last 30 days and labels him buy, near a buy window, hold, near a sell window or
@@ -80,16 +80,16 @@ export default async function MarketSignalsAdminPage() {
 
       <section className="mt-8">
         <h2 className="text-sm font-semibold tracking-tight text-ink">Table sizes</h2>
-        <div className="mt-3 overflow-x-auto border border-line">
-          <table className="w-full">
+        <div className="mt-3 overflow-x-auto ss-scroll">
+          <table className="ss-table w-full">
             <caption className="sr-only">Rows held in each Market Signals and Blueprint table</caption>
-            <thead className="bg-surface-elevated/50">
+            <thead>
               <tr>
                 <th scope="col" className={th}>Table</th>
                 <th scope="col" className={`${th} text-right`}>Rows</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-line">
+            <tbody>
               {SIZE_TABLES.map((t, i) => (
                 <tr key={t}>
                   <th scope="row" className={`${td} text-left font-mono font-normal`}>{t}</th>
@@ -108,10 +108,10 @@ export default async function MarketSignalsAdminPage() {
         {runs.length === 0 ? (
           <p className="mt-2 text-sm text-ink-muted">No runs yet.</p>
         ) : (
-          <div className="mt-3 overflow-x-auto border border-line">
-            <table className="w-full min-w-[40rem]">
+          <div className="mt-3 overflow-x-auto ss-scroll">
+            <table className="ss-table w-full min-w-[40rem]">
               <caption className="sr-only">Recent Market Signals partition runs, newest first</caption>
-              <thead className="bg-surface-elevated/50">
+              <thead>
                 <tr>
                   <th scope="col" className={th}>Partition</th>
                   <th scope="col" className={th}>As of</th>
@@ -121,7 +121,7 @@ export default async function MarketSignalsAdminPage() {
                   <th scope="col" className={th}>Ran at</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line">
+              <tbody>
                 {runs.map((r) => (
                   <tr key={r.id}>
                     <th scope="row" className={`${td} text-left font-normal`}>

@@ -45,7 +45,7 @@ export function PlaceAtRank({
       }}
     >
       <div>
-        <label htmlFor={inputId} className="block text-sm font-medium text-ink">
+        <label htmlFor={inputId} className="ss-field-label">
           Place {playerName} at rank
         </label>
         <input
@@ -61,14 +61,10 @@ export function PlaceAtRank({
           // "Put him at", so focus follows their own request.
           // eslint-disable-next-line jsx-a11y/no-autofocus
           autoFocus={focusOnMount}
-          className="mt-1 min-h-11 w-28 border border-line bg-ground px-3 text-base text-ink focus:border-violet-ink focus:outline-none sm:text-sm"
+          className="ss-field mt-1 !w-28"
         />
       </div>
-      <button
-        type="submit"
-        disabled={!valid}
-        className="inline-flex min-h-11 items-center bg-violet px-4 text-sm font-semibold text-on-violet hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
-      >
+      <button type="submit" disabled={!valid} className="ss-btn ss-btn-violet">
         Place him
       </button>
       <p id={descId} className="w-full text-xs text-ink-muted">

@@ -43,12 +43,11 @@ export const ComparisonCard = forwardRef<
       disabled={disabled}
       aria-label={cardSentence(player)}
       aria-keyshortcuts={String(digit)}
-      className={`group relative flex w-full flex-col overflow-hidden border border-line bg-surface p-4 text-left transition-colors hover:border-violet-ink/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60 sm:p-5 ${
+      className={`group relative flex w-full flex-col overflow-hidden border-t-[6px] border-line p-4 pl-0 text-left hover:bg-wash disabled:opacity-60 sm:p-5 sm:pl-0 ${
         lifted ? "ranker-lift" : ""
       }`}
     >
-      <span aria-hidden="true" className="absolute inset-x-0 top-0 h-px bg-violet" />
-      <span className="absolute right-3 top-3 flex h-7 w-7 items-center justify-center border border-line bg-ground font-mono text-xs font-bold text-ink-muted">
+      <span className="ss-display absolute right-0 top-3 text-[34px] text-ink-subtle">
         {digit}
       </span>
       <span key={player.playerId} className="ranker-enter flex flex-col gap-3">
@@ -60,7 +59,7 @@ export const ComparisonCard = forwardRef<
             size={96}
           />
           <span className="min-w-0">
-            <span className="block text-xl font-semibold leading-tight tracking-tight text-ink sm:text-2xl">
+            <span className="ss-display block text-[clamp(30px,4vw,40px)] text-ink">
               {player.name}
             </span>
             <span className="mt-2 flex flex-wrap items-center gap-2 text-sm text-ink-muted">
@@ -75,14 +74,14 @@ export const ComparisonCard = forwardRef<
         </span>
         <span className="flex flex-wrap gap-1.5">
           {player.finishes.length === 0 ? (
-            <span className="border border-line bg-ground px-2.5 py-1 text-xs text-ink-subtle">
+            <span className="text-sm text-ink-muted">
               {player.rookie ? "Rookie, no NFL finishes" : "No finishes in the last three seasons"}
             </span>
           ) : (
             player.finishes.map((f) => (
               <span
                 key={f.season}
-                className="border border-violet-ink/40 bg-violet/10 px-2.5 py-1 font-mono text-xs font-semibold tabular-nums text-violet-ink"
+                className="ss-tag ss-fig"
               >
                 {f.season} {player.position}
                 {f.finish}
@@ -91,7 +90,7 @@ export const ComparisonCard = forwardRef<
           )}
         </span>
       </span>
-      <span className="mt-4 inline-flex min-h-11 items-center justify-center bg-ground/60 px-4 text-sm font-semibold text-ink group-hover:bg-violet/15">
+      <span className="ss-btn mt-4 self-start group-focus-visible:outline group-focus-visible:outline-3 group-focus-visible:outline-offset-2 group-focus-visible:outline-focus">
         Choose {player.name}
       </span>
     </button>

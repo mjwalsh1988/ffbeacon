@@ -23,7 +23,7 @@ import { WAR_SETTING_BOUNDS } from "@/lib/positional-war/default-settings";
 import { savePowerPulseSettingsAction } from "./actions";
 
 const inputCls =
-  "mt-1 min-h-11 w-full border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "ss-field mt-1 w-full";
 
 function NumberInput({
   id,
@@ -138,13 +138,13 @@ function Toggle({
       >
         <span
           aria-hidden="true"
-          className={`relative inline-flex h-5 w-9 shrink-0 items-center transition-colors ${
-            checked ? "bg-lamp" : "bg-line-accent"
+          className={`relative inline-flex h-5 w-9 shrink-0 items-center border-2 border-line transition-colors ${
+            checked ? "bg-lamp" : "bg-ground"
           }`}
         >
           <span
-            className={`inline-block h-4 w-4 transform bg-white transition-transform ${
-              checked ? "translate-x-4" : "translate-x-0.5"
+            className={`inline-block h-4 w-4 transform bg-ink transition-transform ${
+              checked ? "translate-x-4" : "translate-x-0"
             }`}
           />
         </span>
@@ -202,7 +202,7 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="border border-line bg-surface/40 p-4 sm:p-5">
+    <section className="border-t-3 border-line pt-4">
       <h2 className="text-sm font-semibold tracking-tight text-ink">{title}</h2>
       <p className="mt-1 text-xs leading-relaxed text-ink-muted">{description}</p>
       <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{children}</div>
@@ -825,7 +825,7 @@ export function PowerPulseSettingsManager({
           type="button"
           onClick={save}
           disabled={pending}
-          className="inline-flex min-h-11 items-center bg-violet px-5 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60"
+          className="ss-btn ss-btn-sm"
         >
           {pending ? "Saving..." : "Save model"}
         </button>
@@ -835,7 +835,7 @@ export function PowerPulseSettingsManager({
             setSettings(DEFAULT_POWER_PULSE_SETTINGS);
             setStatus("Reset to code defaults. Not saved yet.");
           }}
-          className="inline-flex min-h-11 items-center gap-1.5 border border-line px-4 py-2.5 text-sm font-medium text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="ss-btn ss-btn-outline ss-btn-sm"
         >
           <RotateCcw aria-hidden="true" className="h-4 w-4" />
           Reset to defaults

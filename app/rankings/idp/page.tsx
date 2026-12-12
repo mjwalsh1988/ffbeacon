@@ -56,7 +56,7 @@ function sectionId(position: IdpPosition): string {
   return positionNoun(position, "plural").replace(/ /g, "-");
 }
 
-const LINK_CLASS = "font-medium text-accent underline underline-offset-2 hover:text-accent/80";
+const LINK_CLASS = "ss-link font-bold";
 
 const FAQ: FaqAccordionItem[] = [
   {
@@ -122,72 +122,68 @@ function TeamText({ team }: { team: string | null }) {
 function PositionTable({ position, rows }: { position: IdpPosition; rows: IdpRankingRow[] }) {
   const plural = positionHeading(position, "plural");
   return (
-    <div className="overflow-x-auto border border-line">
-      <table className="w-full text-left text-sm">
+    <div className="ss-scroll overflow-x-auto">
+      <table className="ss-table">
         <caption className="sr-only">{`${plural}, ranked by projected rest-of-season IDP points`}</caption>
-        <thead className="bg-surface text-xs font-semibold uppercase tracking-wide text-ink-subtle">
+        <thead>
           <tr>
-            <th scope="col" className="w-14 py-3 pl-4 pr-2 text-center">
+            <th scope="col" className="w-14 text-center">
               Rank
             </th>
-            <th scope="col" className="px-3 py-3">
-              Player
-            </th>
-            <th scope="col" className="hidden px-3 py-3 sm:table-cell">
+            <th scope="col">Player</th>
+            <th scope="col" className="hidden sm:table-cell">
               Team
             </th>
-            <th scope="col" className="px-3 py-3 text-right">
+            <th scope="col" className="text-right">
               Projected
             </th>
-            <th scope="col" className="hidden px-3 py-3 text-right sm:table-cell">
+            <th scope="col" className="hidden text-right sm:table-cell">
               Last season
             </th>
-            <th scope="col" className="hidden py-3 pl-3 pr-4 text-right sm:table-cell">
+            <th scope="col" className="hidden text-right sm:table-cell">
               Snap share
             </th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-line">
+        <tbody>
           {rows.map((row) => (
             <tr key={row.playerId}>
-              <td className="w-14 py-3 pl-4 pr-2 text-center font-mono tabular-nums text-ink-muted">
-                {row.positionRank}
-              </td>
-              <th scope="row" className="px-3 py-3 text-left font-normal">
+              <td className="ss-display w-14 text-center text-[34px]">{row.positionRank}</td>
+              <th scope="row" className="font-normal">
                 <Link
                   href={`/players/${row.slug}`}
-                  className="inline-flex min-h-11 items-center font-medium text-ink hover:text-accent hover:underline"
+                  className="inline-flex min-h-11 items-center font-bold text-ink hover:underline"
                 >
                   {row.name}
                 </Link>
                 {/* Phone layout: the team, stacked under the name, because its
                     own column is folded away below sm. */}
-                <span className="block text-xs text-ink-subtle sm:hidden">
+                <span className="block text-sm text-ink-muted sm:hidden">
                   <TeamText team={row.team} />
                 </span>
               </th>
-              <td className="hidden px-3 py-3 text-ink-muted sm:table-cell">
+              <td className="hidden text-ink-muted sm:table-cell">
                 <TeamText team={row.team} />
               </td>
-              <td className="px-3 py-3 text-right font-mono tabular-nums text-ink">
+              <td className="ss-fig text-right font-semibold text-ink">
                 {row.projectedRos === null ? (
-                  <span className="font-sans text-ink-subtle">No projection</span>
+                  <span className="font-sans font-normal text-ink-muted">No projection</span>
                 ) : (
                   row.projectedRos.toFixed(1)
                 )}
                 {/* Phone layout: last season and snap share stacked under the
                     projection, with their column names, so no figure is lost. */}
-                <span className="mt-1 block font-sans text-xs text-ink-subtle sm:hidden">
+                <span className="mt-1 block font-sans text-sm font-normal text-ink-muted sm:hidden">
                   Last season: <LastSeason row={row} />
                 </span>
-                <span className="block font-sans text-xs text-ink-subtle sm:hidden">
+                <span className="block font-sans text-sm font-normal text-ink-muted sm:hidden">
                   Snap share: {row.avgSnapPct === null ? "No snaps" : `${row.avgSnapPct}%`}
                 </span>
               </td>
-              <td className="hidden px-3 py-3 text-right tabular-nums text-ink-muted sm:table-cell">
+              <td className="hidden text-right text-ink-muted sm:table-cell">
                 <LastSeason row={row} />
               </td>
-              <td className="hidden py-3 pl-3 pr-4 text-right font-mono tabular-nums text-ink-muted sm:table-cell">
+              <td className="ss-fig hidden text-right text-ink-muted sm:table-cell">
                 {row.avgSnapPct === null ? <span className="font-sans">No snaps</span> : `${row.avgSnapPct}%`}
               </td>
             </tr>
@@ -272,9 +268,6 @@ export default async function IdpRankingsPage() {
           eyebrow="Rankings"
           title="IDP fantasy football rankings"
           chips={chips}
-          description={
-            data?.basisText ?? "Defensive players ranked for the rest of the season under Sleeper's default IDP scoring."
-          }
         />
       </PageBody>
 
@@ -307,8 +300,39 @@ export default async function IdpRankingsPage() {
       >
         <SectionNav items={sections} variant="bar" label="IDP rankings sections" />
 
+        {hasRows && data ? (
+          IDP_POSITIONS.map((position) => (
+            <Panel
+              key={position}
+              id={sectionId(position)}
+              eyebrow={data.byPosition[position].length > 0 ? `Top ${data.byPosition[position].length}` : "Rankings"}
+              title={positionHeading(position, "plural")}
+              headingLevel={2}
+            >
+              {data.byPosition[position].length > 0 ? (
+                <PositionTable position={position} rows={data.byPosition[position]} />
+              ) : (
+                <p className="text-base leading-relaxed text-ink-muted">
+                  No {positionNoun(position, "plural")} have a projection or last season&apos;s points yet.
+                </p>
+              )}
+            </Panel>
+          ))
+        ) : (
+          <Panel eyebrow="Rankings" title="No defenders ranked yet" headingLevel={2}>
+            <p className="text-base leading-relaxed text-ink-muted">
+              {data?.basisText ?? "The rankings could not be loaded just now. Try again in a few minutes."}
+            </p>
+          </Panel>
+        )}
+
+        {/* The page intro and the method sit under the tables. */}
+        <p className="max-w-[70ch] text-[17px] leading-normal text-ink">
+          {data?.basisText ?? "Defensive players ranked for the rest of the season under Sleeper's default IDP scoring."}
+        </p>
+
         <Panel eyebrow="Method" title="How this board is built" headingLevel={2}>
-          <ul role="list" className="space-y-2.5 text-sm leading-relaxed text-ink-muted">
+          <ul role="list" className="space-y-2.5 text-base leading-relaxed text-ink-muted">
             <li>{scoringSentence()}</li>
             <li>
               No value source prices a defender, so there is no trade value column here; the board is projected points
@@ -323,32 +347,6 @@ export default async function IdpRankingsPage() {
             </li>
           </ul>
         </Panel>
-
-        {hasRows && data ? (
-          IDP_POSITIONS.map((position) => (
-            <Panel
-              key={position}
-              id={sectionId(position)}
-              eyebrow={data.byPosition[position].length > 0 ? `Top ${data.byPosition[position].length}` : "Rankings"}
-              title={positionHeading(position, "plural")}
-              headingLevel={2}
-            >
-              {data.byPosition[position].length > 0 ? (
-                <PositionTable position={position} rows={data.byPosition[position]} />
-              ) : (
-                <p className="text-sm leading-relaxed text-ink-muted">
-                  No {positionNoun(position, "plural")} have a projection or last season&apos;s points yet.
-                </p>
-              )}
-            </Panel>
-          ))
-        ) : (
-          <Panel eyebrow="Rankings" title="No defenders ranked yet" headingLevel={2}>
-            <p className="text-sm leading-relaxed text-ink-muted">
-              {data?.basisText ?? "The rankings could not be loaded just now. Try again in a few minutes."}
-            </p>
-          </Panel>
-        )}
 
         <Panel id="faq" eyebrow="FAQ" title="IDP rankings questions, answered" headingLevel={2}>
           <FaqAccordion items={FAQ} />

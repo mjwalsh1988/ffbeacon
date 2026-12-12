@@ -119,10 +119,10 @@ export function SampleManagerReport() {
   return (
     <section
       aria-labelledby="manager-pulse-sample-heading"
-      className="space-y-6 border border-line bg-surface/60 p-4 sm:p-6"
+      className="space-y-6 border-t border-line p-4 sm:p-6"
     >
       <div className="space-y-3">
-        <p className="inline-flex items-center gap-2 border border-accent/40 bg-accent/10 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
+        <p className="ss-tag ss-tag-lamp inline-flex items-center gap-2">
           Sample
         </p>
         <h2

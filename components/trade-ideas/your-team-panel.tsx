@@ -14,11 +14,11 @@ import { ordinal } from "@/components/league-schedule/format";
  *
  * WHY EVERY MISSING FIGURE SAYS SO
  *   A rail full of dashes teaches a reader to distrust the whole surface, and a
- *   zero where a null belongs is worse: it is a number we invented. Each tile
+ *   zero where a null belongs is worse: it is a number we invented. Each figure
  *   that has nothing to show says "Not available" in words, so the absence is
  *   readable and unmistakable when it is spoken aloud.
  *
- * The rail is 340px on the widest layout, so the tiles pair up two across and
+ * The rail is 340px on the widest layout, so the ruled figures pair up two across and
  * every label is short enough to survive that width without wrapping oddly.
  *
  * Server component: presentational, no state.
@@ -35,19 +35,19 @@ function Tile({
   label: string;
   value: string;
   sub?: string | null;
-  accent?: "cyan" | "purple" | "ink";
+  accent?: "accent" | "violet" | "ink";
 }) {
   const missing = value === UNAVAILABLE;
   const color = missing
     ? "text-ink-subtle"
-    : accent === "purple"
+    : accent === "violet"
       ? "text-violet-ink"
-      : accent === "cyan"
+      : accent === "accent"
         ? "text-accent"
         : "text-ink";
   return (
-    <div className="border border-line bg-ground/50 px-3 py-2">
-      <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
+    <div className="border-t-2 border-line py-2">
+      <dt className="ss-label text-ink-subtle">
         {label}
       </dt>
       {/* Missing figures drop out of the mono/tabular treatment because they are
@@ -57,12 +57,12 @@ function Tile({
           the definition list a screen reader builds. */}
       <dd
         className={`mt-0.5 font-bold ${color} ${
-          missing ? "text-xs font-medium" : "font-mono text-base tabular-nums"
+          missing ? "text-sm font-medium" : "ss-fig text-lg"
         }`}
       >
         {value}
         {sub && (
-          <span className="mt-0.5 block font-sans text-[10px] font-normal leading-tight text-ink-subtle">
+          <span className="mt-0.5 block font-sans text-xs font-normal leading-tight text-ink-subtle">
             {sub}
           </span>
         )}
@@ -105,7 +105,7 @@ export function YourTeamPanel({
       title={teamName}
       helper={statusLabel ? `This team reads as a ${statusLabel}.` : undefined}
     >
-      <dl className="grid grid-cols-2 gap-2">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-1">
         <Tile
           label="Power Pulse"
           value={pulseScore === null ? UNAVAILABLE : String(pulseScore)}
@@ -114,32 +114,32 @@ export function YourTeamPanel({
               ? "No ranking yet"
               : `${ordinal(pulseRank)} of ${teamCount}`
           }
-          accent="cyan"
+          accent="accent"
         />
         <Tile
           label="Value rank"
           value={valueRank === null ? UNAVAILABLE : ordinal(valueRank)}
           sub={valueRank === null ? "No rankings yet" : `of ${teamCount} teams`}
-          accent="purple"
+          accent="violet"
         />
         <Tile label="Projected record" value={record} sub="Wins and losses" />
         <Tile
           label="Playoff odds"
           value={playoffOdds === null ? UNAVAILABLE : `${Math.round(playoffOdds * 100)}%`}
           sub="From here on"
-          accent="cyan"
+          accent="accent"
         />
-        <div className="col-span-2 border border-line bg-ground/50 px-3 py-2">
-          <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
+        <div className="col-span-2 border-t-2 border-line py-2">
+          <dt className="ss-label text-ink-subtle">
             Weakest starting slot
           </dt>
           <dd className="mt-0.5 text-sm font-semibold text-ink">
             {weakestSlot === null ? (
-              <span className="text-xs font-medium text-ink-subtle">{UNAVAILABLE}</span>
+              <span className="text-sm font-medium text-ink-subtle">{UNAVAILABLE}</span>
             ) : (
               <>
                 {weakestSlot.label}{" "}
-                <span className="font-mono text-xs font-normal tabular-nums text-ink-muted">
+                <span className="ss-fig text-xs font-normal text-ink-muted">
                   {weakestSlot.points.toFixed(1)} pts per week
                 </span>
               </>

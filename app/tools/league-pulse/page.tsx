@@ -193,13 +193,11 @@ export default async function LeaguePulsePage({
         {/* The "sign in to save" sentence is only true for a reader who has
             nothing saved. Saying it to someone whose handle is already on file
             sends them to a page to do a thing they did. */}
-        <Masthead isMember={isMember} showSaveHint={!showsIdentityCard} />
+        <Masthead />
         <section
           id="league-pulse-connect"
           aria-labelledby="sync-heading"
-          className={
-            showsIdentityCard ? "mt-4 scroll-mt-24" : "mt-8 scroll-mt-24"
-          }
+          className="scroll-mt-4"
         >
           {showsIdentityCard ? (
             // The card alone, at full container width so it lines up with the
@@ -227,66 +225,39 @@ export default async function LeaguePulsePage({
               {pageError && (
                 <p
                   role="alert"
-                  className="mt-3 border border-signal-danger/40 bg-signal-danger/10 p-4 text-sm text-signal-danger"
+                  className="mt-3 border-l-4 border-signal-danger pl-3 text-[15px] font-semibold text-signal-danger"
                 >
                   {pageError}
                 </p>
               )}
             </div>
           ) : (
-            /* Contained lookup shell: the form lives inside a centered cockpit
-               card (icon badge, step rail, glow wash) so the entry experience
-               reads as a guided wizard, matching On The Clock. A reader with
-               nothing on file still has the whole lookup to do, so this stays
-               exactly as it was. */
-            <div className="mx-auto max-w-3xl">
-              <div
-                className="relative overflow-hidden border border-violet-ink/25 bg-surface/30 p-5 sm:p-8"
-                style={{
-                  backgroundImage:
-                    "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.10) 0%, transparent 55%), radial-gradient(ellipse at 100% 0%, rgba(34, 211, 238, 0.08) 0%, transparent 60%)",
-                }}
-              >
-                {/* Beacon-gradient accent bar pinned to the top of the shell. */}
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-x-0 top-0 h-px"
-                  style={{
-                    backgroundImage:
-                      "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-                  }}
-                />
+            /* The lookup is the first thing on the page: the one white form
+               box, with the step list under the form. A reader with nothing
+               on file still has the whole lookup to do. */
+            <div className="max-w-3xl">
+              <div className="ss-form-box">
                 <div className="flex items-center gap-3">
-                  <span
-                    aria-hidden="true"
-                    className="flex h-11 w-11 shrink-0 items-center justify-center border border-accent/40 bg-ground text-accent"
-                  >
-                    <Activity className="h-5 w-5" />
-                  </span>
+                  <Activity aria-hidden="true" className="h-5 w-5 shrink-0" />
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
-                      League lookup
-                    </p>
+                    <p className="ss-kicker">League lookup</p>
                     {/* Only ever rendered for a reader with no handle on file,
                       so it asks for one. The saved states carry their own
                       sr-only h2 above the card instead. */}
                     <h2
                       id="sync-heading"
-                      className="text-lg font-semibold tracking-tight text-ink sm:text-xl"
+                      className="text-xl font-bold text-ink"
                     >
                       Connect your Sleeper account
                     </h2>
                   </div>
                 </div>
-                <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+                <p className="mt-2 text-[15px] leading-normal text-ink-muted">
                   Paste your Sleeper handle and pick a season. We hit Sleeper
                   directly and return every active league for that user, no
                   account required.
                 </p>
 
-                <div className="mt-6">
-                  <StepRail current={currentStep} />
-                </div>
                 <div className="mt-5">
                   <PulseHandleGate
                     state={gate}
@@ -303,11 +274,14 @@ export default async function LeaguePulsePage({
                 {pageError && (
                   <p
                     role="alert"
-                    className="mt-5 border border-signal-danger/40 bg-signal-danger/10 p-4 text-sm text-signal-danger"
+                    className="mt-5 border-l-4 border-signal-danger pl-3 text-[15px] font-semibold text-signal-danger"
                   >
                     {pageError}
                   </p>
                 )}
+              </div>
+              <div className="mt-6">
+                <StepRail current={currentStep} />
               </div>
             </div>
           )}
@@ -351,13 +325,8 @@ export default async function LeaguePulsePage({
               </div>
 
               {leagues.length === 0 ? (
-                <div className="mt-6 flex items-start gap-4 border border-dashed border-line bg-ground/40 p-6">
-                  <span
-                    aria-hidden="true"
-                    className="flex h-11 w-11 shrink-0 items-center justify-center border border-line bg-surface text-accent"
-                  >
-                    <Workflow className="h-5 w-5" />
-                  </span>
+                <div className="ss-rule-section mt-6 flex items-start gap-4 py-6">
+                  <Workflow aria-hidden="true" className="h-5 w-5 shrink-0" />
                   <div>
                     <p className="text-base font-semibold text-ink">
                       No active leagues for {season}.
@@ -381,6 +350,8 @@ export default async function LeaguePulsePage({
           </section>
         )}
 
+        <Intro isMember={isMember} showSaveHint={!showsIdentityCard} />
+
         {!isLoggedIn && <CtaSection />}
 
         <p className="mt-10 text-sm leading-relaxed text-ink-muted">
@@ -388,7 +359,7 @@ export default async function LeaguePulsePage({
           run on the same engine.{" "}
           <Link
             href="/guides/how-ff-beacon-works"
-            className="font-medium text-accent underline underline-offset-2 hover:text-accent/80"
+            className="ss-link font-medium text-ink"
           >
             See how FF Beacon's numbers are put together
           </Link>
@@ -410,7 +381,18 @@ export default async function LeaguePulsePage({
 
 /* ---------- Masthead ---------- */
 
-function Masthead({
+function Masthead() {
+  // Title only: the lookup form is the first thing under it. The description,
+  // actions and highlights are in Intro, below the tool.
+  return (
+    <PageMasthead
+      eyebrow="Tools"
+      title="Every Sleeper league you own, in one accessible table."
+    />
+  );
+}
+
+function Intro({
   isMember,
   showSaveHint,
 }: {
@@ -419,10 +401,8 @@ function Masthead({
   showSaveHint: boolean;
 }) {
   return (
-    <PageMasthead
-      eyebrow="Tools"
-      title="Every Sleeper league you own, in one accessible table."
-      description={
+    <div className="ss-rule-section mt-12 pt-6">
+      <div className="max-w-[70ch] text-[17px] leading-normal text-ink">
         <>
           Drop in your Sleeper username and we&apos;ll pull every active league
           (roster shape, season, status) right from the source. No account
@@ -432,7 +412,7 @@ function Masthead({
               {" "}
               <Link
                 href="/my-beacon/sleeper-leagues"
-                className="text-violet-ink underline-offset-4 hover:underline"
+                className="ss-link text-violet-ink"
               >
                 Sign in to save your username
               </Link>{" "}
@@ -440,8 +420,8 @@ function Masthead({
             </>
           )}
         </>
-      }
-      actions={
+      </div>
+      <div className="mt-5 flex flex-wrap gap-3">
         <>
           {/* Short labels on purpose: the hero shows two of these three buttons
               at once, and the longer wording pushed the pair onto two rows at
@@ -457,14 +437,13 @@ function Masthead({
           />
           <Link
             href="/rankings"
-            className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="ss-btn ss-btn-outline"
           >
             Player Rankings
             <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
           </Link>
         </>
-      }
-    >
+      </div>
       <ul
         role="list"
         aria-label="What this tool does"
@@ -473,7 +452,7 @@ function Masthead({
         // search box, so there they compress to icon and title on one line and
         // the supporting line goes screen-reader-only. It is still announced,
         // and it comes back into view from sm up.
-        className="grid grid-cols-3 gap-2 sm:gap-4"
+        className="mt-6 grid grid-cols-1 gap-x-10 sm:grid-cols-3"
       >
         <HeroBullet
           icon={Sparkles}
@@ -491,7 +470,7 @@ function Masthead({
           body="Your username is never stored unless you sign in to save it."
         />
       </ul>
-    </PageMasthead>
+    </div>
   );
 }
 
@@ -505,22 +484,12 @@ function HeroBullet({
   body: string;
 }) {
   return (
-    <li className="border border-line bg-surface/60 p-2.5 text-center sm:p-4 sm:text-left">
-      <span
-        aria-hidden="true"
-        className="mx-auto flex h-9 w-9 items-center justify-center border border-line bg-ground text-accent sm:mx-0"
-      >
-        <Icon className="h-4 w-4" />
-      </span>
-      <p className="mt-2 text-[11px] font-semibold leading-tight text-ink sm:mt-3 sm:text-sm">
+    <li className="border-t border-line py-3.5">
+      <p className="flex items-center gap-2 font-bold text-ink">
+        <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
         {title}
       </p>
-      {/* sr-only rather than hidden. The line is not worth a third of a phone
-          screen, but it is still the sentence that explains the title, so a
-          screen reader hears it at every width and it reappears from sm up. */}
-      <p className="sr-only sm:not-sr-only sm:mt-1 sm:text-xs sm:leading-relaxed sm:text-ink-muted">
-        {body}
-      </p>
+      <p className="mt-1 text-[15px] leading-snug text-ink-muted">{body}</p>
     </li>
   );
 }
@@ -531,13 +500,7 @@ function CtaSection() {
   return (
     <section aria-labelledby="cta-heading">
       <div className="pt-12 sm:pt-16">
-        <div
-          className="relative overflow-hidden border border-line bg-surface p-6 sm:p-8"
-          style={{
-            backgroundImage:
-              "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.10) 0%, transparent 55%), radial-gradient(ellipse at 100% 100%, rgba(34, 211, 238, 0.10) 0%, transparent 55%)",
-          }}
-        >
+        <div className="ss-rule-section pt-6">
           <SectionEyebrow>Save the hassle</SectionEyebrow>
           <h2
             id="cta-heading"
@@ -552,14 +515,14 @@ function CtaSection() {
           <div className="mt-5 flex flex-wrap gap-3">
             <Link
               href="/my-beacon/sleeper-leagues"
-              className="inline-flex min-h-11 items-center gap-1.5 bg-violet px-4 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="ss-btn ss-btn-violet"
             >
               Open My Beacon
               <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
             </Link>
             <Link
               href="/login"
-              className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="ss-btn ss-btn-outline"
             >
               Sign in or create account
             </Link>
@@ -574,8 +537,6 @@ function CtaSection() {
 
 function SectionEyebrow({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
-      {children}
-    </p>
+    <p className="ss-kicker">{children}</p>
   );
 }

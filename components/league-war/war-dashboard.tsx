@@ -145,13 +145,13 @@ export function WarDashboard({
       </div>
 
       {visible.size === 0 ? (
-        <p className="border border-line bg-ground/40 p-6 text-sm text-ink-muted">
+        <p className="border-t-3 border-line pt-4 text-sm text-ink-muted">
           Every position is hidden. Turn one back on above to see the charts and the table.
         </p>
       ) : (
         <>
           <div className={isDefense ? "grid gap-6" : "grid gap-6 xl:grid-cols-2"}>
-            <figure className="min-w-0 border border-line bg-ground/40 p-4">
+            <figure className="min-w-0 border-t-3 border-line pt-3">
               <figcaption>
                 <H className="text-sm font-semibold text-ink">Wins over replacement</H>
                 <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
@@ -201,7 +201,7 @@ export function WarDashboard({
                 chart above and the table below.
               </p>
             ) : (
-            <figure className="min-w-0 border border-line bg-ground/40 p-4">
+            <figure className="min-w-0 border-t-3 border-line pt-3">
               <figcaption>
                 <H className="text-sm font-semibold text-ink">Trade value against wins</H>
                 <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">

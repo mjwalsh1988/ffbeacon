@@ -23,7 +23,6 @@ import { SectionLoadingCard } from "@/components/section-loading-card";
 import { createClient } from "@/lib/supabase/server";
 import { getIsAdmin } from "@/lib/admin-auth";
 import { SITE } from "@/lib/site";
-import { accentGradient } from "@/lib/signal";
 import { personJsonLd, serializeJsonLd, type PersonJsonLd } from "@/lib/json-ld";
 import {
   loadProfileBundle,
@@ -287,15 +286,14 @@ function ProfileBody({
   const signal = bundle.signal!;
   const avatar = signalMediaUrl(signal.avatar_path);
   const banner = signalMediaUrl(signal.banner_path);
-  const gradient = accentGradient(signal.accent);
   const isSidebar = bundle.layout === "sidebar";
   const isSpotlight = bundle.layout === "spotlight";
   const headerWidth = isSidebar ? "max-w-6xl" : "max-w-3xl";
   // Spotlight centers the hero (avatar, name, headline) like a landing page;
   // Layouts A and B keep the avatar-left, text-right header.
   const heroInner = isSpotlight
-    ? "-mt-12 flex flex-col items-center gap-4 pb-8 text-center sm:-mt-14"
-    : "-mt-12 flex flex-col gap-4 pb-8 sm:-mt-14 sm:flex-row sm:items-end";
+    ? "flex flex-col items-center gap-4 pb-8 pt-6 text-center"
+    : "flex flex-col gap-4 pb-8 pt-6 sm:flex-row sm:items-end";
 
   // The Wall is fixed below the blocks in the main column (Layout A and B alike):
   // it is not a builder block and is never reorderable.
@@ -321,37 +319,31 @@ function ProfileBody({
       {ownerPreview && (
         <div
           role="status"
-          className="border-b border-line bg-surface px-4 py-2.5 text-center text-sm text-ink-muted"
+          className="border-b border-line px-4 py-2.5 text-center text-sm text-ink-muted"
         >
           {signal.hidden
             ? "This profile has been hidden by a moderator and is not visible to anyone. "
             : `Preview. Your profile is ${signal.status === "draft" ? "a draft" : "private"} and is not visible to anyone but you. `}
           <Link
             href="/my-beacon/signal"
-            className="font-medium text-accent underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="font-bold text-ink underline underline-offset-2"
           >
             Edit your Signal
           </Link>
         </div>
       )}
 
-      <header className="relative border-b border-line">
-        {/* Banner: decorative, so the image carries empty alt. A gradient stands
-            in when no banner is set. */}
-        {banner ? (
+      <header className="relative border-t-6 border-line">
+        {/* Banner: decorative, so the image carries empty alt. With no banner
+            set, the identity opens the page directly under the 6 px rule. */}
+        {banner && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={banner} alt="" className="h-40 w-full object-cover sm:h-56" />
-        ) : (
-          <div
-            aria-hidden="true"
-            className="h-40 w-full sm:h-56"
-            style={{ backgroundImage: gradient }}
-          />
         )}
 
         <div className={`mx-auto ${headerWidth} px-4 sm:px-6`}>
           <div className={heroInner}>
-            <div className="ring-4 ring-ground">
+            <div>
               <ImageWithFallback
                 src={avatar}
                 alt={`${signal.display_name} avatar`}
@@ -359,10 +351,10 @@ function ProfileBody({
               />
             </div>
             <div className={isSpotlight ? "min-w-0" : "min-w-0 flex-1"}>
-              <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+              <h1 className="ss-display text-[clamp(44px,6vw,84px)] text-ink">
                 {signal.display_name}
               </h1>
-              <p className="mt-0.5 font-mono text-sm text-ink-muted">
+              <p className="ss-label mt-2 text-ink-muted">
                 @{signal.handle}
               </p>
               {signal.headline && (
@@ -524,7 +516,7 @@ type SpotlightStats = {
 /**
  * Layout C "Spotlight": a centered, single-column landing page. The about block
  * (if present) becomes a centered editorial lede under the hero; every other
- * block renders, in the owner's order, inside a luminous BeaconCard; a wrapping
+ * block renders, in the owner's order, inside a ruled BeaconCard; a wrapping
  * stats strip summarizes the profile; and the Wall sits behind a labeled
  * disclosure rather than running as a feed.
  *
@@ -617,7 +609,7 @@ function StatsStrip({ stats }: { stats: SpotlightStats }) {
         {items.map((item) => (
           <div
             key={item.label}
-            className="min-w-24 border border-line bg-ground/50 px-4 py-3 text-center"
+            className="min-w-24 border-t-3 border-line px-4 pt-2 text-center"
           >
             <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
               {item.label}

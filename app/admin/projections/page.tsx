@@ -36,10 +36,10 @@ export default async function ProjectionsPage({
   return (
     <div className="space-y-8">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-accent">
+        <p className="ss-kicker">
           Values, Rankings, and Sources
         </p>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+        <h1 className="ss-display text-[clamp(40px,5vw,64px)] mt-1">
           Projection scoreboard
         </h1>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-muted">
@@ -57,11 +57,11 @@ export default async function ProjectionsPage({
 
       <section
         aria-labelledby="scoreboard-how-to-read"
-        className="border border-line bg-surface/60 p-5"
+        className="border-t-3 border-line pt-4"
       >
         <h2
           id="scoreboard-how-to-read"
-          className="text-lg font-semibold tracking-tight text-ink"
+          className="ss-display text-[clamp(24px,3vw,32px)]"
         >
           How to read this
         </h2>
@@ -133,11 +133,7 @@ export default async function ProjectionsPage({
               key={basis}
               href={`/admin/projections?scoring=${basis}`}
               aria-current={active ? "page" : undefined}
-              className={`inline-flex min-h-[44px] items-center border px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-                active
-                  ? "border-accent/50 bg-accent/10 text-accent"
-                  : "border-line bg-surface/60 text-ink-muted hover:border-accent/30 hover:text-ink"
-              }`}
+              className="ss-seg"
             >
               {SCOREBOARD_SCORING_LABELS[basis]}
             </Link>
@@ -146,7 +142,7 @@ export default async function ProjectionsPage({
       </nav>
 
       {scoreboard.sources.length === 0 ? (
-        <p className="border border-line bg-surface/40 p-6 text-sm text-ink-muted">
+        <p className="text-sm text-ink-muted border-t-3 border-line pt-4">
           No graded projections yet. This fills in once{" "}
           <code>player_weekly_projections</code> has rows for a season that
           has started playing games.
@@ -188,36 +184,36 @@ function SourceSection({
   const rows = [pooled, ...byPosition];
   return (
     <section aria-labelledby={headingId}>
-      <h2 id={headingId} className="text-lg font-semibold tracking-tight text-ink">
+      <h2 id={headingId} className="ss-display text-[clamp(24px,3vw,32px)]">
         {sourceDisplayName(source)}
       </h2>
-      <div className="mt-3 overflow-x-auto border border-line">
-        <table className="w-full text-sm">
+      <div className="mt-3 overflow-x-auto ss-scroll">
+        <table className="ss-table w-full">
           <caption className="sr-only">
             {sourceDisplayName(source)} projection accuracy, {scoringLabel} scoring, pooled
             across every position and broken out by position
           </caption>
           <thead>
-            <tr className="border-b border-line bg-surface/60 text-left text-xs uppercase tracking-wide text-ink-subtle">
-              <th scope="col" className="px-3 py-2">
+            <tr className="text-left text-xs uppercase tracking-wide text-ink-subtle">
+              <th scope="col">
                 Position
               </th>
-              <th scope="col" className="px-3 py-2 text-right">
+              <th scope="col" className="!text-right">
                 Weeks graded
               </th>
-              <th scope="col" className="px-3 py-2 text-right">
+              <th scope="col" className="!text-right">
                 Players
               </th>
-              <th scope="col" className="px-3 py-2 text-right">
+              <th scope="col" className="!text-right">
                 Mean absolute error
               </th>
-              <th scope="col" className="px-3 py-2 text-right">
+              <th scope="col" className="!text-right">
                 Mean error (bias)
               </th>
-              <th scope="col" className="px-3 py-2 text-right">
+              <th scope="col" className="!text-right">
                 Beat rate
               </th>
-              <th scope="col" className="px-3 py-2 text-right">
+              <th scope="col" className="!text-right">
                 Calibration slope
               </th>
             </tr>
@@ -247,34 +243,34 @@ function ScoreboardRow({
   const thin = row.weeksGraded > 0 && row.weeksGraded < THIN_EVIDENCE_WEEKS;
   return (
     <tr
-      className={`border-b border-line/60 last:border-b-0 ${
-        emphasize ? "bg-surface/40 font-semibold" : ""
+      className={`border-b border-line last:border-b-0${
+        emphasize ? "font-semibold" : ""
       }`}
     >
-      <th scope="row" className="px-3 py-2 text-left font-normal text-ink">
+      <th scope="row">
         {row.position === "ALL" ? "All positions" : row.position}
       </th>
-      <td className="px-3 py-2 text-right tabular-nums text-ink-muted">
+      <td className="!text-right tabular-nums text-ink-muted">
         {row.weeksGraded.toLocaleString("en-US")}
         {thin ? (
-          <span className="ml-1.5 inline-flex items-center border border-signal-warning/40 bg-signal-warning/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-signal-warning">
+          <span className="ss-tag ml-1.5">
             Thin sample
           </span>
         ) : null}
       </td>
-      <td className="px-3 py-2 text-right tabular-nums text-ink-muted">
+      <td className="!text-right tabular-nums text-ink-muted">
         {row.playersScored.toLocaleString("en-US")}
       </td>
-      <td className="px-3 py-2 text-right tabular-nums text-ink">
+      <td className="!text-right tabular-nums text-ink">
         {formatSigned(row.meanAbsoluteError, false)}
       </td>
-      <td className="px-3 py-2 text-right tabular-nums text-ink">
+      <td className="!text-right tabular-nums text-ink">
         {formatSigned(row.meanError, true)}
       </td>
-      <td className="px-3 py-2 text-right tabular-nums text-ink">
+      <td className="!text-right tabular-nums text-ink">
         {row.beatRate === null ? "n/a" : `${Math.round(row.beatRate * 1000) / 10}%`}
       </td>
-      <td className="px-3 py-2 text-right tabular-nums text-ink">
+      <td className="!text-right tabular-nums text-ink">
         {row.calibrationSlope === null ? "not enough games yet" : row.calibrationSlope.toFixed(2)}
       </td>
     </tr>

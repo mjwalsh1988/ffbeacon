@@ -9,8 +9,6 @@
  * Presentational server component.
  */
 
-import { ListTree } from "lucide-react";
-
 export type GuideTocItem = {
   /** The id of the heading this points at. */
   id: string;
@@ -30,28 +28,21 @@ export function GuideToc({
 }) {
   if (items.length === 0) return null;
   return (
-    <nav
-      aria-labelledby={headingId}
-      className="border border-line bg-surface/60 p-3 sm:p-4"
-    >
+    <nav aria-labelledby={headingId}>
       <h2
         id={headingId}
-        className="flex items-center gap-2 px-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted"
+        className="ss-label border-b-[3px] border-line pb-2 font-semibold text-ink"
       >
-        <ListTree aria-hidden="true" className="h-4 w-4 text-accent" />
         {heading}
       </h2>
-      <ol role="list" className="mt-2 space-y-0.5">
+      <ol role="list">
         {items.map((item, index) => (
-          <li key={item.id}>
+          <li key={item.id} className="border-b border-line">
             <a
               href={`#${item.id}`}
-              className="flex min-h-11 items-center gap-2 border border-l-2 border-transparent px-2 py-1.5 text-sm text-ink-muted transition-colors hover:bg-ink/[0.05] hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="flex min-h-11 items-center gap-3 px-1 py-2 text-[15px] font-medium hover:bg-wash"
             >
-              <span
-                aria-hidden="true"
-                className="font-mono text-xs tabular-nums text-ink-subtle"
-              >
+              <span aria-hidden="true" className="ss-fig text-xs text-ink-subtle">
                 {String(index + 1).padStart(2, "0")}
               </span>
               <span className="min-w-0 flex-1">

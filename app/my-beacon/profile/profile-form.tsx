@@ -115,7 +115,7 @@ export function ProfileForm({
   return (
     <form
       onSubmit={submit}
-      className="space-y-6 border border-line bg-surface p-5 sm:p-6"
+      className="ss-section space-y-6"
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <Field
@@ -157,7 +157,7 @@ export function ProfileForm({
       />
 
       <div>
-        <label htmlFor={bioId} className="block text-sm font-medium text-ink">
+        <label htmlFor={bioId} className="ss-field-label">
           Bio
         </label>
         <textarea
@@ -167,9 +167,9 @@ export function ProfileForm({
           maxLength={MAX_BIO}
           rows={4}
           placeholder="A sentence or two about you and how you play."
-          className="mt-2 w-full resize-y border border-line bg-ground px-3 py-2.5 text-base text-ink caret-violet-ink placeholder:text-ink-subtle focus:border-violet-ink focus:outline-none sm:text-sm"
+          className="ss-field resize-y"
         />
-        <p className="mt-1 text-xs text-ink-subtle">
+        <p className="mt-1 text-sm text-ink-subtle">
           {bio.trim().length}/{MAX_BIO} characters.
         </p>
       </div>
@@ -178,7 +178,7 @@ export function ProfileForm({
         <button
           type="submit"
           disabled={pending}
-          className="inline-flex h-11 items-center justify-center gap-2 bg-violet px-5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
+          className="ss-btn"
         >
           <Save aria-hidden="true" className="h-4 w-4" />
           {pending ? "Saving..." : "Save profile"}
@@ -229,7 +229,7 @@ function Field({
   const hintId = `${id}-hint`;
   return (
     <div>
-      <label htmlFor={id} className="block text-sm font-medium text-ink">
+      <label htmlFor={id} className="ss-field-label">
         {label}
       </label>
       <input
@@ -239,10 +239,10 @@ function Field({
         autoComplete={autoComplete}
         aria-describedby={hint ? hintId : undefined}
         onChange={(event) => onChange(event.target.value)}
-        className="mt-2 w-full border border-line bg-ground px-3 py-2.5 text-base text-ink caret-violet-ink placeholder:text-ink-subtle focus:border-violet-ink focus:outline-none sm:text-sm"
+        className="ss-field"
       />
       {hint && (
-        <p id={hintId} className="mt-1 text-xs text-ink-subtle">
+        <p id={hintId} className="mt-1 text-sm text-ink-subtle">
           {hint}
         </p>
       )}

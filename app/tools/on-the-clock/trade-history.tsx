@@ -91,17 +91,17 @@ export function TradeHistory({
         <div className="min-w-0">
           <h2
             id="otc-history-title"
-            className="flex items-center gap-2 text-xl font-bold tracking-tight text-ink sm:text-2xl"
+            className="ss-display flex items-center gap-2 text-[clamp(32px,5vw,44px)] text-ink"
           >
-            <ArrowLeftRight aria-hidden="true" className="h-5 w-5 text-accent" />
+            <ArrowLeftRight aria-hidden="true" className="h-6 w-6 text-accent" />
             Trade History
           </h2>
-          <p className="mt-1 text-sm text-ink-muted">
+          <p className="mt-2 text-base text-ink-muted">
             Every trade in this league, each one run through a mini FF Beacon value check.
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 border border-violet-ink/40 bg-violet/10 px-3 py-1 text-xs font-semibold text-violet-ink">
+          <span className="ss-tag inline-flex items-center gap-1.5">
             <Sparkles aria-hidden="true" className="h-3.5 w-3.5" />
             FF Beacon, {formatLabel}
           </span>
@@ -109,7 +109,7 @@ export function TradeHistory({
             type="button"
             onClick={onRefresh}
             disabled={loading}
-            className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface/60 px-3 py-1.5 text-sm font-medium text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-40"
+            className="ss-btn ss-btn-outline ss-btn-sm"
           >
             <RefreshCw
               aria-hidden="true"
@@ -136,7 +136,7 @@ export function TradeHistory({
           <button
             type="button"
             onClick={onRefresh}
-            className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-3 py-2 text-sm font-semibold text-ink hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="ss-btn ss-btn-outline ss-btn-sm"
           >
             Try again
           </button>
@@ -153,7 +153,7 @@ export function TradeHistory({
         />
       ) : (
         <>
-          <ul role="list" className="space-y-4">
+          <ul role="list" className="space-y-8">
             {visibleEntries.map((entry) => (
               <li key={entry.transactionId}>
                 <TradeCard entry={entry} />
@@ -167,7 +167,7 @@ export function TradeHistory({
               tabIndex={-1}
               aria-live="polite"
               aria-atomic="true"
-              className="text-xs text-ink-subtle focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="text-sm text-ink-subtle"
             >
               Showing {shown} of {total} {total === 1 ? "trade" : "trades"}
               {truncated ? " (most recent)" : ""}
@@ -176,7 +176,7 @@ export function TradeHistory({
               <button
                 type="button"
                 onClick={showMore}
-                className="inline-flex min-h-11 items-center gap-1.5 border border-accent/50 bg-accent/10 px-4 py-2 text-sm font-semibold text-accent transition-colors hover:bg-accent/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="ss-btn ss-btn-outline ss-btn-sm"
               >
                 <TrendingUp aria-hidden="true" className="h-4 w-4" />
                 Show more trades
@@ -190,9 +190,8 @@ export function TradeHistory({
 }
 
 function verdictAccent(lean: HistoryVerdict["lean"]): string {
-  if (lean === "fair") return "text-accent";
   if (lean === "empty") return "text-ink-muted";
-  return "text-violet-ink";
+  return "text-ink";
 }
 
 function TradeCard({ entry }: { entry: HistoryEntry }) {
@@ -206,23 +205,14 @@ function TradeCard({ entry }: { entry: HistoryEntry }) {
   return (
     <article
       aria-labelledby={`${baseId}-label ${baseId}-verdict`}
-      className="relative overflow-hidden border border-line bg-surface/50"
+      className="border-t-3 border-line"
     >
-      <span
-        aria-hidden="true"
-        className="absolute inset-x-0 top-0 h-px"
-        style={{
-          backgroundImage:
-            "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-        }}
-      />
-
       {/* Header: when + the verdict headline. */}
-      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-line/70 px-4 py-3 sm:px-5">
+      <div className="flex flex-wrap items-start justify-between gap-2 py-3">
         <div className="min-w-0">
           <p
             id={`${baseId}-label`}
-            className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-accent"
+            className="ss-kicker flex items-center gap-1.5"
           >
             <Scale aria-hidden="true" className="h-3 w-3" />
             Trade
@@ -232,30 +222,30 @@ function TradeCard({ entry }: { entry: HistoryEntry }) {
           </p>
           <p
             id={`${baseId}-verdict`}
-            className={`mt-0.5 text-base font-bold tracking-tight ${verdictAccent(verdict.lean)}`}
+            className={`ss-display mt-1 text-3xl ${verdictAccent(verdict.lean)}`}
           >
             {verdict.headline}
           </p>
         </div>
         {when && (
-          <time className="shrink-0 text-xs text-ink-subtle" dateTime={new Date(entry.createdAt!).toISOString()}>
+          <time className="shrink-0 text-sm text-ink-subtle" dateTime={new Date(entry.createdAt!).toISOString()}>
             {when}
           </time>
         )}
       </div>
 
       {/* Sides. Two-up on sm+, stacked on mobile (no data hidden). */}
-      <div className="grid gap-3 px-4 py-4 sm:px-5 sm:grid-cols-2">
+      <div className="grid gap-x-10 gap-y-4 pb-4 sm:grid-cols-2">
         {entry.sides.map((side) => (
           <SideCard key={side.rosterId} side={side} />
         ))}
       </div>
 
       {/* Verdict detail + caveats. */}
-      <div className="border-t border-line/70 px-4 py-3 sm:px-5">
-        <p className="text-sm leading-relaxed text-ink">{verdict.detail}</p>
+      <div className="border-t border-line py-3">
+        <p className="text-base leading-relaxed text-ink">{verdict.detail}</p>
         {(entry.hasEstimates || entry.hasMissingValues) && (
-          <p className="mt-2 text-xs text-ink-subtle">
+          <p className="mt-2 text-sm text-ink-subtle">
             {entry.hasEstimates && "Picks marked est. are board projections. "}
             {(entry.unpricedCount ?? 0) > 0 && `${partialGradeNote(entry.unpricedCount ?? 0)} `}
             {entry.hasMissingValues &&
@@ -273,75 +263,71 @@ function SideCard({ side }: { side: HistorySide }) {
   // reader's landmark list. The visible team name + "Received {total}" already convey
   // everything the label would have.
   return (
-    <div
-      className={`border bg-ground/50 p-3 ${
-        side.leads ? "border-violet-ink/50" : "border-line"
-      }`}
-    >
+    <div>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="flex items-center gap-1.5 truncate text-sm font-bold text-ink">
+          <p className="flex items-center gap-1.5 truncate text-lg font-bold text-ink">
             <span className="truncate">{side.teamName}</span>
             {side.isYou && (
-              <span className="shrink-0 border border-accent/40 bg-accent/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-accent">
+              <span className="ss-tag ss-tag-violet shrink-0">
                 You
               </span>
             )}
           </p>
           {side.leads && (
-            <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-violet-ink">
+            <p className="ss-label mt-0.5 font-semibold text-violet-ink">
               Most value
             </p>
           )}
         </div>
         <p className="shrink-0 text-right">
-          <span className="block text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
+          <span className="ss-label block font-semibold text-ink-subtle">
             Received
           </span>
-          <span className="font-mono text-xl font-bold tabular-nums text-accent">
+          <span className="ss-display text-4xl tabular-nums text-ink">
             {side.total.toLocaleString()}
           </span>
         </p>
       </div>
 
       {side.assets.length === 0 && side.faabIn === 0 ? (
-        <p className="mt-3 border border-dashed border-line bg-ground/40 px-3 py-2 text-center text-xs text-ink-muted">
+        <p className="mt-3 border-t border-dashed border-line py-2 text-sm text-ink-muted">
           Nothing of value received.
         </p>
       ) : (
-        <ul role="list" className="mt-3 space-y-1.5">
+        <ul role="list" className="mt-3">
           {side.assets.map((asset) => (
             <li
               key={asset.key}
-              className="flex items-center justify-between gap-3 border border-line/70 bg-surface/40 px-2.5 py-1.5"
+              className="flex items-center justify-between gap-3 border-b border-line py-1.5"
             >
               <span className="min-w-0">
-                <span className="block truncate text-sm font-medium text-ink">
+                <span className="block truncate text-base font-medium text-ink">
                   {asset.label}
                   {asset.estimated && (
-                    <span className="ml-1.5 align-middle text-[10px] font-semibold uppercase tracking-wide text-amber-300">
+                    <span className="ss-label ml-1.5 align-middle font-semibold text-ink">
                       est.
                     </span>
                   )}
                 </span>
                 {asset.detail && (
-                  <span className="block truncate text-[11px] text-ink-subtle">{asset.detail}</span>
+                  <span className="block truncate text-sm text-ink-subtle">{asset.detail}</span>
                 )}
               </span>
               {asset.noValue ? (
                 // Words, never "n/a" (plan IDP-126).
-                <span className="shrink-0 text-xs text-ink-subtle">No market value</span>
+                <span className="shrink-0 text-sm text-ink-subtle">No market value</span>
               ) : (
-                <span className="shrink-0 font-mono text-sm font-bold tabular-nums text-violet-ink">
+                <span className="ss-fig shrink-0 text-base font-bold text-ink">
                   {asset.value.toLocaleString()}
                 </span>
               )}
             </li>
           ))}
           {side.faabIn > 0 && (
-            <li className="flex items-center justify-between gap-3 border border-dashed border-line/70 bg-surface/30 px-2.5 py-1.5">
-              <span className="text-sm font-medium text-ink-muted">FAAB received</span>
-              <span className="shrink-0 font-mono text-sm font-bold tabular-nums text-ink-muted">
+            <li className="flex items-center justify-between gap-3 border-b border-dashed border-line py-1.5">
+              <span className="text-base font-medium text-ink-muted">FAAB received</span>
+              <span className="ss-fig shrink-0 text-base font-bold text-ink-muted">
                 ${side.faabIn}
               </span>
             </li>

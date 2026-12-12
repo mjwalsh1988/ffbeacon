@@ -129,8 +129,8 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
 
   return (
     <div className="mx-auto max-w-7xl">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">Orders</p>
-      <h1 id="order-heading" tabIndex={-1} className="mt-1 break-words font-mono text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+      <p className="ss-kicker">Orders</p>
+      <h1 id="order-heading" tabIndex={-1} className="ss-display text-[clamp(40px,5vw,64px)] mt-1">
         Order {order.order_number}
       </h1>
       <div className="mt-2 flex flex-wrap items-center gap-1.5">

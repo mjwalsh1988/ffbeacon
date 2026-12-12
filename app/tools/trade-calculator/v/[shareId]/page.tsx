@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, ScrollText, Trophy } from "lucide-react";
+import { ArrowRight, Trophy } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { formatEastern } from "@/lib/datetime";
 import { SITE } from "@/lib/site";
@@ -10,7 +10,6 @@ import { TradeMarginGraph } from "../../trade-margin-graph";
 import { AssetAvatar } from "../../asset-avatar";
 import { ValueAdjustmentRow } from "@/components/value-adjustment-row";
 import { PageBody } from "@/components/app-shell/page-body";
-import { PageMasthead, type MastheadChip } from "@/components/app-shell/page-masthead";
 import { SetBreadcrumbLabel } from "@/components/app-shell/breadcrumb-label";
 
 export const dynamic = "force-dynamic";
@@ -75,14 +74,14 @@ export default async function SignalCheckSharePage({
   const labelFor = (side: SideKey) =>
     payload.sides.find((s) => s.side === side)?.teamLabel || `Side ${side.toUpperCase()}`;
 
-  // The chips the old hero carried, in the masthead's own chip row. Same three
-  // readouts, same order, with the label folded into the chip text.
-  const chips: MastheadChip[] = [{ label: `Format: ${payload.formatDisplay}`, tone: "cyan" }];
+  // The readouts the verdict carries, as square tags in the band. Same three
+  // readouts, same order, with the label folded into the tag text.
+  const chips: string[] = [`Format: ${payload.formatDisplay}`];
   if (payload.tradeShapeLabel) {
-    chips.push({ label: `Trade shape: ${payload.tradeShapeLabel}` });
+    chips.push(`Trade shape: ${payload.tradeShapeLabel}`);
   }
   if (payload.confidenceLabel) {
-    chips.push({ label: `Confidence: ${payload.confidenceLabel}` });
+    chips.push(`Confidence: ${payload.confidenceLabel}`);
   }
 
   return (
@@ -91,22 +90,28 @@ export default async function SignalCheckSharePage({
           than the share id. */}
       <SetBreadcrumbLabel value={payload.verdictLabel} />
       <PageBody>
-        <PageMasthead
-          eyebrow={`${payload.featureLabel}, ${payload.resultLabel}`}
-          title={payload.verdictLabel}
-          chips={chips}
-          stats={
-            payload.marginPct !== null
-              ? [
-                  {
-                    label: payload.winnerSide ? "Value margin" : "Value spread",
-                    value: `${payload.marginPct}%`,
-                    accent: "cyan",
-                  },
-                ]
-              : []
-          }
-        />
+        {/* The verdict, set large inside a band like the calculator's own result. */}
+        <section aria-labelledby="share-verdict-title" className="band mt-7 p-5 sm:p-10">
+          <p className="ss-kicker">{`${payload.featureLabel}, ${payload.resultLabel}`}</p>
+          <h1
+            id="share-verdict-title"
+            className="ss-display mt-3 text-[clamp(48px,6vw,88px)]"
+          >
+            {payload.verdictLabel}
+          </h1>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            {payload.marginPct !== null && (
+              <span className="ss-tag">
+                {payload.winnerSide ? "Value margin" : "Value spread"} {payload.marginPct}%
+              </span>
+            )}
+            {chips.map((label, i) => (
+              <span key={label} className={`ss-tag ${i === 0 ? "ss-tag-ink" : ""}`}>
+                {label}
+              </span>
+            ))}
+          </div>
+        </section>
 
         <section aria-labelledby="verdict-detail">
           <div className="mx-auto mt-8 max-w-3xl">
@@ -126,48 +131,43 @@ export default async function SignalCheckSharePage({
               />
             )}
 
-            <div className="mt-6 border border-line bg-surface/40 p-4 sm:p-5">
-              <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-                <ScrollText aria-hidden="true" className="h-4 w-4 text-accent" />
-                What this means
-              </p>
-              <p className="mt-2 text-base leading-relaxed text-ink-muted">{payload.explanation}</p>
+            <div className="mt-6 border-t-3 border-line pt-4">
+              <p className="ss-kicker">What this means</p>
+              <p className="mt-2 text-[17px] leading-normal text-ink">{payload.explanation}</p>
             </div>
 
-            <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="mt-8 grid grid-cols-1 gap-x-10 gap-y-8 sm:grid-cols-2">
               {payload.sides.map((s) => {
                 const isWinner = payload.winnerSide === s.side;
                 return (
                   <div
                     key={s.side}
-                    className={`border p-4 ${
-                      isWinner ? "border-accent/50 bg-accent/[0.04]" : "border-line bg-surface/40"
-                    }`}
+                    className={`pt-4 ${isWinner ? "border-t-6 border-line" : "border-t-3 border-line"}`}
                   >
                     <div className="flex items-baseline justify-between gap-2">
-                      <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
+                      <h3 className="ss-display flex items-center gap-2 text-[28px] text-ink">
                         {sideName(s)}
                         {isWinner && (
-                          <span className="inline-flex items-center gap-1 bg-accent/15 px-2 py-0.5 text-xs font-medium text-accent">
+                          <span className="ss-tag ss-tag-ink inline-flex items-center gap-1">
                             <Trophy aria-hidden="true" className="h-3 w-3" />
                             Winner
                           </span>
                         )}
                       </h3>
                       {s.total !== null && (
-                        <span className="text-sm font-semibold tabular-nums text-ink-muted">
+                        <span className="ss-fig text-base font-semibold text-ink">
                           {s.total.toLocaleString()}
                         </span>
                       )}
                     </div>
 
-                    <ul role="list" className="mt-3 space-y-2">
+                    <ul role="list" className="mt-3">
                       {s.assets.map((a, i) => {
                         const kind: "player" | "pick" =
                           a.kind ??
                           (a.detail?.toLowerCase().startsWith("draft pick") ? "pick" : "player");
                         return (
-                          <li key={i} className="flex items-center gap-2.5">
+                          <li key={i} className="flex items-center gap-2.5 border-b border-line py-2">
                             <AssetAvatar
                               kind={kind}
                               sleeperId={a.sleeperId ?? null}
@@ -212,7 +212,7 @@ export default async function SignalCheckSharePage({
             <div className="mt-8">
               <Link
                 href="/tools/trade-calculator"
-                className="inline-flex min-h-11 items-center gap-1.5 bg-violet px-4 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="ss-btn"
               >
                 Analyze your own trade in the Signal Check Trade Calculator
                 <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />

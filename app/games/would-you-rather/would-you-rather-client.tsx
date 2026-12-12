@@ -256,13 +256,13 @@ export function WouldYouRatherClient({
           eyebrow="Would You Rather"
           title="The game is paused"
         >
-          <p className="text-sm leading-relaxed text-ink-muted">
+          <p className="text-base leading-relaxed text-ink-muted">
             Would You Rather is switched off right now. Everything else on the
             site is unaffected, and the game will be back.
           </p>
           <Link
             href="/games"
-            className="mt-4 inline-flex min-h-11 items-center gap-2 border border-line bg-ground px-4 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="ss-btn ss-btn-outline mt-4"
           >
             <PowerOff aria-hidden="true" className="h-4 w-4" />
             See the other games
@@ -295,7 +295,6 @@ export function WouldYouRatherClient({
               ? "Your call is locked in. The full read is below."
               : "Two managers agreed to this. You decide who came out ahead."
           }
-          glow
         >
           <TradeBoard
             round={round}
@@ -324,7 +323,7 @@ export function WouldYouRatherClient({
             have" would be a claim it cannot make: a sample that happened to come
             back fully voted looks identical to a genuinely exhausted pool.
           */}
-          <p className="text-sm leading-relaxed text-ink-muted">
+          <p className="text-base leading-relaxed text-ink-muted">
             We could not find a trade you have not already called. Try again in a
             moment, or come back later: more arrive as leagues sync new deals.
           </p>
@@ -333,7 +332,7 @@ export function WouldYouRatherClient({
               type="button"
               onClick={loadNext}
               disabled={loadingNext}
-              className="inline-flex min-h-11 items-center gap-2 border border-line bg-ground px-4 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-60"
+              className="ss-btn ss-btn-outline"
             >
               {loadingNext ? (
                 <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
@@ -344,7 +343,7 @@ export function WouldYouRatherClient({
             </button>
             <Link
               href="/games"
-              className="inline-flex min-h-11 items-center gap-2 border border-line bg-ground px-4 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="ss-btn ss-btn-outline"
             >
               <ArrowRight aria-hidden="true" className="h-4 w-4" />
               The other games
@@ -415,7 +414,7 @@ export function WouldYouRatherClient({
               type="button"
               onClick={loadNext}
               disabled={loadingNext}
-              className="inline-flex min-h-14 w-full items-center justify-center gap-2 bg-violet px-6 text-base font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+              className="ss-btn ss-btn-violet min-h-14 w-full px-6 sm:w-auto"
             >
               {loadingNext ? (
                 <>
@@ -436,7 +435,7 @@ export function WouldYouRatherClient({
 
       {phase === "loading" && !round && (
         <Panel eyebrow="Would You Rather" title="Finding a trade">
-          <p className="flex items-center gap-2 text-sm text-ink-muted">
+          <p className="flex items-center gap-2 text-base text-ink-muted">
             <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
             Pulling a real trade out of a synced league.
           </p>
@@ -444,11 +443,11 @@ export function WouldYouRatherClient({
       )}
 
       {!isAuthenticated && phase === "revealed" && (
-        <p className="text-center text-xs leading-relaxed text-ink-subtle">
+        <p className="text-sm leading-relaxed text-ink-muted">
           Playing as a guest.{" "}
           <Link
             href="/login?next=%2Fgames%2Fwould-you-rather"
-            className="font-medium text-accent underline underline-offset-2 hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="ss-link font-bold text-ink"
           >
             Sign in
           </Link>{" "}
@@ -517,8 +516,8 @@ function outcomeSentence(review: WyrReview): string {
 /** How many free rounds a guest has left. Shown from the first round, not sprung. */
 function GuestAllowance({ remaining }: { remaining: number }) {
   return (
-    <p className="flex flex-wrap items-center gap-2 border border-line bg-ground/40 px-3.5 py-2.5 text-xs text-ink-muted">
-      <Gauge aria-hidden="true" className="h-4 w-4 shrink-0 text-accent" />
+    <p className="flex flex-wrap items-center gap-2 border-b border-line pb-3 text-sm text-ink-muted">
+      <Gauge aria-hidden="true" className="h-4 w-4 shrink-0" />
       <span>
         {remaining === 0
           ? "You have used your free votes."
@@ -526,7 +525,7 @@ function GuestAllowance({ remaining }: { remaining: number }) {
       </span>
       <Link
         href="/login?next=%2Fgames%2Fwould-you-rather"
-        className="font-medium text-accent underline underline-offset-2 hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="ss-link font-bold text-ink"
       >
         Sign in
       </Link>
@@ -543,12 +542,9 @@ function GuestAllowance({ remaining }: { remaining: number }) {
  */
 function FailureNote({ onRetry, retrying }: { onRetry: () => void; retrying: boolean }) {
   return (
-    <div
-      role="alert"
-      className="border border-signal-warning/40 bg-signal-warning/10 p-4"
-    >
-      <p className="flex items-start gap-2 text-sm leading-relaxed text-ink">
-        <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-signal-warning" />
+    <div role="alert" className="border-t-[3px] border-line pt-3.5">
+      <p className="flex items-start gap-2 text-base font-bold leading-relaxed text-ink">
+        <AlertTriangle aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-flare-ink" />
         <span>
           That did not go through, and nothing was recorded. Trying again costs
           you nothing.
@@ -558,7 +554,7 @@ function FailureNote({ onRetry, retrying }: { onRetry: () => void; retrying: boo
         type="button"
         onClick={onRetry}
         disabled={retrying}
-        className="mt-3 inline-flex min-h-11 items-center gap-2 border border-line bg-ground px-4 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-60"
+        className="ss-btn ss-btn-outline mt-3"
       >
         {retrying ? (
           <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />

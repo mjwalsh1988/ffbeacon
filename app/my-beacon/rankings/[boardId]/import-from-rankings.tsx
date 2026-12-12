@@ -93,7 +93,7 @@ export function ImportFromRankings({
     // No source ranks a defender, so there is nothing to import. Said, not
     // hidden, so the reader knows why the control is missing.
     return (
-      <p className="border border-line bg-surface p-4 text-sm text-ink-muted">
+      <p className="border-t border-line pt-4 text-base text-ink-muted">
         No rankings source ranks defensive players yet, so there is nothing to import for this
         board. Build it by comparing, or add players by hand.
       </p>
@@ -163,19 +163,19 @@ export function ImportFromRankings({
   if (sources.length === 0 || formats.length === 0) return null;
 
   return (
-    <section aria-labelledby={headingId} className="border border-line bg-surface p-4 sm:p-5">
+    <section aria-labelledby={headingId} className="border-t border-line pt-4">
       <div className="flex items-start gap-3">
         <span
           aria-hidden="true"
-          className="flex h-10 w-10 shrink-0 items-center justify-center border border-line bg-ground text-accent"
+          className="flex h-10 w-10 shrink-0 items-center justify-center"
         >
           <Download className="h-5 w-5" />
         </span>
         <div className="min-w-0">
-          <h3 id={headingId} className="text-base font-semibold text-ink">
+          <h3 id={headingId} className="text-xl font-bold text-ink">
             Start from our rankings
           </h3>
-          <p className="mt-1 text-sm text-ink-muted">
+          <p className="mt-1 text-base text-ink-muted">
             Import our current {scopeWord} rankings as a starting point, then reorder and
             customize. The board remembers the format you pick. Your site-wide source and format
             do not change.
@@ -185,14 +185,14 @@ export function ImportFromRankings({
 
       <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
         <div>
-          <label htmlFor={sourceId} className="block text-sm font-medium text-ink">
+          <label htmlFor={sourceId} className="ss-field-label">
             Source
           </label>
           <select
             id={sourceId}
             value={sourceSlug}
             onChange={(event) => setSourceSlug(event.target.value)}
-            className="mt-2 w-full border border-line bg-ground px-3 py-2.5 text-base text-ink focus:border-violet-ink focus:outline-none sm:py-2 sm:text-sm"
+            className="ss-field"
           >
             {sources.map((s) => (
               <option key={s.slug} value={s.slug}>
@@ -202,7 +202,7 @@ export function ImportFromRankings({
           </select>
         </div>
         <div>
-          <label htmlFor={formatId} className="block text-sm font-medium text-ink">
+          <label htmlFor={formatId} className="ss-field-label">
             Format
           </label>
           <select
@@ -210,7 +210,7 @@ export function ImportFromRankings({
             value={formatSlug}
             onChange={(event) => setFormatSlug(event.target.value)}
             disabled={supportedFormats.length === 0}
-            className="mt-2 w-full border border-line bg-ground px-3 py-2.5 text-base text-ink focus:border-violet-ink focus:outline-none disabled:opacity-50 sm:py-2 sm:text-sm"
+            className="ss-field"
           >
             {supportedFormats.length === 0 ? (
               <option value="">No formats for this source</option>
@@ -227,7 +227,7 @@ export function ImportFromRankings({
           type="button"
           onClick={handleImportClick}
           disabled={importing || !sourceSlug || !formatSlug}
-          className="inline-flex h-11 items-center justify-center gap-1.5 border border-line bg-surface-elevated px-4 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50 sm:h-10"
+          className="ss-btn"
         >
           <Download aria-hidden="true" className="h-4 w-4" />
           {importing ? "Importing..." : "Import rankings"}
@@ -235,7 +235,7 @@ export function ImportFromRankings({
       </div>
 
       {currentPlayerCount > 0 && (
-        <p className="mt-2 text-xs text-ink-subtle">
+        <p className="mt-2 text-sm text-ink-muted">
           Importing replaces the {currentPlayerCount} player
           {currentPlayerCount === 1 ? "" : "s"} already on this board.
         </p>

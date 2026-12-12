@@ -1,9 +1,9 @@
 import { ImageResponse } from "next/og";
 import { createAdminClient } from "@/lib/supabase/server";
-import { resolveAccent, accentGradient } from "@/lib/signal";
+import { resolveAccent } from "@/lib/signal";
 import { signalMediaUrl } from "@/lib/signal-profile";
 import { OG_FONT_FAMILY, OG_FONTS } from "@/lib/og/assets";
-import { OgBrandMark } from "@/lib/og/brand";
+import { OgBrandMark, OG_COLORS, OG_DISPLAY_STYLE, OG_MONO_STYLE } from "@/lib/og/brand";
 
 export const runtime = "nodejs";
 
@@ -11,19 +11,17 @@ const SIZE = { width: 1200, height: 630 } as const;
 
 // FF Beacon brand colors per CLAUDE.md / plan.md. NEVER reference DPC's gold
 // or #0c0c18.
-const BG = "#0F0F1A";
-const BG_BASE = "#07070D";
-const INK = "#F4F4F8";
-const INK_MUTED = "#A8A8B8";
-const INK_SUBTLE = "#8A8A9C";
-const PURPLE = "#A855F7";
-const CYAN = "#22D3EE";
+const BG_BASE = OG_COLORS.ground;
+const INK = OG_COLORS.ink;
+const INK_MUTED = OG_COLORS.muted;
+const INK_SUBTLE = OG_COLORS.muted;
 
 /**
  * GET /api/og/signal/[handle]
  *
  * 1200x630 social card for a public Signal profile: avatar, display name,
- * @handle, and headline over the profile's accent gradient. FF Beacon brand
+ * @handle, and headline on the flat night ground, with the profile's accent
+ * as the handle's color. FF Beacon brand
  * only. Only live profiles (published + public + not hidden) render a real
  * card; anything else returns a generic branded fallback so we never leak the
  * existence of a draft/private profile.
@@ -53,7 +51,7 @@ export async function GET(
   if (!signal) return fallbackImage();
 
   const accent = resolveAccent(signal.accent);
-  const gradient = accentGradient(signal.accent);
+  const fill = OG_COLORS.ink;
   const avatar = signalMediaUrl(signal.avatar_path);
 
   return new ImageResponse(
@@ -64,7 +62,7 @@ export async function GET(
           height: "100%",
           display: "flex",
           flexDirection: "column",
-          background: `linear-gradient(180deg, ${BG} 0%, ${BG_BASE} 100%)`,
+          background: OG_COLORS.ground,
           color: INK,
           fontFamily: OG_FONT_FAMILY,
           padding: 64,
@@ -79,7 +77,7 @@ export async function GET(
             left: 0,
             right: 0,
             height: 6,
-            background: gradient,
+            background: fill,
           }}
         />
 
@@ -96,11 +94,10 @@ export async function GET(
             style={{
               width: 180,
               height: 180,
-              borderRadius: 90,
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              background: gradient,
+              background: fill,
               flexShrink: 0,
               overflow: "hidden",
             }}
@@ -115,7 +112,7 @@ export async function GET(
                 style={{ width: 180, height: 180, objectFit: "cover" }}
               />
             ) : (
-              <span style={{ fontSize: 80, fontWeight: 900, color: BG_BASE }}>
+              <span style={{ ...OG_DISPLAY_STYLE, fontSize: 96, color: BG_BASE }}>
                 {signal.display_name.slice(0, 1).toUpperCase()}
               </span>
             )}
@@ -124,21 +121,24 @@ export async function GET(
           <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
             <h1
               style={{
-                fontSize: 64,
-                fontWeight: 900,
-                letterSpacing: -2,
+                ...OG_DISPLAY_STYLE,
+                fontSize: 88,
                 margin: 0,
                 lineHeight: 1.05,
+                alignSelf: "flex-start",
+                background: OG_COLORS.lamp,
+                color: OG_COLORS.onLamp,
+                padding: "0 14px",
               }}
             >
               {clip(signal.display_name, 26)}
             </h1>
             <p
               style={{
+                ...OG_MONO_STYLE,
                 fontSize: 32,
                 color: accent.hex,
                 margin: "8px 0 0 0",
-                fontFamily: OG_FONT_FAMILY,
               }}
             >
               @{signal.handle}
@@ -195,7 +195,7 @@ function fallbackImage(): Response {
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
-          background: `linear-gradient(180deg, ${BG} 0%, ${BG_BASE} 100%)`,
+          background: OG_COLORS.ground,
           color: INK,
           fontFamily: OG_FONT_FAMILY,
         }}
@@ -204,12 +204,11 @@ function fallbackImage(): Response {
           style={{
             width: 48,
             height: 48,
-            borderRadius: 10,
             marginBottom: 20,
-            background: `linear-gradient(135deg, ${PURPLE} 0%, ${CYAN} 100%)`,
+            background: OG_COLORS.ground,
           }}
         />
-        <p style={{ fontSize: 48, fontWeight: 900, margin: 0 }}>FF Beacon</p>
+        <p style={{ ...OG_DISPLAY_STYLE, fontSize: 64, margin: 0 }}>FF Beacon</p>
         <p style={{ fontSize: 24, color: INK_MUTED, marginTop: 12 }}>
           Your signal through the fantasy noise.
         </p>

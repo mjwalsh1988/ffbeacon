@@ -27,12 +27,10 @@ import type { ProjectionInput } from "@/lib/league-projections";
  * it.
  *
  * WHY IT LOOKS DIFFERENT FROM EVERY OTHER PANEL HERE
- *   The Sync all bar and the filter bar are both plain surface cards. If this
- *   were a third one, three unrelated controls would read as one settings strip.
- *   It borrows the cockpit treatment from the League Pulse masthead instead
- *   (components/league-shell/), a card with a beacon hairline and a corner
- *   glow, which is the visual
- *   language this site already uses for "this is a place you go", not "this is a
+ *   The Sync all bar and the filter bar are plain controls. If this were a
+ *   third one, three unrelated controls would read as one settings strip. It
+ *   opens on a 3 px section rule and sets each view as its own outlined button,
+ *   which is how this site says "this is a place you go", not "this is a
  *   toggle you flip".
  *
  * NO PANEL HERE SYNCS ANYTHING. All three read what is already stored. A league
@@ -67,33 +65,14 @@ export function LeagueQuickLinks({
 
   return (
     <section aria-labelledby="quick-links-heading" className="mb-6">
-      <div
-        className="relative overflow-hidden border border-line-accent bg-surface/70 p-4 sm:p-5"
-        style={{
-          backgroundImage:
-            "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.10) 0%, transparent 55%), radial-gradient(ellipse at 100% 0%, rgba(34, 211, 238, 0.08) 0%, transparent 60%)",
-        }}
-      >
-        {/* Top-edge beacon hairline, decorative, matching the cockpit panels. */}
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-px"
-          style={{
-            backgroundImage:
-              "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-          }}
-        />
-
+      <div className="border-t-3 border-line pt-3.5">
         <div className="flex items-center gap-2">
           <Zap aria-hidden="true" className="h-3.5 w-3.5 text-violet-ink" />
-          <h2
-            id="quick-links-heading"
-            className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent"
-          >
+          <h2 id="quick-links-heading" className="ss-kicker">
             Quick links
           </h2>
         </div>
-        <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
+        <p className="mt-1.5 text-base leading-normal text-ink-muted">
           Views across every league you have synced, rather than one at a time.
           None of these starts a sync.
         </p>
@@ -206,26 +185,13 @@ export function LeagueQuickLinks({
 /**
  * One quick link, built to read as pressable before it is read at all.
  *
- * The first pass was an outlined card, which on this page put it in the same
- * visual bracket as the filter panel and the Sync all bar: things that sit
- * there, not things you press. Four changes fix that, and none of them is
- * color alone.
+ *   A 2 px ink outline at rest, so it is distinguishable from a flat panel
+ *   before anything is hovered. Hover fills it with the wash.
  *
- *   The icon well carries the beacon gradient on black, which is the treatment
- *   this site already uses for its primary action (Sync, Sync all, Open league).
- *   That is the strongest "press me" signal in the system and it costs one
- *   40px circle rather than a full gradient slab, which two side by side would
- *   have turned into a wall.
+ *   A visible verb. "Open" in a square tag on the right, because an
+ *   affordance a reader has to infer from a chevron is one they can miss.
  *
- *   A visible verb. "Open" in a chip on the right, because an affordance a
- *   reader has to infer from a chevron is one they can miss.
- *
- *   Motion on hover and on press. It lifts half a step and settles back when
- *   pressed, so a pointer gets the feedback a card never gave it. Skipped under
- *   prefers-reduced-motion, where the border and glow still change.
- *
- *   A resting glow, so it is distinguishable from a flat panel before anything
- *   is hovered at all. Hover deepens it rather than introducing it.
+ *   The icon sits bare beside the title, with no box around it.
  */
 function QuickLinkButton({
   icon,
@@ -246,30 +212,20 @@ function QuickLinkButton({
       onClick={onClick}
       aria-haspopup="dialog"
       aria-label={ariaLabel}
-      className="group flex min-h-16 items-center gap-3 border border-accent/30 bg-surface-elevated px-4 py-3.5 text-left transition-all hover:-translate-y-0.5 hover:border-accent/70 hover:bg-surface-elevated focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus active:translate-y-0 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+      className="group flex min-h-16 items-center gap-3 border-2 border-line px-4 py-3.5 text-left hover:bg-wash"
     >
-      <span
-        aria-hidden="true"
-        className="flex h-10 w-10 shrink-0 items-center justify-center bg-violet text-on-violet"
-      >
+      <span aria-hidden="true" className="flex shrink-0 items-center justify-center text-ink">
         {icon}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-base font-bold tracking-tight text-ink">
-          {title}
-        </span>
-        <span className="mt-0.5 block truncate text-[11px] text-ink-muted">
-          {detail}
-        </span>
+        <span className="block text-base font-bold text-ink">{title}</span>
+        <span className="mt-0.5 block text-sm text-ink-muted">{detail}</span>
       </span>
       {/* aria-hidden: the accessible name below already carries the word "Open",
           so exposing this chip as well would say it twice. */}
-      <span
-        aria-hidden="true"
-        className="inline-flex shrink-0 items-center gap-0.5 border border-accent/50 bg-accent/10 py-1 pl-2.5 pr-1.5 text-[11px] font-bold text-accent transition-colors group-hover:border-accent group-hover:bg-accent/20"
-      >
+      <span aria-hidden="true" className="ss-tag inline-flex shrink-0 items-center gap-0.5">
         Open
-        <ChevronRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+        <ChevronRight className="h-3 w-3" />
       </span>
     </button>
   );

@@ -85,7 +85,7 @@ function SheetHead({ blurb }: { blurb: string }) {
         <img src="/img/ff-beacon-mark-96.png" alt="" width={28} height={28} className="h-7 w-7 shrink-0" />
         <span className="text-sm font-semibold text-ink">FF Beacon</span>
         <span aria-hidden="true" className="h-3.5 w-px bg-line-accent" />
-        <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-accent">Order form</span>
+        <span className="ss-kicker">Order form</span>
       </p>
       <h2 id={TITLE_ID} className="mt-5 text-2xl font-extrabold leading-tight tracking-tight text-ink sm:text-3xl">
         Order a review

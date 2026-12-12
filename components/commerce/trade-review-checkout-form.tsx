@@ -78,7 +78,7 @@ export function TradeReviewCheckoutForm({
   });
 
   return (
-    <form onSubmit={submit} noValidate>
+    <form onSubmit={submit} noValidate className="ss-form-box">
       <Fieldset number="01" title="What you get">
         <div className="max-w-md">
           <TierCardStatic product={product} highlight />

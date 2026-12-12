@@ -7,7 +7,6 @@ import {
   ChevronRight,
   Loader2,
   LogIn,
-  Sparkles,
   UserPlus,
 } from "lucide-react";
 import Link from "next/link";
@@ -322,7 +321,7 @@ export function SleeperImportPanel({
         <div className="mt-4">
           <Link
             href="/login?next=/tools/trade-calculator"
-            className="inline-flex min-h-11 items-center gap-1.5 bg-violet px-4 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="ss-btn ss-btn-violet"
           >
             <LogIn aria-hidden="true" className="h-4 w-4" />
             Sign in to import trades
@@ -381,12 +380,12 @@ export function SleeperImportPanel({
         {/* League picker. A list rather than a select, because a select cannot
             show a league its own logo. */}
         <div>
-          <p className="text-sm font-medium text-ink">Your Sleeper league</p>
+          <p className="ss-label text-ink">Your Sleeper league</p>
 
           {loadingLeagues ? (
             <div
               role="status"
-              className="mt-2 flex items-center gap-2 border border-line bg-ground/40 p-4 text-sm text-ink-muted"
+              className="mt-2 flex items-center gap-2 border-t border-line py-4 text-sm text-ink-muted"
             >
               <Loader2
                 aria-hidden="true"
@@ -418,7 +417,7 @@ export function SleeperImportPanel({
                 // moment it is disabled, and a button that disables itself in the
                 // same commit as its own click drops the reader at <body>.
                 disabled={!leagueId || loadingTrades}
-                className="mt-3 inline-flex h-11 min-h-11 items-center justify-center border border-violet-ink/40 bg-violet/10 px-4 text-sm font-medium text-ink transition-colors hover:border-violet-ink disabled:opacity-50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="ss-btn ss-btn-outline ss-btn-sm mt-3"
               >
                 {loadingTrades ? "Loading trades..." : "Load this league"}
               </button>
@@ -442,13 +441,13 @@ export function SleeperImportPanel({
 
         {/* Trade cards */}
         {loadedLeagueId && (
-          <div id={TRADE_LIST_ID} className="scroll-mt-24">
+          <div id={TRADE_LIST_ID} className="scroll-mt-24 border-t-3 border-line pt-4">
             <div className="flex items-center justify-between">
-              <p className="text-sm font-medium text-ink">
+              <p className="ss-label text-ink">
                 Pick a trade to analyze
               </p>
               {trades.length > 0 && (
-                <span className="text-xs text-ink-subtle">
+                <span className="ss-fig text-xs text-ink-subtle">
                   {trades.length} completed{" "}
                   {trades.length === 1 ? "trade" : "trades"}
                 </span>
@@ -458,7 +457,7 @@ export function SleeperImportPanel({
             {loadingTrades ? (
               <div
                 role="status"
-                className="mt-2 flex items-center gap-2 border border-line bg-ground/40 p-4 text-sm text-ink-muted"
+                className="mt-2 flex items-center gap-2 border-t border-line py-4 text-sm text-ink-muted"
               >
                 <Loader2
                   aria-hidden="true"
@@ -469,14 +468,14 @@ export function SleeperImportPanel({
             ) : tradesError ? (
               <p
                 role="alert"
-                className="mt-2 border border-signal-danger/40 bg-signal-danger/10 p-4 text-sm text-signal-danger"
+                className="mt-2 border-t-3 border-flare py-3 text-sm font-semibold text-signal-danger"
               >
                 {tradesError}
               </p>
             ) : trades.length === 0 ? (
               <p
                 role="status"
-                className="mt-2 border border-dashed border-line bg-ground/40 p-4 text-sm text-ink-muted"
+                className="mt-2 border-t border-line py-4 text-sm text-ink-muted"
               >
                 No completed trades found in this league yet.
               </p>
@@ -484,7 +483,7 @@ export function SleeperImportPanel({
               <div
                 role="group"
                 aria-label="Completed trades"
-                className="ss-scroll mt-2 max-h-80 space-y-2 overflow-y-auto border border-line bg-ground/40 p-2"
+                className="ss-scroll mt-2 max-h-80 overflow-y-auto"
               >
                 {trades.map((t) => {
                   const selected = t.sleeperTransactionId === selectedTradeId;
@@ -502,14 +501,14 @@ export function SleeperImportPanel({
                       aria-label={cardLabel}
                       onClick={() => pickTrade(t.sleeperTransactionId)}
                       disabled={analyzing}
-                      className={`w-full border p-3 text-left transition-colors disabled:cursor-not-allowed ${
-                        selected
-                          ? "border-violet-ink bg-violet/10"
-                          : "border-line bg-surface/60 hover:border-accent/50"
-                      } focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus`}
+                      className={`min-h-11 w-full border-b border-line px-1 py-3 text-left disabled:cursor-not-allowed ${
+                        selected ? "bg-wash" : "hover:bg-wash"
+                      }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="border border-line bg-ground px-2 py-0.5 text-xs text-ink-subtle">
+                        <span
+                          className={`ss-tag ${selected ? "ss-tag-ink" : ""}`}
+                        >
                           {t.week != null ? `Week ${t.week}` : "Trade"}
                         </span>
                         {busy ? (
@@ -564,7 +563,7 @@ export function SleeperImportPanel({
         {analyzeError && (
           <p
             role="alert"
-            className="border border-signal-danger/40 bg-signal-danger/10 p-4 text-sm text-signal-danger"
+            className="border-t-3 border-flare py-3 text-sm font-semibold text-signal-danger"
           >
             {analyzeError}
           </p>
@@ -620,15 +619,15 @@ export function SleeperImportPanel({
                   type="button"
                   onClick={() => pickTrade(selectedTradeId, "share")}
                   disabled={analyzing}
-                  className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  className="ss-btn ss-btn-outline ss-btn-sm"
                 >
                   Create share link
                 </button>
               )}
 
               {evidence.length > 0 && (
-                <details className="border border-line bg-surface/40 p-4">
-                  <summary className="cursor-pointer text-sm font-medium text-ink">
+                <details className="border-t border-line pt-3">
+                  <summary className="min-h-11 cursor-pointer py-2 text-sm font-bold text-ink">
                     How we detected your league format
                   </summary>
                   <ul
@@ -664,17 +663,9 @@ function PanelShell({ children }: { children: React.ReactNode }) {
     <section
       id="sleeper-import"
       aria-label="Import a trade from Sleeper"
-      className="relative overflow-hidden border border-line bg-surface/60 p-5 sm:p-6"
+      className="border-t-6 border-line pt-5 sm:pt-6"
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -left-16 -top-16 h-44 w-44 "
-        style={{
-          background:
-            "radial-gradient(circle, rgba(34,211,238,0.16) 0%, rgba(168,85,247,0.08) 50%, transparent 75%)",
-        }}
-      />
-      <div className="relative">{children}</div>
+      <div>{children}</div>
     </section>
   );
 }
@@ -687,22 +678,14 @@ function PanelHeader({
   description: string;
 }) {
   return (
-    <div className="flex items-start gap-3">
-      <span
-        aria-hidden="true"
-        className="flex h-10 w-10 shrink-0 items-center justify-center bg-violet text-on-violet"
-      >
-        <Sparkles className="h-5 w-5" />
-      </span>
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">
-          Sleeper import
-        </p>
-        <h2 className="mt-0.5 text-lg font-semibold text-ink">{title}</h2>
-        <p className="mt-1 max-w-2xl text-sm leading-relaxed text-ink-muted">
-          {description}
-        </p>
-      </div>
+    <div>
+      <p className="ss-kicker">Sleeper import</p>
+      <h2 className="ss-display mt-1 text-[clamp(32px,5vw,44px)] text-ink">
+        {title}
+      </h2>
+      <p className="mt-3 max-w-2xl leading-relaxed text-ink-muted">
+        {description}
+      </p>
     </div>
   );
 }
@@ -724,7 +707,7 @@ function BackBar({
       <button
         type="button"
         onClick={onBack}
-        className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-3 py-2 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="ss-btn ss-btn-outline ss-btn-sm"
       >
         <ArrowLeft aria-hidden="true" className="h-4 w-4" />
         Back to the trade builder
@@ -746,7 +729,7 @@ function BackBar({
  */
 function SavedHandleHint() {
   return (
-    <p className="mt-4 flex items-start gap-2.5 border border-line bg-ground/50 p-3 text-sm leading-relaxed text-ink-muted">
+    <p className="mt-4 flex items-start gap-2.5 border-t border-line pt-3 text-sm leading-relaxed text-ink-muted">
       <UserPlus
         aria-hidden="true"
         className="mt-0.5 h-4 w-4 shrink-0 text-accent"

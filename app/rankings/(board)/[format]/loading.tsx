@@ -17,7 +17,7 @@ import { ScrollToTop } from "@/components/scroll-to-top";
  * docs/seo-audit/seo-audit-and-plan.md finding D04 gives: it redirects, and a
  * boundary above a redirect turns a 307 into a meta refresh inside a 200.
  *
- * Same branded card as app/leagues/loading.tsx (PERF-T034, docs/performance/
+ * Same centered status block as app/leagues/loading.tsx (PERF-T034, docs/performance/
  * site-speed-audit-and-plan.md 4.20).
  *
  * The section name sits in the same live region as the sentence below it, so
@@ -41,14 +41,12 @@ export default function Loading() {
       <div
         role="status"
         aria-live="polite"
-        className="flex flex-col items-center gap-5 border border-line bg-surface-elevated px-10 py-12"
+        className="flex flex-col items-center gap-5 px-10 py-12"
       >
         <PulseLoader size={96} decorative />
         <div className="flex flex-col items-center gap-1.5 text-center">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
-            Rankings
-          </p>
-          <p className="text-sm font-medium tracking-wide text-ink-muted">
+          <p className="ss-kicker">Rankings</p>
+          <p className="text-base font-medium text-ink-muted">
             Loading the fantasy football rankings.
           </p>
         </div>

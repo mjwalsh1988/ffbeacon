@@ -38,12 +38,12 @@ const VERDICT: Record<Who, { label: string; body: string; tone: string }> = {
   contender: {
     label: "Decline, or ask for more",
     body: `You are 5 and 1 with the third-best roster. This deal takes ${Math.abs(TRADE.winsDelta).toFixed(1)} projected wins off your season and drops your playoff odds from ${TRADE.oddsBefore} to ${TRADE.oddsAfter} percent. The first-round pick cannot start for you in December. The ${TRADE.valuePct} percent of value you gain is real, and it is the wrong currency for the season you are in.`,
-    tone: "border-accent/60",
+    tone: "border-line",
   },
   rebuilder: {
     label: "Accept",
     body: `You are 1 and 5 and the season is already gone. The ${Math.abs(TRADE.winsDelta).toFixed(1)} projected wins you lose were never going to matter, and you turn a receiver who will be 30 next year into a 23-year-old and a first. The ${TRADE.valuePct} percent of value you gain is the currency you are collecting, and this is the price a contender pays in October.`,
-    tone: "border-violet-ink/60",
+    tone: "border-line",
   },
 };
 
@@ -54,12 +54,9 @@ export function SameTradeTwoWays() {
 
   return (
     <div
-      className="p-px"
-      style={{
-        backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)",
-      }}
+      className="border-t-3 border-line"
     >
-      <div className="bg-surface-elevated p-4 sm:p-5">
+      <div className="pt-4">
         <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
           Try it: the same trade, graded both ways
         </h3>
@@ -68,7 +65,7 @@ export function SameTradeTwoWays() {
         </p>
 
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <div className="border border-line bg-ground/60 p-3">
+          <div className="border-t border-line pt-3">
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
               You send
             </p>
@@ -78,7 +75,7 @@ export function SameTradeTwoWays() {
               ))}
             </ul>
           </div>
-          <div className="border border-line bg-ground/60 p-3">
+          <div className="border-t border-line pt-3">
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
               You receive
             </p>
@@ -91,7 +88,7 @@ export function SameTradeTwoWays() {
         </div>
 
         <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-          <div className="border border-line bg-ground/60 px-3 py-2">
+          <div className="border-t border-line pt-2">
             <dt className="text-[11px] uppercase tracking-[0.12em] text-ink-subtle">
               Value
             </dt>
@@ -99,7 +96,7 @@ export function SameTradeTwoWays() {
               Up {TRADE.valuePct}%
             </dd>
           </div>
-          <div className="border border-line bg-ground/60 px-3 py-2">
+          <div className="border-t border-line pt-2">
             <dt className="text-[11px] uppercase tracking-[0.12em] text-ink-subtle">
               Wins
             </dt>
@@ -107,7 +104,7 @@ export function SameTradeTwoWays() {
               Down {Math.abs(TRADE.winsDelta).toFixed(1)} wins
             </dd>
           </div>
-          <div className="col-span-2 border border-line bg-ground/60 px-3 py-2 sm:col-span-1">
+          <div className="col-span-2 border-t border-line pt-2 sm:col-span-1">
             <dt className="text-[11px] uppercase tracking-[0.12em] text-ink-subtle">
               Playoff odds
             </dt>
@@ -134,8 +131,8 @@ export function SameTradeTwoWays() {
                   key={value}
                   className={`flex min-h-11 cursor-pointer items-center gap-2 border px-3 py-2 text-sm transition-colors focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus ${
                     checked
-                      ? "border-accent bg-accent/10 text-ink"
-                      : "border-line bg-ground/60 text-ink-muted hover:border-line-accent"
+                      ? "border-accent bg-wash text-ink"
+                      : "border-line bg-ground text-ink-muted hover:bg-wash"
                   }`}
                 >
                   <input
@@ -167,7 +164,7 @@ export function SameTradeTwoWays() {
         <div
           aria-live="polite"
           aria-atomic="true"
-          className={`mt-4 border-l-4 bg-ground/60 p-3 sm:p-4 ${verdict.tone}`}
+          className={`mt-4 border-t-3 pt-3 ${verdict.tone}`}
         >
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
             Verdict for{" "}
@@ -206,7 +203,7 @@ export function SendChecklist() {
   const done = checked.filter(Boolean).length;
 
   return (
-    <fieldset className="border border-line bg-surface/60 p-4 sm:p-5">
+    <fieldset className="border-t-[3px] border-line pt-4">
       <legend className="px-1 text-sm font-semibold text-ink">
         The eight questions
       </legend>
@@ -221,7 +218,7 @@ export function SendChecklist() {
             <li key={item}>
               <label
                 htmlFor={id}
-                className="flex min-h-11 cursor-pointer items-start gap-3 px-2 py-2 text-sm leading-relaxed text-ink transition-colors hover:bg-ink/[0.04]"
+                className="flex min-h-11 cursor-pointer items-start gap-3 px-2 py-2 text-sm leading-relaxed text-ink transition-colors hover:bg-wash"
               >
                 <input
                   id={id}
@@ -230,7 +227,7 @@ export function SendChecklist() {
                   onChange={() =>
                     setChecked((prev) => prev.map((v, j) => (j === i ? !v : v)))
                   }
-                  className="mt-1 h-4 w-4 shrink-0 accent-[#22D3EE] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  className="mt-1 h-4 w-4 shrink-0 accent-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 />
                 <span
                   className={checked[i] ? "text-ink-muted line-through" : ""}

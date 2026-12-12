@@ -45,8 +45,7 @@ export function LatestBriefPanel({
   return (
     <section
       aria-labelledby="latest-brief-heading"
-      className="mb-6 border border-violet-ink/40 bg-surface/60 p-5 sm:p-6"
-      style={{ boxShadow: "0 0 80px -52px rgba(168, 85, 247, 0.55)" }}
+      className="mb-6 border-t-[3px] border-line p-5 sm:p-6"
     >
       <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-violet-ink">
         <BookOpen aria-hidden="true" className="h-3.5 w-3.5" />

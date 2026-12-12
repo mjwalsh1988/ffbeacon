@@ -3,11 +3,10 @@
  *
  * WHAT IS NOT HERE, ON PURPOSE
  *   `fmtPoints`, `fmtSigned`, `pctLabel`, `pctWords`, `recordLabel`,
- *   `opponentLabel`, `opponentWords`, `ordinal`, `withUsername`, the hairline
- *   and the elevated wash all live in components/league-schedule/format.ts and
+ *   `opponentLabel`, `opponentWords`, `ordinal`, `withUsername`
+ *   and the shared constants all live in components/league-schedule/format.ts and
  *   are imported from there. Copying a points formatter is how "6-2" and
- *   "6-2-0" end up on the same page, and copying a gradient string is how one
- *   surface quietly drifts to a different purple.
+ *   "6-2-0" end up on the same page.
  *
  * THE NULL RULE, INHERITED: nothing in here turns a null into a number. A
  * helper that returned "0.0" for a missing projection would put an answer on
@@ -57,25 +56,23 @@ export const ENVIRONMENT_TIER_SUFFIX: Record<EnvironmentTier, string> = {
 };
 
 export const ENVIRONMENT_TIER_CLASS: Record<EnvironmentTier, string> = {
-  high: "border-accent/50 text-accent",
+  high: "border-line text-ink font-bold",
   neutral: "border-line text-ink-muted",
-  low: "border-signal-warning/40 text-signal-warning",
+  low: "border-dashed border-line text-ink-muted",
 };
 
 /**
  * The status chip, matched to the four bands. Paired with the word every time.
  *
- * Text colors match components/team-status-badge.tsx, and for the same reason:
- * measured against its own 10 percent fill, `brand-purple` runs 4.03 to 4.70
- * and fails AA on the darker card grounds, while `purple-400` runs 5.78 to
- * 6.96. The border stays on `brand-purple`, which is decoration and answers to
- * the 3:1 non-text threshold.
+ * Square outlined tags, told apart by fill and border style as well as by
+ * the word that always sits inside them: ink fill, plain outline, wash fill,
+ * dashed outline.
  */
 export const STATUS_TONE: Record<TeamStatusKey, string> = {
-  competitor: "border-accent/50 bg-accent/10 text-accent",
-  loaded: "border-signal-success/50 bg-signal-success/10 text-signal-success",
-  middle: "border-line-accent bg-ground/60 text-ink-muted",
-  rebuilder: "border-violet-ink/50 bg-violet/10 text-purple-400",
+  competitor: "border-line bg-ink text-ground",
+  loaded: "border-line text-ink",
+  middle: "border-line bg-wash text-ink-muted",
+  rebuilder: "border-dashed border-line text-ink",
 };
 
 /**
@@ -138,8 +135,8 @@ export function matchupTone(multiplier: number | null): string {
   const percent = Math.round(Math.abs(multiplier - 1) * 100);
   if (percent < 2) return "border-line text-ink-muted";
   return multiplier > 1
-    ? "border-accent/50 text-accent"
-    : "border-signal-warning/40 text-signal-warning";
+    ? "border-line text-ink font-bold"
+    : "border-dashed border-line text-ink-muted";
 }
 
 /**

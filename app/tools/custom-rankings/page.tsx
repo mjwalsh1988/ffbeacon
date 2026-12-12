@@ -17,7 +17,6 @@ import { buildRunPayload, type RunPayload } from "@/lib/ranking-boards/run-paylo
 import { readGuestId } from "@/lib/ranking-boards/guest";
 import { loadRankerSiteStats } from "@/lib/ranking-boards/community-state";
 import { PageBody } from "@/components/app-shell/page-body";
-import { PageMasthead, type MastheadChip } from "@/components/app-shell/page-masthead";
 import { SectionLoadingCard } from "@/components/section-loading-card";
 import { RankerApp } from "./ranker-app";
 import { WrittenSections } from "./written-sections";
@@ -55,9 +54,13 @@ export default async function CustomRankingsPage({
   const params = await searchParams;
   const stats = await loadRankerSiteStats();
 
-  const chips: MastheadChip[] = [
-    { label: "Free", tone: "cyan" },
-    { label: "Tiers and IDP", tone: "purple" },
+  const chips = ["Free", "Tiers and IDP"];
+  const statRows = [
+    { label: "Boards built", value: stats.boardsBuilt.toLocaleString("en-US") },
+    { label: "Players ranked", value: stats.playersRanked.toLocaleString("en-US") },
+    ...(stats.communityBoards > 0
+      ? [{ label: "In community rankings", value: stats.communityBoards.toLocaleString("en-US") }]
+      : []),
   ];
 
   return (
@@ -77,26 +80,15 @@ export default async function CustomRankingsPage({
         }}
       />
       <PageBody width="tool">
-        <PageMasthead
-          eyebrow="Tools"
-          title="Build your own fantasy football rankings"
-          description="Beacon Ranker asks you about two players at a time and builds your custom rankings from the answers. Start from FF Beacon's rankings or another source, draw tiers, and share the board."
-          chips={chips}
-          stats={[
-            { label: "Boards built", value: stats.boardsBuilt.toLocaleString("en-US"), accent: "cyan" },
-            { label: "Players ranked", value: stats.playersRanked.toLocaleString("en-US"), accent: "purple" },
-            ...(stats.communityBoards > 0
-              ? [
-                  {
-                    label: "In community rankings",
-                    value: stats.communityBoards.toLocaleString("en-US"),
-                    accent: "plain" as const,
-                  },
-                ]
-              : []),
-          ]}
-        />
-        <div className="mt-8">
+        {/* The page opens on the builder: a compact title, then the control.
+            The intro copy and the site figures follow it. */}
+        <header className="ss-rule-page pt-3">
+          <p className="ss-kicker">Tools</p>
+          <h1 className="ss-display mt-2 text-[clamp(32px,5vw,52px)]">
+            Build your own fantasy football rankings
+          </h1>
+        </header>
+        <div className="mt-6">
           <Suspense fallback={<SectionLoadingCard section="Rankings builder" message="Loading your boards and the rankings to start from" />}>
             <Builder
               boardParam={params.board}
@@ -104,6 +96,26 @@ export default async function CustomRankingsPage({
               publishedFormatSlugs={stats.publishedFormatSlugs}
             />
           </Suspense>
+        </div>
+        <div className="ss-section mt-12 max-w-3xl">
+          <p className="text-[17px] leading-normal text-ink-muted">
+            Beacon Ranker asks you about two players at a time and builds your custom rankings from the answers. Start from FF Beacon&apos;s rankings or another source, draw tiers, and share the board.
+          </p>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {chips.map((chip) => (
+              <li key={chip} className="ss-tag">
+                {chip}
+              </li>
+            ))}
+          </ul>
+          <dl className="mt-6 flex flex-wrap gap-x-10 gap-y-4">
+            {statRows.map((s) => (
+              <div key={s.label} className="flex flex-col">
+                <dt className="ss-label order-2 mt-1 text-ink-muted">{s.label}</dt>
+                <dd className="ss-display text-[32px]">{s.value}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
         <Written />
       </PageBody>

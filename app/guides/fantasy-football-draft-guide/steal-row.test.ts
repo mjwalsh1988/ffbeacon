@@ -33,19 +33,19 @@ describe("readableAccent", () => {
     expect(readableAccent("#22D3EE").toLowerCase()).toBe("#22d3ee");
   });
 
-  it("falls back to brand purple when there is no team color", () => {
-    expect(readableAccent(null)).toBe("#A855F7");
-    expect(readableAccent("")).toBe("#A855F7");
+  it("falls back to the violet token when there is no team color", () => {
+    expect(readableAccent(null)).toBe("rgb(var(--c-violet))");
+    expect(readableAccent("")).toBe("rgb(var(--c-violet))");
   });
 
   it("refuses a malformed value rather than emitting broken CSS", () => {
-    expect(readableAccent("red")).toBe("#A855F7");
-    expect(readableAccent("#fff")).toBe("#A855F7");
-    expect(readableAccent("javascript:alert(1)")).toBe("#A855F7");
+    expect(readableAccent("red")).toBe("rgb(var(--c-violet))");
+    expect(readableAccent("#fff")).toBe("rgb(var(--c-violet))");
+    expect(readableAccent("javascript:alert(1)")).toBe("rgb(var(--c-violet))");
   });
 
-  it("always returns a six-digit hex", () => {
-    for (const input of ["#101820", "#5A1414", "#000000", "#002C5F", null]) {
+  it("always returns a six-digit hex for a real team color", () => {
+    for (const input of ["#101820", "#5A1414", "#000000", "#002C5F"]) {
       expect(readableAccent(input)).toMatch(/^#[0-9a-f]{6}$/i);
     }
   });

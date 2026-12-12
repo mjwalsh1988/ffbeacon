@@ -7,14 +7,13 @@
 import { callLabel } from "@/lib/league-blueprint/calls";
 import type { CallStrength, PlayerCall } from "@/lib/league-blueprint/types";
 
-const BASE =
-  "inline-flex shrink-0 items-center px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.12em]";
+const BASE = "ss-tag shrink-0 uppercase";
 
 const TONE: Record<PlayerCall["call"], string> = {
-  sell: "bg-signal-warning/15 text-signal-warning",
-  build: "bg-violet/15 text-violet-ink",
-  hold: "bg-ink/[0.07] text-ink-muted",
-  cut: "bg-signal-danger/15 text-signal-danger",
+  sell: "ss-tag-flare",
+  build: "ss-tag-violet",
+  hold: "ss-tag-dashed",
+  cut: "ss-tag-ink",
 };
 
 export function CallTag({ call }: { call: PlayerCall }) {
@@ -24,7 +23,7 @@ export function CallTag({ call }: { call: PlayerCall }) {
 /** A buy target's strength: "Hard buy" or "Soft buy". */
 export function BuyTag({ strength }: { strength: CallStrength }) {
   return (
-    <span className={`${BASE} bg-signal-positive/15 text-signal-positive`}>
+    <span className={`${BASE} ss-tag-lamp`}>
       {strength === "hard" ? "Hard buy" : "Soft buy"}
     </span>
   );

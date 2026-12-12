@@ -26,13 +26,13 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { HAIRLINE_STYLE, withUsername } from "@/components/league-schedule/format";
+import { withUsername } from "@/components/league-schedule/format";
 import { CONTROL, RosterSelect } from "@/components/league-lineups/roster-select";
 import type { LineupTeamOption } from "@/lib/league-lineups/types";
 import type { LineupWeekOption } from "@/lib/league-lineups/weeks";
 
 const STEPPER =
-  "inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-40";
+  "ss-seg !min-w-0 h-11 w-11 shrink-0 !p-0 disabled:cursor-not-allowed disabled:border-dashed disabled:text-ink-subtle";
 
 const FIRST_NOTE_ID = "lineup-week-first-note";
 const LAST_NOTE_ID = "lineup-week-last-note";
@@ -89,22 +89,12 @@ export function LineupControls({
   };
 
   return (
-    <div className="sticky top-[5.5rem] z-20 overflow-hidden border border-line bg-surface/80 supports-[backdrop-filter]:bg-surface/60">
-      {/* pointer-events-none, like every other copy of this hairline on the
-          site. It is absolutely positioned across the full width of the bar,
-          so without it a pointer (and a screen reader following one) lands on
-          a decorative gradient instead of the control underneath. */}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px"
-        style={HAIRLINE_STYLE}
-      />
-
+    <div className="ss-rule-section sticky top-0 z-20 bg-ground">
       {/* One row from sm up, two on a phone, and nothing is dropped at either
           width. The labels are sr-only because each option already reads
           "Week 8 (this week)" and "Team name (6-2)", so a visible label above
           the control would repeat what the control says. */}
-      <div className="flex flex-wrap items-center gap-2 px-3 py-2 sm:gap-3 sm:px-4">
+      <div className="flex flex-wrap items-center gap-2 py-3 sm:gap-3">
         <div className="min-w-0 flex-1 basis-full sm:basis-0">
           <RosterSelect id="lineup-team-select" rosterId={rosterId} teams={teams} onChange={goTeam} />
         </div>
@@ -179,12 +169,12 @@ export function LineupControls({
             Same shape and same reasoning as
             components/league-schedule/schedule-controls.tsx. */}
         {prevWeek === null && (
-          <p id={FIRST_NOTE_ID} className="text-[11px] leading-tight text-ink-muted">
+          <p id={FIRST_NOTE_ID} className="text-sm leading-tight text-ink-muted">
             Week {week} is the first week of this season.
           </p>
         )}
         {nextWeek === null && (
-          <p id={LAST_NOTE_ID} className="text-[11px] leading-tight text-ink-muted">
+          <p id={LAST_NOTE_ID} className="text-sm leading-tight text-ink-muted">
             Week {week} is the last week of this season.
           </p>
         )}

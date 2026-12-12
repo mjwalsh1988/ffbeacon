@@ -5,22 +5,22 @@ import { describePick, type PickLike } from "@/lib/trade-ideas/pick-label";
  * whose it was.
  *
  * READING ORDER IS THE POINT
- *   "2027 R1" in the strongest weight, the pool as a colored pill, and the
+ *   "2027 R1" in the strongest weight, the pool as a square tag, and the
  *   original owner in subtle text after it. A manager scanning a list of eight
- *   picks is looking for the round first and the owner second, and the pill is
+ *   picks is looking for the round first and the owner second, and the tag is
  *   what lets them find the early ones without reading a word.
  *
- * WHY THE POOL IS A PILL AND THE OWNER IS NOT
- *   The pool has three values and they rank. A pill can carry that in color, so
- *   the difference between an early pick and a late one is visible before it is
- *   read. The owner is an open set of names, where a pill would be twelve
- *   different chips that all look equally important and none of which mean
- *   anything at a glance.
+ * WHY THE POOL IS A TAG AND THE OWNER IS NOT
+ *   The pool has three values and they rank. A tag can carry that in its fill
+ *   and border, so the difference between an early pick and a late one is
+ *   visible before it is read. The owner is an open set of names, where a tag
+ *   would be twelve different chips that all look equally important and none of
+ *   which mean anything at a glance.
  *
  * COLOR IS NEVER THE ONLY SIGNAL
- *   The pill says its own word, so "Early" is legible with no color perception
- *   at all. The colors follow the same convention the rest of League Pulse uses
- *   for a ranking: cyan at the valuable end, purple at the other.
+ *   The tag says its own word, so "Early" is legible with no color perception
+ *   at all, and the three also differ by fill and border style: solid ink for
+ *   early, plain outline for mid, dashed outline for late.
  *
  * ONE ACCESSIBLE STRING, NOT FOUR
  *   The whole thing is one `aria-label` built by describePick, and the visible
@@ -32,9 +32,9 @@ import { describePick, type PickLike } from "@/lib/trade-ideas/pick-label";
  */
 
 const POOL_TONE: Record<string, string> = {
-  Early: "border-accent/60 bg-accent/15 text-accent",
-  Mid: "border-ink-subtle/50 bg-ink-subtle/15 text-ink",
-  Late: "border-violet-ink/60 bg-violet/15 text-violet-ink",
+  Early: "ss-tag-ink",
+  Mid: "",
+  Late: "ss-tag-dashed",
 };
 
 export function PickTag({
@@ -59,9 +59,7 @@ export function PickTag({
       {parts.pool && (
         <span
           aria-hidden="true"
-          className={`inline-flex items-center border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] ${
-            POOL_TONE[parts.pool] ?? POOL_TONE.Mid
-          }`}
+          className={`ss-tag uppercase ${POOL_TONE[parts.pool] ?? POOL_TONE.Mid}`}
         >
           {parts.pool}
         </span>

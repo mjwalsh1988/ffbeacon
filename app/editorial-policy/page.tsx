@@ -55,8 +55,7 @@ const CONTACT = SITE.legalContactEmail;
  * makes them.
  */
 
-const LINK_CLASS =
-  "text-accent underline hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
+const LINK_CLASS = "ss-link text-violet-ink";
 
 function PageLink({ href, children }: { href: string; children: ReactNode }) {
   return (
@@ -76,11 +75,11 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <section aria-labelledby={id}>
-      <h2 id={id} className="text-2xl font-semibold tracking-tight text-ink">
+    <section className="ss-section" aria-labelledby={id}>
+      <h2 id={id} className="ss-display text-[32px] text-ink sm:text-[40px]">
         {title}
       </h2>
-      <div className="mt-3 space-y-3">{children}</div>
+      <div className="mt-4 space-y-4">{children}</div>
     </section>
   );
 }
@@ -98,7 +97,7 @@ export default function EditorialPolicyPage() {
             </>
           }
         />
-        <article className="mt-8 space-y-8 leading-relaxed text-ink-muted">
+        <article className="mt-10 max-w-[780px] space-y-12 text-[18px] leading-[1.6] text-ink-muted">
           <p>
             This page says who writes {SITE.name}, where the numbers on it come from,
             which parts are written by a person and which are produced by software,
@@ -166,7 +165,7 @@ export default function EditorialPolicyPage() {
               The <PageLink href="/brief">Beacon Brief</PageLink> has two main kinds
               of page, and they are made differently.
             </p>
-            <h3 className="pt-1 text-base font-semibold text-ink">Relays</h3>
+            <h3 className="pt-4 text-[22px] font-bold leading-snug text-ink">Relays</h3>
             <p>
               A Relay is a short report of something an NFL reporter posted: an
               injury, a signing, a depth chart change. A Relay is an automated
@@ -182,7 +181,7 @@ export default function EditorialPolicyPage() {
               single-story articles in the Brief were produced the same automated way
               and are kept out of search engines too.
             </p>
-            <h3 className="pt-1 text-base font-semibold text-ink">Weekly editions</h3>
+            <h3 className="pt-4 text-[22px] font-bold leading-snug text-ink">Weekly editions</h3>
             <p>
               A weekly edition is the long read: the week&apos;s games, how the
               projections did, injuries, and what to do about it. The research for an

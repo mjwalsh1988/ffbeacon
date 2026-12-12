@@ -58,7 +58,7 @@ import { LinkTile } from "@/components/link-tile";
  * sentence boundary; the headings, their ids and their order are unchanged,
  * so every in-page link and the FAQPage JSON-LD still match.
  *
- * Icons, the eyebrows, the step watermarks and the position tiles are
+ * Icons, the eyebrows, the step numerals and the position tiles are
  * decorative (aria-hidden). The one visible thing added for a screen reader
  * is the "Step N" prefix inside each step heading, followed by an sr-only
  * colon so the two run as "Step 1: The projection" rather than one word.
@@ -90,7 +90,7 @@ export type WrittenSectionsProps = {
   closestCalls?: Partial<Record<StartSitPositionKey, ReactNode>>;
 };
 
-const LINK_CLASS = "font-medium text-accent underline underline-offset-2 hover:text-accent/80";
+const LINK_CLASS = "ss-link font-medium";
 
 /* ---------- Position metadata ---------- */
 
@@ -116,8 +116,8 @@ const POSITION_META: Record<StartSitPositionKey, PositionMeta> = {
     abbr: "QB",
     name: "Quarterback",
     factorsLabel: "Key factors at quarterback",
-    tile: "border-position-qb/40 bg-position-qb/15 text-position-qb",
-    dot: "bg-position-qb",
+    tile: "ss-tag-ink",
+    dot: "bg-ink",
     factors: [
       { icon: Activity, label: "Volume" },
       { icon: Shield, label: "Matchup" },
@@ -130,8 +130,8 @@ const POSITION_META: Record<StartSitPositionKey, PositionMeta> = {
     abbr: "RB",
     name: "Running back",
     factorsLabel: "Key factors at running back",
-    tile: "border-position-rb/40 bg-position-rb/15 text-position-rb",
-    dot: "bg-position-rb",
+    tile: "ss-tag-violet",
+    dot: "bg-violet",
     factors: [
       { icon: Dumbbell, label: "Workload" },
       { icon: Hand, label: "Receiving work" },
@@ -144,8 +144,8 @@ const POSITION_META: Record<StartSitPositionKey, PositionMeta> = {
     abbr: "WR",
     name: "Wide receiver",
     factorsLabel: "Key factors at wide receiver",
-    tile: "border-position-wr/40 bg-position-wr/15 text-position-wr",
-    dot: "bg-position-wr",
+    tile: "",
+    dot: "bg-ink-subtle",
     factors: [
       { icon: Crosshair, label: "Target share" },
       { icon: Shield, label: "Matchup" },
@@ -157,8 +157,8 @@ const POSITION_META: Record<StartSitPositionKey, PositionMeta> = {
     abbr: "TE",
     name: "Tight end",
     factorsLabel: "Key factors at tight end",
-    tile: "border-position-te/40 bg-position-te/15 text-position-te",
-    dot: "bg-position-te",
+    tile: "ss-tag-lamp",
+    dot: "bg-lamp",
     factors: [
       { icon: Crosshair, label: "Target share" },
       { icon: Route, label: "Route participation" },
@@ -171,8 +171,8 @@ const POSITION_META: Record<StartSitPositionKey, PositionMeta> = {
     abbr: "FLEX",
     name: "Flex",
     factorsLabel: "Key factors in the flex",
-    tile: "border-violet-ink/40 bg-violet/15 text-violet-ink",
-    dot: "bg-violet",
+    tile: "ss-tag-wash",
+    dot: "bg-wash border border-line",
     factors: [
       { icon: ChartLine, label: "Projected points" },
       { icon: ArrowUpDown, label: "Floor against ceiling" },
@@ -184,8 +184,8 @@ const POSITION_META: Record<StartSitPositionKey, PositionMeta> = {
     abbr: "K/DEF",
     name: "Defense and kicker",
     factorsLabel: "Key factors at defense and kicker",
-    tile: "border-position-k/40 bg-position-k/15 text-position-k",
-    dot: "bg-position-k",
+    tile: "ss-tag-dashed",
+    dot: "bg-ink-muted",
     factors: [
       { icon: ScrollText, label: "Game script" },
       { icon: ShieldCheck, label: "Takeaways" },
@@ -299,17 +299,17 @@ function StepCard({
   children: ReactNode;
 }) {
   return (
-    <li className="relative overflow-hidden border border-line bg-surface/40 p-5 sm:p-6">
+    <li className="relative border-t-3 border-line pt-4">
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute -right-1 -top-5 select-none font-mono text-8xl font-extrabold leading-none text-ink/[0.04]"
+        className="ss-display pointer-events-none absolute -top-1 right-0 select-none text-[56px] leading-none text-ink-subtle"
       >
         {String(step).padStart(2, "0")}
       </span>
       <div className="relative flex items-center gap-3">
         <FeatureIconTile icon={icon} size="md" />
-        <h3 className="text-base font-semibold leading-tight text-ink sm:text-lg">
-          <span className="block text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">
+        <h3 className="text-base font-bold leading-tight text-ink sm:text-lg">
+          <span className="ss-kicker block">
             Step {step}
             <span className="sr-only">: </span>
           </span>
@@ -331,7 +331,7 @@ function HowCalculatedSection({ projectionSourceName }: { projectionSourceName: 
         title="How the Beacon Breakdown start/sit verdict is calculated"
       />
 
-      <ol role="list" className="grid gap-4 md:grid-cols-2">
+      <ol role="list" className="grid gap-x-8 gap-y-8 md:grid-cols-2">
         <StepCard step={1} icon={ChartLine} title="The projection">
           It starts with a weekly point projection from {projectionSourceName}, rescored under the format set in
           the site header rather than left in one generic scoring. That single adjustment is why a TE premium league
@@ -355,8 +355,8 @@ function HowCalculatedSection({ projectionSourceName }: { projectionSourceName: 
         </StepCard>
       </ol>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <div className="flex items-start gap-3 border border-line bg-ground/40 p-4">
+      <div className="grid gap-x-8 gap-y-6 md:grid-cols-2">
+        <div className="flex items-start gap-3 border-t border-line pt-4">
           <FeatureIconTile icon={Clock} size="sm" />
           <p className="text-sm leading-relaxed text-ink-muted">
             Projections and injury designations refresh once a day; the timestamp above the board is the exact time
@@ -412,16 +412,16 @@ function FormatSection({ formatSlug, formatDisplay }: { formatSlug: string; form
           </p>
         </div>
 
-        <div className="border border-line bg-surface/40 p-4 sm:p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">Your board is set to</p>
-          <p className="mt-1 text-xl font-bold tracking-tight text-ink">{formatDisplay}</p>
+        <div className="border-t-3 border-line pt-4">
+          <p className="ss-label font-semibold text-ink-subtle">Your board is set to</p>
+          <p className="ss-display mt-1 text-[28px] text-ink">{formatDisplay}</p>
           <p className="mt-1 text-xs leading-relaxed text-ink-muted">
             Change it from the format control in the site header.
           </p>
           <ul role="list" aria-label="How the formats differ" className="mt-4 space-y-2.5 border-t border-line pt-4">
             {FORMAT_NOTES.map(({ label, note }) => (
               <li key={label} className="flex items-start gap-2.5 text-sm leading-snug">
-                <span aria-hidden="true" className="mt-1.5 h-1.5 w-1.5 shrink-0 bg-violet" />
+                <span aria-hidden="true" className="mt-1.5 h-1.5 w-1.5 shrink-0 bg-ink" />
                 <span>
                   <span className="font-semibold text-ink">{label}</span>
                   <span className="text-ink-muted">: {note}</span>
@@ -439,8 +439,8 @@ function FormatSection({ formatSlug, formatDisplay }: { formatSlug: string; form
 
 function PositionJumpNav() {
   return (
-    <nav aria-label="Start/sit advice by position" className="border border-line bg-surface/30 p-4 sm:p-5">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">Advice by position</p>
+    <nav aria-label="Start/sit advice by position" className="border-t-3 border-line pt-4">
+      <p className="ss-kicker">Advice by position</p>
       <ul role="list" className="mt-3 flex flex-wrap gap-2">
         {POSITION_ORDER.map((key) => {
           const meta = POSITION_META[key];
@@ -448,7 +448,7 @@ function PositionJumpNav() {
             <li key={key}>
               <a
                 href={`#${meta.id}`}
-                className="inline-flex min-h-11 items-center gap-2 border border-line-accent bg-ground/60 px-4 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="ss-btn ss-btn-outline ss-btn-sm"
               >
                 <span aria-hidden="true" className={`h-2 w-2 ${meta.dot}`} />
                 {meta.name}
@@ -474,28 +474,28 @@ function PositionSection({
   return (
     <section
       aria-labelledby={meta.id}
-      className="scroll-mt-24 border border-line bg-surface/30 p-5 sm:p-7"
+      className="scroll-mt-4 border-t-3 border-line pt-5"
     >
       <div className="flex items-start gap-4">
         <span
           aria-hidden="true"
-          className={`flex h-14 w-14 shrink-0 items-center justify-center border font-mono font-extrabold tracking-wide ${
+          className={`ss-tag flex h-14 w-14 shrink-0 items-center justify-center font-extrabold ${
             meta.abbr.length > 3 ? "text-xs" : "text-base"
           } ${meta.tile}`}
         >
           {meta.abbr}
         </span>
         <div className="min-w-0 flex-1">
-          <h2 id={meta.id} className="scroll-mt-24 text-xl font-semibold tracking-tight text-ink sm:text-2xl">
+          <h2 id={meta.id} className="ss-display scroll-mt-4 text-[clamp(30px,4vw,40px)] text-ink">
             {copy.heading}
           </h2>
           <ul role="list" aria-label={meta.factorsLabel} className="mt-3 flex flex-wrap gap-2">
             {meta.factors.map(({ icon: Icon, label }) => (
               <li
                 key={label}
-                className="inline-flex items-center gap-1.5 border border-line-accent bg-ground/60 px-3 py-1 text-xs font-medium text-ink-muted"
+                className="ss-tag inline-flex items-center gap-1.5"
               >
-                <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-accent" />
+                <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
                 {label}
               </li>
             ))}
@@ -525,14 +525,14 @@ function MethodSection() {
         eyebrow="In order"
         title="How do I decide who to start in fantasy football?"
       />
-      <ol role="list" className="space-y-3">
+      <ol role="list" className="border-t-3 border-line">
         {METHOD_STEPS.map(({ icon: Icon, text }, index) => (
-          <li key={text} className="flex gap-4 border border-line bg-surface/30 p-4 sm:p-5">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center bg-violet font-mono text-sm font-extrabold text-[#07070D]">
+          <li key={text} className="flex gap-4 border-b border-line py-4">
+            <span className="ss-fig flex h-9 w-9 shrink-0 items-center justify-center bg-ink text-sm font-extrabold text-ground">
               {index + 1}
             </span>
             <div className="flex min-w-0 flex-1 items-start gap-3">
-              <Icon aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
+              <Icon aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-ink" />
               <p className="leading-relaxed text-ink-muted">{text}</p>
             </div>
           </li>
@@ -547,7 +547,7 @@ function MethodSection() {
 function FaqSection() {
   return (
     <section aria-labelledby="start-sit-faq" className="grid gap-8 lg:grid-cols-[18rem_minmax(0,1fr)]">
-      <div className="lg:sticky lg:top-24 lg:self-start">
+      <div className="lg:sticky lg:top-4 lg:self-start">
         <FeatureSectionHeader
           id="start-sit-faq"
           layout="stacked"
@@ -571,16 +571,8 @@ function SetLineupSection() {
   return (
     <section
       aria-labelledby="start-sit-lineup"
-      className="relative overflow-hidden border border-violet-ink/40 p-6 sm:p-8"
-      style={{ boxShadow: "0 0 100px -55px rgba(168, 85, 247, 0.8)" }}
+      className="border-t-6 border-line pt-6"
     >
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px"
-        style={{
-          backgroundImage: "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-        }}
-      />
       <div className="grid items-center gap-6 md:grid-cols-[minmax(0,1fr)_auto]">
         <div>
           <FeatureSectionHeader
@@ -598,7 +590,7 @@ function SetLineupSection() {
         </div>
         <Link
           href="/tools/league-pulse"
-          className="group inline-flex min-h-12 items-center justify-center gap-2 bg-violet px-6 py-3 text-sm font-bold text-[#07070D] transition hover:brightness-110 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="ss-btn ss-btn-violet group"
         >
           Set your whole lineup for the week
           <ArrowRight

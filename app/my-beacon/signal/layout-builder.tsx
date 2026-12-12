@@ -297,7 +297,7 @@ export function LayoutBuilder({
               title={
                 present ? `${TYPE_LABEL[type]} is already on your profile` : undefined
               }
-              className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface px-3 py-2 text-sm font-medium text-ink transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-50"
+              className="ss-btn ss-btn-outline ss-btn-sm"
             >
               <Plus aria-hidden="true" className="h-4 w-4 text-accent" />
               {TYPE_LABEL[type]}
@@ -369,7 +369,7 @@ export function LayoutBuilder({
 
       {/* Block list */}
       {blocks.length === 0 ? (
-        <p className="border border-dashed border-line bg-ground/40 px-4 py-6 text-center text-sm text-ink-muted">
+        <p className="border-t-[3px] border-line pt-4 text-center text-sm text-ink-muted">
           No blocks yet. Add one above to start building your profile.
         </p>
       ) : (
@@ -377,7 +377,7 @@ export function LayoutBuilder({
           {blocks.map((block, index) => (
             <li
               key={block.id}
-              className="border border-line bg-surface p-3 sm:p-4"
+              className="border-b border-line py-3"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -434,7 +434,7 @@ export function LayoutBuilder({
           ref={saveRef}
           onClick={save}
           disabled={saving}
-          className="inline-flex min-h-11 items-center bg-lamp px-4 py-2 text-sm font-semibold text-[#07070D] transition-colors hover:bg-accent/90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60"
+          className="ss-btn ss-btn-lamp"
         >
           {saving ? "Saving..." : "Save layout"}
         </button>
@@ -524,7 +524,7 @@ function PickerTrigger({
       aria-controls={open ? panelId : undefined}
       aria-label={disabled ? disabledLabel : `Add ${label} block`}
       title={disabled ? disabledLabel : undefined}
-      className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface px-3 py-2 text-sm font-medium text-ink transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-50"
+      className="ss-btn ss-btn-outline ss-btn-sm"
     >
       {icon}
       {label}
@@ -564,7 +564,7 @@ function PickerPanel({
           onClose();
         }
       }}
-      className="border border-line bg-ground/40 p-3"
+      className="border-t-[3px] border-line pt-3"
     >
       <legend className="px-1 text-sm font-semibold text-ink">{legend}</legend>
       <ul role="list" className="mt-2 flex flex-col gap-1">
@@ -574,7 +574,7 @@ function PickerPanel({
               type="button"
               ref={index === 0 ? firstRef : undefined}
               onClick={() => onPick(item.key)}
-              className="flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left text-sm text-ink hover:bg-surface focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left text-sm text-ink hover:bg-ground focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <Plus aria-hidden="true" className="h-4 w-4 shrink-0 text-accent" />
               {item.label}
@@ -603,10 +603,8 @@ function LayoutRadio({
         : "Layout A (single column)";
   return (
     <label
-      className={`flex flex-1 cursor-pointer items-center gap-2 border px-3 py-2.5 text-sm font-medium transition-colors ${
-        checked
-          ? "border-accent bg-accent/10 text-ink"
-          : "border-line bg-surface text-ink-muted hover:border-line-accent"
+      className={`flex flex-1 cursor-pointer items-center gap-2 border-2 border-line px-3 py-2.5 text-sm font-medium ${
+        checked ? "bg-wash text-ink" : "bg-ground text-ink-muted hover:bg-wash"
       }`}
     >
       <input
@@ -644,7 +642,7 @@ function TextBlockEditor({
         maxLength={TEXT_BLOCK_MAX}
         aria-describedby={`${id}-count`}
         placeholder="Write a short note for your profile."
-        className="w-full border border-line bg-ground px-3 py-2 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="ss-field"
       />
       <p id={`${id}-count`} className="mt-1 text-xs text-ink-muted">
         {remaining} characters left

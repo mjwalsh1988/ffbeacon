@@ -216,17 +216,13 @@ export function LeagueSyncAll({
       : null;
 
   return (
-    <div className="mb-4 border border-line bg-surface/40 px-4 py-3">
+    <div className="ss-rule-section mb-4 py-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <span
+          <RefreshCw
             aria-hidden="true"
-            className="flex h-9 w-9 shrink-0 items-center justify-center border border-line bg-ground text-violet-ink"
-          >
-            <RefreshCw
-              className={`h-4 w-4 ${busy ? "animate-spin motion-reduce:animate-none" : ""}`}
-            />
-          </span>
+            className={`h-4 w-4 shrink-0 ${busy ? "animate-spin motion-reduce:animate-none" : ""}`}
+          />
           <div className="min-w-0">
             <p className="text-sm font-semibold text-ink">Sync all leagues</p>
             <p className="text-xs text-ink-muted">
@@ -243,12 +239,8 @@ export function LeagueSyncAll({
           aria-label={ariaLabel}
           aria-describedby={notice ? noticeId : undefined}
           onClick={start}
-          className={`inline-flex min-h-11 shrink-0 items-center gap-2 border px-4 py-2 text-xs font-bold tracking-tight transition-opacity focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-            canPress
-              ? "border-transparent bg-violet text-on-violet hover:opacity-90"
-              : busy
-                ? "border-transparent bg-violet text-on-violet opacity-70"
-                : "cursor-not-allowed border-line-accent bg-ground/70 text-ink-subtle"
+          className={`ss-btn ss-btn-sm shrink-0 ${
+            canPress || busy ? "ss-btn-violet" : "ss-btn-outline border-dashed text-ink-subtle"
           }`}
         >
           <RefreshCw
@@ -276,22 +268,22 @@ export function LeagueSyncAll({
 
 const TONE = {
   info: {
-    box: "border-accent/40 bg-accent/10",
-    icon: "text-accent",
+    box: "border-line",
+    icon: "text-ink",
     Icon: Info,
   },
   success: {
-    box: "border-signal-success/40 bg-signal-success/10",
-    icon: "text-signal-success",
+    box: "border-line",
+    icon: "text-ink",
     Icon: CheckCircle2,
   },
   warning: {
-    box: "border-signal-warning/40 bg-signal-warning/10",
-    icon: "text-signal-warning",
+    box: "border-line",
+    icon: "text-ink",
     Icon: AlertTriangle,
   },
   error: {
-    box: "border-signal-danger/40 bg-signal-danger/10",
+    box: "border-signal-danger",
     icon: "text-signal-danger",
     Icon: AlertTriangle,
   },
@@ -323,7 +315,7 @@ function NoticeBox({
       id={id}
       role="region"
       aria-label={notice.title}
-      className={`mt-3 flex items-start gap-3 border px-4 py-3 ${tone.box}`}
+      className={`mt-3 flex items-start gap-3 border-l-4 py-1 pl-3 ${tone.box}`}
     >
       <span aria-hidden="true" className={`mt-0.5 shrink-0 ${tone.icon}`}>
         <Icon className="h-4 w-4" />

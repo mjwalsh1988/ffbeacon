@@ -16,6 +16,7 @@ import {
   emailParagraph,
   emailStepList,
   esc,
+  EMAIL_COLORS,
 } from "./layout";
 
 export type SignalWelcomeData = {
@@ -52,7 +53,7 @@ export function buildSignalWelcomeEmail(data: SignalWelcomeData) {
       },
       {
         title: "2. Arrange your page",
-        body: `Pick a layout and drag your blocks into the order visitors see. Tip: build your ranking boards under <a href="${rankingsUrl}" target="_blank" style="color:#7C3AED;font-weight:bold;text-decoration:none;">My Rankings</a> first, then feature them here.`,
+        body: `Pick a layout and drag your blocks into the order visitors see. Tip: build your ranking boards under <a href="${rankingsUrl}" target="_blank" style="color:${EMAIL_COLORS.link};font-weight:bold;text-decoration:none;">My Rankings</a> first, then feature them here.`,
         linkLabel: "Arrange layout",
         href: link("layout"),
       },
@@ -78,7 +79,7 @@ export function buildSignalWelcomeEmail(data: SignalWelcomeData) {
     ${emailParagraph("When you are ready, jump back in:")}
     ${emailButton("Open My Signal", hub)}
     ${emailParagraph(
-      `Welcome to the family. We cannot wait to see what you build. Have a question? Just reply to this email or join us on <a href="${EMAIL_DISCORD_URL}" target="_blank" style="color:#7C3AED;font-weight:bold;text-decoration:none;">Discord</a>, our community is always happy to help.`,
+      `Welcome to the family. We cannot wait to see what you build. Have a question? Just reply to this email or join us on <a href="${EMAIL_DISCORD_URL}" target="_blank" style="color:${EMAIL_COLORS.link};font-weight:bold;text-decoration:none;">Discord</a>, our community is always happy to help.`,
     )}`;
 
   const text = `Welcome to the FF Beacon Signal family!

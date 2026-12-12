@@ -2,12 +2,11 @@
  * Links to every week that has a page, and the way between the Season Pulse
  * pages themselves.
  *
- * WeekStrip is a named nav of plain links. The week being viewed carries
- * aria-current="page" and the live week says so in words, because "Week 4"
- * with a cyan border and "Week 3" with a gray one is a color-only distinction
- * otherwise.
+ * WeekStrip is a named nav of plain links drawn as a joined .ss-seg row. The
+ * week being viewed carries aria-current="page" (filled ink) and the live week
+ * says so in words, so the current week is never a color-only distinction.
  *
- * PulsePages is the small set of sibling pages, drawn as tiles in the rail.
+ * PulsePages is the small set of sibling pages, drawn as link tiles.
  *
  * Server components.
  */
@@ -23,23 +22,19 @@ export function WeekStrip({ currentWeek, activeWeek }: { currentWeek: number; ac
   if (weeks.length === 0) return null;
   return (
     <nav aria-label="Weeks of the season">
-      <ul role="list" className="flex flex-wrap gap-1.5">
+      <ul role="list" className="flex flex-wrap pl-0.5">
         {weeks.map((week) => {
           const active = week === activeWeek;
           const live = week === currentWeek;
           return (
-            <li key={week}>
+            <li key={week} className="-ml-0.5 -mt-0.5">
               <Link
                 href={weekPath(week) as Route}
                 aria-current={active ? "page" : undefined}
-                className={`inline-flex min-h-11 min-w-11 items-center justify-center border px-3.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-                  active
-                    ? "border-accent bg-accent/15 text-accent underline decoration-2 underline-offset-4"
-                    : "border-line bg-surface/70 text-ink-muted hover:border-line-accent hover:text-ink"
-                }`}
+                className="ss-seg"
               >
                 Week {week}
-                {live && <span className="ml-1 font-normal opacity-80">, live</span>}
+                {live && <span className="ml-1 font-normal">, live</span>}
               </Link>
             </li>
           );

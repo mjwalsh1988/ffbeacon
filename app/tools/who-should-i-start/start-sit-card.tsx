@@ -7,11 +7,10 @@
  * headshot and the team logos.
  *
  * THE CALL IS THE LOUDEST THING ON THE CARD. A player the verdict says to
- * start gets a full-width "Start this player" banner across the top of the
- * card, a green border and glow around the whole card, and a gradient frame
- * on the headshot. A SIT card has a quiet banner in the same place and a
- * plain border. The banner always carries the word, so none of this is
- * color alone.
+ * start gets a full-width solid ink "Start this player" banner across the top
+ * of the card under a 6 px rule. A SIT card has a quiet ruled banner in the
+ * same place under a 3 px rule. There is no box around either card. The banner
+ * always carries the word, so none of this is color alone.
  *
  * READING ORDER. The DOM order is the order a screen reader hears: the
  * player's name (the h3, which is also the article's accessible name), the
@@ -60,7 +59,7 @@
  */
 
 import { positionPlural } from "@/lib/start-sit/reasons";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
   CalendarCheck,
@@ -121,17 +120,11 @@ function injuryTone(status: string): InjuryTone {
   return "warning";
 }
 
-/**
- * Red TEXT on a red-tinted pill is red-400 (#F87171), not signal.danger
- * (#EF4444). On a START card the green shell lightens the ground under the
- * pill and #EF4444 falls to about 4.4:1 there, just under AA for 11px bold;
- * #F87171 measures about 5:1 on the same ground. Border and tint keep the
- * signal color. Same rule in PILL_TONE below.
- */
+/** Injury tags are square tags with words: flare fill for a serious status, dashed for a caution, plain for clear. */
 const INJURY_PILL_TONE: Record<InjuryTone, string> = {
-  danger: "border-signal-danger/40 bg-signal-danger/15 text-red-400",
-  warning: "border-signal-warning/40 bg-signal-warning/15 text-signal-warning",
-  success: "border-signal-success/40 bg-signal-success/15 text-signal-success",
+  danger: "ss-tag-flare",
+  warning: "ss-tag-dashed",
+  success: "",
 };
 
 /**
@@ -143,10 +136,10 @@ const INJURY_PILL_TONE: Record<InjuryTone, string> = {
 type PillTone = "good" | "neutral" | "warn" | "bad";
 
 const PILL_TONE: Record<PillTone, string> = {
-  good: "border-signal-success/40 bg-signal-success/15 text-signal-success",
-  neutral: "border-line-accent bg-surface-elevated text-ink-muted",
-  warn: "border-signal-warning/40 bg-signal-warning/15 text-signal-warning",
-  bad: "border-signal-danger/40 bg-signal-danger/15 text-signal-danger",
+  good: "ss-tag-ink",
+  neutral: "ss-tag-wash",
+  warn: "ss-tag-dashed",
+  bad: "ss-tag-flare",
 };
 
 function matchupTone(multiplier: number): PillTone {
@@ -162,12 +155,8 @@ const ENVIRONMENT_TONE: Record<EnvironmentTier, PillTone> = {
   low: "warn",
 };
 
-const START_SHELL =
-  "border-signal-success/70";
-const SIT_SHELL = "border-line bg-surface/40";
-const START_GLOW: CSSProperties = {
-  boxShadow: "0 0 0 1px rgba(16, 185, 129, 0.35), 0 28px 64px -34px rgba(16, 185, 129, 0.75)",
-};
+const START_SHELL = "border-t-6 border-line";
+const SIT_SHELL = "border-t-3 border-line";
 
 /** One decimal, for a points figure that is never negative. */
 function pts(value: number): string {
@@ -177,30 +166,25 @@ function pts(value: number): string {
 /** A labeled row with an icon tile: the matchup, the game environment, the small-sample sentence. */
 function MetricRow({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: ReactNode }) {
   return (
-    <div className="flex items-start gap-3 border border-line bg-ground/30 px-3 py-2.5">
-      <span
-        aria-hidden="true"
-        className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center border border-line-accent bg-surface-elevated text-accent"
-      >
-        <Icon className="h-4 w-4" />
-      </span>
+    <div className="flex items-start gap-3 border-t border-line pt-2.5">
+      <Icon aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-ink" />
       <div className="min-w-0 flex-1">
-        <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">{label}</p>
+        <p className="ss-label font-semibold text-ink-subtle">{label}</p>
         <div className="mt-1 text-sm leading-snug text-ink">{children}</div>
       </div>
     </div>
   );
 }
 
-/** A small figure tile with an icon: beat rate, availability, value, rank. */
+/** A small figure with an icon: beat rate, availability, value, rank. */
 function MiniStat({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: ReactNode }) {
   return (
-    <div className="border border-line bg-ground/30 px-3 py-2.5">
-      <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
-        <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-accent" />
+    <div className="border-t border-line pt-2.5">
+      <p className="ss-label flex items-center gap-1.5 font-semibold text-ink-subtle">
+        <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
         {label}
       </p>
-      <p className="mt-1 font-mono text-xl font-bold tabular-nums text-ink">{children}</p>
+      <p className="ss-fig mt-1 text-xl font-bold text-ink">{children}</p>
     </div>
   );
 }
@@ -208,7 +192,7 @@ function MiniStat({ icon: Icon, label, children }: { icon: LucideIcon; label: st
 function TonePill({ tone, children }: { tone: PillTone; children: ReactNode }) {
   return (
     <span
-      className={`mr-1.5 inline-flex items-center border px-2 py-0.5 text-[11px] font-bold ${PILL_TONE[tone]}`}
+      className={`ss-tag mr-1.5 inline-flex items-center ${PILL_TONE[tone]}`}
     >
       {children}
     </span>
@@ -217,9 +201,9 @@ function TonePill({ tone, children }: { tone: PillTone; children: ReactNode }) {
 
 /**
  * The call, as a band across the full width of the card. START is a solid
- * green band with near-black text (about 8:1 at its darkest end); SIT is a
- * quiet surface band. The rank chip only appears when more than one player
- * starts, since "Starter 1 of 1" says nothing the banner has not.
+ * ink band with ground-colored text; SIT is a quiet ruled band. The rank tag
+ * only appears when more than one player starts, since "Starter 1 of 1" says
+ * nothing the banner has not.
  */
 function CallBanner({
   isStart,
@@ -238,14 +222,14 @@ function CallBanner({
     const showRank = rank != null && total != null && total > 1;
     return (
       <p
-        className={`flex items-center justify-between gap-2 px-4 py-2.5 text-[#07070D] ${className}`}
+        className={`flex items-center justify-between gap-2 bg-ink px-4 py-2.5 text-ground ${className}`}
       >
         <span className="flex items-center gap-2 text-sm font-extrabold uppercase tracking-[0.12em]">
           <CircleCheck aria-hidden="true" className="h-5 w-5 shrink-0" strokeWidth={2.5} />
           Start this player
         </span>
         {showRank && (
-          <span className="shrink-0 bg-[#07070D]/15 px-2.5 py-0.5 text-[11px] font-bold">
+          <span className="ss-tag shrink-0 border-ground text-ground">
             <span className="sr-only">, </span>
             Starter {rank} of {total}
           </span>
@@ -255,14 +239,14 @@ function CallBanner({
   }
   return (
     <p
-      className={`flex items-center justify-between gap-2 border-b border-line bg-surface-elevated/80 px-4 py-2.5 text-ink-muted ${className}`}
+      className={`flex items-center justify-between gap-2 border-b border-line px-0 py-2.5 text-ink-muted ${className}`}
     >
       <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em]">
         <CircleMinus aria-hidden="true" className="h-4 w-4 shrink-0" />
         Sit this player
       </span>
       {reason && (
-        <span className="shrink-0 border border-line-accent bg-ground px-2.5 py-0.5 text-[11px] font-semibold">
+        <span className="ss-tag shrink-0">
           <span className="sr-only">, </span>
           {reason}
         </span>
@@ -273,7 +257,7 @@ function CallBanner({
 
 /** The headshot, or the team logo for a defense, in a frame that says which call it got. Decorative. */
 function Portrait({ candidate, isStart }: { candidate: StartSitCandidate; isStart: boolean }) {
-  const frame = isStart ? "bg-violet p-[2px]" : "bg-line-accent p-px";
+  const frame = isStart ? "border-3 border-line" : "border border-line";
   return (
     <span aria-hidden="true" className={`block ${frame}`}>
       {candidate.position === "DEF" ? (
@@ -345,15 +329,14 @@ export function StartSitCard({
   return (
     <article id={cardId} aria-labelledby={headingId} className="h-full">
       <div
-        className={`relative flex h-full flex-col overflow-hidden border ${isStart ? START_SHELL : SIT_SHELL}`}
-        style={isStart ? START_GLOW : undefined}
+        className={`relative flex h-full flex-col ${isStart ? START_SHELL : SIT_SHELL}`}
       >
         {/* Explicit grid rows: the banner is row 1 on screen and second in
             the DOM. See the header comment for why. */}
         <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3">
           <h3
             id={headingId}
-            className="mt-4 self-end pr-4 text-lg font-bold leading-tight tracking-tight text-ink [grid-column:2] [grid-row:2] sm:text-xl"
+            className="ss-display mt-4 self-end text-[28px] text-ink [grid-column:2] [grid-row:2]"
           >
             {candidate.name}
           </h3>
@@ -364,12 +347,12 @@ export function StartSitCard({
             reason={reason}
             className="[grid-column:1/-1] [grid-row:1]"
           />
-          <div className="ml-4 mt-4 self-start [grid-column:1] [grid-row:2/span_2]">
+          <div className="mt-4 self-start [grid-column:1] [grid-row:2/span_2]">
             <Portrait candidate={candidate} isStart={isStart} />
           </div>
-          <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 pr-4 text-xs [grid-column:2] [grid-row:3]">
+          <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs [grid-column:2] [grid-row:3]">
             <span
-              className={`inline-flex items-center px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide ${positionClass}`}
+              className={`inline-flex items-center uppercase ${positionClass}`}
             >
               {candidate.position}
               {/* The code stays visible; the spelled-out noun is the missing
@@ -390,29 +373,25 @@ export function StartSitCard({
           </p>
         </div>
 
-        <div className="flex flex-1 flex-col gap-3 px-4 pb-4 pt-4">
+        <div className="flex flex-1 flex-col gap-3 pb-4 pt-4">
           {/* Projected points and their range, or the bye line in their place. */}
           {projection.onBye ? (
-            <p className="border border-line bg-ground/40 px-4 py-4 text-base font-semibold text-ink-muted">
+            <p className="border-t border-line pt-3 text-base font-semibold text-ink-muted">
               On bye
             </p>
           ) : (
             <>
-              <div
-                className={`border px-4 py-3.5 ${
-                  isStart ? "border-signal-success/40 bg-ground/60" : "border-line bg-ground/40"
-                }`}
-              >
+              <div className="border-t border-line pt-3">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">
+                  <p className="ss-label font-semibold text-ink-subtle">
                     Projected points
                   </p>
-                  <span className="border border-line-accent bg-surface px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ink-muted">
+                  <span className="ss-tag uppercase">
                     {formatLabel}
                   </span>
                 </div>
                 <p
-                  className={`mt-1.5 text-5xl font-extrabold leading-none tracking-tight ${
+                  className={`ss-display mt-1.5 text-[56px] ${
                     projection.points == null ? "text-ink-subtle" : "text-ink"
                   }`}
                 >
@@ -446,7 +425,7 @@ export function StartSitCard({
                     <TonePill tone={matchupTone(projection.opponentMultiplier)}>
                       {matchupPhrase(projection.opponentMultiplier)}
                     </TonePill>
-                    <span className="font-mono tabular-nums">
+                    <span className="ss-fig">
                       {projection.opponentMultiplier.toFixed(2)}x<span className="sr-only"> multiplier</span>
                     </span>
                     {projection.defenseRankVsPosition != null && projection.opponent && (
@@ -475,7 +454,7 @@ export function StartSitCard({
                     <TonePill tone={ENVIRONMENT_TONE[projection.environmentTier]}>
                       {ENVIRONMENT_TIER_LABEL[projection.environmentTier]}
                     </TonePill>
-                    <span className="font-mono tabular-nums">{environmentTotal.toFixed(1)}</span> implied team total
+                    <span className="ss-fig">{environmentTotal.toFixed(1)}</span> implied team total
                   </>
                 ) : (
                   "No line yet"
@@ -505,7 +484,7 @@ export function StartSitCard({
           {/* Injury status, one line, only when present. */}
           {candidate.injuryStatus && (
             <p
-              className={`inline-flex items-center gap-1.5 self-start border px-2.5 py-1 text-xs font-semibold ${INJURY_PILL_TONE[injuryTone(candidate.injuryStatus)]}`}
+              className={`ss-tag inline-flex items-center gap-1.5 self-start ${INJURY_PILL_TONE[injuryTone(candidate.injuryStatus)]}`}
             >
               <HeartPulse aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
               {candidate.injuryStatus}
@@ -514,7 +493,7 @@ export function StartSitCard({
 
           {/* Market value and overall rank under the header source. Omitted when the page supplies none. */}
           {market && (
-            <div className="mt-auto grid grid-cols-2 gap-2 border-t border-line pt-3">
+            <div className="mt-auto grid grid-cols-2 gap-x-4 gap-y-2 border-t-3 border-line pt-3">
               <MiniStat icon={Gem} label={`Value (${market.sourceName})`}>
                 {market.value != null && market.value > 0 ? (
                   <BeaconValue show={market.isBeacon}>{market.value.toLocaleString()}</BeaconValue>

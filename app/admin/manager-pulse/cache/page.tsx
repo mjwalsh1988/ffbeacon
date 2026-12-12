@@ -188,18 +188,18 @@ export default async function ManagerPulseCachePage({
     <>
       <ManagerPulseSubnav />
       <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
-        <h1 className="text-2xl font-semibold tracking-tight text-ink">Manager Pulse cache</h1>
+        <h1 className="ss-display text-[clamp(40px,5vw,64px)]">Manager Pulse cache</h1>
         <p className="mt-2 max-w-2xl text-sm text-ink-muted">
           What is stored, how old it is, and how to clear it. This page never reads the report or
           tendency documents themselves, only their metadata.
         </p>
 
         <section aria-labelledby="mp-cache-overview" className="mt-8">
-          <h2 id="mp-cache-overview" className="text-lg font-semibold tracking-tight text-ink">
+          <h2 id="mp-cache-overview" className="ss-display text-[clamp(24px,3vw,32px)]">
             What is stored
           </h2>
           <div className="mt-3 grid gap-4 sm:grid-cols-2">
-            <div className="border border-line bg-surface/60 p-4">
+            <div className="border-t-3 border-line pt-4">
               <p className="text-xs font-medium uppercase tracking-wide text-ink-subtle">
                 Reports (manager_pulse_cache)
               </p>
@@ -208,7 +208,7 @@ export default async function ManagerPulseCachePage({
                 Oldest {formatEastern(reportSpan.oldest)}, newest {formatEastern(reportSpan.newest)}
               </p>
             </div>
-            <div className="border border-line bg-surface/60 p-4">
+            <div className="border-t-3 border-line pt-4">
               <p className="text-xs font-medium uppercase tracking-wide text-ink-subtle">
                 Tendencies (manager_pulse_tendencies)
               </p>
@@ -227,37 +227,37 @@ export default async function ManagerPulseCachePage({
               for every version that was found.
             </p>
           ) : null}
-          <div className="mt-2 overflow-x-auto border border-line">
-            <table className="w-full text-sm">
+          <div className="mt-2 overflow-x-auto ss-scroll">
+            <table className="ss-table w-full">
               <caption className="sr-only">
                 Manager Pulse reports and tendency rows by model version, current version first
               </caption>
-              <thead className="bg-surface/60 text-xs uppercase tracking-wide text-ink-subtle">
+              <thead>
                 <tr>
-                  <th scope="col" className="px-3 py-2 text-left font-semibold">
+                  <th scope="col">
                     Version
                   </th>
-                  <th scope="col" className="px-3 py-2 text-left font-semibold">
+                  <th scope="col">
                     Reports
                   </th>
-                  <th scope="col" className="px-3 py-2 text-left font-semibold">
+                  <th scope="col">
                     Tendencies
                   </th>
                 </tr>
               </thead>
               <tbody>
                 {versionRows.map((v) => (
-                  <tr key={v.version} className="border-t border-line/60">
-                    <th scope="row" className="px-3 py-2 text-left font-normal text-ink">
+                  <tr key={v.version}>
+                    <th scope="row">
                       {v.version}
                       {v.isCurrent ? (
-                        <span className="ml-1.5 inline-flex items-center border border-violet-ink/40 bg-violet/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-violet-ink">
+                        <span className="ss-tag ml-1.5">
                           Current
                         </span>
                       ) : null}
                     </th>
-                    <td className="px-3 py-2 text-ink-muted">{v.reportCount}</td>
-                    <td className="px-3 py-2 text-ink-muted">{v.tendencyCount}</td>
+                    <td className="text-ink-muted">{v.reportCount}</td>
+                    <td className="text-ink-muted">{v.tendencyCount}</td>
                   </tr>
                 ))}
               </tbody>
@@ -275,7 +275,7 @@ export default async function ManagerPulseCachePage({
         </section>
 
         <section aria-labelledby="mp-cache-lookup" className="mt-10">
-          <h2 id="mp-cache-lookup" className="text-lg font-semibold tracking-tight text-ink">
+          <h2 id="mp-cache-lookup" className="ss-display text-[clamp(24px,3vw,32px)]">
             Look up a handle
           </h2>
           <form
@@ -293,12 +293,12 @@ export default async function ManagerPulseCachePage({
                 type="text"
                 name="handle"
                 defaultValue={handle}
-                className="min-h-11 w-64 border border-line bg-surface px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="ss-field w-64"
               />
             </div>
             <button
               type="submit"
-              className="inline-flex min-h-11 items-center border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="ss-btn ss-btn-outline ss-btn-sm"
             >
               Look up
             </button>
@@ -318,37 +318,37 @@ export default async function ManagerPulseCachePage({
               {handleReports.length === 0 ? (
                 <p className="mt-2 text-sm text-ink-muted">No stored report rows for this handle.</p>
               ) : (
-                <div className="mt-2 overflow-x-auto border border-line">
-                  <table className="w-full text-sm">
+                <div className="mt-2 overflow-x-auto ss-scroll">
+                  <table className="ss-table w-full">
                     <caption className="sr-only">Stored Manager Pulse report rows for {handle}</caption>
-                    <thead className="bg-surface/60 text-xs uppercase tracking-wide text-ink-subtle">
+                    <thead>
                       <tr>
-                        <th scope="col" className="px-3 py-2 text-left font-semibold">
+                        <th scope="col">
                           Window
                         </th>
-                        <th scope="col" className="px-3 py-2 text-left font-semibold">
+                        <th scope="col">
                           Version
                         </th>
-                        <th scope="col" className="px-3 py-2 text-left font-semibold">
+                        <th scope="col">
                           League-seasons
                         </th>
-                        <th scope="col" className="px-3 py-2 text-left font-semibold">
+                        <th scope="col">
                           Generated
                         </th>
                       </tr>
                     </thead>
                     <tbody>
                       {handleReports.map((r) => (
-                        <tr key={r.id} className="border-t border-line/60">
-                          <th scope="row" className="px-3 py-2 text-left font-normal text-ink">
+                        <tr key={r.id}>
+                          <th scope="row">
                             {r.season_from} to {r.season_to}
                           </th>
-                          <td className="px-3 py-2 text-ink-muted">{r.model_version}</td>
-                          <td className="px-3 py-2 text-ink-muted">
+                          <td className="text-ink-muted">{r.model_version}</td>
+                          <td className="text-ink-muted">
                             {r.league_seasons_counted} ({r.dynasty_seasons_counted} dynasty,{" "}
                             {r.redraft_seasons_counted} redraft)
                           </td>
-                          <td className="px-3 py-2 text-ink-muted">{formatEastern(r.generated_at)}</td>
+                          <td className="text-ink-muted">{formatEastern(r.generated_at)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -360,38 +360,38 @@ export default async function ManagerPulseCachePage({
               {handleTendencies.length === 0 ? (
                 <p className="mt-2 text-sm text-ink-muted">No stored tendency row for this handle.</p>
               ) : (
-                <div className="mt-2 overflow-x-auto border border-line">
-                  <table className="w-full text-sm">
+                <div className="mt-2 overflow-x-auto ss-scroll">
+                  <table className="ss-table w-full">
                     <caption className="sr-only">Stored Manager Pulse tendency rows for {handle}</caption>
-                    <thead className="bg-surface/60 text-xs uppercase tracking-wide text-ink-subtle">
+                    <thead>
                       <tr>
-                        <th scope="col" className="px-3 py-2 text-left font-semibold">
+                        <th scope="col">
                           Version
                         </th>
-                        <th scope="col" className="px-3 py-2 text-left font-semibold">
+                        <th scope="col">
                           Seasons covered
                         </th>
-                        <th scope="col" className="px-3 py-2 text-left font-semibold">
+                        <th scope="col">
                           Dynasty sample
                         </th>
-                        <th scope="col" className="px-3 py-2 text-left font-semibold">
+                        <th scope="col">
                           Redraft sample
                         </th>
-                        <th scope="col" className="px-3 py-2 text-left font-semibold">
+                        <th scope="col">
                           Generated
                         </th>
                       </tr>
                     </thead>
                     <tbody>
                       {handleTendencies.map((t) => (
-                        <tr key={t.sleeper_user_id} className="border-t border-line/60">
-                          <th scope="row" className="px-3 py-2 text-left font-normal text-ink">
+                        <tr key={t.sleeper_user_id}>
+                          <th scope="row">
                             {t.model_version}
                           </th>
-                          <td className="px-3 py-2 text-ink-muted">{t.seasons_covered}</td>
-                          <td className="px-3 py-2 text-ink-muted">{t.dynasty_sample}</td>
-                          <td className="px-3 py-2 text-ink-muted">{t.redraft_sample}</td>
-                          <td className="px-3 py-2 text-ink-muted">{formatEastern(t.generated_at)}</td>
+                          <td className="text-ink-muted">{t.seasons_covered}</td>
+                          <td className="text-ink-muted">{t.dynasty_sample}</td>
+                          <td className="text-ink-muted">{t.redraft_sample}</td>
+                          <td className="text-ink-muted">{formatEastern(t.generated_at)}</td>
                         </tr>
                       ))}
                     </tbody>

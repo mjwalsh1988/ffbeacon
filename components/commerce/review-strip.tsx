@@ -54,14 +54,13 @@ export function ReviewStrip({
   return (
     <section
       aria-labelledby="review-strip-heading"
-      className={`relative overflow-hidden border border-violet-ink/40 px-4 py-5 sm:px-5 ${OFFER_SURFACE} ${className}`}
+      className={`relative py-5 ${OFFER_SURFACE} ${className}`}
     >
-      <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-violet" />
       {!booked && countView && <OfferView placement={placement} />}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
         <div className="min-w-0">
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-accent">Personal Team Review</p>
-          <h2 id="review-strip-heading" className="mt-1 text-xl font-extrabold leading-tight tracking-tight text-ink sm:text-2xl">
+          <p className="ss-kicker">Personal Team Review</p>
+          <h2 id="review-strip-heading" className="ss-display mt-1 text-3xl text-ink sm:text-4xl">
             {booked
               ? "Reviews are fully booked right now"
               : teamName
@@ -76,7 +75,7 @@ export function ReviewStrip({
           {!booked && (
             <Link
               href={detailHref as Route}
-              className="mt-1 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent underline underline-offset-2 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="mt-1 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent underline underline-offset-2"
             >
               See what is included
               <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -91,14 +90,10 @@ export function ReviewStrip({
                 <Link
                   key={p.slug}
                   href={reviewHref({ sleeperLeagueId, rosterId, tier: tierOf(p), linkUsername }) as Route}
-                  className={`inline-flex min-h-12 w-full items-center justify-center gap-2 px-5 py-2.5 text-sm font-bold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:min-w-[13rem] ${
-                    lead
-                      ? "bg-violet text-on-violet hover:opacity-90"
-                      : "border border-line-accent bg-ground/70 text-on-violet hover:border-accent/60 hover:text-accent"
-                  }`}
+                  className={`ss-btn w-full sm:min-w-[13rem] ${lead ? "ss-btn-violet" : ""}`}
                 >
                   <span>{p.name}</span>
-                  <span className="font-mono tabular-nums">{formatMoney(p.price_cents)}</span>
+                  <span className="ss-fig">{formatMoney(p.price_cents)}</span>
                 </Link>
               );
             })}

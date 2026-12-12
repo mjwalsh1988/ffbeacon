@@ -159,7 +159,7 @@ export function SignalScoutClient({
   const [announcement, setAnnouncement] = useState("");
   const announce = useCallback((message: string) => setAnnouncement(message), []);
 
-  // Set after a hint purchase so ClueGrid can glow the newest cell and move
+  // Set after a hint purchase so ClueGrid can mark the newest cell and move
   // focus to it (see handlePurchaseHint below).
   const [newestClueKey, setNewestClueKey] = useState<string | null>(null);
 
@@ -544,7 +544,7 @@ export function SignalScoutClient({
       {startError && (
         <div
           role="alert"
-          className="flex items-start gap-2 border border-signal-danger/40 bg-signal-danger/10 px-4 py-3 text-sm text-signal-danger"
+          className="flex items-start gap-2 border-2 border-signal-danger px-4 py-3 text-sm text-signal-danger"
         >
           <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{startError}</span>
@@ -554,32 +554,20 @@ export function SignalScoutClient({
       {phase === "idle" && (
         <div className="space-y-6">
           <div
-            className="relative overflow-hidden border border-violet-ink/25 bg-surface/30 p-5 sm:p-8"
-            style={{
-              backgroundImage:
-                "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.10) 0%, transparent 55%), radial-gradient(ellipse at 100% 0%, rgba(34, 211, 238, 0.08) 0%, transparent 60%)",
-            }}
+            className="border-t-[3px] border-line pt-5 sm:pt-6"
           >
-            <span
-              aria-hidden="true"
-              className="absolute inset-x-0 top-0 h-px"
-              style={{
-                backgroundImage:
-                  "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-              }}
-            />
             <div className="flex items-center gap-3">
               <span
                 aria-hidden="true"
-                className="flex h-11 w-11 shrink-0 items-center justify-center border border-accent/40 bg-ground text-accent"
+                className="flex h-11 w-11 shrink-0 items-center justify-center border-2 border-line text-accent"
               >
                 <Radar className="h-5 w-5" />
               </span>
               <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
+                <p className="ss-kicker">
                   Ready when you are
                 </p>
-                <h3 className="text-lg font-semibold tracking-tight text-ink sm:text-xl">
+                <h3 className="ss-display text-[clamp(32px,5vw,44px)] text-ink">
                   Lock onto a signal
                 </h3>
               </div>
@@ -595,7 +583,7 @@ export function SignalScoutClient({
                   <p className="text-sm text-ink-muted">Guest play is off right now. Sign in to scout.</p>
                   <Link
                     href="/login"
-                    className="mt-3 inline-flex min-h-11 items-center gap-1.5 bg-violet px-5 py-3 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                    className="mt-3 ss-btn ss-btn-violet"
                   >
                     Sign in
                   </Link>
@@ -606,7 +594,7 @@ export function SignalScoutClient({
                   onClick={() => void handleStartRound()}
                   disabled={startLoading}
                   aria-busy={startLoading}
-                  className="inline-flex min-h-11 items-center gap-1.5 bg-violet px-5 py-3 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-wait disabled:opacity-60"
+                  className="ss-btn ss-btn-lamp w-full min-h-14 sm:w-auto"
                 >
                   {startLoading ? "Locking onto a signal..." : "Start scouting"}
                 </button>
@@ -618,9 +606,8 @@ export function SignalScoutClient({
       )}
 
       {/* No panel around the round any more. Every section inside it now
-          carries its own bordered, toned surface with its own header, and
-          wrapping the set in one more bordered surface put a box inside a box
-          inside a box. It also means the guess combobox's listbox can no longer
+          carries its own rule and header, and wrapping the set in a box
+          would put a box inside a box. It also means the guess combobox's listbox can no longer
           be clipped by an ancestor's overflow-hidden. */}
       {phase === "active" && activeRound && (
         <div>
@@ -633,7 +620,7 @@ export function SignalScoutClient({
           {hintError && (
             <div
               role="alert"
-              className="mt-4 flex items-start gap-2 border border-signal-danger/40 bg-signal-danger/10 px-4 py-3 text-sm text-signal-danger"
+              className="mt-4 flex items-start gap-2 border-2 border-signal-danger px-4 py-3 text-sm text-signal-danger"
             >
               <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{hintError}</span>
@@ -653,23 +640,16 @@ export function SignalScoutClient({
           {activeRound.burned && <BurnedBanner />}
 
           {/* The answer panel: deliberately NOT styled like the clue panel it
-              sits below. Clues are a cool cyan-bordered surface you read; this
-              is the warm purple-bordered surface you act on, lit from below so
-              it reads as the round's live call to action rather than another
-              slab of information.
+              sits below. Clues are a ruled sheet you read; this
+              is the ruled section you act on, with the lamp play button as the
+              round's live call to action.
 
               NO overflow-hidden here, unlike the clue panel: the combobox's
               results listbox is absolutely positioned and would be clipped by
-              it. The gradient follows the border radius on its own, and this
-              panel skips the top hairline that would have needed the clipping
-              anyway. */}
+              it. */}
           <section
             aria-labelledby="signal-scout-answer-heading"
-            className="relative mt-6 border border-violet-ink/45 p-4 sm:p-5"
-            style={{
-              backgroundImage:
-                "radial-gradient(ellipse at 50% 118%, rgba(168, 85, 247, 0.30) 0%, rgba(168, 85, 247, 0.12) 42%, transparent 72%)",
-            }}
+            className="relative mt-6 border-t-[3px] border-line pt-4 sm:pt-5"
           >
             <ScoutSectionHead
               icon={Crosshair}
@@ -682,7 +662,7 @@ export function SignalScoutClient({
             {guessError && (
               <div
                 role="alert"
-                className="mt-3 flex items-start gap-2 border border-signal-danger/40 bg-signal-danger/10 px-4 py-3 text-sm text-signal-danger"
+                className="mt-3 flex items-start gap-2 border-2 border-signal-danger px-4 py-3 text-sm text-signal-danger"
               >
                 <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{guessError}</span>
@@ -708,12 +688,10 @@ export function SignalScoutClient({
           <ScoreMeter score={activeRound.score} startingScore={startingScore} burned={activeRound.burned} />
 
           {/* Skipping is the one irreversible thing on this screen, so it is
-              toned as the destructive action it is. It used to be a neutral
-              button that hovered CYAN, the same tone every safe, encouraged
-              action on this page uses, which read as a friendly next step
-              rather than "this ends your round and resets your streak". It now
-              opens a confirmation instead of firing the skip on click. */}
-          <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-line pt-5">
+              styled as the destructive action it is (flare outline, never the
+              lamp play button). It opens a confirmation instead of firing
+              the skip on click. */}
+          <div className="mt-6 flex flex-wrap items-center gap-3 border-t-[3px] border-line pt-5">
             <button
               type="button"
               onClick={() => setSkipDialogOpen(true)}
@@ -722,7 +700,7 @@ export function SignalScoutClient({
               aria-haspopup="dialog"
               aria-expanded={skipDialogOpen}
               aria-describedby="signal-scout-skip-consequence"
-              className="inline-flex min-h-11 items-center gap-1.5 border border-signal-danger/50 bg-signal-danger/10 px-5 py-3 text-sm font-semibold text-signal-danger transition-colors hover:border-signal-danger hover:bg-signal-danger/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-60"
+              className="ss-btn ss-btn-outline border-signal-danger text-signal-danger"
             >
               <OctagonX aria-hidden="true" className="h-4 w-4 shrink-0" />
               {skipPending ? "Skipping..." : "Skip round"}
@@ -736,21 +714,9 @@ export function SignalScoutClient({
 
       {phase === "guest_limit" && (
         <div
-          className="relative overflow-hidden border border-violet-ink/25 bg-surface/30 p-5 sm:p-8"
-          style={{
-            backgroundImage:
-              "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.10) 0%, transparent 55%), radial-gradient(ellipse at 100% 0%, rgba(34, 211, 238, 0.08) 0%, transparent 60%)",
-          }}
+          className="border-t-[3px] border-line pt-5 sm:pt-6"
         >
-          <span
-            aria-hidden="true"
-            className="absolute inset-x-0 top-0 h-px"
-            style={{
-              backgroundImage:
-                "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-            }}
-          />
-          <h3 className="text-lg font-semibold tracking-tight text-ink sm:text-xl">
+          <h3 className="ss-display text-[clamp(32px,5vw,44px)] text-ink">
             You are out of signals for today
           </h3>
           <p className="mt-2 text-sm text-ink-muted">
@@ -760,13 +726,13 @@ export function SignalScoutClient({
           <div className="mt-6 flex flex-wrap gap-3">
             <Link
               href="/login"
-              className="inline-flex min-h-11 items-center gap-1.5 bg-violet px-5 py-3 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="ss-btn ss-btn-violet"
             >
               Create a free account
             </Link>
             <Link
               href="/login"
-              className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="ss-btn ss-btn-outline"
             >
               Sign in
             </Link>
@@ -777,10 +743,10 @@ export function SignalScoutClient({
       {phase === "offline" && (
         <div
           role="status"
-          className="mx-auto max-w-2xl border border-line bg-surface/50 p-6 text-center sm:p-8"
+          className="mx-auto max-w-2xl border-t-[3px] border-line pt-6 text-center sm:pt-8"
         >
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">Signal Scout</p>
-          <h3 className="mt-3 text-xl font-semibold tracking-tight text-ink">Signal offline</h3>
+          <p className="ss-kicker">Signal Scout</p>
+          <h3 className="ss-display mt-3 text-[clamp(32px,5vw,44px)] text-ink">Signal offline</h3>
           <p className="mt-2 text-sm leading-relaxed text-ink-muted">
             Signal Scout is taking a breather. Check back soon.
           </p>
@@ -797,21 +763,9 @@ export function SignalScoutClient({
 
           {!isAuthenticated && guestRoundsLeft === 0 ? (
             <div
-              className="relative overflow-hidden border border-violet-ink/25 bg-surface/30 p-5 sm:p-8"
-              style={{
-                backgroundImage:
-                  "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.10) 0%, transparent 55%), radial-gradient(ellipse at 100% 0%, rgba(34, 211, 238, 0.08) 0%, transparent 60%)",
-              }}
+              className="border-t-[3px] border-line pt-5 sm:pt-6"
             >
-              <span
-                aria-hidden="true"
-                className="absolute inset-x-0 top-0 h-px"
-                style={{
-                  backgroundImage:
-                    "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-                }}
-              />
-              <h3 className="text-lg font-semibold tracking-tight text-ink sm:text-xl">
+              <h3 className="ss-display text-[clamp(32px,5vw,44px)] text-ink">
                 That is it for today, scout
               </h3>
               <p className="mt-2 text-sm text-ink-muted">
@@ -821,13 +775,13 @@ export function SignalScoutClient({
               <div className="mt-6 flex flex-wrap gap-3">
                 <Link
                   href="/login"
-                  className="inline-flex min-h-11 items-center gap-1.5 bg-violet px-5 py-3 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  className="ss-btn ss-btn-violet"
                 >
                   Create a free account
                 </Link>
                 <Link
                   href="/login"
-                  className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  className="ss-btn ss-btn-outline"
                 >
                   Sign in
                 </Link>
@@ -840,7 +794,7 @@ export function SignalScoutClient({
                 onClick={() => void handleStartRound()}
                 disabled={startLoading}
                 aria-busy={startLoading}
-                className="inline-flex min-h-11 items-center gap-1.5 bg-violet px-5 py-3 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-wait disabled:opacity-60"
+                className="ss-btn ss-btn-lamp w-full min-h-14 sm:w-auto"
               >
                 {startLoading ? "Locking onto a signal..." : "Next round"}
               </button>

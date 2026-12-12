@@ -33,8 +33,8 @@ export function WeekRail({
                 aria-current={active ? "page" : undefined}
                 className={`inline-flex min-h-11 items-center gap-1.5 border px-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                   active
-                    ? "border-violet-ink/60 bg-violet/10 text-violet-ink"
-                    : "border-line bg-ground text-ink-muted hover:border-violet-ink/60 hover:text-ink"
+                    ? "border-line bg-wash text-violet-ink"
+                    : "border-line bg-ground text-ink-muted hover:bg-wash hover:text-ink"
                 }`}
               >
                 Week {week}

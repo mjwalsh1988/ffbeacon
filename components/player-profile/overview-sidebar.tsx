@@ -83,14 +83,13 @@ export function OverviewSidebar({
         title="Value trend"
         helper={`${formatDisplay}${sourceDisplay ? `, ${sourceDisplay}` : ""}`}
         headingLevel={3}
-        glow
       >
         <div className="mb-3 flex items-end justify-between gap-3">
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
+            <p className="ss-label font-semibold text-ink-subtle">
               Current value
             </p>
-            <p className="mt-0.5 font-mono text-3xl font-bold tabular-nums text-violet-ink">
+            <p className="mt-0.5 font-mono text-3xl font-bold tabular-nums text-ink">
               {latestValue != null ? latestValue.toLocaleString() : "No value"}
             </p>
           </div>
@@ -154,13 +153,8 @@ export function OverviewSidebar({
             ))}
           </div>
         ) : (
-          <div className="flex items-start gap-3 border border-dashed border-line bg-ground/40 p-4">
-            <span
-              aria-hidden="true"
-              className="flex h-9 w-9 shrink-0 items-center justify-center border border-line bg-surface text-accent"
-            >
-              <ArrowLeftRight className="h-4 w-4" />
-            </span>
+          <div className="flex items-start gap-3 border-t border-line pt-3">
+            <ArrowLeftRight aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-ink" />
             <p className="text-sm leading-relaxed text-ink-muted">
               No trades in our system include this player yet.
             </p>

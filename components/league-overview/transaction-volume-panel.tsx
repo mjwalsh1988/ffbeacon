@@ -66,8 +66,8 @@ function summarize(teams: TransactionVolumeTeam[], leagueTotal: number): string 
  */
 function LeagueStat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="min-w-0 border border-line bg-ground/50 px-2.5 py-2">
-      <dt className="truncate text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
+    <div className="min-w-0 border-t-3 border-line pt-2">
+      <dt className="ss-label truncate text-ink-subtle">
         {label}
       </dt>
       <dd className="mt-0.5 font-mono text-base font-bold tabular-nums text-ink">{value}</dd>
@@ -116,7 +116,7 @@ export function TransactionVolumePanel({
       action={
         <Link
           href={transactionsHref}
-          className="relative inline-flex items-center gap-1 border border-accent/45 bg-accent/10 px-2 py-1 text-[11px] font-semibold text-accent transition-colors after:absolute after:inset-x-0 after:-inset-y-3 after:content-[''] hover:bg-accent/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:px-3 sm:py-1.5 sm:text-xs sm:after:hidden"
+          className="ss-btn ss-btn-outline ss-btn-sm gap-1"
         >
           Full feed
           <span aria-hidden="true">&rarr;</span>
@@ -189,7 +189,7 @@ export function TransactionVolumePanel({
                   {team.teamName}
                 </span>
                 {isViewer && (
-                  <span className="shrink-0 border border-violet-ink/50 bg-violet/10 px-1 text-[9px] font-bold uppercase tracking-wide text-violet-ink">
+                  <span className="ss-tag ss-tag-violet shrink-0 uppercase">
                     You
                   </span>
                 )}
@@ -209,10 +209,10 @@ export function TransactionVolumePanel({
                 />
                 {inside ? (
                   // Inside the bar end, in near-black. Both fills clear AA
-                  // against #07070D at this weight (cyan about 11:1, purple
+                  // against the lamp fill at this weight (cyan about 11:1, purple
                   // about 5.7:1).
                   <span
-                    className="absolute left-0 top-0 flex h-6 items-center justify-end pr-1.5 text-[11px] font-bold tabular-nums text-[#07070D]"
+                    className="absolute left-0 top-0 flex h-6 items-center justify-end pr-1.5 text-[11px] font-bold tabular-nums text-on-lamp"
                     style={{ width: `${pct}%` }}
                   >
                     {team.total}
@@ -235,17 +235,17 @@ export function TransactionVolumePanel({
           stacked segments in a column this narrow would be unreadable, and the
           question the chart answers is who moves the most, not what kind. */}
       <details className="mt-3">
-        <summary className="inline-flex min-h-11 cursor-pointer items-center text-xs font-medium text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
+        <summary className="inline-flex min-h-11 cursor-pointer items-center text-xs font-medium text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
           View the numbers behind this chart
         </summary>
-        <div className="mt-2 overflow-x-auto">
-          <table className="w-full min-w-[22rem] border-collapse text-left text-xs">
+        <div className="mt-2 overflow-x-auto ss-scroll">
+          <table className="ss-table w-full min-w-[22rem] text-left text-xs">
             <caption className="sr-only">
               Completed transactions per team, split by type. A trade is counted
               once for every team named in it.
             </caption>
             <thead>
-              <tr className="border-b border-line text-[10px] uppercase tracking-wide text-ink-subtle">
+              <tr>
                 <th scope="col" className="py-1.5 pr-3 font-semibold">
                   Team
                 </th>
@@ -263,9 +263,16 @@ export function TransactionVolumePanel({
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-line/60">
+            <tbody>
               {teams.map((team) => (
-                <tr key={team.sleeperRosterId}>
+                <tr
+                  key={team.sleeperRosterId}
+                  className={
+                    viewerRosterId !== null && team.sleeperRosterId === viewerRosterId
+                      ? "ss-row-mine"
+                      : undefined
+                  }
+                >
                   <th scope="row" className="py-1.5 pr-3 font-medium text-ink">
                     {team.teamName}
                     {team.ownerLine && (

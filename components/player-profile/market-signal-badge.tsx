@@ -14,16 +14,17 @@ import {
 } from "@/lib/market-signals/read";
 import type { SignalState } from "@/lib/market-signals/bollinger";
 
-const CHIP = "inline-flex items-center px-2 py-0.5 text-xs font-semibold uppercase tracking-wider";
+const CHIP = "ss-tag uppercase";
 
+/** The state is a square tag; the fill and border style differ and the words carry it. */
 const TONE: Record<SignalState, string> = {
-  buy: "bg-signal-positive/15 text-signal-positive",
-  watch_buy: "bg-signal-positive/15 text-signal-positive",
-  sell: "bg-signal-warning/15 text-signal-warning",
-  watch_sell: "bg-signal-warning/15 text-signal-warning",
-  hold: "bg-ink/[0.07] text-ink-muted",
-  baseline: "bg-ink/[0.05] text-ink-subtle",
-  thin: "bg-ink/[0.05] text-ink-subtle",
+  buy: "ss-tag-ink",
+  watch_buy: "ss-tag-dashed",
+  sell: "ss-tag-flare",
+  watch_sell: "ss-tag-dashed",
+  hold: "",
+  baseline: "ss-tag-dotted",
+  thin: "ss-tag-dotted",
 };
 
 export function signalWords(row: Pick<PlayerValueSignalRow, "signal" | "pointsInWindow">, minPoints: number): string {
@@ -84,7 +85,7 @@ export function MarketSignalBadge({
       </span>
       {since && <span className="ml-2 text-[11px] text-ink-subtle">since {since}</span>}
       <details className="mt-1.5">
-        <summary className="inline-flex min-h-11 cursor-pointer items-center text-xs font-medium text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
+        <summary className="inline-flex min-h-11 cursor-pointer items-center text-xs font-medium text-ink underline underline-offset-2">
           Why this signal
         </summary>
         <p className="mt-1 text-xs leading-relaxed text-ink-muted">

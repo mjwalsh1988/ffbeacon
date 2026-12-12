@@ -35,7 +35,7 @@
 import { memo } from "react";
 import { RotateCcw, Shuffle, UserRoundX } from "lucide-react";
 import { PlayerHeadshot } from "@/components/player-headshot";
-import { POSITION_BADGE, POSITION_BADGE_FALLBACK } from "@/lib/on-the-clock/position-colors";
+import { PositionChip } from "@/components/position-chip";
 import { BOARD_POSITIONS, type BoardPosition, type TrackerPlayer } from "@/lib/draft-tracker/types";
 import { positionNounMap } from "@/lib/site";
 
@@ -136,7 +136,7 @@ export const TeamRosters = memo(function TeamRosters({
   singleColumn?: boolean;
 }) {
   return (
-    <ul className={`grid gap-3 ${singleColumn ? "" : "md:grid-cols-2"}`}>
+    <ul className={`grid gap-x-8 gap-y-6 ${singleColumn ? "" : "md:grid-cols-2"}`}>
       {groups.map((group) => {
         const total = group.entries.reduce(
           (sum, entry) => sum + (entry.player?.value ?? 0),
@@ -147,17 +147,13 @@ export const TeamRosters = memo(function TeamRosters({
         return (
           <li
             key={group.key}
-            className={`border p-3 ${
-              group.isMine
-                ? "border-violet-ink/50 bg-violet/[0.06]"
-                : "border-line bg-ground/40"
-            }`}
+            className="border-t-3 border-line pt-3"
           >
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h3 className="text-sm font-bold text-ink">
+              <h3 className="ss-display text-[30px]">
                 {group.label}
                 {group.isMine && (
-                  <span className="ml-2 bg-violet/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-violet-ink">
+                  <span className="ss-tag ss-tag-violet ml-2 align-middle">
                     You
                   </span>
                 )}
@@ -196,16 +192,13 @@ export const TeamRosters = memo(function TeamRosters({
                   <div key={section.key}>
                     {/* The separator: small, so it marks a change of position
                         without competing with the names under it. */}
-                    <p className="flex items-center gap-1.5 border-b border-line/60 pb-1">
-                      <span
-                        aria-hidden="true"
-                        className={`px-1.5 py-0.5 text-[10px] font-bold ${
-                          section.position
-                            ? POSITION_BADGE[section.position]
-                            : POSITION_BADGE_FALLBACK
-                        }`}
-                      >
-                        {section.position ?? "?"}
+                    <p className="flex items-center gap-1.5 border-b border-line pb-1">
+                      <span aria-hidden="true">
+                        {section.position ? (
+                          <PositionChip position={section.position} />
+                        ) : (
+                          <span className="ss-tag">?</span>
+                        )}
                       </span>
                       <span aria-hidden="true" className="text-[11px] text-ink-muted">
                         {section.entries.length}
@@ -218,7 +211,7 @@ export const TeamRosters = memo(function TeamRosters({
                       </span>
                     </p>
 
-                    <ul className="divide-y divide-line/60">
+                    <ul className="divide-y divide-line">
                       {section.entries.map((entry) => {
                         const { player, playerId, draftSlot, draftSlotSpoken } = entry;
                         const busy = busyPlayerIds.has(playerId);
@@ -235,7 +228,7 @@ export const TeamRosters = memo(function TeamRosters({
                               ) : (
                                 <span
                                   aria-hidden="true"
-                                  className="inline-flex h-7 w-7 items-center justify-center border border-line bg-ground text-ink-subtle"
+                                  className="inline-flex h-7 w-7 items-center justify-center border-2 border-line text-ink-subtle"
                                 >
                                   <UserRoundX className="h-4 w-4" />
                                 </span>
@@ -248,22 +241,19 @@ export const TeamRosters = memo(function TeamRosters({
                               <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs leading-tight text-ink-muted">
                                 <span
                                   aria-hidden="true"
-                                  className="bg-surface px-1 font-mono text-[11px] font-semibold tabular-nums text-accent"
+                                  className="ss-fig bg-wash px-1 text-[12px] font-semibold text-ink"
                                 >
                                   {draftSlot}
                                 </span>
                                 <span className="sr-only">{draftSlotSpoken}.</span>
                                 {player ? (
                                   <>
-                                    <span aria-hidden="true">
-                                      {player.position}
+                                    <PositionChip position={player.position} />
+                                    <span className="ss-display text-[20px]">
+                                      <span className="sr-only">rank </span>
                                       {player.positionRank}
-                                      {player.team ? `, ${player.team}` : ""}
                                     </span>
-                                    <span className="sr-only">
-                                      {player.position} rank {player.positionRank}
-                                      {player.team ? `, ${player.team}` : ""}
-                                    </span>
+                                    {player.team ? <span>{player.team}</span> : null}
                                   </>
                                 ) : (
                                   <span>Your source does not rank him</span>
@@ -279,7 +269,7 @@ export const TeamRosters = memo(function TeamRosters({
                                   onReassign(entry, group.slot);
                                 }}
                                 aria-label={`Move ${name} to a different team`}
-                                className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:opacity-50"
+                                className="inline-flex h-11 w-11 shrink-0 items-center justify-center border-2 border-line text-ink transition-colors hover:bg-wash aria-disabled:opacity-50"
                               >
                                 <Shuffle aria-hidden="true" className="h-4 w-4" />
                               </button>
@@ -292,7 +282,7 @@ export const TeamRosters = memo(function TeamRosters({
                                 onUndo(playerId, name);
                               }}
                               aria-label={`Put ${name} back on the board, taken at ${draftSlotSpoken}`}
-                              className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line text-ink-muted transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:opacity-50"
+                              className="inline-flex h-11 w-11 shrink-0 items-center justify-center border-2 border-line text-ink transition-colors hover:bg-wash aria-disabled:opacity-50"
                             >
                               <RotateCcw aria-hidden="true" className="h-4 w-4" />
                             </button>

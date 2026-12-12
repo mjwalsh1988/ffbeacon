@@ -48,15 +48,7 @@ export function VerdictPanel({
       {/* Did the reader agree with the model? Said in words first, because it
           is the first thing anyone wants after a vote, and because a color on
           the card would not say it at all. */}
-      <p
-        className={`border px-3.5 py-3 text-sm font-medium leading-relaxed ${
-          view.isNeutral
-            ? "border-line bg-ground/40 text-ink-muted"
-            : gotItRight
-              ? "border-signal-success/40 bg-signal-success/10 text-ink"
-              : "border-signal-warning/40 bg-signal-warning/10 text-ink"
-        }`}
-      >
+      <p className="border-t-[3px] border-line pt-3 text-base font-bold leading-relaxed text-ink">
         {view.isNeutral
           ? `Signal Check calls this one close enough to be a coin flip, at ${view.marginPct}% apart. You picked ${SIDE_LABEL[yourSide]}.`
           : gotItRight
@@ -64,30 +56,27 @@ export function VerdictPanel({
             : `Signal Check sees it the other way. You picked ${SIDE_LABEL[yourSide]}; the values favor ${SIDE_LABEL[view.winnerSide === "a" ? "a" : "b"]}.`}
       </p>
 
-      {/* Verdict hero. */}
-      <div>
-        <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">
+      {/* Verdict hero: the margin at poster size on a band. */}
+      <div className="band px-5 py-6 sm:px-8">
+        <p className="ss-kicker flex items-center gap-1.5">
           <Scale aria-hidden="true" className="h-3.5 w-3.5" />
           {view.resultLabel}
         </p>
-        <div className="mt-1.5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <h3 className="max-w-xl text-xl font-semibold leading-tight tracking-tight text-ink sm:text-2xl">
+        <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <h3 className="ss-display max-w-xl text-[clamp(32px,5vw,56px)] text-ink">
             {view.verdictLabel}
           </h3>
           <div className="shrink-0 sm:text-right">
-            <p
-              className="font-mono text-3xl font-bold tabular-nums sm:text-4xl"
-              style={{ backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)" }}
-            >
+            <p className="ss-display ss-fig text-[clamp(48px,6vw,88px)] text-ink">
               {view.marginPct}%
             </p>
-            <p className="text-[11px] text-ink-subtle">
+            <p className="ss-label text-ink-muted">
               {view.isNeutral ? "value spread" : "value margin"}
             </p>
           </div>
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center gap-2">
+        <div className="mt-4 flex flex-wrap items-center gap-2">
           <Chip label="Format" value={view.formatDisplay} />
           {view.tradeShapeLabel && <Chip label="Trade shape" value={view.tradeShapeLabel} />}
           {view.confidenceLabel && view.confidenceLevel && (
@@ -99,7 +88,7 @@ export function VerdictPanel({
       <ValueBalance view={view} />
 
       {/* Per-side prices. */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 sm:gap-12">
         {view.sides.map((side) => {
           const key = side.side as WyrSide;
           const isWinner = view.winnerSide === key;
@@ -108,55 +97,53 @@ export function VerdictPanel({
             <section
               key={key}
               aria-labelledby={`wyr-verdict-side-${key}`}
-              className={`border p-4 ${
-                isWinner ? "border-accent/50 bg-accent/[0.05]" : "border-line bg-ground/40"
-              }`}
+              className="border-t-[3px] border-line pt-3.5"
             >
               <div className="flex items-baseline justify-between gap-2">
                 <h4
                   id={`wyr-verdict-side-${key}`}
-                  className="flex min-w-0 items-center gap-2 text-sm font-semibold text-ink"
+                  className="ss-display flex min-w-0 flex-wrap items-center gap-2 text-[clamp(24px,3vw,32px)] text-ink"
                 >
                   <span className="truncate">{side.teamLabel || SIDE_LABEL[key]}</span>
                   {isWinner && (
-                    <span className="inline-flex shrink-0 items-center gap-1 bg-accent/15 px-2 py-0.5 text-[11px] font-medium text-accent">
+                    <span className="ss-tag ss-tag-lamp inline-flex shrink-0 items-center gap-1">
                       <Trophy aria-hidden="true" className="h-3 w-3" />
                       Wins
                     </span>
                   )}
                 </h4>
                 {side.total !== null && (
-                  <span className="shrink-0 font-mono text-sm font-semibold tabular-nums text-ink-muted">
+                  <span className="ss-fig shrink-0 text-base font-bold text-ink-muted">
                     {side.total.toLocaleString()}
                   </span>
                 )}
               </div>
 
-              <p className="mt-2 text-[11px] uppercase tracking-wider text-ink-subtle">
+              <p className="ss-label mt-3 text-ink-muted">
                 Receives
               </p>
-              <ul role="list" className="mt-1.5 space-y-1.5">
+              <ul role="list" className="mt-2 space-y-2">
                 {side.assets.map((asset, index) => {
                   const board = assets[index];
                   return (
                     <li key={`${key}-${index}`} className="flex items-center gap-2.5">
                       <AssetGlyph asset={board ?? null} name={asset.name} />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-medium text-ink">
+                        <span className="block truncate text-base font-bold text-ink">
                           {asset.name}
                         </span>
                         {asset.detail && (
-                          <span className="block truncate text-xs text-ink-subtle">
+                          <span className="block truncate text-sm text-ink-muted">
                             {asset.detail}
                           </span>
                         )}
                       </span>
                       {asset.noValue ? (
                         // Words, never a zero or a red flag (plan IDP-126).
-                        <span className="shrink-0 text-xs text-ink-subtle">No market value</span>
+                        <span className="shrink-0 text-sm text-ink-muted">No market value</span>
                       ) : (
                         asset.value !== null && (
-                          <span className="shrink-0 font-mono text-xs font-semibold tabular-nums text-ink-muted">
+                          <span className="ss-fig shrink-0 text-sm font-semibold text-ink-muted">
                             {asset.value.toLocaleString()}
                           </span>
                         )
@@ -176,7 +163,7 @@ export function VerdictPanel({
                   />
                 )}
                 {side.assets.length === 0 && (
-                  <li className="text-xs italic text-ink-subtle">Nothing of value received.</li>
+                  <li className="text-sm italic text-ink-muted">Nothing of value received.</li>
                 )}
               </ul>
             </section>
@@ -184,7 +171,7 @@ export function VerdictPanel({
         })}
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 sm:gap-12">
         <ExplainerCard icon={ScrollText} title="The read">
           {view.explanation}
         </ExplainerCard>
@@ -196,7 +183,7 @@ export function VerdictPanel({
       {notes.length > 0 && (
         <ul role="list" className="space-y-1.5">
           {notes.map((note) => (
-            <li key={note} className="text-xs leading-relaxed text-ink-subtle">
+            <li key={note} className="text-sm leading-relaxed text-ink-muted">
               {note}
             </li>
           ))}
@@ -222,9 +209,9 @@ function AssetGlyph({ asset, name }: { asset: WyrAsset | null; name: string }) {
     return (
       <span
         aria-hidden="true"
-        className="inline-flex h-8 w-8 shrink-0 items-center justify-center border border-violet-ink/40 bg-violet/10 text-accent"
+        className="inline-flex h-8 w-8 shrink-0 items-center justify-center border-2 border-line bg-wash text-ink"
       >
-        <span className="text-[10px] font-semibold leading-none tracking-tight">
+        <span className="ss-fig text-[10px] font-semibold leading-none">
           {asset?.round ? (ORDINALS[asset.round] ?? `R${asset.round}`) : "PICK"}
         </span>
       </span>
@@ -239,31 +226,27 @@ function AssetGlyph({ asset, name }: { asset: WyrAsset | null; name: string }) {
 
 function Chip({ label, value }: { label: string; value: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5 border border-line bg-ground px-3 py-1 text-xs">
-      <span className="text-ink-subtle">{label}:</span>
-      <span className="font-medium text-ink">{value}</span>
+    <span className="ss-tag inline-flex items-center gap-1.5">
+      <span className="text-ink-muted">{label}:</span>
+      <span className="text-ink">{value}</span>
     </span>
   );
 }
 
 function ConfidenceChip({ label, level }: { label: string; level: string }) {
   const filled = level === "high" ? 3 : level === "medium" ? 2 : 1;
-  const color =
-    level === "high"
-      ? "bg-signal-success"
-      : level === "medium"
-        ? "bg-lamp"
-        : "bg-lamp";
+  // Flat ink bars; the label beside them says the level in words.
+  const color = "bg-ink";
   return (
     // No aria-label: ARIA does not guarantee a name on a generic element is
     // exposed, and where it is, the children can be pruned in its favor. The
     // visible children already say "Confidence: Medium confidence".
-    <span className="inline-flex items-center gap-1.5 border border-line bg-ground px-3 py-1 text-xs">
-      <span className="text-ink-subtle">Confidence:</span>
-      <span className="font-medium text-ink">{label}</span>
+    <span className="ss-tag inline-flex items-center gap-1.5">
+      <span className="text-ink-muted">Confidence:</span>
+      <span className="text-ink">{label}</span>
       <span aria-hidden="true" className="flex items-center gap-0.5">
         {[0, 1, 2].map((i) => (
-          <span key={i} className={`h-2.5 w-1 ${i < filled ? color : "bg-line"}`} />
+          <span key={i} className={`h-2.5 w-1 ${i < filled ? color : "border border-line"}`} />
         ))}
       </span>
     </span>
@@ -280,12 +263,12 @@ function ExplainerCard({
   children: React.ReactNode;
 }) {
   return (
-    <div className="border border-line bg-surface/40 p-4">
-      <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-        <Icon aria-hidden="true" className="h-4 w-4 text-accent" />
+    <div className="border-t-[3px] border-line pt-3.5">
+      <p className="flex items-center gap-2 text-base font-bold text-ink">
+        <Icon aria-hidden="true" className="h-4 w-4" />
         {title}
       </p>
-      <p className="mt-2 text-sm leading-relaxed text-ink-muted">{children}</p>
+      <p className="mt-2 text-base leading-relaxed text-ink-muted">{children}</p>
     </div>
   );
 }
@@ -322,30 +305,17 @@ function ValueBalance({ view }: { view: BuilderView }) {
 
   return (
     <div>
-      <p className="sr-only">
-        {view.winnerSide === null && totalA === null
-          ? `By value this trade is close to even, at ${view.marginPct} percent apart.`
-          : `By value, ${SIDE_LABEL.a} holds about ${roundedA} percent of this trade and ${SIDE_LABEL.b} about ${roundedB} percent.`}
-      </p>
-      <div aria-hidden="true">
-        <div className="flex items-baseline justify-between gap-2 text-xs text-ink-subtle">
-          <span>{SIDE_LABEL.a}</span>
-          <span>{SIDE_LABEL.b}</span>
-        </div>
-        <div className="mt-1.5 flex h-3 overflow-hidden bg-ground">
-          <div
-            style={{ width: `${roundedA}%`, backgroundColor: "#A855F7" }}
-            className="h-full"
-          />
-          <div
-            style={{ width: `${roundedB}%`, backgroundColor: "#22D3EE" }}
-            className="h-full"
-          />
-        </div>
-        <div className="mt-1 flex items-baseline justify-between gap-2 font-mono text-xs tabular-nums text-ink-muted">
-          <span>{roundedA}%</span>
-          <span>{roundedB}%</span>
-        </div>
+      <div className="flex items-baseline justify-between gap-2">
+        <p className="text-base font-bold text-ink">
+          {SIDE_LABEL.a} <span className="ss-fig">{roundedA}%</span>
+        </p>
+        <p className="text-base font-bold text-ink">
+          {SIDE_LABEL.b} <span className="ss-fig">{roundedB}%</span>
+        </p>
+      </div>
+      <div aria-hidden="true" className="ss-bar mt-1.5 flex overflow-hidden">
+        <div className="ss-bar-fill shrink-0" style={{ width: `${roundedA}%` }} />
+        <div className="h-full shrink-0 border-l-2 border-line bg-wash" style={{ width: `${roundedB}%` }} />
       </div>
     </div>
   );

@@ -48,20 +48,19 @@ export function CutLinePanel({
       title={isFinal ? `How week ${week} went` : `Staying above the cut in week ${week}`}
       helper="The lowest score in the league goes out, whoever it played."
       headingLevel={2}
-      glow
     >
-      <div className="border border-line bg-ground/50 px-4 py-4">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">
+      <div className="border-t border-line py-3">
+        <p className="ss-kicker">
           {isFinal ? "Result" : "Chance to survive"}
         </p>
         {isFinal ? (
-          <p className="mt-1 font-mono text-4xl font-black leading-none tabular-nums text-ink sm:text-5xl">
+          <p className="mt-1 ss-display text-[clamp(44px,6vw,72px)] text-ink">
             {survived === null ? "Not settled" : survived ? "Survived" : "Chopped"}
           </p>
         ) : chop.survivalChance === null ? (
           <p className="mt-1 text-sm text-ink-muted">No survival chance yet: not enough lineups are projected.</p>
         ) : (
-          <p className="mt-1 font-mono text-4xl font-black leading-none tabular-nums text-ink sm:text-5xl">
+          <p className="mt-1 ss-display text-[clamp(44px,6vw,72px)] text-ink">
             {survivalWords(chop.survivalChance)}
           </p>
         )}
@@ -69,7 +68,7 @@ export function CutLinePanel({
         <dl className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div>
             <dt className="text-[11px] font-semibold text-ink-subtle">Your score</dt>
-            <dd className="font-mono text-2xl font-black tabular-nums text-ink">
+            <dd className="ss-fig text-2xl font-black text-ink">
               {chop.score === null ? <span className="font-sans text-sm font-normal text-ink-muted">No points yet</span> : fmtPoints(chop.score)}
             </dd>
           </div>
@@ -77,13 +76,13 @@ export function CutLinePanel({
             <dt className="text-[11px] font-semibold text-ink-subtle">
               Lowest score{chop.lowestTeamName ? `, ${chop.lowestTeamName}` : ""}
             </dt>
-            <dd className="font-mono text-2xl font-black tabular-nums text-ink">
+            <dd className="ss-fig text-2xl font-black text-ink">
               {chop.lowestOther === null ? <span className="font-sans text-sm font-normal text-ink-muted">No points yet</span> : fmtPoints(chop.lowestOther)}
             </dd>
           </div>
           <div>
             <dt className="text-[11px] font-semibold text-ink-subtle">Your margin over it</dt>
-            <dd className="font-mono text-2xl font-black tabular-nums text-ink">
+            <dd className="ss-fig text-2xl font-black text-ink">
               {chop.margin === null ? <span className="font-sans text-sm font-normal text-ink-muted">No margin yet</span> : fmtSigned(chop.margin)}
             </dd>
           </div>

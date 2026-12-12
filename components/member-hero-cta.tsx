@@ -36,13 +36,14 @@ const ICONS: Record<IconName, typeof ArrowRight> = {
 
 type Size = "lg" | "md";
 
+// The 48 px .ss-btn for the large size, the 44 px small one for the medium.
 const SIZE_PAD: Record<Size, string> = {
-  lg: "px-5 py-3",
-  md: "px-4 py-2.5",
+  lg: "",
+  md: "ss-btn-sm",
 };
 
-const PRIMARY_BASE =
-  "inline-flex min-h-11 items-center gap-2 bg-violet text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
+// Violet: the one action about the reader's own leagues and community.
+const PRIMARY_BASE = "ss-btn ss-btn-violet";
 
 type MemberHeroCtaProps = {
   isMember: boolean;

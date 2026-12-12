@@ -151,7 +151,7 @@ export function PlayerDetailDialog({
 
         {player.injuryStatus && (
           <p className="mt-3">
-            <span className={`${CHIP} border-signal-warning/50 text-signal-warning`}>
+            <span className={`${CHIP} ss-tag-lamp`}>
               Injury designation: {player.injuryStatus}
             </span>
           </p>
@@ -224,8 +224,8 @@ export function PlayerDetailDialog({
  */
 export function Row({ term, value }: { term: string; value: string }) {
   return (
-    <div className="border border-line bg-ground/50 px-3 py-2.5">
-      <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+    <div className="border-t border-line pt-2.5">
+      <dt className="ss-label text-ink-subtle">
         {term}
       </dt>
       <dd className="mt-1 text-sm leading-relaxed text-ink">{value}</dd>

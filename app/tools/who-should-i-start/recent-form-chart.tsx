@@ -16,15 +16,15 @@
  * line up under the columns of the drawing: the table is table-fixed with a
  * 4rem row-header column, and the SVG is inset by the same 4rem and divides
  * its width into the same number of equal slots. The row headers carry the
- * color keys (a cyan square for scored, a light bar for projected), so there
+ * keys (a gray square for scored, an ink bar for projected), so there
  * is no separate legend to match by color, and a week the player did not
  * play says "Out" in its own cell right under its ring. The met-or-beat count
  * is a visible sentence. The SVG itself is aria-hidden: everything it draws
  * is in the table.
  *
  * Marks follow the house chart specs: columns at most 22 units wide with a
- * rounded top and a square baseline, a 2px projection tick carried on a dark
- * halo so it stays visible where it crosses a column, a hairline baseline.
+ * square corners, a 2px projection tick carried on a ground-colored halo so it
+ * stays visible where it crosses a column, a hairline baseline.
  *
  * Presentational server component.
  */
@@ -43,9 +43,9 @@ const WIDTH = 240;
 const HEIGHT = 64;
 const TOP = 6;
 const BASELINE = 62;
-const BAR_COLOR = "#22D3EE";
-const TICK_COLOR = "#F4F4F8";
-const HALO_COLOR = "#07070D";
+const BAR_COLOR = "rgb(var(--c-ink-subtle))";
+const TICK_COLOR = "rgb(var(--c-ink))";
+const HALO_COLOR = "rgb(var(--c-ground))";
 
 function fmt(value: number): string {
   return value.toFixed(1);
@@ -56,19 +56,9 @@ function niceMax(value: number): number {
   return Math.max(5, Math.ceil(value / 5) * 5);
 }
 
-/** A column with a rounded top and a square foot on the baseline. */
+/** A square-cornered column standing on the baseline. */
 function columnPath(x: number, width: number, top: number, base: number): string {
-  const height = base - top;
-  const r = Math.min(4, width / 2, height);
-  return [
-    `M ${x} ${base}`,
-    `V ${top + r}`,
-    `Q ${x} ${top} ${x + r} ${top}`,
-    `H ${x + width - r}`,
-    `Q ${x + width} ${top} ${x + width} ${top + r}`,
-    `V ${base}`,
-    "Z",
-  ].join(" ");
+  return [`M ${x} ${base}`, `V ${top}`, `H ${x + width}`, `V ${base}`, "Z"].join(" ");
 }
 
 /**
@@ -120,8 +110,8 @@ export function RecentFormChart({ form }: { form: RecentForm | null | undefined 
 
   if (weeks.length === 0) {
     return (
-      <div className="border border-line bg-ground/30 px-3 py-2.5">
-        <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">Recent form</p>
+      <div className="border-t border-line pt-2.5">
+        <p className="ss-label font-semibold text-ink-subtle">Recent form</p>
         <p className="mt-0.5 text-sm leading-snug text-ink-muted">Not enough graded weeks to chart yet.</p>
       </div>
     );
@@ -140,9 +130,9 @@ export function RecentFormChart({ form }: { form: RecentForm | null | undefined 
   const beat = graded.filter((w) => (w.actual as number) >= (w.projected as number)).length;
 
   return (
-    <div className="border border-line bg-ground/30 px-3 pb-2.5 pt-2.5">
+    <div className="border-t border-line pt-2.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-        <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">Recent form</p>
+        <p className="ss-label font-semibold text-ink-subtle">Recent form</p>
         <p className="text-[11px] text-ink-muted">{caption}</p>
       </div>
       {graded.length > 0 && (
@@ -158,7 +148,7 @@ export function RecentFormChart({ form }: { form: RecentForm | null | undefined 
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
           className="pointer-events-none block h-auto w-full"
         >
-          <line x1={0} x2={WIDTH} y1={BASELINE} y2={BASELINE} stroke="#2A2A47" strokeWidth={1} />
+          <line x1={0} x2={WIDTH} y1={BASELINE} y2={BASELINE} stroke="rgb(var(--c-ink))" strokeWidth={1} />
           {weeks.map((w, i) => {
             const cx = slot * (i + 0.5);
             const x = cx - barWidth / 2;
@@ -166,13 +156,13 @@ export function RecentFormChart({ form }: { form: RecentForm | null | undefined 
             return (
               <g key={w.week}>
                 {w.missed || w.actual == null ? (
-                  <circle cx={cx} cy={BASELINE - 5} r={4} fill="none" stroke="#8A8A9C" strokeWidth={1.5} />
+                  <circle cx={cx} cy={BASELINE - 5} r={4} fill="none" stroke="rgb(var(--c-ink-muted))" strokeWidth={1.5} />
                 ) : w.actual > 0 ? (
                   <path d={columnPath(x, barWidth, y(w.actual), BASELINE)} fill={BAR_COLOR} />
                 ) : (
                   // A played week at zero or below (a defense or a kicker can
                   // land there) still gets a mark, flat on the baseline.
-                  <rect x={x} y={BASELINE - 2} width={barWidth} height={2} rx={1} fill={BAR_COLOR} />
+                  <rect x={x} y={BASELINE - 2} width={barWidth} height={2} fill={BAR_COLOR} />
                 )}
                 {tickY != null && (
                   <>
@@ -183,7 +173,7 @@ export function RecentFormChart({ form }: { form: RecentForm | null | undefined 
                       y2={tickY}
                       stroke={HALO_COLOR}
                       strokeWidth={5}
-                      strokeLinecap="round"
+                      strokeLinecap="butt"
                     />
                     <line
                       x1={x - 4}
@@ -192,7 +182,7 @@ export function RecentFormChart({ form }: { form: RecentForm | null | undefined 
                       y2={tickY}
                       stroke={TICK_COLOR}
                       strokeWidth={2}
-                      strokeLinecap="round"
+                      strokeLinecap="butt"
                     />
                   </>
                 )}
@@ -220,7 +210,7 @@ export function RecentFormChart({ form }: { form: RecentForm | null | undefined 
           <tr>
             <th scope="row" className="py-0.5 text-left font-semibold text-ink-muted">
               <span className="inline-flex items-center gap-1.5">
-                <span aria-hidden="true" className="h-2 w-2 shrink-0 " style={{ backgroundColor: BAR_COLOR }} />
+                <span aria-hidden="true" className="h-2 w-2 shrink-0" style={{ backgroundColor: BAR_COLOR }} />
                 Scored
               </span>
             </th>
@@ -233,7 +223,7 @@ export function RecentFormChart({ form }: { form: RecentForm | null | undefined 
           <tr>
             <th scope="row" className="py-0.5 text-left font-semibold text-ink-muted">
               <span className="inline-flex items-center gap-1.5">
-                <span aria-hidden="true" className="h-0.5 w-2.5 shrink-0 " style={{ backgroundColor: TICK_COLOR }} />
+                <span aria-hidden="true" className="h-0.5 w-2.5 shrink-0" style={{ backgroundColor: TICK_COLOR }} />
                 Projected
               </span>
             </th>

@@ -140,12 +140,12 @@ export function LinksEditor({ initialLinks }: { initialLinks: SignalLink[] }) {
     <form
       onSubmit={submit}
       aria-labelledby={headingId}
-      className="border border-line bg-surface p-5 sm:p-6"
+      className="border-t-[3px] border-line pt-5"
     >
       <h3 id={headingId} className="sr-only">
         Custom links
       </h3>
-      <p className="text-xs text-ink-subtle">
+      <p className="text-sm text-ink-subtle">
         Add up to {LINKS_MAX} links to your other pages. Web addresses must start
         with https://. Visitors see the label, not the raw address.
       </p>
@@ -156,7 +156,7 @@ export function LinksEditor({ initialLinks }: { initialLinks: SignalLink[] }) {
       </p>
 
       {rows.length === 0 ? (
-        <p className="mt-4 border border-dashed border-line bg-ground/40 p-5 text-sm text-ink-muted">
+        <p className="mt-4 border-t-[3px] border-line pt-4 text-sm text-ink-muted">
           No links yet. Add your first one below.
         </p>
       ) : (
@@ -185,7 +185,7 @@ export function LinksEditor({ initialLinks }: { initialLinks: SignalLink[] }) {
           type="button"
           onClick={addRow}
           disabled={pending || rows.length >= LINKS_MAX}
-          className="inline-flex h-11 items-center gap-2 border border-line px-4 text-sm font-semibold text-accent hover:border-accent/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40"
+          className="ss-btn ss-btn-outline ss-btn-sm"
         >
           <Plus aria-hidden="true" className="h-4 w-4" />
           Add link
@@ -199,13 +199,13 @@ export function LinksEditor({ initialLinks }: { initialLinks: SignalLink[] }) {
         <button
           type="submit"
           disabled={pending || !dirty}
-          className="inline-flex h-11 items-center justify-center gap-2 bg-violet px-5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
+          className="ss-btn"
         >
           <Save aria-hidden="true" className="h-4 w-4" />
           {pending ? "Saving..." : "Save links"}
         </button>
         <div aria-live="polite" role="status" className="min-h-[1.25rem] text-sm">
-          {saved && !dirty && <p className="text-signal-success">Links saved.</p>}
+          {saved && !dirty && <p className="text-ink font-semibold">Links saved.</p>}
           {dirty && !error && (
             <p className="text-ink-subtle">You have unsaved changes.</p>
           )}
@@ -246,9 +246,9 @@ function LinkRow({
   const urlId = useId();
   const position = `Link ${index + 1}`;
   return (
-    <li className="border border-line bg-ground p-3">
+    <li className="border-b border-line py-3">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-subtle">
+        <p className="ss-label font-semibold text-ink-subtle">
           {position}
         </p>
         <div className="flex items-center gap-1.5">
@@ -257,7 +257,7 @@ function LinkRow({
             onClick={() => onMove(row.key, "up")}
             disabled={busy || index === 0}
             aria-label={`Move ${position} up`}
-            className="inline-flex h-11 w-11 items-center justify-center border border-line text-ink-muted hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-30 sm:h-9 sm:w-9"
+            className="ss-btn ss-btn-outline ss-btn-sm !min-w-[44px] !px-0"
           >
             <ChevronUp aria-hidden="true" className="h-4 w-4" />
           </button>
@@ -266,7 +266,7 @@ function LinkRow({
             onClick={() => onMove(row.key, "down")}
             disabled={busy || index === total - 1}
             aria-label={`Move ${position} down`}
-            className="inline-flex h-11 w-11 items-center justify-center border border-line text-ink-muted hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-30 sm:h-9 sm:w-9"
+            className="ss-btn ss-btn-outline ss-btn-sm !min-w-[44px] !px-0"
           >
             <ChevronDown aria-hidden="true" className="h-4 w-4" />
           </button>
@@ -275,7 +275,7 @@ function LinkRow({
             onClick={() => onRemove(row.key, index)}
             disabled={busy}
             aria-label={`Remove ${position}`}
-            className="inline-flex h-11 w-11 items-center justify-center border border-line text-ink-muted hover:border-signal-danger/60 hover:text-signal-danger focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40 sm:h-9 sm:w-9"
+            className="ss-btn ss-btn-flare ss-btn-sm !min-w-[44px] !px-0"
           >
             <Trash2 aria-hidden="true" className="h-4 w-4" />
           </button>
@@ -284,7 +284,7 @@ function LinkRow({
 
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <div>
-          <label htmlFor={labelId} className="block text-xs font-medium text-ink">
+          <label htmlFor={labelId} className="ss-field-label">
             Label
           </label>
           <input
@@ -294,11 +294,11 @@ function LinkRow({
             maxLength={LINK_LABEL_MAX}
             onChange={(e) => onChange(row.key, "label", e.target.value)}
             placeholder="My YouTube channel"
-            className="mt-1 w-full border border-line bg-surface px-3 py-2.5 text-base text-ink caret-violet-ink placeholder:text-ink-subtle focus:border-violet-ink focus:outline-none sm:text-sm"
+            className="ss-field"
           />
         </div>
         <div>
-          <label htmlFor={urlId} className="block text-xs font-medium text-ink">
+          <label htmlFor={urlId} className="ss-field-label">
             Web address
           </label>
           <input
@@ -308,7 +308,7 @@ function LinkRow({
             value={row.url}
             onChange={(e) => onChange(row.key, "url", e.target.value)}
             placeholder="https://example.com"
-            className="mt-1 w-full border border-line bg-surface px-3 py-2.5 text-base text-ink caret-violet-ink placeholder:text-ink-subtle focus:border-violet-ink focus:outline-none sm:text-sm"
+            className="ss-field"
           />
         </div>
       </div>

@@ -1,20 +1,11 @@
 /**
  * Position color coding for On The Clock.
  *
- * One distinct hue per positional group (QB/RB/WR/TE/K/DEF), defined as theme
- * colors in tailwind.config.ts (`position.*`). This module is the single source of
- * truth that maps a position to the exact Tailwind class strings used to:
- *   - tint a drafted cell on the board view (POSITION_CELL),
- *   - tint a drafted row on the list view (POSITION_ROW),
- *   - color the position tag in the roster sidebar and roster page (POSITION_BADGE).
- *
- * The class strings are written out in full (no runtime concatenation) so Tailwind's
- * content scanner picks them up. Color is always decorative here: every place that
- * uses it also names the position in text / aria-label, so nothing is color-only.
- *
- * The palette deliberately avoids the reserved brand colors (purple = "your pick",
- * cyan = "on the clock", gold = on-the-clock shine) so a position hue never reads as
- * a draft-state signal.
+ * One tag style per positional group, mapped to the shared ss-tag classes in
+ * app/globals.css (QB ink, RB violet, WR outline, TE lamp, K and DEF dashed,
+ * DL double, LB dotted, DB wash). Every place that uses a tag also names the
+ * position in text, so nothing is color-only. Cells and rows are flat; the
+ * tag carries the position.
  */
 
 import { foldDefenderPosition } from "@/lib/site";
@@ -53,45 +44,45 @@ export function positionColorKey(pos: string | null | undefined): AnyPositionCol
   return foldDefenderPosition(pos);
 }
 
-/** Tinted background + colored label for a small position tag/pill. */
+/** A square position tag: the fill or border style differs per position, not just the letters. */
 export const POSITION_BADGE: Record<AnyPositionColorKey, string> = {
-  QB: "bg-position-qb/15 text-position-qb",
-  RB: "bg-position-rb/15 text-position-rb",
-  WR: "bg-position-wr/15 text-position-wr",
-  TE: "bg-position-te/15 text-position-te",
-  K: "bg-position-k/15 text-position-k",
-  DEF: "bg-position-def/15 text-position-def",
-  DL: "bg-position-dl/15 text-position-dl",
-  LB: "bg-position-lb/15 text-position-lb",
-  DB: "bg-position-db/15 text-position-db",
+  QB: "ss-tag ss-tag-ink",
+  RB: "ss-tag ss-tag-violet",
+  WR: "ss-tag",
+  TE: "ss-tag ss-tag-lamp",
+  K: "ss-tag ss-tag-dashed",
+  DEF: "ss-tag ss-tag-dashed",
+  DL: "ss-tag ss-tag-double",
+  LB: "ss-tag ss-tag-dotted",
+  DB: "ss-tag ss-tag-wash",
 };
 
-/** Board view: a clear hue across an entire drafted cell. */
+/** Board view: a drafted cell is flat; the position shows in its tag, not a tint. */
 export const POSITION_CELL: Record<AnyPositionColorKey, string> = {
-  QB: "bg-position-qb/30",
-  RB: "bg-position-rb/30",
-  WR: "bg-position-wr/30",
-  TE: "bg-position-te/30",
-  K: "bg-position-k/30",
-  DEF: "bg-position-def/30",
-  DL: "bg-position-dl/30",
-  LB: "bg-position-lb/30",
-  DB: "bg-position-db/30",
+  QB: "bg-ground",
+  RB: "bg-ground",
+  WR: "bg-ground",
+  TE: "bg-ground",
+  K: "bg-ground",
+  DEF: "bg-ground",
+  DL: "bg-ground",
+  LB: "bg-ground",
+  DB: "bg-ground",
 };
 
-/** List view: a faint hint of the position hue behind a drafted row. */
+/** List view: a drafted row is flat; the position shows in its tag. */
 export const POSITION_ROW: Record<AnyPositionColorKey, string> = {
-  QB: "bg-position-qb/[0.08]",
-  RB: "bg-position-rb/[0.08]",
-  WR: "bg-position-wr/[0.08]",
-  TE: "bg-position-te/[0.08]",
-  K: "bg-position-k/[0.08]",
-  DEF: "bg-position-def/[0.08]",
-  DL: "bg-position-dl/[0.08]",
-  LB: "bg-position-lb/[0.08]",
-  DB: "bg-position-db/[0.08]",
+  QB: "bg-ground",
+  RB: "bg-ground",
+  WR: "bg-ground",
+  TE: "bg-ground",
+  K: "bg-ground",
+  DEF: "bg-ground",
+  DL: "bg-ground",
+  LB: "bg-ground",
+  DB: "bg-ground",
 };
 
-/** Neutral fallback classes when a position can't be mapped (e.g. unknown slot). */
-export const POSITION_BADGE_FALLBACK = "bg-ink/10 text-ink-muted";
-export const POSITION_CELL_FALLBACK = "bg-line-accent/85";
+/** Neutral fallback classes when a position cannot be mapped (e.g. unknown slot). */
+export const POSITION_BADGE_FALLBACK = "ss-tag";
+export const POSITION_CELL_FALLBACK = "bg-wash";

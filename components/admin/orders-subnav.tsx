@@ -15,8 +15,8 @@ const ITEMS = [
 export function OrdersSubnav() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Orders sections" className="mt-4 border-b border-line">
-      <div className="-mb-px flex flex-wrap gap-1">
+    <nav aria-label="Orders sections" className="ss-rule-section mt-4 border-b border-line">
+      <div className="flex flex-wrap gap-x-6">
         {ITEMS.map((item) => {
           const active = pathname === item.href;
           return (
@@ -24,9 +24,7 @@ export function OrdersSubnav() {
               key={item.href}
               href={item.href as Route}
               aria-current={active ? "page" : undefined}
-              className={`inline-flex min-h-11 items-center border-b-[3px] px-3 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-[-4px] focus-visible:outline-focus sm:px-4 ${
-                active ? "border-violet-ink text-ink" : "border-transparent text-ink-muted hover:text-ink"
-              }`}
+              className="ss-subnav-link"
             >
               {item.label}
             </Link>

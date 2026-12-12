@@ -97,9 +97,9 @@ export function ImpactWeeks({
     <div>
       <section
         aria-hidden="true"
-        className="border border-line bg-ground/40 p-3"
+        className="border-t-3 border-line pt-3"
       >
-        <p className="text-sm font-semibold text-ink">
+        <p className="ss-display text-2xl text-ink">
           Points gained or lost, week by week
         </p>
         <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
@@ -109,9 +109,9 @@ export function ImpactWeeks({
         </p>
 
         {/* The key, in words as well as color. */}
-        <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-ink-muted">
+        <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-muted">
           <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 bg-lamp" />
+            <span className="h-2.5 w-2.5 bg-accent" />
             Better ({better} {better === 1 ? "week" : "weeks"})
           </span>
           <span className="flex items-center gap-1.5">
@@ -127,7 +127,7 @@ export function ImpactWeeks({
           {/* The axis gutter. Fixed, outside the scroller, so the three labels
               stay put while the weeks move past them. Heights match the bar
               geometry exactly so "0 pts" lands on the zero line. */}
-          <div className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
+          <div className="ss-label shrink-0 text-ink-subtle">
             <div
               className="flex items-start justify-end pr-1"
               style={{ height: `${HALF_HEIGHT_PX}px` }}
@@ -165,11 +165,11 @@ export function ImpactWeeks({
                         <>
                           {/* The value on the bar. Without it the chart says
                               "bigger than that one" and nothing else. */}
-                          <span className="mb-0.5 text-center font-mono text-[9px] leading-none tabular-nums text-accent">
+                          <span className="mb-0.5 text-center ss-fig text-[11px] leading-none text-accent">
                             {fmtSigned(week.delta)}
                           </span>
                           <span
-                            className="w-full bg-accent/70"
+                            className="w-full bg-accent"
                             style={{ height: `${pct}%` }}
                           />
                         </>
@@ -183,16 +183,16 @@ export function ImpactWeeks({
                       {!gain && (
                         <>
                           <span
-                            className="w-full bg-violet/70"
+                            className="w-full bg-violet"
                             style={{ height: `${pct}%` }}
                           />
-                          <span className="mt-0.5 text-center font-mono text-[9px] leading-none tabular-nums text-violet-ink">
+                          <span className="mt-0.5 text-center ss-fig text-[11px] leading-none text-violet-ink">
                             {fmtSigned(week.delta)}
                           </span>
                         </>
                       )}
                     </div>
-                    <span className="mt-1 block h-4 text-center font-mono text-[10px] leading-4 tabular-nums text-ink-subtle">
+                    <span className="mt-1 block h-4 text-center ss-fig text-[11px] leading-4 text-ink-subtle">
                       W{week.week}
                     </span>
                   </div>
@@ -203,40 +203,27 @@ export function ImpactWeeks({
         </div>
       </section>
 
-      <div className="mt-3 overflow-x-auto">
-        <table className="w-full min-w-full border-collapse text-left">
+      <div className="ss-scroll mt-3 overflow-x-auto">
+        <table className="ss-table min-w-full">
           <caption className="sr-only">
             {teamName}: projected points and win chance for each remaining week,
             before and after this trade.
           </caption>
           <thead>
-            <tr className="border-b border-line text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
-              <th scope="col" className="py-2 pr-2">
-                Week
-              </th>
-              <th scope="col" className="py-2 pr-2">
-                Opponent
-              </th>
-              <th scope="col" className="py-2 pr-2 text-right">
-                Before
-              </th>
-              <th scope="col" className="py-2 pr-2 text-right">
-                After
-              </th>
-              <th scope="col" className="py-2 pr-2 text-right">
-                Change
-              </th>
+            <tr>
+              <th scope="col">Week</th>
+              <th scope="col">Opponent</th>
+              <th scope="col">Before</th>
+              <th scope="col">After</th>
+              <th scope="col">Change</th>
               {/* One merged column on a phone, two from sm up. Same numbers. */}
-              <th scope="col" className="py-2 text-right sm:hidden">
+              <th scope="col" className="sm:hidden">
                 Win %
               </th>
-              <th
-                scope="col"
-                className="hidden py-2 pr-2 text-right sm:table-cell"
-              >
+              <th scope="col" className="hidden sm:table-cell">
                 Win % before
               </th>
-              <th scope="col" className="hidden py-2 text-right sm:table-cell">
+              <th scope="col" className="hidden sm:table-cell">
                 Win % after
               </th>
             </tr>
@@ -245,39 +232,36 @@ export function ImpactWeeks({
             {weeks.map((week) => {
               const flip = flipLabel(week);
               return (
-                <tr key={week.week} className="border-b border-line/60 align-top">
-                  <th
-                    scope="row"
-                    className="py-2 pr-2 font-mono text-xs font-semibold tabular-nums text-ink"
-                  >
+                <tr key={week.week} className="align-top">
+                  <th scope="row" className="ss-fig text-ink">
                     {week.week}
                   </th>
-                  <td className="py-2 pr-2 text-xs text-ink-muted">
+                  <td className="text-ink-muted">
                     {week.opponentName ?? "No opponent"}
                     {/* The flip sits with the matchup because that is what
                         changed hands. It is a word, not a color. */}
                     {flip && (
-                      <span className="mt-1 inline-block border border-line px-2 py-0.5 text-[10px] font-medium text-ink-muted">
+                      <span className="ss-tag ss-tag-dashed mt-1">
                         {flip}
                       </span>
                     )}
                   </td>
-                  <td className="py-2 pr-2 text-right font-mono text-xs tabular-nums text-ink-muted">
+                  <td className="ss-fig text-ink-muted">
                     {fmtPoints(week.beforeMean)}
                   </td>
-                  <td className="py-2 pr-2 text-right font-mono text-xs tabular-nums text-ink">
+                  <td className="ss-fig text-ink">
                     {fmtPoints(week.afterMean)}
                   </td>
-                  <td className="py-2 pr-2 text-right font-mono text-xs font-semibold tabular-nums text-ink">
+                  <td className="ss-fig font-semibold text-ink">
                     {fmtSigned(week.delta)}
                   </td>
-                  <td className="py-2 text-right font-mono text-xs tabular-nums text-ink-muted sm:hidden">
+                  <td className="ss-fig text-ink-muted sm:hidden">
                     {fmtProbPair(week.winProbBefore, week.winProbAfter)}
                   </td>
-                  <td className="hidden py-2 pr-2 text-right font-mono text-xs tabular-nums text-ink-muted sm:table-cell">
+                  <td className="ss-fig hidden text-ink-muted sm:table-cell">
                     {fmtProb(week.winProbBefore)}
                   </td>
-                  <td className="hidden py-2 text-right font-mono text-xs tabular-nums text-ink sm:table-cell">
+                  <td className="ss-fig hidden text-ink sm:table-cell">
                     {fmtProb(week.winProbAfter)}
                   </td>
                 </tr>
@@ -287,7 +271,7 @@ export function ImpactWeeks({
         </table>
       </div>
 
-      <p className="mt-2 text-[11px] leading-relaxed text-ink-subtle">
+      <p className="mt-2 text-xs leading-relaxed text-ink-subtle">
         Points are your best possible lineup that week. Change is after minus
         before.
       </p>

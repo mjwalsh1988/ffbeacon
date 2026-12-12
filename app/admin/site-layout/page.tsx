@@ -27,7 +27,7 @@ export default async function SiteLayoutAdminPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
-      <h1 className="text-2xl font-semibold tracking-tight text-ink">Site Layout</h1>
+      <h1 className="ss-display text-[clamp(40px,5vw,64px)]">Site Layout</h1>
       <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
         The order of the main menu and its Tools submenu, the order of the all tools page,
         and the homepage tool cards: their order, how wide each one is, which tag it
@@ -39,7 +39,7 @@ export default async function SiteLayoutAdminPage() {
       {stored.status === "error" ? (
         <p
           role="alert"
-          className="mt-6 border border-signal-danger/40 bg-signal-danger/10 px-4 py-3 text-sm text-signal-danger"
+          className="mt-6 text-sm text-signal-danger border-t-3 border-flare-ink pt-3"
         >
           The saved layout could not be read just now, so the form is not shown. A form drawn
           without it would start from the shipped layout, and saving it would replace

@@ -140,12 +140,10 @@ export function TransactionFilters({
             <p className="ss-kicker">
               Refine
             </p>
-            <h2 className="mt-0.5 text-base font-semibold tracking-tight text-ink">
-              Filters
-            </h2>
+            <h2 className="ss-display mt-0.5 text-[28px] text-ink">Filters</h2>
           </div>
           {hasAnyFilter && (
-            <span className="inline-flex items-center border border-accent/40 bg-accent/10 px-2 py-0.5 text-[11px] font-semibold text-accent">
+            <span className="ss-tag">
               {activeCount} active {activeCount === 1 ? "filter" : "filters"}
             </span>
           )}
@@ -155,7 +153,7 @@ export function TransactionFilters({
             <button
               type="button"
               onClick={clearAll}
-              className="inline-flex min-h-11 items-center px-2 text-xs font-medium text-accent underline-offset-2 hover:underline focus-visible:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="ss-btn ss-btn-outline ss-btn-sm"
             >
               Reset filters
             </button>
@@ -165,7 +163,7 @@ export function TransactionFilters({
             onClick={() => setCollapsed((v) => !v)}
             aria-expanded={!collapsed}
             aria-controls={bodyId}
-            className="inline-flex min-h-11 items-center gap-1 border border-line bg-ground px-2.5 py-1 text-xs font-medium text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="ss-btn ss-btn-outline ss-btn-sm gap-1"
           >
             {collapsed ? (
               <ChevronDown aria-hidden="true" className="h-3.5 w-3.5" />
@@ -184,25 +182,23 @@ export function TransactionFilters({
           <div
             role="group"
             aria-labelledby={`${bodyId}-type`}
-            className="flex flex-wrap items-center gap-x-2 gap-y-1.5"
+            className="flex flex-wrap items-center gap-x-3 gap-y-1.5"
           >
             <span
               id={`${bodyId}-type`}
-              className="text-[11px] font-semibold uppercase tracking-wider text-ink-subtle"
+              className="ss-label font-semibold text-ink-muted"
             >
               Type
             </span>
+            <div className="flex flex-wrap pl-0.5">
             {types.map((t) => {
               const checked = selectedTypes.includes(t.value);
               const isDefault = t.value === defaultType;
               return (
                 <label
                   key={t.value}
-                  className={`inline-flex min-h-11 cursor-pointer items-center border px-2.5 py-0.5 text-xs leading-tight transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus ${
-                    checked
-                      ? "text-violet-ink bg-violet/10 text-violet-ink"
-                      : "border-line bg-ground text-ink-muted hover:border-line-accent hover:text-ink"
-                  }`}
+                  data-active={checked ? "true" : "false"}
+                  className="ss-seg -ml-0.5 -mt-0.5 has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus"
                 >
                   <input
                     type="checkbox"
@@ -214,12 +210,13 @@ export function TransactionFilters({
                     }`}
                   />
                   <span aria-hidden="true">
-                    {t.label} <span className="text-ink-subtle">({t.count})</span>
+                    {t.label} <span className="opacity-80">({t.count})</span>
                   </span>
                 </label>
               );
             })}
-            <p className="w-full text-[11px] leading-relaxed text-ink-subtle">
+            </div>
+            <p className="w-full text-sm leading-relaxed text-ink-muted">
               {showingAllTypes
                 ? "Showing every transaction type. Pick a type to narrow the feed."
                 : "The feed opens on trades. Uncheck every type to see waivers and free agent moves too."}
@@ -233,7 +230,7 @@ export function TransactionFilters({
           >
             <span
               id={`${bodyId}-week`}
-              className="text-[11px] font-semibold uppercase tracking-wider text-ink-subtle"
+              className="ss-label font-semibold text-ink-muted"
             >
               Week
             </span>
@@ -241,7 +238,7 @@ export function TransactionFilters({
               value={selectedWeek ?? ""}
               onChange={(e) => setParam("week", e.target.value || null)}
               aria-label="Filter by week"
-              className="min-h-11 border border-line bg-ground px-2.5 py-1 text-xs text-ink focus-visible:outline-3 focus-visible:outline-focus"
+              className="ss-field w-auto"
             >
               <option value="">All weeks</option>
               {weeks.map((w) => (
@@ -261,12 +258,12 @@ export function TransactionFilters({
           >
             <span
               id={`${bodyId}-team`}
-              className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-ink-subtle"
+              className="ss-label mt-3 font-semibold text-ink-muted"
             >
               Team
             </span>
             <ul
-              className="flex max-h-24 min-w-0 flex-1 flex-wrap gap-1.5 overflow-y-auto"
+              className="ss-scroll flex max-h-32 min-w-0 flex-1 flex-wrap overflow-y-auto pl-0.5 pt-0.5"
               aria-label="Team filter options, scrollable list"
               // Focusable because it scrolls on its own (max-h-24): a keyboard
               // reader must be able to reach the teams below the fold.
@@ -278,11 +275,8 @@ export function TransactionFilters({
                 return (
                   <li key={team.rosterId}>
                     <label
-                      className={`inline-flex min-h-11 cursor-pointer items-center border px-2.5 py-0.5 text-xs transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus ${
-                        checked
-                          ? "text-accent bg-accent/10 text-accent"
-                          : "border-line bg-ground text-ink-muted hover:border-line-accent hover:text-ink"
-                      }`}
+                      data-active={checked ? "true" : "false"}
+                      className="ss-seg -ml-0.5 -mt-0.5 has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus"
                     >
                       <input
                         type="checkbox"

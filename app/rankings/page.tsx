@@ -113,15 +113,6 @@ export default async function RankingsPage({
         <PageMasthead
           eyebrow="Rankings"
           title="Fantasy football player rankings for every format."
-          description="Pick your league's format to see every player ranked for its scoring, with the seven-day move beside each one. Every format has its own board, rebuilt nightly."
-          actions={
-            <Link
-              href="/tools/custom-rankings"
-              className="inline-flex min-h-11 items-center border border-violet-ink/50 bg-violet/10 px-4 text-sm font-semibold text-ink hover:bg-violet/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
-            >
-              Disagree with these? Build your own rankings
-            </Link>
-          }
         />
         <FormatDirectory
           formats={formats}
@@ -129,17 +120,26 @@ export default async function RankingsPage({
           linkQuery={boardQuery}
         />
         {communityPublished ? (
-          <p className="mt-6 text-sm text-ink-muted">
+          <p className="mt-6 text-base text-ink-muted">
             Or see how Beacon Ranker users rank them:{" "}
-            <Link
-              href="/rankings/community"
-              className="font-semibold text-ink underline underline-offset-2 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
-            >
+            <Link href="/rankings/community" className="ss-link font-bold text-ink">
               Community fantasy football rankings
             </Link>
             .
           </p>
         ) : null}
+        {/* The page intro and the build-your-own link sit under the format
+            list, which is the working control. */}
+        <div className="mt-8 max-w-[70ch]">
+          <p className="text-[17px] leading-normal text-ink">
+            Pick your league&apos;s format to see every player ranked for its scoring, with the seven-day move beside each one. Every format has its own board, rebuilt nightly.
+          </p>
+          <div className="mt-4">
+            <Link href="/tools/custom-rankings" className="ss-btn ss-btn-outline">
+              Disagree with these? Build your own rankings
+            </Link>
+          </div>
+        </div>
         <ChoosingAFormat />
       </PageBody>
     </main>
@@ -170,15 +170,15 @@ function FormatDirectory({
   return (
     <section
       aria-labelledby="format-directory-heading"
-      className="mt-10 border-t border-line pt-10"
+      className="ss-rule-section mt-8 pt-4"
     >
       <h2
         id="format-directory-heading"
-        className="max-w-2xl text-3xl font-semibold tracking-tight sm:text-4xl"
+        className="ss-display max-w-2xl text-[clamp(32px,4vw,44px)]"
       >
         Rankings built for your exact league.
       </h2>
-      <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-muted">
+      <p className="mt-4 max-w-[70ch] text-base leading-relaxed text-ink-muted">
         Quarterback rules and scoring move the board more than anything else.
         Each format below has its own page, with values priced for those rules.
       </p>
@@ -203,31 +203,24 @@ function FormatDirectory({
       <div className="mt-8">
         <h3
           id="format-group-defenders"
-          className="mb-4 text-xs font-semibold uppercase tracking-[0.14em] text-ink-subtle"
+          className="ss-label ss-rule-section mb-0 pt-2 font-semibold text-ink-muted"
         >
           Individual defensive players
         </h3>
-        <ul
-          aria-labelledby="format-group-defenders"
-          role="list"
-          className="divide-y divide-line overflow-hidden border border-line bg-surface"
-        >
-          <li>
+        <ul aria-labelledby="format-group-defenders" role="list">
+          <li className="border-b border-line">
             <Link
               href="/rankings/idp"
-              className="flex min-h-11 items-center justify-between gap-4 px-4 py-3 text-sm text-ink-muted transition-colors hover:bg-ground hover:text-ink focus-visible:bg-ground focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+              className="flex min-h-11 items-center justify-between gap-4 py-3 text-base text-ink hover:bg-wash"
             >
               <span>
-                <span className="block font-medium">IDP rankings</span>
-                <span className="mt-0.5 block text-xs text-ink-subtle">
+                <span className="block font-bold">IDP rankings</span>
+                <span className="mt-0.5 block text-sm text-ink-muted">
                   Defensive linemen, linebackers and defensive backs, projected
                   rest of season
                 </span>
               </span>
-              <ArrowRight
-                aria-hidden="true"
-                className="h-3.5 w-3.5 shrink-0 text-accent"
-              />
+              <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
             </Link>
           </li>
         </ul>
@@ -253,34 +246,27 @@ function FormatGroup({
     <div>
       <h3
         id={headingId}
-        className="mb-4 text-xs font-semibold uppercase tracking-[0.14em] text-ink-subtle"
+        className="ss-label ss-rule-section pt-2 font-semibold text-ink-muted"
       >
         {title}
       </h3>
-      <ul
-        aria-labelledby={headingId}
-        role="list"
-        className="divide-y divide-line overflow-hidden border border-line bg-surface"
-      >
+      <ul aria-labelledby={headingId} role="list">
         {formats.map((format) => (
-          <li key={format.slug}>
+          <li key={format.slug} className="border-b border-line">
             <Link
               href={`/rankings/${format.slug}${linkQuery}`}
               aria-current={format.slug === currentSlug ? "true" : undefined}
-              className="flex min-h-11 items-center justify-between gap-4 px-4 py-3 text-sm text-ink-muted transition-colors hover:bg-ground hover:text-ink focus-visible:bg-ground focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+              className="flex min-h-11 items-center justify-between gap-4 py-3 text-base text-ink hover:bg-wash"
             >
-              <span className="font-medium">
+              <span className="font-bold">
                 {formatPhrase(format)} rankings
                 {format.slug === currentSlug ? (
-                  <span className="ml-2 text-xs text-accent">
+                  <span className="ss-tag ss-tag-lamp ml-2">
                     (your format)
                   </span>
                 ) : null}
               </span>
-              <ArrowRight
-                aria-hidden="true"
-                className="h-3.5 w-3.5 shrink-0 text-accent"
-              />
+              <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
             </Link>
           </li>
         ))}
@@ -298,11 +284,11 @@ function ChoosingAFormat() {
   return (
     <section
       aria-labelledby="choosing-a-format-heading"
-      className="mt-12 max-w-3xl border-t border-line pt-10"
+      className="ss-rule-section mt-12 max-w-3xl pt-4"
     >
       <h2
         id="choosing-a-format-heading"
-        className="text-2xl font-semibold tracking-tight"
+        className="ss-display text-[clamp(32px,4vw,44px)]"
       >
         Which format is my league?
       </h2>
@@ -329,14 +315,14 @@ function ChoosingAFormat() {
           values and ranks are worked out, read{" "}
           <Link
             href="/guides/how-ff-beacon-works"
-            className="font-semibold text-ink underline underline-offset-2 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="ss-link font-bold text-ink"
           >
             how FF Beacon works
           </Link>
           , and for any term you do not know, the{" "}
           <Link
             href="/guides/fantasy-football-terms"
-            className="font-semibold text-ink underline underline-offset-2 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="ss-link font-bold text-ink"
           >
             fantasy football terms guide
           </Link>

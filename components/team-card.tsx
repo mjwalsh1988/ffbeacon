@@ -18,7 +18,6 @@ import {
   isTopAtPosition,
   topBadgeLabel,
 } from "@/lib/roster-badges";
-import { POSITION_BADGE } from "@/lib/on-the-clock/position-colors";
 import { PositionChip } from "@/components/position-chip";
 import { positionNoun, positionNounMap } from "@/lib/site";
 import { splitUnvaluedRoster } from "@/lib/league-view-roster-split";
@@ -70,16 +69,14 @@ const POSITION_LABEL: Record<ValuedPosition, string> = positionNounMap(POSITION_
   heading: true,
 });
 
-// Colored top edge per position group, matching the On The Clock draft board
-// hues (QB red, RB green, WR blue, TE amber). Full literal class strings so
-// Tailwind's content scanner keeps them. The position pill itself uses the
-// shared POSITION_BADGE tokens (lib/on-the-clock/position-colors) so roster
-// colors track the draft board exactly.
-const POSITION_ACCENT: Record<ValuedPosition, string> = {
-  QB: "border-t-2 border-position-qb/70",
-  RB: "border-t-2 border-position-rb/70",
-  WR: "border-t-2 border-position-wr/70",
-  TE: "border-t-2 border-position-te/70",
+// The position tag fill per group, the same fills PositionChip uses: QB ink,
+// RB violet, WR plain outline, TE lamp. Full literal class strings so
+// Tailwind's content scanner keeps them.
+const POSITION_TAG: Record<ValuedPosition, string> = {
+  QB: "ss-tag-ink",
+  RB: "ss-tag-violet",
+  WR: "",
+  TE: "ss-tag-lamp",
 };
 
 /**
@@ -227,14 +224,13 @@ export function TeamCard({
   // the recipient sees the roster priced their way.
   const rosterPageHref = `/leagues/${sleeperLeagueId}/teams/${sleeperRosterId}`;
 
-  // Shared segmented-strip styling for the two stat panels: a brighter outline
-  // and a soft beacon glow so they read as focused, elevated units. Full width
-  // stacked below the identity until lg, content-sized inline from there.
-  // The switch waits for lg because at sm the identity column had so little
-  // room left that team names and owner handles both truncated to three
-  // characters.
+  // Shared strip styling for the two stat panels: cells split by 1 px rules,
+  // no box around them. Full width stacked below the identity until lg,
+  // content-sized inline from there. The switch waits for lg because at sm the
+  // identity column had so little room left that team names and owner handles
+  // both truncated to three characters.
   const statStrip =
-    "flex w-full items-stretch divide-x divide-line/70 overflow-hidden border border-line-accent bg-ground/70 lg:inline-flex lg:w-auto";
+    "flex w-full items-stretch divide-x divide-line border-y border-line lg:inline-flex lg:w-auto";
 
   const HeaderInner = (
     <div className="relative flex w-full items-center gap-3 text-left">
@@ -248,19 +244,16 @@ export function TeamCard({
           }`}
         >
           {displayOverallRank != null && (
-            <div className="flex h-11 w-11 shrink-0 flex-col items-center justify-center border border-violet-ink/40 bg-violet/10">
+            <div className="flex w-12 shrink-0 flex-col items-center justify-center">
               <span className="sr-only">
                 Power ranking {displayOverallRank}
               </span>
-              <span
-                aria-hidden="true"
-                className="text-[7px] font-bold uppercase tracking-[0.14em] border-violet-ink/70"
-              >
+              <span aria-hidden="true" className="ss-label text-[9px] font-bold">
                 Rank
               </span>
               <span
                 aria-hidden="true"
-                className="font-mono text-lg font-extrabold leading-none text-violet-ink"
+                className="ss-display text-[32px] text-ink"
               >
                 {displayOverallRank}
               </span>
@@ -269,7 +262,7 @@ export function TeamCard({
           <div className="min-w-0">
             <HeadingTag
               id={headingId}
-              className="truncate text-lg font-semibold tracking-tight text-ink sm:text-xl"
+              className="ss-display truncate text-[28px] text-ink sm:text-[32px]"
             >
               {teamName}
             </HeadingTag>
@@ -364,7 +357,7 @@ export function TeamCard({
         // aren't shortened by it; back in the flow (centered) from lg.
         <span
           aria-hidden="true"
-          className={`absolute right-0 top-0 inline-flex h-8 w-8 shrink-0 items-center justify-center border border-line bg-ground text-ink-muted transition-transform lg:static ${
+          className={`absolute right-0 top-0 inline-flex h-8 w-8 shrink-0 items-center justify-center border-2 border-line text-ink transition-transform lg:static ${
             expanded ? "rotate-180" : ""
           }`}
         >
@@ -410,10 +403,10 @@ export function TeamCard({
             card's full width instead of stopping short of the buttons. From lg
             the strip sits inline at the header's right edge, where the identity
             column has room to spare. */}
-        <div className="flex w-full shrink-0 items-center justify-between gap-2 border-t border-line/60 bg-ground/40 px-4 py-2 sm:px-5 lg:w-auto lg:justify-end lg:border-t-0 lg:bg-transparent lg:px-5 lg:py-5 lg:pl-0">
+        <div className="flex w-full shrink-0 items-center justify-between gap-2 border-t border-line px-4 py-2 sm:px-5 lg:w-auto lg:justify-end lg:border-t-0 lg:bg-transparent lg:px-5 lg:py-5 lg:pl-0">
           <span
             aria-hidden="true"
-            className="text-[10px] font-bold uppercase tracking-wider text-ink-subtle"
+            className="text-[11px] font-bold uppercase tracking-wider text-ink-subtle"
           >
             Share
           </span>
@@ -453,7 +446,7 @@ export function TeamCard({
                   ? `/leagues/${sleeperLeagueId}/blueprint?roster=${sleeperRosterId}&username=${encodeURIComponent(linkUsername)}`
                   : `/leagues/${sleeperLeagueId}/blueprint?roster=${sleeperRosterId}`
               }
-              className="inline-flex min-h-11 items-center border border-line bg-ground px-2 text-xs font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="ss-btn ss-btn-outline ss-btn-sm"
             >
               Open blueprint<span className="sr-only"> for {teamName}</span>
             </Link>
@@ -527,7 +520,7 @@ export function TeamCard({
                     ? `/leagues/${sleeperLeagueId}/teams/${sleeperRosterId}?username=${encodeURIComponent(linkUsername)}`
                     : `/leagues/${sleeperLeagueId}/teams/${sleeperRosterId}`
                 }
-                className="inline-flex min-h-11 items-center gap-2 border border-line bg-ground px-4 py-2 text-sm font-medium text-ink hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="ss-btn ss-btn-outline"
                 aria-label={`Open dedicated page for ${teamName}`}
               >
                 View team page
@@ -577,15 +570,11 @@ function PositionColumn({
   return (
     <section
       aria-label={headerAria}
-      className={`flex min-w-0 flex-col overflow-hidden border border-line bg-ground ${POSITION_ACCENT[position]}`}
+      className="flex min-w-0 flex-col border-t-3 border-line"
     >
-      <header className="flex items-baseline justify-between gap-2 border-b border-line px-3 py-2">
+      <header className="flex items-baseline justify-between gap-2 border-b border-line py-2">
         <h3 className="flex items-baseline gap-2 text-xs font-semibold uppercase tracking-wider">
-          <span
-            className={`px-1.5 py-0.5 text-[11px] font-bold tracking-[0.16em] ${POSITION_BADGE[position]}`}
-          >
-            {position}
-          </span>
+          <span className={`ss-tag ${POSITION_TAG[position]}`}>{position}</span>
           <span className="font-mono text-[11px] text-ink-subtle">
             {rankLabel}
             {denominator}
@@ -598,18 +587,18 @@ function PositionColumn({
         </p>
       </header>
       {players.length === 0 ? (
-        <p className="px-3 py-3 text-xs italic text-ink-subtle">
+        <p className="py-3 text-sm italic text-ink-muted">
           No {position}s
         </p>
       ) : (
-        <ul className="divide-y divide-line/60">
+        <ul className="divide-y divide-line">
           {players.map((p) => {
             const starter = starterSet.has(p.id);
             const posRank = playerPositionRanks[p.id] ?? null;
             const isTop = isTopAtPosition(posRank);
             const isDrop = dropIds.has(p.id);
             return (
-              <li key={p.id} className="flex items-center gap-2 px-3 py-1.5">
+              <li key={p.id} className="flex items-center gap-2 py-1.5">
                 {/* Decorative headshot: the name text beside it is the label. */}
                 <span aria-hidden="true" className="shrink-0">
                   <PlayerHeadshot
@@ -617,11 +606,10 @@ function PositionColumn({
                     name=""
                     position={p.position}
                     size={26}
-                    className="ring-1 ring-inset ring-white/10"
                   />
                 </span>
                 <span
-                  className="truncate text-sm font-medium text-ink"
+                  className="truncate text-sm font-bold text-ink"
                   title={p.full_name}
                 >
                   {p.full_name}
@@ -651,13 +639,13 @@ function PositionColumn({
                 {/* aria-label on a plain span is not read, so the spoken words
                     are text: the visible code, plus sr-only words in the same
                     element (never an aria-hidden twin). */}
-                <span className="flex-shrink-0 font-mono text-[10px] uppercase tracking-wider text-ink-subtle">
+                <span className="flex-shrink-0 font-mono text-[11px] uppercase tracking-wider text-ink-subtle">
                   <span className="sr-only normal-case">Team </span>
                   {p.team ?? "FA"}
                   {p.team ? null : <span className="sr-only normal-case"> (free agent)</span>}
                 </span>
                 {starter && (
-                  <span className="ml-auto flex-shrink-0 inline-flex items-center bg-accent/20 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-accent">
+                  <span className="ss-tag ml-auto flex-shrink-0">
                     ST<span className="sr-only normal-case"> (starter)</span>
                   </span>
                 )}
@@ -685,33 +673,32 @@ function DefenseColumn({
   return (
     <section
       aria-label={`Defense: ${defenders.length} defensive ${defenders.length === 1 ? "player" : "players"}, no market value`}
-      className="flex min-w-0 flex-col overflow-hidden border border-t-2 border-line border-t-position-lb/70 bg-ground"
+      className="flex min-w-0 flex-col border-t-3 border-line"
     >
-      <header className="flex items-baseline justify-between gap-2 border-b border-line px-3 py-2">
+      <header className="flex items-baseline justify-between gap-2 border-b border-line py-2">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-ink">Defense</h3>
-        <p className="text-[11px] text-ink-subtle">No market value</p>
+        <p className="text-[11px] text-ink-muted">No market value</p>
       </header>
-      <ul className="divide-y divide-line/60">
+      <ul className="divide-y divide-line">
         {defenders.map((p) => {
           const starter = starterSet.has(p.id);
           return (
-            <li key={p.id} className="flex items-center gap-2 px-3 py-1.5">
+            <li key={p.id} className="flex items-center gap-2 py-1.5">
               <span aria-hidden="true" className="shrink-0">
                 <PlayerHeadshot
                   sleeperId={p.sleeper_id}
                   name=""
                   position={p.position}
                   size={26}
-                  className="ring-1 ring-inset ring-white/10"
                 />
               </span>
               <PositionChip position={p.position} />
-              <span className="truncate text-sm font-medium text-ink" title={p.full_name}>
+              <span className="truncate text-sm font-bold text-ink" title={p.full_name}>
                 {p.full_name}
               </span>
               {/* aria-label on a plain span is not read by every screen
                   reader, so the spoken words live in the element as text. */}
-              <span className="flex-shrink-0 font-mono text-[10px] uppercase tracking-wider text-ink-subtle">
+              <span className="flex-shrink-0 font-mono text-[11px] uppercase tracking-wider text-ink-subtle">
                 {p.team ? (
                   <>
                     <span className="sr-only">Team </span>
@@ -724,7 +711,7 @@ function DefenseColumn({
                 )}
               </span>
               {starter && (
-                <span className="ml-auto flex-shrink-0 inline-flex items-center bg-accent/20 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-accent">
+                <span className="ss-tag ml-auto flex-shrink-0">
                   ST<span className="sr-only normal-case"> (starter)</span>
                 </span>
               )}
@@ -761,23 +748,21 @@ function PicksColumn({
   return (
     <section
       aria-label="Draft picks"
-      className="flex min-w-0 flex-col border border-line bg-ground"
+      className="flex min-w-0 flex-col border-t-3 border-line"
     >
-      <header className="flex items-baseline justify-between gap-2 border-b border-line px-3 py-2">
+      <header className="flex items-baseline justify-between gap-2 border-b border-line py-2">
         <h3 className="flex items-baseline gap-2 text-xs font-semibold uppercase tracking-wider">
-          <span className="bg-ink/10 px-1.5 py-0.5 text-[11px] font-bold tracking-[0.16em] text-ink">
-            PICKS
-          </span>
+          <span className="ss-tag ss-tag-wash">PICKS</span>
         </h3>
-        <p className="font-mono text-[11px] text-ink-subtle">
+        <p className="font-mono text-[11px] text-ink-muted">
           {picks.length} pick{picks.length === 1 ? "" : "s"}
         </p>
       </header>
       {picks.length === 0 ? (
-        <p className="px-3 py-3 text-xs italic text-ink-subtle">No picks</p>
+        <p className="py-3 text-sm italic text-ink-muted">No picks</p>
       ) : (
         <>
-          <ul id={listId} className="divide-y divide-line/60">
+          <ul id={listId} className="divide-y divide-line">
             {visible.map((p, i) => {
               const isOwn = p.original_roster_id === ownRosterId;
               // Prefer the Sleeper username over team_name for attribution.
@@ -800,7 +785,7 @@ function PicksColumn({
               return (
                 <li
                   key={`${p.season}-${p.round}-${p.original_roster_id}-${i}`}
-                  className="flex items-baseline gap-2 px-3 py-1.5"
+                  className="flex items-baseline gap-2 py-1.5"
                 >
                   <span className="flex-shrink-0 font-mono text-sm font-medium text-ink">
                     {pickLabel}
@@ -810,7 +795,7 @@ function PicksColumn({
                         : ` (${p.season} round ${p.round})`}
                     </span>
                   </span>
-                  <span className="ml-auto truncate text-right text-[10px] text-ink-subtle">
+                  <span className="ml-auto truncate text-right text-[11px] text-ink-subtle">
                     {attribution}
                   </span>
                 </li>
@@ -823,7 +808,7 @@ function PicksColumn({
               onClick={() => setExpanded((v) => !v)}
               aria-expanded={expanded}
               aria-controls={listId}
-              className="flex min-h-11 items-center justify-center gap-1 border-t border-line px-3 py-2 text-xs font-semibold text-accent transition-colors hover:bg-accent/5 focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+              className="ss-btn ss-btn-outline ss-btn-sm mt-2 gap-1"
             >
               {expanded ? (
                 <>
@@ -849,7 +834,7 @@ function PicksColumn({
 function StatCell({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-0.5 px-2.5 py-1.5 lg:flex-none">
-      <dt className="text-[9px] font-bold uppercase tracking-wider text-ink-subtle">
+      <dt className="text-[11px] font-bold uppercase tracking-wider text-ink-subtle">
         {label}
       </dt>
       <dd className="font-mono text-sm font-bold leading-none tabular-nums text-ink">
@@ -874,15 +859,9 @@ function RankTile({
   countLabel: string;
 }) {
   const tier = rankTier(rank, teamCount);
-  // Inline styles so the tier colors survive a PurgeCSS pass. Each tier maps to
-  // the brand tokens documented in plan.md section 2. Only the standouts get a
-  // wash; mid cells stay on the strip's own background.
-  const cellStyle =
-    tier === "top"
-      ? { backgroundColor: "transparent" }
-      : tier === "bottom"
-        ? { backgroundColor: "transparent" }
-        : undefined;
+  // Inline styles so the tier colors survive a PurgeCSS pass. The rank number
+  // takes the accent for a top-three finish and flare ink for a bottom-three
+  // one; the same fact is also in the aria-label.
   const numberStyle =
     tier === "top"
       ? { color: "rgb(var(--c-accent))" }
@@ -899,16 +878,14 @@ function RankTile({
     rank != null && teamCount > 0
       ? `${ordinal(rank)} of ${teamCount}`
       : "unranked";
-  // One cell of the segmented stat bar: a stacked label + rank. Top/bottom-three
-  // cells get a faint tier wash so strong/weak spots pop; the rank number
+  // One cell of the stat strip: a stacked label + rank. The rank number
   // carries the tier color. Full "of N" + count detail lives in the aria-label.
   return (
     <li
-      style={cellStyle}
       className="flex flex-1 flex-col items-center justify-center gap-0.5 px-2.5 py-1.5 lg:flex-none"
       aria-label={`${label} rank ${rankFull}${ariaTier}${count != null ? `, ${count} ${countLabel}` : ""}`}
     >
-      <span className="text-[9px] font-bold uppercase tracking-wider text-ink-subtle">
+      <span className="text-[11px] font-bold uppercase tracking-wider text-ink-subtle">
         {label}
       </span>
       <span

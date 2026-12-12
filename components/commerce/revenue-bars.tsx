@@ -1,7 +1,7 @@
 /**
  * Twelve weeks of revenue. The bars are decoration on a named image; the table in
  * the disclosure under them is the data, because a week label at this size is not
- * readable by anyone. The best week is cyan, and the words name it too.
+ * readable by anyone. The best week is a solid ink bar and the rest are a lighter ink, flat fills, and the words name the best week too.
  */
 
 import { formatEasternDate } from "@/lib/datetime";
@@ -46,45 +46,44 @@ export function RevenueBars({ weeks }: { weeks: WeekBucket[] }) {
               y={HEIGHT - 1 - height}
               width={barWidth}
               height={height}
-              rx={1.5}
-              className={week === best && total > 0 ? "fill-accent" : "fill-violet-ink"}
+              className={week === best && total > 0 ? "fill-ink" : "fill-ink-subtle"}
             />
           );
         })}
       </svg>
       <details className="mt-2">
-        <summary className="flex min-h-11 cursor-pointer items-center text-xs font-semibold text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
+        <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-ink-muted hover:text-ink">
           Revenue by week
         </summary>
-        <table className="mt-1 w-full text-left text-xs">
+        <table className="ss-table mt-1">
           <caption className="sr-only">Orders, revenue and refunds by week, Monday to Sunday Eastern</caption>
           <thead>
-            <tr className="text-[11px] uppercase tracking-wide text-ink-subtle">
-              <th scope="col" className="py-1 pr-2 font-semibold">
+            <tr>
+              <th scope="col" className="font-semibold">
                 Week of
               </th>
-              <th scope="col" className="py-1 pr-2 text-right font-semibold">
+              <th scope="col" className="text-right font-semibold">
                 Orders
               </th>
-              <th scope="col" className="py-1 pr-2 text-right font-semibold">
+              <th scope="col" className="text-right font-semibold">
                 Revenue
               </th>
-              <th scope="col" className="py-1 text-right font-semibold">
+              <th scope="col" className="text-right font-semibold">
                 Refunded
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-line/70">
+          <tbody>
             {weeks.map((week) => (
               <tr key={week.weekStart}>
-                <th scope="row" className="py-1.5 pr-2 font-normal text-ink">
+                <th scope="row" className="text-sm font-normal text-ink">
                   {weekLabel(week.weekStart)}
                 </th>
-                <td className="py-1.5 pr-2 text-right font-mono tabular-nums text-ink">{week.orders}</td>
-                <td className="py-1.5 pr-2 text-right font-mono tabular-nums text-ink">
+                <td className="ss-fig text-right text-sm text-ink">{week.orders}</td>
+                <td className="ss-fig text-right text-sm text-ink">
                   {formatMoney(week.revenueCents)}
                 </td>
-                <td className="py-1.5 text-right font-mono tabular-nums text-ink-muted">
+                <td className="ss-fig text-right text-sm text-ink-muted">
                   {formatMoney(week.refundedCents)}
                 </td>
               </tr>

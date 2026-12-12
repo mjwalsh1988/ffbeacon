@@ -188,7 +188,7 @@ function EmptyPanel({
       <div className="flex items-start gap-3">
         <span
           aria-hidden="true"
-          className="flex h-10 w-10 shrink-0 items-center justify-center border border-accent/40 bg-ground text-accent"
+          className="flex h-10 w-10 shrink-0 items-center justify-center text-ink"
         >
           {icon}
         </span>

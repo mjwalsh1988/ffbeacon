@@ -37,11 +37,11 @@ import type { SuperflexPricePairs } from "@/lib/guides/superflex-price-pairs";
  * NFL starters is the number of teams in the league.
  */
 
-const PURPLE = "#A855F7";
-const CYAN = "#22D3EE";
-const INK = "#F4F4F8";
-const INK_SUBTLE = "#8A8A9C";
-const LINE = "#2A2A47";
+const PURPLE = "rgb(var(--c-violet-ink))";
+const CYAN = "rgb(var(--c-accent))";
+const INK = "rgb(var(--c-ink))";
+const INK_SUBTLE = "rgb(var(--c-ink-subtle))";
+const LINE = "rgb(var(--c-ink-subtle))";
 
 /* ---------- Lesson 1: the replacement line moves ---------- */
 
@@ -250,7 +250,7 @@ function valueText(v: number | null): string {
 export function PricePairsFigure({ pairs }: { pairs: SuperflexPricePairs }) {
   if (pairs.status !== "ok") {
     return (
-      <figure className="mt-6 border border-line bg-ground/40 p-4">
+      <figure className="mt-6 border-t-3 border-line pt-4">
         <figcaption>
           <h3 className="text-sm font-semibold text-ink">
             The same quarterbacks, priced both ways
@@ -274,7 +274,7 @@ export function PricePairsFigure({ pairs }: { pairs: SuperflexPricePairs }) {
       : 0;
 
   return (
-    <figure className="mt-6 border border-accent/30 bg-ground/40 p-4">
+    <figure className="mt-6 border-t-3 border-line pt-4">
       <figcaption>
         <h3 className="text-sm font-semibold text-ink">
           The same quarterbacks, priced both ways
@@ -294,42 +294,40 @@ export function PricePairsFigure({ pairs }: { pairs: SuperflexPricePairs }) {
           ? `Across these ${withTwin.length} quarterbacks the overall rank falls by an average of ${Math.round(avgDrop)} places when the league starts one quarterback instead of two. The player did not change; the league did.`
           : "The one-quarterback board does not currently rank these players, so the comparison shows the superflex side only."}
       </p>
-      <div className="mt-3 overflow-x-auto">
-        <table className="w-full min-w-[30rem] border-collapse text-left text-sm">
+      <div className="ss-scroll mt-3 overflow-x-auto">
+        <table className="ss-table min-w-[30rem]">
           <caption className="sr-only">
             Overall rank and value for the top quarterbacks in{" "}
             {superflex.displayName} and in {oneQb.displayName}, from{" "}
             {sourceName}.
           </caption>
           <thead>
-            <tr className="border-b border-line text-[10px] uppercase tracking-wide text-ink-subtle">
-              <th scope="col" className="py-1.5 pr-3 font-semibold">
-                Quarterback
-              </th>
-              <th scope="col" className="py-1.5 pr-3 text-right font-semibold">
+            <tr>
+              <th scope="col">Quarterback</th>
+              <th scope="col" className="!text-right">
                 Superflex rank
               </th>
-              <th scope="col" className="py-1.5 pr-3 text-right font-semibold">
+              <th scope="col" className="!text-right">
                 Superflex value
               </th>
-              <th scope="col" className="py-1.5 pr-3 text-right font-semibold">
+              <th scope="col" className="!text-right">
                 1QB rank
               </th>
-              <th scope="col" className="py-1.5 pr-3 text-right font-semibold">
+              <th scope="col" className="!text-right">
                 1QB value
               </th>
-              <th scope="col" className="py-1.5 text-right font-semibold">
+              <th scope="col" className="!text-right">
                 Places lost
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-line/60">
+          <tbody>
             {rows.map((r) => {
               const drop =
                 r.oneQbRank == null ? null : r.oneQbRank - r.superflexRank;
               return (
                 <tr key={r.slug}>
-                  <th scope="row" className="py-2 pr-3 font-medium text-ink">
+                  <th scope="row" className="font-medium text-ink">
                     <Link
                       href={`/players/${r.slug}`}
                       className="inline-flex min-h-11 items-center underline-offset-2 hover:text-accent hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
@@ -342,19 +340,19 @@ export function PricePairsFigure({ pairs }: { pairs: SuperflexPricePairs }) {
                       </span>
                     ) : null}
                   </th>
-                  <td className="py-2 pr-3 text-right font-mono tabular-nums text-accent">
+                  <td className="!text-right font-mono tabular-nums text-accent">
                     {r.superflexRank}
                   </td>
-                  <td className="py-2 pr-3 text-right font-mono tabular-nums text-ink-muted">
+                  <td className="!text-right font-mono tabular-nums text-ink-muted">
                     {valueText(r.superflexValue)}
                   </td>
-                  <td className="py-2 pr-3 text-right font-mono tabular-nums text-violet-ink">
+                  <td className="!text-right font-mono tabular-nums text-violet-ink">
                     {r.oneQbRank ?? "unranked"}
                   </td>
-                  <td className="py-2 pr-3 text-right font-mono tabular-nums text-ink-muted">
+                  <td className="!text-right font-mono tabular-nums text-ink-muted">
                     {valueText(r.oneQbValue)}
                   </td>
-                  <td className="py-2 text-right font-mono tabular-nums text-ink">
+                  <td className="!text-right font-mono tabular-nums text-ink">
                     {drop == null ? "n/a" : String(drop)}
                   </td>
                 </tr>
@@ -445,10 +443,10 @@ const SUPERFLEX_ROUNDS: Pos[] = [
 ];
 
 const POS_CHIP: Record<Pos, string> = {
-  QB: "border-violet-ink/70 bg-violet/15 text-ink",
-  RB: "border-accent/50 bg-accent/10 text-ink",
-  WR: "border-line bg-ground/60 text-ink-muted",
-  TE: "border-line bg-ground/60 text-ink-muted",
+  QB: "ss-tag-ink",
+  RB: "ss-tag-violet",
+  WR: "",
+  TE: "ss-tag-lamp",
 };
 
 function countBy(picks: Pos[]): Record<Pos, number> {
@@ -467,7 +465,7 @@ function DraftStrip({ label, picks }: { label: string; picks: Pos[] }) {
         {picks.map((p, i) => (
           <li
             key={i}
-            className={`flex min-h-9 items-center justify-center border text-xs font-semibold ${POS_CHIP[p]}`}
+            className={`ss-tag flex min-h-9 items-center justify-center text-xs ${POS_CHIP[p]}`}
           >
             <span className="sr-only">Pick {i + 1}: </span>
             {p}
@@ -520,7 +518,7 @@ export function EarlyRoundsFigure() {
           picks={SUPERFLEX_ROUNDS}
         />
       </div>
-      <p className="mt-4 border border-violet-ink/30 bg-violet/5 px-3 py-2 text-sm text-ink">
+      <p className="mt-4 border-t border-line pt-3 text-sm text-ink">
         {superflex.QB} quarterbacks in two rounds instead of {oneQb.QB}. Every
         one of them is a running back or receiver somebody else did not take,
         and that player is still on the board in round three.
@@ -891,8 +889,8 @@ export function ByeGridFigure() {
           "Your QB1, Week 7, Bye" to come out as one association rather than
           as 44 loose cells. The ChartFigure table under the disclosure is the
           transposed view (one row per week) and stays. */}
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[36rem] border-separate border-spacing-1 text-xs">
+      <div className="ss-scroll overflow-x-auto">
+        <table className="ss-table min-w-[36rem]">
           <caption className="sr-only">
             Which of the three invented quarterbacks plays each week, and how
             many can start.
@@ -906,7 +904,7 @@ export function ByeGridFigure() {
                 <th
                   key={w}
                   scope="col"
-                  className="text-center font-mono text-[11px] font-normal text-ink-subtle"
+                  className="!text-center"
                 >
                   <span aria-hidden="true">Wk {w}</span>
                   <span className="sr-only">Week {w}</span>
@@ -923,10 +921,8 @@ export function ByeGridFigure() {
                 {BYE_WEEKS.map((w) => (
                   <td
                     key={w}
-                    className={`border text-center text-[11px] font-semibold ${
-                      q.bye === w
-                        ? "border-violet-ink/70 bg-violet/15 text-ink"
-                        : "border-line bg-ground/60 text-ink-muted"
+                    className={`!text-center !text-[11px] font-semibold ${
+                      q.bye === w ? "bg-wash text-ink" : "text-ink-muted"
                     }`}
                   >
                     <span className="flex min-h-8 items-center justify-center">
@@ -943,10 +939,8 @@ export function ByeGridFigure() {
               {BYE_WEEKS.map((w, i) => (
                 <td
                   key={w}
-                  className={`border text-center font-mono text-[11px] font-semibold ${
-                    startsByWeek[i] < 2
-                      ? "border-accent bg-accent/15 text-ink"
-                      : "border-line bg-ground/40 text-ink-muted"
+                  className={`!text-center !text-[11px] font-mono font-semibold ${
+                    startsByWeek[i] < 2 ? "bg-lamp text-on-lamp" : "text-ink-muted"
                   }`}
                 >
                   <span className="flex min-h-8 items-center justify-center">
@@ -958,7 +952,7 @@ export function ByeGridFigure() {
           </tbody>
         </table>
       </div>
-      <p className="mt-4 border border-accent/30 bg-accent/5 px-3 py-2 text-sm text-ink">
+      <p className="mt-4 border-t border-line pt-3 text-sm text-ink">
         Week {BYE_ROSTER[0].bye}: one quarterback can start. The third
         quarterback was supposed to cover exactly this, and he cannot, because
         the two byes he needed to cover are the same week.

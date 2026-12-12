@@ -90,8 +90,8 @@ export function BeamLearnForm({
     // a focus change already announces it; a live region as well would speak the
     // same sentence twice.
     return (
-      <div className="border border-line bg-surface/60 p-5 text-center">
-        <span className="inline-flex h-12 w-12 items-center justify-center text-black">
+      <div className="border-t-3 border-line pt-5 text-center">
+        <span className="inline-flex h-12 w-12 items-center justify-center text-ink">
           <CheckCircle2 aria-hidden="true" className="h-6 w-6" />
         </span>
         <h3
@@ -109,7 +109,7 @@ export function BeamLearnForm({
         <button
           type="button"
           onClick={onDone}
-          className="mt-4 inline-flex min-h-[44px] items-center justify-center gap-2 border border-accent bg-accent/10 px-4 text-sm font-semibold text-ink transition-colors hover:bg-accent/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="mt-4 ss-btn ss-btn-sm"
         >
           Ask something else
         </button>
@@ -118,7 +118,7 @@ export function BeamLearnForm({
   }
 
   return (
-    <div className="border border-violet-ink/40 bg-surface/60 p-4 sm:p-5">
+    <div className="border-t-3 border-line pt-4 sm:p-5">
       <div className="flex items-start justify-between gap-3">
         <h3 id={headingId} className="text-base font-semibold text-ink">
           Help BEAM learn this
@@ -127,7 +127,7 @@ export function BeamLearnForm({
           type="button"
           onClick={onCancel}
           aria-label="Close the BEAM feedback form"
-          className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-ink-muted transition-colors hover:bg-line/60 hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center border-2 border-line text-ink hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           <X aria-hidden="true" className="h-5 w-5" />
         </button>
@@ -144,7 +144,7 @@ export function BeamLearnForm({
         {error && (
           <p
             role="alert"
-            className="border border-signal-danger bg-signal-danger/10 px-3 py-2 text-sm text-ink"
+            className="border-2 border-signal-danger px-3 py-2 text-sm text-ink"
           >
             {error}
           </p>
@@ -161,7 +161,7 @@ export function BeamLearnForm({
           <div
             role="group"
             aria-labelledby={`${uid}-q-label`}
-            className="border border-line bg-ground px-3 py-2 text-sm leading-relaxed text-ink-muted"
+            className="border-2 border-line px-3 py-2 text-sm leading-relaxed text-ink-muted"
           >
             {question}
           </div>
@@ -181,7 +181,7 @@ export function BeamLearnForm({
             value={name}
             maxLength={BEAM_NAME_MAX}
             onChange={(e) => setName(e.target.value)}
-            className="min-h-[44px] border border-line bg-ground px-3 text-sm text-ink placeholder:text-ink-muted focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="ss-field focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           />
         </div>
 
@@ -197,7 +197,7 @@ export function BeamLearnForm({
             maxLength={BEAM_EMAIL_MAX}
             onChange={(e) => setEmail(e.target.value)}
             aria-describedby={`${uid}-email-help`}
-            className="min-h-[44px] border border-line bg-ground px-3 text-sm text-ink placeholder:text-ink-muted focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="ss-field focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           />
           <p
             id={`${uid}-email-help`}
@@ -219,7 +219,7 @@ export function BeamLearnForm({
             rows={3}
             onChange={(e) => setMessage(e.target.value)}
             placeholder="What answer were you hoping for?"
-            className="min-h-[88px] border border-line bg-ground px-3 py-2 text-sm leading-relaxed text-ink placeholder:text-ink-muted focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="ss-field min-h-[88px] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           />
         </div>
 
@@ -248,7 +248,7 @@ export function BeamLearnForm({
         <button
           type="submit"
           disabled={status === "submitting"}
-          className="inline-flex min-h-[44px] items-center justify-center gap-2 border border-accent bg-accent/10 px-4 text-sm font-semibold text-ink transition-colors hover:bg-accent/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60"
+          className="ss-btn ss-btn-sm"
         >
           <Send aria-hidden="true" className="h-4 w-4" />
           {status === "submitting" ? "Sending..." : "Send it to the team"}

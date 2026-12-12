@@ -59,13 +59,13 @@ import {
  * legend entry names its series in text, per components/chart-kit.tsx.
  */
 
-const CYAN = "#22D3EE";
-const PURPLE = "#A855F7";
+const CYAN = "rgb(var(--c-accent))";
+const PURPLE = "rgb(var(--c-violet-ink))";
 /** The validated third categorical hue from chart-kit's palette. */
-const ORANGE = "#FB923C";
-const INK = "#F4F4F8";
-const INK_SUBTLE = "#8A8A9C";
-const LINE = "#2A2A47";
+const ORANGE = "rgb(var(--c-flare-ink))";
+const INK = "rgb(var(--c-ink))";
+const INK_SUBTLE = "rgb(var(--c-ink-subtle))";
+const LINE = "rgb(var(--c-ink-subtle))";
 
 function pct(value: number): number {
   return Math.round(value * 1000) / 10;
@@ -514,7 +514,7 @@ export function ConsistencyFigure() {
           return (
             <div
               key={r.key}
-              className="border border-line bg-ground/60 px-3 py-2"
+              className="border-t border-line px-3 py-2"
               style={{ borderLeftWidth: 4, borderLeftColor: style.color }}
             >
               <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
@@ -697,7 +697,7 @@ export function ByeClusterFigure() {
             {/* Decorative: the percentage is stated in text immediately above. */}
             <div
               aria-hidden="true"
-              className="mt-1.5 h-3 w-full overflow-hidden bg-ground"
+              className="ss-bar ss-bar-sm mt-1.5 w-full overflow-hidden"
             >
               <div
                 className="h-full "
@@ -1137,7 +1137,7 @@ export function DangerLadderFigure() {
               {/* Decorative: both the dollars and the multiplier are text above. */}
               <div
                 aria-hidden="true"
-                className="mt-1.5 h-3 w-full overflow-hidden bg-ground"
+                className="ss-bar ss-bar-sm mt-1.5 w-full overflow-hidden"
               >
                 <div
                   className="h-full "
@@ -1199,9 +1199,9 @@ const ENDGAME_BANDS: EndgameBand[] = [
 ];
 
 const ENDGAME_TONE: Record<EndgameBand["tone"], string> = {
-  cyan: "border-accent/60 bg-accent/10",
-  purple: "border-violet-ink/60 bg-violet/10",
-  muted: "border-line bg-ground/60",
+  cyan: "border-line bg-wash",
+  purple: "border-line bg-wash",
+  muted: "border-line bg-ground",
 };
 
 /**
@@ -1282,7 +1282,7 @@ export function EndgameFigure() {
         {CUTOFFS.map((c) => (
           <li
             key={c.format}
-            className="flex items-baseline justify-between gap-3 border border-line bg-ground/60 px-3 py-2"
+            className="flex items-baseline justify-between gap-3 border-t border-line py-2"
           >
             <span className="text-xs font-medium text-ink">{c.format}</span>
             <span

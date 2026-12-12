@@ -54,22 +54,22 @@ export interface HowItWorksProps {
 const TIERS = [
   {
     key: "weak" as const,
-    tone: "border-accent/40 text-accent",
+    tone: "",
     body: "Small nudges: an age range, a jersey number.",
   },
   {
     key: "clear" as const,
-    tone: "border-accent/70 text-accent",
+    tone: "ss-tag-wash",
     body: "Sharper facts: college, or an exact age.",
   },
   {
     key: "ping" as const,
-    tone: "border-violet-ink/60 text-violet-ink",
+    tone: "ss-tag-violet",
     body: "Strong signals: the exact position, or a positional finish.",
   },
   {
     key: "scan" as const,
-    tone: "border-signal-warning/60 text-signal-warning",
+    tone: "ss-tag-lamp",
     body: "The big reveals: current team, or a last name initial.",
   },
 ];
@@ -89,22 +89,7 @@ export function HowItWorks({
       {/* Closed on arrival, in the rail and in the sheet alike. It is reference
           material: a player who wants the rules opens it, and one who does not
           should not have to scroll six sections of them to reach the boards. */}
-      <details
-        className="group relative overflow-hidden border border-violet-ink/25 bg-surface/30"
-        style={{
-          backgroundImage:
-            "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.10) 0%, transparent 55%), radial-gradient(ellipse at 100% 0%, rgba(34, 211, 238, 0.08) 0%, transparent 60%)",
-        }}
-      >
-        {/* Beacon hairline, matching the leaderboard panel above it. */}
-        <span
-          aria-hidden="true"
-          className="absolute inset-x-0 top-0 h-px"
-          style={{
-            backgroundImage:
-              "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-          }}
-        />
+      <details className="group border-t-[3px] border-line">
         {/* tabIndex={0} is load-bearing, not redundant: <summary> is already
             focusable, but the focus trap in components/slide-up-dialog.tsx
             enumerates focusables with
@@ -115,19 +100,19 @@ export function HowItWorks({
             making this disclosure unreachable by keyboard inside the modal. */}
         <summary
           tabIndex={0}
-          className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 px-4 py-3 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus [&::-webkit-details-marker]:hidden"
+          className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 py-3 [&::-webkit-details-marker]:hidden"
         >
           <span
             aria-hidden="true"
-            className="flex h-9 w-9 shrink-0 items-center justify-center border border-accent/40 bg-ground text-accent"
+            className="flex h-9 w-9 shrink-0 items-center justify-center text-accent"
           >
-            <HelpCircle className="h-4 w-4" />
+            <HelpCircle className="h-6 w-6" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">
+            <span className="ss-kicker block">
               The rules
             </span>
-            <span className="block text-sm font-semibold tracking-tight text-ink">
+            <span className="ss-display block text-[26px] text-ink">
               How Signal Scout works
             </span>
           </span>
@@ -137,7 +122,7 @@ export function HowItWorks({
           />
         </summary>
 
-        <div className="space-y-2.5 px-4 pb-4">
+        <div className="space-y-4 pb-4">
           <Rule icon={Target} title="The objective">
             Every round hides one real NFL player behind a handful of clues. Buy hints
             to reveal more about them, then name the player before the signal burns
@@ -157,15 +142,15 @@ export function HowItWorks({
               {TIERS.map((tier) => (
                 <li
                   key={tier.key}
-                  className="border border-line bg-surface/40 px-2.5 py-2"
+                  className="border-t border-line py-2"
                 >
                   <div className="flex flex-wrap items-center gap-2">
                     <span
-                      className={`border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${tier.tone}`}
+                      className={`ss-tag ${tier.tone}`}
                     >
                       {TIER_DISPLAY_NAMES[tier.key]}
                     </span>
-                    <span className="font-mono text-xs font-bold tabular-nums text-ink">
+                    <span className="ss-fig text-xs font-bold text-ink">
                       {tierCosts[tier.key]}
                       <span className="ml-0.5 font-sans text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
                         pts
@@ -217,17 +202,17 @@ function Rule({
   children: React.ReactNode;
 }) {
   return (
-    <div className="border border-line bg-ground/40 p-3">
+    <div className="border-t border-line pt-3">
       <div className="flex items-center gap-2">
         <span
           aria-hidden="true"
-          className="flex h-7 w-7 shrink-0 items-center justify-center border border-line bg-surface text-accent"
+          className="flex h-7 w-7 shrink-0 items-center justify-center text-accent"
         >
-          <Icon className="h-3.5 w-3.5" />
+          <Icon className="h-5 w-5" />
         </span>
-        <h3 className="text-sm font-semibold tracking-tight text-ink">{title}</h3>
+        <h3 className="text-base font-bold text-ink">{title}</h3>
       </div>
-      <div className="mt-1.5 text-xs leading-relaxed text-ink-muted">{children}</div>
+      <div className="mt-1.5 text-sm leading-relaxed text-ink-muted">{children}</div>
     </div>
   );
 }
@@ -235,7 +220,7 @@ function Rule({
 /** A live number from admin settings, set apart from the sentence around it. */
 function Figure({ children }: { children: React.ReactNode }) {
   return (
-    <span className="font-mono text-sm font-bold tabular-nums text-accent">
+    <span className="ss-fig text-sm font-bold text-accent">
       {children}
     </span>
   );

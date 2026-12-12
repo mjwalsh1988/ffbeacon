@@ -40,18 +40,11 @@ export function BlueprintCta({
   return (
     <section
       aria-labelledby="blueprint-cta-heading"
-      className="relative overflow-hidden border border-line-accent bg-surface/60 px-4 py-4 sm:px-5"
+      className="border-t-[3px] border-line py-4"
     >
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px"
-        style={{
-          backgroundImage: "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-        }}
-      />
       <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
         <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">
+          <p className="ss-kicker">
             {now < NEW_UNTIL ? "New: Team Blueprint" : "Team Blueprint"}
           </p>
           <h2 id="blueprint-cta-heading" className="mt-1 text-[17px] font-bold leading-tight tracking-tight text-ink">
@@ -75,7 +68,7 @@ export function BlueprintCta({
           )}
           <Link
             href={href as Route}
-            className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-1.5 border border-line bg-ground px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
+            className="ss-btn ss-btn-violet w-full shrink-0 sm:w-auto"
           >
             {viewerRosterId != null ? "Open my blueprint" : "Pick a team"}
             <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />

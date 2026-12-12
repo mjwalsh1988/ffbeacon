@@ -15,7 +15,7 @@ export default async function AdminSignalPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+      <h1 className="ss-display text-[clamp(40px,5vw,64px)]">
         Signal
       </h1>
       <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
@@ -26,7 +26,7 @@ export default async function AdminSignalPage() {
         <li>
           <Link
             href="/admin/signal/reports"
-            className="flex h-full flex-col border border-line bg-surface p-5 transition-colors hover:border-violet-ink/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="flex h-full flex-col focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus border-t-3 border-line pt-3"
           >
             <span className="flex items-center gap-2 text-accent">
               <Flag aria-hidden="true" className="h-5 w-5" />
@@ -46,7 +46,7 @@ export default async function AdminSignalPage() {
         <li>
           <Link
             href="/admin/signal/reactions"
-            className="flex h-full flex-col border border-line bg-surface p-5 transition-colors hover:border-violet-ink/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="flex h-full flex-col focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus border-t-3 border-line pt-3"
           >
             <span className="flex items-center gap-2 text-accent">
               <Smile aria-hidden="true" className="h-5 w-5" />

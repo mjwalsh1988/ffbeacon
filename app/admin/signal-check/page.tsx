@@ -38,7 +38,7 @@ export default async function SignalCheckAdminPage() {
     <>
       <SignalCheckSubnav />
       <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
-        <h1 className="text-2xl font-semibold tracking-tight text-ink">Signal Check</h1>
+        <h1 className="ss-display text-[clamp(40px,5vw,64px)]">Signal Check</h1>
       <p className="mt-2 max-w-2xl text-sm text-ink-muted">
         Tune the public Signal Check trade analyzer. Changes apply immediately and are recorded in
         the Signal Check audit log. Calibration rules and the regression set are managed separately.
@@ -50,7 +50,7 @@ export default async function SignalCheckAdminPage() {
           if (group.length === 0) return null;
           return (
             <section key={cat.key} aria-labelledby={`${cat.key}-heading`}>
-              <h2 id={`${cat.key}-heading`} className="text-lg font-semibold text-ink">
+              <h2 id={`${cat.key}-heading`} className="ss-display text-[clamp(24px,3vw,32px)]">
                 {cat.title}
               </h2>
               <p className="mt-1 text-sm text-ink-muted">{cat.blurb}</p>

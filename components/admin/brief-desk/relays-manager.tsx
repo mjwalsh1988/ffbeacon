@@ -52,11 +52,11 @@ type Status = { msg: string; error: boolean } | null;
 type Panel = "hide" | "keep" | "retract" | "edit" | null;
 
 const btnClass =
-  "min-h-[44px] border border-line bg-ground px-3 text-sm font-semibold text-ink transition-colors hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50";
+  "ss-btn ss-btn-outline ss-btn-sm";
 const inputClass =
-  "min-h-[44px] w-full border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus";
+  "ss-field w-full";
 const areaClass =
-  "w-full border border-line bg-ground px-3 py-2 text-sm leading-relaxed text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus";
+  "ss-field w-full leading-relaxed";
 
 function statusLabel(status: string): string {
   if (status === "published") return "Published";
@@ -74,7 +74,7 @@ function weekLabel(week: number | null, season: string): string {
 function FailureList({ failures }: { failures: GroundingFailure[] }) {
   if (failures.length === 0) return null;
   return (
-    <div className="mt-2 border border-signal-warning/60 bg-signal-warning/10 p-3">
+    <div className="mt-2 border-t-3 border-line pt-3">
       <p className="text-sm font-medium text-ink">
         Still hidden: {failures.length} {failures.length === 1 ? "token" : "tokens"} the source post does not contain.
       </p>
@@ -117,7 +117,7 @@ function ReasonPanel({
   return (
     <form
       id={panelId}
-      className="mt-3 space-y-2 border border-line bg-ground/60 p-3"
+      className="mt-3 space-y-2 border-t-3 border-line pt-4"
       onSubmit={(e) => {
         e.preventDefault();
         if (!reason.trim()) {
@@ -214,7 +214,7 @@ function EditPanel({
   return (
     <form
       id={panelId}
-      className="mt-3 space-y-3 border border-line bg-ground/60 p-3"
+      className="mt-3 space-y-3 border-t-3 border-line pt-4"
       onSubmit={(e) => {
         e.preventDefault();
         const h = headline.trim();
@@ -308,7 +308,7 @@ function EditPanel({
  */
 function ReviewContext({ review }: { review: RelayReview }) {
   return (
-    <div className="mt-3 space-y-2 border border-signal-warning/60 bg-signal-warning/10 p-3">
+    <div className="mt-3 space-y-2 border-t-3 border-line pt-3">
       <p className="text-sm font-medium text-ink">
         Held for review {formatEastern(review.heldAt)}.
         {review.failures.length > 0
@@ -376,7 +376,7 @@ function RelayRow({
   };
 
   return (
-    <li className="border border-line bg-surface/60 p-4">
+    <li className="border-t-3 border-line pt-4">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs">
         <span
           className={`border px-2 py-0.5 ${
@@ -389,7 +389,7 @@ function RelayRow({
         >
           {statusLabel(relay.status)}
         </span>
-        <span className="border border-line px-2 py-0.5 text-ink-muted">{kindLabel}</span>
+        <span className="text-ink-muted border-t-3 border-line pt-4">{kindLabel}</span>
         <span className="text-ink-subtle">{weekLabel(relay.week, relay.season)}</span>
       </div>
       <p id={`${rowId}-headline`} className="mt-2 font-medium text-ink">{relay.headline}</p>

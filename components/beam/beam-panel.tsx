@@ -165,12 +165,12 @@ export function BeamPanel({
         aria-hidden="true"
         onClick={onClose}
         style={{ willChange: "opacity" }}
-        className={`absolute inset-0 transform-gpu bg-black/75 transition-opacity duration-200 motion-reduce:transition-none ${
+        className={`absolute inset-0 transform-gpu bg-ground/80 transition-opacity duration-200 motion-reduce:transition-none ${
           entered ? "opacity-100" : "opacity-0"
         }`}
       />
       {/* transform-gpu plus will-change hands the slide to the compositor. A
-          rounded, clipped, shadowed box this size is otherwise repainted by
+          clipped box this size is otherwise repainted by
           Chrome on every frame of the animation, which is main-thread work that
           lands on top of whatever the page underneath is doing. `contain` then
           walls the panel off, so typing in the composer or growing the
@@ -178,17 +178,17 @@ export function BeamPanel({
       <div
         ref={panelRef}
         style={{ willChange: "transform", contain: "layout paint" }}
-        className={`relative flex h-[88vh] w-full max-w-2xl transform-gpu flex-col overflow-hidden border border-line bg-surface-elevated transition-transform duration-300 ease-out motion-reduce:transition-none sm:h-full sm:max-w-3xl sm:border-y-0 sm:border-r-0 ${panelTransform}`}
+        className={`relative flex h-[88vh] w-full max-w-2xl transform-gpu flex-col overflow-hidden border-2 border-line bg-ground text-ink transition-transform duration-300 ease-out motion-reduce:transition-none sm:h-full sm:max-w-3xl sm:border-y-0 sm:border-r-0 ${panelTransform}`}
       >
         {/* Mobile drag handle (decorative). */}
         <div className="flex justify-center pt-2 sm:hidden">
           <span
             aria-hidden="true"
-            className="h-1.5 w-12 bg-violet opacity-60"
+            className="h-1.5 w-12 bg-ink"
           />
         </div>
 
-        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-line px-4 pb-3 pt-3 sm:px-5 sm:pt-4">
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b-3 border-line px-4 pb-3 pt-3 sm:px-5 sm:pt-4">
           <div className="flex min-w-0 items-center gap-2.5">
             <BeamAvatar size={36} />
             <div className="min-w-0">
@@ -205,7 +205,7 @@ export function BeamPanel({
             type="button"
             onClick={onClose}
             aria-label="Close Ask BEAM"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-ink-muted transition-colors hover:bg-line/60 hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center border-2 border-line text-ink hover:bg-wash"
           >
             <X aria-hidden="true" className="h-5 w-5" />
           </button>

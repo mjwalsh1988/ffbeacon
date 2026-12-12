@@ -215,17 +215,17 @@ export function GuidePanel({
         type="button"
         aria-label="Close the Signal Guide by tapping outside it"
         onClick={onClose}
-        className={`absolute inset-0 bg-black/70 transition-opacity duration-200 motion-reduce:transition-none ${
+        className={`absolute inset-0 bg-ground/80 transition-opacity duration-200 motion-reduce:transition-none ${
           entered ? "opacity-100" : "opacity-0"
         }`}
       />
       <div
         ref={panelRef}
-        className={`relative flex h-[85vh] w-full max-w-2xl flex-col border border-line bg-surface-elevated transition-transform duration-300 ease-out motion-reduce:transition-none sm:h-full sm:max-w-md sm:border-y-0 sm:border-r-0 ${panelTransform}`}
+        className={`relative flex h-[85vh] w-full max-w-2xl flex-col border-2 border-line bg-ground text-ink transition-transform duration-300 ease-out motion-reduce:transition-none sm:h-full sm:max-w-md sm:border-y-0 sm:border-r-0 ${panelTransform}`}
       >
         {/* Mobile drag handle (decorative). */}
         <div className="flex justify-center pt-2 sm:hidden">
-          <span aria-hidden="true" className="h-1.5 w-12 bg-violet opacity-60" />
+          <span aria-hidden="true" className="h-1.5 w-12 bg-ink" />
         </div>
 
         {/* Header */}
@@ -246,7 +246,7 @@ export function GuidePanel({
             type="button"
             onClick={onClose}
             aria-label="Close the Signal Guide"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-ink-muted transition-colors hover:bg-line/60 hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center border-2 border-line text-ink hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <X aria-hidden="true" className="h-5 w-5" />
           </button>
@@ -276,7 +276,7 @@ export function GuidePanel({
                 <div className="relative">
                   <Search
                     aria-hidden="true"
-                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
+                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-on-field"
                   />
                   <input
                     ref={searchRef}
@@ -285,7 +285,7 @@ export function GuidePanel({
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="Search questions and terms"
-                    className="min-h-[44px] w-full border border-line bg-ground pl-9 pr-3 text-sm text-ink placeholder:text-ink-muted focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                    className="ss-field pl-9 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                   />
                 </div>
                 <p aria-live="polite" className="sr-only">
@@ -296,7 +296,7 @@ export function GuidePanel({
               {/* Scrollable content */}
               <div className="ss-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">
                 {resultCount === 0 ? (
-                  <p className="border border-line bg-surface/60 p-4 text-sm text-ink-muted">
+                  <p className="border-t-3 border-line pt-4 text-sm text-ink-muted">
                     No matches for {`"${query.trim()}"`}. Try a different word.
                   </p>
                 ) : (
@@ -319,7 +319,7 @@ export function GuidePanel({
                 )}
 
                 {/* "Didn't find it?" CTA */}
-                <div className="mt-7 border border-violet-ink/30 p-4">
+                <div className="mt-7 border-t-3 border-line pt-4">
                   <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
                     <MessageCirclePlus
                       aria-hidden="true"
@@ -335,7 +335,7 @@ export function GuidePanel({
                     ref={ctaRef}
                     type="button"
                     onClick={goToSubmit}
-                    className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 border border-accent bg-accent/10 px-4 text-sm font-semibold text-ink transition-colors hover:bg-accent/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                    className="mt-3 ss-btn ss-btn-sm w-full"
                   >
                     <MessageCirclePlus aria-hidden="true" className="h-4 w-4" />
                     Submit a question
@@ -437,7 +437,7 @@ function GuideDisclosure({
   }, [isTarget, targetNonce]);
 
   return (
-    <div className="border border-line bg-surface/60">
+    <div className="border-t-3 border-line">
       <h3 className="m-0">
         <button
           ref={buttonRef}

@@ -18,43 +18,29 @@
  * null in a league with too few finished weeks for anyone to be ranked.
  */
 
-import { CalendarCheck, Percent, TrendingDown, Users } from "lucide-react";
 import type { LedgerHeadline } from "@/lib/manager-ledger/leaders";
 import type { LedgerWords } from "./format";
 
-const HERO = "font-mono font-black tabular-nums leading-none text-4xl sm:text-5xl";
-const SECONDARY = "font-mono text-2xl font-black tabular-nums";
+const HERO = "ss-display text-[clamp(56px,8vw,96px)]";
+const SECONDARY = "ss-display text-[clamp(36px,5vw,56px)]";
 
 function Tile({
-  icon: Icon,
   label,
   value,
   detail,
-  accent,
   hero = false,
 }: {
-  icon: typeof Percent;
   label: string;
   /** The figure, one text node including its unit. */
   value: string;
   detail: string;
-  accent: string;
   hero?: boolean;
 }) {
   return (
-    <div
-      className={`border bg-surface p-4 ${
-        hero ? "border-line-accent sm:col-span-2" : "border-line"
-      }`}
-    >
-      <div className="flex items-center gap-2">
-        <Icon aria-hidden="true" className={`h-4 w-4 shrink-0 ${accent}`} />
-        <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-subtle">
-          {label}
-        </h3>
-      </div>
-      <p className={`mt-2 ${hero ? HERO : SECONDARY} ${accent}`}>{value}</p>
-      <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">{detail}</p>
+    <div className={`border-t-3 border-line pt-3 ${hero ? "sm:col-span-2" : ""}`}>
+      <h3 className="ss-label font-semibold text-ink-muted">{label}</h3>
+      <p className={`mt-2 text-ink ${hero ? HERO : SECONDARY}`}>{value}</p>
+      <p className="mt-2 text-sm leading-relaxed text-ink-muted">{detail}</p>
     </div>
   );
 }
@@ -72,18 +58,14 @@ export function LedgerHeadlineTiles({
 
   if (!words.gradesLineups) {
     return (
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="grid gap-x-8 gap-y-6 sm:grid-cols-4">
         <Tile
           hero
-          icon={CalendarCheck}
-          accent="text-accent"
           label="Finished weeks"
           value={String(headline.gradedWeeks)}
           detail="Best ball sets every lineup itself, so this page grades waivers, trades and the draft."
         />
         <Tile
-          icon={Users}
-          accent="text-violet-ink"
           label="Teams"
           value={String(teamCount)}
           detail="Every team in the league, graded on the same moves."
@@ -93,11 +75,9 @@ export function LedgerHeadlineTiles({
   }
 
   return (
-    <div className="grid gap-3 sm:grid-cols-4">
+    <div className="grid gap-x-8 gap-y-6 sm:grid-cols-4">
       <Tile
         hero
-        icon={TrendingDown}
-        accent="text-violet-ink"
         label={words.winsLeftLabel}
         value={String(headline.winsLeftOnBench)}
         detail={
@@ -107,15 +87,11 @@ export function LedgerHeadlineTiles({
         }
       />
       <Tile
-        icon={CalendarCheck}
-        accent="text-rose-300"
         label="Points left behind"
         value={headline.pointsLeft.toFixed(1)}
         detail="Every point left on a bench here, added up."
       />
       <Tile
-        icon={Percent}
-        accent="text-accent"
         label="Average started"
         value={
           headline.averageEfficiency === null

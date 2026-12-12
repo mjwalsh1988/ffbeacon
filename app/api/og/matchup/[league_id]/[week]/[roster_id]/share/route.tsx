@@ -1,3 +1,4 @@
+import { OG_COLORS, OG_DISPLAY_STYLE, OG_MONO_STYLE } from "@/lib/og/brand";
 import { ImageResponse } from "next/og";
 import { createAdminClient } from "@/lib/supabase/server";
 import { MAX_MATCHUP_WEEK } from "@/lib/league-matchups";
@@ -58,29 +59,25 @@ export const runtime = "nodejs";
  */
 
 const WIDTH = 1080;
-const BG = "#0F0F1A";
-const BG_BASE = "#07070D";
-const INK = "#F4F4F8";
-const INK_MUTED = "#A8A8B8";
-const INK_SUBTLE = "#8A8A9C";
-const PURPLE = "#A855F7";
-const CYAN = "#22D3EE";
-const LINE = "#1F1F33";
-const PANEL = "#0B0B14";
-const PANEL_SOFT = "#12121F";
+const BG = OG_COLORS.ground;
+const INK = OG_COLORS.ink;
+const INK_MUTED = OG_COLORS.muted;
+const INK_SUBTLE = OG_COLORS.muted;
+const LINE = OG_COLORS.ink;
+const PANEL = OG_COLORS.ground;
 
 /** Same hues the roster columns use on the site (tailwind.config.ts `position.*`). */
 const GROUP_COLOR: Record<SlotGroup, string> = {
-  QB: "#F87171",
-  RB: "#34D399",
-  WR: "#60A5FA",
-  TE: "#FBBF24",
-  FLEX: "#C084FC",
-  SUPERFLEX: "#F472B6",
+  QB: OG_COLORS.ink,
+  RB: OG_COLORS.violetInk,
+  WR: OG_COLORS.muted,
+  TE: OG_COLORS.lamp,
+  FLEX: OG_COLORS.violetInk,
+  SUPERFLEX: OG_COLORS.muted,
   // One group, one color, until the IDP group is split: the linebacker hue.
-  IDP: "#E879F9",
-  K: "#A3E635",
-  DEF: "#FB923C",
+  IDP: OG_COLORS.violetInk,
+  K: OG_COLORS.ink,
+  DEF: OG_COLORS.flareInk,
 };
 
 /**
@@ -287,7 +284,7 @@ function Card({
         height: "100%",
         display: "flex",
         flexDirection: "column",
-        background: `linear-gradient(180deg, ${BG} 0%, ${BG_BASE} 100%)`,
+        background: OG_COLORS.ground,
         color: INK,
         fontFamily: OG_FONT_FAMILY,
         fontWeight: 500,
@@ -302,18 +299,15 @@ function Card({
           display: "flex",
           flexDirection: "column",
           marginTop: 16,
-          borderRadius: 20,
-          border: `1px solid ${LINE}`,
-          background: PANEL,
+          borderTop: `3px solid ${LINE}`,
           overflow: "hidden",
         }}
       >
-        {card.rows.map((row, index) => (
+        {card.rows.map((row) => (
           <Row
             key={row.key}
             row={row}
             hasAway={card.away !== null}
-            zebra={index % 2 === 1}
             photos={photos}
           />
         ))}
@@ -392,20 +386,17 @@ function Scoreboard({
         display: "flex",
         flexDirection: "column",
         height: away ? SCOREBOARD_HEIGHT : SCOREBOARD_HEIGHT_SOLO,
-        borderRadius: 22,
-        border: `1px solid ${LINE}`,
-        borderTop: `3px solid ${CYAN}`,
-        background: PANEL_SOFT,
-        padding: "22px 26px",
+        borderTop: `6px solid ${LINE}`,
+        padding: "22px 0",
       }}
     >
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
-        <TeamBlock side={home} avatar={homeAvatar} align="left" accent={CYAN} basis={card.basisLabel} />
+        <TeamBlock side={home} avatar={homeAvatar} align="left" accent={INK} basis={card.basisLabel} />
         {away ? (
-          <TeamBlock side={away} avatar={awayAvatar} align="right" accent={PURPLE} basis={card.basisLabel} />
+          <TeamBlock side={away} avatar={awayAvatar} align="right" accent={INK_MUTED} basis={card.basisLabel} />
         ) : (
           <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", width: 400 }}>
-            <p style={{ fontSize: 26, fontWeight: 900, margin: 0 }}>No opponent</p>
+            <p style={{ ...OG_DISPLAY_STYLE, fontSize: 36, margin: 0 }}>No opponent</p>
             <p
               style={{
                 fontSize: 17,
@@ -469,10 +460,9 @@ function TeamBlock({
       >
         <p
           style={{
-            fontSize: 28,
-            fontWeight: 900,
+            ...OG_DISPLAY_STYLE,
+            fontSize: 36,
             margin: 0,
-            letterSpacing: -0.6,
             textAlign: right ? "right" : "left",
           }}
         >
@@ -491,12 +481,13 @@ function TeamBlock({
         </p>
         <p
           style={{
+            ...OG_MONO_STYLE,
             fontSize: 66,
-            fontWeight: 900,
             margin: "8px 0 0 0",
             lineHeight: 1,
-            letterSpacing: -1.5,
-            color: side.leading ? accent : INK,
+            padding: side.leading ? "4px 10px" : 0,
+            background: side.leading ? OG_COLORS.lamp : undefined,
+            color: side.leading ? OG_COLORS.onLamp : INK,
           }}
         >
           {fmt(side.total)}
@@ -549,7 +540,6 @@ function Avatar({
           width: size,
           height: size,
           objectFit: "cover",
-          borderRadius: size / 2,
           border: `2px solid ${accent}`,
         }}
       />
@@ -563,7 +553,6 @@ function Avatar({
         justifyContent: "center",
         width: size,
         height: size,
-        borderRadius: size / 2,
         border: `2px solid ${accent}`,
         background: PANEL,
       }}
@@ -601,7 +590,7 @@ function WinChance({ home, away }: { home: ShareCardSide; away: ShareCardSide })
         </p>
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-        <p style={{ fontSize: 25, fontWeight: 900, margin: 0, width: 78, color: CYAN }}>
+        <p style={{ ...OG_MONO_STYLE, fontSize: 25, margin: 0, width: 78, color: INK }}>
           {homePct}%
         </p>
         <div
@@ -609,22 +598,21 @@ function WinChance({ home, away }: { home: ShareCardSide; away: ShareCardSide })
             display: "flex",
             flex: 1,
             height: 16,
-            borderRadius: 8,
-            background: "#1A1A2E",
+            background: OG_COLORS.ground,
             overflow: "hidden",
           }}
         >
-          <div style={{ display: "flex", width: `${homePct}%`, background: CYAN }} />
-          <div style={{ display: "flex", flex: 1, background: PURPLE }} />
+          <div style={{ display: "flex", width: `${homePct}%`, background: INK }} />
+          <div style={{ display: "flex", flex: 1, background: INK_MUTED }} />
         </div>
         <p
           style={{
+            ...OG_MONO_STYLE,
             fontSize: 25,
-            fontWeight: 900,
             margin: 0,
             width: 78,
             textAlign: "right",
-            color: PURPLE,
+            color: INK_MUTED,
           }}
         >
           {away.winPct ?? 100 - homePct}%
@@ -654,9 +642,8 @@ function MarginStrip({ card }: { card: ShareCard }) {
         justifyContent: "center",
         width: "100%",
         height: 52,
-        borderRadius: 12,
-        border: `1px solid ${LINE}`,
-        background: "#15152A",
+        borderTop: `1px solid ${LINE}`,
+        borderBottom: `1px solid ${LINE}`,
       }}
     >
       <p style={{ fontSize: 21, fontWeight: 900, margin: 0, color: INK }}>{text}</p>
@@ -668,12 +655,10 @@ function MarginStrip({ card }: { card: ShareCard }) {
 function Row({
   row,
   hasAway,
-  zebra,
   photos,
 }: {
   row: ShareCardRow;
   hasAway: boolean;
-  zebra: boolean;
   photos: Map<string, string>;
 }) {
   const color = GROUP_COLOR[row.group] ?? INK_MUTED;
@@ -683,12 +668,11 @@ function Row({
         display: "flex",
         alignItems: "center",
         height: ROW_HEIGHT,
-        padding: "0 20px",
-        background: zebra ? "rgba(255, 255, 255, 0.018)" : "transparent",
-        borderTop: `1px solid rgba(31, 31, 51, 0.7)`,
+        padding: "0",
+        borderTop: `1px solid ${OG_COLORS.ink}`,
       }}
     >
-      <PlayerSide cell={row.home} align="left" accent={CYAN} photos={photos} />
+      <PlayerSide cell={row.home} align="left" accent={INK} photos={photos} />
       <div
         style={{
           display: "flex",
@@ -696,18 +680,17 @@ function Row({
           justifyContent: "center",
           width: 76,
           height: 46,
-          borderRadius: 10,
-          border: `1px solid ${color}55`,
-          background: `${color}18`,
+          border: `1px solid ${color}`,
+          background: OG_COLORS.ground,
           margin: "0 12px",
         }}
       >
-        <p style={{ fontSize: 18, fontWeight: 900, margin: 0, color, letterSpacing: 0.5 }}>
+        <p style={{ ...OG_MONO_STYLE, fontSize: 18, margin: 0, color, letterSpacing: 0.5 }}>
           {row.slotLabel}
         </p>
       </div>
       {hasAway ? (
-        <PlayerSide cell={row.away} align="right" accent={PURPLE} photos={photos} />
+        <PlayerSide cell={row.away} align="right" accent={INK_MUTED} photos={photos} />
       ) : (
         <div style={{ display: "flex", flex: 1 }} />
       )}
@@ -792,11 +775,10 @@ function PlayerSide({
       >
         <p
           style={{
-            fontSize: 25,
-            fontWeight: 900,
+            ...OG_DISPLAY_STYLE,
+            fontSize: 30,
             margin: 0,
-            letterSpacing: -0.4,
-            color: cell.leading ? INK : "#DCDCE6",
+            color: INK,
           }}
         >
           {cell.name}
@@ -823,13 +805,13 @@ function PlayerSide({
       >
         <p
           style={{
+            ...OG_MONO_STYLE,
             fontSize: 28,
-            fontWeight: 900,
             margin: 0,
             lineHeight: 1,
             // A dash, never a zero. A slot with no published number on a
             // screenshot is the one that gets argued about.
-            color: cell.points === null ? INK_SUBTLE : cell.leading ? accent : INK,
+            color: cell.points === null ? INK_SUBTLE : cell.leading ? accent : INK_MUTED,
           }}
         >
           {fmt(cell.points)}
@@ -889,7 +871,6 @@ function PlayerPhoto({
           width: PHOTO_SIZE,
           height: PHOTO_SIZE,
           objectFit: "cover",
-          borderRadius: 10,
           border: `1px solid ${LINE}`,
           background: PANEL,
         }}
@@ -905,12 +886,11 @@ function PlayerPhoto({
         justifyContent: "center",
         width: PHOTO_SIZE,
         height: PHOTO_SIZE,
-        borderRadius: 10,
         border: `1px solid ${LINE}`,
         background: PANEL,
       }}
     >
-      <p style={{ fontSize: 14, fontWeight: 900, margin: 0, color: accent }}>
+      <p style={{ ...OG_MONO_STYLE, fontSize: 14, margin: 0, color: accent }}>
         {position.slice(0, 3).toUpperCase() || "?"}
       </p>
     </div>
@@ -975,7 +955,7 @@ function notFoundImage(reason: string): Response {
         height={72}
         style={{ width: 72, height: 72 }}
       />
-      <p style={{ fontSize: 52, fontWeight: 900, margin: "18px 0 0 0" }}>
+      <p style={{ ...OG_DISPLAY_STYLE, fontSize: 64, margin: "18px 0 0 0" }}>
         {OG_WORDMARK}
       </p>
       <p style={{ fontSize: 26, fontWeight: 500, color: INK_MUTED, marginTop: 14 }}>

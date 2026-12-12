@@ -79,7 +79,7 @@ export function PlayerExposurePanel({
       ) : (
         <>
           {unsyncedLeagues > 0 && (
-            <p className="mb-4 border border-line bg-ground/50 px-3 py-2 text-xs leading-relaxed text-ink-muted">
+            <p className="mb-4 border-b border-line py-2 text-xs leading-relaxed text-ink-muted">
               {unsyncedLeagues} of your {totalLeagues + unsyncedLeagues} leagues
               are not synced yet, so they are not counted here. Sync them and
               they join these numbers automatically.
@@ -105,41 +105,33 @@ export function PlayerExposurePanel({
               query, which is a different thing from a query that found nothing
               and must not borrow its wording. */}
           {rows.length === 0 ? (
-            <p className="border border-dashed border-line bg-ground/40 px-4 py-5 text-sm text-ink-muted">
+            <p className="border-b border-line py-5 text-sm text-ink-muted">
               Your rosters in these leagues are empty, so there is nothing to
               count yet.
             </p>
           ) : matches.length === 0 ? (
-            <p className="border border-dashed border-line bg-ground/40 px-4 py-5 text-sm text-ink-muted">
+            <p className="border-b border-line py-5 text-sm text-ink-muted">
               Nothing matches &quot;{query}&quot;. Try a surname, a position, or
               part of a league name.
             </p>
           ) : (
-            <table className="w-full text-sm">
+            <table className="ss-table">
               <caption className="sr-only">
                 Players you own, most-owned first. Each row gives its rank, the
                 player, how many of your synced leagues you own him in, and that
                 as a share. Expand a row to list those leagues.
               </caption>
-              <thead className="sticky top-0 z-10 bg-surface-elevated text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+              <thead className="sticky top-0 z-10 bg-ground">
                 <tr>
-                  <th scope="col" className="w-9 py-2 text-center">
+                  <th scope="col" className="w-9">
                     <span aria-hidden="true">#</span>
                     <span className="sr-only">Exposure rank</span>
                   </th>
-                  <th scope="col" className="py-2 pr-3 text-left">
-                    Player
-                  </th>
-                  <th
-                    scope="col"
-                    className="hidden w-20 px-2 py-2 text-center sm:table-cell"
-                  >
+                  <th scope="col">Player</th>
+                  <th scope="col" className="hidden w-20 sm:table-cell">
                     Leagues
                   </th>
-                  <th
-                    scope="col"
-                    className="w-32 py-2 pl-2 text-right sm:w-[38%]"
-                  >
+                  <th scope="col" className="w-32 sm:w-[38%]">
                     Share
                   </th>
                 </tr>
@@ -171,9 +163,13 @@ export function PlayerExposurePanel({
                           if (window.getSelection()?.toString()) return;
                           toggle(row.sleeperPlayerId);
                         }}
-                        className="cursor-pointer border-t border-line/70 align-middle transition-colors first:border-t-0 hover:bg-ground/50"
+                        className={`cursor-pointer align-middle hover:bg-wash ${
+                          // The league list under an open row belongs to it, so
+                          // no rule is drawn between the two.
+                          isOpen ? "[&>td]:!border-b-0" : ""
+                        }`}
                       >
-                        <td className="py-2.5 text-center">
+                        <td>
                           <span className="font-mono text-xs font-semibold tabular-nums text-ink-muted">
                             <span aria-hidden="true">
                               {row.tied ? `T${row.rank}` : row.rank}
@@ -185,7 +181,7 @@ export function PlayerExposurePanel({
                             </span>
                           </span>
                         </td>
-                        <td className="py-2.5 pr-3">
+                        <td>
                           <div className="min-w-0">
                             {row.slug ? (
                               <Link
@@ -202,7 +198,7 @@ export function PlayerExposurePanel({
                                 {row.name}
                               </span>
                             )}
-                            <span className="mt-0.5 block truncate text-[11px] text-ink-subtle">
+                            <span className="mt-0.5 block truncate text-xs text-ink-subtle">
                               {[row.position, row.team]
                                 .filter(Boolean)
                                 .join(", ") || "Position unknown"}
@@ -216,17 +212,17 @@ export function PlayerExposurePanel({
                             </span>
                           </div>
                         </td>
-                        <td className="hidden px-2 py-2.5 text-center font-mono text-xs tabular-nums text-ink-muted sm:table-cell">
+                        <td className="ss-fig hidden text-ink-muted sm:table-cell">
                           {row.leagueCount} of {totalLeagues}
                         </td>
-                        <td className="py-2.5 pl-2">
+                        <td>
                           <div className="flex items-center justify-end gap-2">
                             <span
                               aria-hidden="true"
-                              className="hidden h-1.5 min-w-[2rem] flex-1 overflow-hidden bg-line sm:block"
+                              className="ss-bar ss-bar-sm hidden min-w-[2rem] flex-1 sm:block"
                             >
                               <span
-                                className="block h-full bg-violet"
+                                className="ss-bar-fill block"
                                 style={{
                                   width: `${Math.max(row.sharePct, 2)}%`,
                                 }}
@@ -262,11 +258,8 @@ export function PlayerExposurePanel({
                       {isOpen && (
                         <tr>
                           <td colSpan={4} className="pb-3 pl-9 pr-2 pt-0">
-                            <div
-                              id={regionId}
-                              className="border border-line bg-ground/50 px-3 py-2.5"
-                            >
-                              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+                            <div id={regionId} className="py-2.5">
+                              <p className="ss-label text-ink-subtle">
                                 Owned in {row.leagueCount} of {totalLeagues}{" "}
                                 {totalLeagues === 1 ? "league" : "leagues"}
                               </p>
@@ -324,7 +317,7 @@ function leagueHref(
 
 function EmptyState() {
   return (
-    <div className="border border-dashed border-line bg-ground/40 p-5">
+    <div className="border-t-3 border-line py-5">
       <p className="text-sm font-semibold text-ink">Nothing to count yet.</p>
       <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
         Exposure is built from the rosters we have already synced. Press Sync

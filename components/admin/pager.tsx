@@ -58,15 +58,13 @@ export function Pager({
   // anchoring back to the section; without one, go to the top of the page.
   const PageLink = hash ? Link : ScrollTopLink;
 
-  const btn =
-    "inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
-  const disabled =
-    "inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface/40 px-4 text-sm font-semibold text-ink-subtle opacity-60";
+  const btn = "ss-btn ss-btn-outline ss-btn-sm";
+  const disabled = "ss-btn ss-btn-outline ss-btn-sm";
 
   return (
     <nav
       aria-label={label}
-      className="mt-6 flex items-center justify-between gap-3 border-t border-line pt-6"
+      className="ss-rule-section mt-6 flex items-center justify-between gap-3 pt-4"
     >
       {hasPrev ? (
         <PageLink
@@ -78,7 +76,7 @@ export function Pager({
           Previous
         </PageLink>
       ) : (
-        <span className={disabled} aria-hidden="true">
+        <span className={disabled} aria-disabled="true" aria-hidden="true">
           <ChevronLeft className="h-4 w-4" />
           Previous
         </span>
@@ -99,7 +97,7 @@ export function Pager({
           <ChevronRight aria-hidden="true" className="h-4 w-4" />
         </PageLink>
       ) : (
-        <span className={disabled} aria-hidden="true">
+        <span className={disabled} aria-disabled="true" aria-hidden="true">
           Next
           <ChevronRight className="h-4 w-4" />
         </span>

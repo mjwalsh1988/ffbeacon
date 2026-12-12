@@ -14,7 +14,7 @@ import { recordLabel } from "@/components/league-schedule/format";
 import type { LineupTeamOption } from "@/lib/league-lineups/types";
 
 export const CONTROL =
-  "min-h-11 w-full border border-line bg-ground px-3 py-2 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "ss-field";
 
 export function RosterSelect({
   id,
@@ -35,7 +35,7 @@ export function RosterSelect({
     <>
       <label
         htmlFor={id}
-        className={visibleLabel ? "mb-1 block text-[11px] font-semibold uppercase tracking-wide text-ink-subtle" : "sr-only"}
+        className={visibleLabel ? "ss-field-label" : "sr-only"}
       >
         {label}
       </label>

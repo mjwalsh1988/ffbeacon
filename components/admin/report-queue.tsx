@@ -92,7 +92,7 @@ export function ReportQueue({ groups }: { groups: ReportGroup[] }) {
       </div>
 
       {groups.length === 0 ? (
-        <p className="border border-dashed border-line bg-ground/40 p-6 text-sm text-ink-muted">
+        <p className="border-dashed text-sm text-ink-muted border-t-3 border-line pt-4">
           No open reports. New reports appear here for review.
         </p>
       ) : (
@@ -153,9 +153,9 @@ function GroupCard({
   const kindLabel = group.kind === "post" ? "post" : "comment";
 
   return (
-    <li className="border border-line bg-surface p-4 sm:p-5">
+    <li className="border-t-3 border-line pt-4">
       <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
-        <span className="border border-line bg-ground px-2 py-0.5 font-semibold uppercase tracking-wide text-accent">
+        <span className="ss-kicker">
           {kindLabel}
         </span>
         {group.kind === "post" ? (
@@ -176,14 +176,14 @@ function GroupCard({
           {group.reports.length === 1 ? "" : "s"}
         </span>
         {group.hidden && (
-          <span className="inline-flex items-center gap-1 border border-signal-danger/50 bg-ground px-2 py-0.5 font-semibold text-signal-danger">
+          <span className="ss-btn ss-btn-flare ss-btn-sm">
             Hidden
           </span>
         )}
       </div>
 
       {group.kind === "comment" && (
-        <div className="mt-3 border border-dashed border-line bg-ground/40 p-3">
+        <div className="mt-3 border-dashed border-t-3 border-line pt-4">
           <p className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">
             On post
           </p>
@@ -193,7 +193,7 @@ function GroupCard({
         </div>
       )}
 
-      <div className="mt-3 border border-line bg-ground p-3">
+      <div className="mt-3 border-t-3 border-line pt-4">
         <PostBody body={group.body} />
       </div>
 
@@ -201,7 +201,7 @@ function GroupCard({
         {group.reports.map((report) => (
           <li
             key={report.id}
-            className="border border-line/60 bg-ground/50 p-3 text-sm"
+            className="text-sm border-t-3 border-line pt-4"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-medium text-ink">
@@ -227,7 +227,7 @@ function GroupCard({
                     "Report marked reviewed.",
                   )
                 }
-                className="inline-flex h-9 items-center border border-line px-3 text-xs font-medium text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40"
+                className="ss-btn ss-btn-outline ss-btn-sm"
               >
                 Mark reviewed
               </button>
@@ -240,7 +240,7 @@ function GroupCard({
                     "Report dismissed.",
                   )
                 }
-                className="inline-flex h-9 items-center border border-line px-3 text-xs font-medium text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40"
+                className="ss-btn ss-btn-outline ss-btn-sm"
               >
                 Dismiss
               </button>
@@ -255,7 +255,7 @@ function GroupCard({
             type="button"
             disabled={pending}
             onClick={restore}
-            className="inline-flex h-11 items-center gap-2 border border-line px-4 text-sm font-semibold text-ink hover:border-accent/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
+            className="ss-btn ss-btn-outline ss-btn-sm"
           >
             <Eye aria-hidden="true" className="h-4 w-4" />
             Restore {kindLabel}
@@ -269,14 +269,14 @@ function GroupCard({
                 value={reason}
                 maxLength={300}
                 onChange={(e) => setReason(e.target.value)}
-                className="mt-1 block w-full min-w-[16rem] border border-line bg-ground px-3 py-2 text-sm text-ink caret-violet-ink focus:border-violet-ink focus:outline-none"
+                className="ss-field mt-1 block w-full min-w-[16rem]"
               />
             </label>
             <button
               type="button"
               disabled={pending}
               onClick={hide}
-              className="inline-flex h-11 items-center gap-2 border border-signal-danger/60 px-4 text-sm font-semibold text-signal-danger hover:bg-signal-danger/10 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
+              className="ss-btn ss-btn-flare ss-btn-sm"
             >
               <EyeOff aria-hidden="true" className="h-4 w-4" />
               Hide {kindLabel}

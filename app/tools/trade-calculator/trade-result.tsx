@@ -3,7 +3,7 @@
 import { missingValueNote } from "@/lib/signal-check/copy";
 import { NO_VERDICT_REASON } from "@/lib/trade-grading/partial";
 import { useEffect, useRef } from "react";
-import { Check, Copy, Lightbulb, ScrollText, Sparkles, Trophy } from "lucide-react";
+import { Check, Copy } from "lucide-react";
 import type { BuilderView } from "@/lib/signal-check/builder-view";
 import {
   BLENDED_PICKS_NOTE,
@@ -82,59 +82,83 @@ export function TradeResult({
   }, [shareUrl]);
 
   return (
-    <div className="space-y-5">
-      <ResultHero view={view} />
-
-      {/* No verdict, no margin: a 0% bar would read as an even trade. */}
-      {view.graded !== false && (
-        <TradeMarginGraph
-          marginPct={view.marginPct}
-          winnerSide={view.winnerSide}
-          isNeutral={view.isNeutral}
-          sideALabel={sideLabel(view, "a")}
-          sideBLabel={sideLabel(view, "b")}
-          totalA={totalA}
-          totalB={totalB}
-        />
-      )}
+    <div className="space-y-6">
+      <ResultHero view={view}>
+        {/* No verdict, no margin: a 0% bar would read as an even trade. */}
+        {view.graded !== false && (
+          <TradeMarginGraph
+            marginPct={view.marginPct}
+            winnerSide={view.winnerSide}
+            isNeutral={view.isNeutral}
+            sideALabel={sideLabel(view, "a")}
+            sideBLabel={sideLabel(view, "b")}
+            totalA={totalA}
+            totalB={totalB}
+          />
+        )}
+        {shareUrl && (
+          <div className="mt-5 max-w-[720px]">
+            <label htmlFor="sc-share-url" className="ss-field-label">
+              Share this verdict
+            </label>
+            <p className="mb-2 text-xs">
+              Send this link to your league. It shows only the trade summary, nothing private.
+            </p>
+            <div className="flex gap-2">
+              <input
+                ref={shareInputRef}
+                id="sc-share-url"
+                type="text"
+                readOnly
+                value={shareUrl}
+                onFocus={(e) => e.currentTarget.select()}
+                className="ss-field"
+              />
+              <button
+                type="button"
+                onClick={onCopy}
+                aria-label="Copy share link"
+                className="ss-btn-outline inline-flex w-11 shrink-0 items-center justify-center px-0"
+              >
+                {copied ? (
+                  <Check aria-hidden="true" className="h-4 w-4" />
+                ) : (
+                  <Copy aria-hidden="true" className="h-4 w-4" />
+                )}
+              </button>
+            </div>
+            <p aria-live="polite" className="mt-1 text-xs">
+              {copied ? "Link copied to clipboard." : ""}
+            </p>
+          </div>
+        )}
+      </ResultHero>
 
       {/* Per-side breakdown */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-10 sm:grid-cols-2">
         {view.sides.map((s) => {
           const meta = assetMeta?.[s.side];
           const isWinner = view.winnerSide === s.side;
           return (
-            <div
-              key={s.side}
-              className={`border p-4 ${
-                isWinner ? "border-accent/50 bg-accent/[0.04]" : "border-line bg-ground/50"
-              }`}
-            >
+            <div key={s.side} className="border-t-[3px] border-line pt-3">
               <div className="flex items-baseline justify-between gap-2">
-                <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
+                <h3 className="ss-display text-[28px]">
                   {sideLabel(view, s.side)}
-                  {isWinner && (
-                    <span className="inline-flex items-center gap-1 bg-accent/15 px-2 py-0.5 text-xs font-medium text-accent">
-                      <Trophy aria-hidden="true" className="h-3 w-3" />
-                      Winner
-                    </span>
-                  )}
+                  {isWinner && <span className="ss-tag ml-3 align-middle">Winner</span>}
                 </h3>
                 {s.total !== null && (
-                  <span className="text-sm font-semibold tabular-nums text-ink-muted">
-                    {s.total.toLocaleString()}
-                  </span>
+                  <span className="ss-fig text-[17px] font-semibold">{s.total.toLocaleString()}</span>
                 )}
               </div>
 
-              <ul role="list" className="mt-3 space-y-2">
+              <ul role="list" className="mt-2 border-t border-line">
                 {s.assets.map((a, i) => {
                   const m = meta?.[i];
                   const kind: "player" | "pick" =
                     m?.kind ??
                     (a.detail?.toLowerCase().startsWith("draft pick") ? "pick" : "player");
                   return (
-                    <li key={i} className="flex items-center gap-2.5">
+                    <li key={i} className="flex min-h-11 items-center gap-2.5 border-b border-line py-1.5">
                       <AssetAvatar
                         kind={kind}
                         sleeperId={m?.sleeperId ?? null}
@@ -144,19 +168,17 @@ export function TradeResult({
                         decorative
                       />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-medium text-ink">
-                          {a.name}
-                        </span>
+                        <span className="block truncate text-sm font-bold text-ink">{a.name}</span>
                         {a.detail && (
-                          <span className="block truncate text-xs text-ink-subtle">{a.detail}</span>
+                          <span className="block truncate text-xs text-ink-muted">{a.detail}</span>
                         )}
                       </span>
                       {a.noValue ? (
                         // Words, never a zero or a red flag (plan IDP-126).
-                        <span className="shrink-0 text-xs text-ink-subtle">No market value</span>
+                        <span className="shrink-0 text-xs text-ink-muted">No market value</span>
                       ) : (
                         a.value !== null && (
-                          <span className="shrink-0 text-xs font-semibold tabular-nums text-ink-muted">
+                          <span className="ss-fig shrink-0 text-sm font-semibold text-ink">
                             {a.value.toLocaleString()}
                           </span>
                         )
@@ -178,167 +200,69 @@ export function TradeResult({
       </div>
 
       {/* Plain-English explainers */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <ExplainerCard icon={ScrollText} title="What this means">
-          {view.explanation}
-        </ExplainerCard>
-        <ExplainerCard icon={Lightbulb} title="How close is it">
-          {closenessTip(view)}
-        </ExplainerCard>
-        <ExplainerCard icon={Sparkles} title="Why format matters">
-          {formatTip(view.formatDisplay)}
-        </ExplainerCard>
+      <div className="grid grid-cols-1 gap-x-10 sm:grid-cols-2">
+        <ExplainerCard title="What this means">{view.explanation}</ExplainerCard>
+        <ExplainerCard title="How close is it">{closenessTip(view)}</ExplainerCard>
+        <ExplainerCard title="Why format matters">{formatTip(view.formatDisplay)}</ExplainerCard>
         {(view.hasMissingValues || view.hasBlendedPicks || view.hasEstimatedPicks) && (
-          <ExplainerCard icon={Lightbulb} title="Good to know">
+          <ExplainerCard title="Good to know">
             {missingValueNote(view) ? `${missingValueNote(view)} ` : ""}
             {view.hasEstimatedPicks ? `${ESTIMATED_PICKS_NOTE} ` : ""}
             {view.hasBlendedPicks ? BLENDED_PICKS_NOTE : ""}
           </ExplainerCard>
         )}
       </div>
-
-      {/* Share */}
-      {shareUrl && (
-        <div className="border border-line bg-surface/40 p-4">
-          <label htmlFor="sc-share-url" className="block text-sm font-medium text-ink">
-            Share this verdict
-          </label>
-          <p className="mt-0.5 text-xs text-ink-subtle">
-            Send this link to your league. It shows only the trade summary, nothing private.
-          </p>
-          <div className="mt-2 flex gap-2">
-            <input
-              ref={shareInputRef}
-              id="sc-share-url"
-              type="text"
-              readOnly
-              value={shareUrl}
-              onFocus={(e) => e.currentTarget.select()}
-              className="min-h-11 w-full border border-line bg-ground px-3 py-2 text-sm text-ink"
-            />
-            <button
-              type="button"
-              onClick={onCopy}
-              aria-label="Copy share link"
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line text-ink-muted transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
-            >
-              {copied ? (
-                <Check aria-hidden="true" className="h-4 w-4 text-accent" />
-              ) : (
-                <Copy aria-hidden="true" className="h-4 w-4" />
-              )}
-            </button>
-          </div>
-          <p aria-live="polite" className="mt-1 text-xs text-ink-subtle">
-            {copied ? "Link copied to clipboard." : ""}
-          </p>
-        </div>
-      )}
     </div>
   );
 }
 
-function ResultHero({ view }: { view: BuilderView }) {
+function stampWord(view: BuilderView): string {
+  return view.verdictLabel;
+}
+
+/** The verdict band: tilted stamp, the verdict at poster size, then the children. */
+function ResultHero({ view, children }: { view: BuilderView; children?: React.ReactNode }) {
   return (
-    <div className="relative overflow-hidden border border-line bg-surface p-5 sm:p-6">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 "
-        style={{
-          background:
-            "radial-gradient(circle, rgba(168,85,247,0.18) 0%, rgba(34,211,238,0.08) 50%, transparent 75%)",
-        }}
-      />
-      <div className="relative">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
+    <section className="band flex flex-wrap items-center gap-x-14 gap-y-6 p-5 sm:p-10">
+      <div className="px-3 py-2">
+        <span className="ss-stamp ss-stamp-lg ss-stamp-accent">
           {view.resultLabel}
-        </p>
-
-        <div className="mt-2 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <h2 className="max-w-xl text-2xl font-semibold leading-tight tracking-tight text-ink sm:text-3xl">
-            {view.verdictLabel}
-          </h2>
-
+        </span>
+      </div>
+      <div className="min-w-0 flex-[999_1_420px]">
+        <h2 className="ss-display text-[clamp(48px,6vw,88px)]">{stampWord(view)}</h2>
+        <div className="mt-4 flex flex-wrap items-center gap-2">
           {/* No verdict, no margin (plan R-19): a 0% would read as an even trade. */}
           {view.graded !== false && (
-            <div className="shrink-0 sm:text-right">
-              <p
-                className="text-4xl font-bold tabular-nums sm:text-5xl"
-                style={{ backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)" }}
-              >
-                {view.marginPct}%
-              </p>
-              <p className="text-xs text-ink-subtle">
-                {view.isNeutral ? "value spread" : "value margin"}
-              </p>
-            </div>
+            <span className="ss-tag">
+              {view.isNeutral ? "Value spread" : "Value margin"} {view.marginPct}%
+            </span>
           )}
-        </div>
-
-        <div className="mt-4 flex flex-wrap items-center gap-2">
           <Chip label="Format" value={view.formatDisplay} />
           {view.tradeShapeLabel && <Chip label="Trade shape" value={view.tradeShapeLabel} />}
           {view.confidenceLabel && view.confidenceLevel && (
-            <ConfidenceChip label={view.confidenceLabel} level={view.confidenceLevel} />
+            <Chip label="Confidence" value={view.confidenceLabel} />
           )}
         </div>
+        <div className="mt-5">{children}</div>
       </div>
-    </div>
+    </section>
   );
 }
 
 function Chip({ label, value }: { label: string; value: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5 border border-line bg-ground px-3 py-1 text-xs">
-      <span className="text-ink-subtle">{label}:</span>
-      <span className="font-medium text-ink">{value}</span>
+    <span className="ss-tag">
+      {label}: {value}
     </span>
   );
 }
 
-function ConfidenceChip({ label, level }: { label: string; level: string }) {
-  const filled = level === "high" ? 3 : level === "medium" ? 2 : 1;
-  const color =
-    level === "high"
-      ? "bg-signal-success"
-      : level === "medium"
-        ? "bg-lamp"
-        : "bg-lamp";
+function ExplainerCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <span
-      className="inline-flex items-center gap-1.5 border border-line bg-ground px-3 py-1 text-xs"
-      aria-label={`Confidence: ${label}`}
-    >
-      <span className="text-ink-subtle">Confidence:</span>
-      <span className="font-medium text-ink">{label}</span>
-      <span aria-hidden="true" className="flex items-center gap-0.5">
-        {[0, 1, 2].map((i) => (
-          <span
-            key={i}
-            className={`h-2.5 w-1 ${i < filled ? color : "bg-line"}`}
-          />
-        ))}
-      </span>
-    </span>
-  );
-}
-
-function ExplainerCard({
-  icon: Icon,
-  title,
-  children,
-}: {
-  icon: typeof Lightbulb;
-  title: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="border border-line bg-surface/40 p-4">
-      <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-        <Icon aria-hidden="true" className="h-4 w-4 text-accent" />
-        {title}
-      </p>
-      <p className="mt-2 text-sm leading-relaxed text-ink-muted">{children}</p>
+    <div className="border-t border-line py-3">
+      <p className="text-sm font-bold text-ink">{title}</p>
+      <p className="mt-1 text-sm leading-relaxed text-ink-muted">{children}</p>
     </div>
   );
 }

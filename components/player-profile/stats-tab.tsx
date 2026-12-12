@@ -273,7 +273,7 @@ export async function StatsTab({
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         {/* Main column: projections, career, weekly game log */}
         <div className="min-w-0 space-y-6">
-          {/* Weekly projections: distinct card-based outlook, not a stat table. */}
+          {/* Weekly projections: a distinct ruled outlook, not a stat table. */}
           {hasProjections && (
             <WeeklyProjections
               cards={projectionCards}
@@ -302,9 +302,9 @@ export async function StatsTab({
           >
             {seasonAggs.length > 0 ? (
               <StatScroll caption={`Career regular-season totals by year`}>
-                <table className="w-full min-w-[640px] text-sm">
-                  <thead className="text-left text-[11px] uppercase tracking-wider text-ink-subtle">
-                    <tr className="border-b border-line">
+                <table className="ss-table min-w-[640px] text-sm">
+                  <thead className="text-left text-ink-subtle">
+                    <tr>
                       <th scope="col" className="px-4 py-2.5 font-semibold">
                         Season
                       </th>
@@ -324,11 +324,11 @@ export async function StatsTab({
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-line">
+                  <tbody>
                     {seasonAggs.map((s) => {
                       const ppg = s.games > 0 ? s.line.pts_ppr / s.games : null;
                       return (
-                        <tr key={s.season} className="hover:bg-surface">
+                        <tr key={s.season} className="hover:bg-wash">
                           <th
                             scope="row"
                             className="whitespace-nowrap px-4 py-2.5 text-left font-mono font-medium text-ink"
@@ -349,7 +349,7 @@ export async function StatsTab({
                           <td className="px-4 py-2.5 text-right font-mono tabular-nums text-ink">
                             {s.line.pts_ppr.toFixed(1)}
                           </td>
-                          <td className="px-4 py-2.5 text-right font-mono font-semibold tabular-nums text-accent">
+                          <td className="px-4 py-2.5 text-right font-mono font-semibold tabular-nums text-ink">
                             {ppg !== null ? ppg.toFixed(1) : "-"}
                           </td>
                         </tr>
@@ -398,7 +398,7 @@ export async function StatsTab({
           // card per season in here and that outgrows a viewport. See the
           // matching rail on the overview section.
           tabIndex={0}
-          className="min-w-0 xl:sticky xl:top-[5.5rem] xl:max-h-[calc(100dvh-7rem)] xl:self-start xl:overflow-y-auto xl:pr-1 ss-scroll"
+          className="min-w-0 xl:sticky xl:top-4 xl:max-h-[calc(100dvh-2rem)] xl:self-start xl:overflow-y-auto xl:pr-1 ss-scroll"
         >
           <Panel
             eyebrow="Production"

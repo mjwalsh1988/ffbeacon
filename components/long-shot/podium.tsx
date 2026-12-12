@@ -15,9 +15,9 @@ import { ImageWithFallback } from "@/components/image-with-fallback";
 import { BoardName } from "./board-row";
 
 const PLACES = [
-  { word: "1st", metal: METAL.gold, order: "sm:order-2", height: "sm:min-h-56", avatar: 96, figure: "text-5xl" },
-  { word: "2nd", metal: METAL.silver, order: "sm:order-1", height: "sm:min-h-44", avatar: 72, figure: "text-3xl" },
-  { word: "3rd", metal: METAL.bronze, order: "sm:order-3", height: "sm:min-h-44", avatar: 72, figure: "text-3xl" },
+  { word: "1st", metal: METAL.gold, order: "sm:order-2", height: "sm:min-h-56", avatar: 96, figure: "text-[64px]" },
+  { word: "2nd", metal: METAL.silver, order: "sm:order-1", height: "sm:min-h-44", avatar: 72, figure: "text-[44px]" },
+  { word: "3rd", metal: METAL.bronze, order: "sm:order-3", height: "sm:min-h-44", avatar: 72, figure: "text-[44px]" },
 ];
 
 export function Podium({ rows }: { rows: BoardRow[] }) {
@@ -30,14 +30,12 @@ export function Podium({ rows }: { rows: BoardRow[] }) {
         return (
           <li
             key={row.rank}
-            className={`flex flex-col items-center justify-end gap-2 border border-line bg-ground/60 px-3 py-4 text-center ${p.order} ${p.height}`}
+            className={`flex flex-col items-center justify-end gap-2 border-t-3 border-line px-3 py-4 text-center ${p.order} ${p.height}`}
           >
             <span
-              className=""
               style={{
                 padding: p.metal.ring,
                 background: p.metal.hex,
-                boxShadow: p.metal.glow ?? undefined,
               }}
             >
               <ImageWithFallback src={row.avatarUrl} alt="" size={p.avatar} className="block" />
@@ -54,7 +52,7 @@ export function Podium({ rows }: { rows: BoardRow[] }) {
               <BoardName row={row} />
               {row.isYou && <span className="ml-1 text-xs font-bold text-accent">(You)</span>}
             </span>
-            <span className={`${p.figure} font-black leading-none tracking-tight tabular-nums text-ink`}>
+            <span className={`ss-display ${p.figure} tabular-nums text-ink`}>
               {row.figure}
               <span className="sr-only"> points</span>
             </span>

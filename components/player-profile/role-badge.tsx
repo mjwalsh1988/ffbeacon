@@ -1,29 +1,29 @@
 /**
  * Shared depth-chart role badge (Starter / Handcuff / Backup / Depth Piece /
- * Dart Throw). One color map so the hero badge and the depth chart card always
+ * Dart Throw). One tag-fill map (fill and border style differ, words carry it) so the hero badge and the depth chart card always
  * agree. Role text itself is produced by depthRoleLabel in lib/player-profile.
  */
 
 import { Layers } from "lucide-react";
 
 const ROLE_CLASS: Record<string, string> = {
-  Starter: "bg-signal-success/15 text-signal-success",
-  Handcuff: "bg-accent/15 text-accent",
-  Backup: "bg-signal-warning/15 text-signal-warning",
-  "Depth Piece": "bg-ink-subtle/15 text-ink-muted",
-  "Dart Throw": "bg-violet/15 text-violet-ink",
+  Starter: "ss-tag ss-tag-ink",
+  Handcuff: "ss-tag ss-tag-dashed",
+  Backup: "ss-tag",
+  "Depth Piece": "ss-tag ss-tag-dotted",
+  "Dart Throw": "ss-tag ss-tag-violet",
   // Defenders (plan R-24): a third man at a sub-position is a reserve.
-  Reserve: "bg-ink-subtle/15 text-ink-muted",
+  Reserve: "ss-tag ss-tag-wash",
 };
 
 export function roleBadgeClass(role: string): string {
-  return ROLE_CLASS[role] ?? "bg-ink-subtle/15 text-ink-muted";
+  return ROLE_CLASS[role] ?? "ss-tag ss-tag-wash";
 }
 
 export function RoleBadge({ role, className = "" }: { role: string; className?: string }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold ${roleBadgeClass(
+      className={`inline-flex items-center gap-1.5 ${roleBadgeClass(
         role,
       )} ${className}`}
     >

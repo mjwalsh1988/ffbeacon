@@ -151,7 +151,7 @@ export function CommentSection({
       </div>
 
       {count > 0 && (
-        <ol role="list" className="mt-3 flex flex-col gap-3">
+        <ol role="list" className="mt-3 flex flex-col border-t border-line">
           {comments.map((comment) => (
             <CommentRow
               key={comment.id}
@@ -308,7 +308,7 @@ function Composer({
         aria-invalid={overLength || overLinks}
         rows={3}
         placeholder="Share your reply."
-        className="mt-2 w-full resize-y border border-line bg-ground px-3 py-2.5 text-base text-ink caret-violet-ink placeholder:text-ink-subtle focus:border-violet-ink focus:outline-none"
+        className="mt-2 ss-field resize-y py-2.5"
       />
       <div
         id={countId}
@@ -332,12 +332,12 @@ function Composer({
       </div>
 
       {gif && (
-        <div className="mt-3 border border-line bg-surface p-3">
+        <div className="mt-3 border-t-3 border-line pt-3">
           <AnimatedGif gif={toWallGif(gif)} />
           <button
             type="button"
             onClick={removeGif}
-            className="mt-2 inline-flex h-11 items-center gap-1.5 px-2 text-xs font-medium text-ink-muted hover:text-signal-danger focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="ss-btn ss-btn-outline ss-btn-sm mt-2"
           >
             <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
             Remove GIF
@@ -349,11 +349,11 @@ function Composer({
 
       {emojiOpen && <EmojiPicker onSelect={insertEmoji} onClose={closeEmoji} />}
 
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="mt-3 flex flex-wrap gap-2 border-t border-line pt-3">
         <button
           type="submit"
           disabled={disabled}
-          className="inline-flex h-11 items-center justify-center gap-2 bg-violet px-5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
+          className="ss-btn ss-btn-violet ss-btn-sm"
         >
           <Send aria-hidden="true" className="h-4 w-4" />
           {pending ? "Posting..." : "Comment"}
@@ -364,7 +364,7 @@ function Composer({
           onClick={toggleGifPicker}
           disabled={pending || gif !== null}
           aria-expanded={pickerOpen}
-          className="inline-flex h-11 items-center justify-center gap-2 border border-line px-4 text-sm font-semibold text-accent hover:border-accent/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40"
+          className="ss-btn ss-btn-outline ss-btn-sm"
         >
           <Film aria-hidden="true" className="h-4 w-4" />
           {gif ? "GIF added" : "Add GIF"}
@@ -375,7 +375,7 @@ function Composer({
           onClick={toggleEmojiPicker}
           disabled={pending}
           aria-expanded={emojiOpen}
-          className="inline-flex h-11 items-center justify-center gap-2 border border-line px-4 text-sm font-semibold text-accent hover:border-accent/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40"
+          className="ss-btn ss-btn-outline ss-btn-sm"
         >
           <Smile aria-hidden="true" className="h-4 w-4" />
           Insert emoji
@@ -513,7 +513,7 @@ function CommentRow({
   const created = new Date(comment.createdAt);
 
   return (
-    <li className="border border-line bg-ground p-3">
+    <li className="border-b border-line py-4">
       <article
         aria-label={`Comment by ${comment.authorName}, ${dateFmt.format(created)}`}
       >
@@ -533,7 +533,7 @@ function CommentRow({
           </time>
           {comment.editedAt && <span>(edited)</span>}
           {comment.hidden && (
-            <span className="inline-flex items-center gap-1 border border-signal-danger/50 bg-surface px-2 py-0.5 font-semibold text-signal-danger">
+            <span className="inline-flex items-center gap-1 ss-tag ss-tag-flare">
               Hidden by a moderator
             </span>
           )}
@@ -558,7 +558,7 @@ function CommentRow({
               aria-describedby={editCountId}
               aria-invalid={overLength || overLinks}
               rows={3}
-              className="w-full resize-y border border-line bg-surface px-3 py-2 text-base text-ink caret-violet-ink focus:border-violet-ink focus:outline-none"
+              className="ss-field resize-y py-2"
             />
             <div
               id={editCountId}
@@ -585,12 +585,12 @@ function CommentRow({
               </span>
             </div>
             {gifDraft && (
-              <div className="mt-2 border border-line bg-surface p-3">
+              <div className="mt-2 border-t-3 border-line pt-3">
                 <AnimatedGif gif={toWallGif(gifDraft)} />
                 <button
                   type="button"
                   onClick={removeEditGif}
-                  className="mt-2 inline-flex h-11 items-center gap-1.5 px-2 text-xs font-medium text-ink-muted hover:text-signal-danger focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  className="ss-btn ss-btn-outline ss-btn-sm mt-2"
                 >
                   <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
                   Remove GIF
@@ -606,7 +606,7 @@ function CommentRow({
               <EmojiPicker onSelect={insertEditEmoji} onClose={closeEditEmoji} />
             )}
 
-            <div className="mt-2 flex flex-wrap gap-2">
+            <div className="mt-2 flex flex-wrap gap-2 border-t border-line pt-3">
               <button
                 type="button"
                 disabled={pending || draftInvalid}
@@ -622,7 +622,7 @@ function CommentRow({
                     },
                   )
                 }
-                className="inline-flex h-11 items-center gap-2 bg-violet px-4 text-sm font-semibold text-on-violet hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
+                className="ss-btn ss-btn-violet ss-btn-sm"
               >
                 <Check aria-hidden="true" className="h-4 w-4" />
                 Save changes
@@ -633,7 +633,7 @@ function CommentRow({
                 disabled={pending || gifDraft !== null}
                 onClick={toggleEditGifPicker}
                 aria-expanded={editPickerOpen}
-                className="inline-flex h-11 items-center gap-2 border border-line px-4 text-sm font-medium text-accent hover:border-accent/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40"
+                className="ss-btn ss-btn-outline ss-btn-sm"
               >
                 <Film aria-hidden="true" className="h-4 w-4" />
                 {gifDraft ? "GIF added" : "Add GIF"}
@@ -644,7 +644,7 @@ function CommentRow({
                 disabled={pending}
                 onClick={toggleEditEmojiPicker}
                 aria-expanded={editEmojiOpen}
-                className="inline-flex h-11 items-center gap-2 border border-line px-4 text-sm font-medium text-accent hover:border-accent/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40"
+                className="ss-btn ss-btn-outline ss-btn-sm"
               >
                 <Smile aria-hidden="true" className="h-4 w-4" />
                 Insert emoji
@@ -653,7 +653,7 @@ function CommentRow({
                 type="button"
                 disabled={pending}
                 onClick={cancelEditing}
-                className="inline-flex h-11 items-center gap-2 border border-line px-4 text-sm font-medium text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="ss-btn ss-btn-outline ss-btn-sm"
               >
                 <X aria-hidden="true" className="h-4 w-4" />
                 Cancel
@@ -679,14 +679,14 @@ function CommentRow({
         )}
 
         {!editing && (
-          <div className="mt-2 flex flex-wrap items-center gap-2">
+          <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
             {isAuthor && !comment.hidden && (
               <button
                 ref={editButtonRef}
                 type="button"
                 disabled={pending}
                 onClick={startEditing}
-                className="inline-flex h-11 items-center gap-1.5 px-2 text-xs font-medium text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40"
+                className="ss-btn ss-btn-outline ss-btn-sm"
               >
                 <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
                 Edit
@@ -710,7 +710,7 @@ function CommentRow({
                     onClick={() =>
                       run(() => deleteComment(comment.id), "Comment deleted.")
                     }
-                    className="inline-flex h-11 items-center border border-signal-danger/60 px-3 text-xs font-semibold text-signal-danger hover:bg-signal-danger/10 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40"
+                    className="ss-btn ss-btn-flare ss-btn-sm"
                   >
                     Yes, delete
                   </button>
@@ -723,7 +723,7 @@ function CommentRow({
                         deleteTriggerRef.current?.focus(),
                       );
                     }}
-                    className="inline-flex h-11 items-center border border-line px-3 text-xs font-medium text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                    className="ss-btn ss-btn-outline ss-btn-sm"
                   >
                     Keep
                   </button>
@@ -739,7 +739,7 @@ function CommentRow({
                       confirmDeleteRef.current?.focus(),
                     );
                   }}
-                  className="inline-flex h-11 items-center gap-1.5 px-2 text-xs font-medium text-ink-muted hover:text-signal-danger focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40"
+                  className="ss-btn ss-btn-outline ss-btn-sm"
                 >
                   <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
                   Delete
@@ -757,7 +757,7 @@ function CommentRow({
                       "Comment restored.",
                     )
                   }
-                  className="inline-flex h-11 items-center gap-1.5 px-2 text-xs font-medium text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40"
+                  className="ss-btn ss-btn-outline ss-btn-sm"
                 >
                   <Eye aria-hidden="true" className="h-3.5 w-3.5" />
                   Restore
@@ -772,7 +772,7 @@ function CommentRow({
                       "Comment hidden.",
                     )
                   }
-                  className="inline-flex h-11 items-center gap-1.5 px-2 text-xs font-medium text-ink-muted hover:text-signal-danger focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40"
+                  className="ss-btn ss-btn-outline ss-btn-sm"
                 >
                   <EyeOff aria-hidden="true" className="h-3.5 w-3.5" />
                   Hide

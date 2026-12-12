@@ -15,8 +15,7 @@ import {
 import type { CardPlayer } from "@/lib/ranking-boards/card-text";
 import { LOGIN_HREF } from "./guest-cap-dialog";
 
-const cta =
-  "inline-flex min-h-11 items-center justify-center gap-2 border border-line px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50";
+const cta = "ss-btn ss-btn-outline ss-btn-sm";
 
 /**
  * The finished run (plan section 13.6): what was built, how it compares with
@@ -75,7 +74,7 @@ export function FinishedSummary({
   const disagreements = comparison ? biggestDisagreements(players, comparison) : null;
 
   return (
-    <Panel eyebrow="Finished" title={finished ? "Your board is saved" : "Your board is built"} glow>
+    <Panel eyebrow="Finished" title={finished ? "Your board is saved" : "Your board is built"}>
       <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <StatReadout label="Players ranked" value={String(board.length)} accent="cyan" />
         <StatReadout label="Questions answered" value={String(answered)} accent="purple" />
@@ -165,7 +164,7 @@ export function TierPass({
   lines: number;
 }) {
   return (
-    <Panel eyebrow="Tier pass" title="Draw your tiers" glow>
+    <Panel eyebrow="Tier pass" title="Draw your tiers">
       <p className="text-base text-ink">
         Is there a real drop-off between {upperName} ({ordinal(gap)}) and {lowerName} (
         {ordinal(gap + 1)})?
@@ -178,7 +177,7 @@ export function TierPass({
         <button
           type="button"
           onClick={() => onAnswer(true)}
-          className="inline-flex min-h-11 items-center bg-violet px-5 text-sm font-semibold text-on-violet hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="ss-btn ss-btn-violet"
         >
           Yes, draw a line
         </button>

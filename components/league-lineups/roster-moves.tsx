@@ -21,16 +21,16 @@ import Link from "next/link";
 import { ArrowRight, Coins, Scissors, UserPlus } from "lucide-react";
 import { Panel } from "@/components/dashboard-panel";
 import { PlayerHeadshot } from "@/components/player-headshot";
-import { CHIP, fmtPoints, opponentLabel } from "@/components/league-schedule/format";
+import { fmtPoints, opponentLabel } from "@/components/league-schedule/format";
 import { goalBrief } from "@/lib/league-lineups/advice";
 import { WAIVER_FIT_LABEL } from "@/lib/league-lineups/types";
 import type { DropOption, WaiverState, WaiverSuggestion } from "@/lib/league-lineups/types";
 import type { TeamStatus } from "@/lib/league-team-status";
 
 const FIT_TONE: Record<WaiverSuggestion["fit"], string> = {
-  "start-now": "border-accent/50 text-accent",
-  depth: "border-line text-ink-muted",
-  upside: "border-violet-ink/50 text-violet-ink",
+  "start-now": "ss-tag-lamp",
+  depth: "",
+  upside: "ss-tag-dashed",
 };
 
 export function WaiverPanel({
@@ -84,7 +84,7 @@ export function WaiverPanel({
           {suggestions.map((suggestion) => (
             <li
               key={suggestion.player.sleeperId}
-              className="border border-line bg-ground/50 px-3 py-3"
+              className="border-t border-line py-3"
             >
               <div className="flex items-start gap-3">
                 {/* Decorative: the name is right beside it. */}
@@ -97,7 +97,7 @@ export function WaiverPanel({
                     <span className="truncate text-sm font-semibold text-ink">
                       {suggestion.player.name}
                     </span>
-                    <span className={`${CHIP} ${FIT_TONE[suggestion.fit]} !py-0.5 !text-[10px]`}>
+                    <span className={`ss-tag ${FIT_TONE[suggestion.fit]}`}>
                       {WAIVER_FIT_LABEL[suggestion.fit]}
                     </span>
                   </p>
@@ -114,13 +114,13 @@ export function WaiverPanel({
 
                 {suggestion.pointsAdded > 0 && (
                   <p className="shrink-0 text-right">
-                    <span className="block font-mono text-lg font-extrabold tabular-nums text-accent">
+                    <span className="block ss-fig text-lg font-extrabold text-accent">
                       +{fmtPoints(suggestion.pointsAdded)}
                       <span className="sr-only"> points added to your best lineup</span>
                     </span>
                     <span
                       aria-hidden="true"
-                      className="block text-[10px] uppercase tracking-wide text-ink-subtle"
+                      className="block text-[11px] uppercase tracking-wide text-ink-subtle"
                     >
                       pts
                     </span>
@@ -135,7 +135,7 @@ export function WaiverPanel({
       <p className="mt-3">
         <Link
           href={faabHref}
-          className="inline-flex min-h-11 items-center gap-1.5 text-[12px] font-semibold text-accent transition-colors hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:min-h-[32px]"
+          className="inline-flex min-h-11 items-center gap-1.5 text-[12px] font-semibold text-accent hover:text-violet-ink sm:min-h-[32px]"
         >
           <Coins aria-hidden="true" className="h-3.5 w-3.5" />
           Work out what to bid
@@ -178,7 +178,7 @@ export function DropPanel({
           {options.map((option) => (
             <li
               key={option.player.sleeperId}
-              className="flex items-start gap-3 border border-line bg-ground/50 px-3 py-2.5"
+              className="flex items-start gap-3 border-t border-line py-3"
             >
               <Scissors
                 aria-hidden="true"
@@ -198,7 +198,7 @@ export function DropPanel({
               </div>
               {option.restOfSeasonPerWeek !== null && (
                 <p className="shrink-0 text-right">
-                  <span className="block font-mono text-sm font-bold tabular-nums text-ink-muted">
+                  <span className="block ss-fig text-sm font-bold text-ink-muted">
                     {fmtPoints(option.restOfSeasonPerWeek)}
                     <span className="sr-only">
                       {" "}
@@ -207,7 +207,7 @@ export function DropPanel({
                   </span>
                   <span
                     aria-hidden="true"
-                    className="block text-[10px] uppercase tracking-wide text-ink-subtle"
+                    className="block text-[11px] uppercase tracking-wide text-ink-subtle"
                   >
                     per wk
                   </span>

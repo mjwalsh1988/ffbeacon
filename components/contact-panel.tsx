@@ -89,14 +89,8 @@ export function ContactPanel({
     return (
       <Panel eyebrow={eyebrow} title="Message sent" headingLevel={2}>
         <div role="status" className="flex items-start gap-3">
-          <span
-            aria-hidden="true"
-            className="flex h-9 w-9 shrink-0 items-center justify-center border border-accent/40 bg-ground text-accent"
-          >
-            <CheckCircle2 className="h-4 w-4" />
-          </span>
-          <p className="text-sm leading-relaxed text-ink-muted">
-            Thanks{name ? `, ${name.split(" ")[0]}` : ""}. It is in the queue.
+          <CheckCircle2 aria-hidden="true" className="mt-1 h-5 w-5 shrink-0 text-ink" />
+          <p className="text-[17px] leading-normal text-ink-muted">Thanks{name ? `, ${name.split(" ")[0]}` : ""}. It is in the queue.
             {email
               ? " You gave us an email, so the reply comes straight back to you."
               : " Add an email next time if you want a reply rather than just a read."}
@@ -107,7 +101,7 @@ export function ContactPanel({
   }
 
   return (
-    <Panel eyebrow={eyebrow} title={title} helper={helper} headingLevel={2} glow>
+    <Panel eyebrow={eyebrow} title={title} helper={helper} headingLevel={2}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -118,14 +112,14 @@ export function ContactPanel({
         {error && (
           <p
             role="alert"
-            className="border border-signal-danger bg-signal-danger/10 px-3 py-2 text-sm text-ink"
+            className="border-l-4 border-flare-ink py-1 pl-3 text-[15px] font-semibold text-ink"
           >
             {error}
           </p>
         )}
 
         <div className="grid gap-1">
-          <label htmlFor={`${uid}-name`} className="text-sm font-semibold text-ink">
+          <label htmlFor={`${uid}-name`} className="ss-field-label !mb-0">
             Your name
           </label>
           <input
@@ -138,12 +132,12 @@ export function ContactPanel({
             maxLength={120}
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="min-h-11 border border-line bg-ground px-3 text-sm text-ink placeholder:text-ink-subtle focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="ss-field"
           />
         </div>
 
         <div className="grid gap-1">
-          <label htmlFor={`${uid}-email`} className="text-sm font-semibold text-ink">
+          <label htmlFor={`${uid}-email`} className="ss-field-label !mb-0">
             Email <span className="font-normal text-ink-muted">(optional)</span>
           </label>
           <input
@@ -154,16 +148,16 @@ export function ContactPanel({
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             aria-describedby={`${uid}-email-help`}
-            className="min-h-11 border border-line bg-ground px-3 text-sm text-ink placeholder:text-ink-subtle focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="ss-field"
           />
-          <p id={`${uid}-email-help`} className="text-xs leading-relaxed text-ink-muted">
+          <p id={`${uid}-email-help`} className="text-sm leading-relaxed text-ink-muted">
             Leave it out and we will still read the message. Include it and you get a
             reply.
           </p>
         </div>
 
         <div className="grid gap-1">
-          <label htmlFor={`${uid}-message`} className="text-sm font-semibold text-ink">
+          <label htmlFor={`${uid}-message`} className="ss-field-label !mb-0">
             {promptLabel}
           </label>
           <textarea
@@ -176,7 +170,7 @@ export function ContactPanel({
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             placeholder={placeholder}
-            className="min-h-[7rem] border border-line bg-ground px-3 py-2 text-sm leading-relaxed text-ink placeholder:text-ink-subtle focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="ss-field min-h-[7rem] leading-relaxed"
           />
         </div>
 
@@ -206,7 +200,7 @@ export function ContactPanel({
         <button
           type="submit"
           disabled={status === "sending"}
-          className="inline-flex min-h-11 items-center justify-center gap-2 bg-violet px-4 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60"
+          className="ss-btn"
         >
           <Send aria-hidden="true" className="h-4 w-4" />
           {status === "sending" ? "Sending" : "Send message"}

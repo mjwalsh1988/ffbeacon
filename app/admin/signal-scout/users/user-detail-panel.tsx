@@ -17,19 +17,17 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 const STATUS_BADGE_CLASS: Record<string, string> = {
-  active: "border-accent/40 bg-accent/10 text-accent",
-  won: "border-emerald-500/40 bg-emerald-500/10 text-emerald-300",
-  solved_late: "border-amber-500/40 bg-amber-500/10 text-amber-300",
-  failed: "border-red-500/40 bg-red-500/10 text-red-300",
-  skipped: "border-line bg-surface/40 text-ink-subtle",
+  active: "ss-tag",
+  won: "ss-tag ss-tag-ink",
+  solved_late: "ss-tag ss-tag-wash",
+  failed: "ss-tag ss-tag-flare",
+  skipped: "ss-tag",
 };
 
 function StatusBadge({ status }: { status: string }) {
   return (
     <span
-      className={`inline-flex border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${
-        STATUS_BADGE_CLASS[status] ?? STATUS_BADGE_CLASS.skipped
-      }`}
+      className={STATUS_BADGE_CLASS[status] ?? STATUS_BADGE_CLASS.skipped}
     >
       {STATUS_LABEL[status] ?? status}
     </span>
@@ -132,9 +130,9 @@ export async function UserDetailPanel({ userId }: { userId: string }) {
     return (
       <section
         aria-labelledby="user-detail-heading"
-        className="border border-line bg-surface/40 p-6"
+        className="border-t-3 border-line pt-4"
       >
-        <h2 id="user-detail-heading" className="text-lg font-semibold text-ink">
+        <h2 id="user-detail-heading" className="ss-display text-[clamp(24px,3vw,32px)]">
           User not found
         </h2>
         <p className="mt-2 text-sm text-ink-muted">
@@ -185,11 +183,11 @@ export async function UserDetailPanel({ userId }: { userId: string }) {
   return (
     <section
       aria-labelledby="user-detail-heading"
-      className="border border-line bg-surface/40 p-6"
+      className="border-t-3 border-line pt-4"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id="user-detail-heading" className="text-lg font-semibold text-ink">
+          <h2 id="user-detail-heading" className="ss-display text-[clamp(24px,3vw,32px)]">
             {displayName}
           </h2>
           <p className="mt-1 text-sm text-ink-muted">
@@ -201,14 +199,14 @@ export async function UserDetailPanel({ userId }: { userId: string }) {
         </div>
         <Link
           href="/admin/signal-scout/users"
-          className="inline-flex min-h-11 items-center border border-line bg-surface px-3 text-xs font-semibold text-ink hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="ss-btn ss-btn-outline ss-btn-sm"
         >
           Close detail
         </Link>
       </div>
 
       <h3 className="mt-4 text-sm font-semibold uppercase tracking-wide text-ink-subtle">Stats</h3>
-      <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-3 border border-line bg-surface/60 p-3 sm:grid-cols-3">
+      <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 border-t-3 border-line pt-4">
         <StatItem label="Total points" value={fmtCount(stats.total_points)} />
         <StatItem label="Rounds played" value={fmtCount(stats.rounds_played)} />
         <StatItem label="Wins" value={fmtCount(stats.rounds_won)} />
@@ -246,7 +244,7 @@ export async function UserDetailPanel({ userId }: { userId: string }) {
       </dl>
 
       <h3 className="mt-4 text-sm font-semibold uppercase tracking-wide text-ink-subtle">Moderation</h3>
-      <div className="mt-2 border border-line bg-surface/60 p-3 text-sm text-ink-muted">
+      <div className="mt-2 text-sm text-ink-muted border-t-3 border-line pt-4">
         <p>
           Hidden:{" "}
           <span className="font-semibold text-ink">{stats.hidden_from_leaderboards ? "Yes" : "No"}</span>
@@ -273,7 +271,7 @@ export async function UserDetailPanel({ userId }: { userId: string }) {
         Recent rounds
       </h3>
       {rounds.length === 0 ? (
-        <p className="mt-2 border border-line bg-surface/60 p-3 text-sm text-ink-muted">
+        <p className="mt-2 text-sm text-ink-muted border-t-3 border-line pt-4">
           No rounds played yet.
         </p>
       ) : (
@@ -281,27 +279,27 @@ export async function UserDetailPanel({ userId }: { userId: string }) {
           tabIndex={0}
           role="region"
           aria-label={`Recent rounds for ${displayName}, scrollable`}
-          className="mt-2 overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="mt-2 overflow-x-auto focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ss-scroll"
         >
-          <table className="w-max min-w-full border-collapse text-sm">
+          <table className="ss-table w-max min-w-full">
             <caption className="sr-only">
               {displayName}'s {rounds.length} most recent Signal Scout rounds, newest first.
             </caption>
-            <thead className="bg-surface/60 text-xs uppercase tracking-wide text-ink-subtle">
+            <thead>
               <tr>
-                <th scope="col" className="px-3 py-2 text-left font-semibold">
+                <th scope="col">
                   Started
                 </th>
-                <th scope="col" className="px-3 py-2 text-left font-semibold">
+                <th scope="col">
                   Target player
                 </th>
-                <th scope="col" className="px-3 py-2 text-left font-semibold">
+                <th scope="col">
                   Status
                 </th>
-                <th scope="col" className="px-3 py-2 text-left font-semibold">
+                <th scope="col">
                   Score awarded
                 </th>
-                <th scope="col" className="px-3 py-2 text-left font-semibold">
+                <th scope="col">
                   Hints
                 </th>
               </tr>
@@ -314,23 +312,23 @@ export async function UserDetailPanel({ userId }: { userId: string }) {
                   `${player?.first_name ?? ""} ${player?.last_name ?? ""}`.trim() ||
                   "Unknown player";
                 return (
-                  <tr key={round.id} className="border-t border-line/60 align-top">
-                    <th scope="row" className="px-3 py-2 text-left text-xs font-normal text-ink-muted">
+                  <tr key={round.id} className="align-top">
+                    <th scope="row">
                       <span title={formatEastern(round.started_at)}>
                         {formatRelative(round.started_at, nowMs)}
                       </span>
                     </th>
-                    <td className="px-3 py-2 text-ink">
+                    <td className="text-ink">
                       {playerName}
                       {player?.position ? (
                         <span className="ml-1.5 text-xs text-ink-subtle">{player.position}</span>
                       ) : null}
                     </td>
-                    <td className="px-3 py-2">
+                    <td>
                       <StatusBadge status={round.status} />
                     </td>
-                    <td className="px-3 py-2 text-ink">{round.score_awarded}</td>
-                    <td className="px-3 py-2 text-ink">{round.hints_used}</td>
+                    <td className="text-ink">{round.score_awarded}</td>
+                    <td className="text-ink">{round.hints_used}</td>
                   </tr>
                 );
               })}

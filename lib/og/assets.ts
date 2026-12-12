@@ -11,7 +11,7 @@
  * There are two share images now (the matchup scoreboard and the team card) and
  * there will be more. A font read, a base64 mark and a "fetch this photo but
  * never let it throw" helper are the three things all of them need, and three
- * copies is how one card ends up in Geist and the next one in whatever satori
+ * copies is how one card ends up in the brand faces and the next one in whatever satori
  * falls back to.
  */
 
@@ -23,7 +23,7 @@ import { join } from "node:path";
  *
  * SATORI CANNOT USE WOFF2, which is the format `next/font` ships and the reason
  * these are TTFs. They are copied into `assets/og-fonts/` rather than read out
- * of `node_modules/geist`, because Vercel's file tracing follows imports and
+ * of `node_modules`, because Vercel's file tracing follows imports and
  * nothing here is an import: a path into node_modules resolved at runtime is a
  * path that exists in development and is missing in production. The copy is
  * listed in `outputFileTracingIncludes` in next.config.ts, which is what
@@ -43,11 +43,17 @@ function readFont(file: string): Buffer {
   return readFileSync(join(FONT_DIR, file));
 }
 
-const GEIST_BLACK = readFont("Geist-Black.ttf");
-const GEIST_MEDIUM = readFont("Geist-Medium.ttf");
+const BODY_BLACK = readFont("SchibstedGrotesk-Black.ttf");
+const BODY_MEDIUM = readFont("SchibstedGrotesk-Medium.ttf");
+const DISPLAY_BLACK = readFont("BigShoulders-Black.ttf");
+const MONO_MEDIUM = readFont("MartianMono-Medium.ttf");
 
-/** The family name every share image sets in `fontFamily`. */
-export const OG_FONT_FAMILY = "Geist";
+/** The reading face: Schibsted Grotesk. Set on the root of every card. */
+export const OG_FONT_FAMILY = "Schibsted Grotesk";
+/** The display face for headlines, verdicts and rank numerals: Big Shoulders 900. */
+export const OG_DISPLAY_FAMILY = "Big Shoulders";
+/** The figure face for numbers, tags and small labels: Martian Mono. */
+export const OG_MONO_FAMILY = "Martian Mono";
 
 /**
  * Pass straight into `new ImageResponse(el, { fonts: OG_FONTS })`.
@@ -59,8 +65,10 @@ export const OG_FONT_FAMILY = "Geist";
  * anyway. Ask for 500 or 900 and mean it.
  */
 export const OG_FONTS = [
-  { name: OG_FONT_FAMILY, data: GEIST_BLACK, weight: 900 as const, style: "normal" as const },
-  { name: OG_FONT_FAMILY, data: GEIST_MEDIUM, weight: 500 as const, style: "normal" as const },
+  { name: OG_FONT_FAMILY, data: BODY_BLACK, weight: 900 as const, style: "normal" as const },
+  { name: OG_FONT_FAMILY, data: BODY_MEDIUM, weight: 500 as const, style: "normal" as const },
+  { name: OG_DISPLAY_FAMILY, data: DISPLAY_BLACK, weight: 900 as const, style: "normal" as const },
+  { name: OG_MONO_FAMILY, data: MONO_MEDIUM, weight: 500 as const, style: "normal" as const },
 ];
 
 /**

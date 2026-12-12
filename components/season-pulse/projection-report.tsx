@@ -34,13 +34,10 @@ function positionLabel(position: PositionGrade["position"]): string {
 function RateBar({ rate }: { rate: number | null }) {
   const width = rate === null ? 0 : Math.round(rate * 100);
   return (
-    <span aria-hidden="true" className="relative block h-2.5 w-full overflow-hidden bg-ink/10">
-      <span
-        className="block h-full "
-        style={{ width: `${width}%`, backgroundImage: "linear-gradient(90deg, #A855F7 0%, #22D3EE 100%)" }}
-      />
+    <span aria-hidden="true" className="ss-bar ss-bar-sm relative block w-full">
+      <span className="ss-bar-fill block" style={{ width: `${width}%` }} />
       {/* The halfway mark: a projection that is right on average is beaten half the time. */}
-      <span className="absolute inset-y-0 left-1/2 w-px bg-ink/40" />
+      <span className="absolute inset-y-0 left-1/2 w-0.5 bg-ink-subtle" />
     </span>
   );
 }
@@ -59,15 +56,15 @@ function ReliabilityList({
   empty: string;
 }) {
   return (
-    <section aria-labelledby={id} className="min-w-0 border border-line bg-ground/40 p-4">
-      <h3 id={id} className="text-sm font-semibold text-ink">
+    <section aria-labelledby={id} className="ss-rule-section min-w-0 pt-3.5">
+      <h3 id={id} className="ss-kicker">
         {title}
       </h3>
       <p className="mt-1 text-xs leading-relaxed text-ink-muted">{blurb}</p>
       {rows.length === 0 ? (
         <p className="mt-3 text-sm text-ink-muted">{empty}</p>
       ) : (
-        <ol role="list" className="mt-1 divide-y divide-line/60">
+        <ol role="list" className="mt-1 divide-y divide-line">
           {rows.map((r) => (
             <li key={r.id} className="flex items-start gap-3 py-2.5">
               <span className="mt-1.5">
@@ -83,7 +80,7 @@ function ReliabilityList({
                 </p>
               </div>
               <div className="shrink-0 text-right">
-                <p className="font-mono text-sm font-bold tabular-nums text-ink">
+                <p className="ss-display text-[22px] text-ink">
                   {r.beats} of {r.graded}
                   <span className="sr-only"> weeks beat</span>
                 </p>
@@ -134,40 +131,36 @@ export function ProjectionReportPanel({
           role="region"
           aria-label={`${report.sourceName} projection accuracy by position`}
           tabIndex={0}
-          className="ss-scroll overflow-x-auto border border-line bg-ground/40 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="ss-scroll overflow-x-auto"
         >
-          <table className="w-full min-w-[26rem] border-collapse text-left text-sm">
+          <table className="ss-table min-w-[26rem]">
             <caption className="sr-only">
               {`How the ${report.sourceName} projection has done by position this season. Beat rate is the share of weeks a player met or beat his projection. Average miss is how far off it was either way. Lean is positive when players outscored it.`}
             </caption>
             <thead>
-              <tr className="border-b border-line text-[10px] uppercase tracking-[0.12em] text-ink-subtle">
-                <th scope="col" className="px-3 py-2.5 font-semibold">
-                  Position
-                </th>
-                <th scope="col" className="px-3 py-2.5 font-semibold">
-                  Beat rate
-                </th>
-                <th scope="col" className="px-3 py-2.5 text-right font-semibold">
+              <tr className="text-ink-subtle">
+                <th scope="col">Position</th>
+                <th scope="col">Beat rate</th>
+                <th scope="col" className="!text-right">
                   Average miss
                 </th>
-                <th scope="col" className="px-3 py-2.5 text-right font-semibold">
+                <th scope="col" className="!text-right">
                   Lean
                 </th>
-                <th scope="col" className="px-3 py-2.5 text-right font-semibold">
+                <th scope="col" className="!pr-0 !text-right">
                   Weeks graded
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-line/60">
+            <tbody>
               {positions.map((g) => (
                 <tr key={g.position}>
-                  <th scope="row" className="whitespace-nowrap px-3 py-2.5 text-left text-sm font-medium text-ink">
+                  <th scope="row" className="whitespace-nowrap font-medium text-ink">
                     {positionLabel(g.position)}
                   </th>
-                  <td className="px-3 py-2.5">
+                  <td>
                     <span className="flex items-center gap-2.5">
-                      <span className="w-10 shrink-0 font-mono text-sm font-bold tabular-nums text-ink">
+                      <span className="ss-display w-12 shrink-0 text-[22px] text-ink">
                         {percent(g.beatRate)}
                       </span>
                       <span className="min-w-[5rem] flex-1">
@@ -175,21 +168,21 @@ export function ProjectionReportPanel({
                       </span>
                     </span>
                   </td>
-                  <td className="px-3 py-2.5 text-right font-mono tabular-nums text-ink-muted">
+                  <td className="!text-right font-mono tabular-nums text-ink-muted">
                     {g.averageMiss === null ? "n/a" : g.averageMiss.toFixed(1)}
                   </td>
-                  <td className="px-3 py-2.5 text-right font-mono tabular-nums text-ink-muted">
+                  <td className="!text-right font-mono tabular-nums text-ink-muted">
                     {g.lean === null ? "n/a" : signed(g.lean)}
                   </td>
-                  <td className="px-3 py-2.5 text-right font-mono tabular-nums text-ink-muted">{g.graded}</td>
+                  <td className="!pr-0 !text-right font-mono tabular-nums text-ink-muted">{g.graded}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
 
-        <section aria-labelledby={`${idPrefix}-weeks`} className="border border-line bg-ground/40 p-4">
-          <h3 id={`${idPrefix}-weeks`} className="text-sm font-semibold text-ink">
+        <section aria-labelledby={`${idPrefix}-weeks`} className="ss-rule-section pt-3.5">
+          <h3 id={`${idPrefix}-weeks`} className="ss-kicker">
             Beat rate by week
           </h3>
           <p className="mt-1 text-xs leading-relaxed text-ink-muted">
@@ -201,9 +194,9 @@ export function ProjectionReportPanel({
             {report.byWeek.map((w) => (
               <li key={w.week} className="flex min-w-0 flex-1 flex-col items-center gap-1">
                 <span className="font-mono text-xs font-semibold tabular-nums text-ink">{percent(w.beatRate)}</span>
-                <span aria-hidden="true" className="flex h-24 w-full max-w-[2.75rem] items-end bg-ink/[0.06]">
+                <span aria-hidden="true" className="flex h-24 w-full max-w-[2.75rem] items-end border-2 border-line">
                   <span
-                    className="block w-full bg-violet"
+                    className="block w-full bg-ink"
                     style={{ height: `${Math.max(4, Math.round((w.beatRate ?? 0) * 100))}%` }}
                   />
                 </span>

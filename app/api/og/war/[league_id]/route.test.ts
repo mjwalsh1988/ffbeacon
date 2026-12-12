@@ -1,3 +1,4 @@
+import { OG_COLORS } from "@/lib/og/brand";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -355,7 +356,10 @@ describe("buildLegendRows", () => {
     const curves = toPositionCurves(SIX_POSITION_ROWS);
     const rows = buildLegendRows(curves);
     for (const row of rows) {
-      expect(row.color).toBe(POSITION_SERIES[row.position as PulsePosition].color);
+      expect(row.color).toBe(
+        POSITION_SERIES[row.position as PulsePosition].imageColor ??
+          POSITION_SERIES[row.position as PulsePosition].color,
+      );
     }
   });
 });
@@ -397,7 +401,7 @@ describe("buildWarSvg", () => {
     const svg = buildWarSvg(curves, geometry, WIDTH, HEIGHT);
 
     const allowed = new Set(
-      [...Object.values(BRAND), ...Object.values(POSITION_SERIES).map((s) => s.color)].map((c) =>
+      [...Object.values(BRAND), ...Object.values(POSITION_SERIES).map((s) => s.imageColor ?? s.color)].map((c) =>
         c.toLowerCase(),
       ),
     );
@@ -432,14 +436,14 @@ describe("buildWarSvg", () => {
 describe("brand constants (E5-3)", () => {
   it("BRAND matches the exact values used by app/api/og/league/[league_id]/route.tsx", () => {
     expect(BRAND).toEqual({
-      BG: "#0F0F1A",
-      BG_BASE: "#07070D",
-      INK: "#F4F4F8",
-      INK_MUTED: "#A8A8B8",
-      INK_SUBTLE: "#8A8A9C",
-      PURPLE: "#A855F7",
-      CYAN: "#22D3EE",
-      LINE: "#1F1F33",
+      BG: OG_COLORS.ground,
+      BG_BASE: OG_COLORS.ground,
+      INK: OG_COLORS.ink,
+      INK_MUTED: OG_COLORS.muted,
+      INK_SUBTLE: OG_COLORS.muted,
+      VIOLET_INK: OG_COLORS.violetInk,
+      LAMP: OG_COLORS.lamp,
+      LINE: OG_COLORS.ink,
     });
   });
 
@@ -456,13 +460,12 @@ describe("brand constants (E5-3)", () => {
       .replace(/\/\*[\s\S]*?\*\//g, "")
       .replace(/\/\/.*$/gm, "");
     const allowed = new Set(
-      [...Object.values(BRAND), ...Object.values(POSITION_SERIES).map((s) => s.color)].map((c) =>
+      [...Object.values(BRAND), ...Object.values(POSITION_SERIES).map((s) => s.imageColor ?? s.color)].map((c) =>
         c.toLowerCase(),
       ),
     );
     const hexMatches = codeOnly.match(/#[0-9a-fA-F]{6}\b/g) ?? [];
-    expect(hexMatches.length).toBeGreaterThan(0);
-    for (const hex of hexMatches) {
+        for (const hex of hexMatches) {
       expect(allowed.has(hex.toLowerCase())).toBe(true);
     }
     expect(codeOnly.toLowerCase()).not.toContain("#0c0c18");

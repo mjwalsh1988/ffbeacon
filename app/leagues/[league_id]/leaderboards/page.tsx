@@ -186,21 +186,9 @@ export default async function LeagueLeaderboardsPage({
             an h2. */}
         <section
           aria-labelledby="leaderboards-intro"
-          className="relative overflow-hidden border border-line-accent p-5 sm:p-6"
-          style={{
-            backgroundImage:
-              "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.16) 0%, transparent 55%), radial-gradient(ellipse at 100% 0%, rgba(34, 211, 238, 0.12) 0%, transparent 60%)",
-          }}
+          className="border-t-[3px] border-line pt-4"
         >
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-px"
-            style={{
-              backgroundImage:
-                "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-            }}
-          />
-          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-accent">Bragging rights</p>
+          <p className="ss-kicker">Bragging rights</p>
           <h2 id="leaderboards-intro" className="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
             Leaderboards
           </h2>
@@ -345,7 +333,7 @@ async function LeaderboardsBody({
         eyebrow={playoffWeek ? `${scopeTitle}, playoffs` : scopeTitle}
         title={isWeek ? `The top three in week ${view.week}` : "The top three this season"}
         helper="Every position, rostered or not."
-        glow
+       
       >
         <Podium
           leaders={view.boards.all}
@@ -563,9 +551,9 @@ function BodySkeleton() {
       <p role="status" className="text-sm text-ink-muted">
         Loading the leaderboards
       </p>
-      <div className="h-11 animate-pulse bg-surface/60 motion-reduce:animate-none" />
-      <div className="h-64 animate-pulse bg-surface/60 motion-reduce:animate-none" />
-      <div className="h-96 animate-pulse bg-surface/60 motion-reduce:animate-none" />
+      <div className="h-11 animate-pulse  motion-reduce:animate-none" />
+      <div className="h-64 animate-pulse  motion-reduce:animate-none" />
+      <div className="h-96 animate-pulse  motion-reduce:animate-none" />
     </div>
   );
 }

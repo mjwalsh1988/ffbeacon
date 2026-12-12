@@ -42,8 +42,7 @@ import { StreakPrompt } from "./streak-prompt";
 import { FinishedSummary, TierPass } from "./finished-summary";
 import { GuestCapDialog } from "./guest-cap-dialog";
 
-const toolButton =
-  "inline-flex min-h-11 items-center justify-center gap-1.5 border border-line px-3 text-sm font-medium text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40";
+const toolButton = "ss-btn ss-btn-outline ss-btn-sm";
 
 const UNKNOWN: CardPlayer = {
   playerId: "",
@@ -321,7 +320,7 @@ export function Runner({
 
         {(state.phase === "compare" || state.phase === "prompt") && newcomer && opponent && (
           <section aria-labelledby={headingId} className="space-y-4">
-            <h2 id={headingId} tabIndex={-1} className="text-xl font-semibold tracking-tight text-ink focus:outline-none">
+            <h2 id={headingId} tabIndex={-1} className="ss-display text-[clamp(32px,4.5vw,44px)] text-ink">
               Who would you rather have?
             </h2>
             <p className="text-sm text-ink-muted">
@@ -413,14 +412,14 @@ export function Runner({
             >
               <span
                 aria-hidden="true"
-                className={`h-2.5 w-2.5 ${keysOn ? "bg-lamp" : "bg-line-accent"}`}
+                className={`h-2.5 w-2.5 border border-line ${keysOn ? "bg-ink" : "bg-transparent"}`}
               />
               Number key shortcuts
             </button>
           </div>
         )}
         {placing && questionOpen && state.current && newcomer && (
-          <div className="border border-line bg-surface p-4">
+          <div className="border-t border-line pt-4">
             <PlaceAtRank
               playerName={newcomer.name}
               maxRank={state.current.pos}
@@ -437,7 +436,7 @@ export function Runner({
           <p className="text-sm text-ink-muted">
             Saved.{" "}
             {boardHref && (
-              <Link href={boardHref} className="font-medium text-accent hover:underline">
+              <Link href={boardHref} className="ss-link font-bold">
                 Open the board
               </Link>
             )}
@@ -487,14 +486,14 @@ export function Runner({
         <button
           type="button"
           onClick={startOver}
-          className="text-sm font-medium text-ink-subtle underline-offset-2 hover:text-ink hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="inline-flex min-h-11 items-center text-sm font-medium text-ink-muted underline underline-offset-2 hover:text-ink"
         >
           {isGuest ? "Start over (deletes this guest board)" : "Start a different run"}
         </button>
 
         {/* Below xl the board is a disclosure under the cards. */}
-        <details className="border border-line bg-surface p-4 xl:hidden">
-          <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
+        <details className="ss-section xl:hidden">
+          <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-base font-bold text-ink">
             <ListOrdered aria-hidden="true" className="h-4 w-4 text-accent" />
             View the board so far, {provisional.length} player{provisional.length === 1 ? "" : "s"}
           </summary>
@@ -504,8 +503,8 @@ export function Runner({
 
       {/* From xl up it is a rail beside the question. */}
       <aside aria-labelledby={`${boardHeadingId}-rail`} className="hidden xl:block">
-        <div className="sticky top-4 max-h-[calc(100vh-2rem)] overflow-y-auto border border-line bg-surface p-4">
-          <h2 id={`${boardHeadingId}-rail`} className="mb-3 text-sm font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+        <div className="ss-scroll ss-section sticky top-0 max-h-[100dvh] overflow-y-auto">
+          <h2 id={`${boardHeadingId}-rail`} className="ss-label mb-3 text-ink-muted">
             Board so far, {provisional.length} player{provisional.length === 1 ? "" : "s"}
           </h2>
           {boardList}

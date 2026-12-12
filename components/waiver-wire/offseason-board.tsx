@@ -15,7 +15,8 @@
  * sheet (components/league-blueprint/sheet.tsx): a letterhead with the season
  * summary as a form with dotted leaders, then numbered sections divided by
  * full-width rules. Inside a section nothing is boxed. The best pickup at
- * each position is four ruled columns, each topped with its position color,
+ * each position is four ruled columns, each topped with a 3 px rule and the
+ * position's name,
  * because quarterbacks outscore everyone and a single list would be a list of
  * quarterbacks. The full list is a real table behind the same position tabs
  * the in-season board uses, so every figure sits under a visible column
@@ -36,6 +37,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { PlayerHeadshot } from "@/components/player-headshot";
+import { PositionChip } from "@/components/position-chip";
 import { Bar, Leader, RULED, Sheet, SheetSection } from "@/components/league-blueprint/sheet";
 import { positionNounMap } from "@/lib/site";
 import {
@@ -49,7 +51,6 @@ import {
 } from "@/lib/waiver-wire/offseason-build";
 import type { PickupShowcase, ShowcasePlayer } from "@/lib/waiver-wire/offseason";
 import { BoardTabs, type BoardTab } from "./board-tabs";
-import { POSITION_HEX } from "./player-card";
 
 const POSITION_WORD = positionNounMap(SHOWCASE_POSITIONS);
 const POSITION_PLURAL = positionNounMap(SHOWCASE_POSITIONS, { form: "plural" });
@@ -58,7 +59,7 @@ const POSITION_PLURAL = positionNounMap(SHOWCASE_POSITIONS, { form: "plural" });
 const MAX_ROWS = 15;
 
 const NAME_LINK =
-  "inline-flex min-h-11 items-center underline-offset-4 hover:text-accent hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "inline-flex min-h-11 items-center underline-offset-4 hover:underline";
 
 export type OffseasonScoring = {
   scoring: ShowcaseScoring;
@@ -114,35 +115,32 @@ function LeaderColumn({
   leagues: number;
   pool: ShowcasePool;
 }) {
-  const hue = POSITION_HEX[player.position];
   const perGame = player.points.games > 0 ? player.scored / player.points.games : 0;
   return (
-    <li className="min-w-0 border-t-2 pt-4" style={{ borderTopColor: hue }}>
-      <p className="text-[11px] font-bold uppercase tracking-[0.14em]" style={{ color: hue }}>
-        {capitalize(POSITION_WORD[player.position])}
-      </p>
+    <li className="min-w-0 border-t-3 border-line pt-4">
+      <p className="ss-kicker">{capitalize(POSITION_WORD[player.position])}</p>
       <div className="mt-2 flex items-center gap-3">
         <span aria-hidden="true" className="shrink-0 overflow-hidden border border-line bg-ground">
           <PlayerHeadshot sleeperId={player.sleeperId} name="" size={44} />
         </span>
-        <h3 className="min-w-0 text-base font-bold leading-tight tracking-tight text-ink">
+        <h3 className="min-w-0 text-lg font-bold leading-tight text-ink">
           <Link href={`/players/${player.slug}`} className={NAME_LINK}>
             {player.name}
           </Link>
         </h3>
       </div>
-      <p className="mt-3 font-mono text-4xl font-black leading-none tabular-nums text-ink">
+      <p className="ss-display mt-3 text-[48px] text-ink">
         {one(player.scored)}
-        <span className="mt-1.5 block font-sans text-xs font-semibold text-ink-subtle">
+        <span className="mt-2 block font-sans text-sm font-semibold normal-case leading-snug tracking-normal text-ink-subtle">
           points after the pickup
         </span>
       </p>
-      <p className="mt-1.5 font-mono text-[11px] tabular-nums text-ink-subtle">
+      <p className="ss-fig mt-1.5 text-xs text-ink-subtle">
         From week {player.typicalWeek}, {games(player.points.games)}, {one(perGame)} a game
       </p>
       <dl className="mt-3">
         <Leader label="Cost">
-          <span className="text-accent">{costText(player, pool)}</span>
+          <span className="font-semibold">{costText(player, pool)}</span>
         </Leader>
         <Leader label="Leagues">
           <span className="font-mono tabular-nums">
@@ -173,7 +171,7 @@ function PickupTable({
   const shown = rows.slice(0, MAX_ROWS);
   const top = shown[0]?.scored ?? 0;
   return (
-    <table className="w-full table-fixed border-collapse text-left">
+    <table className="ss-table w-full table-fixed text-left">
       <caption className="sr-only">{caption}</caption>
       <colgroup>
         <col className="w-12" />
@@ -182,31 +180,24 @@ function PickupTable({
         <col className="w-[6.75rem] sm:w-48" />
       </colgroup>
       <thead>
-        <tr className="border-b border-line text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
-          <th scope="col" className="py-2 pr-2 font-semibold">
-            Rank
-          </th>
-          <th scope="col" className="py-2 pr-2 font-semibold">
-            Player
-          </th>
-          <th scope="col" className="py-2 pr-2 text-right font-semibold">
+        <tr>
+          <th scope="col">Rank</th>
+          <th scope="col">Player</th>
+          <th scope="col" className="!text-right">
             Points
           </th>
-          <th scope="col" className="py-2 text-right font-semibold">
+          <th scope="col" className="!pr-0 !text-right">
             Leagues and cost
           </th>
         </tr>
       </thead>
-      <tbody className="divide-y divide-line/70">
+      <tbody>
         {shown.map((p, i) => {
-          const hue = POSITION_HEX[p.position];
           const perGame = p.points.games > 0 ? p.scored / p.points.games : 0;
           return (
             <tr key={p.playerId} className="align-top">
-              <td className="py-3 pr-2 font-mono text-sm font-black tabular-nums" style={{ color: hue }}>
-                {i + 1}
-              </td>
-              <th scope="row" className="min-w-0 py-1.5 pr-2 font-normal">
+              <td className="ss-display !text-[30px] text-ink">{i + 1}</td>
+              <th scope="row" className="min-w-0 font-normal">
                 <span className="flex min-w-0 items-center gap-2.5">
                   <span
                     aria-hidden="true"
@@ -217,35 +208,29 @@ function PickupTable({
                   <span className="min-w-0">
                     <Link
                       href={`/players/${p.slug}`}
-                      className={`${NAME_LINK} break-words text-sm font-semibold text-ink`}
+                      className={`${NAME_LINK} break-words text-base font-bold text-ink`}
                     >
                       {p.name}
                     </Link>
-                    <span className="block text-[11px] leading-snug text-ink-subtle">
-                      <span className="font-mono font-bold" style={{ color: hue }}>
-                        {p.position}
-                      </span>
-                      <span className="sr-only"> ({POSITION_WORD[p.position]})</span>, picked up week{" "}
-                      {p.typicalWeek}
+                    <span className="block text-sm leading-snug text-ink-subtle">
+                      <PositionChip position={p.position} />, picked up week {p.typicalWeek}
                     </span>
                   </span>
                 </span>
               </th>
-              <td className="py-3 pr-2 text-right">
-                <span className="block font-mono text-base font-extrabold tabular-nums text-ink">
-                  {one(p.scored)}
-                </span>
-                <span className="block font-mono text-[11px] tabular-nums text-ink-subtle">
+              <td className="!text-right">
+                <span className="ss-fig block text-base font-bold text-ink">{one(p.scored)}</span>
+                <span className="ss-fig block text-xs text-ink-subtle">
                   {one(perGame)} a game, {games(p.points.games)}
                 </span>
                 <Bar fraction={top > 0 ? p.scored / top : 0} className="mt-1.5" />
               </td>
-              <td className="py-3 text-right">
-                <span className="block font-mono text-sm font-semibold tabular-nums text-ink">
+              <td className="!pr-0 !text-right">
+                <span className="ss-fig block text-sm font-semibold text-ink">
                   {p.leagues} of {leagues}
                 </span>
-                <span className="block text-[11px] text-ink-subtle">{pct(p.share * 100)} of leagues</span>
-                <span className="block text-[11px] text-accent">{costText(p, pool)}</span>
+                <span className="block text-xs text-ink-subtle">{pct(p.share * 100)} of leagues</span>
+                <span className="block text-xs font-semibold text-ink">{costText(p, pool)}</span>
               </td>
             </tr>
           );
@@ -266,13 +251,13 @@ function DynastySection({ number }: { number: string }) {
       helper="Dynasty waivers do not stop for the offseason."
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="max-w-xl text-sm leading-relaxed text-ink-muted">
+        <p className="max-w-xl text-[17px] leading-normal text-ink-muted">
           Dynasty leagues run waivers all spring, for rookies and undrafted free agents. The FAAB
           calculator prices those claims against your own roster and budget.
         </p>
         <Link
           href="/tools/faab"
-          className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-1.5 bg-violet px-5 py-2.5 text-sm font-semibold text-[#07070D] transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
+          className="ss-btn ss-btn-violet w-full shrink-0 sm:w-auto"
         >
           Open the FAAB calculator
           <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -293,15 +278,16 @@ function Letterhead({
   details: Array<{ label: string; value: ReactNode }>;
 }) {
   return (
-    <header className="grid gap-6 px-5 pb-6 pt-7 sm:px-8 sm:pb-8 sm:pt-9 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-10">
+    <header className="grid gap-6 pb-6 pt-6 sm:pb-8 sm:pt-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-10">
       <div className="min-w-0">
-        <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">
-          Offseason report
-        </p>
-        <h2 id="offseason-heading" className="mt-2 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+        <p className="ss-kicker">Offseason report</p>
+        <h2
+          id="offseason-heading"
+          className="ss-display mt-2 text-[clamp(36px,5vw,60px)] text-ink"
+        >
           {title}
         </h2>
-        <p className="mt-3 max-w-2xl text-[14px] leading-relaxed text-ink-muted sm:text-[15px]">{body}</p>
+        <p className="mt-4 max-w-2xl text-[17px] leading-normal text-ink-muted">{body}</p>
       </div>
       <dl className="self-start border-t border-line pt-3 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
         {details.map((d) => (
@@ -385,7 +371,6 @@ export function OffseasonBoard({
       short: "All",
       label: "All positions",
       count: Math.min(MAX_ROWS, ranked.length),
-      hue: "#22D3EE",
       content: (
         <PickupTable
           rows={ranked}
@@ -402,7 +387,6 @@ export function OffseasonBoard({
         short: pos,
         label: capitalize(POSITION_PLURAL[pos]),
         count: Math.min(MAX_ROWS, rows.length),
-        hue: POSITION_HEX[pos],
         content: (
           <PickupTable
             rows={rows}
@@ -453,7 +437,7 @@ export function OffseasonBoard({
       </SheetSection>
 
       <SheetSection id="offseason-method" number="03" title="How it is measured">
-        <ul role="list" className={`${RULED} text-sm leading-relaxed text-ink-muted`}>
+        <ul role="list" className={`${RULED} text-[17px] leading-normal text-ink-muted`}>
           <li className="py-3">
             <span className="font-semibold text-ink">Who is listed. </span>A player at least 5 percent
             of the season&apos;s leagues picked up, off waivers or as a free agent.

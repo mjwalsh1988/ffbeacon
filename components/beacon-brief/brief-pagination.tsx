@@ -87,15 +87,15 @@ export function BriefPagination({
   const items = paginationItems(currentPage, totalPages);
 
   const arrow =
-    "inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface px-3 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:px-4";
+    "ss-btn ss-btn-outline ss-btn-sm";
   const arrowDisabled =
-    "inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface/40 px-3 text-sm font-semibold text-ink-subtle opacity-60 sm:px-4";
+    "ss-btn ss-btn-outline ss-btn-sm opacity-60";
   const numberBase =
     "inline-flex min-h-11 min-w-11 items-center justify-center border px-3 text-sm font-semibold tabular-nums transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
   const numberIdle =
-    "border-line bg-surface text-ink-muted hover:border-accent/60 hover:text-accent";
+    "border-line bg-ground text-ink-muted hover:bg-wash hover:text-accent";
   const numberActive =
-    "border-violet-ink/60 bg-violet/15 text-ink";
+    "border-line bg-wash text-ink";
 
   return (
     <nav

@@ -29,7 +29,7 @@ export function ModePicker({
   const huDesc = useId();
   const frDesc = useId();
   const ticket =
-    "group flex min-h-[120px] w-full flex-col items-start gap-2 border-2 bg-ground/60 p-5 text-left transition duration-[180ms] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 disabled:cursor-wait disabled:opacity-70 motion-safe:hover:-translate-y-0.5 motion-safe:focus-visible:-translate-y-0.5";
+    "group flex min-h-[120px] w-full flex-col items-start gap-2 border-2 border-line bg-ground p-5 text-left hover:bg-wash disabled:cursor-wait disabled:opacity-70";
   return (
     <div>
       <div role="group" aria-label="Choose a mode" className="grid gap-4 sm:grid-cols-2">
@@ -39,15 +39,13 @@ export function ModePicker({
             disabled={busy}
             onClick={() => onPick("hurry_up")}
             aria-describedby={huDesc}
-            className={`${ticket} border-accent focus-visible:outline-focus`}
+            className={ticket}
           >
             <span className="flex w-full items-center justify-between gap-2">
               <Zap aria-hidden="true" className="h-7 w-7 text-accent" />
-              <span className="border border-accent/50 px-2 py-0.5 font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-accent">
-                Default
-              </span>
+              <span className="ss-tag ss-tag-lamp">Default</span>
             </span>
-            <span className="text-2xl font-black text-ink">Hurry-Up</span>
+            <span className="ss-display text-[32px] text-ink">Hurry-Up</span>
             <span id={huDesc} className="text-sm text-ink-muted">
               {timerSeconds} seconds a prompt. Counts for streaks and the boards.
             </span>
@@ -59,10 +57,10 @@ export function ModePicker({
             disabled={busy}
             onClick={() => onPick("film_room")}
             aria-describedby={frDesc}
-            className={`${ticket} border-violet-ink focus-visible:outline-violet-ink`}
+            className={ticket}
           >
             <Clapperboard aria-hidden="true" className="h-7 w-7 text-violet-ink" />
-            <span className="text-2xl font-black text-ink">Film Room</span>
+            <span className="ss-display text-[32px] text-ink">Film Room</span>
             <span id={frDesc} className="text-sm text-ink-muted">
               No clock. Practice only; nothing is recorded.
             </span>

@@ -16,21 +16,22 @@ import type { AbbreviationTone } from "@/lib/guides/fantasy-football-terms";
  * themselves say, and each caption says where a league's own settings differ.
  */
 
-const PURPLE = "#A855F7";
-const CYAN = "#22D3EE";
-const INK = "#F4F4F8";
-const INK_SUBTLE = "#8A8A9C";
-const LINE = "#2A2A47";
+const PURPLE = "rgb(var(--c-violet-ink))";
+const CYAN = "rgb(var(--c-accent))";
+const INK = "rgb(var(--c-ink))";
+const INK_SUBTLE = "rgb(var(--c-ink-subtle))";
+const LINE = "rgb(var(--c-ink-subtle))";
 
-/* ---------- Badge tones, shared with the abbreviations board ---------- */
+/* ---------- Tag tones, shared with the abbreviations board. Each is a
+   modifier for the square `ss-tag`; tones differ by fill and border style. ---------- */
 
 export const TONE_CLASS: Record<AbbreviationTone, string> = {
-  cyan: "border-accent/60 bg-accent/10 text-accent",
-  purple: "border-violet-ink/60 bg-violet/10 text-[#C084FC]",
-  amber: "border-[#FDE047]/60 bg-[#FDE047]/10 text-[#FDE047]",
-  orange: "border-[#FB923C]/60 bg-[#FB923C]/10 text-[#FB923C]",
-  rose: "border-[#FB7185]/60 bg-[#FB7185]/10 text-[#FB7185]",
-  muted: "border-line bg-ground/60 text-ink",
+  cyan: "ss-tag-lamp",
+  purple: "ss-tag-violet",
+  amber: "ss-tag-dashed",
+  orange: "ss-tag-dotted",
+  rose: "ss-tag-flare",
+  muted: "",
 };
 
 /* ---------- League formats: how much of the roster you keep ---------- */
@@ -90,7 +91,7 @@ export function FormatSpectrumFigure() {
     >
       <ol role="list" className="grid gap-2 sm:grid-cols-3">
         {FORMATS.map((f) => (
-          <li key={f.name} className="flex flex-col border border-line bg-surface/60 p-3">
+          <li key={f.name} className="flex flex-col border-t border-line pt-3">
             <a
               href={f.href}
               className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-ink underline decoration-line underline-offset-4 hover:text-accent hover:decoration-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
@@ -101,13 +102,10 @@ export function FormatSpectrumFigure() {
               Kept: {f.kept}
             </span>
             {/* The meter repeats the words above it. Decorative. */}
-            <span aria-hidden="true" className="mt-2 block h-2 w-full overflow-hidden bg-ground">
+            <span aria-hidden="true" className="ss-bar ss-bar-sm mt-2 block w-full">
               <span
-                className="block h-full "
-                style={{
-                  width: `${Math.max(f.share * 100, 3)}%`,
-                  backgroundImage: `linear-gradient(90deg, ${PURPLE} 0%, ${CYAN} 100%)`,
-                }}
+                className="ss-bar-fill block"
+                style={{ width: `${Math.max(f.share * 100, 3)}%` }}
               />
             </span>
             <span className="mt-2 text-xs leading-relaxed text-ink-muted">{f.read}</span>
@@ -147,7 +145,7 @@ const SLOTS: { slot: string; label: string; takes: Pos[]; href: string }[] = [
 
 export function LineupSlotsFigure() {
   return (
-    <figure className="border border-line bg-ground/40 p-4">
+    <figure className="border-t-3 border-line pt-4">
       <figcaption>
         <h3 className="text-sm font-semibold text-ink">Which lineup slot takes which position</h3>
         <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
@@ -162,33 +160,31 @@ export function LineupSlotsFigure() {
         taxi slots hold any position but score nothing.
       </p>
       <div
-        className="mt-3 overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
+        className="ss-scroll mt-3 overflow-x-auto focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
         tabIndex={0}
         role="region"
         aria-label="Lineup slots and the positions each accepts"
       >
-        <table className="w-full min-w-[36rem] border-collapse text-left text-xs">
+        <table className="ss-table min-w-[36rem]">
           <caption className="sr-only">
             Lineup slot labels, and whether each slot accepts a quarterback, running back, wide
             receiver, tight end, kicker, team defense, defensive lineman, linebacker or defensive
             back.
           </caption>
           <thead>
-            <tr className="border-b border-line text-[10px] uppercase tracking-wide text-ink-subtle">
-              <th scope="col" className="px-3 py-2 font-semibold">
-                Slot
-              </th>
+            <tr>
+              <th scope="col">Slot</th>
               {POSITIONS.map((p) => (
-                <th key={p} scope="col" className="px-2 py-2 text-center font-semibold">
+                <th key={p} scope="col" className="!text-center">
                   {p}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-line/60">
+          <tbody>
             {SLOTS.map((s) => (
               <tr key={s.slot}>
-                <th scope="row" className="px-3 py-2 text-left font-normal">
+                <th scope="row" className="text-left font-normal">
                   <a
                     href={s.href}
                     className="inline-flex min-h-11 min-w-11 flex-col justify-center hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
@@ -200,17 +196,12 @@ export function LineupSlotsFigure() {
                 {POSITIONS.map((p) => {
                   const yes = s.takes.includes(p);
                   return (
-                    <td key={p} className="px-2 py-2 text-center">
+                    <td key={p} className="!text-center">
                       <span
                         aria-hidden="true"
-                        className={`inline-block h-3 w-3 ${
-                          yes ? "" : "border border-line"
+                        className={`inline-block h-3 w-3 border-2 border-line ${
+                          yes ? "bg-ink" : ""
                         }`}
-                        style={
-                          yes
-                            ? { backgroundImage: `linear-gradient(135deg, ${PURPLE}, ${CYAN})` }
-                            : undefined
-                        }
                       />
                       <span className="sr-only">{yes ? "Yes" : "No"}</span>
                     </td>
@@ -315,16 +306,11 @@ export function SnakeDraftFigure() {
                     key={team}
                     className={`flex h-7 items-center justify-center font-mono text-[10px] tabular-nums sm:text-xs ${
                       mine
-                        ? "font-bold text-black"
+                        ? "bg-lamp font-bold text-on-lamp"
                         : i === 3
                           ? "border border-dashed border-line text-ink-subtle"
                           : "border border-line text-ink-subtle"
                     }`}
-                    style={
-                      mine
-                        ? { backgroundImage: `linear-gradient(135deg, ${PURPLE}, ${CYAN})` }
-                        : undefined
-                    }
                   >
                     {team}
                   </span>
@@ -409,7 +395,6 @@ export function SeasonCalendarFigure() {
               y={b.y}
               width={x(b.to) - x(b.from) + cell - 2}
               height={22}
-              rx={4}
               fill={b.color}
               opacity={b.color === INK_SUBTLE ? 0.25 : 0.3}
               stroke={b.color}
@@ -438,7 +423,6 @@ export function SeasonCalendarFigure() {
               y={146}
               width={cell - 2}
               height={22}
-              rx={3}
               fill="none"
               stroke={LINE}
             />
@@ -532,22 +516,18 @@ export function UsageBenchmarksFigure() {
     >
       <ul role="list" className="grid gap-2 sm:grid-cols-2">
         {BENCHMARKS.map((b) => (
-          <li key={b.metric} className="border border-line bg-surface/60 p-3">
+          <li key={b.metric} className="border-t border-line pt-3">
             <a
               href={b.href}
               className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-ink underline decoration-line underline-offset-4 hover:text-accent hover:decoration-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               {b.metric}
             </a>
-            {/* The gradient runs from the first point to the second. Decorative. */}
-            <span
-              aria-hidden="true"
-              className="mt-2 block h-1.5 w-full "
-              style={{ backgroundImage: `linear-gradient(90deg, ${PURPLE} 0%, ${CYAN} 100%)` }}
-            />
+            {/* A flat rule stands for the span from the first point to the second. Decorative. */}
+            <span aria-hidden="true" className="mt-2 block h-1.5 w-full bg-ink" />
             <dl className="mt-2 space-y-1 text-xs leading-relaxed">
               <div className="flex gap-2">
-                <dt className="w-14 shrink-0 font-semibold text-[#C084FC]">{b.firstLabel}</dt>
+                <dt className="w-14 shrink-0 font-semibold text-violet-ink">{b.firstLabel}</dt>
                 <dd className="text-ink-muted">{b.first}</dd>
               </div>
               <div className="flex gap-2">

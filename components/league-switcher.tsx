@@ -223,7 +223,7 @@ export function LeagueSwitcher({
 
   // Shared trigger visual so mobile and desktop look identical.
   const triggerClasses =
-    "inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface px-3 py-2 text-sm font-medium text-ink";
+    "ss-seg gap-1.5";
 
   return (
     <>
@@ -290,7 +290,7 @@ export function LeagueSwitcher({
             ref={panelRef}
             id={panelId}
             style={{ top: anchor.top, right: anchor.right, maxHeight: anchor.maxHeight }}
-            className="fixed z-50 flex w-80 max-w-[calc(100vw-2rem)] flex-col overflow-hidden border border-line bg-surface-elevated"
+            className="fixed z-50 flex w-80 max-w-[calc(100vw-2rem)] flex-col overflow-hidden border-2 border-line bg-ground"
           >
             <div className="shrink-0 border-b border-line p-3">
               <p id={listLabelId} className="mb-2 text-xs text-ink-muted">
@@ -340,7 +340,7 @@ export function LeagueSwitcher({
                     <Link
                       href={hrefFor(l)}
                       onClick={() => setOpen(false)}
-                      className="flex items-center gap-2.5 px-3 py-2.5 hover:bg-surface focus:bg-surface focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+                      className="flex items-center gap-2.5 px-3 py-2.5 hover:bg-wash focus:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus"
                     >
                       <LeagueLogo avatarId={l.avatar} name={l.name} size={32} />
                       <span className="min-w-0 flex-1">

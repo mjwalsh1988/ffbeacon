@@ -7,7 +7,7 @@
  * "keep reading" affordance at the end of a page, which is a different job
  * from a picker and belongs where the reading stops.
  *
- * Plain links, so they work with scripting off and a crawler follows them.
+ * Outlined buttons (ss-btn-outline) under a section rule. Plain links, so they work with scripting off and a crawler follows them.
  *
  * Presentational server component.
  */
@@ -25,10 +25,12 @@ export function WeekPager({
   next: number | null;
 }) {
   if (prev == null && next == null) return null;
-  const base =
-    "inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  const base = "ss-btn ss-btn-outline";
   return (
-    <nav aria-label="Nearby weeks" className="flex flex-wrap justify-between gap-3">
+    <nav
+      aria-label="Nearby weeks"
+      className="flex flex-wrap justify-between gap-3 border-t-3 border-line pt-4"
+    >
       {prev != null ? (
         <Link href={weekPath(prev)} className={base}>
           <ChevronLeft aria-hidden="true" className="h-4 w-4" />

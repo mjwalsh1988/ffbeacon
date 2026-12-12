@@ -1,44 +1,19 @@
 /**
  * Win probability, drawn so the split is readable at a glance.
  *
- * WHAT WAS WRONG WITH THE FIRST ONE
- *   A 6px track split cyan and purple, with the two percentages in a sentence
- *   underneath. It was correct and it was unreadable: at that height, against a
- *   dark background, two saturated brand colors of similar lightness sit at
- *   nearly the same visual weight, so an 80/20 split and a 60/40 split look
- *   about the same. The reader was doing arithmetic off the caption because the
- *   drawing was not telling them anything.
- *
- * WHAT THIS DOES INSTEAD, in order of how much each part helps:
- *
- *   The numbers are the headline. Two large percentages, one at each end, each
- *   tinted to match its side of the bar and each sitting above its own team
- *   name. That alone answers "is this 80 or 55" without measuring anything.
- *
- *   The favorite is marked in words. The leading side carries a "Favored"
- *   pill, so the answer survives grayscale, color blindness, and a glance.
- *
- *   The track is 12px rather than 6, with the two fills separated by a hard
- *   edge and each carrying its own inline label once it is wide enough to hold
- *   one. A short bar drops its label rather than clipping it.
- *
- *   A dashed center line marks 50. A split is much easier to read against a
- *   fixed reference than in isolation, and it is the difference between "the
- *   cyan bit is bigger" and "the cyan bit is well past even".
+ * The numbers are the headline: two large percentages, one at each end, each
+ * above its own team name. The leading side carries a "Favored" tag, so the
+ * answer does not depend on color. Below them a flat two-part bar (ink for the
+ * home side, violet for the away side) is split by a hard edge, with a dashed
+ * line at 50 as a fixed reference.
  *
  * ACCESSIBILITY. Each percentage is ONE real text node, with the team named in
  * an sr-only clause inside the same element, so a reader pointing at the number
  * hears the number. Only the bar is aria-hidden, because it is a picture of the
- * two numbers already read. Color never carries meaning on its own: every side
- * has its percentage, its team name, and the favorite has a word.
+ * two numbers already read.
  *
  * Presentational. No state, no fetching, safe in a server component.
  */
-
-import { pctLabel } from "./format";
-
-/** Below this share, a fill is too narrow to hold its own label legibly. */
-const INLINE_LABEL_MIN = 0.18;
 
 /** Neither side is called the favorite inside this band. */
 const EVEN_BAND = 0.02;
@@ -55,7 +30,7 @@ export function WinProbBar({
   homeProb: number;
   /**
    * "full" for the matchup page, where there is room for the tall treatment.
-   * "compact" for a list of cards, which keeps every signal and less padding.
+   * "compact" for a list of matchups, which keeps every signal and less padding.
    */
   size?: "full" | "compact";
 }) {
@@ -68,11 +43,11 @@ export function WinProbBar({
   const homeFavored = !even && homeProb > 0.5;
   const awayFavored = !even && awayProb > 0.5;
 
-  // The hero on the matchup page, a secondary figure on a board card
+  // The hero on the matchup page, a secondary figure on a board row
   // (docs/completed/team-blueprint/team-blueprint-plan.md section 10).
   const numberSize =
-    size === "full" ? "text-4xl font-black leading-none sm:text-5xl" : "text-2xl font-black";
-  const trackHeight = size === "full" ? "h-3.5" : "h-3";
+    size === "full" ? "text-4xl font-bold leading-none sm:text-5xl" : "text-2xl font-bold";
+  const trackHeight = size === "full" ? "h-5" : "h-4";
 
   return (
     <div>
@@ -96,33 +71,16 @@ export function WinProbBar({
       </div>
 
       <div aria-hidden="true" className="relative mt-2">
-        <span
-          className={`flex ${trackHeight} w-full overflow-hidden border border-line bg-ground`}
-        >
-          <span
-            className="flex h-full items-center justify-start bg-lamp pl-1.5"
-            style={{ width: `${Math.max(2, homePct)}%` }}
-          >
-            {homeProb >= INLINE_LABEL_MIN && (
-              <span className="text-[9px] font-bold leading-none text-base">
-                {pctLabel(homeProb)}
-              </span>
-            )}
-          </span>
+        <span className={`ss-bar flex ${trackHeight} w-full overflow-hidden`}>
+          <span className="h-full bg-ink" style={{ width: `${Math.max(2, homePct)}%` }} />
           {/* The remainder rather than a second width, so the two fills always
               total the track even when the first is clamped to stay visible. */}
-          <span className="flex h-full flex-1 items-center justify-end bg-violet pr-1.5">
-            {awayProb >= INLINE_LABEL_MIN && (
-              <span className="text-[9px] font-bold leading-none text-white">
-                {pctLabel(awayProb)}
-              </span>
-            )}
-          </span>
+          <span className="h-full flex-1 bg-violet" />
         </span>
 
         {/* Even, marked. A split reads far more precisely against a fixed
             reference than on its own. */}
-        <span className="pointer-events-none absolute inset-y-0 left-1/2 w-px -translate-x-1/2 border-l border-dashed border-ink/50" />
+        <span className="pointer-events-none absolute inset-y-0 left-1/2 w-px -translate-x-1/2 border-l-2 border-dashed border-ground" />
       </div>
 
       <p className="mt-1.5 text-[11px] text-ink-subtle">
@@ -154,11 +112,7 @@ function EndLabel({
   numberSize: string;
   align: "start" | "end";
 }) {
-  const color = tone === "home" ? "text-accent" : "text-violet-ink";
-  const chip =
-    tone === "home"
-      ? "border-accent/60 bg-accent/15 text-accent"
-      : "border-violet-ink/60 bg-violet/15 text-violet-ink";
+  const color = tone === "home" ? "text-ink" : "text-violet-ink";
 
   return (
     <div className={`min-w-0 flex-1 ${align === "end" ? "text-right" : "text-left"}`}>
@@ -172,13 +126,7 @@ function EndLabel({
           <span className="text-base">%</span>
           <span className="sr-only"> win chance,</span>
         </span>
-        {favored && (
-          <span
-            className={`border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${chip}`}
-          >
-            Favored
-          </span>
-        )}
+        {favored && <span className="ss-tag">Favored</span>}
       </div>
       <p className="mt-0.5 truncate text-xs font-medium text-ink-muted">{name}</p>
     </div>

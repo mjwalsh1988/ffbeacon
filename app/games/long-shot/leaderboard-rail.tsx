@@ -21,8 +21,8 @@ export function LeaderboardRail({
 }) {
   if (!enabled || !signedIn) {
     return (
-      <section aria-labelledby="ls-boards-teaser" className="border border-line bg-surface p-5 sm:p-6">
-        <h2 id="ls-boards-teaser" className="text-lg font-bold text-ink">
+      <section aria-labelledby="ls-boards-teaser" className="border-t-3 border-line pt-4">
+        <h2 id="ls-boards-teaser" className="ss-display text-[32px] text-ink">
           Boards
         </h2>
         {!enabled ? (

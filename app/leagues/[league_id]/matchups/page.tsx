@@ -275,21 +275,9 @@ export default async function LeagueMatchupsPage({
             league name), so the section heading here is an h2. */}
         <section
           aria-labelledby="schedule-intro"
-          className="relative overflow-hidden border border-line-accent p-5 sm:p-6"
-          style={{
-            backgroundImage:
-              "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.13) 0%, transparent 55%), radial-gradient(ellipse at 100% 0%, rgba(34, 211, 238, 0.10) 0%, transparent 60%)",
-          }}
+          className="border-t-[3px] border-line pt-4"
         >
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-px"
-            style={{
-              backgroundImage:
-                "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-            }}
-          />
-          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-accent">
+          <p className="ss-kicker">
             Week by week
           </p>
           <h2
@@ -561,7 +549,7 @@ async function ScheduleBody({
             supplementary to. */}
         <aside
           aria-label="Matchup insights and methodology"
-          className="min-w-0 space-y-6 xl:sticky xl:top-[5.5rem] xl:self-start"
+          className="min-w-0 space-y-6 xl:sticky xl:top-4 xl:self-start"
         >
           <SosPanel board={board} insightWeeks={insightWeeks} />
           {/* No head-to-head in a chopped league, so no record to be lucky
@@ -776,7 +764,7 @@ function LuckPanel({
             return (
               <li
                 key={row.sleeperRosterId}
-                className="border border-line bg-ground/40 px-3 py-2"
+                className="border-b border-line py-2"
               >
                 <p className="flex items-baseline justify-between gap-2">
                   <span className="min-w-0">
@@ -811,7 +799,7 @@ function LuckPanel({
         in the standings.{" "}
         <Link
           href="/guides/fantasy-football-playoffs#luck-heading"
-          className="font-medium text-accent underline underline-offset-2 hover:text-accent/80"
+          className="font-medium text-ink underline underline-offset-2 hover:text-ink/80"
         >
           How luck and points for decide a playoff race
         </Link>
@@ -914,14 +902,14 @@ function SpotlightItem({
   const away = matchup.away;
   const prob = matchup.homeWinProb;
   return (
-    <li className="border border-line bg-ground/40 px-3 py-2">
-      <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">
+    <li className="border-b border-line py-2">
+      <p className="ss-kicker">
         {label}
       </p>
       <p className="mt-1 text-xs font-semibold text-ink">
         <Link
           href={href}
-          className="hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           {teamWithHandle(matchup.home)}
           {away ? ` vs ${teamWithHandle(away)}` : ""}
@@ -1013,12 +1001,12 @@ function ScheduleBodySkeleton() {
     <div
       role="status"
       aria-live="polite"
-      className="mt-6 border border-line bg-surface/50 p-6"
+      className="mt-6 border-t-3 border-line pt-4"
     >
       <p className="text-sm text-ink-muted">Loading the matchups</p>
       <div aria-hidden="true" className="mt-4 space-y-2">
         {[0, 1, 2, 3, 4, 5].map((i) => (
-          <div key={i} className="h-14 animate-pulse bg-ground/60 motion-reduce:animate-none" />
+          <div key={i} className="h-14 animate-pulse bg-wash motion-reduce:animate-none" />
         ))}
       </div>
     </div>
@@ -1030,7 +1018,7 @@ function Chip({ label, accent = false }: { label: string; accent?: boolean }) {
     <span
       className={`inline-flex items-center border px-2.5 py-1 text-xs font-medium ${
         accent
-          ? "border-accent/40 text-accent"
+          ? "border-line text-ink"
           : "border-line text-ink-muted"
       }`}
     >

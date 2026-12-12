@@ -6,7 +6,7 @@ type GuideCard = {
   eyebrow: string;
   /** Rendered in default ink. */
   headlineTop: string;
-  /** Rendered in the beacon gradient. */
+  /** Rendered in the lamp highlight. */
   headlineBottom: string;
   subhead: string;
   /** Short label pinned bottom-right, e.g. a term count. */

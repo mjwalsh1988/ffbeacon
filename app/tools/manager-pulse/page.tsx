@@ -7,7 +7,6 @@ import { createClient } from "@/lib/supabase/server";
 import { loadSavedSleeperHandle } from "@/lib/sleeper-handle/resolve";
 import { SleeperIdentityCard } from "@/components/sleeper-handle/identity-card";
 import { PageBody } from "@/components/app-shell/page-body";
-import { PageColumns } from "@/components/app-shell/page-columns";
 import { PageMasthead } from "@/components/app-shell/page-masthead";
 import { listRecentLookups } from "@/lib/manager-pulse/service";
 import { RecentLookups } from "@/components/manager-pulse/recent-lookups";
@@ -84,28 +83,29 @@ export default async function ManagerPulsePage() {
           suppressHydrationWarning
           dangerouslySetInnerHTML={{ __html: serializeJsonLd(webApplicationLd) }}
         />
-        <PageMasthead
-          eyebrow="Tools"
-          title="Manager Pulse"
-          description="Type a Sleeper handle and see how a manager actually plays: what they win, how they draft, and what they overpay for."
-        />
-        <PageColumns
-          railLabel="What a Manager Pulse report contains"
-          rail={<WhatYouGet />}
-        >
+        <PageBody>
+          <PageMasthead
+            eyebrow="Tools"
+            title="Manager Pulse"
+            description="Type a Sleeper handle and see how a manager actually plays: what they win, how they draft, and what they overpay for."
+          />
+          <div className="mt-8 max-w-3xl">
+          <section aria-label="Look up a manager">
+            <ManagerSearchForm />
+          </section>
           {saved && (
             <SleeperIdentityCard
               toolName="Manager Pulse"
               handle={saved}
               headingLevel={2}
               compact
-              className="mb-3"
+              className="mt-6"
               actions={
                 <Link
                   href={`/tools/manager-pulse/${encodeURIComponent(
                     saved.username.trim().toLowerCase(),
                   )}`}
-                  className="inline-flex h-11 min-h-11 items-center gap-1.5 bg-violet px-4 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  className="ss-btn ss-btn-violet ss-btn-sm"
                 >
                   <Gauge aria-hidden="true" className="h-4 w-4" />
                   Open my own report
@@ -113,23 +113,20 @@ export default async function ManagerPulsePage() {
               }
             />
           )}
-          <section aria-label="Look up a manager">
-            <ManagerSearchForm />
-          </section>
           {!saved && <SaveHandleHint />}
-          <RecentLookups lookups={recent} />
-          <p className="mt-6 text-sm leading-relaxed text-ink-muted">
-            <Link
-              href="/guides/how-ff-beacon-works"
-              className="font-medium text-violet-ink underline-offset-4 hover:underline"
-            >
+          <div className="mt-8">
+            <RecentLookups lookups={recent} />
+          </div>
+          <p className="mt-6 text-base leading-relaxed text-ink-muted">
+            <Link href="/guides/how-ff-beacon-works" className="ss-link">
               How FF Beacon calculates these numbers
             </Link>
           </p>
-        </PageColumns>
-        {/* Below both columns at full width, the same measure the signed-out
-            branch gives it, so the two branches render one explainer one way. */}
-        <PageBody flush>
+          </div>
+          {/* Below the control, the same order the signed-out branch uses. */}
+          <div className="mt-12 max-w-3xl">
+            <WhatYouGet />
+          </div>
           <WrittenSections />
         </PageBody>
       </main>
@@ -202,7 +199,7 @@ export default async function ManagerPulsePage() {
  */
 function SaveHandleHint() {
   return (
-    <p className="mt-6 flex items-start gap-2.5 border border-line bg-ground/50 p-3 text-sm leading-relaxed text-ink-muted">
+    <p className="mt-6 flex items-start gap-2.5 border-t border-line pt-3 text-base leading-relaxed text-ink-muted">
       <UserPlus
         aria-hidden="true"
         className="mt-0.5 h-4 w-4 shrink-0 text-accent"
@@ -223,22 +220,14 @@ function SaveHandleHint() {
 function SignInCta() {
   const next = encodeURIComponent("/tools/manager-pulse");
   return (
-    <div className="relative overflow-hidden border border-violet-ink/30 bg-surface p-6 text-center sm:p-8">
-      <span
-        aria-hidden="true"
-        className="absolute inset-x-0 top-0 h-px"
-        style={{
-          backgroundImage:
-            "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-        }}
-      />
+    <div className="ss-form-box text-center sm:p-8">
       <h2
         id="mp-signin-heading"
-        className="text-xl font-semibold tracking-tight text-ink"
+        className="ss-display text-[clamp(28px,4vw,40px)]"
       >
         Sign in to look someone up.
       </h2>
-      <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink-muted">
+      <p className="mx-auto mt-3 max-w-md text-base leading-relaxed text-ink-muted">
         A Manager Pulse report reads several seasons of a real person&apos;s
         Sleeper history, so this one tool needs an account. Everything else on
         FF Beacon stays open.
@@ -246,14 +235,14 @@ function SignInCta() {
       <div className="mt-5 flex flex-col items-center justify-center gap-2.5 sm:flex-row">
         <Link
           href={`/login?next=${next}`}
-          className="inline-flex min-h-11 w-full items-center justify-center gap-2 bg-violet px-5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
+          className="ss-btn ss-btn-violet w-full sm:w-auto"
         >
           <LogIn aria-hidden="true" className="h-4 w-4" />
           Sign in
         </Link>
         <Link
           href={`/login?next=${next}`}
-          className="inline-flex min-h-11 w-full items-center justify-center gap-2 border border-line bg-ground px-5 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
+          className="ss-btn ss-btn-outline w-full sm:w-auto"
         >
           <UserPlus aria-hidden="true" className="h-4 w-4" />
           Sign in or register

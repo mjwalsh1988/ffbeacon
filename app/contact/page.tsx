@@ -265,7 +265,7 @@ export default function ContactPage() {
               </p>
               <a
                 href={`mailto:${EMAIL}`}
-                className="mt-2 inline-flex min-h-11 items-center gap-2 break-all text-base font-semibold text-accent underline hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="mt-2 inline-flex min-h-11 items-center gap-2 break-all text-base font-semibold text-violet-ink underline"
               >
                 <Mail aria-hidden="true" className="h-4 w-4 shrink-0" />
                 {EMAIL}
@@ -281,7 +281,7 @@ export default function ContactPage() {
                 {AFTER.map((step, index) => (
                   <li
                     key={step.title}
-                    className="border border-line bg-ground/40 p-3"
+                    className="border-b border-line pb-3"
                   >
                     {/* One real text node for the step number. An aria-hidden
                         digit with an sr-only twin reads fine line by line and
@@ -408,32 +408,11 @@ export default function ContactPage() {
 /** One reason to write, with the single action that goes with it. */
 function RouteCard({ route }: { route: ContactRoute }) {
   const Icon = route.icon;
-  const color = route.accent === "purple" ? "#A855F7" : "#22D3EE";
   const actionClass =
-    "mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent underline hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
+    "mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-violet-ink underline";
   return (
-    <li
-      className="relative flex flex-col overflow-hidden border border-line bg-ground/50 p-4 sm:p-5"
-      style={{ boxShadow: `0 0 64px -46px ${color}99` }}
-    >
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 left-0 w-px"
-        style={{
-          backgroundImage: `linear-gradient(180deg, transparent 0%, ${color} 30%, ${color}66 70%, transparent 100%)`,
-        }}
-      />
-      <span
-        aria-hidden="true"
-        className="flex h-10 w-10 items-center justify-center border"
-        style={{
-          backgroundImage: `linear-gradient(135deg, ${color}26 0%, ${color}0D 100%)`,
-          borderColor: `${color}59`,
-          color,
-        }}
-      >
-        <Icon className="h-5 w-5" />
-      </span>
+    <li className="flex flex-col border-t-3 border-line pt-4">
+      <Icon aria-hidden="true" className="h-5 w-5 text-ink" />
       <h3 className="mt-3 text-base font-semibold text-ink">{route.title}</h3>
       <p className="mt-1.5 flex-1 text-sm leading-relaxed text-ink-muted">{route.body}</p>
       {route.internal ? (

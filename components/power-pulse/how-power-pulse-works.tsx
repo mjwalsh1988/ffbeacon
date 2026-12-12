@@ -27,8 +27,8 @@ export function HowPowerPulseWorks({
   chopped?: boolean;
 }) {
   return (
-    <details className="group border border-line bg-ground/40">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-semibold text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
+    <details className="group border-t-3 border-line">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 py-3 text-sm font-semibold text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
         How Power Pulse works
         <svg
           viewBox="0 0 24 24"
@@ -44,7 +44,7 @@ export function HowPowerPulseWorks({
         </svg>
       </summary>
 
-      <div className="space-y-4 border-t border-line px-4 py-4 text-xs leading-relaxed text-ink-muted">
+      <div className="space-y-4 border-t border-line py-4 text-xs leading-relaxed text-ink-muted">
         <p>
           How many games a team should win from here, as a 1 to 99 score ranked
           inside this league only. A 70 is the seventieth percentile against
@@ -52,7 +52,7 @@ export function HowPowerPulseWorks({
         </p>
 
         <div>
-          <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-accent">
+          <h3 className="ss-kicker">
             Where the numbers come from
           </h3>
           <ul className="mt-2 space-y-2">
@@ -101,7 +101,7 @@ export function HowPowerPulseWorks({
         </div>
 
         <div>
-          <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-accent">
+          <h3 className="ss-kicker">
             How the score is weighted
           </h3>
           {chopped ? (
@@ -135,7 +135,7 @@ export function HowPowerPulseWorks({
         </div>
 
         <div>
-          <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-violet-ink">
+          <h3 className="ss-kicker">
             What it deliberately ignores
           </h3>
           <p className="mt-2">

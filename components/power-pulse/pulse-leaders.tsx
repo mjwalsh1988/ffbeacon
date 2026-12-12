@@ -25,75 +25,18 @@ import { ownerLine } from "@/lib/team-label";
 import { SleeperAvatar } from "@/components/sleeper-avatar";
 import type { PulseLeader } from "@/lib/league-power-pulse-data";
 
-const THEME: Record<
-  string,
-  { icon: LucideIcon; text: string; border: string; bg: string; glow: string }
-> = {
-  "title-favorite": {
-    icon: Trophy,
-    text: "text-amber-300",
-    border: "border-amber-400/50",
-    bg: "bg-amber-400/10",
-    glow: "shadow-[0_0_60px_-40px_rgba(251,191,36,0.9)]",
-  },
-  "lineup-efficiency": {
-    icon: Target,
-    text: "text-accent",
-    border: "border-accent/50",
-    bg: "bg-accent/10",
-    glow: "shadow-[0_0_60px_-40px_rgba(34,211,238,0.9)]",
-  },
-  "lineup-waste": {
-    icon: Trash2,
-    text: "text-rose-300",
-    border: "border-rose-400/50",
-    bg: "bg-rose-400/10",
-    glow: "shadow-[0_0_60px_-40px_rgba(251,113,133,0.9)]",
-  },
-  reliability: {
-    icon: ShieldCheck,
-    text: "text-emerald-300",
-    border: "border-emerald-400/50",
-    bg: "bg-emerald-400/10",
-    glow: "shadow-[0_0_60px_-40px_rgba(52,211,153,0.9)]",
-  },
-  underachiever: {
-    icon: Flame,
-    text: "text-orange-300",
-    border: "border-orange-400/50",
-    bg: "bg-orange-400/10",
-    glow: "shadow-[0_0_60px_-40px_rgba(251,146,60,0.9)]",
-  },
-  schedule: {
-    icon: Swords,
-    text: "text-violet-ink",
-    border: "border-violet-ink/50",
-    bg: "bg-violet/10",
-    glow: "shadow-[0_0_60px_-40px_rgba(168,85,247,0.9)]",
-  },
-  depth: {
-    icon: Layers,
-    text: "text-sky-300",
-    border: "border-sky-400/50",
-    bg: "bg-sky-400/10",
-    glow: "shadow-[0_0_60px_-40px_rgba(125,211,252,0.9)]",
-  },
-  overachiever: {
-    icon: TrendingUp,
-    text: "text-lime-300",
-    border: "border-lime-400/50",
-    bg: "bg-lime-400/10",
-    glow: "shadow-[0_0_60px_-40px_rgba(163,230,53,0.9)]",
-  },
+const THEME: Record<string, { icon: LucideIcon; text: string }> = {
+  "title-favorite": { icon: Trophy, text: "text-ink" },
+  "lineup-efficiency": { icon: Target, text: "text-ink" },
+  "lineup-waste": { icon: Trash2, text: "text-ink" },
+  reliability: { icon: ShieldCheck, text: "text-ink" },
+  underachiever: { icon: Flame, text: "text-ink" },
+  schedule: { icon: Swords, text: "text-violet-ink" },
+  depth: { icon: Layers, text: "text-ink" },
+  overachiever: { icon: TrendingUp, text: "text-ink" },
 };
 
-const FALLBACK = {
-  icon: Trophy,
-  text: "text-ink",
-  border: "border-line-accent",
-  bg: "bg-surface",
-  glow: "",
-};
+const FALLBACK = { icon: Trophy, text: "text-ink" };
 
 /**
  * The Power Pulse tab gives this panel the full width of its main column, so
@@ -119,19 +62,19 @@ export function PulseLeaders({
   }
 
   return (
-    <ul className={`grid gap-3 ${columnsClassName}`}>
+    <ul className={`grid gap-x-6 gap-y-8 ${columnsClassName}`}>
       {leaders.map((leader) => {
         const theme = THEME[leader.id] ?? FALLBACK;
         const Icon = theme.icon;
         return (
           <li
             key={leader.id}
-            className={`border p-4 ${theme.border} ${theme.bg} ${theme.glow}`}
+            className="border-t-[3px] border-line pt-4"
           >
             <div className="flex items-center gap-2">
               <Icon aria-hidden="true" className={`h-4 w-4 shrink-0 ${theme.text}`} />
               <h3
-                className={`text-[11px] font-bold uppercase tracking-[0.14em] ${theme.text}`}
+                className={`ss-kicker ${theme.text}`}
               >
                 {leader.title}
               </h3>

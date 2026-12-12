@@ -122,7 +122,6 @@ export default async function DonateThanksPage({
         : "We could not confirm a donation for this link. If you completed one, it still went through.";
 
   const Icon = outcome === "paid" ? CheckCircle2 : outcome === "pending" ? Clock : Info;
-  const accent = outcome === "paid" ? "#22D3EE" : "#A855F7";
 
   return (
     <main id="main">
@@ -147,17 +146,7 @@ export default async function DonateThanksPage({
             glow={outcome === "paid"}
           >
             <div className="flex items-start gap-3">
-              <span
-                aria-hidden="true"
-                className="flex h-10 w-10 shrink-0 items-center justify-center border"
-                style={{
-                  borderColor: `${accent}59`,
-                  backgroundImage: `linear-gradient(135deg, ${accent}26 0%, ${accent}0D 100%)`,
-                  color: accent,
-                }}
-              >
-                <Icon className="h-5 w-5" />
-              </span>
+              <Icon aria-hidden="true" className="h-6 w-6 shrink-0 text-ink" />
               <div className="min-w-0 space-y-3 text-sm leading-relaxed text-ink-muted">
                 {outcome === "paid" && (
                   <>
@@ -194,7 +183,7 @@ export default async function DonateThanksPage({
                     the{" "}
                     <Link
                       href="/donate"
-                      className="text-accent underline hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                      className="text-violet-ink underline"
                     >
                       donation page
                     </Link>{" "}
@@ -223,10 +212,10 @@ function ThanksLink({ href, label }: { href: string; label: string }) {
   return (
     <Link
       href={href}
-      className="inline-flex min-h-12 items-center justify-between gap-2 border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      className="ss-btn ss-btn-outline justify-between"
     >
       {label}
-      <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 text-accent" />
+      <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
     </Link>
   );
 }

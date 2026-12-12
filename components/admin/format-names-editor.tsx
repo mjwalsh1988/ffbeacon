@@ -47,7 +47,7 @@ function FormatNameField({ format }: { format: FormatNameRow }) {
     });
 
   return (
-    <li className="border border-line bg-surface/60 p-4">
+    <li className="border-t-3 border-line pt-4">
       <label htmlFor={id} className="block text-sm font-semibold text-ink">
         Display name
       </label>
@@ -61,13 +61,13 @@ function FormatNameField({ format }: { format: FormatNameRow }) {
           value={value}
           aria-describedby={`${id}-slug`}
           onChange={(e) => setValue(e.target.value)}
-          className="min-h-[44px] w-full border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
+          className="ss-field w-full"
         />
         <button
           type="button"
           disabled={pending || !dirty}
           onClick={save}
-          className="min-h-[44px] shrink-0 border border-line bg-ground px-3 text-sm font-semibold text-ink transition-colors hover:border-accent disabled:opacity-50"
+          className="ss-btn ss-btn-outline ss-btn-sm shrink-0"
         >
           {pending ? "Saving..." : "Save"}
         </button>

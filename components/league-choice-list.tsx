@@ -206,8 +206,8 @@ export function LeagueChoiceList({
                 className={[
                   "flex min-h-11 cursor-pointer items-center gap-3 border p-3 transition-colors",
                   selected
-                    ? "border-violet-ink bg-violet/10"
-                    : "border-line bg-surface hover:border-line-accent",
+                    ? "border-line bg-wash border-l-[6px]"
+                    : "border-transparent border-b-line hover:bg-wash",
                   disabled ? "cursor-not-allowed opacity-60" : "",
                   "focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus",
                 ].join(" ")}

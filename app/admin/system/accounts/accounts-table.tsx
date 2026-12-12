@@ -43,14 +43,13 @@ import { SuspensionForm } from "./suspension-form";
 /** The score from which an account is worth opening. See suspicion.ts for the weights. */
 const HIGH_SCORE = 4;
 
-const chip =
-  "inline-flex items-center gap-1.5 border px-2.5 py-1 text-xs font-medium";
-const quietChip = `${chip} border-line bg-ground/60 text-ink-muted`;
+const chip = "ss-tag";
+const quietChip = `${chip}`;
 
 function Verdict({ score, suspended }: { score: number; suspended: boolean }) {
   if (suspended) {
     return (
-      <span className={`${chip} border-signal-danger/50 bg-signal-danger/10 text-signal-danger`}>
+      <span className={`${chip} ss-tag-flare`}>
         <Ban aria-hidden="true" className="h-3.5 w-3.5" />
         Suspended
       </span>
@@ -58,7 +57,7 @@ function Verdict({ score, suspended }: { score: number; suspended: boolean }) {
   }
   if (score >= HIGH_SCORE) {
     return (
-      <span className={`${chip} border-signal-danger/50 bg-signal-danger/10 text-signal-danger`}>
+      <span className={`${chip} ss-tag-flare`}>
         <ShieldAlert aria-hidden="true" className="h-3.5 w-3.5" />
         {`Suspicious, score ${score}`}
       </span>
@@ -66,14 +65,14 @@ function Verdict({ score, suspended }: { score: number; suspended: boolean }) {
   }
   if (score > 0) {
     return (
-      <span className={`${chip} border-signal-warning/50 bg-signal-warning/10 text-signal-warning`}>
+      <span className={`${chip}`}>
         <AlertTriangle aria-hidden="true" className="h-3.5 w-3.5" />
         {`Watch, score ${score}`}
       </span>
     );
   }
   return (
-    <span className={`${chip} border-signal-success/40 bg-signal-success/10 text-signal-success`}>
+    <span className={`${chip}`}>
       <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5" />
       Clear
     </span>
@@ -100,7 +99,7 @@ function Stat({
   alert?: boolean;
 }) {
   return (
-    <div className="border border-line bg-ground/50 px-3 py-2">
+    <div className="border-t-3 border-line pt-4">
       <dt className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-ink-subtle">
         <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
         {label}
@@ -154,8 +153,8 @@ export function AccountsTable({
           <li key={record.user_id}>
             <article
               aria-labelledby={titleId}
-              className={`border bg-surface p-4 sm:p-5 ${
-                flagged ? "border-signal-danger/40" : "border-line"
+              className={`border-t-3 pt-4 ${
+                flagged ? "ss-tag ss-tag-flare" : "border-line"
               }`}
             >
               {/* Who, and the verdict. */}
@@ -175,7 +174,7 @@ export function AccountsTable({
                     </li>
                     {record.email_disposable ? (
                       <li
-                        className={`${chip} border-signal-danger/50 bg-signal-danger/10 text-signal-danger`}
+                        className={`${chip} ss-tag-flare`}
                       >
                         <Mail aria-hidden="true" className="h-3.5 w-3.5" />
                         Disposable email
@@ -213,7 +212,7 @@ export function AccountsTable({
                     {suspicion.reasons.map((reason) => (
                       <li
                         key={reason}
-                        className={`${chip} border-signal-warning/40 bg-signal-warning/10 text-signal-warning`}
+                        className={`${chip}`}
                       >
                         <AlertTriangle aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
                         {reason}
@@ -224,7 +223,7 @@ export function AccountsTable({
               ) : null}
 
               {/* When. */}
-              <dl className="mt-4 grid grid-cols-1 gap-x-6 gap-y-2 border-t border-line/60 pt-3 sm:grid-cols-3">
+              <dl className="mt-4 grid grid-cols-1 gap-x-6 gap-y-2 border-t border-line pt-3 sm:grid-cols-3">
                 <When label="Signed up">
                   <span className="inline-flex items-center gap-1.5">
                     <CalendarPlus aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
@@ -251,7 +250,7 @@ export function AccountsTable({
                   {suspended ? "Details and lift suspension" : "Details and suspend"}
                   <span className="sr-only">{` for ${accountName}`}</span>
                 </summary>
-                <div className="mt-2 grid gap-4 border border-line bg-ground/40 p-3 sm:grid-cols-2">
+                <div className="mt-2 grid gap-4 sm:grid-cols-2 border-t-3 border-line pt-4">
                   <dl className="space-y-2">
                     <When label="Email domain">{record.email_domain ?? "Not recorded"}</When>
                     <When label="Network number">

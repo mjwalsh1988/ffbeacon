@@ -43,8 +43,8 @@ import type {
  *   lands on the Value tab must not miss the answer.
  *
  *   That demotes the reasons panel from conclusion to evidence, which is what it
- *   always was. It keeps its elevation inside the tab, where it is still the
- *   first thing to read, but the biggest box on the SCREEN is now the call.
+ *   always was. It is still the first thing to read inside the tab, but the
+ *   biggest block on the SCREEN is now the call band.
  *
  * WHY A MISSING FIGURE GETS A SENTENCE
  *   `impact.gaps` is the model saying "I could not measure this", and the honest
@@ -144,35 +144,20 @@ export function TradeVerdict({
 
   const impactTab = (
     <div className="space-y-4">
-      {/* 1. REASONS. The working behind the call above.
-          The wash sits on a wrapper rather than on the Panel because Panel owns
-          its own background, and its bg-surface/50 is translucent enough for the
-          gradient underneath to read through it. Doing it this way keeps the
-          shared Panel untouched. */}
-      <div className="relative">
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 "
-          style={{
-            backgroundImage:
-              "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.14) 0%, transparent 58%), radial-gradient(ellipse at 100% 0%, rgba(34, 211, 238, 0.12) 0%, transparent 62%)",
-          }}
+      {/* 1. REASONS. The working behind the call above. */}
+      <Panel
+        id="trade-verdict-reasons"
+        eyebrow="Reasons"
+        title="What this trade does for you"
+        helper="Every gain and every cost."
+        headingLevel={3}
+      >
+        <ReasonList
+          reasons={impact.reasons}
+          caveats={impact.caveats}
+          headingId="trade-verdict-reasons-title"
         />
-        <Panel
-          id="trade-verdict-reasons"
-          eyebrow="Reasons"
-          title="What this trade does for you"
-          helper="Every gain and every cost."
-          headingLevel={3}
-          className="!border-line-accent shadow-[0_0_70px_-45px_rgba(168,85,247,0.9)]"
-        >
-          <ReasonList
-            reasons={impact.reasons}
-            caveats={impact.caveats}
-            headingId="trade-verdict-reasons-title"
-          />
-        </Panel>
-      </div>
+      </Panel>
 
       {/* 2. PERFORMANCE. */}
       <Panel
@@ -203,7 +188,7 @@ export function TradeVerdict({
               chevron puts one back. It is the only thing a sighted reader has
               to say this expands; a screen reader is already told, which is why
               the icon is hidden from one and not the other. */}
-          <summary className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
+          <summary className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 ss-label font-semibold text-ink-muted hover:text-ink">
             <ChevronRight
               aria-hidden="true"
               className="h-3.5 w-3.5 shrink-0 motion-safe:transition-transform group-open:rotate-90"
@@ -219,7 +204,7 @@ export function TradeVerdict({
         </div>
       </Panel>
 
-      <p className="px-1 text-[11px] leading-relaxed text-ink-subtle">
+      <p className="text-xs leading-relaxed text-ink-subtle">
         Lineup and odds cover {impact.weeksConsidered}{" "}
         {impact.weeksConsidered === 1 ? "week" : "weeks"} left.
         {/* The lineup model is the one thing above that a reader cannot see the
@@ -245,7 +230,7 @@ export function TradeVerdict({
         <ValueBody impact={impact} />
       </Panel>
 
-      <p className="px-1 text-[11px] leading-relaxed text-ink-subtle">
+      <p className="text-xs leading-relaxed text-ink-subtle">
         {impact.formatDisplay} values from {impact.sourceDisplay}
         {impact.pickSourceDisplay
           ? `, pick values from ${impact.pickSourceDisplay}`
@@ -308,7 +293,7 @@ function PerformanceBody({
             after={t.lineupAfter}
             digits={1}
             changeSuffix="a week"
-            accent="cyan"
+            accent="accent"
           />
         )}
         {impact.gaps.simulationCause === "chopped" ? (
@@ -318,7 +303,7 @@ function PerformanceBody({
             label="Survival odds this week"
             before={t.survivalBefore ?? null}
             after={t.survivalAfter ?? null}
-            accent="cyan"
+            accent="accent"
           />
         ) : noSim ? (
           <>
@@ -343,13 +328,13 @@ function PerformanceBody({
               label="Playoff odds"
               before={t.playoffOddsBefore}
               after={t.playoffOddsAfter}
-              accent="cyan"
+              accent="accent"
             />
             <OddsTile
               label="Title odds"
               before={t.titleOddsBefore}
               after={t.titleOddsAfter}
-              accent="purple"
+              accent="violet"
             />
           </>
         )}
@@ -388,21 +373,21 @@ function BeforeAfterTile({
   after: number | null;
   digits: number;
   changeSuffix: string;
-  accent: "cyan" | "purple" | "ink";
+  accent: "accent" | "violet" | "ink";
 }) {
   if (before === null || after === null) {
     return <GapTile label={label} reason="Not computed yet." />;
   }
   const color =
-    accent === "purple"
+    accent === "violet"
       ? "text-violet-ink"
-      : accent === "cyan"
+      : accent === "accent"
         ? "text-accent"
         : "text-ink";
   const delta = after - before;
   return (
-    <div className="border border-line bg-ground/50 px-3 py-2">
-      <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
+    <div className="border-t-2 border-line py-2">
+      <dt className="ss-label text-ink-subtle">
         {label}
       </dt>
       {/* The change line lives INSIDE the dd. A div grouping inside a dl may
@@ -411,10 +396,10 @@ function BeforeAfterTile({
           structure a screen reader builds. Same shape as the tiles in
           components/league-schedule/team-season.tsx. */}
       <dd
-        className={`mt-0.5 font-mono text-base font-bold tabular-nums ${color}`}
+        className={`ss-fig mt-0.5 text-lg font-bold ${color}`}
       >
         {before.toFixed(digits)} to {after.toFixed(digits)}
-        <span className="mt-0.5 block font-mono text-[10px] font-normal leading-tight tabular-nums text-ink-muted">
+        <span className="ss-fig mt-0.5 block text-xs font-normal leading-tight text-ink-muted">
           {fmtSigned(delta, digits)} {changeSuffix}
         </span>
       </dd>
@@ -439,33 +424,33 @@ function OddsTile({
   label: string;
   before: number | null;
   after: number | null;
-  accent: "cyan" | "purple" | "ink";
+  accent: "accent" | "violet" | "ink";
 }) {
   if (before === null || after === null) {
     return <GapTile label={label} reason={GAP_COPY.simulation} />;
   }
   const color =
-    accent === "purple"
+    accent === "violet"
       ? "text-violet-ink"
-      : accent === "cyan"
+      : accent === "accent"
         ? "text-accent"
         : "text-ink";
   const points = Math.round(after * 100) - Math.round(before * 100);
   return (
-    <div className="border border-line bg-ground/50 px-3 py-2">
-      <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
+    <div className="border-t-2 border-line py-2">
+      <dt className="ss-label text-ink-subtle">
         {label}
       </dt>
       <dd
-        className={`mt-0.5 font-mono text-base font-bold tabular-nums ${color}`}
+        className={`ss-fig mt-0.5 text-lg font-bold ${color}`}
       >
         {fmtOdds(before)} to {fmtOdds(after)}
-        <span className="mt-0.5 block font-sans text-[10px] font-normal leading-tight text-ink-muted">
+        <span className="mt-0.5 block font-sans text-xs font-normal leading-tight text-ink-muted">
           {points === 0 ? (
             "no change"
           ) : (
             <>
-              <span className="font-mono tabular-nums">
+              <span className="ss-fig">
                 {fmtSigned(points)}
               </span>{" "}
               percentage {Math.abs(points) === 1 ? "point" : "points"}
@@ -480,13 +465,13 @@ function OddsTile({
 /** A tile that says why it has nothing, rather than showing a zero. */
 function GapTile({ label, reason }: { label: string; reason: string }) {
   return (
-    <div className="border border-line bg-ground/50 px-3 py-2">
-      <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
+    <div className="border-t-2 border-line py-2">
+      <dt className="ss-label text-ink-subtle">
         {label}
       </dt>
-      <dd className="mt-0.5 text-xs font-semibold text-ink-subtle">
+      <dd className="mt-0.5 text-sm font-semibold text-ink-subtle">
         {UNAVAILABLE}
-        <span className="mt-0.5 block text-[10px] font-normal leading-tight text-ink-subtle">
+        <span className="mt-0.5 block text-xs font-normal leading-tight text-ink-subtle">
           {reason}
         </span>
       </dd>
@@ -524,11 +509,11 @@ function ValueBody({ impact }: { impact: TradeImpact }) {
       </div>
 
       <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <PlainTile label="Value in" value={fmtValue(valueIn)} accent="cyan" />
+        <PlainTile label="Value in" value={fmtValue(valueIn)} accent="accent" />
         <PlainTile
           label="Value out"
           value={fmtValue(valueOut)}
-          accent="purple"
+          accent="violet"
         />
         <PlainTile
           label="Gap"
@@ -577,8 +562,8 @@ function ValueBody({ impact }: { impact: TradeImpact }) {
       </p>
 
       {impact.grade ? (
-        <div className="mt-4 border border-line-accent bg-ground/50 p-3">
-          <h4 className="text-xs font-semibold uppercase tracking-[0.16em] text-violet-ink">
+        <div className="ss-section mt-4">
+          <h4 className="ss-kicker">
             Signal Check says
           </h4>
           <p className="mt-1.5 text-sm font-semibold text-ink">
@@ -602,7 +587,7 @@ function ValueBody({ impact }: { impact: TradeImpact }) {
           </p>
         </div>
       ) : (
-        <p className="mt-4 border border-line bg-ground/50 p-3 text-sm leading-relaxed text-ink-muted">
+        <p className="ss-section mt-4 text-sm leading-relaxed text-ink-muted">
           Signal Check has no second opinion on this deal, so the values above
           are the only pricing shown.
         </p>
@@ -620,25 +605,25 @@ function PlainTile({
   label: string;
   value: string;
   sub?: string;
-  accent?: "cyan" | "purple" | "ink";
+  accent?: "accent" | "violet" | "ink";
 }) {
   const color =
-    accent === "purple"
+    accent === "violet"
       ? "text-violet-ink"
-      : accent === "cyan"
+      : accent === "accent"
         ? "text-accent"
         : "text-ink";
   return (
-    <div className="border border-line bg-ground/50 px-3 py-2">
-      <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
+    <div className="border-t-2 border-line py-2">
+      <dt className="ss-label text-ink-subtle">
         {label}
       </dt>
       <dd
-        className={`mt-0.5 font-mono text-base font-bold tabular-nums ${color}`}
+        className={`ss-fig mt-0.5 text-lg font-bold ${color}`}
       >
         {value}
         {sub && (
-          <span className="mt-0.5 block font-sans text-[10px] font-normal leading-tight text-ink-subtle">
+          <span className="mt-0.5 block font-sans text-xs font-normal leading-tight text-ink-subtle">
             {sub}
           </span>
         )}
@@ -650,9 +635,9 @@ function PlainTile({
 /**
  * One side of the deal.
  *
- * Cyan for what arrives, purple for what leaves, so a glance separates the two
- * columns before a word is read. The heading still names the side, because a
- * tint is not a label and a reader hearing the page never sees it.
+ * A ruled column per side. The heading names the side, and the arrow beside it
+ * and the accent or violet text only back that up, because a tint is not a label
+ * and a reader hearing the page never sees it.
  */
 function AssetColumn({
   title,
@@ -672,14 +657,10 @@ function AssetColumn({
       aria-label={`${title}, ${assets.length} ${
         assets.length === 1 ? "asset" : "assets"
       }, worth ${fmtValue(total)} in total`}
-      className={`border p-3 ${
-        incoming
-          ? "border-accent/30 bg-accent/[0.04]"
-          : "border-violet-ink/30 bg-violet/[0.04]"
-      }`}
+      className="border-t-4 border-line pt-3"
     >
       <h4
-        className={`flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.16em] ${
+        className={`ss-label flex items-center gap-1.5 font-bold ${
           incoming ? "text-accent" : "text-violet-ink"
         }`}
       >
@@ -691,7 +672,7 @@ function AssetColumn({
           Nothing on this side yet.
         </p>
       ) : (
-        <ul className="mt-2.5 space-y-2">
+        <ul className="mt-2.5">
           {assets.map((asset) => (
             <li key={asset.kind === "player" ? asset.playerId : asset.key}>
               <AssetRow asset={asset} />
@@ -699,7 +680,7 @@ function AssetColumn({
           ))}
         </ul>
       )}
-      <p className="mt-2.5 border-t border-line pt-2 text-xs font-semibold text-ink-muted">
+      <p className="ss-fig mt-2.5 text-sm font-semibold text-ink-muted">
         Total {fmtValue(total)}
       </p>
     </section>
@@ -707,7 +688,7 @@ function AssetColumn({
 }
 
 /**
- * One asset, in its own container.
+ * One asset, as a ruled row.
  *
  * Every figure the model holds rides along at both breakpoints: position and
  * team, trade value, the weekly projection when there is one, the age when there
@@ -717,15 +698,14 @@ function AssetColumn({
  * to be making the decision in the moment.
  */
 function AssetRow({ asset }: { asset: ResolvedAsset }) {
-  const shell =
-    "flex items-center gap-2.5 border border-line bg-surface-elevated p-2";
+  const shell = "flex items-center gap-3 border-b border-line py-2.5";
 
   if (asset.kind === "pick") {
     return (
       <div className={shell}>
         <span
           aria-hidden="true"
-          className={`flex h-10 w-10 shrink-0 items-center justify-center border border-accent/40 bg-accent/10 text-[11px] font-extrabold text-accent ${PLAYER_PHOTO_RADIUS}`}
+          className={`ss-tag ss-tag-dashed flex h-10 w-10 shrink-0 items-center justify-center ${PLAYER_PHOTO_RADIUS}`}
         >
           {ordinal(asset.round)}
         </span>
@@ -787,7 +767,7 @@ function TheirSide({ team, gaps }: { team: TeamImpact; gaps: ImpactGaps }) {
   return (
     <div>
       {team.statusLabel && (
-        <p className="mb-3 inline-block border border-line px-2.5 py-1 text-xs font-medium text-ink-muted">
+        <p className="ss-tag ss-tag-dashed mb-3">
           They read as a {team.statusLabel}
         </p>
       )}
@@ -802,7 +782,7 @@ function TheirSide({ team, gaps }: { team: TeamImpact; gaps: ImpactGaps }) {
                 ? "They gain"
                 : "They give up"
           }
-          accent="purple"
+          accent="violet"
         />
         {gaps.lineup ? (
           <GapTile label="Their lineup" reason={GAP_COPY.lineup} />
@@ -815,17 +795,17 @@ function TheirSide({ team, gaps }: { team: TeamImpact; gaps: ImpactGaps }) {
                 : `${fmtSigned(team.lineupDelta, 1)}/wk`
             }
             sub="Points a week"
-            accent="cyan"
+            accent="accent"
           />
         )}
         {gaps.simulation ? (
           <GapTile label="Their playoff odds" reason={GAP_COPY.simulation} />
         ) : (
-          <div className="border border-line bg-ground/50 px-3 py-2">
-            <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
+          <div className="border-t-2 border-line py-2">
+            <dt className="ss-label text-ink-subtle">
               Their playoff odds
             </dt>
-            <dd className="mt-0.5 font-mono text-base font-bold tabular-nums text-ink">
+            <dd className="ss-fig mt-0.5 text-lg font-bold text-ink">
               {fmtOdds(team.playoffOddsBefore)} to{" "}
               {fmtOdds(team.playoffOddsAfter)}
             </dd>

@@ -3,7 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 // brand.tsx imports ./assets, which reads the font and logo files at module
 // load. fitText needs none of that, so the file reads are stubbed out.
 vi.mock("./assets", () => ({
-  OG_FONT_FAMILY: "Geist",
+  OG_FONT_FAMILY: "Schibsted Grotesk",
+  OG_DISPLAY_FAMILY: "Big Shoulders",
+  OG_MONO_FAMILY: "Martian Mono",
   OG_FONTS: [],
   OG_LOGO_DATA_URI: "data:image/png;base64,",
   OG_WORDMARK: "FFBeacon.com",

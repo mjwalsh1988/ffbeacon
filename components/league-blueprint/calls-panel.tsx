@@ -79,14 +79,14 @@ function CallList({
  */
 function SplitBar({ a }: { a: BlueprintActivity }) {
   const parts = [
-    { label: "Sells", pct: a.sellsPct, count: a.sellCount, fill: "bg-lamp" },
+    { label: "Sells", pct: a.sellsPct, count: a.sellCount, fill: "bg-flare" },
     { label: "Cuts", pct: a.cutsPct, count: a.cutCount, fill: "bg-signal-danger-deep" },
     { label: "Builds", pct: a.buildsPct, count: null, fill: "bg-violet" },
-    { label: "Holds", pct: a.holdsPct, count: null, fill: "bg-ink/35" },
+    { label: "Holds", pct: a.holdsPct, count: null, fill: "bg-ink-subtle" },
   ];
   return (
     <div>
-      <div aria-hidden="true" className="flex h-3 w-full gap-0.5 overflow-hidden bg-ink/[0.08]">
+      <div aria-hidden="true" className="flex h-3 w-full gap-0.5 overflow-hidden bg-wash">
         {parts.map((p) => (
           <span key={p.label} className={`block h-full ${p.fill}`} style={{ width: `${p.pct}%` }} />
         ))}
@@ -192,7 +192,7 @@ export function CallsPanel({
                 {g.targets.length === 0 ? (
                   <p className="mt-2 text-sm text-ink-muted">No owner holds one inside the value window.</p>
                 ) : (
-                  <ul role="list" className="mt-2 divide-y divide-line/70">
+                  <ul role="list" className="mt-2 divide-y divide-line">
                     {g.targets.map((t) => {
                       const p = view.players[t.playerId];
                       if (!p) return null;

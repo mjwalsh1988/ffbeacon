@@ -41,9 +41,8 @@ import { pct, pts, record, summarySentence, type LedgerWords } from "./format";
  */
 function efficiencyTone(value: number | null): string {
   if (value === null) return "text-ink-subtle";
-  if (value >= 0.9) return "text-accent";
   if (value >= 0.82) return "text-ink";
-  return "text-violet-ink";
+  return "text-ink-muted";
 }
 
 /** The points rank, and how the decisions rank compares, as words. */
@@ -57,10 +56,10 @@ function GapCell({
   gradesLineups: boolean;
 }) {
   if (team.scoringRank === null) {
-    return <span className="text-xs text-ink-subtle">Not ranked</span>;
+    return <span className="text-sm text-ink-subtle">Not ranked</span>;
   }
   const rank = (
-    <span className="font-mono text-xs tabular-nums text-ink">
+    <span className="ss-fig text-sm text-ink">
       {`${team.scoringRank} of ${total}`}
     </span>
   );
@@ -81,7 +80,7 @@ function GapCell({
   return (
     <span className="inline-flex flex-col items-end leading-tight">
       {rank}
-      <span className={`text-[10px] font-semibold ${cls}`}>{word}</span>
+      <span className={`text-xs font-semibold ${cls}`}>{word}</span>
     </span>
   );
 }
@@ -132,7 +131,7 @@ export function LedgerTable({
   return (
     <>
       {lineups ? (
-        <dl className="mb-3 grid gap-1 text-xs leading-relaxed text-ink-muted sm:grid-cols-2">
+        <dl className="mb-3 grid gap-1 text-sm leading-relaxed text-ink-muted sm:grid-cols-2">
           <div>
             <dt className="inline font-semibold text-ink">Started: </dt>
             <dd className="inline">the share of their roster&apos;s points they started.</dd>
@@ -143,61 +142,61 @@ export function LedgerTable({
           </div>
         </dl>
       ) : (
-        <p className="mb-3 text-xs leading-relaxed text-ink-muted">
+        <p className="mb-3 text-sm leading-relaxed text-ink-muted">
           Best ball sets every lineup itself, so teams are ordered by points.
         </p>
       )}
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+      <div className="ss-scroll overflow-x-auto">
+        <table className="ss-table">
           <caption className="sr-only">
             {lineups
               ? `Managers ordered by the share of their own points each one started. Columns: rank, team, share started, points left on the bench, ${words.recordLabel.toLowerCase()}, the same with their best lineup, ${words.winsLeftLabel.toLowerCase()}, and their rank on points scored. Activate the details button at the end of a row, or the team name on a narrow screen, to open a full ledger.`
               : `Teams ordered by points scored. Columns: rank, team, ${words.recordLabel.toLowerCase()}, waiver points started, and points rank. Activate the details button at the end of a row, or the team name on a narrow screen, to open a full ledger.`}
           </caption>
-          <thead className="bg-surface text-left text-xs font-semibold uppercase tracking-wide text-ink-subtle">
+          <thead>
             <tr>
-              <th scope="col" className="w-px whitespace-nowrap px-2 py-3 text-center">
+              <th scope="col" className="w-px whitespace-nowrap text-center">
                 Rank
               </th>
-              <th scope="col" className="px-3 py-3">
+              <th scope="col">
                 Team
               </th>
               {lineups ? (
                 <>
-                  <th scope="col" className="px-3 py-3 text-center">
+                  <th scope="col" className="text-center">
                     Started
                   </th>
-                  <th scope="col" className="hidden px-3 py-3 text-right md:table-cell">
+                  <th scope="col" className="hidden text-right md:table-cell">
                     Left behind
                   </th>
                 </>
               ) : null}
-              <th scope="col" className="hidden px-3 py-3 text-center lg:table-cell">
+              <th scope="col" className="hidden text-center lg:table-cell">
                 {words.recordLabel}
               </th>
               {lineups ? (
                 <>
-                  <th scope="col" className="hidden px-3 py-3 text-center lg:table-cell">
+                  <th scope="col" className="hidden text-center lg:table-cell">
                     {words.bestRecordLabel}
                   </th>
-                  <th scope="col" className="hidden px-3 py-3 text-center md:table-cell">
+                  <th scope="col" className="hidden text-center md:table-cell">
                     {words.winsLeftLabel}
                   </th>
                 </>
               ) : (
-                <th scope="col" className="hidden px-3 py-3 text-right md:table-cell">
+                <th scope="col" className="hidden text-right md:table-cell">
                   Waiver points
                 </th>
               )}
-              <th scope="col" className="hidden px-3 py-3 text-right md:table-cell">
+              <th scope="col" className="hidden text-right md:table-cell">
                 Points rank
               </th>
-              <th scope="col" className="w-px px-2 py-3">
+              <th scope="col" className="w-px">
                 <span className="sr-only">Details</span>
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-line">
+          <tbody>
             {teams.map((team) => {
               const isOpen = expanded === team.sleeperRosterId;
               const detailId = `ledger-detail-${team.sleeperRosterId}`;
@@ -206,10 +205,10 @@ export function LedgerTable({
 
               return (
                 <Fragment key={team.sleeperRosterId}>
-                  <tr className="hover:bg-surface">
-                    <td className="w-px whitespace-nowrap px-2 py-2.5 text-center font-mono text-sm font-bold tabular-nums text-ink-muted">
+                  <tr className="hover:bg-wash">
+                    <td className="w-px whitespace-nowrap text-center ss-fig font-bold text-ink-muted">
                       {rowRank === null ? (
-                        <span className="font-sans text-[10px] font-normal">Not ranked</span>
+                        <span className="font-sans text-xs font-normal">Not ranked</span>
                       ) : (
                         rowRank
                       )}
@@ -218,7 +217,7 @@ export function LedgerTable({
                     {/* The row header. Without scope="row" a reader moving
                         down a column in table navigation mode hears a number
                         with no team attached to it. */}
-                    <th scope="row" className="px-3 py-2.5 text-left font-normal">
+                    <th scope="row" className="text-left font-normal">
                       {/* The one-sentence read on this manager, built from the
                           same figures the row shows. Hidden from the tree and
                           used only as the buttons' description, so it is heard
@@ -244,18 +243,18 @@ export function LedgerTable({
 
                     {lineups ? (
                       <>
-                        <td className="px-3 py-2.5 text-center">
+                        <td className="text-center">
                           <span
-                            className={`font-mono text-base font-extrabold tabular-nums ${efficiencyTone(team.efficiency)}`}
+                            className={`ss-fig font-bold ${efficiencyTone(team.efficiency)}`}
                           >
                             {pct(team.efficiency)}
                           </span>
                         </td>
 
-                        <td className="hidden px-3 py-2.5 text-right font-mono text-xs tabular-nums text-ink-muted md:table-cell">
+                        <td className="hidden text-right ss-fig text-sm text-ink-muted md:table-cell">
                           {pts(team.pointsLeft)}
                           {team.pointsLeftPerWeek === null ? null : (
-                            <span className="block text-[10px] text-ink-subtle">
+                            <span className="block text-xs text-ink-subtle">
                               {`${pts(team.pointsLeftPerWeek)} a week`}
                             </span>
                           )}
@@ -263,20 +262,20 @@ export function LedgerTable({
                       </>
                     ) : null}
 
-                    <td className="hidden px-3 py-2.5 text-center font-mono text-xs tabular-nums text-ink-muted lg:table-cell">
+                    <td className="hidden text-center ss-fig text-sm text-ink-muted lg:table-cell">
                       {record(team.actualRecord)}
                     </td>
 
                     {lineups ? (
                       <>
-                        <td className="hidden px-3 py-2.5 text-center font-mono text-xs tabular-nums text-ink lg:table-cell">
+                        <td className="hidden text-center ss-fig text-sm text-ink lg:table-cell">
                           {record(team.bestLineupRecord)}
                         </td>
 
-                        <td className="hidden px-3 py-2.5 text-center md:table-cell">
+                        <td className="hidden text-center md:table-cell">
                           <span
-                            className={`font-mono text-sm font-bold tabular-nums ${
-                              team.winsLeftOnBench > 0 ? "text-violet-ink" : "text-ink-muted"
+                            className={`ss-fig font-bold ${
+                              team.winsLeftOnBench > 0 ? "text-ink" : "text-ink-muted"
                             }`}
                           >
                             {team.winsLeftOnBench}
@@ -284,16 +283,16 @@ export function LedgerTable({
                         </td>
                       </>
                     ) : (
-                      <td className="hidden px-3 py-2.5 text-right font-mono text-xs tabular-nums text-ink-muted md:table-cell">
+                      <td className="hidden text-right ss-fig text-sm text-ink-muted md:table-cell">
                         {pts(team.waiverPointsStarted)}
                       </td>
                     )}
 
-                    <td className="hidden px-3 py-2.5 text-right md:table-cell">
+                    <td className="hidden text-right md:table-cell">
                       <GapCell team={team} total={total} gradesLineups={lineups} />
                     </td>
 
-                    <td className="w-px px-2 py-2.5 text-right">
+                    <td className="w-px text-right">
                       <button
                         type="button"
                         onClick={() => setExpanded(isOpen ? null : team.sleeperRosterId)}
@@ -320,7 +319,7 @@ export function LedgerTable({
                       rather than merely hidden, so a closed ledger costs
                       nothing to render. */}
                   <tr id={detailId} className={isOpen ? "hidden md:table-row" : "hidden"}>
-                    <td colSpan={columnCount} className="border-t border-line-accent bg-surface px-3 pb-4">
+                    <td colSpan={columnCount} className="pb-4">
                       {isOpen ? (
                         <>
                           {/* The h3 the Panel's h2 and the detail's own
@@ -359,7 +358,7 @@ export function LedgerTable({
               <h3 id={sheetHeadingId} className="text-base font-semibold text-ink">
                 {sheetTeam.teamName}
               </h3>
-              <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+              <p className="mt-1 text-sm leading-relaxed text-ink-muted">
                 {summaryOf(sheetTeam)}
               </p>
             </div>

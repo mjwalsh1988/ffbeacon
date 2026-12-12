@@ -17,7 +17,10 @@ const STEPS = [
 export function StepRail({ current }: { current: 1 | 2 | 3 }) {
   return (
     <nav aria-label="Lookup progress">
-      <ol role="list" className="flex flex-wrap items-stretch gap-2 sm:gap-3">
+      <ol
+        role="list"
+        className="ss-rule-section grid gap-x-8 sm:grid-cols-3"
+      >
         {STEPS.map((s) => {
           const done = s.n < current;
           const active = s.n === current;
@@ -26,29 +29,19 @@ export function StepRail({ current }: { current: 1 | 2 | 3 }) {
             <li
               key={s.n}
               aria-current={active ? "step" : undefined}
-              className={`flex min-w-[8.5rem] flex-1 items-center gap-2.5 border px-3 py-2 ${
-                active
-                  ? "border-accent/60 bg-accent/10"
-                  : done
-                    ? "border-line bg-surface/60"
-                    : "border-line bg-ground/40"
-              }`}
+              className="flex items-center gap-3 border-b border-line py-3 sm:border-b-0"
             >
               <span
                 aria-hidden="true"
-                className={`flex h-7 w-7 shrink-0 items-center justify-center border text-xs font-bold ${
-                  active
-                    ? "border-accent bg-accent/20 text-accent"
-                    : done
-                      ? "border-violet-ink/50 bg-violet/15 text-violet-ink"
-                      : "border-line text-ink-subtle"
+                className={`ss-tag flex h-8 w-8 shrink-0 items-center justify-center ${
+                  active ? "ss-tag-lamp" : done ? "ss-tag-ink" : ""
                 }`}
               >
                 {done ? <Check className="h-3.5 w-3.5" /> : s.n}
               </span>
               <span className="min-w-0">
-                <span className="block text-xs font-semibold text-ink">{s.label}</span>
-                <span className="block truncate text-[11px] text-ink-subtle">{s.hint}</span>
+                <span className="block text-[15px] font-bold text-ink">{s.label}</span>
+                <span className="block text-[13px] text-ink-muted">{s.hint}</span>
               </span>
               <span className="sr-only">({state})</span>
             </li>

@@ -5,8 +5,8 @@
  *
  * The hub is a long page of a dozen sections, and a list of links at the top
  * is read once and scrolled away from. This stays in view: a sticky chip bar
- * below the site header on a phone and a tablet, a list in the right-hand rail
- * on a wide screen, both marking the section currently on screen.
+ * pinned to the top of the viewport on a phone and a tablet, a ruled list in
+ * the right-hand rail on a wide screen, both marking the section currently on screen.
  *
  * Plain in-page anchors, so it works with scripting off; the script only adds
  * the "you are here" marking, with aria-current="location". Same mechanism as
@@ -79,13 +79,14 @@ export function SectionNav({
     bar.scrollTo({ left, behavior: reduce ? "auto" : "smooth" });
   }, [active, variant]);
 
-  // The sticky bar sits under the sticky site header, so an anchor target has
-  // to clear both (WCAG 2.4.11). Set while the bar is mounted, restored after.
+  // The sticky bar sticks to the top of the viewport (the masthead scrolls
+  // away), so an anchor target has to clear the bar's own height and nothing
+  // else (WCAG 2.4.11). Set while the bar is mounted, restored after.
   useEffect(() => {
     if (variant !== "bar") return;
     const root = document.documentElement;
     const previous = root.style.scrollPaddingTop;
-    root.style.scrollPaddingTop = "8.5rem";
+    root.style.scrollPaddingTop = "4.25rem";
     return () => {
       root.style.scrollPaddingTop = previous;
     };
@@ -95,7 +96,7 @@ export function SectionNav({
     return (
       <nav
         aria-label={label}
-        className="sticky top-[4.5rem] z-20 -mx-4 border-b border-line bg-ground/85 px-4 py-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 xl:hidden"
+        className="sticky top-0 z-20 -mx-4 border-b border-line bg-ground px-4 py-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 xl:hidden"
       >
         <ul ref={barRef} role="list" className="ss-scroll flex gap-1.5 overflow-x-auto pb-1">
           {items.map((item) => {
@@ -105,11 +106,8 @@ export function SectionNav({
                 <a
                   href={`#${item.id}`}
                   aria-current={current ? "location" : undefined}
-                  className={`flex min-h-11 items-center border px-3.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-                    current
-                      ? "border-accent bg-accent/15 text-accent underline decoration-2 underline-offset-4"
-                      : "border-line bg-surface/70 text-ink-muted hover:text-ink"
-                  }`}
+                  data-active={current ? "true" : undefined}
+                  className="ss-subnav-link px-3.5"
                 >
                   {item.short}
                 </a>
@@ -122,9 +120,9 @@ export function SectionNav({
   }
 
   return (
-    <nav aria-label={label} className="hidden border border-line bg-surface/50 p-4 xl:block">
-      <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">On this page</p>
-      <ol role="list" className="mt-2 space-y-0.5">
+    <nav aria-label={label} className="ss-section hidden xl:block">
+      <p className="ss-kicker">On this page</p>
+      <ol role="list" className="mt-2">
         {items.map((item) => {
           const current = item.id === active;
           return (
@@ -132,14 +130,10 @@ export function SectionNav({
               <a
                 href={`#${item.id}`}
                 aria-current={current ? "location" : undefined}
-                className={`flex min-h-11 items-center gap-2.5 px-2.5 py-1.5 text-sm transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-                  current ? "bg-accent/10 font-semibold text-ink" : "text-ink-muted hover:bg-ink/[0.04] hover:text-ink"
+                className={`flex min-h-11 items-center gap-2.5 border-b border-line px-1 py-1.5 text-[15px] hover:bg-wash ${
+                  current ? "font-bold text-ink" : "text-ink-muted"
                 }`}
               >
-                <span
-                  aria-hidden="true"
-                  className={`h-1.5 w-1.5 shrink-0 ${current ? "bg-lamp" : "bg-ink/20"}`}
-                />
                 <span className="min-w-0">{item.title}</span>
               </a>
             </li>

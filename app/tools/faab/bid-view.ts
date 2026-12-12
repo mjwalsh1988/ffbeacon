@@ -147,7 +147,7 @@ export function asPercent(probability: number): number {
  *
  * `bid_pct` is a share of the league's FULL budget, which is the only figure
  * comparable between a 100 league and a 1,000 one, and it is the rung's own
- * `pct` rounded to a tenth so the payload does not carry float noise.
+ * `pct` set to a tenth so the payload does not carry float noise.
  *
  * `win_chance` reports 0 when the bid could not be priced at all. The
  * parameter is a number and cannot carry "we do not know", so read a 0

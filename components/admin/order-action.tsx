@@ -19,16 +19,16 @@ import { useRouter } from "next/navigation";
 import type { ActionResult } from "@/app/admin/orders/actions";
 
 export const ADMIN_BUTTON =
-  "inline-flex min-h-11 items-center justify-center border border-line bg-ground px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-60";
+  "ss-btn ss-btn-outline ss-btn-sm";
 
 export const ADMIN_PRIMARY =
   "inline-flex min-h-11 items-center justify-center bg-violet px-4 py-2 text-sm font-bold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-60";
 
 export const ADMIN_DANGER =
-  "inline-flex min-h-11 items-center justify-center border border-signal-danger/50 bg-signal-danger/10 px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-signal-danger/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-60";
+  "ss-btn ss-btn-flare ss-btn-sm";
 
 export const ADMIN_FIELD =
-  "mt-1 w-full border border-line bg-ground px-3 py-2.5 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "ss-field mt-1 w-full";
 
 export const ADMIN_LABEL = "block text-xs font-semibold text-ink-subtle";
 

@@ -62,7 +62,7 @@ export function OrderEmailComposer({ orderId }: { orderId: string }) {
           <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
             Preview
           </summary>
-          <div className="mt-1 border border-line bg-ground/30 p-4">
+          <div className="mt-1 border-t-3 border-line pt-4">
             <RichTextView text={body} headingLevel={3} />
           </div>
         </details>

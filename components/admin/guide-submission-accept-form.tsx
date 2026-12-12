@@ -83,7 +83,7 @@ export function GuideSubmissionAcceptForm({
   return (
     <section
       aria-labelledby={headingId}
-      className="border border-violet-ink/50 bg-violet/5 p-4 sm:p-5"
+      className="border-t-3 border-line pt-3"
     >
       {region}
       <h2
@@ -112,7 +112,7 @@ export function GuideSubmissionAcceptForm({
       {error && (
         <p
           role="alert"
-          className="mt-4 border border-signal-danger bg-signal-danger/10 px-3 py-2 text-sm text-ink"
+          className="mt-4 text-sm text-ink border-t-3 border-flare-ink pt-3"
         >
           {error}
         </p>
@@ -127,7 +127,7 @@ export function GuideSubmissionAcceptForm({
                 key={k}
                 className={`inline-flex min-h-[44px] cursor-pointer items-center gap-2 border px-3 text-sm font-semibold ${
                   kind === k
-                    ? "border-accent bg-accent/10 text-ink"
+                    ? "ss-tag"
                     : "border-line bg-ground text-ink-muted"
                 }`}
               >
@@ -155,7 +155,7 @@ export function GuideSubmissionAcceptForm({
             onChange={(e) => setTargetPageKey(e.target.value)}
             disabled={isGlobal}
             aria-describedby={isGlobal ? `${uid}-page-note` : undefined}
-            className="min-h-[44px] border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60"
+            className="ss-field"
           >
             {pages.map((p) => (
               <option key={p.page_key} value={p.page_key}>
@@ -170,7 +170,7 @@ export function GuideSubmissionAcceptForm({
           )}
         </div>
 
-        <div className="flex items-start gap-3 border border-line bg-ground/60 p-3">
+        <div className="flex items-start gap-3 border-t-3 border-line pt-4">
           <AdminSwitch
             checked={isGlobal}
             disabled={pending}
@@ -202,7 +202,7 @@ export function GuideSubmissionAcceptForm({
             value={heading}
             maxLength={GUIDE_HEADING_MAX}
             onChange={(e) => setHeading(e.target.value)}
-            className="min-h-[44px] border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="ss-field"
           />
         </div>
 
@@ -217,7 +217,7 @@ export function GuideSubmissionAcceptForm({
             rows={5}
             onChange={(e) => setBody(e.target.value)}
             placeholder={`Write the ${bodyLabel.toLowerCase()} the visitor was looking for.`}
-            className="min-h-[110px] border border-line bg-ground px-3 py-2 text-sm leading-relaxed text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="ss-field leading-relaxed"
           />
         </div>
 
@@ -226,7 +226,7 @@ export function GuideSubmissionAcceptForm({
             type="button"
             disabled={pending}
             onClick={submit}
-            className="inline-flex min-h-[44px] items-center border border-accent bg-accent/10 px-4 text-sm font-semibold text-ink hover:bg-accent/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
+            className="ss-btn ss-btn-outline ss-btn-sm"
           >
             {pending ? "Publishing..." : "Publish answer"}
           </button>
@@ -234,7 +234,7 @@ export function GuideSubmissionAcceptForm({
             type="button"
             disabled={pending}
             onClick={() => router.push("/admin/signal-guide/submissions")}
-            className="inline-flex min-h-[44px] items-center border border-line bg-ground px-4 text-sm font-semibold text-ink hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
+            className="ss-btn ss-btn-outline ss-btn-sm"
           >
             Cancel
           </button>

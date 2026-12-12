@@ -3,12 +3,12 @@
 import { useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
-import { Scale, Trash2, RotateCcw, Loader2 } from "lucide-react";
+import { Scale, RotateCcw, Loader2 } from "lucide-react";
 import { TradeReviewOffer } from "@/components/commerce/trade-review-offer";
 import { tradeReviewHref } from "@/components/commerce/review-href";
 import type { PublicOffer } from "@/lib/commerce/public-offer";
 import { AssetAutocomplete, type SearchResult } from "./asset-autocomplete";
-import { AssetAvatar } from "./asset-avatar";
+import { PositionChip } from "@/components/position-chip";
 import { LeagueFormatSelector } from "./league-format-selector";
 import { TradeResult, type ResultAssetMetaBySide } from "./trade-result";
 import { runSignalCheck } from "./actions";
@@ -18,32 +18,14 @@ import type { AnalysisInput, SideKey } from "@/lib/signal-check/types";
 import { currentSection, trackEvent } from "@/lib/analytics";
 
 /**
- * Per-side color. Side A is purple and Side B is cyan, matching the value
- * balance bars in the result, so the side you built on the left is the side you
- * read on the left. Color is never the only cue: each panel keeps its "Side A"
- * / "Side B" heading and a letter badge.
+ * Per-side ink. Side A is set in ink and Side B in violet-ink, matching the
+ * two-part share bar in the result, so the side you built on the left is the
+ * side you read on the left. Color is never the only cue: each ledger keeps its
+ * "Side A" / "Side B" heading.
  */
-const SIDE_ACCENT: Record<SideKey, {
-  border: string;
-  edge: string;
-  tint: string;
-  badge: string;
-  dashed: string;
-}> = {
-  a: {
-    border: "border-violet-ink/40",
-    edge: "border-l-violet-ink",
-    tint: "bg-violet/[0.07]",
-    badge: "border-violet-ink/50 bg-violet/20 text-violet-ink",
-    dashed: "border-violet-ink/30",
-  },
-  b: {
-    border: "border-accent/40",
-    edge: "border-l-accent",
-    tint: "bg-accent/[0.07]",
-    badge: "border-accent/50 bg-accent/20 text-accent",
-    dashed: "border-accent/30",
-  },
+const SIDE_INK: Record<SideKey, string> = {
+  a: "text-ink",
+  b: "text-violet-ink",
 };
 
 export interface FormatOption {
@@ -347,14 +329,14 @@ export function SignalCheckBuilder({
       {/* Build the trade */}
       <section aria-labelledby="build-step-heading">
         <div className="flex items-center gap-2">
-          <h2 id="build-step-heading" className="text-base font-semibold text-ink">
+          <h2 id="build-step-heading" className="sr-only">
             Build the trade
           </h2>
           {assetCount > 0 && (
             <button
               type="button"
               onClick={clearAll}
-              className="ml-auto inline-flex min-h-11 items-center gap-1.5 px-3 py-1 text-xs font-medium text-ink-muted transition-colors hover:text-signal-danger focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="ss-btn-outline ss-btn-sm ml-auto min-h-11"
             >
               <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
               Clear all
@@ -362,31 +344,27 @@ export function SignalCheckBuilder({
           )}
         </div>
 
-        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="mt-2 flex flex-col border-y-[3px] border-line lg:flex-row">
           {(["a", "b"] as SideKey[]).map((side) => {
-            const accent = SIDE_ACCENT[side];
+            const sideView = result?.sides.find((x) => x.side === side);
             return (
               <section
                 key={side}
                 aria-labelledby={`side-${side}-heading`}
-                className={`border border-l-4 p-4 sm:p-5 ${accent.border} ${accent.edge} ${accent.tint}`}
+                className={`min-w-0 flex-1 py-5 ${
+                  side === "b"
+                    ? "border-t border-line lg:border-l lg:border-t-0 lg:pl-8"
+                    : "lg:pr-8"
+                }`}
               >
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex items-baseline justify-between gap-2">
                   <h3
                     id={`side-${side}-heading`}
-                    className="flex items-center gap-2 text-lg font-semibold text-ink"
+                    className={`ss-display text-[36px] ${SIDE_INK[side]}`}
                   >
-                    <span
-                      aria-hidden="true"
-                      className={`flex h-7 w-7 shrink-0 items-center justify-center border text-sm font-bold ${accent.badge}`}
-                    >
-                      {side.toUpperCase()}
-                    </span>
                     Side {side.toUpperCase()}
                   </h3>
-                  <span
-                    className={`shrink-0 border bg-ground px-2 py-0.5 text-xs text-ink-subtle ${accent.border}`}
-                  >
+                  <span className="ss-label text-ink-muted">
                     {sides[side].length} {sides[side].length === 1 ? "asset" : "assets"}
                   </span>
                 </div>
@@ -399,48 +377,67 @@ export function SignalCheckBuilder({
                     onSelect={(r) => addAsset(side, r)}
                   />
                 </div>
-  
-                <ul role="list" aria-label={`Assets on Side ${side.toUpperCase()}`} className="mt-4 space-y-2">
+
+                <ul
+                  role="list"
+                  aria-label={`Assets on Side ${side.toUpperCase()}`}
+                  className="mt-3 border-t border-line"
+                >
                   {sides[side].length === 0 ? (
-                    <li
-                      className={`flex items-center gap-2 border border-dashed px-3 py-4 text-sm text-ink-subtle ${accent.dashed}`}
-                    >
+                    <li className="border-b border-line py-4 text-sm text-ink-muted">
                       {allowsPicks
                         ? "Add players or draft picks to this side."
                         : "Add players to this side."}
                     </li>
                   ) : (
-                    sides[side].map((a) => (
-                      <li
-                        key={a.id}
-                        className="flex items-center gap-3 border border-line bg-ground px-3 py-2"
-                      >
-                        <AssetAvatar
-                          kind={a.kind}
-                          sleeperId={a.sleeperId ?? null}
-                          round={a.round ?? null}
-                          name={a.name}
-                          size={44}
-                          decorative
-                        />
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-medium text-ink">{a.name}</span>
-                          {a.detail && (
-                            <span className="block truncate text-xs text-ink-subtle">{a.detail}</span>
-                          )}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => removeAsset(side, a.id)}
-                          aria-label={`Remove ${a.name} from Side ${side.toUpperCase()}`}
-                          className="flex h-11 w-11 shrink-0 items-center justify-center border border-line text-ink-muted transition-colors hover:border-signal-danger/60 hover:text-signal-danger focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                    sides[side].map((a, i) => {
+                      const value = sideView?.assets[i]?.value ?? null;
+                      return (
+                        <li
+                          key={a.id}
+                          className="flex min-h-14 items-center gap-3 border-b border-line py-1.5"
                         >
-                          <Trash2 aria-hidden="true" className="h-4 w-4" />
-                        </button>
-                      </li>
-                    ))
+                          {a.kind === "player" ? (
+                            <PositionChip position={a.position} />
+                          ) : (
+                            <span className="ss-tag shrink-0">PICK</span>
+                          )}
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-[17px] font-bold text-ink">
+                              {a.name}
+                            </span>
+                            {a.detail && (
+                              <span className="ss-fig block truncate text-xs text-ink-muted">
+                                {a.detail}
+                              </span>
+                            )}
+                          </span>
+                          {value !== null && (
+                            <span className="ss-fig shrink-0 text-[17px] font-semibold text-ink">
+                              {value.toLocaleString()}
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => removeAsset(side, a.id)}
+                            aria-label={`Remove ${a.name} from Side ${side.toUpperCase()}`}
+                            className="ss-btn-outline ss-btn-sm shrink-0"
+                          >
+                            Remove
+                          </button>
+                        </li>
+                      );
+                    })
                   )}
                 </ul>
+                {sideView && sideView.total !== null && (
+                  <div className="mt-4 flex items-end justify-between gap-3">
+                    <span className="ss-label text-ink-muted">Side {side.toUpperCase()} total</span>
+                    <span className={`ss-display text-[56px] sm:text-[88px] ${SIDE_INK[side]}`}>
+                      {sideView.total.toLocaleString()}
+                    </span>
+                  </div>
+                )}
               </section>
             );
           })}
@@ -452,7 +449,7 @@ export function SignalCheckBuilder({
           the buttons on the left on desktop and the hint on the right. The
           hint is also the button's description, so it is announced with the
           button either way and the swap costs a screen-reader user nothing. */}
-      <div className="flex flex-col gap-3 border border-line bg-surface/40 p-4 sm:flex-row-reverse sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row-reverse sm:items-center sm:justify-between">
         <p id="run-bar-hint" className="text-sm text-ink-muted sm:text-right">
           {canRun
             ? "Ready to check. We weigh both sides with FF Beacon Values for your format."
@@ -466,7 +463,7 @@ export function SignalCheckBuilder({
             onClick={() => analyze(false)}
             disabled={isPending || !canRun}
             aria-describedby="run-bar-hint"
-            className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 bg-violet px-5 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
+            className="ss-btn w-full sm:w-auto"
           >
             {isPending ? (
               <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
@@ -480,7 +477,7 @@ export function SignalCheckBuilder({
               type="button"
               onClick={() => analyze(true)}
               disabled={isPending}
-              className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 border border-line bg-ground px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
+              className="ss-btn-outline w-full sm:w-auto"
             >
               Create share link
             </button>
@@ -489,7 +486,7 @@ export function SignalCheckBuilder({
       </div>
 
       {error && (
-        <p role="alert" className="border border-signal-danger/40 bg-signal-danger/10 p-4 text-sm text-signal-danger">
+        <p role="alert" className="border-2 border-flare-ink p-4 text-sm font-bold text-flare-ink">
           {error}
         </p>
       )}
@@ -548,17 +545,11 @@ export function SignalCheckBuilder({
 
 function ResultEmpty({ canRun }: { canRun: boolean }) {
   return (
-    <div className="border border-dashed border-line bg-surface/30 p-8 text-center">
-      <span
-        aria-hidden="true"
-        className="mx-auto flex h-12 w-12 items-center justify-center border border-line bg-ground text-accent"
-      >
-        <Scale className="h-5 w-5" />
-      </span>
-      <p className="mt-4 text-base font-semibold text-ink">
+    <div className="border-t border-line py-6">
+      <p className="text-base font-bold text-ink">
         {canRun ? "You're all set. Run the check." : "Your verdict shows up here"}
       </p>
-      <p className="mx-auto mt-1 max-w-md text-sm text-ink-muted">
+      <p className="mt-1 max-w-md text-sm text-ink-muted">
         {canRun
           ? "Press Run Signal Check to see who wins, by how much, and why."
           : "Pick your format, add players to both sides, then run the check to get the Beacon Verdict."}
@@ -569,20 +560,20 @@ function ResultEmpty({ canRun }: { canRun: boolean }) {
 
 function ResultLoading() {
   return (
-    <div className="border border-line bg-surface p-6" aria-busy="true">
+    <div className="border-t border-line py-6" aria-busy="true">
       <p className="flex items-center gap-2 text-sm font-medium text-accent">
         <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
         Weighing both sides with FF Beacon Values...
       </p>
       <div aria-hidden="true" className="mt-5 space-y-4">
-        <div className="h-8 w-2/3 animate-pulse motion-reduce:animate-none bg-line/60" />
+        <div className="h-8 w-2/3 animate-pulse motion-reduce:animate-none bg-wash" />
         <div className="space-y-2.5">
           <div className="h-3.5 w-full animate-pulse motion-reduce:animate-none bg-line/60" />
           <div className="h-3.5 w-5/6 animate-pulse motion-reduce:animate-none bg-line/50" />
         </div>
         <div className="grid grid-cols-2 gap-4">
-          <div className="h-24 animate-pulse motion-reduce:animate-none bg-line/40" />
-          <div className="h-24 animate-pulse motion-reduce:animate-none bg-line/40" />
+          <div className="h-24 animate-pulse motion-reduce:animate-none bg-wash" />
+          <div className="h-24 animate-pulse motion-reduce:animate-none bg-wash" />
         </div>
       </div>
     </div>

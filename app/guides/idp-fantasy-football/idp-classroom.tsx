@@ -20,12 +20,12 @@ import type { GuidePlayerLine } from "@/lib/guides/idp-seasons";
 import { MIN_GAMES, type StabilityFigure } from "@/lib/guides/idp-stability";
 import { REPEATS_AT, chaseOrIgnore } from "@/lib/guides/idp-scarcity";
 
-const PANEL = "mt-6 border border-line bg-surface/50 p-4 sm:p-5";
+const PANEL = "mt-6 border-t-[3px] border-line pt-4";
 const RADIO = (checked: boolean) =>
   `flex min-h-11 cursor-pointer items-center gap-2 border px-3 py-2 text-sm transition-colors focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus ${
     checked
-      ? "border-accent bg-accent/10 text-ink"
-      : "border-line bg-ground/60 text-ink-muted hover:border-line-accent"
+      ? "border-accent bg-wash text-ink"
+      : "border-line bg-ground text-ink-muted hover:bg-wash"
   }`;
 
 /* ---------- Scoring switcher ---------- */
@@ -210,7 +210,7 @@ export function ScoringSwitcher({
           <button
             type="button"
             onClick={() => setCustom(defaultCustom())}
-            className="mt-3 min-h-11 border border-line px-3 text-sm text-ink-muted hover:border-line-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="ss-btn ss-btn-outline ss-btn-sm mt-3"
           >
             Reset to Sleeper default
           </button>
@@ -219,24 +219,24 @@ export function ScoringSwitcher({
       <p aria-live="polite" className="sr-only">
         {announce}
       </p>
-      <div className="mt-4 overflow-x-auto" role="region" aria-label="Ranked players under the chosen scoring" tabIndex={0}>
-        <table className="w-full min-w-[22rem] text-sm">
+      <div className="ss-scroll mt-4 overflow-x-auto" role="region" aria-label="Ranked players under the chosen scoring" tabIndex={0}>
+        <table className="ss-table min-w-[22rem]">
           <caption className="sr-only">
             Top defenders of {season}, ranked under {choiceLabel(choice)}.
           </caption>
-          <thead className="text-left text-[11px] uppercase tracking-wider text-ink-subtle">
-            <tr className="border-b border-line">
-              <th scope="col" className="py-2 pr-3 font-semibold">Rank</th>
-              <th scope="col" className="py-2 pr-3 font-semibold">Player</th>
-              <th scope="col" className="py-2 pr-3 font-semibold">Position</th>
-              <th scope="col" className="py-2 pr-3 text-right font-semibold">Points</th>
+          <thead>
+            <tr>
+              <th scope="col">Rank</th>
+              <th scope="col">Player</th>
+              <th scope="col">Position</th>
+              <th scope="col" className="!text-right">Points</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-line/60">
+          <tbody>
             {pooled.map((p, i) => (
               <tr key={p.id}>
-                <td className="py-1.5 pr-3 font-mono tabular-nums text-ink-muted">{i + 1}</td>
-                <th scope="row" className="py-1.5 pr-3 text-left font-medium text-ink">
+                <td className="font-mono tabular-nums text-ink-muted">{i + 1}</td>
+                <th scope="row" className="font-medium text-ink">
                   {p.slug ? (
                     <Link href={`/players/${p.slug}`} className="hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus">
                       {p.name}
@@ -245,8 +245,8 @@ export function ScoringSwitcher({
                     p.name
                   )}
                 </th>
-                <td className="py-1.5 pr-3 text-ink-muted">{positionNoun(p.position)}</td>
-                <td className="py-1.5 pr-3 text-right font-mono tabular-nums text-ink">{p.points.toFixed(1)}</td>
+                <td className="text-ink-muted">{positionNoun(p.position)}</td>
+                <td className="!text-right font-mono tabular-nums text-ink">{p.points.toFixed(1)}</td>
               </tr>
             ))}
           </tbody>
@@ -558,7 +558,7 @@ export function InSeasonChecklist() {
         <ul role="list" className="space-y-2">
           {CHECKLIST.map((item, i) => (
             <li key={item}>
-              <label className="flex min-h-11 cursor-pointer items-start gap-3 border border-line bg-ground/60 px-3 py-2 text-sm text-ink-muted focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus">
+              <label className="flex min-h-11 cursor-pointer items-start gap-3 border-t border-line px-2 py-2 text-sm text-ink-muted hover:bg-wash focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus">
                 <input
                   type="checkbox"
                   checked={done[i]}

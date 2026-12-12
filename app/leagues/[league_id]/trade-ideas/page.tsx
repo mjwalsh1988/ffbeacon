@@ -394,23 +394,11 @@ export default async function LeagueTradeFinderPage({
       <>
         <section
           aria-labelledby="tf-intro"
-          className="relative overflow-hidden border border-line-accent p-5 sm:p-6"
-          style={{
-            backgroundImage:
-              "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.13) 0%, transparent 55%), radial-gradient(ellipse at 100% 0%, rgba(34, 211, 238, 0.10) 0%, transparent 60%)",
-          }}
+          className="border-t-[3px] border-line pt-4"
         >
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-px"
-            style={{
-              backgroundImage:
-                "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-            }}
-          />
           {/* The masthead above already says League Pulse, so this eyebrow
               names what the section does instead of repeating the brand. */}
-          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-accent">
+          <p className="ss-kicker">
             Offer builder
           </p>
           {/* An h2: the masthead above owns this page's h1 (the league name). */}
@@ -494,7 +482,7 @@ export default async function LeagueTradeFinderPage({
 
           <aside
             aria-label="About these numbers"
-            className="space-y-6 xl:sticky xl:top-[5.5rem] xl:self-start"
+            className="space-y-6 xl:sticky xl:top-4 xl:self-start"
           >
             {/* Build mode only. It is the scale the evaluation's figures are
                 read against: "adds 4.3 points a week" means something different
@@ -1201,7 +1189,7 @@ async function BuildSection({
           Trade evaluation
         </h2>
         {decoded.droppedTokens > 0 && (
-          <p className="mb-3 border border-line bg-surface p-3 text-sm leading-relaxed text-ink-muted">
+          <p className="mb-3 border-t-3 border-line pt-3 text-sm leading-relaxed text-ink-muted">
             This link was partial.{" "}
             {decoded.droppedTokens === 1
               ? "One piece of it"
@@ -1223,8 +1211,8 @@ async function BuildSection({
                   aria-current={active ? "true" : undefined}
                   className={`inline-flex min-h-11 items-center border px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                     active
-                      ? "border-accent/60 bg-accent/10 text-accent"
-                      : "border-line text-ink-muted hover:border-accent/60 hover:text-ink"
+                      ? "border-line bg-wash text-ink"
+                      : "border-line text-ink-muted hover:border-ink hover:text-ink"
                   }`}
                 >
                   {option.label}
@@ -1581,7 +1569,7 @@ function TeamChooser({
             <li key={team.rosterId}>
               <Link
                 href={`/leagues/${sleeperLeagueId}/trade-ideas?${qs.toString()}`}
-                className="flex min-h-11 items-center border border-line bg-surface px-3 py-2 text-sm font-semibold text-ink transition-colors hover:border-accent/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="flex min-h-11 items-center border-b border-line py-2 text-sm font-semibold text-ink transition-colors hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 {/* teamName already pairs the name with the handle, so this
                     is one line rather than two. */}

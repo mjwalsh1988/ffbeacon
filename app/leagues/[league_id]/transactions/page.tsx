@@ -274,7 +274,7 @@ export default async function LeagueTransactionsPage({
               The rankings on the overview are frozen at the end of the season;
               these grades are not, because pricing a trade as of the day it was
               made needs a dated value lookup this page does not do yet. */}
-          <p className="border border-dashed border-line bg-ground/40 px-3 py-2.5 text-xs leading-relaxed text-ink-muted">
+          <p className="border border-dashed border-line bg-ground px-3 py-2.5 text-xs leading-relaxed text-ink-muted">
             {seasonComplete ? (
               <span className="font-medium text-ink">This season is finished. </span>
             ) : null}
@@ -298,7 +298,7 @@ export default async function LeagueTransactionsPage({
 
         <aside
           aria-label="Activity summary and links"
-          className="space-y-6 xl:sticky xl:top-[5.5rem] xl:self-start"
+          className="space-y-6 xl:sticky xl:top-4 xl:self-start"
         >
           <Panel eyebrow="Go deeper" title="Explore this league">
             <ul className="space-y-2">
@@ -487,19 +487,19 @@ async function TransactionsFeed({
                     ? `${countLabel}, values via ${sourceDisplay} in ${formatDisplay}.`
                     : `${countLabel}.`
               }
-              bodyClassName="bg-ground/30 p-4 sm:p-5"
+              bodyClassName="pt-4"
             >
               {tradeAnalysis?.formatNotice && (
                 <p
                   role="status"
-                  className="mb-4 border border-accent/30 bg-accent/5 p-3 text-xs leading-relaxed text-ink-muted"
+                  className="mb-4 border-t-3 border-line pt-3 text-xs leading-relaxed text-ink-muted"
                 >
                   {tradeAnalysis.formatNotice}
                 </p>
               )}
 
               {rows.length === 0 ? (
-                <div className="border border-line bg-ground/40 p-8 text-center">
+                <div className="border-t-3 border-line py-8 text-center">
                   <p className="text-sm text-ink-muted">
                     {showingOnlyTrades
                       ? "No trades in this league yet. Uncheck Trade in the filters to see waivers and free agent moves."
@@ -507,10 +507,8 @@ async function TransactionsFeed({
                   </p>
                 </div>
               ) : (
-                // Wide gaps, not hairlines. Each entry is a self-contained
-                // card, so the empty space between them is what says one has
-                // ended, and 1rem did not read as a gap between two bordered
-                // blocks sitting on a similar background.
+                // Wide gaps. Each entry opens on its own top rule, and the
+                // empty space between entries says one has ended.
                 <ol
                   className="space-y-7 sm:space-y-8"
                   role="list"
@@ -585,14 +583,14 @@ async function TransactionsFeed({
 function FeedSkeleton() {
   return (
     <div role="status" aria-live="polite" className="space-y-6">
-      <div className="border border-line bg-surface/50 px-4 py-3 sm:px-5">
+      <div className="border-t-3 border-line pt-3">
         <p className="text-sm text-ink-muted">Loading filters</p>
       </div>
-      <div className="border border-line bg-surface/50 p-4 sm:p-5">
+      <div className="border-t-3 border-line pt-4">
         <p className="text-sm text-ink-muted">Loading transactions</p>
         <div aria-hidden="true" className="mt-4 space-y-7">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="h-40 animate-pulse motion-reduce:animate-none bg-ground/60" />
+            <div key={i} className="h-40 animate-pulse motion-reduce:animate-none bg-wash" />
           ))}
         </div>
       </div>
@@ -614,11 +612,11 @@ function ExploreLink({
   return (
     <Link
       href={href}
-      className="group flex min-h-11 items-center gap-3 border border-line bg-ground/50 px-3 py-2.5 transition-colors hover:border-accent/50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      className="group flex min-h-11 items-center gap-3 border-b border-line py-2.5 transition-colors hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
     >
       <span
         aria-hidden="true"
-        className="flex h-8 w-8 shrink-0 items-center justify-center border border-line bg-surface text-accent"
+        className="flex h-8 w-8 shrink-0 items-center justify-center text-ink"
       >
         <Icon className="h-4 w-4" />
       </span>
@@ -628,7 +626,7 @@ function ExploreLink({
       </span>
       <ArrowRight
         aria-hidden="true"
-        className="h-4 w-4 shrink-0 text-ink-subtle transition-colors group-hover:text-accent"
+        className="h-4 w-4 shrink-0 text-ink-subtle transition-colors group-hover:text-ink"
       />
     </Link>
   );
@@ -658,7 +656,7 @@ function PaginationLink({
   if (disabled) {
     return (
       <span
-        className="inline-flex min-h-11 items-center border border-line px-4 py-2 text-sm text-ink-subtle"
+        className="ss-btn ss-btn-outline ss-btn-sm"
         aria-disabled="true"
       >
         {label}
@@ -668,7 +666,7 @@ function PaginationLink({
   return (
     <Link
       href={href}
-      className="inline-flex min-h-11 items-center border border-line bg-surface px-4 py-2 text-sm text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline-3 focus-visible:outline-focus"
+      className="ss-btn ss-btn-outline ss-btn-sm"
     >
       {label}
     </Link>

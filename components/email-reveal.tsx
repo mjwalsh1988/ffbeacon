@@ -15,11 +15,9 @@ const EMAIL_CHARS = [
   99, 111, 109,
 ];
 
-const BUTTON_BASE =
-  "inline-flex min-h-11 items-center gap-1.5 px-4 py-2.5 text-sm font-semibold focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
-const PRIMARY_STYLE = "bg-violet text-on-violet transition-opacity hover:opacity-90";
-const SECONDARY_STYLE =
-  "border border-line bg-ground text-ink transition-colors hover:border-accent/60 hover:text-accent";
+const BUTTON_BASE = "ss-btn";
+const PRIMARY_STYLE = "ss-btn-violet";
+const SECONDARY_STYLE = "ss-btn-outline";
 
 export function EmailReveal({
   variant = "primary",

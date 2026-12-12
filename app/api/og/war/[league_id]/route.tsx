@@ -1,3 +1,4 @@
+import { OG_COLORS } from "@/lib/og/brand";
 import { ImageResponse } from "next/og";
 import { createAdminClient } from "@/lib/supabase/server";
 import { buildChartGeometry, WAR_CHART_MAX_RANK } from "@/lib/positional-war/chart-geometry";
@@ -18,7 +19,7 @@ import {
   notFoundImage,
 } from "./card";
 import { OG_FONT_FAMILY, OG_FONTS } from "@/lib/og/assets";
-import { OgBrandMark } from "@/lib/og/brand";
+import { OgBrandMark, OG_DISPLAY_STYLE, OG_MONO_STYLE } from "@/lib/og/brand";
 
 export const runtime = "nodejs";
 
@@ -114,7 +115,7 @@ export async function GET(
   const legendRows = buildLegendRows(curves);
   const headline = buildHeadline(curves) ?? "Positional WAR is still calculating.";
   const defensiveNote = hasDefensiveCurve(cacheRows ?? []) ? DEFENSIVE_CURVE_NOTE : null;
-  const { BG, BG_BASE, INK, INK_MUTED, INK_SUBTLE, PURPLE, CYAN } = BRAND;
+  const { INK, INK_MUTED, INK_SUBTLE } = BRAND;
 
   return new ImageResponse(
     (
@@ -124,14 +125,14 @@ export async function GET(
           height: "100%",
           display: "flex",
           flexDirection: "column",
-          background: `linear-gradient(180deg, ${BG} 0%, ${BG_BASE} 100%)`,
+          background: OG_COLORS.ground,
           color: INK,
           fontFamily: OG_FONT_FAMILY,
           padding: "40px 48px 28px 48px",
           position: "relative",
         }}
       >
-        {/* Beacon gradient accent */}
+        {/* Ink rule along the top edge */}
         <div
           style={{
             position: "absolute",
@@ -139,7 +140,7 @@ export async function GET(
             left: 0,
             right: 0,
             height: 6,
-            background: `linear-gradient(135deg, ${PURPLE} 0%, ${CYAN} 100%)`,
+            background: OG_COLORS.ink,
           }}
         />
 
@@ -157,9 +158,9 @@ export async function GET(
         {/* Card title */}
         <h1
           style={{
-            fontSize: 34,
-            fontWeight: 900,
-            letterSpacing: -0.5,
+            ...OG_DISPLAY_STYLE,
+            fontSize: 56,
+            lineHeight: 1,
             margin: "8px 0 0 0",
           }}
         >
@@ -188,11 +189,10 @@ export async function GET(
                 style={{
                   width: 10,
                   height: 10,
-                  borderRadius: 999,
                   background: row.color,
                 }}
               />
-              <p style={{ fontSize: 18, fontWeight: 900, color: INK, margin: 0, fontFamily: OG_FONT_FAMILY }}>
+              <p style={{ ...OG_MONO_STYLE, fontSize: 18, color: INK, margin: 0 }}>
                 {row.label}
               </p>
             </div>
@@ -200,7 +200,20 @@ export async function GET(
         </div>
 
         {/* Deterministic headline, matching the rail summary's template */}
-        <p style={{ fontSize: 20, color: INK, margin: "14px 0 0 0", fontWeight: 900 }}>{headline}</p>
+        <p
+          style={{
+            ...OG_DISPLAY_STYLE,
+            textTransform: "none",
+            fontSize: 28,
+            margin: "14px 0 0 0",
+            alignSelf: "flex-start",
+            background: OG_COLORS.lamp,
+            color: OG_COLORS.onLamp,
+            padding: "0 10px",
+          }}
+        >
+          {headline}
+        </p>
         {defensiveNote && (
           <p style={{ fontSize: 16, color: INK_MUTED, margin: "6px 0 0 0" }}>{defensiveNote}</p>
         )}

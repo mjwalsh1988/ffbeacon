@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowRight, Database, Layers, Filter, Info } from "lucide-react";
+import { ArrowRight, Database, Layers } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import {
   resolveSourceForFormat,
@@ -342,9 +342,9 @@ export async function RankingsView({
           <p
             role="status"
             aria-live="polite"
-            className="mb-4 border border-dashed border-line bg-surface px-4 py-2 text-sm text-ink-muted"
+            className="mb-4 border-l-4 border-line py-1 pl-3 text-base text-ink-muted"
           >
-            <span className="font-medium text-ink">
+            <span className="font-bold text-ink">
               Switched to {reconciled.fallback.toName}
             </span>{" "}
             because {reconciled.fallback.sourceName} doesn{"'"}t provide values
@@ -354,26 +354,27 @@ export async function RankingsView({
         {rankingsResolution.fellBack && rankingsResolution.source && (
           <p
             role="status"
-            className="mb-4 border border-dashed border-line bg-surface px-4 py-2 text-sm text-ink-muted"
+            className="mb-4 border-l-4 border-line py-1 pl-3 text-base text-ink-muted"
           >
-            <span className="font-medium text-ink">Heads up:</span> No{" "}
+            <span className="font-bold text-ink">Heads up:</span> No{" "}
             {describeSource(registry, rankingsResolution.requested)} data
             available for {format.display_name}. Showing{" "}
             {describeSource(registry, rankingsResolution.source)} data instead.
           </p>
         )}
 
+        {/* The title, its tags and the two summary figures, then the board at
+            once. The intro, the how-to-read notes and the format hint sit
+            below the table. */}
         <PageMasthead
           eyebrow={eyebrow}
           title={title}
-          description={intro}
           chips={chips}
           stats={stats}
           actions={
             <>
-              {/* Short labels on purpose: the hero shows two of these three
-                  buttons at once, and the longer wording pushed the pair onto
-                  two rows at phone width. */}
+              {/* Short labels on purpose: the pair stays on one row at phone
+                  width. */}
               <MemberHeroCta
                 isMember={isMember}
                 size="lg"
@@ -383,18 +384,13 @@ export async function RankingsView({
                 memberIcon="arrow-down"
                 joinLabel="Join Discord"
               />
-              <Link
-                href="/tools"
-                className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
-              >
+              <Link href="/tools" className="ss-btn ss-btn-outline">
                 Free Tools
                 <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
               </Link>
             </>
           }
-        >
-          <SwitchFormatHint />
-        </PageMasthead>
+        />
 
         <section
           id="rankings-board"
@@ -408,86 +404,44 @@ export async function RankingsView({
               headingId="rankings-board-heading"
             />
           )}
-          <div className="mb-8">
-            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-accent">
-              The board
-            </p>
+          <div className="mb-6">
+            <p className="ss-kicker mb-3">The board</p>
             <h2
               id="rankings-board-heading"
-              className="text-3xl font-semibold tracking-tight sm:text-4xl"
+              className="ss-display text-[clamp(32px,4vw,44px)]"
             >
               Every ranked player, in one sortable view.
             </h2>
-            <p className="mt-3 max-w-2xl text-base leading-relaxed text-ink-muted">
-              {rows.length.toLocaleString("en-US")} players in {format.display_name},
-              sorted by current market value. Click any column header to
-              re-sort, or open a player&apos;s row for the full breakdown.
-            </p>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
-              <span className="font-medium text-ink">Tier</span> is worked out
-              from the value cliffs inside each position, so a tier of two and
-              a tier of eleven are both normal answers, and the top player in
-              each one is ringed.{" "}
-              <span className="font-medium text-ink">Gap</span> is how far the
-              value falls to the next player at the same position, which is
-              the number that says whether waiting a round costs you anything.
-            </p>
-            <GlossaryTermsNote
-              links={glossaryLinks}
-              superflex={format.is_superflex}
-              dynasty={format.league_type === "dynasty"}
-            />
           </div>
 
-          {/* Filter card. Icon chip plus label, stacking gracefully on mobile:
-              icon + label on top, chips wrap below, every chip is 44px tall for
-              touch. */}
-          <div
-            className="relative mb-5 overflow-hidden border border-line bg-surface p-4 sm:p-5"
-            style={{ boxShadow: "0 0 48px -40px rgba(168, 85, 247, 0.55)" }}
-          >
-            <span
-              aria-hidden="true"
-              className="absolute inset-y-0 left-0 w-px"
-              style={{
-                backgroundImage:
-                  "linear-gradient(180deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-              }}
-            />
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-5">
-              <div className="flex items-center gap-3">
-                <span
-                  aria-hidden="true"
-                  className="flex h-10 w-10 shrink-0 items-center justify-center border border-line bg-ground text-accent"
-                >
-                  <Filter className="h-4 w-4" />
-                </span>
-                <p
-                  id="position-filter-label"
-                  className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle"
-                >
-                  Filter by position
-                </p>
-              </div>
-              <nav
-                aria-labelledby="position-filter-label"
-                className="flex flex-wrap gap-2 sm:flex-1"
-              >
+          {/* Position filter: one joined row of 44 px buttons. It scrolls
+              sideways inside its own box rather than wrapping on a phone. */}
+          <div className="mb-5">
+            <p
+              id="position-filter-label"
+              className="ss-label mb-2 font-semibold text-ink-muted"
+            >
+              Filter by position
+            </p>
+            <nav
+              aria-labelledby="position-filter-label"
+              className="ss-scroll flex overflow-x-auto pl-0.5"
+            >
+              <FilterLink
+                href={positionHref()}
+                active={!position}
+                label="All positions"
+                first
+              />
+              {POSITIONS.map((pos) => (
                 <FilterLink
-                  href={positionHref()}
-                  active={!position}
-                  label="All positions"
+                  key={pos}
+                  href={positionHref(pos)}
+                  active={position === pos}
+                  label={pos}
                 />
-                {POSITIONS.map((pos) => (
-                  <FilterLink
-                    key={pos}
-                    href={positionHref(pos)}
-                    active={position === pos}
-                    label={pos}
-                  />
-                ))}
-              </nav>
-            </div>
+              ))}
+            </nav>
           </div>
 
           {/* The board's own state in four figures, before the 500 rows. A
@@ -495,9 +449,9 @@ export async function RankingsView({
               week or where the one real cliff is, and both are in the rows. */}
           <BoardPulsePanel pulse={pulse} />
 
-          <div className="overflow-hidden border border-line bg-surface">
+          <div>
             {rows.length === 0 ? (
-              <p className="p-6 text-sm text-ink-muted">
+              <p className="py-6 text-base text-ink-muted">
                 No ranking data for this format yet. Try a different format.
               </p>
             ) : (
@@ -522,21 +476,49 @@ export async function RankingsView({
           />
         </div>
 
+        {/* How to read the board: the page intro, the count and tier notes,
+            the glossary pointers and the format hint, under the table. */}
+        <div className="ss-rule-section mt-10 pt-4">
+          <div className="max-w-[70ch] text-[17px] leading-normal text-ink">
+            {intro}
+          </div>
+          <p className="mt-3 max-w-[70ch] text-base leading-relaxed text-ink-muted">
+            {rows.length.toLocaleString("en-US")} players in {format.display_name},
+            sorted by current market value. Click any column header to
+            re-sort, or open a player&apos;s row for the full breakdown.
+          </p>
+          <p className="mt-2 max-w-[70ch] text-base leading-relaxed text-ink-muted">
+            <span className="font-bold text-ink">Tier</span> is worked out
+            from the value cliffs inside each position, so a tier of two and
+            a tier of eleven are both normal answers, and the top player in
+            each one is ringed.{" "}
+            <span className="font-bold text-ink">Gap</span> is how far the
+            value falls to the next player at the same position, which is
+            the number that says whether waiting a round costs you anything.
+          </p>
+          <GlossaryTermsNote
+            links={glossaryLinks}
+            superflex={format.is_superflex}
+            dynasty={format.league_type === "dynasty"}
+          />
+          <div className="mt-5">
+            <SwitchFormatHint />
+          </div>
+        </div>
+
         {faqItems.length > 0 && (
           <section
             aria-labelledby="rankings-faq-heading"
-            className="mt-12 border-t border-line pt-10"
+            className="ss-rule-section mt-12 pt-4"
           >
-            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-accent">
-              Questions
-            </p>
+            <p className="ss-kicker mb-3">Questions</p>
             <h2
               id="rankings-faq-heading"
-              className="text-3xl font-semibold tracking-tight sm:text-4xl"
+              className="ss-display text-[clamp(32px,4vw,44px)]"
             >
               What this board is telling you.
             </h2>
-            <p className="mb-6 mt-3 max-w-2xl text-base leading-relaxed text-ink-muted">
+            <p className="mb-6 mt-3 max-w-[70ch] text-base leading-relaxed text-ink-muted">
               Answered from the rows above, so these move when the board moves.
             </p>
             <FaqAccordion items={faqItems} />
@@ -545,12 +527,9 @@ export async function RankingsView({
 
         {/* Plan R-18: the board stays offense-only, and says where defenders
             are covered instead of leaving an IDP reader to wonder. */}
-        <p className="mt-8 text-sm text-ink-muted">
+        <p className="mt-8 text-base text-ink-muted">
           Individual defensive players are not on this board: no value source prices them. The{" "}
-          <Link
-            href="/guides/idp-fantasy-football"
-            className="font-medium text-accent underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
-          >
+          <Link href="/guides/idp-fantasy-football" className="ss-link font-bold">
             IDP guide
           </Link>{" "}
           covers how linebackers, defensive linemen and defensive backs score.
@@ -650,13 +629,13 @@ function GlossaryTermsNote({
   if (links.length === 0) return null;
 
   return (
-    <p className="mt-3 max-w-2xl text-sm text-ink-muted">
+    <p className="mt-3 max-w-[70ch] text-base text-ink-muted">
       New to this format? Brush up on{" "}
       {links.map((link, i) => (
         <span key={link.id}>
           <Link
             href={`/guides/fantasy-football-terms#${link.id}`}
-            className="text-accent underline underline-offset-4 hover:text-accent/80"
+            className="ss-link font-bold"
           >
             {link.anchorText}
           </Link>
@@ -676,7 +655,7 @@ function GlossaryTermsNote({
           Then read{" "}
           <Link
             href="/guides/superflex-strategy"
-            className="text-accent underline underline-offset-4 hover:text-accent/80"
+            className="ss-link font-bold"
           >
             the superflex strategy guide
           </Link>{" "}
@@ -689,7 +668,7 @@ function GlossaryTermsNote({
           The{" "}
           <Link
             href="/guides/dynasty-strategy"
-            className="text-accent underline underline-offset-4 hover:text-accent/80"
+            className="ss-link font-bold"
           >
             dynasty strategy guide
           </Link>{" "}
@@ -705,10 +684,12 @@ function FilterLink({
   href,
   active,
   label,
+  first = false,
 }: {
   href: string;
   active: boolean;
   label: string;
+  first?: boolean;
 }) {
   return (
     <Link
@@ -717,11 +698,7 @@ function FilterLink({
       // the scroll so a position click glides down to the board instead.
       scroll={false}
       aria-current={active ? "page" : undefined}
-      className={`inline-flex min-h-11 items-center border px-4 text-sm font-medium transition-all focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-        active
-          ? "border-violet-ink/60 bg-violet/15 text-ink "
-          : "border-line bg-ground text-ink-muted hover:border-line-accent hover:text-ink"
-      }`}
+      className={`ss-seg shrink-0 ${first ? "" : "-ml-0.5"}`}
     >
       {label}
     </Link>
@@ -729,7 +706,7 @@ function FilterLink({
 }
 
 /**
- * Sits inside the masthead and answers the question readers keep
+ * Sits in the notes under the table and answers the question readers keep
  * asking: how do I see another format, and do you even publish them? Both are
  * already true and already shipped, they just live in a header control people
  * miss, especially on a phone where it hides behind the hamburger.
@@ -746,18 +723,9 @@ function FilterLink({
  */
 function SwitchFormatHint() {
   return (
-    <div
-      className="flex items-start gap-3 border border-dashed border-line bg-surface px-4 py-3.5"
-      style={{ boxShadow: "0 0 48px -40px rgba(34, 211, 238, 0.55)" }}
-    >
-      <span
-        aria-hidden="true"
-        className="flex h-10 w-10 shrink-0 items-center justify-center border border-line bg-ground text-accent"
-      >
-        <Info className="h-4 w-4" />
-      </span>
-      <p className="min-w-0 flex-1 self-center text-sm leading-relaxed text-ink-muted">
-        <span className="font-semibold text-ink">Play a different format?</span>{" "}
+    <div className="max-w-[70ch]">
+      <p className="text-base leading-relaxed text-ink-muted">
+        <span className="font-bold text-ink">Play a different format?</span>{" "}
         Redraft, dynasty, superflex, and TE premium are all ranked already,
         updated daily.{" "}
         <span className="md:hidden">

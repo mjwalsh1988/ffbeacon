@@ -106,8 +106,8 @@ export function BidWorksheet() {
   const radioClass = (checked: boolean) =>
     `flex min-h-11 cursor-pointer items-center gap-2 border px-3 py-2 text-sm transition-colors focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus ${
       checked
-        ? "border-accent bg-accent/10 text-ink"
-        : "border-line bg-ground/60 text-ink-muted hover:border-line-accent"
+        ? "border-accent bg-wash text-ink"
+        : "border-line bg-ground text-ink-muted hover:bg-wash"
     }`;
 
   const Mark = ({ checked }: { checked: boolean }) =>
@@ -119,12 +119,9 @@ export function BidWorksheet() {
 
   return (
     <div
-      className="p-px"
-      style={{
-        backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)",
-      }}
+      className="border-t-3 border-line"
     >
-      <div className="bg-surface-elevated p-4 sm:p-5">
+      <div className="pt-4">
         <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
           Try it: build a bid ladder
         </h3>
@@ -217,13 +214,13 @@ export function BidWorksheet() {
         <div
           aria-live="polite"
           aria-atomic="true"
-          className="mt-4 border-l-4 border-accent/60 bg-ground/60 p-3 sm:p-4"
+          className="mt-4 border-y-[3px] border-line py-3"
         >
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
             Your ladder, with {budget} dollars left
           </p>
           <dl className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
-            <div className="border border-line bg-surface/60 px-3 py-2">
+            <div className="border-t-[3px] border-line px-3 py-2">
               <dt className="text-[11px] uppercase tracking-[0.12em] text-ink-subtle">
                 Bid this
               </dt>
@@ -231,7 +228,7 @@ export function BidWorksheet() {
                 {likely} dollars
               </dd>
             </div>
-            <div className="border border-line bg-surface/60 px-3 py-2">
+            <div className="border-t-[3px] border-line px-3 py-2">
               <dt className="text-[11px] uppercase tracking-[0.12em] text-ink-subtle">
                 To be sure
               </dt>
@@ -239,7 +236,7 @@ export function BidWorksheet() {
                 {sure} dollars
               </dd>
             </div>
-            <div className="border border-line bg-surface/60 px-3 py-2">
+            <div className="border-t-[3px] border-line px-3 py-2">
               <dt className="text-[11px] uppercase tracking-[0.12em] text-ink-subtle">
                 Walk away above
               </dt>
@@ -283,7 +280,7 @@ export function PreBidChecklist() {
   const done = checked.filter(Boolean).length;
 
   return (
-    <fieldset className="border border-line bg-surface/60 p-4 sm:p-5">
+    <fieldset className="border-t-[3px] border-line pt-4">
       <legend className="px-1 text-sm font-semibold text-ink">
         The eight questions
       </legend>
@@ -298,7 +295,7 @@ export function PreBidChecklist() {
             <li key={item}>
               <label
                 htmlFor={id}
-                className="flex min-h-11 cursor-pointer items-start gap-3 px-2 py-2 text-sm leading-relaxed text-ink transition-colors hover:bg-ink/[0.04]"
+                className="flex min-h-11 cursor-pointer items-start gap-3 px-2 py-2 text-sm leading-relaxed text-ink transition-colors hover:bg-wash"
               >
                 <input
                   id={id}
@@ -307,7 +304,7 @@ export function PreBidChecklist() {
                   onChange={() =>
                     setChecked((prev) => prev.map((v, j) => (j === i ? !v : v)))
                   }
-                  className="mt-1 h-4 w-4 shrink-0 accent-[#22D3EE] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  className="mt-1 h-4 w-4 shrink-0 accent-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 />
                 <span
                   className={checked[i] ? "text-ink-muted line-through" : ""}

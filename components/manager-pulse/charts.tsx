@@ -72,7 +72,7 @@ export function RankedBars({
           >
             {row.label}
           </span>
-          <span className="hidden h-2.5 flex-1 overflow-hidden bg-line/50 sm:block">
+          <span className="hidden h-2.5 flex-1 overflow-hidden bg-wash sm:block">
             <span
               aria-hidden="true"
               className={`block h-full ${row.barClass ?? barClass}`}
@@ -143,11 +143,11 @@ export function DivergingBars({
             </span>
             <span
               aria-hidden="true"
-              className="relative hidden h-2.5 flex-1 bg-line/50 sm:block"
+              className="relative hidden h-2.5 flex-1 bg-wash sm:block"
             >
               {/* The center line, so a reader can see which side a bar is on
                   without measuring it against its neighbors. */}
-              <span className="absolute inset-y-[-2px] left-1/2 w-px -translate-x-1/2 bg-line-accent" />
+              <span className="absolute inset-y-[-2px] left-1/2 w-px -translate-x-1/2 bg-ink" />
               <span
                 className={`absolute top-0 h-full ${
                   row.value >= 0 ? positiveClass : negativeClass
@@ -200,7 +200,7 @@ export function StackedShareBar({ segments }: { segments: ShareSegment[] }) {
     <div>
       <div
         aria-hidden="true"
-        className="flex h-3 w-full overflow-hidden bg-line/50"
+        className="flex h-3 w-full overflow-hidden bg-wash"
       >
         {rows.map((row) => (
           <span

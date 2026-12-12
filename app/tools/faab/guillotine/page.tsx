@@ -113,7 +113,7 @@ export default async function GuillotineFaabPage({
         {fallbackBanner && (
           <p
             role="status"
-            className="mb-4 border border-dashed border-line bg-surface px-4 py-2 text-sm text-ink-muted"
+            className="mb-4 border-t border-line pt-2 text-base text-ink-muted"
           >
             <span className="font-medium text-ink">Heads up:</span> No{" "}
             {fallbackBanner.requested} data available for{" "}
@@ -140,7 +140,7 @@ export default async function GuillotineFaabPage({
                 />
                 <Link
                   href="/guides/chopped-league-strategy"
-                  className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  className="ss-btn ss-btn-outline"
                 >
                   Chopped league strategy
                   <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -164,7 +164,7 @@ export default async function GuillotineFaabPage({
           pagePath="/tools/faab/guillotine"
           onGuillotinePage
         />
-        <p className="mt-8 text-sm leading-relaxed text-ink-muted">
+        <p className="mt-8 text-base leading-normal text-ink-muted">
           Not in a chopped league? The{" "}
           <Link
             href="/tools/faab"

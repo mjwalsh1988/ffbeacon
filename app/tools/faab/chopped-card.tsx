@@ -63,22 +63,20 @@ export function ChoppedCard({ chopped }: { chopped: ChoppedRead }) {
   return (
     <section
       aria-labelledby={headingId}
-      className="border border-line bg-surface/40 p-4"
+      className="border-t-3 border-line pt-4"
     >
       <h4
         id={headingId}
-        className="flex items-center gap-2 text-sm font-semibold text-ink"
+        className="ss-display flex items-center gap-2 text-[28px] text-ink"
       >
-        <ShieldAlert aria-hidden="true" className="h-4 w-4 text-accent" />
+        <ShieldAlert aria-hidden="true" className="h-5 w-5 shrink-0" />
         Survival
       </h4>
-      <dl className="mt-3 space-y-2.5">
+      <dl className="mt-3">
         {rows.map((row) => (
-          <div key={row.term}>
-            <dt className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-subtle">
-              {row.term}
-            </dt>
-            <dd className="mt-0.5 text-sm leading-relaxed text-ink-muted">
+          <div key={row.term} className="border-b border-line py-3">
+            <dt className="ss-label text-ink-subtle">{row.term}</dt>
+            <dd className="mt-1 text-base leading-normal text-ink-muted">
               {row.detail}
             </dd>
           </div>

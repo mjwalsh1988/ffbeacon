@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Heart } from "lucide-react";
 import { SlideUpDialog } from "@/components/slide-up-dialog";
 import { DonateForm } from "@/components/donate/donate-form";
 import { trackEvent } from "@/lib/analytics";
@@ -61,23 +60,10 @@ export function DonateLauncher({
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label="Donate to FF Beacon"
-        // The visible control is 36px tall to sit level with search and Ask BEAM,
-        // and the `before` pseudo-element extends the TOUCH TARGET to the 44px
-        // the project's mobile rule requires. WCAG measures the target, not the
-        // paint, so this satisfies the rule without making one button in the
-        // cluster taller than the other three.
-        className="relative inline-flex h-9 min-h-9 items-center justify-center gap-1.5 border border-accent/50 bg-accent/10 px-2 text-sm font-semibold text-ink transition-colors before:absolute before:left-0 before:top-1/2 before:h-11 before:w-full before:-translate-y-1/2 before:content-[''] hover:text-accent hover:bg-accent/20 sm:px-3"
+        // A plain text control in the masthead style: bold 16 px, 44 px tall.
+        className="inline-flex min-h-[44px] items-center text-base font-bold text-ink hover:text-accent"
       >
-        <Heart
-          aria-hidden="true"
-          fill="currentColor"
-          className="h-[18px] w-[18px] text-signal-danger"
-        />
-        {/* Not aria-hidden. The aria-label already supersedes this text for a
-            screen reader, and hiding it as well would leave a control whose
-            visible word and accessible name are maintained in two places with
-            nothing tying them together. */}
-        <span className="hidden sm:inline">Donate</span>
+        Donate
       </button>
 
       <SlideUpDialog

@@ -10,7 +10,7 @@
  * above it names the category in force and is the live region, so a change is
  * announced once, as the new category's name.
  *
- * The bar behind each row is the figure's share of the leader's figure. It is
+ * The bar under each row is the figure's share of the leader's figure. It is
  * decoration: the number is printed on the row.
  */
 
@@ -19,8 +19,6 @@ import { Check } from "lucide-react";
 import type { LeaderGroup } from "@/lib/season-pulse/leader-groups";
 import { PlayerAvatar, PlayerName, PositionBadge, TeamTag } from "./bits";
 
-const CONTROL =
-  "inline-flex min-h-11 min-w-11 items-center justify-center border px-3.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 export function LeaderTabs({
   groups,
@@ -47,11 +45,7 @@ export function LeaderTabs({
             type="button"
             aria-pressed={g.key === group.key}
             onClick={() => setActive(g.key)}
-            className={`${CONTROL} ${
-              g.key === group.key
-                ? "border-accent/60 bg-accent/15 text-accent"
-                : "border-line bg-surface/70 text-ink-muted hover:border-line-accent hover:text-ink"
-            }`}
+            className="ss-seg"
           >
             {g.key === group.key && <Check aria-hidden="true" className="mr-1 h-3.5 w-3.5" />}
             {g.label}
@@ -60,24 +54,24 @@ export function LeaderTabs({
       </div>
 
       <div aria-live="polite" className="mt-4">
-        <Heading className="text-sm font-semibold text-ink">{group.label} leaders</Heading>
+        <Heading className="ss-kicker">{group.label} leaders</Heading>
         {group.note && <p className="mt-0.5 text-xs text-ink-muted">{group.note}</p>}
       </div>
 
       {group.rows.length === 0 ? (
-        <p className="mt-3 border border-dashed border-line bg-ground/40 px-4 py-6 text-sm text-ink-muted">
+        <p className="ss-rule-section mt-3 py-6 text-sm text-ink-muted">
           Nothing recorded in this category yet.
         </p>
       ) : (
-        <ol role="list" className="mt-2 grid gap-x-6 md:grid-cols-2">
+        <ol role="list" className="ss-rule-section mt-2 grid gap-x-6 md:grid-cols-2">
           {group.rows.map((r, i) => (
-            <li key={r.id} className="relative flex items-center gap-3 border-b border-line/60 py-2">
+            <li key={r.id} className="relative flex items-center gap-3 border-b border-line py-2">
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-y-1 left-0 bg-accent/[0.07]"
+                className="pointer-events-none absolute bottom-0 left-0 h-[3px] bg-ink"
                 style={{ width: `${Math.max(3, (r.amount / top) * 100)}%` }}
               />
-              <span className="relative w-6 shrink-0 text-right font-mono text-xs tabular-nums text-ink-subtle">
+              <span className="ss-display relative w-8 shrink-0 text-right text-[26px] text-ink">
                 {i + 1}
                 <span className="sr-only">.</span>
               </span>
@@ -94,7 +88,7 @@ export function LeaderTabs({
                 </span>
               </span>
               <span className="relative shrink-0 text-right">
-                <span className="block font-mono text-base font-bold tabular-nums text-ink">
+                <span className="block font-mono text-base font-bold tabular-nums">
                   {r.value}
                   <span className="sr-only"> {group.unit}</span>
                 </span>

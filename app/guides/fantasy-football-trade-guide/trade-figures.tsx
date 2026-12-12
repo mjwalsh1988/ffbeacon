@@ -28,10 +28,10 @@ import {
  * change them, which is why the caption says "by default".
  */
 
-const PURPLE = "#A855F7";
-const CYAN = "#22D3EE";
-const INK_SUBTLE = "#8A8A9C";
-const LINE = "#2A2A47";
+const PURPLE = "rgb(var(--c-violet-ink))";
+const CYAN = "rgb(var(--c-accent))";
+const INK_SUBTLE = "rgb(var(--c-ink-subtle))";
+const LINE = "rgb(var(--c-ink-subtle))";
 
 /* ---------- Lesson 1: value and wins pull apart ---------- */
 
@@ -115,7 +115,7 @@ export function TwoScalesFigure() {
           textAnchor="end"
           fontSize="13"
           fontWeight={600}
-          fill="#F4F4F8"
+          fill="rgb(var(--c-ink))"
         >
           Value
         </text>
@@ -144,7 +144,7 @@ export function TwoScalesFigure() {
           textAnchor="start"
           fontSize="13"
           fontWeight={600}
-          fill="#F4F4F8"
+          fill="rgb(var(--c-ink))"
         >
           Wins
         </text>
@@ -239,7 +239,7 @@ export function MarginScaleFigure({
           width={evenEnd - x0}
           height={h}
           rx={6}
-          fill="#2A2A47"
+          fill="rgb(var(--c-ink-subtle))"
           stroke={INK_SUBTLE}
           strokeWidth={1.5}
         />
@@ -270,7 +270,7 @@ export function MarginScaleFigure({
           textAnchor="middle"
           fontSize="11"
           fontWeight={600}
-          fill="#F4F4F8"
+          fill="rgb(var(--c-ink))"
         >
           {neutralPct}%
         </text>
@@ -280,7 +280,7 @@ export function MarginScaleFigure({
           textAnchor="middle"
           fontSize="11"
           fontWeight={600}
-          fill="#F4F4F8"
+          fill="rgb(var(--c-ink))"
         >
           {blowoutPct}%
         </text>
@@ -290,7 +290,7 @@ export function MarginScaleFigure({
           y={y + h + 22}
           textAnchor="middle"
           fontSize="12"
-          fill="#F4F4F8"
+          fill="rgb(var(--c-ink))"
         >
           Even
         </text>
@@ -299,7 +299,7 @@ export function MarginScaleFigure({
           y={y + h + 22}
           textAnchor="middle"
           fontSize="12"
-          fill="#F4F4F8"
+          fill="rgb(var(--c-ink))"
         >
           One side wins
         </text>
@@ -308,7 +308,7 @@ export function MarginScaleFigure({
           y={y + h + 22}
           textAnchor="middle"
           fontSize="12"
-          fill="#F4F4F8"
+          fill="rgb(var(--c-ink))"
         >
           Blowout
         </text>
@@ -328,15 +328,17 @@ function PlayerChip({
   player: BoardPlayer;
   tone: "out" | "in" | "wire";
 }) {
+  // Out is a heavier rule, in a normal one, the wire pick a dashed one, so the
+  // three read apart without color.
   const border =
     tone === "out"
-      ? "border-line"
+      ? "border-t-2 border-line"
       : tone === "in"
-        ? "border-violet-ink/60"
-        : "border-accent/60";
+        ? "border-t border-line"
+        : "border-t border-dashed border-line";
   return (
     <li
-      className={`flex items-center justify-between gap-3 border ${border} bg-ground/60 px-3 py-2.5`}
+      className={`flex items-center justify-between gap-3 ${border} py-2.5`}
     >
       <span className="text-sm text-ink">
         {player.label}
@@ -448,7 +450,7 @@ export function TwoForOneFigure() {
           </p>
         </div>
       </div>
-      <p className="mt-4 border border-accent/30 bg-accent/5 px-3 py-2 text-sm text-ink">
+      <p className="mt-4 border-t border-line pt-3 text-sm text-ink">
         Your lineup gains{" "}
         <span className="font-mono font-semibold tabular-nums text-accent">
           +{gain.toFixed(1)}
@@ -652,7 +654,7 @@ export function PriceVsRoleFigure() {
           textAnchor="middle"
           fontSize="11"
           fontWeight={600}
-          fill="#F4F4F8"
+          fill="rgb(var(--c-ink))"
         >
           the buy window
         </text>
@@ -757,7 +759,7 @@ export function PickCalendarFigure() {
           y={padT + 12}
           textAnchor="middle"
           fontSize="11"
-          fill="#F4F4F8"
+          fill="rgb(var(--c-ink))"
         >
           NFL season: buy
         </text>
@@ -774,7 +776,7 @@ export function PickCalendarFigure() {
           y={padT + 12}
           textAnchor="middle"
           fontSize="11"
-          fill="#F4F4F8"
+          fill="rgb(var(--c-ink))"
         >
           rookie draft: sell
         </text>
@@ -835,9 +837,9 @@ const PHASES: Phase[] = [
 ];
 
 const PHASE_TONE: Record<Phase["tone"], string> = {
-  purple: "border-violet-ink/60 bg-violet/10",
-  cyan: "border-accent/60 bg-accent/10",
-  muted: "border-line bg-ground/60",
+  purple: "border-t-4 border-line",
+  cyan: "border-t-2 border-line",
+  muted: "border-t border-line",
 };
 
 export function TradeCalendarFigure() {
@@ -873,7 +875,7 @@ export function TradeCalendarFigure() {
         {PHASES.map((p, i) => (
           <li
             key={p.name}
-            className={`flex flex-col border p-3 ${PHASE_TONE[p.tone]}`}
+            className={`flex flex-col pt-3 ${PHASE_TONE[p.tone]}`}
           >
             <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-subtle">
               <span className="sr-only">Stretch {i + 1}: </span>

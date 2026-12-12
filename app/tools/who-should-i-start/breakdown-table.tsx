@@ -75,22 +75,20 @@ export function BreakdownTable({
         tabIndex={0}
         role="region"
         aria-label={`Category comparison for ${names.join(", ")}, scrollable`}
-        className="hidden overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus sm:block"
+        className="ss-scroll hidden overflow-x-auto sm:block"
       >
-        <table className="w-max min-w-full border-collapse text-sm sm:w-full">
+        <table className="ss-table w-max min-w-full sm:w-full">
           <caption className="sr-only">
             Category-by-category comparison of {names.join(", ")}
           </caption>
-          <thead className="bg-surface/60 text-xs uppercase tracking-wide text-ink-subtle">
+          <thead>
             <tr>
-              <th scope="col" className="px-3 py-2 text-left font-semibold">
-                Category
-              </th>
+              <th scope="col">Category</th>
               {names.map((name) => (
                 <th
                   key={name}
                   scope="col"
-                  className="max-w-[10rem] truncate px-3 py-2 text-left font-semibold text-ink"
+                  className="max-w-[10rem] truncate"
                   title={name}
                 >
                   {name}
@@ -98,16 +96,16 @@ export function BreakdownTable({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-line/50">
+          <tbody>
             {rows.map(({ metric, cells, weight, hasData, isEven }) => (
               <tr key={metric.key}>
-                <th scope="row" className="px-3 py-2 text-left align-top font-medium text-ink">
+                <th scope="row" className="align-top font-medium text-ink">
                   {metric.label}
                   <p className="mt-0.5 max-w-[14rem] whitespace-normal text-[11px] font-normal leading-snug text-ink-subtle">
                     {metric.help}
                   </p>
                   {weight > 0 ? (
-                    <p className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-accent/80">
+                    <p className="ss-label mt-1 font-semibold text-ink">
                       Counts {Math.round(weight * 100)}%
                       <span className="sr-only"> toward the verdict for this lens</span>
                     </p>
@@ -128,7 +126,7 @@ export function BreakdownTable({
                   )}
                 </th>
                 {cells.map((cell, i) => (
-                  <td key={names[i]} className="px-3 py-2 align-top">
+                  <td key={names[i]} className="align-top">
                     <Cell
                       playerName={names[i]}
                       display={cell.display}
@@ -148,15 +146,13 @@ export function BreakdownTable({
           followed by a 2-up grid of cells (one per player), wrapping to more
           rows as the player count grows past two. Hidden at sm and up so it
           never duplicates the table above in the accessibility tree. */}
-      <div className="divide-y divide-line/60 border border-line sm:hidden">
+      <div className="border-t-3 border-line sm:hidden">
         {rows.map(({ metric, cells, weight, hasData, isEven }) => (
-          <div key={metric.key} className="p-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-accent">
-              {metric.label}
-            </p>
+          <div key={metric.key} className="border-b border-line py-3">
+            <p className="text-sm font-bold text-ink">{metric.label}</p>
             <p className="mt-0.5 text-[11px] leading-snug text-ink-subtle">{metric.help}</p>
             {weight > 0 ? (
-              <p className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-accent/80">
+              <p className="ss-label mt-1 font-semibold text-ink">
                 Counts {Math.round(weight * 100)}%
                 <span className="sr-only"> toward the verdict for this lens</span>
               </p>
@@ -216,14 +212,12 @@ function Cell({
         :{" "}
       </span>
       <p
-        className={`font-mono text-[15px] font-semibold tabular-nums ${
-          isBest ? "text-accent" : "text-ink"
-        }`}
+        className={`ss-fig text-[15px] text-ink ${isBest ? "font-bold" : "font-semibold"}`}
       >
         {showBeacon ? <BeaconValue show>{display}</BeaconValue> : display}
       </p>
       {isBest && (
-        <span className="inline-flex w-fit items-center gap-1 border border-accent/50 bg-accent/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-accent">
+        <span className="ss-tag ss-tag-ink inline-flex w-fit items-center gap-1">
           <span aria-hidden="true">&#9670;</span> Best
         </span>
       )}
@@ -248,8 +242,8 @@ function MobileCell({
   const showBeacon = valueIsBeacon && display !== "-";
   return (
     <div
-      className={`flex min-h-[3.25rem] flex-col gap-1 border px-3 py-2 ${
-        isBest ? "border-accent/50 bg-accent/10" : "border-line/60 bg-ground/40"
+      className={`flex min-h-[3.25rem] flex-col gap-1 pt-2 ${
+        isBest ? "border-t-3 border-line" : "border-t border-line"
       }`}
     >
       {/* The player name is real, visible text here (not sr-only): on a
@@ -259,14 +253,12 @@ function MobileCell({
         {playerName}
       </p>
       <p
-        className={`font-mono text-[15px] font-semibold tabular-nums ${
-          isBest ? "text-accent" : "text-ink"
-        }`}
+        className={`ss-fig text-[15px] text-ink ${isBest ? "font-bold" : "font-semibold"}`}
       >
         {showBeacon ? <BeaconValue show>{display}</BeaconValue> : display}
       </p>
       {isBest && (
-        <span className="inline-flex w-fit items-center gap-1 border border-accent/50 bg-accent/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-accent">
+        <span className="ss-tag ss-tag-ink inline-flex w-fit items-center gap-1">
           <span aria-hidden="true">&#9670;</span> Best
         </span>
       )}

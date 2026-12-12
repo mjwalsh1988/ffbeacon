@@ -7,10 +7,10 @@
  * not a columnist's opinion of who to add, but a count of who WAS added, in
  * how many real leagues, at what share of budget.
  *
- * DRAWN AS A LEADERBOARD. The top three get podium cards with the median
- * price as a large figure; the rest are a compact ranked grid. Every figure is
- * from `waiver_claim_market()` (migration 0331): anonymous counts and
- * quantiles, no league or manager attached.
+ * DRAWN AS A RULED LEADERBOARD. The top three are set as columns separated by
+ * rules with the median price as a large display figure; the rest are a
+ * compact ranked list. Every figure is from `waiver_claim_market()` (migration
+ * 0331): anonymous counts and quantiles, no league or manager attached.
  *
  * THE BARS ARE DECORATION, THE TEXT IS THE DATA. Each entry states the
  * leagues, the median, the middle half and the bidder count in words. The bar
@@ -19,49 +19,41 @@
  * already heard.
  *
  * ONE LINK PER PLAYER, STRETCHED over the entry so the tap target is the
- * whole card or row.
+ * whole column or row.
  *
  * Presentational server component.
  */
 
 import Link from "next/link";
-import { Flame, Medal } from "lucide-react";
 import { PlayerHeadshot } from "@/components/player-headshot";
 import { positionNoun } from "@/lib/site";
 import { claimWeeksText } from "@/lib/waiver-wire/weeks";
 import type { BoardPosition, HotClaim } from "@/lib/waiver-wire/types";
-import { POSITION_HEX } from "./player-card";
+import { POSITION_TAG } from "./player-card";
 
 function whole(n: number): string {
   return String(Math.round(n));
 }
 
-const PODIUM_TONE = ["#FBBF24", "#CBD5E1", "#F59E0B"] as const;
-
 function RangeBar({ p25, p50, p75 }: { p25: number; p50: number; p75: number }) {
   const left = Math.max(0, Math.min(100, p25));
   const width = Math.max(1.5, Math.min(100, p75) - left);
   return (
-    <span aria-hidden="true" className="relative mt-2 block h-2 w-full bg-ink/10">
+    <span aria-hidden="true" className="relative mt-2 block h-2.5 w-full border border-line">
       <span
-        className="absolute inset-y-0 "
-        style={{
-          left: `${left}%`,
-          width: `${width}%`,
-          backgroundImage: "linear-gradient(90deg, #22D3EE 0%, #A855F7 100%)",
-          boxShadow: "0 0 10px rgba(168,85,247,0.4)",
-        }}
+        className="absolute inset-y-0 bg-ink"
+        style={{ left: `${left}%`, width: `${width}%` }}
       />
       <span
-        className="absolute -top-0.5 h-3 w-0.5 bg-ink"
+        className="absolute -top-1 h-4 w-0.5 bg-flare"
         style={{ left: `calc(${Math.max(0, Math.min(100, p50))}% - 1px)` }}
       />
     </span>
   );
 }
 
-function hueFor(position: string): string {
-  return POSITION_HEX[position as BoardPosition] ?? "#94A3B8";
+function tagFor(position: string): string {
+  return POSITION_TAG[position as BoardPosition] ?? "";
 }
 
 function Detail({ claim }: { claim: HotClaim }) {
@@ -85,7 +77,7 @@ function NameLink({ claim, rank }: { claim: HotClaim; rank: number | null }) {
       {rank != null && <span className="sr-only">Number {rank}: </span>}
       <Link
         href={`/players/${claim.slug}`}
-        className="underline-offset-2 after:absolute after:inset-0 after:z-[1] after:content-[''] hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="underline-offset-2 after:absolute after:inset-0 after:z-[1] after:content-[''] hover:underline"
       >
         {claim.name}
       </Link>
@@ -117,149 +109,98 @@ export function HotClaims({
   const rest = claims.slice(3);
 
   return (
-    <section
-      aria-labelledby={headingId}
-      className="relative overflow-hidden border border-line bg-surface/40 p-4 sm:p-6"
-    >
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px"
-        style={{
-          backgroundImage:
-            "linear-gradient(90deg, transparent 0%, #F59E0B 30%, #A855F7 70%, transparent 100%)",
-        }}
-      />
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-20 -top-20 h-60 w-60 opacity-15 blur-3xl"
-        style={{ background: "#F59E0B" }}
-      />
-
-      <div className="relative flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+    <section aria-labelledby={headingId} className="ss-section">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-violet-ink">
-            <Flame aria-hidden="true" className="h-3.5 w-3.5" />
-            Real claims, {weeks}
-          </p>
-          <h2 id={headingId} className="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+          <p className="ss-kicker">Real claims, {weeks}</p>
+          <h2
+            id={headingId}
+            className="ss-display mt-2 text-[clamp(30px,4vw,44px)] text-ink"
+          >
             The most-claimed players on waivers
           </h2>
         </div>
-        <p className="max-w-sm text-xs leading-relaxed text-ink-muted sm:text-right">
+        <p className="max-w-sm text-sm leading-relaxed text-ink-muted sm:text-right">
           Counted across the {pool} Sleeper leagues synced to FF Beacon. Bars show the middle half of
           winning bids from 0 to 100% of budget; the tick is the median.
         </p>
       </div>
 
-      <ol role="list" className="relative mt-5 grid gap-3 sm:grid-cols-3">
-        {podium.map((claim, i) => {
-          const hue = hueFor(claim.position);
-          return (
-            <li
-              key={claim.playerId}
-              className="relative flex min-w-0 flex-col overflow-hidden border border-line bg-ground/60 p-4 transition-colors hover:border-line-accent"
-            >
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 opacity-25 blur-2xl"
-                style={{ background: hue }}
-              />
-              <div className="flex items-center gap-3">
-                <span aria-hidden="true" className="relative shrink-0">
-                  <span
-                    className="block p-[2px]"
-                    style={{ backgroundImage: `linear-gradient(140deg, ${hue} 0%, ${hue}33 100%)` }}
-                  >
-                    <span className="block overflow-hidden bg-ground">
-                      <PlayerHeadshot sleeperId={claim.sleeperId} name="" size={48} />
-                    </span>
-                  </span>
-                  <span
-                    className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center border-2 border-ground"
-                    style={{ background: PODIUM_TONE[i] }}
-                  >
-                    <Medal className="h-3.5 w-3.5 text-[#07070D]" />
-                  </span>
-                </span>
-                <div className="min-w-0">
-                  <p className="break-words text-[15px] font-semibold leading-snug text-ink">
-                    <NameLink claim={claim} rank={i + 1} />
-                  </p>
-                  <p className="mt-0.5 text-xs font-bold" style={{ color: hue }}>
+      <ol role="list" className="mt-5 grid gap-0 sm:grid-cols-3">
+        {podium.map((claim, i) => (
+          <li
+            key={claim.playerId}
+            className="relative flex min-w-0 flex-col border-b border-line py-4 sm:border-b-0 sm:border-r sm:px-4 sm:first:pl-0 sm:last:border-r-0 sm:last:pr-0"
+          >
+            <div className="flex items-center gap-3">
+              <span aria-hidden="true" className="ss-display w-9 shrink-0 text-[34px] text-accent">
+                {i + 1}
+              </span>
+              <span aria-hidden="true" className="block shrink-0 overflow-hidden border-2 border-line bg-ground">
+                <PlayerHeadshot sleeperId={claim.sleeperId} name="" size={48} />
+              </span>
+              <div className="min-w-0">
+                <p className="break-words text-[17px] font-bold leading-snug text-ink">
+                  <NameLink claim={claim} rank={i + 1} />
+                </p>
+                <p className="mt-1 flex items-center gap-2">
+                  <span className={`ss-tag ${tagFor(claim.position)}`}>
                     {claim.position}
                     <span className="sr-only">, {positionNoun(claim.position)}</span>
-                    {claim.team ? <span className="font-medium text-ink-subtle"> {claim.team}</span> : null}
-                  </p>
-                </div>
+                  </span>
+                  {claim.team ? <span className="ss-label text-ink-subtle">{claim.team}</span> : null}
+                </p>
               </div>
-              <p className="relative mt-4 flex items-baseline gap-2">
-                <span
-                  className="font-mono text-4xl font-bold tabular-nums forced-colors:text-ink"
-                  style={{ backgroundImage: "linear-gradient(120deg, #F4F4F8 0%, #FBBF24 50%, #A855F7 100%)" }}
-                >
-                  {whole(claim.market.p50)}%
-                </span>
-                <span className="text-xs font-medium text-ink-subtle">median winning bid</span>
-              </p>
-              <RangeBar p25={claim.market.p25} p50={claim.market.p50} p75={claim.market.p75} />
-              <p className="relative mt-2 text-[11.5px] leading-relaxed text-ink-muted">
-                <Detail claim={claim} />
-              </p>
-            </li>
-          );
-        })}
+            </div>
+            <p className="mt-4 flex items-baseline gap-2">
+              <span className="ss-display text-[44px] text-ink">{whole(claim.market.p50)}%</span>
+              <span className="text-sm font-medium text-ink-subtle">median winning bid</span>
+            </p>
+            <RangeBar p25={claim.market.p25} p50={claim.market.p50} p75={claim.market.p75} />
+            <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+              <Detail claim={claim} />
+            </p>
+          </li>
+        ))}
       </ol>
 
       {rest.length > 0 && (
-        <ol
-          role="list"
-          start={4}
-          className="relative mt-3 grid gap-2 sm:grid-cols-2"
-        >
-          {rest.map((claim, i) => {
-            const hue = hueFor(claim.position);
-            return (
-              <li
-                key={claim.playerId}
-                className="relative grid grid-cols-[auto_minmax(0,1fr)] gap-3 border border-line/70 bg-ground/40 px-3 py-2.5 transition-colors hover:border-line-accent"
-              >
-                <span className="flex items-center gap-2">
-                  <span className="w-5 text-right font-mono text-xs font-bold text-ink-subtle">
-                    {i + 4}
-                    <span className="sr-only">.</span>
-                  </span>
-                  <span
-                    aria-hidden="true"
-                    className="block p-[1.5px]"
-                    style={{ background: hue }}
-                  >
-                    <span className="block overflow-hidden bg-ground">
-                      <PlayerHeadshot sleeperId={claim.sleeperId} name="" size={32} />
-                    </span>
-                  </span>
+        <ol role="list" start={4} className="mt-3 grid gap-x-8 sm:grid-cols-2">
+          {rest.map((claim, i) => (
+            <li
+              key={claim.playerId}
+              className="relative grid grid-cols-[auto_minmax(0,1fr)] gap-3 border-b border-line py-3"
+            >
+              <span className="flex items-center gap-2">
+                <span className="ss-display w-7 text-right text-[26px] text-ink-subtle">
+                  {i + 4}
+                  <span className="sr-only">.</span>
                 </span>
-                <div className="min-w-0">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <p className="min-w-0 break-words text-sm font-semibold text-ink">
-                      <NameLink claim={claim} rank={null} />
-                      <span className="ml-1.5 text-[11px] font-bold" style={{ color: hue }}>
-                        {claim.position}
-                        <span className="sr-only">, {positionNoun(claim.position)}</span>
-                      </span>
-                    </p>
-                    <p className="shrink-0 font-mono text-sm font-bold tabular-nums text-ink">
-                      {whole(claim.market.p50)}%
-                      <span className="sr-only"> median winning bid</span>
-                    </p>
-                  </div>
-                  <RangeBar p25={claim.market.p25} p50={claim.market.p50} p75={claim.market.p75} />
-                  <p className="mt-1.5 text-[11px] leading-relaxed text-ink-subtle">
-                    <Detail claim={claim} />
+                <span aria-hidden="true" className="block overflow-hidden border-2 border-line bg-ground">
+                  <PlayerHeadshot sleeperId={claim.sleeperId} name="" size={32} />
+                </span>
+              </span>
+              <div className="min-w-0">
+                <div className="flex items-baseline justify-between gap-2">
+                  <p className="min-w-0 break-words text-base font-bold text-ink">
+                    <NameLink claim={claim} rank={null} />
+                    <span className={`ss-tag ml-2 ${tagFor(claim.position)}`}>
+                      {claim.position}
+                      <span className="sr-only">, {positionNoun(claim.position)}</span>
+                    </span>
+                  </p>
+                  <p className="ss-fig shrink-0 text-base font-bold text-ink">
+                    {whole(claim.market.p50)}%
+                    <span className="sr-only"> median winning bid</span>
                   </p>
                 </div>
-              </li>
-            );
-          })}
+                <RangeBar p25={claim.market.p25} p50={claim.market.p50} p75={claim.market.p75} />
+                <p className="mt-1.5 text-sm leading-relaxed text-ink-subtle">
+                  <Detail claim={claim} />
+                </p>
+              </div>
+            </li>
+          ))}
         </ol>
       )}
     </section>

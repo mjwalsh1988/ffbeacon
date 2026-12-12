@@ -21,9 +21,9 @@ export interface SourceView {
 }
 
 const inputClass =
-  "min-h-[44px] w-full border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus";
+  "ss-field w-full";
 const btnClass =
-  "min-h-[44px] border border-line bg-ground px-3 text-sm font-semibold text-ink transition-colors hover:border-accent disabled:opacity-50";
+  "ss-btn ss-btn-outline ss-btn-sm";
 
 export function SourcesManager({ sources }: { sources: SourceView[] }) {
   const [pending, startTransition] = useTransition();
@@ -51,7 +51,7 @@ export function SourcesManager({ sources }: { sources: SourceView[] }) {
       </p>
 
       <form
-        className="border border-line bg-surface/60 p-4"
+        className="border-t-3 border-line pt-4"
         onSubmit={(e) => {
           e.preventDefault();
           run(async () => {
@@ -116,7 +116,7 @@ export function SourcesManager({ sources }: { sources: SourceView[] }) {
             {sources.map((s) => (
               <li
                 key={s.id}
-                className="border border-line bg-surface/60 p-4"
+                className="border-t-3 border-line pt-4"
               >
                 {editId === s.id ? (
                   <div className="space-y-3">
@@ -173,7 +173,7 @@ export function SourcesManager({ sources }: { sources: SourceView[] }) {
                     <div>
                       <p className="font-medium text-ink">
                         {s.admin_label}{" "}
-                        <span className="ml-2 border border-line px-2 py-0.5 text-xs text-ink-muted">
+                        <span className="ml-2 text-xs text-ink-muted border-t-3 border-line pt-4">
                           {s.is_active ? "Active" : "Inactive"}
                         </span>
                       </p>

@@ -77,13 +77,13 @@ export default async function RelayPermalinkPage({ params }: PageProps) {
       return (
         <main id="main">
           <PageBody>
-            <h1 className="text-2xl font-semibold tracking-tight text-ink">This report was retracted</h1>
+            <h1 className="ss-display text-[clamp(32px,4.5vw,56px)]">This report was retracted</h1>
             <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-muted">
               The original report was removed by its author, so it is no longer shown here.
             </p>
             <Link
               href="/brief"
-              className="mt-6 inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface px-4 text-sm font-semibold text-ink hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="ss-btn ss-btn-outline ss-btn-sm mt-6 gap-1.5"
             >
               <ArrowLeft aria-hidden="true" className="h-4 w-4" />
               Back to The Beacon Brief
@@ -113,7 +113,7 @@ export default async function RelayPermalinkPage({ params }: PageProps) {
           <div className="mt-10">
             <Link
               href="/brief"
-              className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="ss-btn ss-btn-outline ss-btn-sm"
             >
               <ArrowLeft aria-hidden="true" className="h-4 w-4" />
               All reports

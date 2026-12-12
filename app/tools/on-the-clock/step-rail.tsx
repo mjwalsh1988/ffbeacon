@@ -51,29 +51,25 @@ export function StepRail({
             <li
               key={s.n}
               aria-current={active ? "step" : undefined}
-              className={`flex min-w-[8.5rem] flex-1 items-center gap-2.5 border px-3 py-2 ${
-                active
-                  ? "border-accent/60 bg-accent/10"
-                  : done
-                    ? "border-line bg-surface/60"
-                    : "border-line bg-ground/40"
+              className={`flex min-w-[8.5rem] flex-1 items-center gap-2.5 pb-2 pt-2.5 ${
+                active ? "border-t-6 border-line" : "border-t border-line"
               }`}
             >
               <span
                 aria-hidden="true"
-                className={`flex h-7 w-7 shrink-0 items-center justify-center border text-xs font-bold ${
+                className={`ss-fig flex h-7 w-7 shrink-0 items-center justify-center text-xs font-bold ${
                   active
-                    ? "border-accent bg-accent/20 text-accent"
+                    ? "bg-ink text-ground"
                     : done
-                      ? "border-violet-ink/50 bg-violet/15 text-violet-ink"
-                      : "border-line text-ink-subtle"
+                      ? "border-2 border-line text-ink"
+                      : "border-2 border-dashed border-ink-subtle text-ink-subtle"
                 }`}
               >
                 {done ? <Check className="h-3.5 w-3.5" /> : s.n}
               </span>
               <span className="min-w-0">
-                <span className="block text-xs font-semibold text-ink">{s.label}</span>
-                <span className="block truncate text-[11px] text-ink-subtle">{s.hint}</span>
+                <span className="block text-sm font-bold text-ink">{s.label}</span>
+                <span className="block truncate text-xs text-ink-subtle">{s.hint}</span>
               </span>
               <span className="sr-only">({state})</span>
             </li>

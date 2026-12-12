@@ -25,40 +25,26 @@ import type { WeekPhase, WeekStatus } from "@/lib/league-lineups/status";
 
 type Tone = {
   icon: React.ReactNode;
-  /** The left edge, the border and the wash. Reinforcement, never the message. */
-  edge: string;
+  /** The phase tag. The word inside it carries the meaning; the fill only tells phases apart. */
   chip: string;
-  glow: string;
 };
 
 const TONES: Record<WeekPhase, Tone> = {
   upcoming: {
     icon: <CalendarClock aria-hidden="true" className="h-5 w-5" />,
-    edge: "border-l-4 border-l-violet-ink",
-    // #C084FC rather than brand-purple for the LABEL. The chip is 11px bold,
-    // nowhere near the large-text allowance, and #A855F7 measures about 3.8:1
-    // once the banner's own purple glow lightens the ground under it. This is
-    // 5.6:1 on the same ground. The border and fill are unchanged.
-    chip: "border-violet-ink/50 bg-violet/10 text-[#C084FC]",
-    glow: "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.16) 0%, transparent 60%)",
+    chip: "ss-tag ss-tag-violet",
   },
   live: {
     icon: <Radio aria-hidden="true" className="h-5 w-5" />,
-    edge: "border-l-4 border-l-accent",
-    chip: "border-accent/50 bg-accent/10 text-accent",
-    glow: "radial-gradient(ellipse at 0% 0%, rgba(34, 211, 238, 0.16) 0%, transparent 60%)",
+    chip: "ss-tag ss-tag-lamp",
   },
   final: {
     icon: <CheckCircle2 aria-hidden="true" className="h-5 w-5" />,
-    edge: "border-l-4 border-l-line-accent",
-    chip: "border-line-accent bg-ground/60 text-ink",
-    glow: "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.10) 0%, transparent 60%)",
+    chip: "ss-tag ss-tag-ink",
   },
   unsettled: {
     icon: <CircleDashed aria-hidden="true" className="h-5 w-5" />,
-    edge: "border-l-4 border-l-signal-warning",
-    chip: "border-signal-warning/50 bg-signal-warning/10 text-signal-warning",
-    glow: "radial-gradient(ellipse at 0% 0%, rgba(245, 158, 11, 0.12) 0%, transparent 60%)",
+    chip: "ss-tag ss-tag-dashed",
   },
 };
 
@@ -87,11 +73,10 @@ export function WeekStatusBanner({
   return (
     <section
       aria-labelledby={headingId}
-      className={`relative overflow-hidden border border-line bg-surface/70 p-4 sm:p-5 ${tone.edge}`}
-      style={{ backgroundImage: tone.glow }}
+      className="ss-rule-section pt-4"
     >
       <div className="flex items-start gap-3">
-        <span className={`mt-0.5 shrink-0 border p-2 ${tone.chip}`}>{tone.icon}</span>
+        <span className="mt-0.5 shrink-0 border-2 border-line p-2">{tone.icon}</span>
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
             {/* A HEADING, not a span. This is the page's orienting statement,
@@ -100,13 +85,13 @@ export function WeekStatusBanner({
                 are forecasts or results. */}
             <h2
               id={headingId}
-              className="text-sm font-bold uppercase tracking-[0.14em] text-ink"
+              className="ss-label font-bold text-ink"
             >
               Week {week}
               <span className="sr-only">, {season} season</span>
             </h2>
             <span
-              className={`inline-flex items-center border px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.12em] ${tone.chip}`}
+              className={tone.chip}
             >
               {status.label}
             </span>

@@ -111,7 +111,7 @@ export function AttachmentUploader({
       {pendingRows.length > 0 && (
         <ul role="list" className="mt-2 space-y-2">
           {pendingRows.map((row) => (
-            <li key={row.id} className="border border-signal-warning/40 bg-signal-warning/10 p-3">
+            <li key={row.id} className="border-t-3 border-line pt-3">
               <p className="break-all text-sm text-ink">
                 {row.file_name}: Upload did not finish
               </p>

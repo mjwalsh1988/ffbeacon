@@ -10,19 +10,19 @@ import type { StatsDto } from "@/lib/long-shot/types";
 function Figure({ value, unit, label }: { value: number; unit: string; label: string }) {
   return (
     <div>
-      <p className="text-4xl font-black leading-none tracking-tight tabular-nums text-ink">
+      <p className="ss-display text-[40px] tabular-nums text-ink">
         {value}
         <span className="sr-only"> {unit}</span>
       </p>
-      <p className="mt-2 text-xs uppercase tracking-[0.18em] text-ink-subtle">{label}</p>
+      <p className="ss-label mt-2 text-ink-subtle">{label}</p>
     </div>
   );
 }
 
 export function MyRecordPanel({ stats }: { stats: StatsDto | null }) {
   return (
-    <section aria-labelledby="ls-my-record" className="border border-line bg-surface p-5 sm:p-6">
-      <h2 id="ls-my-record" className="text-lg font-bold text-ink">
+    <section aria-labelledby="ls-my-record" className="border-t-3 border-line pt-4">
+      <h2 id="ls-my-record" className="ss-display text-[32px] text-ink">
         My record
       </h2>
       {!stats ? (
@@ -40,7 +40,7 @@ export function MyRecordPanel({ stats }: { stats: StatsDto | null }) {
           <p className="mt-4 text-sm text-ink-muted">
             Lone Signals: <span className="font-mono font-bold tabular-nums text-ink">{stats.loneSignals}</span>
           </p>
-          <h3 className="mt-5 text-sm font-semibold uppercase tracking-[0.14em] text-ink-subtle">Last seven days</h3>
+          <h3 className="ss-kicker mt-5">Last seven days</h3>
           <ol className="mt-3 grid grid-cols-7 gap-1.5">
             {stats.lastSeven.map((d) => (
               <li key={d.gameDate} className="flex flex-col items-center gap-1">
@@ -48,9 +48,9 @@ export function MyRecordPanel({ stats }: { stats: StatsDto | null }) {
                 <span
                   className={`flex h-9 min-w-9 items-center justify-center border px-1 font-mono text-[11px] font-bold leading-tight tracking-tight ${
                     d.status === "completed"
-                      ? "border-accent/50 text-ink"
+                      ? "border-line bg-ink text-ground"
                       : d.status === "abandoned"
-                        ? "border-dashed border-line-accent text-ink-muted"
+                        ? "border-dashed border-line text-ink-muted"
                         : "border-line text-ink-subtle"
                   }`}
                 >

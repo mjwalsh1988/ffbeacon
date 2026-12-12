@@ -308,21 +308,9 @@ export default async function LeagueLineupsPage({
             so the section heading is an h2. */}
         <section
           aria-labelledby="lineups-intro"
-          className="relative overflow-hidden border border-line-accent p-5 sm:p-6"
-          style={{
-            backgroundImage:
-              "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.13) 0%, transparent 55%), radial-gradient(ellipse at 100% 0%, rgba(34, 211, 238, 0.10) 0%, transparent 60%)",
-          }}
+          className="border-t-[3px] border-line pt-4"
         >
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-px"
-            style={{
-              backgroundImage:
-                "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-            }}
-          />
-          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-accent">
+          <p className="ss-kicker">
             Start the right nine
           </p>
           <h2
@@ -592,7 +580,7 @@ async function LineupBody({
 
           {/* BEST BALL sets the lineup itself, so there is no start or sit call to make. */}
           {view.bestBall && (
-            <p className="border border-line bg-ground/40 px-4 py-3 text-sm text-ink-muted">
+            <p className="border-t-3 border-line pt-3 text-sm text-ink-muted">
               This is a best ball league: Sleeper sets your lineup itself, picking your top scorers each week.
             </p>
           )}
@@ -657,7 +645,7 @@ async function LineupBody({
               ? "Roster moves and how this works"
               : "How this works"
           }
-          className="min-w-0 space-y-6 xl:sticky xl:top-[5.5rem] xl:self-start"
+          className="min-w-0 space-y-6 xl:sticky xl:top-4 xl:self-start"
         >
           {/* THE RAIL IS ADVICE, so it goes when the week does. Both panels are
               about a decision that is still open: who to pick up for this week,
@@ -761,7 +749,7 @@ function SeasonSkeleton() {
   return (
     <div
       role="status"
-      className="h-64 animate-pulse motion-reduce:animate-none border border-line bg-surface/40"
+      className="h-64 animate-pulse motion-reduce:animate-none border-t-3 border-line bg-wash"
     >
       <span className="sr-only">Loading your season</span>
     </div>
@@ -845,7 +833,7 @@ function LineupSkeleton() {
   return (
     <div
       role="status"
-      className="mt-6 h-96 animate-pulse motion-reduce:animate-none border border-line bg-surface/40"
+      className="mt-6 h-96 animate-pulse motion-reduce:animate-none border-t-3 border-line bg-wash"
     >
       <span className="sr-only">Loading your lineup</span>
     </div>
@@ -1005,7 +993,7 @@ function StartSitBenchLink({
       For a single call between bench players,{" "}
       <Link
         href={`/tools/who-should-i-start?${params.toString()}`}
-        className="inline-flex min-h-11 items-center font-medium text-accent underline underline-offset-2 hover:text-accent/80 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="inline-flex min-h-11 items-center font-medium text-ink underline underline-offset-2 hover:text-ink/80 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         compare just these players
       </Link>{" "}

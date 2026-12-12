@@ -6,12 +6,6 @@ import { positionNoun } from "@/lib/site";
 
 export type PositionFilter = "all" | string;
 
-function filterChipClass(active: boolean): string {
-  return active
-    ? "border-violet-ink/70 bg-violet/15 text-ink hover:bg-violet/25"
-    : "border-line bg-surface/60 text-ink-muted hover:border-accent/50 hover:text-ink";
-}
-
 /**
  * Quick filters that narrow a multi-position board to a single position,
  * turning it into that positional list without the user maintaining a
@@ -20,8 +14,8 @@ function filterChipClass(active: boolean): string {
  * Filtering is deliberately read-only. Reordering inside a filtered subset is
  * ambiguous: moving your QB3 "up one" says nothing about where he belongs in
  * the overall order, so we show the positional view and keep edits on the full
- * board. Chips are single-select toggle buttons in a group, matching the chip
- * bars elsewhere on the site.
+ * board. Filters are single-select toggle buttons in a joined .ss-seg row, matching
+ * the filter rows elsewhere on the site.
  */
 export function PositionFilterBar({
   positions,
@@ -48,17 +42,17 @@ export function PositionFilterBar({
   const isFiltered = active !== "all";
 
   return (
-    <section aria-labelledby={headingId} className="border border-line bg-surface p-4">
+    <section aria-labelledby={headingId} className="border-t border-line pt-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h3 id={headingId} className="flex items-center gap-2 text-sm font-medium text-ink">
-          <ListFilter aria-hidden="true" className="h-4 w-4 text-violet-ink" />
+        <h3 id={headingId} className="flex items-center gap-2 text-base font-bold text-ink">
+          <ListFilter aria-hidden="true" className="h-4 w-4" />
           View by position
         </h3>
         <div
           role="group"
           aria-label="Filter the board by position"
           aria-describedby={descId}
-          className="flex flex-wrap items-center gap-1.5"
+          className="flex flex-wrap items-center pl-0.5"
         >
           <button
             type="button"
@@ -66,12 +60,10 @@ export function PositionFilterBar({
             aria-pressed={active === "all"}
             aria-controls={listId}
             aria-label={`Show all positions, ${totalCount} player${totalCount === 1 ? "" : "s"}`}
-            className={`inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 border px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:min-h-0 sm:min-w-0 ${filterChipClass(
-              active === "all",
-            )}`}
+            className="ss-seg gap-1.5"
           >
             <span>All</span>
-            <span className="font-mono text-[10px] tabular-nums opacity-70">{totalCount}</span>
+            <span className="ss-fig text-[11px]">{totalCount}</span>
           </button>
 
           {positions.map((pos) => {
@@ -85,12 +77,10 @@ export function PositionFilterBar({
                 aria-pressed={isOn}
                 aria-controls={listId}
                 aria-label={`Show ${positionNoun(pos, "plural")} only, ${count} player${count === 1 ? "" : "s"}`}
-                className={`inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 border px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:min-h-0 sm:min-w-0 ${filterChipClass(
-                  isOn,
-                )}`}
+                className="ss-seg -ml-0.5 gap-1.5"
               >
                 <span>{pos}</span>
-                <span className="font-mono text-[10px] tabular-nums opacity-70">{count}</span>
+                <span className="ss-fig text-[11px]">{count}</span>
               </button>
             );
           })}
@@ -99,7 +89,7 @@ export function PositionFilterBar({
 
       {/* Names only what filtering actually turns off. Adding, importing, and
           the tier controls above stay live in this view. */}
-      <p id={descId} className="mt-2 text-xs text-ink-muted">
+      <p id={descId} className="mt-2 text-sm text-ink-muted">
         {isFiltered
           ? `Showing your ${visibleCount} ranked ${positionNoun(active, visibleCount === 1 ? "singular" : "plural")} of ${totalCount} players, in board order. Reordering, tier lines and removing are off here. Choose All to edit the board.`
           : "Each player shows their overall rank and their rank at their position. Pick a position to see just that list."}

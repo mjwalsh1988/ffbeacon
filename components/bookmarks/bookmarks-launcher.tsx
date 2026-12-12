@@ -36,7 +36,6 @@ import { usePathname, useSearchParams } from "next/navigation";
 import {
   ArrowDown,
   ArrowUp,
-  Bookmark as BookmarkGlyph,
   Settings,
   Trash2,
 } from "lucide-react";
@@ -85,15 +84,12 @@ export function BookmarksLauncher({
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label="Open your saved bookmarks"
-        // The visible box is 36px to match its neighbors in the header row,
-        // and the `before` pseudo-element takes the actual target to 44 by 44.
-        // Same trick, for the same rule, as the My Beacon shortcut and the
-        // donate launcher on either side of it.
-        className={`relative inline-flex h-9 w-9 items-center justify-center border border-accent/50 bg-accent/10 text-ink transition-colors before:absolute before:left-1/2 before:top-1/2 before:h-11 before:w-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-[''] hover:text-accent hover:bg-accent/20 ${
+        // A plain text control in the masthead style: bold 16 px, 44 px tall.
+        className={`inline-flex min-h-[44px] items-center text-base font-bold text-ink hover:text-accent ${
           alwaysVisible ? "" : "lg:hidden"
         }`}
       >
-        <BookmarkGlyph aria-hidden="true" className="h-4 w-4" />
+        Bookmarks
       </button>
 
       <SlideUpDialog
@@ -187,12 +183,10 @@ function SheetBody({
               <li
                 key={bookmark.id}
                 aria-busy={busy || undefined}
-                // Color is never the only channel: the current row also carries
-                // a solid left edge and a heavier label than its neighbors.
-                className={`flex items-stretch gap-1 border border-ground/50 ${
-                  isCurrent
-                    ? "border-accent/50 border-l-4 text-accent"
-                    : "border-line"
+                // Color is never the only channel: the current row is filled
+                // ink and also carries a heavier label than its neighbors.
+                className={`flex items-stretch gap-1 border-b border-line ${
+                  isCurrent ? "bg-ink text-ground" : ""
                 }`}
               >
                 <Link
@@ -205,7 +199,7 @@ function SheetBody({
                 >
                   <span
                     className={`flex shrink-0 items-center ${
-                      isCurrent ? "text-accent" : "text-ink-subtle"
+                      isCurrent ? "text-ground" : "text-ink-subtle"
                     }`}
                   >
                     <BookmarkIcon bookmark={bookmark} size={20} />
@@ -214,7 +208,7 @@ function SheetBody({
                     <span
                       className={`block truncate text-sm ${
                         isCurrent
-                          ? "font-semibold text-accent"
+                          ? "font-bold text-ground"
                           : "font-medium text-ink"
                       }`}
                     >
@@ -222,7 +216,11 @@ function SheetBody({
                     </span>
                     {/* The destination, because a label the reader wrote a month
                         ago does not always say where it goes. */}
-                    <span className="block truncate text-[11px] text-ink-subtle">
+                    <span
+                      className={`block truncate text-[11px] ${
+                        isCurrent ? "text-ground" : "text-ink-subtle"
+                      }`}
+                    >
                       {bookmark.path}
                     </span>
                   </span>
@@ -263,7 +261,7 @@ function SheetBody({
         ref={manageRef}
         href="/my-beacon/bookmarks"
         onClick={onNavigate}
-        className="mt-5 inline-flex min-h-11 items-center gap-2 border border-line px-3 text-sm font-semibold text-accent transition-colors hover:border-line-accent hover:text-violet-ink"
+        className="mt-5 ss-btn ss-btn-outline ss-btn-sm"
       >
         <Settings aria-hidden="true" className="h-4 w-4" />
         Manage bookmarks
@@ -342,10 +340,8 @@ function RowButton({
       }}
       aria-disabled={disabled || busy || undefined}
       aria-label={label}
-      className={`inline-flex h-11 w-11 shrink-0 items-center justify-center self-center transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus focus-visible:outline-offset-[-2px] aria-disabled:opacity-30 ${
-        danger
-          ? "text-signal-danger hover:bg-signal-danger/10 hover:text-rose-300"
-          : "text-ink-muted hover:bg-surface hover:text-ink"
+      className={`inline-flex h-11 w-11 shrink-0 items-center justify-center self-center text-inherit hover:outline hover:outline-2 hover:-outline-offset-2 hover:outline-current focus-visible:-outline-offset-2 aria-disabled:opacity-30 ${
+        danger ? "font-bold" : ""
       }`}
     >
       <Icon aria-hidden="true" className="h-4 w-4" />

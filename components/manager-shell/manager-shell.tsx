@@ -55,20 +55,11 @@ export function ManagerShell({
 
       <div className="w-full">
         <div className="min-w-0 flex-1">
-          <div className="relative overflow-hidden border-b border-line bg-ground/40">
-            {/* Beacon-gradient accent bar, decorative. */}
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-px"
-              style={{
-                backgroundImage:
-                  "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-              }}
-            />
+          <div className="border-b border-line">
             <div className="px-4 py-4 sm:px-6 lg:px-8">
               <Link
                 href="/tools/manager-pulse"
-                className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent transition-colors hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="ss-link inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-ink"
               >
                 <ArrowLeft aria-hidden="true" className="h-4 w-4" />
                 Manager Pulse
@@ -76,7 +67,7 @@ export function ManagerShell({
             </div>
           </div>
 
-          <div id={MANAGER_SHELL_MAIN_ID} className="scroll-mt-24 px-4 pb-12 pt-4 sm:px-6 lg:px-8 lg:pt-6">
+          <div id={MANAGER_SHELL_MAIN_ID} className="scroll-mt-6 px-4 pb-12 pt-4 sm:px-6 lg:px-8 lg:pt-6">
             {/* Below lg there is no rail, so the report keeps a docking bar of
                 its own between the back link and the report body. It renders
                 nothing at lg, so the desktop spacing below is untouched. */}

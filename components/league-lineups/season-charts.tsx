@@ -57,9 +57,9 @@ function plotWidth(count: number): number {
  * chart carries the result as a word.
  */
 function outcomeFill(point: SeasonWeekPoint): string {
-  if (point.outcome === "win") return "#22D3EE";
-  if (point.outcome === "loss") return "#A855F7";
-  return "#6B7280";
+  if (point.outcome === "win") return "rgb(var(--c-lamp))";
+  if (point.outcome === "loss") return "rgb(var(--c-violet))";
+  return "rgb(var(--c-ink-subtle))";
 }
 
 export function SeasonCharts({
@@ -140,7 +140,7 @@ function ScoredAgainstBest({
       headingLevel={3}
     >
       <p className="mb-3 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm leading-relaxed text-ink-muted">
-        <span className="font-mono text-2xl font-extrabold tabular-nums text-accent sm:text-3xl">
+        <span className="ss-fig text-2xl font-extrabold text-accent sm:text-3xl">
           {seasonEfficiency === null ? (
             <>
               --
@@ -165,7 +165,7 @@ function ScoredAgainstBest({
 
       <ChartLegend
         items={[
-          { swatch: "border border-dashed border-line-accent bg-transparent", label: "Best lineup available" },
+          { swatch: "border border-dashed border-line bg-transparent", label: "Best lineup available" },
           { swatch: "bg-lamp", label: "What you started, in a week you won" },
           { swatch: "bg-violet", label: "What you started, in a week you lost" },
         ]}
@@ -179,11 +179,11 @@ function ScoredAgainstBest({
         tabIndex={0}
         role="region"
         aria-label="What you scored against the best you had, chart. Scroll horizontally to see every week."
-        className="ss-scroll mt-3 overflow-x-auto focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="ss-scroll mt-3 overflow-x-auto"
       >
         <svg
           role="img"
-          aria-label={`Bar chart, ${drawn.length} settled ${drawn.length === 1 ? "week" : "weeks"}. Each week shows what your lineup scored inside an outline of the best lineup your roster could have produced. Week ${viewedWeek}, the one this page is showing, is outlined in cyan. The numbers are in the table below.`}
+          aria-label={`Bar chart, ${drawn.length} settled ${drawn.length === 1 ? "week" : "weeks"}. Each week shows what your lineup scored inside an outline of the best lineup your roster could have produced. Week ${viewedWeek}, the one this page is showing, is outlined with a heavier line. The numbers are in the table below.`}
           viewBox={`0 0 ${width} ${PLOT.height + 26}`}
           width={width}
           height={PLOT.height + 26}
@@ -204,32 +204,26 @@ function ScoredAgainstBest({
                   y={PLOT.height - bestH}
                   width={PLOT.barWidth}
                   height={Math.max(bestH, 1)}
-                  rx={3}
                   fill="none"
-                  // #6B7280 rather than the line token: the EMPTY part of this
-                  // outline is the points that stayed on the bench, which the
-                  // panel helper tells the reader to look at, so at 1.4:1 the
-                  // chart's whole premise was invisible to a low-vision reader.
-                  // This is 3.9:1 against the panel ground. WCAG 1.4.11.
-                  stroke={point.week === viewedWeek ? "#22D3EE" : "#6B7280"}
+                  // The ink token, so the empty part of the outline (the points
+                  // that stayed on the bench) holds 3 to 1 in both editions.
+                  stroke="rgb(var(--c-ink))"
                   strokeDasharray="3 2"
-                  strokeWidth={point.week === viewedWeek ? 2 : 1}
+                  strokeWidth={point.week === viewedWeek ? 3 : 1}
                 />
                 <rect
                   x={x}
                   y={PLOT.height - scoredH}
                   width={PLOT.barWidth}
                   height={Math.max(scoredH, 1)}
-                  rx={3}
                   fill={outcomeFill(point)}
-                  opacity={point.week === viewedWeek ? 1 : 0.72}
                 />
                 <text
                   x={x + PLOT.barWidth / 2}
                   y={PLOT.height + 16}
                   textAnchor="middle"
                   fontSize="9"
-                  fill={point.week === viewedWeek ? "#22D3EE" : "#8A8AA3"}
+                  fill="rgb(var(--c-ink))"
                   fontWeight={point.week === viewedWeek ? 700 : 400}
                 >
                   {point.week}
@@ -318,16 +312,16 @@ function ProjectedAgainstActual({
           {accuracy.beatWeeks} of {accuracy.weeks}
         </span>{" "}
         settled {accuracy.weeks === 1 ? "week" : "weeks"}, by an average of{" "}
-        <span className="font-mono font-semibold text-ink">{fmtSigned(accuracy.meanDiff)}</span>{" "}
+        <span className="ss-fig font-semibold text-ink">{fmtSigned(accuracy.meanDiff)}</span>{" "}
         points. The typical week landed{" "}
-        <span className="font-mono font-semibold text-ink">{fmtPoints(accuracy.meanAbsDiff)}</span>{" "}
+        <span className="ss-fig font-semibold text-ink">{fmtPoints(accuracy.meanAbsDiff)}</span>{" "}
         points away from its number in one direction or the other.
       </p>
 
       <ChartLegend
         items={[
           { swatch: "bg-lamp", label: "Beat the projection" },
-          { swatch: "bg-lamp", label: "Missed it" },
+          { swatch: "bg-flare", label: "Missed it" },
         ]}
       />
 
@@ -335,7 +329,7 @@ function ProjectedAgainstActual({
         tabIndex={0}
         role="region"
         aria-label="Projected against actual, chart. Scroll horizontally to see every week."
-        className="ss-scroll mt-3 overflow-x-auto focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="ss-scroll mt-3 overflow-x-auto"
       >
         <svg
           role="img"
@@ -347,7 +341,7 @@ function ProjectedAgainstActual({
         >
           {/* The zero line is what separates a beat from a miss, so it needs
               the same 3:1 the bars do. */}
-          <line x1={0} y1={half} x2={width} y2={half} stroke="#6B7280" strokeWidth={1} />
+          <line x1={0} y1={half} x2={width} y2={half} stroke="rgb(var(--c-ink-subtle))" strokeWidth={1} />
           {points.map((point, index) => {
             const miss = misses[index];
             const h = Math.max(scale(miss), 1);
@@ -360,10 +354,8 @@ function ProjectedAgainstActual({
                   y={up ? half - h : half}
                   width={PLOT.barWidth}
                   height={h}
-                  rx={3}
-                  fill={up ? "#22D3EE" : "#F59E0B"}
-                  opacity={point.week === viewedWeek ? 1 : 0.72}
-                  stroke={point.week === viewedWeek ? "#E8E8F0" : "none"}
+                  fill={up ? "rgb(var(--c-lamp))" : "rgb(var(--c-flare))"}
+                  stroke={point.week === viewedWeek ? "rgb(var(--c-ink))" : "none"}
                   strokeWidth={point.week === viewedWeek ? 1.5 : 0}
                 />
                 <text
@@ -371,7 +363,7 @@ function ProjectedAgainstActual({
                   y={PLOT.height + 16}
                   textAnchor="middle"
                   fontSize="9"
-                  fill={point.week === viewedWeek ? "#22D3EE" : "#8A8AA3"}
+                  fill="rgb(var(--c-ink))"
                   fontWeight={point.week === viewedWeek ? 700 : 400}
                 >
                   {point.week}
@@ -450,8 +442,8 @@ function ChartTable({
   viewedRow: number;
 }) {
   return (
-    <details className="mt-3 border border-line bg-ground/40">
-      <summary className="flex min-h-11 cursor-pointer items-center gap-2 px-3 py-2 text-[12px] font-semibold text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
+    <details className="mt-3 border-t border-line">
+      <summary className="flex min-h-11 cursor-pointer items-center gap-2 px-3 py-2 text-[12px] font-semibold text-ink-muted hover:text-ink">
         <BarChart3 aria-hidden="true" className="h-3.5 w-3.5" />
         See the numbers
         <span className="sr-only"> {label}</span>
@@ -460,11 +452,11 @@ function ChartTable({
         tabIndex={0}
         role="region"
         aria-label={`Table, ${label}. Scroll horizontally to see every column.`}
-        className="ss-scroll overflow-x-auto px-1 pb-2 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="ss-scroll overflow-x-auto px-1 pb-2"
       >
         <table className="w-full text-xs">
           <caption className="sr-only">{summary}</caption>
-          <thead className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
+          <thead className="text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">
             <tr>
               {head.map((h, i) => (
                 <th key={h} scope="col" className={i === 0 ? "px-2 py-1.5 text-left" : "px-2 py-1.5 text-right"}>
@@ -475,13 +467,13 @@ function ChartTable({
           </thead>
           <tbody className="divide-y divide-line">
             {rows.map((row, index) => (
-              <tr key={row[0]} className={index === viewedRow ? "bg-accent/10" : ""}>
+              <tr key={row[0]} className={index === viewedRow ? "bg-wash" : ""}>
                 <th scope="row" className="px-2 py-1.5 text-left font-semibold text-ink">
                   {row[0]}
                   {index === viewedRow && <span className="sr-only">, the week you are viewing</span>}
                 </th>
                 {row.slice(1).map((cell, i) => (
-                  <td key={i} className="px-2 py-1.5 text-right font-mono tabular-nums text-ink-muted">
+                  <td key={i} className="px-2 py-1.5 text-right ss-fig text-ink-muted">
                     {cell}
                   </td>
                 ))}

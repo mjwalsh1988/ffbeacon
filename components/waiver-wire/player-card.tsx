@@ -1,55 +1,22 @@
 /**
- * One player on the waiver board, as a card in a grid.
+/**
+ * One player on the waiver board, as a ruled row.
  *
- * BUILT TO BE SCANNED, THEN READ. A reader moving down a grid of cards wants
- * three things from each before they decide to stop: who he is, what he costs,
- * and the one fact that makes him interesting. So the card leads with exactly
- * those, in that order and at those sizes: the name beside a headshot ringed
- * in his position's color, the bid as the largest figure on the card in the
- * beacon gradient, and one or two highlight chips
- * (`lib/waiver-wire/highlights.ts`). The four measured figures sit under them
- * as icon tiles, and the full reason sentence is one tap away behind "Why him"
- * at every width. Nothing is dropped: every figure the old card printed is
- * still here, and the sentence is a disclosure rather than a deletion
- * (CLAUDE.md, Mobile-First Layout Rule).
+ * A rank numeral, the name beside a square headshot, a position tag, the bid as
+ * the largest figure, tier and highlight tags, then the four measured figures
+ * as mono text (the rostered share also drawn as a bar) and the reason sentence
+ * behind "Why him". Every figure is real text; the bars and the headshot are
+ * decoration. The bid is a percentage of the season budget, never dollars
+ * (see BoardBid); BidInDollars adds the reader's own dollars beneath it.
  *
- * TWO ABREAST ON A PHONE. Built for the roughly 150-pixel column a 360-pixel
- * phone gives it first, then allowed to breathe.
- *
- * THE BID IS A PERCENTAGE OF THE SEASON BUDGET, NEVER DOLLARS (see `BoardBid`).
- * `BidInDollars` adds the reader's own dollars beneath it when they have typed a
- * budget; it never replaces the percentage.
- *
- * NOTHING VISIBLE IS aria-hidden except decoration: the headshot and logo (the
- * name is beside them), icons, the glow, the bid meter and the availability bar
- * (their numbers are printed beside them), and the signed touch change, whose
- * words are in the sr-only text of the same figure. Nothing is said twice.
- *
- * ONE LINK, THE WHOLE CARD. The name is the only link and it is stretched over
- * the card, so the tap target is the card rather than a 19-pixel line of text.
- * The "Why him" disclosure sits above that layer and stays its own control.
+ * ONE LINK, THE WHOLE ROW. The name is the only link and it is stretched over
+ * the row so the tap target is the row. The "Why him" disclosure sits above
+ * that layer and stays its own control.
  */
 
 import { OFFENSE_POSITIONS, positionNounMap } from "@/lib/site";
 import Link from "next/link";
-import {
-  Activity,
-  ArrowDownRight,
-  ArrowUpRight,
-  ChevronDown,
-  Coins,
-  Flame,
-  Gavel,
-  Gift,
-  Minus,
-  Sparkles,
-  Target,
-  TrendingUp,
-  Unlock,
-  Users,
-  Zap,
-  type LucideIcon,
-} from "lucide-react";
+import { Activity, ChevronDown, Coins, Flame, Gift, Sparkles, TrendingUp, Unlock, Users, Zap, type LucideIcon } from "lucide-react";
 import { PlayerHeadshot } from "@/components/player-headshot";
 import { NflTeamLogo } from "@/components/nfl-team-logo";
 import type {
@@ -78,13 +45,27 @@ const POSITION_WORD: Record<BoardPosition, string> = positionNounMap(OFFENSE_POS
  * values as `position.*` in tailwind.config.ts. Position hue labels the
  * position; brand purple and cyan stay reserved for the claim itself.
  */
+/**
+ * The position as a token color string, kept for callers that still pass a hue
+ * (app/tools/faab/this-week.tsx). Nothing on the waiver pages draws with it.
+ */
 export const POSITION_HEX: Record<BoardPosition, string> = {
-  QB: "#F87171",
-  RB: "#34D399",
-  WR: "#60A5FA",
-  TE: "#FBBF24",
-  K: "#F472B6",
-  DEF: "#94A3B8",
+  QB: "rgb(var(--c-ink))",
+  RB: "rgb(var(--c-violet-ink))",
+  WR: "rgb(var(--c-ink-subtle))",
+  TE: "rgb(var(--c-warning))",
+  K: "rgb(var(--c-ink-muted))",
+  DEF: "rgb(var(--c-ink-muted))",
+};
+
+/** The square position tag, filled or bordered differently per position. */
+export const POSITION_TAG: Record<BoardPosition, string> = {
+  QB: "ss-tag-ink",
+  RB: "ss-tag-violet",
+  WR: "",
+  TE: "ss-tag-lamp",
+  K: "ss-tag-dashed",
+  DEF: "ss-tag-dashed",
 };
 
 function one(n: number): string {
@@ -103,28 +84,17 @@ export const BIDDERS_TEXT: Record<BidderKey, string> = {
   "4p": "4 or more teams bidding",
 };
 
-/** The tier as a colored pill with its own icon. Color is paired with the words. */
+/** The tier as a square tag. The words carry it; priority is filled ink. */
 export const TIER_STYLE: Record<BoardBid["tier"], { icon: LucideIcon; className: string }> = {
-  priority: {
-    icon: Flame,
-    className: "border-violet-ink/50 bg-violet/15 text-violet-ink",
-  },
-  real: { icon: Zap, className: "border-accent/50 bg-accent/10 text-accent" },
-  cheap: { icon: Coins, className: "border-line-accent bg-ink/[0.05] text-ink-muted" },
-  free: { icon: Gift, className: "border-line bg-ink/[0.03] text-ink-subtle" },
+  priority: { icon: Flame, className: "ss-tag-ink" },
+  real: { icon: Zap, className: "" },
+  cheap: { icon: Coins, className: "ss-tag-dashed" },
+  free: { icon: Gift, className: "ss-tag-dotted" },
 };
 
 export function TierPill({ bid, className = "" }: { bid: BoardBid; className?: string }) {
   const style = TIER_STYLE[bid.tier];
-  const Icon = style.icon;
-  return (
-    <span
-      className={`inline-flex shrink-0 items-center gap-1 border px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] ${style.className} ${className}`}
-    >
-      <Icon aria-hidden="true" className="h-3 w-3" />
-      {bid.tierLabel}
-    </span>
-  );
+  return <span className={`ss-tag shrink-0 uppercase ${style.className} ${className}`}>{bid.tierLabel}</span>;
 }
 
 /**
@@ -159,12 +129,9 @@ export function bidSpoken(bid: BoardBid, market: ClaimMarket | null): string {
   return `of your season budget. The lower figure wins about 6 times in 10, the higher about 9 in 10, ${source}.`;
 }
 
-/** The gradient text every headline bid is drawn in. */
-export const BID_TEXT_CLASS =
-  "font-mono font-bold tabular-nums forced-colors:text-ink";
-export const BID_TEXT_STYLE = {
-  backgroundImage: "linear-gradient(120deg, #F4F4F8 0%, #22D3EE 45%, #A855F7 100%)",
-} as const;
+/** The headline bid is a plain mono figure in ink. */
+export const BID_TEXT_CLASS = "ss-fig font-bold";
+export const BID_TEXT_STYLE = {} as const;
 
 /**
  * The bid as a filled track on a 0 to 100 percent scale: the band between the
@@ -185,61 +152,41 @@ export function BidMeter({
   const width = Math.max(2, Math.min(100, bid.highPct) - left);
   const median = market && market.auctions >= 2 ? Math.min(100, Math.max(0, market.p50)) : null;
   return (
-    <span aria-hidden="true" className={`relative block h-1.5 w-full bg-ink/10 ${className}`}>
-      <span
-        className="absolute inset-y-0 "
-        style={{
-          left: `${left}%`,
-          width: `${width}%`,
-          backgroundImage: "linear-gradient(90deg, #22D3EE 0%, #A855F7 100%)",
-          boxShadow: "0 0 10px rgba(34,211,238,0.45)",
-        }}
-      />
+    <span aria-hidden="true" className={`ss-bar ss-bar-sm relative block w-full ${className}`}>
+      <span className="absolute inset-y-0 bg-ink" style={{ left: `${left}%`, width: `${width}%` }} />
       {median != null && (
-        <span
-          className="absolute -top-1 h-3.5 w-0.5 bg-ink"
-          style={{ left: `calc(${median}% - 1px)` }}
-        />
+        <span className="absolute -top-1 h-3.5 w-0.5 bg-ink" style={{ left: `calc(${median}% - 1px)` }} />
       )}
     </span>
   );
 }
 
 const HIGHLIGHT_STYLE: Record<HighlightKind, { icon: LucideIcon; className: string }> = {
-  role: { icon: TrendingUp, className: "bg-signal-success/10 text-signal-success" },
-  claimed: { icon: Flame, className: "bg-violet/15 text-violet-ink" },
-  available: { icon: Unlock, className: "bg-accent/10 text-accent" },
-  upgrade: { icon: Sparkles, className: "bg-accent/10 text-accent" },
-  snaps: { icon: Activity, className: "bg-ink/[0.06] text-ink-muted" },
-  crowded: { icon: Users, className: "bg-violet/15 text-violet-ink" },
+  role: { icon: TrendingUp, className: "ss-tag-ink" },
+  claimed: { icon: Flame, className: "ss-tag-violet" },
+  available: { icon: Unlock, className: "" },
+  upgrade: { icon: Sparkles, className: "ss-tag-lamp" },
+  snaps: { icon: Activity, className: "ss-tag-wash" },
+  crowded: { icon: Users, className: "ss-tag-dashed" },
 };
 
-/**
- * One measured figure as a small tile: an icon, the label, the value. The
- * label is the `dt`, so a screen reader hears "Rostered, 48 percent of the 765
- * leagues we track" from one tile.
- */
+/** One measured figure: a mono label over the value, the label is the dt. */
 function StatTile({
-  icon: Icon,
   label,
   children,
   sub,
 }: {
-  icon: LucideIcon;
   label: string;
   children: React.ReactNode;
   sub?: React.ReactNode;
 }) {
   return (
-    <div className="flex min-w-0 items-start justify-between gap-2 border border-line/70 bg-ground/60 px-2 py-1.5 [@container(min-width:11.5rem)]:block sm:px-2.5 sm:py-2">
-      <dt className="flex shrink-0 items-center gap-1 pt-0.5 text-[9.5px] font-semibold uppercase tracking-[0.06em] text-ink-subtle [@container(min-width:11.5rem)]:pt-0 sm:text-[10px]">
-        <Icon aria-hidden="true" className="h-3 w-3 shrink-0" />
-        <span>{label}</span>
-      </dt>
-      <dd className="min-w-0 text-right font-mono text-[15px] font-bold leading-tight tabular-nums text-ink [@container(min-width:11.5rem)]:mt-0.5 [@container(min-width:11.5rem)]:text-left sm:text-base">
+    <div className="min-w-0">
+      <dt className="ss-label text-ink-muted">{label}</dt>
+      <dd className="ss-fig mt-0.5 text-[16px] font-semibold leading-tight text-ink">
         {children}
         {sub && (
-          <span className="mt-0.5 block break-words font-sans text-[10px] font-normal leading-tight text-ink-subtle sm:text-[10.5px]">
+          <span className="mt-0.5 block break-words font-sans text-[13px] font-normal leading-tight text-ink-muted">
             {sub}
           </span>
         )}
@@ -255,7 +202,7 @@ export function WaiverPlayerCard({
   claimWeeks,
 }: {
   row: BoardRow;
-  /** 1-based position within its group, for the rank badge. */
+  /** 1-based position within its group, for the rank numeral. */
   index: number;
   /** True when the board's week has been played, which changes every tense. */
   isPast: boolean;
@@ -265,257 +212,189 @@ export function WaiverPlayerCard({
   const { opportunity: o, projection, rosterRate, bid, market } = row;
   const touches = TOUCH_POSITIONS.includes(row.position);
   const weeksText = claimWeeks ? claimWeeksText(claimWeeks) : null;
-  const hue = POSITION_HEX[row.position];
   const highlights = cardHighlights(row);
 
   return (
-    <li className="min-w-0">
-      <article
-        aria-labelledby={`wire-${row.playerId}`}
-        className="group relative flex h-full min-w-0 flex-col overflow-hidden [container-type:inline-size] border border-line bg-surface/70 p-2.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-line-accent motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:p-3.5"
-      >
-        {/* Position-colored glow in the corner. Decoration only, and
-            pointer-events-none so a pointer over it still finds the card. */}
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-12 -top-12 h-32 w-32 opacity-25 blur-2xl transition-opacity group-hover:opacity-40"
-          style={{ background: hue }}
-        />
-
-        <div className="flex items-start gap-2 sm:gap-3">
-          <span aria-hidden="true" className="relative shrink-0">
-            <span
-              className="block p-[2px]"
-              style={{ backgroundImage: `linear-gradient(140deg, ${hue} 0%, ${hue}33 100%)` }}
-            >
-              <span className="block overflow-hidden bg-ground">
-                <PlayerHeadshot sleeperId={row.sleeperId} name="" size={40} />
-              </span>
+    <li className="min-w-0 border-b border-line">
+      <article aria-labelledby={`wire-${row.playerId}`} className="relative flex min-w-0 gap-3 py-4">
+        <span aria-hidden="true" className="ss-display w-9 shrink-0 text-[30px] text-ink">
+          {index}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start gap-3">
+            <span aria-hidden="true" className="shrink-0 overflow-hidden bg-wash">
+              <PlayerHeadshot sleeperId={row.sleeperId} name="" size={40} />
             </span>
-            <span
-              className="absolute -left-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center border border-ground px-1 font-mono text-[9.5px] font-bold text-[#07070D]"
-              style={{ background: hue }}
-            >
-              {index}
-            </span>
-          </span>
-
-          <div className="min-w-0 flex-1">
-            <h4
-              id={`wire-${row.playerId}`}
-              className="break-words text-[13.5px] font-semibold leading-snug text-ink sm:text-[15px]"
-            >
-              <span className="sr-only">
-                Number {index} at {POSITION_WORD[row.position]}:{" "}
-              </span>
-              <Link
-                href={`/players/${row.slug}`}
-                className="underline-offset-2 after:absolute after:inset-0 after:z-[1] after:content-[''] hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
-              >
-                {row.name}
-              </Link>
-            </h4>
-            <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] font-medium text-ink-muted sm:text-xs">
-              <span className="font-bold" style={{ color: hue }}>
-                {row.position}
-                {row.positionRank}
+            <div className="min-w-0 flex-1">
+              <h4 id={`wire-${row.playerId}`} className="break-words text-[18px] font-bold leading-snug text-ink">
                 <span className="sr-only">
-                  , ranked {row.positionRank} at {POSITION_WORD[row.position]} in this format
+                  Number {index} at {POSITION_WORD[row.position]}:{" "}
                 </span>
-              </span>
-              {row.team && (
-                <span className="inline-flex items-center gap-1">
-                  <NflTeamLogo team={row.team} size={13} />
-                  <span>{row.team}</span>
-                </span>
-              )}
-            </p>
-          </div>
-        </div>
-
-        {/* The bid: the largest figure on the card. */}
-        <div className="relative mt-3">
-          {bid ? (
-            <>
-              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                <p
-                  className={`${BID_TEXT_CLASS} text-[26px] leading-none sm:text-[30px]`}
-                  style={BID_TEXT_STYLE}
+                <Link
+                  href={`/players/${row.slug}`}
+                  className="underline-offset-2 after:absolute after:inset-0 after:z-[1] after:content-[''] hover:underline"
                 >
-                  <BidFigure bid={bid} />
-                  <span className="sr-only"> {bidSpoken(bid, market)}</span>
-                </p>
-                <TierPill bid={bid} />
-              </div>
-              <BidMeter bid={bid} market={market} className="mt-2" />
-              <p className="mt-1.5 text-[10.5px] leading-snug text-ink-subtle sm:text-[11px]">
-                of budget, {BIDDERS_TEXT[bid.bidders].toLowerCase()}
-                {bid.priorSeason ? `, priced from ${bid.priorSeason} claims` : ""}
-              </p>
-              <BidInDollars
-                lowPct={bid.lowPct}
-                highPct={bid.highPct}
-                className="mt-0.5 block font-mono text-xs font-semibold tabular-nums text-accent"
-              />
-            </>
-          ) : (
-            <p className="border border-dashed border-line bg-ground/40 px-2.5 py-2 text-xs leading-snug text-ink-muted">
-              No market read yet, so no bid.
-            </p>
-          )}
-        </div>
-
-        {highlights.length > 0 && (
-          <ul role="list" aria-label="Highlights" className="relative mt-2.5 flex flex-wrap gap-1">
-            {highlights.map((h) => {
-              const style = HIGHLIGHT_STYLE[h.kind];
-              const Icon = style.icon;
-              return (
-                <li
-                  key={h.kind}
-                  className={`inline-flex items-center gap-1 px-2 py-0.5 text-[10.5px] font-semibold leading-tight sm:text-[11px] ${style.className}`}
-                >
-                  <Icon aria-hidden="true" className="h-3 w-3 shrink-0" />
-                  {h.text}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-
-        {/* Label-and-value rows while the card is narrow (a 360-pixel phone
-            gives it about 150), where a two-by-two grid would cut the labels
-            short; tiles once the card itself is wider. A container query, so
-            it follows the card rather than the screen. */}
-        <dl className="relative mt-2.5 grid grid-cols-1 gap-1 [@container(min-width:11.5rem)]:grid-cols-2 [@container(min-width:11.5rem)]:gap-1.5">
-          <StatTile
-            icon={Users}
-            label="Rostered"
-            sub={
-              rosterRate?.pct != null ? (
-                <span
-                  aria-hidden="true"
-                  className="mt-1 block h-1 w-full overflow-hidden bg-ink/10"
-                >
-                  <span
-                    className="block h-full "
-                    style={{
-                      width: `${Math.max(3, Math.min(100, rosterRate.pct))}%`,
-                      background: rosterRate.pct < 25 ? "#22D3EE" : "#8A8A9C",
-                    }}
-                  />
-                </span>
-              ) : undefined
-            }
-          >
-            <span className={rosterRate?.pct != null && rosterRate.pct < 25 ? "text-accent" : ""}>
-              {rosterRate?.pct == null ? "No data" : `${whole(rosterRate.pct)}%`}
-            </span>
-            <span className="sr-only">
-              {rosterRate?.pct == null
-                ? " for how widely he is rostered"
-                : ` of the ${rosterRate.total} leagues we track`}
-            </span>
-          </StatTile>
-
-          <StatTile
-            icon={Target}
-            label={isPast ? "Projected" : "This week"}
-            sub={projection?.opponent ? `vs ${projection.opponent}` : "No opponent"}
-          >
-            {projection ? one(projection.points) : "None"}
-            <span className="sr-only">{projection ? " points" : " published for this week"}</span>
-          </StatTile>
-
-          {touches ? (
-            <StatTile
-              icon={Activity}
-              label="Touches"
-              sub={o.lastWeek == null ? "No games" : `Week ${o.lastWeek}`}
-            >
-              {o.lastTouches == null ? (
-                <>
-                  None
-                  <span className="sr-only"> recorded this season</span>
-                </>
-              ) : (
-                <span className="inline-flex flex-wrap items-center justify-end gap-0.5 [@container(min-width:11.5rem)]:justify-start">
-                  {o.touchDelta != null &&
-                    (o.touchDelta > 0.5 ? (
-                      <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5 text-signal-success" />
-                    ) : o.touchDelta < -0.5 ? (
-                      <ArrowDownRight aria-hidden="true" className="h-3.5 w-3.5 text-signal-danger" />
-                    ) : (
-                      <Minus aria-hidden="true" className="h-3.5 w-3.5 text-ink-subtle" />
-                    ))}
-                  <span>
-                    {whole(o.lastTouches)}
-                    <span className="sr-only">
-                      {" "}
-                      touches in week {o.lastWeek}
-                      {o.touchDelta != null
-                        ? `, ${o.touchDelta > 0.5 ? "up" : o.touchDelta < -0.5 ? "down" : "about level"} on his ${one(o.priorTouches ?? 0)} average`
-                        : ""}
-                    </span>
+                  {row.name}
+                </Link>
+              </h4>
+              <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-ink-muted">
+                <span className={`ss-tag ${POSITION_TAG[row.position]}`}>
+                  {row.position}
+                  {row.positionRank}
+                  <span className="sr-only">
+                    , ranked {row.positionRank} at {POSITION_WORD[row.position]} in this format
                   </span>
-                  {o.touchDelta != null && Math.abs(o.touchDelta) > 0.5 && (
-                    <span
-                      aria-hidden="true"
-                      className={`ml-0.5 text-[10.5px] font-semibold ${
-                        o.touchDelta > 0 ? "text-signal-success" : "text-signal-danger"
-                      }`}
-                    >
-                      {o.touchDelta > 0 ? "+" : ""}
-                      {one(o.touchDelta)}
-                    </span>
-                  )}
                 </span>
-              )}
-            </StatTile>
-          ) : (
-            <StatTile
-              icon={Activity}
-              label="Last week"
-              sub={o.lastWeek == null ? "No games" : `Week ${o.lastWeek}`}
-            >
-              {o.lastPoints == null ? "Did not play" : one(o.lastPoints)}
-              <span className="sr-only">
-                {o.lastPoints == null
-                  ? " in a week we hold a line for"
-                  : ` points scored in week ${o.lastWeek}`}
-              </span>
-            </StatTile>
+                {row.team && (
+                  <span className="inline-flex items-center gap-1">
+                    <NflTeamLogo team={row.team} size={13} />
+                    <span>{row.team}</span>
+                  </span>
+                )}
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-3">
+            {bid ? (
+              <>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <p className={`${BID_TEXT_CLASS} text-[28px] leading-none`}>
+                    <BidFigure bid={bid} />
+                    <span className="sr-only"> {bidSpoken(bid, market)}</span>
+                  </p>
+                  <TierPill bid={bid} />
+                </div>
+                <BidMeter bid={bid} market={market} className="mt-2" />
+                <p className="mt-1.5 text-[13px] leading-snug text-ink-muted">
+                  of budget, {BIDDERS_TEXT[bid.bidders].toLowerCase()}
+                  {bid.priorSeason ? `, priced from ${bid.priorSeason} claims` : ""}
+                </p>
+                <BidInDollars
+                  lowPct={bid.lowPct}
+                  highPct={bid.highPct}
+                  className="ss-fig mt-0.5 block text-[13px] font-semibold text-ink"
+                />
+              </>
+            ) : (
+              <p className="border border-dashed border-line px-2.5 py-2 text-[14px] leading-snug text-ink-muted">
+                No market read yet, so no bid.
+              </p>
+            )}
+          </div>
+
+          {highlights.length > 0 && (
+            <ul role="list" aria-label="Highlights" className="relative mt-2.5 flex flex-wrap gap-1.5">
+              {highlights.map((h) => {
+                const style = HIGHLIGHT_STYLE[h.kind];
+                return (
+                  <li key={h.kind} className={`ss-tag ${style.className}`}>
+                    {h.text}
+                  </li>
+                );
+              })}
+            </ul>
           )}
 
-          <StatTile
-            icon={Gavel}
-            label="Claimed"
-            sub={
-              market
-                ? market.auctions >= 2
-                  ? `leagues, median ${whole(market.p50)}%`
-                  : "league, too few to price"
-                : weeksText
-                  ? `in ${weeksText}`
-                  : "No claim data yet"
-            }
-          >
-            <span className={market && market.leagues >= 10 ? "text-violet-ink" : ""}>
-              {market ? market.leagues : "None"}
-            </span>
-          </StatTile>
-        </dl>
+          <dl className="relative mt-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
+            <StatTile
+              label="Rostered"
+              sub={
+                rosterRate?.pct != null ? (
+                  <span aria-hidden="true" className="ss-bar ss-bar-sm mt-1 block w-full">
+                    <span
+                      className="ss-bar-fill block"
+                      style={{ width: `${Math.max(3, Math.min(100, rosterRate.pct))}%` }}
+                    />
+                  </span>
+                ) : undefined
+              }
+            >
+              {rosterRate?.pct == null ? "No data" : `${whole(rosterRate.pct)}%`}
+              <span className="sr-only">
+                {rosterRate?.pct == null
+                  ? " for how widely he is rostered"
+                  : ` of the ${rosterRate.total} leagues we track`}
+              </span>
+            </StatTile>
 
-        <details className="group/why relative z-10 mt-2.5 sm:mt-3">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 border border-line/70 bg-ground/40 px-2.5 text-xs font-semibold text-accent transition-colors hover:border-accent/50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus [&::-webkit-details-marker]:hidden">
-            Why him
-            <ChevronDown
-              aria-hidden="true"
-              className="h-3.5 w-3.5 transition-transform group-open/why:rotate-180 motion-reduce:transition-none"
-            />
-          </summary>
-          <p className="mt-2 text-xs leading-relaxed text-ink-muted sm:text-[13px]">{row.reason}</p>
-        </details>
+            <StatTile
+              label={isPast ? "Projected" : "This week"}
+              sub={projection?.opponent ? `vs ${projection.opponent}` : "No opponent"}
+            >
+              {projection ? one(projection.points) : "None"}
+              <span className="sr-only">{projection ? " points" : " published for this week"}</span>
+            </StatTile>
+
+            {touches ? (
+              <StatTile label="Touches" sub={o.lastWeek == null ? "No games" : `Week ${o.lastWeek}`}>
+                {o.lastTouches == null ? (
+                  <>
+                    None
+                    <span className="sr-only"> recorded this season</span>
+                  </>
+                ) : (
+                  <span className="inline-flex flex-wrap items-center gap-x-1.5">
+                    <span>
+                      {whole(o.lastTouches)}
+                      <span className="sr-only">
+                        {" "}
+                        touches in week {o.lastWeek}
+                        {o.touchDelta != null
+                          ? `, ${o.touchDelta > 0.5 ? "up" : o.touchDelta < -0.5 ? "down" : "about level"} on his ${one(o.priorTouches ?? 0)} average`
+                          : ""}
+                      </span>
+                    </span>
+                    {o.touchDelta != null && Math.abs(o.touchDelta) > 0.5 && (
+                      <span
+                        aria-hidden="true"
+                        className={`text-[13px] font-semibold ${o.touchDelta > 0 ? "ss-up" : "ss-down"}`}
+                      >
+                        {o.touchDelta > 0 ? "+" : ""}
+                        {one(o.touchDelta)}
+                      </span>
+                    )}
+                  </span>
+                )}
+              </StatTile>
+            ) : (
+              <StatTile label="Last week" sub={o.lastWeek == null ? "No games" : `Week ${o.lastWeek}`}>
+                {o.lastPoints == null ? "Did not play" : one(o.lastPoints)}
+                <span className="sr-only">
+                  {o.lastPoints == null
+                    ? " in a week we hold a line for"
+                    : ` points scored in week ${o.lastWeek}`}
+                </span>
+              </StatTile>
+            )}
+
+            <StatTile
+              label="Claimed"
+              sub={
+                market
+                  ? market.auctions >= 2
+                    ? `leagues, median ${whole(market.p50)}%`
+                    : "league, too few to price"
+                  : weeksText
+                    ? `in ${weeksText}`
+                    : "No claim data yet"
+              }
+            >
+              {market ? market.leagues : "None"}
+            </StatTile>
+          </dl>
+
+          <details className="group/why relative z-10 mt-3">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 border-2 border-line px-3 text-[15px] font-bold text-ink hover:bg-wash [&::-webkit-details-marker]:hidden">
+              Why him
+              <ChevronDown
+                aria-hidden="true"
+                className="h-4 w-4 transition-transform group-open/why:rotate-180 motion-reduce:transition-none"
+              />
+            </summary>
+            <p className="mt-2 text-[15px] leading-relaxed text-ink-muted">{row.reason}</p>
+          </details>
+        </div>
       </article>
     </li>
   );

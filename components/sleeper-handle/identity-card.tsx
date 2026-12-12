@@ -164,7 +164,7 @@ export function SleeperIdentityCard({
   return (
     <section
       aria-labelledby={headingId}
-      className={`border border-accent/30 bg-surface/40 ${
+      className={`border-t-3 border-line ${
         compact ? "p-3" : "p-4 sm:p-5"
       } ${className}`}
     >
@@ -234,7 +234,7 @@ export function SleeperIdentityCard({
               onClick={() => (open ? close() : openByRequest())}
               aria-expanded={open}
               aria-controls={formId}
-              className="inline-flex h-11 min-h-11 items-center gap-1.5 border border-line bg-surface px-4 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="inline-flex h-11 min-h-11 items-center gap-1.5 border-t border-line px-4 text-sm font-medium text-ink transition-colors hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               {open ? "Close" : changeLabel}
             </button>
@@ -272,7 +272,7 @@ export function SleeperIdentityCard({
         <button
           type="button"
           onClick={onRetry}
-          className="mt-1 inline-flex h-11 min-h-11 items-center border border-line bg-surface px-4 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="mt-1 inline-flex h-11 min-h-11 items-center border-t border-line px-4 text-sm font-medium text-ink transition-colors hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           Retry
         </button>

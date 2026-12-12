@@ -247,24 +247,9 @@ export default async function LeaguePositionalWarPage({
             The heading is an h2; the masthead above owns this page's h1. */}
         <section
           aria-labelledby="war-intro"
-          className="relative overflow-hidden border border-line-accent p-5 sm:p-6"
-          style={{
-            backgroundImage:
-              "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.13) 0%, transparent 55%), radial-gradient(ellipse at 100% 0%, rgba(34, 211, 238, 0.10) 0%, transparent 60%)",
-          }}
+          className="border-t-[3px] border-line pt-4"
         >
-          {/* Decorative, and pointer-events-none so it never becomes the thing
-              a hovering screen reader finds instead of the content under it.
-              Same reasoning as the hairline in components/dashboard-panel.tsx. */}
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-px"
-            style={{
-              backgroundImage:
-                "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-            }}
-          />
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
+          <p className="ss-kicker">
             Where the scarcity is
           </p>
           <h2 id="war-intro" className="mt-1 text-xl font-semibold text-ink sm:text-2xl">
@@ -444,7 +429,7 @@ async function UpgradeWhatIfSection({
  */
 function UpgradeSkeleton() {
   return (
-    <div role="status" aria-live="polite" className="border border-line bg-surface/50 p-6">
+    <div role="status" aria-live="polite" className="border-t-3 border-line pt-4">
       <p className="text-sm text-ink-muted">Loading the upgrade check</p>
     </div>
   );
@@ -459,10 +444,10 @@ function WarSkeleton() {
     <div
       role="status"
       aria-live="polite"
-      className="border border-line bg-surface/50 p-6"
+      className="border-t-3 border-line pt-4"
     >
       <p className="text-sm text-ink-muted">Loading Positional WAR</p>
-      <div aria-hidden="true" className="mt-4 h-72 animate-pulse motion-reduce:animate-none bg-ground/60" />
+      <div aria-hidden="true" className="mt-4 h-72 animate-pulse motion-reduce:animate-none bg-wash" />
     </div>
   );
 }

@@ -59,34 +59,23 @@ export function ModeTabs({
     <nav aria-label="Trade Ideas modes">
       {/* Below sm the two split the row evenly so neither reads as the minor
           one; from sm up they shrink to their content and sit left. */}
-      <ul className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-        {TABS.map(({ mode, label, sub, Icon }) => {
+      <ul className="grid grid-cols-2 sm:flex sm:flex-wrap">
+        {TABS.map(({ mode, label, sub, Icon }, index) => {
           const isActive = mode === active;
           return (
             <li key={mode}>
               <Link
                 href={href(mode)}
                 aria-current={isActive ? "page" : undefined}
-                className={`flex min-h-11 flex-col justify-center border px-3 py-2 transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:px-4 ${
-                  isActive
-                    ? "border-line-accent bg-surface-elevated"
-                    : "border-line bg-surface/40 hover:border-accent/50"
+                className={`ss-seg h-auto flex-col items-start justify-center py-2 text-left ${
+                  index > 0 ? "-ml-0.5" : ""
                 }`}
               >
-                <span
-                  className={`flex items-center gap-1.5 text-sm font-semibold ${
-                    isActive ? "text-ink" : "text-ink-muted"
-                  }`}
-                >
-                  <Icon
-                    aria-hidden="true"
-                    className={`h-4 w-4 shrink-0 ${
-                      isActive ? "text-accent" : "text-ink-subtle"
-                    }`}
-                  />
+                <span className="flex items-center gap-1.5 text-sm font-bold">
+                  <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
                   {label}
                 </span>
-                <span className="mt-0.5 text-[11px] leading-tight text-ink-subtle">
+                <span className="ss-label mt-0.5 font-normal normal-case leading-tight">
                   {sub}
                 </span>
               </Link>

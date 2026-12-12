@@ -47,7 +47,7 @@ export default async function AdminBeamPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">Ask BEAM</h1>
+      <h1 className="ss-display text-[clamp(40px,5vw,64px)]">Ask BEAM</h1>
       <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-muted">
         BEAM answers plain-English questions from FF Beacon&apos;s own data. It has no
         model and makes nothing up: a question is matched against a closed vocabulary,
@@ -79,7 +79,7 @@ export default async function AdminBeamPage() {
             <li key={page.href}>
               <Link
                 href={page.href}
-                className="flex min-h-[44px] items-center justify-between gap-2 border border-line bg-surface px-3 py-2 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="ss-btn ss-btn-outline ss-btn-sm"
               >
                 {page.label}
                 <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
@@ -105,7 +105,7 @@ export default async function AdminBeamPage() {
 
 function Stat({ label, value, hint }: { label: string; value: string; hint: string }) {
   return (
-    <div className="border border-line bg-surface/60 p-4">
+    <div className="border-t-3 border-line pt-4">
       <dt className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-muted">
         {label}
       </dt>

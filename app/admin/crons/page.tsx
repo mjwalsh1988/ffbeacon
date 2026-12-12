@@ -52,10 +52,10 @@ export default async function AdminCronLogsPage({
   return (
     <div className="space-y-8">
       <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
+        <p className="ss-kicker">
           Operations
         </p>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
+        <h1 className="ss-display text-[clamp(40px,5vw,64px)] mt-2">
           Cron run logs
         </h1>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-muted">
@@ -68,7 +68,7 @@ export default async function AdminCronLogsPage({
       <JobFilter activeJob={activeJob} />
 
       {!runs || runs.length === 0 ? (
-        <p className="border border-line bg-surface/40 p-6 text-sm text-ink-muted">
+        <p className="text-sm text-ink-muted border-t-3 border-line pt-4">
           {activeJob
             ? "No runs recorded for this job yet. Runs appear here the first time the cron fires after this logging was added."
             : "No cron runs recorded yet. Runs appear here the first time a cron fires after this logging was added."}
@@ -85,18 +85,14 @@ export default async function AdminCronLogsPage({
 }
 
 function JobFilter({ activeJob }: { activeJob: CronJobName | null }) {
-  const chip = (active: boolean) =>
-    `inline-flex min-h-[44px] items-center border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-      active
-        ? "border-violet-ink bg-violet/10 text-ink"
-        : "border-line bg-surface text-ink-muted hover:text-ink"
-    }`;
+  // Joined row: the current job is filled ink (ss-seg with aria-current).
+  const chipCls = "ss-seg -ml-0.5 first:ml-0";
   return (
-    <nav aria-label="Filter by job" className="flex flex-wrap gap-2">
+    <nav aria-label="Filter by job" className="flex flex-wrap pl-0.5">
       <Link
         href="/admin/crons"
         aria-current={activeJob === null ? "page" : undefined}
-        className={chip(activeJob === null)}
+        className={chipCls}
       >
         All jobs
       </Link>
@@ -105,7 +101,7 @@ function JobFilter({ activeJob }: { activeJob: CronJobName | null }) {
           key={j.name}
           href={`/admin/crons?job=${j.name}`}
           aria-current={activeJob === j.name ? "page" : undefined}
-          className={chip(activeJob === j.name)}
+          className={chipCls}
         >
           {j.label}
         </Link>
@@ -123,7 +119,7 @@ function RunCard({ run, nowMs }: { run: RunRow; nowMs: number }) {
     Object.keys(run.result as object).length > 0;
 
   return (
-    <li className="border border-line bg-surface/60 p-4 sm:p-5">
+    <li className="border-t-3 border-line pt-4">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
           <p className="font-semibold text-ink">{label}</p>
@@ -152,7 +148,7 @@ function RunCard({ run, nowMs }: { run: RunRow; nowMs: number }) {
       </dl>
 
       {run.error && (
-        <p className="mt-3 border border-signal-danger/30 bg-signal-danger/10 px-3 py-2 text-sm text-signal-danger">
+        <p className="mt-3 text-sm text-signal-danger border-t-3 border-flare-ink pt-3">
           {run.error}
         </p>
       )}
@@ -162,7 +158,7 @@ function RunCard({ run, nowMs }: { run: RunRow; nowMs: number }) {
           <summary className="cursor-pointer text-xs font-semibold text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
             Raw result
           </summary>
-          <pre className="mt-2 max-h-80 overflow-auto border border-line bg-ground p-3 font-mono text-xs leading-relaxed text-ink-muted">
+          <pre className="mt-2 max-h-80 overflow-auto font-mono text-xs leading-relaxed text-ink-muted border-t-3 border-line pt-4">
             {JSON.stringify(run.result, null, 2)}
           </pre>
         </details>

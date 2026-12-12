@@ -2,9 +2,9 @@
  * Section 13 of the Blueprint: the Personal Team Review, sold.
  *
  * The twelve sections above it are a report card, and this one is a pitch, so it
- * does not dress like them: a tinted ground, a gradient rule across the top, a
- * display-size headline in the body and the two review cards with the one we
- * lead with lit. The margin column keeps the sheet's number and title so the
+ * does not dress like them: a heavy rule across the top, a
+ * display-size headline in the body and the two ruled review columns with the
+ * one we lead with under a 6 px rule. The margin column keeps the sheet's number and title so the
  * heading outline still reads as one document.
  *
  * Which reviews appear is `products.placements` (plan 3.2). The view event is
@@ -58,17 +58,15 @@ export function ReviewOfferSection({
     <section
       id={REVIEW_SECTION_ID}
       aria-labelledby={`${REVIEW_SECTION_ID}-title`}
-      className={`relative scroll-mt-40 border-t border-violet-ink/40 px-5 py-8 sm:px-8 lg:py-10 ${OFFER_SURFACE}`}
+      className={`relative scroll-mt-20 py-8 lg:py-10 ${OFFER_SURFACE}`}
     >
-      {/* The rule above this section is the gradient, where every other section's is a hairline. */}
-      <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-violet" />
       <div className="grid gap-5 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-8">
-        <div className="min-w-0 lg:sticky lg:top-[9.5rem] lg:self-start">
+        <div className="min-w-0 lg:sticky lg:top-4 lg:self-start">
           <h2
             id={`${REVIEW_SECTION_ID}-title`}
             className="flex items-baseline gap-3 text-sm font-bold uppercase tracking-[0.14em] text-ink"
           >
-            <span className="font-mono text-[11px] font-semibold tracking-normal text-accent">{number}</span>
+            <span className="ss-kicker tracking-normal">{number}</span>
             <span>Personal Team Review</span>
           </h2>
           <p className="mt-2 text-xs leading-relaxed text-ink-muted">
@@ -77,8 +75,8 @@ export function ReviewOfferSection({
         </div>
 
         <div className="min-w-0">
-          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-accent">Go beyond the Blueprint</p>
-          <p className="mt-2 max-w-3xl text-2xl font-extrabold leading-tight tracking-tight text-ink sm:text-3xl">
+          <p className="ss-kicker">Go beyond the Blueprint</p>
+          <p className="mt-2 max-w-3xl ss-display text-[clamp(32px,5vw,44px)] text-ink">
             {booked
               ? "Reviews are fully booked right now"
               : `Want the plan for ${teamName} written out? We will do it by hand.`}
@@ -118,7 +116,7 @@ export function ReviewOfferSection({
                   ways ? `Pay by ${ways}, one time` : "One-time payment, no subscription",
                 ].map((point) => (
                   <li key={point} className="flex items-start gap-2 text-sm leading-snug text-ink-muted">
-                    <Check aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+                    <Check aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-ink" />
                     <span className="min-w-0">{point}</span>
                   </li>
                 ))}

@@ -185,11 +185,7 @@ function CheckChip({ pass, detail }: { pass: boolean; detail: string }) {
   return (
     <span
       title={detail}
-      className={`inline-flex items-center border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${
-        pass
-          ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
-          : "border-signal-danger/40 bg-signal-danger/10 text-signal-danger"
-      }`}
+      className={pass ? "ss-tag ss-tag-ink" : "ss-tag ss-tag-flare"}
     >
       {pass ? "Pass" : "Fail"}
       <span className="sr-only">: {detail}</span>
@@ -292,7 +288,7 @@ export default async function SignalScoutPlayersPage({
   return (
     <>
       <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
-        <h1 className="text-2xl font-semibold tracking-tight text-ink">Players</h1>
+        <h1 className="ss-display text-[clamp(40px,5vw,64px)]">Players</h1>
         <p className="mt-2 max-w-2xl text-sm text-ink-muted">
           Per-player eligibility checks for the Signal Scout target pool: why a player is in or
           out, how often they have been a target, and admin hide/unhide with a required note.
@@ -307,7 +303,7 @@ export default async function SignalScoutPlayersPage({
         ) : (
           <>
             {selectedPlayerInvalid ? (
-              <div className="border border-line bg-surface/40 p-6">
+              <div className="border-t-3 border-line pt-4">
                 <p className="text-sm text-ink-muted">That player id is not valid.</p>
               </div>
             ) : selectedPlayerId ? (
@@ -334,12 +330,12 @@ export default async function SignalScoutPlayersPage({
                     type="text"
                     name="q"
                     defaultValue={q}
-                    className="min-h-11 w-64 border border-line bg-surface px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                    className="ss-field w-64"
                   />
                 </div>
                 <button
                   type="submit"
-                  className="inline-flex min-h-11 items-center border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  className="ss-btn ss-btn-outline ss-btn-sm"
                 >
                   Search
                 </button>
@@ -359,7 +355,7 @@ export default async function SignalScoutPlayersPage({
               </p>
 
               {sorted.length === 0 ? (
-                <p className="mt-4 border border-line bg-surface/40 p-6 text-sm text-ink-muted">
+                <p className="mt-4 text-sm text-ink-muted border-t-3 border-line pt-4">
                   No players match that search.
                 </p>
               ) : (
@@ -368,30 +364,30 @@ export default async function SignalScoutPlayersPage({
                     tabIndex={0}
                     role="region"
                     aria-label="Signal Scout player pool table, scrollable"
-                    className="mt-4 overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                    className="mt-4 overflow-x-auto focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ss-scroll"
                   >
-                    <table className="w-max min-w-full border-collapse text-sm">
+                    <table className="ss-table w-max min-w-full">
                       <caption className="sr-only">
                         Signal Scout candidate pool with per-player eligibility checks, page {currentPage} of{" "}
                         {totalPages}.
                       </caption>
-                      <thead className="bg-surface/60 text-xs uppercase tracking-wide text-ink-subtle">
+                      <thead>
                         <tr>
-                          <th scope="col" className="px-3 py-2 text-left font-semibold">
+                          <th scope="col">
                             Player
                           </th>
                           {cheapCheckDefs.map((def) => (
-                            <th key={def.key} scope="col" className="px-3 py-2 text-left font-semibold">
+                            <th key={def.key} scope="col">
                               {def.label}
                             </th>
                           ))}
-                          <th scope="col" className="px-3 py-2 text-left font-semibold">
+                          <th scope="col">
                             Times targeted
                           </th>
-                          <th scope="col" className="px-3 py-2 text-left font-semibold">
+                          <th scope="col">
                             Hidden
                           </th>
-                          <th scope="col" className="px-3 py-2 text-left font-semibold">
+                          <th scope="col">
                             Actions
                           </th>
                         </tr>
@@ -408,8 +404,8 @@ export default async function SignalScoutPlayersPage({
                           const excerpt = noteExcerpt(override?.admin_note ?? null);
 
                           return (
-                            <tr key={p.id} className="border-t border-line/60 align-top">
-                              <th scope="row" className="px-3 py-2 text-left font-normal text-ink">
+                            <tr key={p.id} className="align-top">
+                              <th scope="row">
                                 {p.displayName}
                                 <span className="ml-1.5 text-xs text-ink-subtle">
                                   {p.position}
@@ -419,20 +415,20 @@ export default async function SignalScoutPlayersPage({
                               {cheapCheckDefs.map((def) => {
                                 const check = checksByKey.get(def.key);
                                 return (
-                                  <td key={def.key} className="px-3 py-2">
+                                  <td key={def.key}>
                                     {check ? <CheckChip pass={check.pass} detail={check.detail} /> : null}
                                   </td>
                                 );
                               })}
-                              <td className="px-3 py-2 text-ink">{targetCountById.get(p.id) ?? 0}</td>
-                              <td className="px-3 py-2 text-ink-muted">
+                              <td className="text-ink">{targetCountById.get(p.id) ?? 0}</td>
+                              <td className="text-ink-muted">
                                 {isHidden ? `Yes${excerpt ? ` - ${excerpt}` : ""}` : "No"}
                               </td>
-                              <td className="px-3 py-2">
+                              <td>
                                 <div className="flex flex-col gap-2">
                                   <Link
                                     href={buildPlayersHref({ q, playersPage: currentPage, player: p.id })}
-                                    className="inline-flex min-h-11 items-center border border-line bg-surface px-3 text-xs font-semibold text-ink hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                                    className="ss-btn ss-btn-outline ss-btn-sm"
                                   >
                                     Detail
                                   </Link>
@@ -465,7 +461,7 @@ export default async function SignalScoutPlayersPage({
 
 function ErrorBox({ message }: { message: string }) {
   return (
-    <p className="border border-signal-danger/40 bg-signal-danger/10 px-3 py-2 text-sm text-signal-danger">
+    <p className="text-sm text-signal-danger border-t-3 border-flare-ink pt-3">
       {message}
     </p>
   );

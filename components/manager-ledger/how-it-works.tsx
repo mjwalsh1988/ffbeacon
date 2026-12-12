@@ -25,17 +25,17 @@ export function HowLedgerWorks({
         : `weeks ${gradedWeeks[0]} to ${gradedWeeks[gradedWeeks.length - 1]}`;
 
   return (
-    <details className="group border border-line bg-surface">
+    <details className="group border-t-3 border-line">
       {/* The heading lives INSIDE the summary, which the HTML spec allows and
           which is what puts this block in the heading outline. Without it, the
           one section that documents what every figure on the page means is the
           only one a reader jumping by heading cannot find. */}
-      <summary className="flex min-h-11 cursor-pointer items-center px-4 py-3 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
-        <h2 className="text-sm font-semibold text-ink">
+      <summary className="flex min-h-11 cursor-pointer items-center py-3">
+        <h2 className="ss-display text-[clamp(24px,3vw,32px)] text-ink">
           How these numbers are worked out
         </h2>
       </summary>
-      <div className="space-y-3 border-t border-line px-4 py-3 text-xs leading-relaxed text-ink-muted">
+      <div className="space-y-3 pb-4 text-base leading-relaxed text-ink-muted">
         <p>
           Everything here has already happened. It covers {weekList}, and it uses the points
           every player really scored, bench included. Nothing on this page is a projection.

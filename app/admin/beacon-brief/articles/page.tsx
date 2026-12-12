@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 const STATUSES = ["draft", "published", "archived"];
 const selectClass =
-  "min-h-[44px] border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus";
+  "ss-field";
 
 export default async function BeaconBriefArticlesPage({
   searchParams,
@@ -224,7 +224,7 @@ export default async function BeaconBriefArticlesPage({
           </label>
           <button
             type="submit"
-            className="min-h-[44px] border border-line bg-ground px-4 text-sm font-semibold text-ink transition-colors hover:border-accent"
+            className="ss-btn ss-btn-outline ss-btn-sm"
           >
             Apply filters
           </button>

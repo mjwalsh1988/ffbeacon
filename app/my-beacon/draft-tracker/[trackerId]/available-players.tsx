@@ -53,7 +53,7 @@ import {
 } from "react";
 import { Check, UserMinus } from "lucide-react";
 import { PlayerHeadshot } from "@/components/player-headshot";
-import { POSITION_BADGE } from "@/lib/on-the-clock/position-colors";
+import { PositionChip } from "@/components/position-chip";
 import {
   describeBoard,
   filterBoard,
@@ -196,10 +196,9 @@ export const AvailablePlayers = memo(function AvailablePlayers({
   );
 
   const headerButton =
-    "inline-flex min-h-11 w-full items-center gap-1 px-3 py-2 text-left font-semibold text-ink transition-colors hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
+    "ss-label inline-flex min-h-11 w-full items-center gap-1 py-2 pr-3 text-left font-semibold hover:underline";
 
-  const inputClass =
-    "h-11 w-full border border-line bg-ground px-3 text-base text-ink placeholder:text-ink-subtle focus:border-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:text-sm";
+  const inputClass = "ss-field";
 
   return (
     <div>
@@ -223,7 +222,7 @@ export const AvailablePlayers = memo(function AvailablePlayers({
             className={inputClass}
           />
         </div>
-        <div role="group" aria-label="Filter by position" className="flex flex-wrap gap-1.5">
+        <div role="group" aria-label="Filter by position" className="flex flex-wrap">
           {POSITIONS.map((p) => {
             const active = position === p;
             return (
@@ -236,11 +235,7 @@ export const AvailablePlayers = memo(function AvailablePlayers({
                   setVisible(PAGE_SIZE);
                   noteInteraction();
                 }}
-                className={`min-h-11 min-w-11 border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-                  active
-                    ? "border-accent/60 bg-accent/10 text-accent"
-                    : "border-line bg-ground text-ink-muted hover:text-ink"
-                }`}
+                className="ss-seg -ml-0.5 first:ml-0"
               >
                 {p === "ALL" ? "All" : p}
               </button>
@@ -256,14 +251,14 @@ export const AvailablePlayers = memo(function AvailablePlayers({
         {announced}
       </p>
 
-      <div className="mt-2 overflow-hidden border border-line">
-        <table className="w-full border-collapse text-sm">
+      <div className="ss-scroll mt-2 overflow-x-auto">
+        <table className="ss-table">
           <caption className="sr-only">
             Players still available, ordered by {orderPhrase(orderBy, sourceLabel)}.{" "}
             {summary} Each row has a button to draft the player to your team and a
             button to mark him taken by somebody else.
           </caption>
-          <thead className="bg-surface/60 text-xs uppercase tracking-wide text-ink-subtle">
+          <thead>
             {/* Each header carries a SHORT aria-label. Without one, the column
                 header's name is computed from its whole subtree, so the sorting
                 instruction on the button inside it gets read again before every
@@ -273,7 +268,7 @@ export const AvailablePlayers = memo(function AvailablePlayers({
                 scope="col"
                 aria-label="Player"
                 aria-sort={ariaSortFor(orderBy === "alphabetical", "ascending")}
-                className="px-0 py-0 text-left"
+                className="!p-0 !pb-0"
               >
                 <button
                   type="button"
@@ -286,7 +281,7 @@ export const AvailablePlayers = memo(function AvailablePlayers({
               </th>
               <th
                 scope="col"
-                className="hidden px-3 py-2 text-left font-semibold sm:table-cell"
+                className="hidden sm:table-cell"
               >
                 Tier
               </th>
@@ -294,7 +289,7 @@ export const AvailablePlayers = memo(function AvailablePlayers({
                 scope="col"
                 aria-label="Sleeper ADP"
                 aria-sort={ariaSortFor(orderBy === "adp", "ascending")}
-                className="hidden px-0 py-0 text-left sm:table-cell"
+                className="hidden !p-0 sm:table-cell"
               >
                 <button
                   type="button"
@@ -309,7 +304,7 @@ export const AvailablePlayers = memo(function AvailablePlayers({
                 scope="col"
                 aria-label="Value"
                 aria-sort={ariaSortFor(orderBy === "value", "descending")}
-                className="hidden px-0 py-0 text-right sm:table-cell"
+                className="hidden !p-0 text-right sm:table-cell"
               >
                 <button
                   type="button"
@@ -320,7 +315,7 @@ export const AvailablePlayers = memo(function AvailablePlayers({
                   <span aria-hidden="true">Value</span>
                 </button>
               </th>
-              <th scope="col" aria-label="Take" className="px-3 py-2 text-right font-semibold">
+              <th scope="col" aria-label="Take" className="text-right">
                 <span aria-hidden="true">Take</span>
               </th>
             </tr>
@@ -328,7 +323,7 @@ export const AvailablePlayers = memo(function AvailablePlayers({
           <tbody>
             {shown.length === 0 ? (
               <tr>
-                <td colSpan={5} className="px-3 py-8 text-center text-sm text-ink-muted">
+                <td colSpan={5} className="py-8 text-ink-muted">
                   {players.length === 0
                     ? "Every player on this board has been drafted."
                     : "No available player matches that search."}
@@ -338,8 +333,8 @@ export const AvailablePlayers = memo(function AvailablePlayers({
               shown.map((player, index) => {
                 const busy = busyPlayerIds.has(player.playerId);
                 return (
-                  <tr key={player.playerId} className="border-t border-line/60">
-                    <th scope="row" className="px-3 py-2 text-left font-normal">
+                  <tr key={player.playerId}>
+                    <th scope="row" className="font-normal">
                       <span className="flex items-center gap-2">
                         <span className="shrink-0">
                           <PlayerHeadshot sleeperId={player.sleeperId} name="" size={32} />
@@ -349,16 +344,10 @@ export const AvailablePlayers = memo(function AvailablePlayers({
                             {player.name}
                           </span>
                           <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs leading-tight text-ink-muted">
-                            <span
-                              className={`px-1.5 py-0.5 font-semibold ${POSITION_BADGE[player.position]}`}
-                            >
-                              <span aria-hidden="true">
-                                {player.position}
-                                {player.positionRank}
-                              </span>
-                              <span className="sr-only">
-                                {player.position} rank {player.positionRank}
-                              </span>
+                            <PositionChip position={player.position} />
+                            <span className="ss-display text-[20px]">
+                              <span className="sr-only">rank </span>
+                              {player.positionRank}
                             </span>
                             <span>{player.team ?? "No team"}</span>
                           </span>
@@ -366,7 +355,7 @@ export const AvailablePlayers = memo(function AvailablePlayers({
                         </span>
                       </span>
                     </th>
-                    <td className="hidden px-3 py-2 text-ink-muted sm:table-cell">
+                    <td className="ss-fig hidden text-ink-muted sm:table-cell">
                       {player.tier ? (
                         <>
                           <span aria-hidden="true">T{player.tier}</span>
@@ -379,7 +368,7 @@ export const AvailablePlayers = memo(function AvailablePlayers({
                         </>
                       )}
                     </td>
-                    <td className="hidden px-3 py-2 font-mono tabular-nums text-ink sm:table-cell">
+                    <td className="ss-fig hidden text-ink sm:table-cell">
                       {typeof player.adp === "number" ? (
                         player.adp.toFixed(1)
                       ) : (
@@ -391,7 +380,7 @@ export const AvailablePlayers = memo(function AvailablePlayers({
                         </span>
                       )}
                     </td>
-                    <td className="hidden px-3 py-2 text-right font-mono tabular-nums text-ink sm:table-cell">
+                    <td className="ss-fig hidden text-right text-ink sm:table-cell">
                       {typeof player.value === "number" ? (
                         player.value.toLocaleString()
                       ) : (
@@ -401,7 +390,7 @@ export const AvailablePlayers = memo(function AvailablePlayers({
                         </span>
                       )}
                     </td>
-                    <td className="px-2 py-2">
+                    <td className="pr-0">
                       {/* Stacked on a phone, side by side from sm. Two 44px
                           targets in a row do not fit beside a name on a 360px
                           screen without one of them shrinking, and the buttons
@@ -415,7 +404,7 @@ export const AvailablePlayers = memo(function AvailablePlayers({
                           aria-disabled={busy}
                           onClick={() => takePlayer(player, index, onDraftToMe)}
                           aria-label={`Draft ${player.name} to your team`}
-                          className="inline-flex min-h-11 items-center justify-center gap-1.5 bg-violet px-3 text-xs font-bold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:opacity-50"
+                          className="ss-btn ss-btn-violet ss-btn-sm"
                         >
                           <Check aria-hidden="true" className="h-4 w-4" />
                           <span aria-hidden="true">Mine</span>
@@ -429,7 +418,7 @@ export const AvailablePlayers = memo(function AvailablePlayers({
                               ? `Mark ${player.name} taken, then choose which team took him`
                               : `Mark ${player.name} taken by someone else`
                           }
-                          className="inline-flex min-h-11 items-center justify-center gap-1.5 border border-line bg-ground px-3 text-xs font-semibold text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:opacity-50"
+                          className="ss-btn ss-btn-outline ss-btn-sm"
                         >
                           <UserMinus aria-hidden="true" className="h-4 w-4" />
                           <span aria-hidden="true">Gone</span>
@@ -452,7 +441,7 @@ export const AvailablePlayers = memo(function AvailablePlayers({
               setVisible((v) => v + PAGE_SIZE);
               noteInteraction();
             }}
-            className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-4 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="ss-btn ss-btn-outline"
           >
             Show more ({filtered.length - visible} still to come)
           </button>

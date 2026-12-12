@@ -123,7 +123,7 @@ export default async function OnTheClockPage({
             the first thing under the breadcrumbs is the room itself, with the
             league name as the page title. Marketing copy above a live draft is
             in the way. */}
-        <div id="otc-connect" className="scroll-mt-24">
+        <div id="otc-connect" className="scroll-mt-4">
           {/* The draft room is the one screen on the site that is genuinely
               column-starved: the available players table carries seven or eight
               columns at once and a drafter is reading it under time pressure, so
@@ -157,10 +157,11 @@ export default async function OnTheClockPage({
             )}
           </div>
         </div>
+        <FeatureList />
         <p className="mt-8 text-sm leading-relaxed text-ink-muted">
           <Link
             href="/guides/how-ff-beacon-works"
-            className="font-medium text-accent underline underline-offset-2 hover:text-accent/80"
+            className="ss-link font-bold text-ink"
           >
             The methodology behind every value on this board
           </Link>
@@ -181,24 +182,21 @@ export default async function OnTheClockPage({
 
 function FeatureOffNotice() {
   return (
-    <div className="mx-auto max-w-2xl border border-line bg-surface/50 p-6 text-center sm:p-8">
-      <span
-        aria-hidden="true"
-        className="mx-auto flex h-12 w-12 items-center justify-center border border-line bg-ground text-accent"
-      >
-        <Clock className="h-6 w-6" />
+    <div className="max-w-2xl border-t-6 border-line pt-5">
+      <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center text-ink">
+        <Clock className="h-7 w-7" />
       </span>
-      <h2 className="mt-4 text-xl font-semibold tracking-tight text-ink">
+      <h2 className="ss-display mt-2 text-[clamp(32px,4vw,44px)] text-ink">
         On The Clock is switched off right now.
       </h2>
-      <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+      <p className="mt-3 text-base leading-normal text-ink-muted">
         The live draft room is closed for the moment. Sleeper League Pulse reads the
         same leagues, so you can still go through your rosters and your draft picks
         there.
       </p>
       <Link
         href="/tools/league-pulse"
-        className="mt-5 inline-flex min-h-11 items-center gap-1.5 bg-violet px-4 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="ss-btn ss-btn-violet mt-5"
       >
         Open Sleeper League Pulse
       </Link>
@@ -246,66 +244,33 @@ function Masthead({ isMember, season }: { isMember: boolean; season: string }) {
           />
           <Link
             href="/rankings"
-            className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="ss-btn ss-btn-outline"
           >
             Player Rankings
             <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
           </Link>
         </>
       }
-    >
-      {/* Continuous horizontal marquee: one always-moving row that fits every
-          card without stacking. The track holds the real list plus an
-          aria-hidden duplicate so the loop is seamless; screen readers only see
-          the real list once. Edges fade via a mask. Pauses on hover/focus and
-          falls back to a scrollable row under reduced-motion (see globals.css). */}
-      <div
-        className="otc-marquee"
-        style={{
-          maskImage:
-            "linear-gradient(90deg, transparent 0, #000 4%, #000 96%, transparent 100%)",
-          WebkitMaskImage:
-            "linear-gradient(90deg, transparent 0, #000 4%, #000 96%, transparent 100%)",
-        }}
-      >
-        <div className="otc-marquee-track flex w-max">
-          <ul role="list" aria-label="What this tool does" className="flex shrink-0">
-            {OTC_FEATURES.map((f) => (
-              <HeroBullet key={f.title} icon={f.icon} title={f.title} body={f.body} />
-            ))}
-          </ul>
-          <ul aria-hidden="true" className="flex shrink-0">
-            {OTC_FEATURES.map((f) => (
-              <HeroBullet key={f.title} icon={f.icon} title={f.title} body={f.body} />
-            ))}
-          </ul>
-        </div>
-      </div>
-    </PageMasthead>
+    />
   );
 }
 
-function HeroBullet({
-  icon: Icon,
-  title,
-  body,
-}: {
-  icon: LucideIcon;
-  title: string;
-  body: string;
-}) {
+/**
+ * What the tool does, as a plain ruled list below the tool. Every item keeps its
+ * title and text; the icon is decorative.
+ */
+function FeatureList() {
   return (
-    <li className="mr-3 flex w-52 shrink-0 items-center gap-3 border border-line bg-surface/60 p-3 sm:w-56">
-      <span
-        aria-hidden="true"
-        className="flex h-8 w-8 shrink-0 items-center justify-center border border-line bg-ground text-accent"
-      >
-        <Icon className="h-4 w-4" />
-      </span>
-      <span className="min-w-0">
-        <span className="block text-sm font-semibold leading-tight text-ink">{title}</span>
-        <span className="mt-0.5 block text-xs leading-snug text-ink-muted">{body}</span>
-      </span>
-    </li>
+    <ul role="list" aria-label="What this tool does" className="otc-feature-list mt-12">
+      {OTC_FEATURES.map((f) => (
+        <li key={f.title} className="otc-feature-item flex items-center gap-3">
+          <f.icon aria-hidden="true" className="h-5 w-5 shrink-0 text-ink" />
+          <span className="min-w-0">
+            <span className="block text-base font-bold leading-tight text-ink">{f.title}</span>
+            <span className="mt-0.5 block text-sm leading-snug text-ink-muted">{f.body}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }

@@ -122,17 +122,15 @@ export function EditionPage({ edition }: { edition: PublishedEdition }) {
             <aside
               aria-label="Summary"
               className="p-px"
-              style={{ backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)" }}
             >
-              <div className="p-4 sm:p-5" style={{ backgroundColor: "#16162A", color: "#F4F4F8" }}>
+              <div className="p-4 sm:p-5">
                 <p
                   className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em]"
-                  style={{ color: "#22D3EE" }}
                 >
                   <Sparkles aria-hidden="true" className="h-3.5 w-3.5" />
                   The gist
                 </p>
-                <p className="text-sm font-medium leading-relaxed sm:text-base" style={{ color: "#F4F4F8" }}>
+                <p className="text-sm font-medium leading-relaxed sm:text-base">
                   {tlDr}
                 </p>
               </div>
@@ -190,14 +188,14 @@ export function EditionPage({ edition }: { edition: PublishedEdition }) {
           <div className="mt-12 flex flex-wrap gap-3">
             <Link
               href="/brief/editions"
-              className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="ss-btn ss-btn-outline ss-btn-sm"
             >
               <ArrowLeft aria-hidden="true" className="h-4 w-4" />
               Every edition
             </Link>
             <Link
               href="/brief"
-              className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="ss-btn ss-btn-outline ss-btn-sm"
             >
               The latest reports
             </Link>

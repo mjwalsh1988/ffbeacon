@@ -29,9 +29,7 @@ import { OwnershipLegend } from "./ownership-strip";
 type Tab = LeaderboardPosition | "ALL";
 
 const CONTROL =
-  "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center border px-3.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
-const ON = "border-accent/60 bg-accent/15 text-accent";
-const OFF = "border-line bg-surface/70 text-ink-muted hover:border-line-accent hover:text-ink";
+  "ss-seg shrink-0 [&:not(:first-child)]:-ml-0.5";
 
 const FIRST_PAGE = 10;
 
@@ -99,7 +97,7 @@ export function PlayerBoard({
       <div
         role="group"
         aria-label="Position"
-        className="ss-scroll -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1"
+        className="ss-scroll -mx-1 flex overflow-x-auto px-1 pb-1"
       >
         {tabs.map((t) => (
           <button
@@ -110,7 +108,7 @@ export function PlayerBoard({
               setTab(t.key);
               setShown(FIRST_PAGE);
             }}
-            className={`${CONTROL} ${tab === t.key ? ON : OFF}`}
+            className={CONTROL}
           >
             {tab === t.key && <Check aria-hidden="true" className="mr-1 h-3.5 w-3.5" />}
             {/* The visible abbreviation stays in the name (WCAG 2.5.3), so a
@@ -142,7 +140,7 @@ export function PlayerBoard({
       </div>
 
       {rows.length === 0 ? (
-        <p className="mt-3 border border-dashed border-line bg-ground/40 px-4 py-6 text-sm text-ink-muted">
+        <p className="mt-3 border-t border-line py-6 text-sm text-ink-muted">
           Nobody at this position has played a settled week yet.
         </p>
       ) : (
@@ -166,7 +164,7 @@ export function PlayerBoard({
             focusIndex.current = shown;
             setShown(rows.length);
           }}
-          className={`mt-3 w-full ${CONTROL} ${OFF}`}
+          className="ss-btn ss-btn-outline mt-3 w-full"
         >
           Show the top {rows.length}
         </button>

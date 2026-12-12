@@ -18,8 +18,8 @@ export default async function BeaconOverviewPage() {
   return (
     <div className="space-y-8">
       <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">Overview</p>
-        <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">Values, Rankings, & Sources</h2>
+        <p className="ss-kicker">Overview</p>
+        <h2 className="ss-display text-[clamp(24px,3vw,32px)] mt-2">Values, Rankings, & Sources</h2>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-muted">
           Control surface for the FF Beacon proprietary value engine. Choose a section below.
           {" "}Last recompute: {lastRunLabel}.{" "}
@@ -33,7 +33,7 @@ export default async function BeaconOverviewPage() {
             <li key={p.href}>
               <Link
                 href={p.href}
-                className="group flex h-full items-start justify-between gap-4 border border-line bg-surface/60 p-5 transition-colors hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="group flex h-full items-start justify-between gap-4 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus border-t-3 border-line pt-3"
               >
                 <span className="min-w-0">
                   <span className="block font-semibold text-ink">{p.label}</span>

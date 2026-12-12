@@ -18,7 +18,7 @@ import { SITE } from "@/lib/site";
 import { authorJsonLd, serializeJsonLd } from "@/lib/json-ld";
 import { formatEasternDate } from "@/lib/datetime";
 import { PageBody } from "@/components/app-shell/page-body";
-import { PageMasthead } from "@/components/app-shell/page-masthead";
+import { GuideMasthead } from "@/components/guides/guide-masthead";
 import { GuideShell } from "@/components/guides/guide-shell";
 import { GuideToc, type GuideTocItem } from "@/components/guides/guide-toc";
 import {
@@ -336,7 +336,7 @@ export default async function FantasyFootballTermsGuide() {
 
           <Intro />
 
-          <div className="text-[15px] sm:text-base">
+          <div className="text-[17px] leading-[1.6] sm:text-[19px]">
             <AbbreviationsSection />
             {GLOSSARY_SECTIONS.map((section) => (
               <TermSection key={section.id} section={section} />
@@ -366,7 +366,7 @@ export default async function FantasyFootballTermsGuide() {
 function GuideHeader() {
   const updated = UPDATED_AT !== PUBLISHED_AT;
   return (
-    <PageMasthead
+    <GuideMasthead
       eyebrow="Guides"
       title="Fantasy football terms and abbreviations, explained in plain English"
       chips={[
@@ -378,7 +378,7 @@ function GuideHeader() {
         { label: "Abbreviations decoded", value: String(ABBREVIATION_COUNT), accent: "purple" },
       ]}
     >
-      <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-ink-subtle">
+      <p className="flex flex-col gap-2">
         <time dateTime={PUBLISHED_AT}>{formatEasternDate(PUBLISHED_AT)}</time>
         {updated && (
           <span>
@@ -390,42 +390,35 @@ function GuideHeader() {
           <Link
             rel="author"
             href={SITE.author.bylineHref}
-            className="font-semibold text-ink-muted underline underline-offset-2 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="font-semibold underline underline-offset-2"
           >
             {SITE.author.name}
           </Link>
         </span>
       </p>
-    </PageMasthead>
+    </GuideMasthead>
   );
 }
 
 /* ---------- Summary card ---------- */
 
-/** Gradient-bordered summary, mirroring the Beacon Brief "gist" card. */
+/** Summary under a 3 px rule, plain text on the ground. */
 function TheShortVersion() {
   return (
     <aside
       aria-label="Summary"
       // No top margin: the shell's own padding is the gap under the masthead.
-      className="p-px"
-      style={{
-        backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)",
-      }}
+      className="border-t-3 border-line"
     >
-      <div
-        className="p-4 sm:p-5"
-        style={{ background: "#16162A" }}
-      >
+      <div className="pt-4">
         <p
           className="text-[11px] font-semibold uppercase tracking-[0.14em]"
-          style={{ color: "#22D3EE" }}
+          style={{ color: "rgb(var(--c-accent))" }}
         >
           The short version
         </p>
         <p
           className="mt-2 text-[15px] leading-relaxed sm:text-base"
-          style={{ color: "#F4F4F8" }}
         >
           Fantasy football runs on about a hundred words that do real work, plus
           a wall of letters on every lineup screen, and nobody hands you the
@@ -450,7 +443,7 @@ function Intro() {
         heading="Why a glossary is the first guide we published"
         tone="purple"
       />
-      <div className="text-[15px] sm:text-base">
+      <div className="text-[17px] leading-[1.6] sm:text-[19px]">
         <p className="my-4 leading-relaxed text-ink-muted">
           I have played fantasy football since 2006, and in those first couple
           of seasons I spent a lot of time nodding along to words I could not
@@ -523,12 +516,10 @@ function AbbreviationCard({ item }: { item: GlossaryAbbreviation }) {
   return (
     <div
       id={item.id}
-      className="scroll-mt-24 flex flex-col border border-line bg-surface/40 p-3 target:border-accent"
+      className="scroll-mt-24 flex flex-col border-t border-line pt-3 target:border-accent"
     >
       <dt className="flex flex-wrap items-center gap-2">
-        <span
-          className={`inline-flex min-w-9 items-center justify-center border px-2 py-0.5 font-mono text-sm font-bold ${tone}`}
-        >
+        <span className={`ss-tag min-w-9 text-center ${tone}`}>
           {item.abbr}
         </span>
         {/* A spoken pause between the letters and what they stand for. */}
@@ -728,7 +719,7 @@ function ClosingLink({
     <li>
       <Link
         href={href}
-        className="group flex h-full min-h-11 items-center gap-2 border border-line bg-surface px-4 py-3 transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="group flex h-full min-h-11 items-center gap-2 border-t-[3px] border-line px-4 py-3 transition-colors hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         <span className="min-w-0 flex-1">
           <span className="block text-[15px] font-semibold text-ink">

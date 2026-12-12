@@ -109,7 +109,7 @@ export function SubmitQuestionForm({
           role="status"
           className="flex flex-1 flex-col items-center justify-center text-center"
         >
-          <span className="inline-flex h-14 w-14 items-center justify-center text-black">
+          <span className="inline-flex h-14 w-14 items-center justify-center text-ink">
             <CheckCircle2 aria-hidden="true" className="h-7 w-7" />
           </span>
           <h2 className="mt-4 text-lg font-semibold text-ink">Question received</h2>
@@ -124,7 +124,7 @@ export function SubmitQuestionForm({
         <button
           type="button"
           onClick={onBack}
-          className="mt-4 inline-flex min-h-[44px] w-full items-center justify-center gap-2 border border-accent bg-accent/10 px-4 text-sm font-semibold text-ink hover:bg-accent/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="mt-4 ss-btn ss-btn-sm w-full"
         >
           <ArrowLeft aria-hidden="true" className="h-4 w-4" />
           Back to the guide
@@ -166,7 +166,7 @@ export function SubmitQuestionForm({
           {error && (
             <p
               role="alert"
-              className="border border-signal-danger bg-signal-danger/10 px-3 py-2 text-sm text-ink"
+              className="border-2 border-signal-danger px-3 py-2 text-sm text-ink"
             >
               {error}
             </p>
@@ -186,7 +186,7 @@ export function SubmitQuestionForm({
               value={name}
               maxLength={120}
               onChange={(e) => setName(e.target.value)}
-              className="min-h-[44px] border border-line bg-ground px-3 text-sm text-ink placeholder:text-ink-muted focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="ss-field focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             />
           </div>
 
@@ -203,7 +203,7 @@ export function SubmitQuestionForm({
               maxLength={320}
               onChange={(e) => setEmail(e.target.value)}
               aria-describedby={`${uid}-email-help`}
-              className="min-h-[44px] border border-line bg-ground px-3 text-sm text-ink placeholder:text-ink-muted focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="ss-field focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             />
             <p
               id={`${uid}-email-help`}
@@ -231,7 +231,7 @@ export function SubmitQuestionForm({
               rows={5}
               onChange={(e) => setQuestion(e.target.value)}
               placeholder="What would you like explained?"
-              className="min-h-[110px] border border-line bg-ground px-3 py-2 text-sm leading-relaxed text-ink placeholder:text-ink-muted focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="ss-field min-h-[110px] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             />
           </div>
 
@@ -261,7 +261,7 @@ export function SubmitQuestionForm({
           <button
             type="submit"
             disabled={status === "submitting"}
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 border border-accent bg-accent/10 px-4 text-sm font-semibold text-ink hover:bg-accent/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60"
+            className="ss-btn ss-btn-sm"
           >
             <Send aria-hidden="true" className="h-4 w-4" />
             {status === "submitting" ? "Sending..." : "Send question"}

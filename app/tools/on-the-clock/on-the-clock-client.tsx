@@ -35,7 +35,6 @@ import {
 import dynamic from "next/dynamic";
 import {
   ArrowLeft,
-  Gauge,
   LayoutGrid,
   List,
   Loader2,
@@ -217,7 +216,7 @@ function PanelLoading({
     <div
       aria-busy="true"
       style={{ minHeight }}
-      className="flex items-center gap-3 border border-line bg-surface/60 p-6 text-sm text-ink-muted"
+      className="flex items-center gap-3 border-t-3 border-line py-6 text-sm text-ink-muted"
     >
       <Loader2
         aria-hidden="true"
@@ -2120,30 +2119,11 @@ export function OnTheClockClient({
       <div className="mx-auto max-w-3xl">
         <div
           id={STEP_PANEL_ID}
-          className="relative scroll-mt-24 overflow-hidden border border-violet-ink/25 bg-surface/30 p-5 sm:p-8"
-          style={{
-            backgroundImage:
-              "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.10) 0%, transparent 55%), radial-gradient(ellipse at 100% 0%, rgba(34, 211, 238, 0.08) 0%, transparent 60%)",
-          }}
+          className="scroll-mt-24 border-t-3 border-line pt-5 sm:pt-6"
         >
-          {/* Beacon-gradient accent bar pinned to the top of the cockpit shell. */}
-          <span
-            aria-hidden="true"
-            className="absolute inset-x-0 top-0 h-px"
-            style={{
-              backgroundImage:
-                "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-            }}
-          />
           <div className="flex items-center gap-3">
-            <span
-              aria-hidden="true"
-              className="flex h-11 w-11 shrink-0 items-center justify-center border border-accent/40 bg-ground text-accent"
-            >
-              <Gauge className="h-5 w-5" />
-            </span>
             <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
+              <p className="ss-kicker">
                 Draft cockpit
               </p>
               {/* h2, not h3. The identity card below renders at 3, and two
@@ -2151,7 +2131,7 @@ export function OnTheClockClient({
                   first is what a heading-navigation reader hears otherwise.
                   It also closes a pre-existing h1-to-h3 skip under the page
                   masthead. */}
-              <h2 className="text-lg font-semibold tracking-tight text-ink sm:text-xl">
+              <h2 className="ss-display mt-1 text-[32px] text-ink sm:text-[40px]">
                 {savedIdentity ? "Your drafts" : "Connect your draft to begin"}
               </h2>
             </div>
@@ -2260,21 +2240,8 @@ export function OnTheClockClient({
       <div className="mx-auto max-w-4xl">
         <div
           id={STEP_PANEL_ID}
-          className="relative scroll-mt-24 overflow-hidden border border-violet-ink/25 bg-surface/30 p-5 sm:p-8"
-          style={{
-            backgroundImage:
-              "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.10) 0%, transparent 55%), radial-gradient(ellipse at 100% 0%, rgba(34, 211, 238, 0.08) 0%, transparent 60%)",
-          }}
+          className="scroll-mt-24 border-t-3 border-line pt-5 sm:pt-6"
         >
-          {/* Beacon-gradient accent bar pinned to the top of the cockpit shell. */}
-          <span
-            aria-hidden="true"
-            className="absolute inset-x-0 top-0 h-px"
-            style={{
-              backgroundImage:
-                "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-            }}
-          />
           {/* This reader typed a username to get here, so they can go back to
               the screen they typed it on. */}
           <button
@@ -2286,17 +2253,11 @@ export function OnTheClockClient({
             Change username
           </button>
           <div className="mt-4 flex items-center gap-3">
-            <span
-              aria-hidden="true"
-              className="flex h-11 w-11 shrink-0 items-center justify-center border border-accent/40 bg-ground text-accent"
-            >
-              <Gauge className="h-5 w-5" />
-            </span>
             <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
+              <p className="ss-kicker">
                 Draft cockpit
               </p>
-              <h3 className="text-lg font-semibold tracking-tight text-ink sm:text-xl">
+              <h3 className="ss-display mt-1 text-[32px] text-ink sm:text-[40px]">
                 Choose your draft
               </h3>
             </div>
@@ -2343,7 +2304,7 @@ export function OnTheClockClient({
             <button
               type="button"
               onClick={() => void loadDraft(league)}
-              className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-3 py-2 text-sm font-semibold text-ink hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="inline-flex min-h-11 items-center gap-1.5 ss-btn ss-btn-outline ss-btn-sm"
             >
               Try again
             </button>
@@ -2756,7 +2717,7 @@ export function OnTheClockClient({
   return (
     <div
       id={ROOM_ID}
-      className={`scroll-mt-24 border border-line bg-ground/40 ${
+      className={`scroll-mt-24 ${
         boardFull ? "" : "overflow-hidden"
       }`}
     >
@@ -2841,7 +2802,7 @@ export function OnTheClockClient({
         />
       )}
 
-      <div className="px-4 py-5 sm:px-6 sm:py-6">
+      <div className="py-5 sm:py-6">
         {/* The whole state of the room in one keystroke. Mounted HERE, in the
             room itself: every value it reads is declared below the loading
             early-return, so a copy up there would throw the moment it ran and
@@ -2862,7 +2823,7 @@ export function OnTheClockClient({
           <p
             role="status"
             aria-live="polite"
-            className="mt-3 border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-300"
+            className="mt-3 border-t-3 border-signal-warning py-2 text-sm text-ink"
           >
             {snapshotWarning}
           </p>
@@ -2884,7 +2845,7 @@ export function OnTheClockClient({
         {/* Admin note: FF Beacon values are loading but the source is not publicly
             active yet. Dev/admin-facing; the board still renders. */}
         {activeBoard && !sourceActive && (
-          <p className="mt-2 border border-dashed border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-300">
+          <p className="mt-2 border-t border-dashed border-line py-2 text-sm text-ink-muted">
             Admin: FF Beacon values are not marked active in the source registry
             yet. On The Clock is showing them anyway because it forces FF
             Beacon.
@@ -2997,7 +2958,7 @@ export function OnTheClockClient({
                   <div className="mb-3">
                     <h2
                       id="draft-signal-title"
-                      className="text-xl font-bold tracking-tight text-ink sm:text-2xl"
+                      className="ss-display text-[32px] text-ink sm:text-[40px]"
                     >
                       Draft signal
                     </h2>
@@ -3147,7 +3108,7 @@ export function OnTheClockClient({
                 <>
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <h2 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">
+                      <h2 className="ss-display text-[32px] text-ink sm:text-[40px]">
                         Drafted players
                       </h2>
                       <p className="mt-1 text-sm text-ink-muted">
@@ -3158,7 +3119,7 @@ export function OnTheClockClient({
                     <div
                       role="group"
                       aria-label="Drafted players layout"
-                      className="inline-flex overflow-hidden border border-line"
+                      className="inline-flex"
                     >
                       {(
                         [
@@ -3177,10 +3138,8 @@ export function OnTheClockClient({
                             type="button"
                             aria-pressed={active}
                             onClick={() => setDraftedMode(id)}
-                            className={`inline-flex min-h-11 items-center gap-1.5 px-3 py-1.5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus ${
-                              active
-                                ? "bg-violet text-on-violet"
-                                : "bg-ground text-ink-muted hover:text-on-violet"
+                            className={`ss-seg gap-1.5 ${
+                              id === "list" ? "-ml-0.5" : ""
                             }`}
                           >
                             <Icon aria-hidden="true" className="h-3.5 w-3.5" />
@@ -3464,7 +3423,7 @@ export function OnTheClockClient({
                           moved to h2 made the recap read as part of the grades. */}
                       <h2
                         id="otc-passed-on-title"
-                        className="text-lg font-bold tracking-tight text-ink"
+                        className="ss-display border-t-3 border-line pt-3.5 text-[28px] text-ink"
                       >
                         What your picks cost you
                       </h2>
@@ -3481,7 +3440,7 @@ export function OnTheClockClient({
                   <section aria-labelledby="otc-recap-title">
                     <h2
                       id="otc-recap-title"
-                      className="text-lg font-bold tracking-tight text-ink"
+                      className="ss-display border-t-3 border-line pt-3.5 text-[28px] text-ink"
                     >
                       Recap for the league chat
                     </h2>
@@ -3503,7 +3462,7 @@ export function OnTheClockClient({
           {!railInSheet && view !== "rosters" && !boardFull && (
             <aside
               aria-label="Draft room panels"
-              className="space-y-5 xl:sticky xl:top-32 xl:self-start"
+              className="space-y-5 xl:sticky xl:top-4 xl:self-start"
             >
               {renderSidebarPanels(2)}
             </aside>

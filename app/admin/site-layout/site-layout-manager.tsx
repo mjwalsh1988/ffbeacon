@@ -52,12 +52,9 @@ import { saveSiteLayoutAction } from "./actions";
 type Announce = (message: string) => void;
 type Direction = "up" | "down";
 
-const focusRing =
-  "focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
+const selectCls = "ss-field mt-1";
 
-const selectCls = `mt-1 min-h-11 w-full border border-line bg-ground px-3 text-sm text-ink ${focusRing}`;
-
-const buttonCls = `inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 border border-line bg-ground px-3 text-sm font-semibold text-ink transition-colors hover:border-accent aria-disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:hover:border-line ${focusRing}`;
+const buttonCls = "ss-btn ss-btn-outline ss-btn-sm min-w-11 aria-disabled:opacity-40";
 
 function domId(...parts: string[]): string {
   return parts
@@ -182,7 +179,7 @@ function OrderList<T extends string>({
       {items.map((item, i) => (
         <li
           key={item}
-          className="flex flex-wrap items-center justify-between gap-3 border border-line bg-surface/60 px-4 py-2"
+          className="flex flex-wrap items-center justify-between gap-3 border-t-3 border-line pt-4"
         >
           <span className="text-sm text-ink">
             <span className="font-mono text-ink-muted">{i + 1}.</span> {nameOf(item)}
@@ -215,9 +212,9 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} className="border border-line bg-surface/40 p-5">
+    <section aria-labelledby={id} className="border-t-3 border-line pt-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <h2 id={id} className="text-lg font-semibold text-ink">
+        <h2 id={id} className="ss-display text-[clamp(24px,3vw,32px)]">
           {title}
         </h2>
         {action}
@@ -262,7 +259,7 @@ function CardRow({
   }
 
   return (
-    <li className={`border p-4 ${CARD_ACCENT_CLASSES[card.highlight ?? "none"]}`}>
+    <li className={`pt-4 ${CARD_ACCENT_CLASSES[card.highlight ?? "none"]}`}>
       <fieldset>
         <legend className="text-sm font-semibold text-ink">
           <span className="font-mono text-ink-muted">{index + 1}.</span> {title}
@@ -432,7 +429,7 @@ function GridPreview({
                   <div
                     key={card.href}
                     style={{ gridColumn: `span ${span}` }}
-                    className={`border px-3 py-2 text-xs text-ink ${CARD_ACCENT_CLASSES[card.highlight ?? "none"]}`}
+                    className={`px-3 py-2 text-xs text-ink ${CARD_ACCENT_CLASSES[card.highlight ?? "none"]}`}
                   >
                     <span className="block font-medium">{TOOL_TITLES[card.href]}</span>
                     {/* Visible words, not only a border color, so the preview
@@ -447,7 +444,7 @@ function GridPreview({
               {row.empty > 0 && (
                 <div
                   style={{ gridColumn: `span ${row.empty}` }}
-                  className="border border-dashed border-line px-3 py-2 text-xs text-ink-muted"
+                  className="border-dashed text-xs text-ink-muted border-t-3 border-line pt-4"
                 >
                   <span className="sr-only">then </span>
                   {describeEmpty(row.empty, columns)}
@@ -631,7 +628,7 @@ export function SiteLayoutManager({
         />
       </Section>
 
-      <section aria-labelledby="layout-blueprint-strip" className="border border-line bg-surface/40 p-4 sm:p-5">
+      <section aria-labelledby="layout-blueprint-strip" className="border-t-3 border-line pt-4">
         <h2 id="layout-blueprint-strip" className="text-sm font-semibold tracking-tight text-ink">
           Homepage Team Blueprint strip
         </h2>
@@ -678,14 +675,14 @@ export function SiteLayoutManager({
           ))}
         </ol>
 
-        <div className="mt-6 grid gap-6 border border-line bg-ground/60 p-4 lg:grid-cols-2">
+        <div className="mt-6 grid gap-6 lg:grid-cols-2 border-t-3 border-line pt-4">
           <GridPreview cards={cards} columns={3} heading="Preview on a wide screen, three columns" />
           <GridPreview cards={cards} columns={2} heading="Preview on a tablet, two columns" />
         </div>
       </Section>
 
-      <section aria-labelledby="layout-save" className="border border-line bg-surface/40 p-5">
-        <h2 id="layout-save" className="text-lg font-semibold text-ink">
+      <section aria-labelledby="layout-save" className="border-t-3 border-line pt-4">
+        <h2 id="layout-save" className="ss-display text-[clamp(24px,3vw,32px)]">
           Save layout
         </h2>
         <p className="mt-1 text-sm text-ink-muted">
@@ -693,10 +690,10 @@ export function SiteLayoutManager({
         </p>
         {status && (
           <p
-            className={`mt-3 border px-3 py-2 text-sm ${
+            className={`mt-3 border-t-3 pt-2 text-sm font-semibold ${
               status.tone === "ok"
-                ? "border-signal-success/40 bg-signal-success/10 text-signal-success"
-                : "border-signal-danger/40 bg-signal-danger/10 text-signal-danger"
+                ? "border-line text-ink"
+                : "border-flare-ink text-signal-danger"
             }`}
           >
             {status.text}
@@ -707,7 +704,7 @@ export function SiteLayoutManager({
             type="button"
             onClick={save}
             aria-disabled={saving || undefined}
-            className={`inline-flex min-h-11 items-center gap-2 bg-violet px-4 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 aria-disabled:opacity-60 ${focusRing}`}
+            className="ss-btn ss-btn-sm aria-disabled:opacity-60"
           >
             <Check aria-hidden="true" className="h-4 w-4" />
             {saving ? "Saving..." : "Save layout"}

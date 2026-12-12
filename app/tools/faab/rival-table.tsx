@@ -38,73 +38,68 @@ export function RivalTable({
   return (
     <section
       aria-labelledby={headingId}
-      className="border border-line bg-surface/40 p-4"
+      className="border-t-3 border-line pt-4"
     >
       <h4
         id={headingId}
-        className="flex items-center gap-2 text-sm font-semibold text-ink"
+        className="ss-display flex items-center gap-2 text-[28px] text-ink"
       >
-        <Users aria-hidden="true" className="h-4 w-4 text-accent" />
+        <Users aria-hidden="true" className="h-5 w-5 shrink-0" />
         Who else wants him
       </h4>
 
       {rivals.length > 0 && (
-        <table className="mt-3 w-full border-collapse text-left text-xs">
-          <caption className="sr-only">
-            Teams that would start {playerName}, and what they can spend.
-          </caption>
-          <thead>
-            <tr className="border-b border-line text-[10px] uppercase tracking-wide text-ink-subtle">
-              <th scope="col" className="py-1.5 pr-2 font-semibold">
-                Team
-              </th>
-              <th scope="col" className="py-1.5 pr-2 text-right font-semibold">
-                Budget left
-              </th>
-              <th scope="col" className="py-1.5 pr-2 font-semibold">
-                Bid style
-              </th>
-              <th scope="col" className="py-1.5 text-right font-semibold">
-                Likely bid
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line/60">
-            {rivals.map((rival) => (
-              <tr key={rival.rosterId}>
-                <th
-                  scope="row"
-                  className="py-1.5 pr-2 text-left font-medium text-ink"
-                >
-                  {rival.teamName}
+        <div className="ss-scroll mt-3 overflow-x-auto">
+          <table className="ss-table">
+            <caption className="sr-only">
+              Teams that would start {playerName}, and what they can spend.
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Team</th>
+                <th scope="col" className="text-right">
+                  Budget left
                 </th>
-                <td className="py-1.5 pr-2 text-right tabular-nums text-ink-muted">
-                  {rival.budget} FAAB
-                </td>
-                <td className="py-1.5 pr-2 text-ink-muted">{rival.style}</td>
-                <td className="py-1.5 text-right tabular-nums text-ink-muted">
-                  {rival.likelyBid
-                    ? `${rival.likelyBid.low} to ${rival.likelyBid.high}`
-                    : "Not enough to price"}
-                </td>
+                <th scope="col">Bid style</th>
+                <th scope="col" className="text-right">
+                  Likely bid
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rivals.map((rival) => (
+                <tr key={rival.rosterId}>
+                  <th scope="row" className="font-bold text-ink">
+                    {rival.teamName}
+                  </th>
+                  <td className="ss-fig text-right text-ink-muted">
+                    {rival.budget} FAAB
+                  </td>
+                  <td className="text-ink-muted">{rival.style}</td>
+                  <td className="ss-fig text-right text-ink-muted">
+                    {rival.likelyBid
+                      ? `${rival.likelyBid.low} to ${rival.likelyBid.high}`
+                      : "Not enough to price"}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
 
       {/* One sentence, never two: with no rivals listed, "nobody else would
           start him" and "13 other teams would not" are the same fact said
           twice. */}
       {notInterested > 0 ? (
-        <p className="mt-3 text-sm leading-relaxed text-ink-muted">
+        <p className="mt-3 text-base leading-normal text-ink-muted">
           {rivals.length === 0
             ? `Nobody else would start him. All ${notInterested} of the other teams already have someone better in that slot.`
             : `${notInterested} other team${notInterested === 1 ? "" : "s"} would not start him.`}
         </p>
       ) : (
         rivals.length === 0 && (
-          <p className="mt-3 text-sm leading-relaxed text-ink-muted">
+          <p className="mt-3 text-base leading-normal text-ink-muted">
             Nobody else would start him.
           </p>
         )

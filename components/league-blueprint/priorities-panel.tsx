@@ -2,7 +2,7 @@
  * Top priorities (plan 9.12): the written part of the report card. An
  * ordered list of three; the first is the section's hero (larger, full
  * ink), the other two follow at body size. The numerals are RankMarks, the
- * top three in the beacon gradient, and each priority is a ruled row.
+ * top three set larger, and each priority is a ruled row.
  */
 
 import { RankMark } from "@/components/league-leaderboards/leader-row";

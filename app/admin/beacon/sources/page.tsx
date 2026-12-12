@@ -33,7 +33,7 @@ export default async function BeaconSourcesPage() {
     >
       <div className="space-y-12">
         <section aria-labelledby="sources-h">
-          <h2 id="sources-h" className="text-lg font-semibold tracking-tight text-ink">
+          <h2 id="sources-h" className="ss-display text-[clamp(24px,3vw,32px)]">
             Value sources
           </h2>
           <p className="mt-1 mb-4 max-w-2xl text-sm text-ink-muted">
@@ -43,7 +43,7 @@ export default async function BeaconSourcesPage() {
         </section>
 
         <section aria-labelledby="format-names-h">
-          <h2 id="format-names-h" className="text-lg font-semibold tracking-tight text-ink">
+          <h2 id="format-names-h" className="ss-display text-[clamp(24px,3vw,32px)]">
             Format display names
           </h2>
           <p className="mt-1 mb-4 max-w-2xl text-sm text-ink-muted">

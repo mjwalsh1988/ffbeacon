@@ -27,11 +27,11 @@ export type VersionBreakdownRow = {
 };
 
 const btnClass =
-  "inline-flex min-h-11 items-center justify-center border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-60";
+  "ss-btn ss-btn-outline ss-btn-sm";
 const dangerBtnClass =
-  "inline-flex min-h-11 flex-1 items-center justify-center bg-signal-danger-deep px-5 py-3 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-wait disabled:opacity-60";
+  "ss-btn ss-btn-flare ss-btn-sm flex-1 disabled:cursor-wait";
 const safeBtnClass =
-  "inline-flex min-h-11 flex-1 items-center justify-center border border-line bg-surface px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "ss-btn ss-btn-outline ss-btn-sm flex-1";
 
 export function HandleInvalidatePanel({
   handle,
@@ -164,7 +164,7 @@ export function ModelVersionInvalidatePanel({ versions }: { versions: VersionBre
             id="mp-version-select"
             value={selected}
             onChange={(e) => setSelected(e.target.value)}
-            className="min-h-11 w-64 border border-line bg-surface px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="ss-field w-64"
           >
             {supersededVersions.map((v) => (
               <option key={v.version} value={v.version}>

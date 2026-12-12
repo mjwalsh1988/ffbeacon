@@ -190,7 +190,7 @@ export async function WarRailSummary({
           table below, and the table is what a screen reader reads. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none mt-3 border border-line bg-ground/50 p-1"
+        className="pointer-events-none mt-3 border-b border-line"
       >
         <svg
           viewBox={`0 0 ${RAIL_BOX.width} ${RAIL_BOX.height}`}
@@ -203,7 +203,7 @@ export async function WarRailSummary({
               y1={geometry.zeroY}
               x2={geometry.plot.right}
               y2={geometry.zeroY}
-              stroke="#2A2A40"
+              stroke="rgb(var(--c-ink-subtle))"
               strokeWidth="1"
             />
           )}
@@ -276,14 +276,11 @@ export async function WarRailSummary({
                 <td className="py-1">
                   {/* The bar sits behind the figure rather than beside it, so a
                       340px rail spends its width on the number. */}
-                  <span className="relative flex h-5 items-center justify-end overflow-hidden bg-ground/60 px-1.5">
+                  <span className="relative flex h-5 items-center justify-end overflow-hidden border-b border-line px-1.5">
                     <span
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-y-0 left-0 "
-                      style={{
-                        width: `${fill}%`,
-                        backgroundImage: `linear-gradient(90deg, ${style.color}22 0%, ${style.color}55 100%)`,
-                      }}
+                      className="pointer-events-none absolute inset-y-0 left-0 bg-wash"
+                      style={{ width: `${fill}%` }}
                     />
                     <span className="relative font-semibold tabular-nums text-ink">
                       {row.war.toFixed(2)}
@@ -302,7 +299,7 @@ export async function WarRailSummary({
       </p>
 
       {yourBestLine && (
-        <p className="mt-2 border border-violet-ink/30 bg-violet/5 px-2.5 py-1.5 text-xs text-ink-muted">
+        <p className="mt-2 border-t border-line pt-2 text-xs text-ink-muted">
           {yourBestLine}
         </p>
       )}

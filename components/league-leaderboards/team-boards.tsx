@@ -28,7 +28,7 @@ function TeamName({ team, viewerRosterId }: { team: LeaderboardTeam; viewerRoste
       <SleeperAvatar avatarId={team.avatarId} title="" size={28} />
       <span className="min-w-0 break-words text-sm font-semibold text-ink">{teamLabel(team)}</span>
       {mine && (
-        <span className="shrink-0 bg-accent/20 px-1.5 text-[9px] font-bold uppercase tracking-[0.1em] text-accent">
+        <span className="ss-tag shrink-0">
           Your team
         </span>
       )}
@@ -38,7 +38,7 @@ function TeamName({ team, viewerRosterId }: { team: LeaderboardTeam; viewerRoste
 
 function rowClass(mine: boolean) {
   return `flex min-h-14 items-center gap-2 px-3 py-2 sm:gap-3 sm:px-4 ${
-    mine ? "bg-accent/[0.06] " : ""
+    mine ? "ss-row-mine " : ""
   }`;
 }
 
@@ -170,15 +170,15 @@ export function GameList({
           <li key={`${g.week}-${g.homeId}`}>
             <Link
               href={href}
-              className={`group flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-ink/[0.03] focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus sm:px-4 ${
-                mine ? "bg-accent/[0.06] " : ""
+              className={`group flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-wash sm:px-4 ${
+                mine ? "ss-row-mine " : ""
               }`}
             >
               {/* The figure leads in its own column from sm up. On a phone it
                   moves to the line under the two teams, so the team names get
                   the whole width. Only one of the two is ever displayed. */}
               <div className="hidden w-14 shrink-0 text-center sm:block">
-                <p className="font-mono text-lg font-black tabular-nums leading-none text-ink">
+                <p className="font-mono text-lg font-bold tabular-nums leading-none text-ink">
                   {pts(value)}
                 </p>
                 <p className="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
@@ -191,7 +191,7 @@ export function GameList({
                 <span className="sr-only">versus</span>
                 {side(away, g.awayPoints, g.winnerId === g.awayId)}
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="inline-flex items-baseline gap-1 bg-ink/[0.07] px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums text-ink sm:hidden">
+                  <span className="inline-flex items-baseline gap-1 bg-wash px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums text-ink sm:hidden">
                     {pts(value)}
                     <span className="text-[9px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
                       {figure === "margin" ? "point margin" : "total"}

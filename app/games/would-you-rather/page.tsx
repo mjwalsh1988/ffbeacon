@@ -211,7 +211,7 @@ export default async function WouldYouRatherPage() {
             <Panel eyebrow="Before you vote" title="How this works" headingLevel={2}>
               <ol
                 role="list"
-                className="space-y-3 text-sm leading-relaxed text-ink-muted"
+                className="space-y-3 text-base leading-relaxed text-ink-muted"
               >
                 <Step n={1}>
                   You get one real trade from a synced Sleeper league. The league
@@ -236,7 +236,7 @@ export default async function WouldYouRatherPage() {
             </Panel>
 
             <Panel eyebrow="Playing" title="What an account changes" headingLevel={2}>
-              <ul role="list" className="space-y-2.5 text-sm leading-relaxed text-ink-muted">
+              <ul role="list" className="space-y-2.5 text-base leading-relaxed text-ink-muted">
                 <li>
                   {settings.guest_vote_limit === 0
                     ? "An account is needed to vote."
@@ -251,7 +251,7 @@ export default async function WouldYouRatherPage() {
               {!isAuthenticated && (
                 <Link
                   href="/login?next=%2Fgames%2Fwould-you-rather"
-                  className="mt-3 inline-flex min-h-11 items-center gap-2 border border-line bg-ground px-4 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  className="ss-btn ss-btn-outline mt-3"
                 >
                   <Users aria-hidden="true" className="h-4 w-4" />
                   Sign in or create an account
@@ -317,7 +317,7 @@ function Step({ n, children }: { n: number; children: React.ReactNode }) {
     <li className="flex gap-3">
       <span
         aria-hidden="true"
-        className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center border border-accent/40 bg-accent/10 font-mono text-xs font-semibold text-accent"
+        className="ss-tag ss-tag-ink mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center px-0"
       >
         {n}
       </span>

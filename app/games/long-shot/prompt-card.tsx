@@ -36,16 +36,24 @@ export const PromptCard = forwardRef<
   const pastDay = prompt.mode === "film_room" && prompt.gameDate !== today;
   return (
     <div>
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0 flex-1">
-          <p className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-ink-subtle">
-            Prompt {prompt.position} of {prompt.promptCount}, {MODE_NAMES[prompt.mode]}
-          </p>
-          <div className="mt-3">
-            <FieldStrip records={stripRecords(prompt.answers, prompt.promptCount)} total={prompt.basePoints} size="small" />
-          </div>
+      <div>
+        <p className="ss-display text-[32px] text-ink">
+          Prompt {prompt.position} of {prompt.promptCount}, {MODE_NAMES[prompt.mode]}
+        </p>
+        <div className="mt-3 flex gap-1.5" aria-hidden="true">
+          {Array.from({ length: prompt.promptCount }, (_, i) => i + 1).map((n) => (
+            <span
+              key={n}
+              className={`h-3 flex-1 border-2 ${n < prompt.position ? "border-line bg-ink" : n === prompt.position ? "border-accent" : "border-line"}`}
+            />
+          ))}
         </div>
-        {hurry && prompt.remainingMs !== null && (
+        <div className="mt-3">
+          <FieldStrip records={stripRecords(prompt.answers, prompt.promptCount)} total={prompt.basePoints} size="small" />
+        </div>
+      </div>
+      {hurry && prompt.remainingMs !== null && (
+        <div className="mt-6">
           <Countdown
             key={`${prompt.attemptId}-${prompt.position}`}
             remainingMs={prompt.remainingMs}
@@ -54,8 +62,8 @@ export const PromptCard = forwardRef<
             promptCount={prompt.promptCount}
             onExpire={onTimeout}
           />
-        )}
-      </div>
+        </div>
+      )}
 
       {pastDay && (
         <p className="mt-5 text-sm text-violet-ink">
@@ -63,15 +71,14 @@ export const PromptCard = forwardRef<
         </p>
       )}
 
-      <h2
-        ref={headingRef}
-        tabIndex={-1}
-        className="mt-6 text-2xl font-semibold leading-snug tracking-tight text-ink focus:outline-none focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-focus sm:text-3xl"
-      >
+      <p className="ss-kicker mt-6" aria-hidden="true">
+        The prompt
+      </p>
+      <h2 ref={headingRef} tabIndex={-1} className="mt-1 text-2xl font-bold leading-snug text-ink">
         {prompt.promptText}
       </h2>
 
-      <div className="mt-6 border-t border-line pt-6">
+      <div className="mt-6 border-t-3 border-line pt-6">
         <LongShotPlayerCombobox disabled={busy} chosen={chosen} onChoose={setChosen} />
         {error && (
           <p className="mt-3 text-sm font-medium text-signal-danger">
@@ -83,7 +90,7 @@ export const PromptCard = forwardRef<
             type="button"
             disabled={!chosen || busy}
             onClick={() => chosen && onAnswer(chosen)}
-            className="inline-flex h-12 min-w-[44px] items-center justify-center bg-lamp px-6 text-base font-bold text-[#07070D] transition-colors hover:bg-lamp focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-50"
+            className="ss-btn ss-btn-lamp min-h-14 w-full"
           >
             Answer
           </button>
@@ -93,7 +100,7 @@ export const PromptCard = forwardRef<
                 type="button"
                 disabled={busy}
                 onClick={onSkip}
-                className="inline-flex h-12 items-center justify-center border border-line px-5 text-sm font-semibold text-ink hover:border-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-violet-ink disabled:opacity-50"
+                className="ss-btn ss-btn-outline"
               >
                 Skip
               </button>
@@ -101,7 +108,7 @@ export const PromptCard = forwardRef<
                 type="button"
                 disabled={busy}
                 onClick={onEnd}
-                className="inline-flex h-12 items-center justify-center border border-line px-5 text-sm font-semibold text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-violet-ink disabled:opacity-50"
+                className="ss-btn ss-btn-outline"
               >
                 End practice
               </button>
@@ -110,7 +117,7 @@ export const PromptCard = forwardRef<
         </div>
       </div>
 
-      <p className="mt-6 border-t border-line pt-4 text-sm text-ink-muted">
+      <p className="mt-6 border-t border-line pt-4 text-base text-ink-muted">
         Score so far: <span className="font-mono font-bold tabular-nums text-ink">{prompt.basePoints}</span> points
       </p>
     </div>

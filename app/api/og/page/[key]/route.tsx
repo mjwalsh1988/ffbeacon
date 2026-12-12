@@ -7,7 +7,7 @@ type PageCard = {
   eyebrow: string;
   /** First headline line, in plain ink. */
   headlineTop: string;
-  /** Second headline line, in the beacon gradient. */
+  /** Second headline line, in the lamp highlight. */
   headlineBottom: string;
   /** The sentence under it: what you get, in the words a reader would use. */
   subhead: string;

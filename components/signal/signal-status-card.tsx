@@ -107,27 +107,9 @@ function CardFrame({
     // a complementary reads as two of the same thing in a landmark list.
     <section
       aria-label={ariaLabel}
-      className="relative overflow-hidden border border-line bg-surface/70 p-5 sm:p-6"
+      className="border-t-3 border-line pt-4"
     >
-      {/* Beacon-gradient hairline pinned to the top edge, plus a faint corner
-          glow, so the card reads as part of the branded hero surface. */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px"
-        style={{
-          backgroundImage:
-            "linear-gradient(90deg, transparent 0%, #A855F7 35%, #22D3EE 65%, transparent 100%)",
-        }}
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 "
-        style={{
-          background:
-            "radial-gradient(circle, rgba(168, 85, 247, 0.14) 0%, transparent 70%)",
-        }}
-      />
-      <div className="relative">{children}</div>
+      <div>{children}</div>
     </section>
   );
 }
@@ -138,7 +120,7 @@ function Divider() {
 }
 
 /** Branded round emblem used as the card's focal mark. Shows the owner's
- * uploaded avatar when present; otherwise the default beacon gradient + Radio. */
+ * uploaded avatar when present; otherwise a flat violet square with Radio. */
 function Emblem({
   size = "md",
   avatarUrl,
@@ -153,7 +135,6 @@ function Emblem({
         src={avatarUrl}
         alt=""
         size={px}
-        className="shadow-md shadow-violet-ink/30"
       />
     );
   }
@@ -257,7 +238,7 @@ function PitchRow({
     <li className="flex items-start gap-3">
       <span
         aria-hidden="true"
-        className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center border border-line bg-ground text-accent"
+        className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center text-ink"
       >
         <Icon className="h-4 w-4" />
       </span>
@@ -279,12 +260,12 @@ function statusOf(signal: NonNullable<SignalStatus>) {
   return signal.status === "published"
     ? {
         label: "Published",
-        pill: "text-signal-success border-signal-success/40 bg-signal-success/10",
+        pill: "ss-tag ss-tag-wash",
         dot: "bg-signal-success",
       }
     : {
         label: "Draft",
-        pill: "text-ink-muted border-line bg-ground",
+        pill: "ss-tag",
         dot: "bg-ink-subtle",
       };
 }
@@ -305,19 +286,11 @@ function Stat({
   const word = value === 1 ? singular : plural;
   return (
     <div className="flex items-center gap-2.5">
-      <span
-        aria-hidden="true"
-        className="flex h-9 w-9 shrink-0 items-center justify-center border border-line bg-ground text-accent"
-      >
-        <Icon className="h-4 w-4" />
-      </span>
-      <div aria-hidden="true">
-        <p className="text-sm font-semibold tabular-nums text-ink">
-          {value.toLocaleString()}
-        </p>
-        <p className="text-[11px] uppercase tracking-wide text-ink-muted">{word}</p>
-      </div>
-      <span className="sr-only">{`${value.toLocaleString()} ${word.toLowerCase()}`}</span>
+      <Icon aria-hidden="true" className="h-4 w-4 shrink-0 text-ink" />
+      <p className="ss-label text-ink">
+        <span className="ss-fig text-sm font-semibold">{value.toLocaleString()}</span>{" "}
+        {word.toLowerCase()}
+      </p>
     </div>
   );
 }
@@ -418,16 +391,8 @@ function CompactCard({ signal }: { signal: SignalStatus }) {
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={triggerAria}
-        className="relative flex w-full items-center gap-3 overflow-hidden border border-line bg-surface/70 p-3 text-left transition-colors hover:border-accent/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="flex min-h-11 w-full items-center gap-3 border-t-3 border-line py-3 text-left hover:bg-wash"
       >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-px"
-          style={{
-            backgroundImage:
-              "linear-gradient(90deg, transparent 0%, #A855F7 35%, #22D3EE 65%, transparent 100%)",
-          }}
-        />
         <Emblem size="sm" avatarUrl={claimed ? signal.avatarUrl : null} />
         <span className="min-w-0 flex-1">
           <span className="block text-xs font-semibold uppercase tracking-[0.18em] text-accent">
@@ -439,7 +404,7 @@ function CompactCard({ signal }: { signal: SignalStatus }) {
         </span>
         {claimed && state ? (
           <span
-            className={`inline-flex shrink-0 items-center gap-1 border px-2 py-0.5 text-[10px] font-semibold ${state.pill}`}
+            className={`inline-flex shrink-0 items-center gap-1 ${state.pill}`}
           >
             <span aria-hidden="true" className={`h-1.5 w-1.5 ${state.dot}`} />
             {state.label}

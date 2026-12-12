@@ -39,32 +39,20 @@ export function MyStatsPanel({
   return (
     <section
       aria-labelledby={headingId}
-      className="relative overflow-hidden border border-violet-ink/25 bg-surface/30 p-4"
-      style={{
-        backgroundImage:
-          "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.10) 0%, transparent 55%), radial-gradient(ellipse at 100% 0%, rgba(34, 211, 238, 0.08) 0%, transparent 60%)",
-      }}
+      className="border-t-[3px] border-line pt-4"
     >
-      <span
-        aria-hidden="true"
-        className="absolute inset-x-0 top-0 h-px"
-        style={{
-          backgroundImage:
-            "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-        }}
-      />
       <div className="flex items-center gap-2.5">
         <span
           aria-hidden="true"
-          className="flex h-9 w-9 shrink-0 items-center justify-center border border-accent/40 bg-ground text-accent"
+          className="flex h-9 w-9 shrink-0 items-center justify-center text-accent"
         >
-          <Target className="h-4 w-4" />
+          <Target className="h-6 w-6" />
         </span>
         <div className="min-w-0">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">
+          <p className="ss-kicker">
             Your record
           </p>
-          <h3 id={headingId} className="text-sm font-semibold tracking-tight text-ink">
+          <h3 id={headingId} className="ss-display text-[28px] text-ink">
             My Scout Record
           </h3>
         </div>
@@ -100,15 +88,15 @@ export function MyStatsPanel({
 
 function WinRateTile({ winRate }: { winRate: number | null }) {
   return (
-    <div className="border border-line bg-ground/50 px-3 py-2">
-      <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">Win rate</dt>
+    <div className="border-t border-line pt-2">
+      <dt className="ss-label text-ink-subtle">Win rate</dt>
       {winRate === null ? (
-        <dd className="mt-0.5 font-mono text-lg font-bold tabular-nums text-ink-muted">
+        <dd className="ss-fig mt-0.5 text-lg font-bold text-ink-muted">
           <span aria-hidden="true">-</span>
           <span className="sr-only">no data</span>
         </dd>
       ) : (
-        <dd className="mt-0.5 font-mono text-lg font-bold tabular-nums text-ink">{winRate}%</dd>
+        <dd className="ss-fig mt-0.5 text-lg font-bold text-ink">{winRate}%</dd>
       )}
     </div>
   );

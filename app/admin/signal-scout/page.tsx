@@ -199,7 +199,7 @@ export default async function SignalScoutAdminPage({
   return (
     <>
       <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
-        <h1 className="text-2xl font-semibold tracking-tight text-ink">Signal Scout</h1>
+        <h1 className="ss-display text-[clamp(40px,5vw,64px)]">Signal Scout</h1>
         <p className="mt-2 max-w-2xl text-sm text-ink-muted">
           Activity, difficulty, and clue usage for the Signal Scout guessing game. Integrity,
           player overrides, user management, and game settings live on their own tabs below.
@@ -212,16 +212,15 @@ export default async function SignalScoutAdminPage({
         <section aria-labelledby="signal-scout-stats-heading">
           <h2
             id="signal-scout-stats-heading"
-            className="text-xl font-semibold tracking-tight text-ink"
+            className="ss-display text-[clamp(24px,3vw,32px)]"
           >
             At a glance
           </h2>
           <ul role="list" className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
             {stats.map((stat) => (
-              <li key={stat.label} className="border border-line bg-surface/60 p-4">
+              <li key={stat.label} className="border-t-3 border-line pt-4">
                 <p
                   className="font-mono text-2xl font-bold tabular-nums sm:text-3xl"
-                  style={{ backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)" }}
                 >
                   {stat.value}
                 </p>
@@ -248,7 +247,7 @@ export default async function SignalScoutAdminPage({
         <section aria-labelledby="signal-scout-clue-usage-heading">
           <h2
             id="signal-scout-clue-usage-heading"
-            className="text-xl font-semibold tracking-tight text-ink"
+            className="ss-display text-[clamp(24px,3vw,32px)]"
           >
             Clue usage by tier
           </h2>
@@ -259,29 +258,29 @@ export default async function SignalScoutAdminPage({
             tabIndex={0}
             role="region"
             aria-label="Clue usage by tier table, scrollable"
-            className="mt-4 overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="mt-4 overflow-x-auto focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ss-scroll"
           >
-            <table className="w-full min-w-[420px] border-collapse text-sm">
+            <table className="ss-table w-full min-w-[420px]">
               <caption className="sr-only">
                 Count of revealed clues per tier, from starter to full scan.
               </caption>
-              <thead className="bg-surface/60 text-xs uppercase tracking-wide text-ink-subtle">
+              <thead>
                 <tr>
-                  <th scope="col" className="px-3 py-2 text-left font-semibold">
+                  <th scope="col">
                     Tier
                   </th>
-                  <th scope="col" className="px-3 py-2 text-left font-semibold">
+                  <th scope="col">
                     Revealed clues
                   </th>
                 </tr>
               </thead>
               <tbody>
                 {CLUE_TIERS.map((tier) => (
-                  <tr key={tier} className="border-t border-line/60">
-                    <th scope="row" className="px-3 py-2 text-left font-normal text-ink">
+                  <tr key={tier}>
+                    <th scope="row">
                       {TIER_DISPLAY_NAMES[tier]}
                     </th>
-                    <td className="px-3 py-2 text-ink">{fmtCount(clueUsage.get(tier) ?? null)}</td>
+                    <td className="text-ink">{fmtCount(clueUsage.get(tier) ?? null)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -290,14 +289,14 @@ export default async function SignalScoutAdminPage({
         </section>
 
         <section aria-labelledby="recent-rounds">
-          <h2 id="recent-rounds" className="text-xl font-semibold tracking-tight text-ink">
+          <h2 id="recent-rounds" className="ss-display text-[clamp(24px,3vw,32px)]">
             Recent rounds
           </h2>
           <RecentRoundsTable page={roundsPageNum} />
         </section>
 
         <section aria-labelledby="recent-guesses">
-          <h2 id="recent-guesses" className="text-xl font-semibold tracking-tight text-ink">
+          <h2 id="recent-guesses" className="ss-display text-[clamp(24px,3vw,32px)]">
             Recent guesses
           </h2>
           <RecentGuessesTable page={guessesPageNum} />

@@ -264,7 +264,7 @@ function AgeLean({ trading, lens }: { trading: ManagerTrading; lens: LeagueLens 
   const sampleNote = formatSample(trading.ageLeanSampleSize, "trade");
 
   return (
-    <div className="border border-line bg-ground/40 px-3 py-2.5">
+    <div className="border-t border-line px-3 py-2.5">
       <h3 className="text-sm font-semibold text-ink">
         Age lean, in years
         <span className="ml-2 text-xs font-normal text-ink-subtle">(Dynasty only)</span>
@@ -320,9 +320,9 @@ const VERDICT_LABEL: Record<TradeVerdictBucket, string> = {
 
 const VERDICT_BAR: Record<TradeVerdictBucket, string> = {
   clear_win: "bg-signal-success",
-  slight_win: "bg-signal-success/55",
-  even: "bg-ink-subtle/60",
-  slight_loss: "bg-signal-warning/55",
+  slight_win: "bg-ink",
+  even: "bg-ink-subtle",
+  slight_loss: "bg-flare",
   clear_loss: "bg-lamp",
   ungraded: "bg-line-accent",
 };
@@ -506,7 +506,7 @@ function MiniFigure({
         ? "text-signal-success"
         : "text-signal-warning";
   return (
-    <div className="border border-line bg-surface/40 px-2.5 py-2">
+    <div className="border-t border-line px-2.5 py-2">
       <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">{label}</p>
       <p className={`mt-0.5 font-mono text-2xl font-extrabold tabular-nums ${toneClass}`}>
         {value}
@@ -547,7 +547,7 @@ function TradePartnerChart({ entries }: { entries: TradePartnerEntry[] }) {
       value: entry.tradeCount,
       display: `${entry.tradeCount}`,
       lead: index === 0,
-      barClass: index === 0 ? "bg-violet" : "bg-accent/60",
+      barClass: index === 0 ? "bg-violet" : "bg-ink-subtle",
     };
   };
 
@@ -687,7 +687,7 @@ function PatternCard({
   const magnitude = formatPercent(Math.abs(entry.avgMarginPct) / 100, 0);
 
   return (
-    <li className="border border-line bg-surface/40 px-3 py-2">
+    <li className="border-t border-line px-3 py-2">
       <div className="flex items-center gap-2">
         {entry.position && (
           <span

@@ -174,17 +174,12 @@ export default async function MyBeaconDashboardPage() {
         title="What is landing in My Beacon next"
         helper="None of these are live yet. They will appear here as they ship."
       >
-        <ul role="list" className="grid gap-2 sm:grid-cols-3">
+        <ul role="list" className="grid gap-x-8 sm:grid-cols-3">
           {COMING_SOON.map((item) => (
-            <li
-              key={item.title}
-              className="border border-dashed border-line bg-ground/40 p-4"
-            >
-              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
-                Coming soon
-              </p>
-              <h3 className="mt-1.5 text-sm font-semibold text-ink">{item.title}</h3>
-              <p className="mt-1 text-xs leading-relaxed text-ink-muted">{item.body}</p>
+            <li key={item.title} className="border-b border-line py-3.5">
+              <p className="ss-label text-ink-subtle">Coming soon</p>
+              <h3 className="mt-1.5 text-[17px] font-bold text-ink">{item.title}</h3>
+              <p className="mt-1 text-[15px] leading-normal text-ink-muted">{item.body}</p>
             </li>
           ))}
         </ul>
@@ -212,13 +207,10 @@ export default async function MyBeaconDashboardPage() {
         <h2 id="signout-heading" className="sr-only">
           Sign out
         </h2>
-        <div className="flex flex-wrap items-center justify-between gap-4 border border-line bg-surface/50 p-4">
-          <p className="text-sm text-ink-muted">Done for the day? End your session.</p>
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t-3 border-line pt-4">
+          <p className="text-[15px] text-ink-muted">Done for the day? End your session.</p>
           <form action="/auth/signout" method="post">
-            <button
-              type="submit"
-              className="inline-flex min-h-11 items-center border border-line bg-ground px-4 text-sm font-medium text-ink transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
-            >
+            <button type="submit" className="ss-btn ss-btn-outline ss-btn-sm">
               Sign out
             </button>
           </form>

@@ -63,7 +63,7 @@ export default async function SignalCheckRulesPage() {
     <>
       <SignalCheckSubnav />
       <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
-        <h1 className="text-2xl font-semibold tracking-tight text-ink">Signal Check rules</h1>
+        <h1 className="ss-display text-[clamp(40px,5vw,64px)]">Signal Check rules</h1>
       <p className="mt-2 max-w-2xl text-sm text-ink-muted">
         Calibration and trade-shape rules run after FF Beacon values and format weighting. Rules are
         editable only in a draft ruleset; publishing freezes it so saved analyses stay reproducible.

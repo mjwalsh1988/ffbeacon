@@ -63,7 +63,7 @@ export function NarrativeSection({ narrative }: { narrative: ManagerNarrative })
             return (
               <li
                 key={sentence.templateId}
-                className="relative overflow-hidden border border-line bg-ground/40 py-3 pl-4 pr-3"
+                className="relative overflow-hidden border-t border-line py-3 pl-4 pr-3"
               >
                 <span
                   aria-hidden="true"

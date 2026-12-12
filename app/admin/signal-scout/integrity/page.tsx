@@ -219,7 +219,7 @@ export default async function SignalScoutIntegrityPage() {
   return (
     <>
       <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
-        <h1 className="text-2xl font-semibold tracking-tight text-ink">Integrity</h1>
+        <h1 className="ss-display text-[clamp(40px,5vw,64px)]">Integrity</h1>
         <p className="mt-2 max-w-2xl text-sm text-ink-muted">
           Suspicious activity patterns for the Signal Scout guessing game: heavy burnout and
           repeated 0-point solves, sub-2-second guess pairs, and unusually high search volume per
@@ -231,7 +231,7 @@ export default async function SignalScoutIntegrityPage() {
 
       <div className="mx-auto max-w-5xl space-y-12 px-4 py-8 sm:px-6 lg:px-8">
         <section aria-labelledby="burnout-heading">
-          <h2 id="burnout-heading" className="text-xl font-semibold tracking-tight text-ink">
+          <h2 id="burnout-heading" className="ss-display text-[clamp(24px,3vw,32px)]">
             Burnout and late solves
           </h2>
           <p className="mt-1 max-w-2xl text-sm text-ink-muted">
@@ -241,7 +241,7 @@ export default async function SignalScoutIntegrityPage() {
           {burnoutFailed ? (
             <ErrorBox message="Could not load burnout and late-solve data." />
           ) : burnoutRows.length === 0 ? (
-            <p className="mt-4 border border-line bg-surface/40 p-6 text-sm text-ink-muted">
+            <p className="mt-4 text-sm text-ink-muted border-t-3 border-line pt-4">
               No users with 3 or more burned rounds or late solves yet.
             </p>
           ) : (
@@ -249,30 +249,30 @@ export default async function SignalScoutIntegrityPage() {
               tabIndex={0}
               role="region"
               aria-label="Burnout and late solves table, scrollable"
-              className="mt-4 overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="mt-4 overflow-x-auto focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ss-scroll"
             >
-              <table className="w-max min-w-full border-collapse text-sm">
+              <table className="ss-table w-max min-w-full">
                 <caption className="sr-only">
                   Scouts with frequent burnouts or late solves, most burned rounds first.
                 </caption>
-                <thead className="bg-surface/60 text-xs uppercase tracking-wide text-ink-subtle">
+                <thead>
                   <tr>
-                    <th scope="col" className="px-3 py-2 text-left font-semibold">
+                    <th scope="col">
                       Scout
                     </th>
-                    <th scope="col" className="px-3 py-2 text-left font-semibold">
+                    <th scope="col">
                       Rounds played
                     </th>
-                    <th scope="col" className="px-3 py-2 text-left font-semibold">
+                    <th scope="col">
                       Burned rounds
                     </th>
-                    <th scope="col" className="px-3 py-2 text-left font-semibold">
+                    <th scope="col">
                       Solved late (0 points)
                     </th>
-                    <th scope="col" className="px-3 py-2 text-left font-semibold">
+                    <th scope="col">
                       Burn rate
                     </th>
-                    <th scope="col" className="px-3 py-2 text-left font-semibold">
+                    <th scope="col">
                       Hidden from leaderboards
                     </th>
                   </tr>
@@ -281,18 +281,18 @@ export default async function SignalScoutIntegrityPage() {
                   {burnoutRows.map((row) => {
                     const rate = burnRateLabel(row.rounds_burned, row.rounds_played);
                     return (
-                      <tr key={row.user_id} className="border-t border-line/60 align-top">
-                        <th scope="row" className="px-3 py-2 text-left font-normal text-ink">
+                      <tr key={row.user_id} className="align-top">
+                        <th scope="row">
                           {identities.get(row.user_id)?.displayName ?? "Unknown scout"}
                         </th>
-                        <td className="px-3 py-2 text-ink">{row.rounds_played}</td>
-                        <td className="px-3 py-2 text-ink">{row.rounds_burned}</td>
-                        <td className="px-3 py-2 text-ink">{row.rounds_solved_late}</td>
-                        <td className="px-3 py-2 text-ink">
+                        <td className="text-ink">{row.rounds_played}</td>
+                        <td className="text-ink">{row.rounds_burned}</td>
+                        <td className="text-ink">{row.rounds_solved_late}</td>
+                        <td className="text-ink">
                           {rate.text}
                           {rate.srOnly ? <span className="sr-only"> ({rate.srOnly})</span> : null}
                         </td>
-                        <td className="px-3 py-2 text-ink-muted">
+                        <td className="text-ink-muted">
                           {row.hidden_from_leaderboards ? "Yes" : "No"}
                         </td>
                       </tr>
@@ -305,7 +305,7 @@ export default async function SignalScoutIntegrityPage() {
         </section>
 
         <section aria-labelledby="rapid-guesses-heading">
-          <h2 id="rapid-guesses-heading" className="text-xl font-semibold tracking-tight text-ink">
+          <h2 id="rapid-guesses-heading" className="ss-display text-[clamp(24px,3vw,32px)]">
             Rapid guesses
           </h2>
           <p className="mt-1 max-w-2xl text-sm text-ink-muted">
@@ -317,7 +317,7 @@ export default async function SignalScoutIntegrityPage() {
           {rapidGuessesFailed ? (
             <ErrorBox message="Could not load rapid-guess data." />
           ) : rapidPairs.length === 0 ? (
-            <p className="mt-4 border border-line bg-surface/40 p-6 text-sm text-ink-muted">
+            <p className="mt-4 text-sm text-ink-muted border-t-3 border-line pt-4">
               No sub-2-second guess pairs in the most recent 2000 guesses.
             </p>
           ) : (
@@ -325,27 +325,27 @@ export default async function SignalScoutIntegrityPage() {
               tabIndex={0}
               role="region"
               aria-label="Rapid guesses table, scrollable"
-              className="mt-4 overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="mt-4 overflow-x-auto focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ss-scroll"
             >
-              <table className="w-max min-w-full border-collapse text-sm">
+              <table className="ss-table w-max min-w-full">
                 <caption className="sr-only">
                   Most recent sub-2-second guess pairs, newest first.
                 </caption>
-                <thead className="bg-surface/60 text-xs uppercase tracking-wide text-ink-subtle">
+                <thead>
                   <tr>
-                    <th scope="col" className="px-3 py-2 text-left font-semibold">
+                    <th scope="col">
                       When
                     </th>
-                    <th scope="col" className="px-3 py-2 text-left font-semibold">
+                    <th scope="col">
                       Scout
                     </th>
-                    <th scope="col" className="px-3 py-2 text-left font-semibold">
+                    <th scope="col">
                       Round id
                     </th>
-                    <th scope="col" className="px-3 py-2 text-left font-semibold">
+                    <th scope="col">
                       Guess numbers
                     </th>
-                    <th scope="col" className="px-3 py-2 text-left font-semibold">
+                    <th scope="col">
                       Delta
                     </th>
                   </tr>
@@ -356,22 +356,22 @@ export default async function SignalScoutIntegrityPage() {
                     return (
                       <tr
                         key={`${pair.roundId}-${pair.secondGuessNumber}-${index}`}
-                        className="border-t border-line/60 align-top"
+                        className="align-top"
                       >
-                        <th scope="row" className="px-3 py-2 text-left text-xs font-normal text-ink-muted">
+                        <th scope="row">
                           <span title={formatEastern(pair.secondCreatedAt)}>
                             {formatRelative(pair.secondCreatedAt, nowMs)}
                           </span>
                         </th>
-                        <td className="px-3 py-2 text-ink">{scoutLabelForRound(round)}</td>
-                        <td className="px-3 py-2 font-mono text-xs text-ink-subtle" title={pair.roundId}>
+                        <td className="text-ink">{scoutLabelForRound(round)}</td>
+                        <td className="font-mono text-xs text-ink-subtle" title={pair.roundId}>
                           <span aria-hidden="true">{pair.roundId.slice(0, 8)}</span>
                           <span className="sr-only">{pair.roundId}</span>
                         </td>
-                        <td className="px-3 py-2 text-ink">
+                        <td className="text-ink">
                           {pair.firstGuessNumber} to {pair.secondGuessNumber}
                         </td>
-                        <td className="px-3 py-2 font-mono text-ink">{pair.deltaMs} ms</td>
+                        <td className="font-mono text-ink">{pair.deltaMs} ms</td>
                       </tr>
                     );
                   })}
@@ -382,7 +382,7 @@ export default async function SignalScoutIntegrityPage() {
         </section>
 
         <section aria-labelledby="search-volume-heading">
-          <h2 id="search-volume-heading" className="text-xl font-semibold tracking-tight text-ink">
+          <h2 id="search-volume-heading" className="ss-display text-[clamp(24px,3vw,32px)]">
             Search volume
           </h2>
           <p className="mt-1 max-w-2xl text-sm text-ink-muted">
@@ -392,7 +392,7 @@ export default async function SignalScoutIntegrityPage() {
           {searchVolumeFailed ? (
             <ErrorBox message="Could not load search volume data." />
           ) : searchVolumeRows.length === 0 ? (
-            <p className="mt-4 border border-line bg-surface/40 p-6 text-sm text-ink-muted">
+            <p className="mt-4 text-sm text-ink-muted border-t-3 border-line pt-4">
               No unusually high search volume in the last 7 days.
             </p>
           ) : (
@@ -400,24 +400,24 @@ export default async function SignalScoutIntegrityPage() {
               tabIndex={0}
               role="region"
               aria-label="Search volume table, scrollable"
-              className="mt-4 overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="mt-4 overflow-x-auto focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ss-scroll"
             >
-              <table className="w-max min-w-full border-collapse text-sm">
+              <table className="ss-table w-max min-w-full">
                 <caption className="sr-only">
                   Top search volume by identity and ET game day, most searches first.
                 </caption>
-                <thead className="bg-surface/60 text-xs uppercase tracking-wide text-ink-subtle">
+                <thead>
                   <tr>
-                    <th scope="col" className="px-3 py-2 text-left font-semibold">
+                    <th scope="col">
                       Identity
                     </th>
-                    <th scope="col" className="px-3 py-2 text-left font-semibold">
+                    <th scope="col">
                       Game day
                     </th>
-                    <th scope="col" className="px-3 py-2 text-left font-semibold">
+                    <th scope="col">
                       Searches
                     </th>
-                    <th scope="col" className="px-3 py-2 text-left font-semibold">
+                    <th scope="col">
                       Last activity
                     </th>
                   </tr>
@@ -428,7 +428,7 @@ export default async function SignalScoutIntegrityPage() {
                     return (
                       <tr
                         key={`${row.identity_key}-${row.game_date}-${index}`}
-                        className="border-t border-line/60 align-top"
+                        className="align-top"
                       >
                         <th
                           scope="row"
@@ -436,9 +436,9 @@ export default async function SignalScoutIntegrityPage() {
                         >
                           {label.text}
                         </th>
-                        <td className="px-3 py-2 text-ink">{row.game_date}</td>
-                        <td className="px-3 py-2 text-ink">{row.count}</td>
-                        <td className="px-3 py-2 text-ink-muted">
+                        <td className="text-ink">{row.game_date}</td>
+                        <td className="text-ink">{row.count}</td>
+                        <td className="text-ink-muted">
                           <span title={formatEastern(row.last_at)}>
                             {formatRelative(row.last_at, nowMs)}
                           </span>
@@ -452,7 +452,7 @@ export default async function SignalScoutIntegrityPage() {
           )}
         </section>
 
-        <div className="border border-line bg-surface/40 p-4 text-sm text-ink-muted">
+        <div className="text-sm text-ink-muted border-t-3 border-line pt-4">
           <p>
             <strong className="text-ink">How to act on this:</strong> these tables surface
             signals, not verdicts. A high count here does not by itself mean a scout is cheating;
@@ -473,7 +473,7 @@ export default async function SignalScoutIntegrityPage() {
 
 function ErrorBox({ message }: { message: string }) {
   return (
-    <p className="mt-4 border border-signal-danger/40 bg-signal-danger/10 px-3 py-2 text-sm text-signal-danger">
+    <p className="mt-4 text-sm text-signal-danger border-t-3 border-flare-ink pt-3">
       {message}
     </p>
   );

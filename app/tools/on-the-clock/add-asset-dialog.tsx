@@ -83,7 +83,7 @@ export function AddAssetDialog({
     // (the document listener above), so the backdrop needs no key handler.
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ground/80 p-4"
       // Clicking the backdrop closes, matching the rest of the site's dialogs.
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
@@ -97,26 +97,12 @@ export function AddAssetDialog({
         tabIndex={-1}
         aria-labelledby="otc-add-asset-title"
         aria-describedby="otc-add-asset-desc"
-        className="relative w-full max-w-md overflow-hidden border border-violet-ink/40 bg-surface p-5"
-        style={{
-          backgroundImage:
-            "radial-gradient(ellipse at 50% -15%, rgba(168, 85, 247, 0.18) 0%, transparent 60%)",
-        }}
+        className="w-full max-w-md border-2 border-t-6 border-line bg-ground p-5"
       >
-        <span
-          aria-hidden="true"
-          className="absolute inset-x-0 top-0 h-px"
-          style={{
-            backgroundImage:
-              "linear-gradient(90deg, transparent 0%, #A855F7 35%, #22D3EE 65%, transparent 100%)",
-          }}
-        />
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">
-              Add to trade
-            </p>
-            <h2 id="otc-add-asset-title" className="mt-0.5 text-lg font-bold tracking-tight text-ink">
+            <p className="ss-kicker">Add to trade</p>
+            <h2 id="otc-add-asset-title" className="ss-display mt-1 text-[32px] text-ink">
               {asset.label}
             </h2>
           </div>
@@ -125,33 +111,33 @@ export function AddAssetDialog({
             type="button"
             onClick={onClose}
             aria-label="Close without adding anything"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center border-2 border-line text-ink hover:bg-wash"
           >
             <X aria-hidden="true" className="h-4 w-4" />
           </button>
         </div>
 
-        <p id="otc-add-asset-desc" className="mt-2 text-sm text-ink-muted">
+        <p id="otc-add-asset-desc" className="mt-3 text-base text-ink-muted">
           {asset.detail}
         </p>
 
         {asset.simulated && (
-          <p className="mt-3 border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-300">
+          <p className="mt-3 border-t border-line pt-3 text-sm text-ink">
             This pick has not been made yet, so we are treating it as the player Sleeper ADP says
             would go there. The report will say which assets were estimated this way.
           </p>
         )}
 
         {unresolvable ? (
-          <p className="mt-4 border border-line bg-ground/50 px-3 py-2 text-sm text-ink-muted">
+          <p className="mt-4 border-t border-line pt-3 text-base text-ink-muted">
             We cannot price this slot. There is no FF Beacon value for the player behind it, so
             adding it would leave a hole in the totals rather than a number.
           </p>
         ) : (
           <>
-            <p className="mt-4 text-sm">
+            <p className="mt-4 text-base">
               <span className="text-ink-subtle">FF Beacon value: </span>
-              <span className="font-mono font-bold tabular-nums text-violet-ink">
+              <span className="ss-fig text-lg font-bold text-ink">
                 {asset.value.toLocaleString()}
               </span>
             </p>
@@ -161,14 +147,14 @@ export function AddAssetDialog({
                 ref={firstButtonRef}
                 type="button"
                 onClick={() => onPick("a")}
-                className="inline-flex min-h-11 items-center justify-center border border-accent/50 bg-accent/10 px-3 py-2 text-sm font-semibold text-accent hover:bg-accent/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="ss-btn ss-btn-outline"
               >
                 Add to {sideALabel}
               </button>
               <button
                 type="button"
                 onClick={() => onPick("b")}
-                className="inline-flex min-h-11 items-center justify-center border border-violet-ink/50 bg-violet/10 px-3 py-2 text-sm font-semibold text-violet-ink hover:bg-violet/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="ss-btn ss-btn-outline"
               >
                 Add to {sideBLabel}
               </button>

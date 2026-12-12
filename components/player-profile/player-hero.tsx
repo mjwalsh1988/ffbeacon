@@ -1,44 +1,25 @@
 /**
- * Player masthead. Same card as PageMasthead (, line-accent
- * border, beacon radial wash, top hairline, .beacon-page-title h1), with one
- * addition the shared props cannot express: a large headshot floating on a glow
- * to the left of the identity column. Beside it sit the position, team, status,
- * and depth-role badges, then the player's last three positional finishes for
- * the active format's scoring. The team crest appears twice, at two strengths:
- * sharp inside the team chip, and ghosted into the top-right corner as
- * texture. A Team Anthem band in the team's colors closes the card. Server
- * component.
+ * Player masthead. The page opens on the player's identity: a kicker, then the
+ * name set at poster size in the display face, with the position, team,
+ * status and depth-role tags and a square headshot beside it. Next come the
+ * player's last three positional finishes for the active format's scoring. The
+ * team crest appears twice: sharp inside the team tag, and as low-strength
+ * texture in the top-right corner. A flat Team Anthem band in the team's colors
+ * closes the block. Server component.
  */
 
-import {
-  MastheadCard,
-  MASTHEAD_TITLE_SIZE,
-} from "@/components/app-shell/masthead-card";
+import { MastheadCard } from "@/components/app-shell/masthead-card";
 import { PlayerPortrait } from "@/components/player-profile/player-portrait";
 import { NflTeamLogo, nflTeamLogoUrl } from "@/components/nfl-team-logo";
+import { PositionChip } from "@/components/position-chip";
 import { TeamAnthem } from "@/components/player-profile/team-anthem";
 import { LastThreeFinishes } from "@/components/player-profile/positional-finishes";
 import { RoleBadge } from "@/components/player-profile/role-badge";
-import { positionNoun } from "@/lib/site";
 import type {
   NflTeamRow,
   PlayerRow,
   PositionalFinish,
 } from "@/lib/player-profile";
-
-function positionAccent(position: string): string {
-  const pos = (position ?? "").toUpperCase();
-  if (pos === "QB") return "#F87171";
-  if (pos === "RB") return "#34D399";
-  if (pos === "WR") return "#60A5FA";
-  if (pos === "TE") return "#FBBF24";
-  if (pos === "K") return "#F472B6";
-  if (pos === "DEF") return "#94A3B8";
-  if (pos === "DL") return "#A3E635";
-  if (pos === "LB") return "#E879F9";
-  if (pos === "DB") return "#818CF8";
-  return "#A8A8B8";
-}
 
 export function PlayerHero({
   player,
@@ -47,7 +28,6 @@ export function PlayerHero({
   finishes,
   team,
   role,
-  variant = "offense",
 }: {
   player: PlayerRow;
   sleeperId: string | null;
@@ -55,49 +35,24 @@ export function PlayerHero({
   finishes: Array<Pick<PositionalFinish, "season" | "finish"> & { scoring?: string }>;
   team: NflTeamRow | null;
   role: string | null;
-  /** "defender" spells the position out for a screen reader (plan IDP-204). */
+  /** Kept so existing callers compile. PositionChip spells a position out for a
+   * screen reader wherever its noun differs from the letters, for both variants. */
   variant?: "offense" | "defender";
 }) {
   const fullName =
     player.full_name ??
     `${player.first_name ?? ""} ${player.last_name ?? ""}`.trim();
-  const accent = positionAccent(player.position);
-  // The team's primary color pools behind the photo; fall back to the position
-  // accent for free agents / unmapped teams.
-  const teamColor = team?.primary_color ?? accent;
+  // The team's primary color is the flat band under the photo; a free agent or
+  // an unmapped team gets no band.
+  const teamColor = team?.primary_color;
 
-  // Last-3-finishes block, rendered in the identity column beside the photo.
-  const finishesBlock = (
-    <div>
-      <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">
-        Last 3 finishes
-        <span className="ml-1.5 font-medium normal-case tracking-normal text-ink-subtle">
-          ({scoringLabel})
-        </span>
-      </p>
-      <div>
-        <LastThreeFinishes
-          position={player.position}
-          finishes={finishes}
-          compact
-        />
-      </div>
-    </div>
-  );
-
-  // The crest that ghosts into the masthead corner. Decorative at every turn:
-  // the team is named in the chip below it and again in the anthem band, and
-  // nflTeamLogoUrl validates the code rather than trusting a stored string.
+  // The crest that sits in the masthead corner. Decorative: the team is named in
+  // the tag below it and again in the anthem band, and nflTeamLogoUrl validates
+  // the code rather than trusting a stored string.
   const crest = nflTeamLogoUrl(player.team);
 
   return (
     <MastheadCard labelledBy="player-masthead-title">
-      {/* The team crest, ghosted and tilted into the top-right corner, under
-          the position wash. It sits at texture strength (5%), so it fills the
-          empty corner with the player's team without competing with anything
-          in front of it. The same URL the team chip and the anthem band load,
-          so all three share one fetch and one decode. Static: no animation,
-          no layout cost, one small PNG. */}
       {crest && (
         // External CDN image; next/image buys nothing for a fixed-size
         // decorative layer.
@@ -114,26 +69,11 @@ export function PlayerHero({
         />
       )}
 
-      {/* Position-tinted corner wash, so the team color still reads on a
-          player's card. */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-24 right-0 h-[380px] w-[680px]"
-        style={{
-          background: `radial-gradient(ellipse at 72% 0%, ${accent}22 0%, rgba(34,211,238,0.06) 45%, transparent 75%)`,
-        }}
-      />
+      <div className="relative">
+        <p className="ss-kicker">Players</p>
 
-      <div className="relative p-5 sm:p-6 lg:p-7">
-        <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-accent">
-          Players
-        </p>
-
-        {/* Player photo beside the identity; the Team Anthem banner sits below
-            with breathing room. The headshot is a rounded photo shown in full
-            (object-contain, no crop) with no border. On mobile the name and
-            badges sit to the RIGHT of a slightly smaller photo to save vertical
-            space. */}
+        {/* Square headshot beside the identity; the Team Anthem band sits below.
+            On a phone the name and tags sit to the right of a smaller photo. */}
         <div className="mt-3 flex items-center gap-4 sm:gap-7">
           <PlayerPortrait
             sleeperId={sleeperId}
@@ -143,44 +83,16 @@ export function PlayerHero({
           />
 
           <div className="min-w-0 flex-1 text-left">
-            <div className="mb-2 flex flex-wrap items-center justify-start gap-2">
-              <span
-                className="inline-flex items-center px-2 py-0.5 text-xs font-bold uppercase tracking-[0.16em]"
-                style={{ backgroundColor: `${accent}22`, color: accent }}
-              >
-                {variant === "defender" ? (
-                  <>
-                    <span aria-hidden="true">{player.position}</span>
-                    <span className="sr-only">{positionNoun(player.position)}</span>
-                  </>
-                ) : (
-                  player.position
-                )}
-              </span>
+            <div className="mb-3 flex flex-wrap items-center justify-start gap-2">
+              <PositionChip position={player.position} />
               {player.team && (
-                /* Crest chip: the team logo sits inside the team badge, the
-                   same pairing Who Should I Start uses (logo decorative, the
-                   code beside it carries the meaning). The chip is tinted with
-                   the team's own primary color when we have the nfl_teams row,
-                   so the badge row picks up the team's brand rather than
-                   sitting in neutral gray. */
-                <span
-                  className="inline-flex items-center gap-1.5 border border-line/70 bg-ground px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-ink-muted"
-                  style={
-                    team
-                      ? {
-                          backgroundColor: `${team.primary_color}1F`,
-                          borderColor: `${team.primary_color}59`,
-                        }
-                      : undefined
-                  }
-                >
+                <span className="ss-tag inline-flex items-center gap-1.5">
                   <NflTeamLogo team={player.team} size={16} />
                   {player.team}
                 </span>
               )}
               {player.status && player.status !== "active" && (
-                <span className="inline-flex items-center bg-signal-warning/15 px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-signal-warning">
+                <span className="ss-tag ss-tag-flare uppercase">
                   {player.status.replace(/_/g, " ")}
                 </span>
               )}
@@ -189,18 +101,29 @@ export function PlayerHero({
 
             <h1
               id="player-masthead-title"
-              className={`beacon-page-title ${MASTHEAD_TITLE_SIZE}`}
+              className="ss-display text-[clamp(44px,6vw,84px)]"
             >
               {fullName}
             </h1>
 
             {/* Finishes sit in the identity column beside the photo at every
                 breakpoint. */}
-            <div className="mt-4">{finishesBlock}</div>
+            <div className="mt-4">
+              <p className="ss-kicker mb-2">
+                Last 3 finishes
+                <span className="ml-1.5 normal-case tracking-normal text-ink-subtle">
+                  ({scoringLabel})
+                </span>
+              </p>
+              <LastThreeFinishes
+                position={player.position}
+                finishes={finishes}
+                compact
+              />
+            </div>
           </div>
         </div>
 
-        {/* Team Anthem banner with spacing above it. */}
         {team && (
           <div className="mt-6">
             <TeamAnthem team={team} />

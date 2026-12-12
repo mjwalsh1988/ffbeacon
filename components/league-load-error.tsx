@@ -12,8 +12,8 @@ import { useRouter } from "next/navigation";
  * returns null in both cases), so a retry path is the friendlier default.
  *
  * Retry re-runs the current route's server render (router.refresh()), which
- * re-attempts the sync. Back returns to the League Pulse search page. All
- * colors come from brand tokens; no hex is hardcoded.
+ * re-attempts the sync. Back returns to the League Pulse search page. Laid out
+ * as a ruled Signal Sheet page; all colors come from theme tokens.
  */
 export function LeagueLoadError() {
   const router = useRouter();
@@ -21,35 +21,27 @@ export function LeagueLoadError() {
 
   return (
     <main id="main">
-      <div className="mx-auto flex min-h-[60vh] max-w-2xl flex-col items-center justify-center px-4 py-20 sm:px-6 lg:px-8">
-        <div
-          role="alert"
-          className="w-full border border-line bg-surface-elevated px-8 py-10 text-center"
-        >
-          <p className="mb-2 text-sm font-medium uppercase tracking-wider text-accent">
-            League Pulse
-          </p>
-          <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+      <div className="mx-auto flex min-h-[60vh] max-w-2xl flex-col justify-center px-4 py-20 sm:px-6 lg:px-8">
+        <div role="alert" className="w-full border-t-6 border-line pt-4">
+          <p className="ss-kicker">League Pulse</p>
+          <h1 className="ss-display mt-3 text-[clamp(44px,6vw,84px)] text-ink">
             We couldn&apos;t load this league
           </h1>
-          <p className="mx-auto mt-3 max-w-md text-sm text-ink-muted">
+          <p className="mt-5 max-w-md text-[17px] leading-normal text-ink-muted">
             Something went wrong while syncing from Sleeper. Try again, or head
             back to search.
           </p>
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-7 flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={() => startTransition(() => router.refresh())}
               disabled={pending}
               aria-busy={pending}
-              className="inline-flex min-h-11 items-center gap-1.5 bg-violet px-5 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-wait disabled:opacity-60"
+              className="ss-btn ss-btn-violet disabled:cursor-wait"
             >
               {pending ? "Retrying..." : "Retry"}
             </button>
-            <Link
-              href="/tools/league-pulse"
-              className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
-            >
+            <Link href="/tools/league-pulse" className="ss-btn ss-btn-outline">
               Back to League Pulse
             </Link>
           </div>

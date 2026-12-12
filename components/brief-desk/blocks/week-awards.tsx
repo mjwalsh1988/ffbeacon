@@ -61,7 +61,7 @@ export function WeekAwardsBlock({
             ))}
           </ul>
           {bench.length > 0 && (
-            <div className="mt-4 border border-violet-ink/40 bg-violet/[0.07] p-3 sm:p-4">
+            <div className="mt-4 border-t-3 border-line py-3 sm:py-4">
               <p id={`block-${id}-bench`} className="text-[11px] font-semibold uppercase tracking-[0.14em] text-violet-ink">
                 From leagues synced to FF Beacon
               </p>
@@ -94,11 +94,11 @@ function Tile({ t, gameNames }: { t: Row; gameNames: Map<string, string> }) {
   const slug = text(t.slug);
   const game = text(t.game_key);
   return (
-    <li className="flex gap-3 border border-line bg-surface/60 p-3 sm:p-4">
+    <li className="flex gap-3 border-t border-line py-3 sm:py-4">
       {text(t.player_id) ? (
         <PlayerHeadshot sleeperId={text(t.sleeper_id)} name="" size={56} className="shrink-0" />
       ) : (
-        <span className="flex h-14 w-14 shrink-0 items-center justify-center border border-line bg-ground/60">
+        <span className="flex h-14 w-14 shrink-0 items-center justify-center border-y border-line">
           <Trophy aria-hidden="true" className="h-6 w-6 text-accent" />
         </span>
       )}

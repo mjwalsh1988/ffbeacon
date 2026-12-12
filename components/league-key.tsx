@@ -103,14 +103,10 @@ export function LeagueKey({
   const figureGrid = panel ? "grid-cols-1" : "sm:grid-cols-2";
 
   return (
-    <div
-      className={`overflow-hidden border border-line bg-surface/40 ${className}`}
-    >
-      <div className="border-b border-line bg-surface/60 px-4 py-3">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">
-          Key
-        </p>
-        <h3 id={headingId} className="mt-0.5 text-sm font-semibold text-ink">
+    <div className={`ss-rule-section ${className}`}>
+      <div className="py-3">
+        <p className="ss-kicker">Key</p>
+        <h3 id={headingId} className="mt-0.5 text-base font-bold text-ink">
           Reading a row
         </h3>
       </div>
@@ -148,14 +144,11 @@ export function LeagueKey({
         <Section title="The figure beside it">
           <dl className={`grid gap-2 ${figureGrid}`}>
             {FIGURE_ENTRIES.map((entry) => (
-              <div
-                key={entry.term}
-                className="border border-line bg-ground/40 px-3 py-2"
-              >
-                <dt className="text-[11px] font-semibold text-ink">
+              <div key={entry.term} className="border-t border-line py-2">
+                <dt className="text-[13px] font-bold text-ink">
                   {entry.term}
                 </dt>
-                <dd className="mt-0.5 text-xs leading-relaxed text-ink-muted">
+                <dd className="mt-0.5 text-[13px] leading-relaxed text-ink-muted">
                   {entry.def}
                 </dd>
               </div>
@@ -164,7 +157,7 @@ export function LeagueKey({
         </Section>
       </div>
 
-      <p className="border-t border-line px-4 py-3 text-[11px] leading-relaxed text-ink-subtle">
+      <p className="border-t border-line py-3 text-[13px] leading-relaxed text-ink-muted">
         The ranking is Power Pulse, which projects the rest of the season. The
         cut lines follow your league&apos;s own playoff field. One league syncs
         at a time.
@@ -183,8 +176,8 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="px-4 py-3">
-      <h4 className="mb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-subtle">
+    <section className="py-3">
+      <h4 className="ss-label mb-2 font-semibold text-ink-muted">
         {title}
       </h4>
       {children}
@@ -193,15 +186,15 @@ function Section({
 }
 
 /**
- * One tag and its definition, boxed. The badge sits on its own line rather than
+ * One tag and its definition, under a rule. The badge sits on its own line rather than
  * beside the text: at sidebar width a badge and a sentence side by side leaves
  * the sentence about eight characters a line.
  */
 function KeyCard({ badge, blurb }: { badge: React.ReactNode; blurb: string }) {
   return (
-    <div className="border border-line bg-ground/40 px-3 py-2">
+    <div className="border-t border-line py-2">
       <dt>{badge}</dt>
-      <dd className="mt-1.5 text-xs leading-relaxed text-ink-muted">{blurb}</dd>
+      <dd className="mt-1.5 text-[13px] leading-relaxed text-ink-muted">{blurb}</dd>
     </div>
   );
 }

@@ -56,9 +56,12 @@ export default async function ToolsPage() {
     <main id="main">
       <PageBody>
         <Masthead isMember={isMember} />
-        {tools.map((tool, i) => (
-          <ToolSection key={tool.href} tool={tool} tinted={i % 2 === 1} />
-        ))}
+        {/* The 6 px rule opens the list; each tool below opens on a 3 px rule. */}
+        <div className="border-t-6 border-line">
+          {tools.map((tool) => (
+            <ToolSection key={tool.href} tool={tool} />
+          ))}
+        </div>
         <PrinciplesSection />
         <CtaSection isMember={isMember} />
       </PageBody>
@@ -87,7 +90,7 @@ function Masthead({ isMember }: { isMember: boolean }) {
           />
           <Link
             href="/rankings"
-            className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="ss-btn ss-btn-outline"
           >
             View player rankings
             <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -121,28 +124,19 @@ const TOOLS: Tool[] = TOOL_CATALOG.map((tool) => ({
   icon: TOOL_ICONS[tool.href],
 }));
 
-function ToolSection({ tool, tinted }: { tool: Tool; tinted: boolean }) {
+function ToolSection({ tool }: { tool: Tool }) {
   const headingId = `tool-${tool.href.replace(/\//g, "-").replace(/^-+/, "")}-heading`;
   const Icon = tool.icon;
   return (
     <section
       aria-labelledby={headingId}
-      className={`-mx-4 border-b border-line px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 ${
-        tinted ? "bg-surface/30" : ""
-      }`}
+      className="border-t-3 border-line first:border-t-0"
     >
-      <div className="py-12 sm:py-16">
+      <div className="py-10 sm:py-12">
         <div className="grid gap-8 md:grid-cols-[1fr_2fr] md:gap-12 lg:gap-16">
           <div>
-            <span
-              aria-hidden="true"
-              className="flex h-14 w-14 items-center justify-center border border-line bg-surface text-accent"
-            >
-              <Icon className="h-7 w-7" />
-            </span>
-            <p className="mt-6 text-xs font-semibold uppercase tracking-[0.18em] text-accent">
-              {tool.eyebrow}
-            </p>
+            <Icon aria-hidden="true" className="h-7 w-7 text-ink" />
+            <p className="ss-kicker mt-4">{tool.eyebrow}</p>
             {/* The heading is the link. This page is the strongest internal
                 pointer each tool page has, and the only anchor text it used to
                 offer was the button below, which says "Analyze a trade" or
@@ -151,35 +145,29 @@ function ToolSection({ tool, tinted }: { tool: Tool; tinted: boolean }) {
                 to anyone tabbing through links or pulling up a links list. */}
             <h2
               id={headingId}
-              className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl"
+              className="ss-display mt-3 text-[clamp(32px,4vw,44px)]"
             >
-              <Link
-                href={tool.href}
-                className="transition-colors hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-focus"
-              >
+              <Link href={tool.href} className="hover:underline">
                 {tool.title}
               </Link>
             </h2>
           </div>
           <div className="space-y-6">
-            <p className="text-lg leading-relaxed text-ink-muted">{tool.pitch}</p>
-            <ul
-              role="list"
-              className="space-y-2.5 text-base leading-relaxed text-ink"
-            >
+            <p className="text-[17px] leading-normal text-ink-muted">{tool.pitch}</p>
+            <ul role="list" className="text-base leading-normal text-ink">
               {tool.bullets.map((bullet) => (
-                <li key={bullet} className="flex gap-2.5">
-                  <Check
-                    aria-hidden="true"
-                    className="mt-1 h-4 w-4 shrink-0 text-accent"
-                  />
+                <li
+                  key={bullet}
+                  className="flex gap-2.5 border-b border-line py-3 first:border-t"
+                >
+                  <Check aria-hidden="true" className="mt-1 h-4 w-4 shrink-0" />
                   <span>{bullet}</span>
                 </li>
               ))}
             </ul>
             <Link
               href={tool.href}
-              className="inline-flex min-h-11 items-center gap-1.5 bg-violet px-4 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="ss-btn"
             >
               {tool.cta}
               <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -197,19 +185,19 @@ function PrinciplesSection() {
   return (
     <section
       aria-labelledby="principles-heading"
-      className="-mx-4 border-b border-line px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8"
+      className="border-t-3 border-line"
     >
-      <div className="py-12 sm:py-16">
+      <div className="py-10 sm:py-12">
         <SectionEyebrow>What every tool gets right</SectionEyebrow>
         <h2
           id="principles-heading"
-          className="mt-3 max-w-2xl text-3xl font-semibold tracking-tight sm:text-4xl"
+          className="ss-display mt-3 max-w-2xl text-[clamp(32px,4vw,44px)]"
         >
           Different jobs. Same standards.
         </h2>
 
         <ul
-          className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+          className="mt-8 grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-3"
           role="list"
         >
           <PrincipleCard
@@ -243,15 +231,10 @@ function PrincipleCard({
   body: string;
 }) {
   return (
-    <li className="border border-line bg-ground/60 p-5 transition-colors hover:border-line-accent">
-      <span
-        aria-hidden="true"
-        className="flex h-10 w-10 items-center justify-center border border-line bg-surface text-accent"
-      >
-        <Icon className="h-4 w-4" />
-      </span>
-      <h3 className="mt-4 text-base font-semibold text-ink">{title}</h3>
-      <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">{body}</p>
+    <li className="border-t border-line pt-4">
+      <Icon aria-hidden="true" className="h-5 w-5 text-ink" />
+      <h3 className="mt-3 text-base font-bold text-ink">{title}</h3>
+      <p className="mt-1.5 text-[15px] leading-normal text-ink-muted">{body}</p>
     </li>
   );
 }
@@ -261,26 +244,20 @@ function PrincipleCard({
 function CtaSection({ isMember }: { isMember: boolean }) {
   return (
     <section aria-labelledby="cta-heading">
-      <div className="py-12 sm:py-16">
-        <div
-          className="relative overflow-hidden border border-line bg-surface p-8 sm:p-10"
-          style={{
-            backgroundImage:
-              "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.12) 0%, transparent 55%), radial-gradient(ellipse at 100% 100%, rgba(34, 211, 238, 0.12) 0%, transparent 55%)",
-          }}
-        >
+      <div className="py-10 sm:py-12">
+        <div className="band p-8 sm:p-10">
           <SectionEyebrow>
             {isMember ? "New: free games" : "Help from real people"}
           </SectionEyebrow>
           <h2
             id="cta-heading"
-            className="mt-3 max-w-2xl text-3xl font-semibold tracking-tight sm:text-4xl"
+            className="ss-display mt-3 max-w-2xl text-[clamp(32px,4vw,44px)]"
           >
             {isMember
               ? "Already in the Discord? Come play something."
               : "Stuck on a tool? Real people are a message away."}
           </h2>
-          <p className="mt-3 max-w-xl text-base leading-relaxed text-ink-muted">
+          <p className="mt-3 max-w-xl text-[17px] leading-normal text-ink-muted">
             {isMember
               ? "You're already part of the crew, so we'll skip the invite. We just launched free fantasy games. Take a break from the tools and see how sharp your instincts really are."
               : "Drop into our Discord for free help from real fantasy players on any tool here. Want to know what shaped these ones and who is behind them? Read about FF Beacon."}
@@ -289,7 +266,7 @@ function CtaSection({ isMember }: { isMember: boolean }) {
             {isMember ? (
               <Link
                 href="/games"
-                className="inline-flex min-h-11 items-center gap-2 bg-violet px-4 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="ss-btn ss-btn-violet"
               >
                 <Gamepad2 aria-hidden="true" className="h-4 w-4" />
                 Explore our free games
@@ -300,7 +277,7 @@ function CtaSection({ isMember }: { isMember: boolean }) {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Join our Discord (opens in new tab)"
-                className="inline-flex min-h-11 items-center gap-2 bg-violet px-4 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="ss-btn ss-btn-violet"
               >
                 <DiscordGlyph className="h-4 w-4" />
                 Join our Discord
@@ -308,7 +285,7 @@ function CtaSection({ isMember }: { isMember: boolean }) {
             )}
             <Link
               href="/about"
-              className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="ss-btn ss-btn-outline"
             >
               Read about FF Beacon
               <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -324,9 +301,7 @@ function CtaSection({ isMember }: { isMember: boolean }) {
 
 function SectionEyebrow({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
-      {children}
-    </p>
+    <p className="ss-kicker">{children}</p>
   );
 }
 

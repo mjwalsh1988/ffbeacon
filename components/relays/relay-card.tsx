@@ -1,5 +1,5 @@
 /**
- * One Relay as a card: the structured headline of one accepted source post.
+ * One Relay as a ruled block: the structured headline of one accepted source post.
  *
  * Semantic shape, per docs/beacon-brief/relays-and-briefs-plan.md section 6.2:
  * an <article> labeled by its own heading, a header row of text chips (kind,
@@ -8,8 +8,8 @@
  * original-report credit with a real link and the permalink. Nothing visible
  * is aria-hidden; the kind icon is decorative and the chip beside it carries
  * the word. Pills and the Update chip, the only interactive chip, are at least
- * 44 px tall. The availability chip carries no tinted fill: purple on the
- * elevated surface clears AA, purple on a purple wash does not. The <dl> stacks
+ * 44 px tall. Chips are square mono tags (ss-tag), ruled in place of a card
+ * border, with no tinted fill. The <dl> stacks
  * on a phone so every fact stays on screen.
  *
  * Server component. No sentence generation: the headline and facts are the
@@ -62,14 +62,13 @@ const AVAILABILITY_LABELS: Record<RelayAvailability, string> = {
   none: "",
 };
 
-const chipShape =
-  "inline-flex items-center gap-1.5 border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.12em]";
-/** The chips that are plain text. 28 px keeps the header row compact. */
-const chipBase = `${chipShape} min-h-7`;
+const chipShape = "ss-tag inline-flex items-center gap-1.5 uppercase";
+/** The chips that are plain text: square mono tags. */
+const chipBase = chipShape;
 /** The Update chip is a link, so it takes the project's 44 px interactive floor. */
 const chipLinkBase = `${chipShape} min-h-11`;
 const pillBase =
-  "inline-flex min-h-11 items-center border border-line bg-ground px-3 text-xs text-ink-muted hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "inline-flex min-h-11 items-center border-b border-line text-sm text-ink hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 /** How many facts and pills a compact card shows before pointing at the permalink. */
 const COMPACT_FACTS = 2;
@@ -119,26 +118,26 @@ export function RelayCard({
   return (
     <article
       aria-labelledby={headingId}
-      className={`flex h-full flex-col border border-line bg-surface-elevated ${compact ? "p-4" : "p-5"}`}
+      className={`flex h-full flex-col border-t-3 border-line ${compact ? "py-4" : "py-5"}`}
     >
       <header>
         <p className="flex flex-wrap items-center gap-2">
-          <span className={`${chipBase} border-accent/40 bg-accent/10 text-accent`}>
+          <span className={`${chipBase} ss-tag-wash`}>
             <Icon aria-hidden="true" className="h-3.5 w-3.5" />
             {RELAY_KIND_LABELS[relay.kind]}
           </span>
           {relay.week !== null && (
-            <span className={`${chipBase} border-line text-ink-muted`}>Week {relay.week}</span>
+            <span className={chipBase}>Week {relay.week}</span>
           )}
           {availability && (
-            <span className={`${chipBase} border-violet-ink/40 text-violet-ink`}>
+            <span className={`${chipBase} ss-tag-ink`}>
               {availability}
             </span>
           )}
           {relay.followsSlug && (
             <Link
               href={`/brief/relay/${relay.followsSlug}`}
-              className={`${chipLinkBase} border-signal-warning/40 bg-signal-warning/10 text-signal-warning hover:border-signal-warning focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus`}
+              className={`${chipLinkBase} ss-tag-wash underline hover:bg-ground focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus`}
             >
               Update
               <span className="sr-only">: read the earlier report this one follows</span>
@@ -196,7 +195,7 @@ export function RelayCard({
           {hiddenPills > 0 && (
             <Link
               href={`/brief/relay/${relay.slug}`}
-              className={`${pillBase} border-dashed`}
+              className={`${pillBase} border-dashed border-t`}
             >
               {hiddenPills} more
               <span className="sr-only"> {hiddenPills === 1 ? "player or team" : "players or teams"} on the full report</span>

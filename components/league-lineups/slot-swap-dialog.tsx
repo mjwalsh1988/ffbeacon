@@ -144,13 +144,13 @@ export function SlotSwapDialog({
     >
       <div className="px-5 pb-6 pt-1">
         <header className="border-b border-line pb-4">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">
+          <p className="ss-kicker">
             What if
           </p>
-          <h2 id={headingId} className="mt-0.5 text-lg font-bold tracking-tight text-ink">
+          <h2 id={headingId} className="mt-0.5 text-xl font-bold text-ink">
             {title}
           </h2>
-          <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+          <p className="mt-1 text-sm leading-relaxed text-ink-muted">
             This slot takes {eligibleWords(target.token, idpEnabled)}. Pick anyone on your bench to see
             what starting him there would do. Nothing here changes your lineup.
             {liveNowMs !== null
@@ -165,12 +165,12 @@ export function SlotSwapDialog({
         <section aria-labelledby={`${headingId}-current`} className="mt-4">
           <h3
             id={`${headingId}-current`}
-            className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle"
+            className="ss-label text-ink-subtle"
           >
             Starting there now
           </h3>
           {current ? (
-            <p className="mt-1.5 flex items-center gap-2.5 border border-line bg-ground/50 px-3 py-2.5">
+            <p className="mt-1.5 flex items-center gap-2.5 border-b border-line py-2.5">
               <span className="shrink-0">
                 <PlayerHeadshot sleeperId={current.sleeperId} name="" size={32} />
               </span>
@@ -184,7 +184,7 @@ export function SlotSwapDialog({
                   {opponentLabel(current.nflOpponent, current.nflIsHome)}
                 </span>
               </span>
-              <span className="shrink-0 text-right font-mono text-sm font-bold tabular-nums text-ink">
+              <span className="shrink-0 text-right ss-fig text-sm font-bold text-ink">
                 {current.projected === null ? (
                   <span className="font-sans text-[11px] text-ink-subtle">No projection</span>
                 ) : (
@@ -196,7 +196,7 @@ export function SlotSwapDialog({
               </span>
             </p>
           ) : (
-            <p className="mt-1.5 border border-line bg-ground/50 px-3 py-2.5 text-sm text-ink-muted">
+            <p className="mt-1.5 border-b border-line py-2.5 text-sm text-ink-muted">
               Nobody. The slot is empty, so anyone you start there adds his whole projection.
             </p>
           )}
@@ -223,11 +223,11 @@ export function SlotSwapDialog({
           {impact && selected ? (
             <section
               aria-labelledby={`${headingId}-impact`}
-              className="border border-line-accent bg-ground/60 p-4"
+              className="ss-rule-section pt-3"
             >
               <h3
                 id={`${headingId}-impact`}
-                className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle"
+                className="ss-label text-ink-subtle"
               >
                 What the change does
               </h3>
@@ -313,7 +313,7 @@ export function SlotSwapDialog({
         <section aria-labelledby={`${headingId}-options`} className="mt-4">
           <h3
             id={`${headingId}-options`}
-            className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle"
+            className="ss-label text-ink-subtle"
           >
             On your bench, {candidates.length}{" "}
             {candidates.length === 1 ? "option" : "options"}
@@ -340,10 +340,10 @@ export function SlotSwapDialog({
                       onClick={() =>
                         setSelectedId(isSelected ? null : candidate.sleeperId)
                       }
-                      className={`flex min-h-11 w-full items-center gap-2.5 border px-3 py-2.5 text-left transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
+                      className={`flex min-h-11 w-full items-center gap-2.5 border-2 px-3 py-2.5 text-left ${
                         isSelected
-                          ? "border-accent bg-accent/10"
-                          : "border-line bg-ground/50 hover:border-line-accent"
+                          ? "border-accent bg-wash"
+                          : "border-line bg-ground hover:bg-wash"
                       }`}
                     >
                       <span className="shrink-0">
@@ -360,23 +360,23 @@ export function SlotSwapDialog({
                         </span>
                         {candidate.injuryStatus && (
                           <span
-                            className={`mt-1 ${CHIP} border-signal-warning/50 !py-0.5 !text-[10px] text-signal-warning`}
+                            className={`mt-1 ${CHIP} ss-tag ss-tag-flare`}
                           >
                             {candidate.injuryStatus}
                           </span>
                         )}
                       </span>
                       <span className="shrink-0 text-right">
-                        <span className="block font-mono text-sm font-bold tabular-nums text-ink">
+                        <span className="block ss-fig text-sm font-bold text-ink">
                           {fmtPoints(candidate.projected ?? 0)}
                           <span className="sr-only"> projected points</span>
                         </span>
                         <span
-                          className={`block font-mono text-[11px] font-semibold tabular-nums ${
+                          className={`block ss-fig text-[11px] font-semibold ${
                             gain > 0.05
-                              ? "text-accent"
+                              ? "text-ink"
                               : gain < -0.05
-                                ? "text-signal-warning"
+                                ? "text-flare-ink"
                                 : "text-ink-subtle"
                           }`}
                         >
@@ -395,7 +395,7 @@ export function SlotSwapDialog({
           )}
         </section>
 
-        <p className="mt-4 flex items-start gap-2 text-[11px] leading-relaxed text-ink-subtle">
+        <p className="mt-4 flex items-start gap-2 text-sm leading-relaxed text-ink-subtle">
           <Info aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>
             A preview only. Make the change in Sleeper for it to count. The win chance is
@@ -470,9 +470,9 @@ function ImpactRow({
 }) {
   const tone =
     direction === "up"
-      ? "text-accent"
+      ? "text-ink"
       : direction === "down"
-        ? "text-signal-warning"
+        ? "text-flare-ink"
         : "text-ink-muted";
 
   return (
@@ -480,7 +480,7 @@ function ImpactRow({
       <dt className="text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-subtle">
         {term}
       </dt>
-      <dd className="flex items-baseline gap-1.5 font-mono text-sm tabular-nums text-ink">
+      <dd className="flex items-baseline gap-1.5 ss-fig text-sm text-ink">
         {before === null || after === null ? (
           <span className="font-sans text-[11px] leading-relaxed text-ink-subtle">
             {missingNote ?? "Not available"}

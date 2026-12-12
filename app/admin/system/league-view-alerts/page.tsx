@@ -37,10 +37,10 @@ export default async function LeagueViewAlertsPage() {
   return (
     <div className="space-y-8">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-accent">
+        <p className="ss-kicker">
           System Settings
         </p>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+        <h1 className="ss-display text-[clamp(40px,5vw,64px)] mt-1">
           League view alerts
         </h1>
         <p className="mt-2 max-w-3xl text-sm text-ink-muted">
@@ -52,7 +52,7 @@ export default async function LeagueViewAlertsPage() {
       </div>
 
       <section aria-labelledby="lva-settings">
-        <h2 id="lva-settings" className="text-lg font-semibold tracking-tight text-ink">
+        <h2 id="lva-settings" className="ss-display text-[clamp(24px,3vw,32px)]">
           Alert settings
         </h2>
         <div className="mt-3">
@@ -64,15 +64,15 @@ export default async function LeagueViewAlertsPage() {
       </section>
 
       <section aria-labelledby="lva-sends">
-        <h2 id="lva-sends" className="text-lg font-semibold tracking-tight text-ink">
+        <h2 id="lva-sends" className="ss-display text-[clamp(24px,3vw,32px)]">
           Last alert per cap
         </h2>
         {sendsError ? (
-          <p className="mt-3 border border-line bg-surface/40 p-4 text-sm text-ink-muted">
+          <p className="mt-3 text-sm text-ink-muted border-t-3 border-line pt-4">
             The alert history could not be read. The settings above are not affected.
           </p>
         ) : sends.length === 0 ? (
-          <p className="mt-3 border border-line bg-surface/40 p-4 text-sm text-ink-muted">
+          <p className="mt-3 text-sm text-ink-muted border-t-3 border-line pt-4">
             No alert has been sent yet.
           </p>
         ) : (
@@ -80,7 +80,7 @@ export default async function LeagueViewAlertsPage() {
             {sends.map((send) => (
               <li
                 key={send.capKey}
-                className="border border-line bg-surface/60 p-4 text-sm"
+                className="text-sm border-t-3 border-line pt-4"
               >
                 <p className="font-medium text-ink">{send.label}</p>
                 <p className="mt-0.5 text-ink-muted">Last emailed {formatEastern(send.sentAt)}</p>

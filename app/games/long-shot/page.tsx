@@ -70,7 +70,7 @@ export default async function LongShotPage() {
   if (!settings.game_enabled) {
     body = (
       <Stage>
-        <h2 className="text-2xl font-bold text-ink">Long Shot is paused</h2>
+        <h2 className="ss-display text-[clamp(32px,4vw,44px)] text-ink">Long Shot is paused</h2>
         <p className="mt-3 text-base text-ink-muted">Long Shot is paused. Check back soon.</p>
       </Stage>
     );
@@ -78,12 +78,9 @@ export default async function LongShotPage() {
     body = (
       <div className="space-y-8">
         <LongShotDemo />
-        <div className="mx-auto max-w-3xl border border-accent/40 bg-accent/5 p-5 text-center sm:p-6">
+        <div className="mx-auto max-w-3xl border-t-3 border-line pt-5">
           <p className="text-base text-ink">Today&apos;s five are waiting. An account is free.</p>
-          <Link
-            href="/login?next=/games/long-shot"
-            className="mt-4 inline-flex h-12 items-center justify-center bg-lamp px-6 text-base font-bold text-[#07070D] hover:bg-lamp focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
-          >
+          <Link href="/login?next=/games/long-shot" className="ss-btn ss-btn-lamp mt-4">
             Sign in to play
           </Link>
         </div>

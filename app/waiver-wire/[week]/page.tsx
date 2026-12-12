@@ -423,14 +423,14 @@ export default async function WaiverWeekPage({
             <>
               <Link
                 href="/tools/faab"
-                className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 bg-violet px-5 py-3 sm:w-auto text-sm font-semibold text-[#07070D] transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="ss-btn ss-btn-violet w-full sm:w-auto"
               >
                 <Calculator aria-hidden="true" className="h-4 w-4" />
                 FAAB calculator: price a bid for your league
               </Link>
               <Link
                 href="/waiver-wire"
-                className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 border border-line bg-surface px-5 py-3 sm:w-auto text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="ss-btn ss-btn-outline w-full sm:w-auto"
               >
                 How the waiver wire works
                 <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -443,7 +443,7 @@ export default async function WaiverWeekPage({
         {context.fallbackBanner && (
           <p
             role="status"
-            className="mt-6 border border-dashed border-line bg-surface px-4 py-2.5 text-sm text-ink-muted"
+            className="mt-6 border-y border-dashed border-line py-3 text-base text-ink-muted"
           >
             <span className="font-medium text-ink">Heads up:</span> No{" "}
             {context.fallbackBanner.requested} data for{" "}
@@ -454,14 +454,14 @@ export default async function WaiverWeekPage({
         {phase === "past" && (
           <p
             role="status"
-            className="mt-6 border border-violet-ink/40 bg-violet/5 px-4 py-3 text-sm leading-relaxed text-ink-muted"
+            className="mt-6 border-t-3 border-line pt-3 text-base leading-normal text-ink-muted"
           >
             <span className="font-medium text-ink">Week {week} has been played.</span>{" "}
             Availability and usage below are current, but the projection column describes a
             week that is already settled.{" "}
             <Link
               href={weekPath(context.currentWeek)}
-              className="font-medium text-accent underline underline-offset-2 hover:text-accent/80"
+              className="ss-link font-semibold text-ink"
             >
               Open week {context.currentWeek} instead
             </Link>
@@ -543,15 +543,15 @@ export default async function WaiverWeekPage({
 
             <section
               aria-labelledby="week-faq-heading"
-              className="relative overflow-hidden border border-line bg-surface/40 p-4 sm:p-7"
+              className="ss-section"
             >
-              <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">
+              <p className="ss-kicker flex items-center gap-2">
                 <MessageCircleQuestion aria-hidden="true" className="h-3.5 w-3.5" />
                 FAQ
               </p>
               <h2
                 id="week-faq-heading"
-                className="mt-1 text-xl font-bold tracking-tight text-ink sm:text-[26px]"
+                className="ss-display mt-1 text-[clamp(32px,4vw,44px)] text-ink"
               >
                 Week {week} waiver questions, answered
               </h2>
@@ -562,18 +562,18 @@ export default async function WaiverWeekPage({
           </div>
 
           <aside aria-labelledby="week-next-heading" className="min-w-0">
-            {/* Pinned only on a screen tall enough to show all four cards: a
-                sticky block taller than the viewport hides its last card. */}
-            <div className="space-y-4 xl:top-[5.5rem] xl:[@media(min-height:800px)]:sticky">
-              <section className="border border-line bg-surface/50 p-4 sm:p-5">
-                <h2 id="week-next-heading" className="text-lg font-bold tracking-tight text-ink">
+            {/* Pinned only on a screen tall enough to show all four links: a
+                sticky block taller than the viewport hides its last link. */}
+            <div className="space-y-4 xl:top-4 xl:[@media(min-height:800px)]:sticky">
+              <section className="border-t-3 border-line pt-4">
+                <h2 id="week-next-heading" className="ss-display text-[clamp(28px,3vw,34px)] text-ink">
                   Before you put the claim in
                 </h2>
-                <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
+                <p className="mt-2 text-base leading-normal text-ink-muted">
                   This board prices what it takes to win each player, not what he is worth to
                   your roster. Four things take it the rest of the way to yours.
                 </p>
-                <ul role="list" className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
+                <ul role="list" className="mt-4 grid gap-x-8 border-t border-line sm:grid-cols-2 xl:grid-cols-1">
                   {[
                     {
                       href: "/tools/faab",
@@ -605,19 +605,14 @@ export default async function WaiverWeekPage({
                       <li key={link.href}>
                         <Link
                           href={link.href}
-                          className="group flex h-full min-h-11 items-start gap-3 border border-line bg-ground/50 p-3.5 transition-colors hover:border-accent/50 hover:bg-ink/[0.03] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                          className="group flex h-full min-h-11 items-start gap-3 border-b border-line py-3.5 hover:bg-wash"
                         >
-                          <span
-                            aria-hidden="true"
-                            className="flex h-9 w-9 shrink-0 items-center justify-center bg-accent/10 text-accent"
-                          >
-                            <Icon className="h-4 w-4" />
-                          </span>
+                          <Icon aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-ink" />
                           <span className="min-w-0">
-                            <span className="block text-sm font-semibold text-ink group-hover:text-accent">
+                            <span className="block text-base font-bold text-ink group-hover:underline">
                               {link.title}
                             </span>
-                            <span className="mt-0.5 block text-[13px] leading-relaxed text-ink-muted">
+                            <span className="mt-0.5 block text-base leading-normal text-ink-muted">
                               {link.body}
                             </span>
                           </span>

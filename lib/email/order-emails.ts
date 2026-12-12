@@ -25,6 +25,7 @@ import {
   emailSubheading,
   esc,
   EMAIL_SITE_URL,
+  EMAIL_COLORS,
 } from "./layout";
 import { formatEastern, formatEasternDate } from "@/lib/datetime";
 import {
@@ -135,7 +136,7 @@ export function blocksToEmailHtml(blocks: Block[]): string {
           const items = b.items
             .map(
               (item) =>
-                `<li style="margin:6px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#454C5A;">${esc(item)}</li>`,
+                `<li style="margin:6px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:${EMAIL_COLORS.ink};">${esc(item)}</li>`,
             )
             .join("");
           return `<${tag} style="margin:14px 0 0;padding-left:22px;">${items}</${tag}>`;

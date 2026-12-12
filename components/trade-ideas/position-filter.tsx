@@ -2,10 +2,6 @@
 
 import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import {
-  POSITION_BADGE,
-  normalizePositionColor,
-} from "@/lib/on-the-clock/position-colors";
-import {
   TRADE_POSITION_LABEL,
   type TradePosition,
 } from "@/lib/trade-finder/types";
@@ -22,11 +18,9 @@ import {
  *   are already how the rest of this feature expresses a two-state control.
  *
  * WHY COLOR IS NEVER THE SIGNAL
- *   The hue is the shared position palette (lib/on-the-clock/position-colors),
- *   so a chip here is the same color as the tag on the asset row it produces.
- *   Which chips are ON is carried by the border, the fill, a check-weight
- *   border, and `aria-pressed`; the hue only says which position, and the
- *   position is written on the chip in words as well.
+ *   Each button is an ss-seg: which ones are ON is carried by the ink fill and
+ *   `aria-pressed`, and the position is written on the button in letters and
+ *   in words for a screen reader.
  *
  * WHY THE GROUPS ARE A LEAGUE'S OWN
  *   The page passes only the positions this league actually rosters, so a
@@ -65,7 +59,7 @@ export function PositionFilter({
     <div role="group" aria-label={groupLabel}>
       <div className="flex items-center justify-between gap-2">
         <p
-          className={`flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] ${
+          className={`ss-label flex items-center gap-1.5 font-bold ${
             incoming ? "text-accent" : "text-violet-ink"
           }`}
         >
@@ -80,7 +74,7 @@ export function PositionFilter({
           <button
             type="button"
             onClick={onClear}
-            className="px-1.5 py-0.5 text-[11px] font-semibold text-ink-muted underline-offset-2 transition-colors hover:text-ink hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-ink-muted underline underline-offset-2 hover:text-ink"
           >
             <span className="sr-only">{`Clear ${groupLabel.toLowerCase()}`}</span>
             <span aria-hidden="true">Clear</span>
@@ -88,11 +82,9 @@ export function PositionFilter({
         )}
       </div>
 
-      <div className="mt-1.5 flex flex-wrap gap-1.5">
+      <div className="mt-1.5 flex flex-wrap">
         {positions.map((position) => {
           const on = chosen.has(position);
-          const colorKey = normalizePositionColor(position);
-          const hue = colorKey ? POSITION_BADGE[colorKey] : "text-ink-muted";
           return (
             <button
               key={position}
@@ -101,18 +93,9 @@ export function PositionFilter({
               onClick={() => onToggle(position)}
               // 44px tall so it stays a real tap target on a phone, which is
               // where most of this feature is used.
-              className={`inline-flex min-h-11 items-center gap-1.5 border px-2.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-                on
-                  ? incoming
-                    ? "border-accent/70 bg-accent/10 text-ink"
-                    : "border-violet-ink/70 bg-violet/10 text-ink"
-                  : "border-line bg-ground/60 text-ink-muted hover:border-ink-subtle hover:text-ink"
-              }`}
+              className="ss-seg -ml-0.5 mb-0.5 first:ml-0"
             >
-              <span
-                aria-hidden="true"
-                className={`px-1.5 py-0.5 text-[11px] font-extrabold tracking-[0.1em] ${hue}`}
-              >
+              <span aria-hidden="true" className="ss-fig text-xs">
                 {position}
               </span>
               <span className="sr-only">{TRADE_POSITION_LABEL[position]}</span>

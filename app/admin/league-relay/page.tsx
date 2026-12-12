@@ -95,10 +95,10 @@ export default async function LeagueRelayPage() {
   return (
     <div className="space-y-10">
       <header>
-        <p className="text-xs font-semibold uppercase tracking-wider text-accent">
+        <p className="ss-kicker">
           League Relay
         </p>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+        <h1 className="ss-display text-[clamp(40px,5vw,64px)] mt-1">
           Community leagues in Discord
         </h1>
         <p className="mt-2 max-w-3xl text-sm text-ink-muted">
@@ -111,18 +111,18 @@ export default async function LeagueRelayPage() {
       </header>
 
       <section aria-labelledby="leagues-heading" className="space-y-4">
-        <h2 id="leagues-heading" className="text-lg font-semibold text-ink">
+        <h2 id="leagues-heading" className="ss-display text-[clamp(24px,3vw,32px)]">
           Leagues
         </h2>
         <CommunityLeagueManager leagues={leagues} />
       </section>
 
       <section aria-labelledby="settings-heading" className="space-y-4">
-        <h2 id="settings-heading" className="text-lg font-semibold text-ink">
+        <h2 id="settings-heading" className="ss-display text-[clamp(24px,3vw,32px)]">
           Settings
         </h2>
         {webhooks.length === 0 && (
-          <p className="border border-signal-warning/40 bg-signal-warning/5 p-4 text-sm text-ink-muted">
+          <p className="text-sm text-ink-muted border-t-3 border-line pt-3">
             No Discord webhooks are configured yet. Add one at System Settings, Discord
             webhooks, then come back and point each message type at a channel.
           </p>
@@ -137,7 +137,7 @@ export default async function LeagueRelayPage() {
       </section>
 
       <section aria-labelledby="log-heading" className="space-y-4">
-        <h2 id="log-heading" className="text-lg font-semibold text-ink">
+        <h2 id="log-heading" className="ss-display text-[clamp(24px,3vw,32px)]">
           Recent messages
         </h2>
         <p className="max-w-3xl text-sm text-ink-muted">
@@ -147,30 +147,30 @@ export default async function LeagueRelayPage() {
           about a writeup can be answered with what was actually said.
         </p>
         {posts.length === 0 ? (
-          <p className="border border-line bg-surface/40 p-4 text-sm text-ink-muted">
+          <p className="text-sm text-ink-muted border-t-3 border-line pt-4">
             Nothing yet.
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[36rem] text-left text-sm">
+          <div className="overflow-x-auto ss-scroll">
+            <table className="ss-table w-full min-w-[36rem] text-left">
               <caption className="sr-only">
                 The {posts.length} most recent relay messages, newest first
               </caption>
               <thead>
-                <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-subtle">
-                  <th scope="col" className="py-2 pr-3 font-medium">
+                <tr className="text-xs uppercase tracking-wider text-ink-subtle">
+                  <th scope="col">
                     When
                   </th>
-                  <th scope="col" className="py-2 pr-3 font-medium">
+                  <th scope="col">
                     League
                   </th>
-                  <th scope="col" className="py-2 pr-3 font-medium">
+                  <th scope="col">
                     Type
                   </th>
-                  <th scope="col" className="py-2 pr-3 font-medium">
+                  <th scope="col">
                     Status
                   </th>
-                  <th scope="col" className="py-2 font-medium">
+                  <th scope="col">
                     What was said
                   </th>
                 </tr>
@@ -179,23 +179,23 @@ export default async function LeagueRelayPage() {
                 {posts.map((post) => {
                   const payload = post.payload as { title?: string } | null;
                   return (
-                    <tr key={post.id} className="border-b border-line/60 align-top">
-                      <td className="py-2 pr-3 text-xs text-ink-subtle">
+                    <tr key={post.id} className="align-top">
+                      <td className="text-xs text-ink-subtle">
                         {formatRelative(post.posted_at ?? post.created_at)}
                       </td>
-                      <td className="py-2 pr-3 text-xs text-ink-muted">
+                      <td className="text-xs text-ink-muted">
                         {leagueNames.get(post.league_id) ?? "Removed league"}
                       </td>
-                      <td className="py-2 pr-3 text-xs text-ink-muted">
+                      <td className="text-xs text-ink-muted">
                         {RELAY_MESSAGE_LABEL[
                           post.message_type as keyof typeof RELAY_MESSAGE_LABEL
                         ] ?? post.message_type}
                         {post.week ? ` (wk ${post.week})` : ""}
                       </td>
-                      <td className="py-2 pr-3 text-xs">
+                      <td className="text-xs">
                         <StatusBadge status={post.status} />
                       </td>
-                      <td className="py-2 text-xs text-ink-muted">
+                      <td className="text-xs text-ink-muted">
                         {payload?.title ?? post.error ?? "No message was built."}
                       </td>
                     </tr>
@@ -220,9 +220,9 @@ export default async function LeagueRelayPage() {
 function StatusBadge({ status }: { status: string }) {
   const tone =
     status === "posted"
-      ? "border-signal-success/40 text-signal-success"
+      ? "ss-tag"
       : status === "error"
-        ? "border-signal-danger/40 text-signal-danger"
+        ? "ss-tag ss-tag-flare"
         : "border-line text-ink-subtle";
   const label =
     status === "posted"
@@ -233,7 +233,7 @@ function StatusBadge({ status }: { status: string }) {
           ? "Skipped"
           : "Claimed";
   return (
-    <span className={`inline-block rounded-pill border px-2 py-0.5 text-[11px] ${tone}`}>
+    <span className={`ss-tag ${tone}`}>
       {label}
     </span>
   );

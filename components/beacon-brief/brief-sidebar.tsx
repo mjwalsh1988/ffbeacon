@@ -21,9 +21,9 @@ function isActive(
 
 const linkBase =
   "flex items-center justify-between gap-2 px-3 py-2 text-sm transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus min-h-11 sm:min-h-0";
-const linkIdle = "text-ink-muted hover:bg-surface hover:text-ink";
+const linkIdle = "text-ink-muted hover:bg-wash hover:text-ink";
 const linkActive =
-  "bg-violet/15 text-ink border-l-2 border-l-violet-ink font-medium";
+  "bg-wash text-ink border-l-2 border-l-violet-ink font-medium";
 
 function SectionHeading({
   icon: Icon,
@@ -143,8 +143,8 @@ export function BriefSidebar({
                   aria-current={isActive(active, "tag", t.tag) ? "page" : undefined}
                   className={`inline-flex items-center border px-2.5 py-1 text-xs transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                     isActive(active, "tag", t.tag)
-                      ? "border-violet-ink bg-violet/15 text-ink"
-                      : "border-line bg-ground text-ink-muted hover:border-line-accent hover:text-ink"
+                      ? "border-violet-ink bg-wash text-ink"
+                      : "border-line bg-ground text-ink-muted hover:bg-wash hover:text-ink"
                   }`}
                 >
                   {t.tag}

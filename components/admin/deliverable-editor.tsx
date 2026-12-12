@@ -80,7 +80,7 @@ function SectionForm({
           onDone,
         );
       }}
-      className="space-y-3 border border-line-accent bg-ground/30 p-3"
+      className="space-y-3 border-t-3 border-line pt-3"
     >
       <div>
         <label htmlFor={`section-title-${key}`} className={ADMIN_LABEL}>
@@ -298,7 +298,7 @@ export function DeliverableEditor({
           <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
             Preview what the customer sees
           </summary>
-          <div className="mt-2 space-y-6 border border-line bg-ground/30 p-4">
+          <div className="mt-2 space-y-6 border-t-3 border-line pt-4">
             {sections.map((section) => (
               <div key={section.id}>
                 <h3 className="text-base font-bold text-ink">{section.title}</h3>

@@ -167,11 +167,11 @@ export function RostersRankings({
               h2 above it, so the outline skipped a level here and nowhere else. */}
           <h2
             id="otc-rosters-title"
-            className="text-xl font-bold tracking-tight text-ink sm:text-2xl"
+            className="ss-display text-[clamp(32px,5vw,44px)] text-ink"
           >
             Rosters and rankings
           </h2>
-          <p className="mt-1 max-w-2xl text-sm text-ink-muted">
+          <p className="mt-2 max-w-2xl text-base text-ink-muted">
             Every team so far by FF Beacon value: drafted players plus their
             future draft picks.
             {showMine ? " Your team only." : " Ordered by power ranking."}{" "}
@@ -181,17 +181,13 @@ export function RostersRankings({
         <div
           role="group"
           aria-label="Roster view"
-          className="inline-flex overflow-hidden border border-line"
+          className="inline-flex"
         >
           <button
             type="button"
             aria-pressed={subView === "all"}
             onClick={() => setSubView("all")}
-            className={`inline-flex min-h-11 items-center px-3 py-1.5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus ${
-              subView === "all"
-                ? "bg-violet text-on-violet"
-                : "bg-ground text-ink-muted hover:text-on-violet"
-            }`}
+            className="ss-seg"
           >
             Power rankings
           </button>
@@ -200,11 +196,7 @@ export function RostersRankings({
             aria-pressed={subView === "mine"}
             disabled={!hasMine}
             onClick={() => setSubView("mine")}
-            className={`inline-flex min-h-11 items-center px-3 py-1.5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-50 ${
-              subView === "mine" && hasMine
-                ? "bg-violet text-on-violet"
-                : "bg-ground text-ink-muted hover:text-on-violet"
-            }`}
+            className="ss-seg -ml-0.5 disabled:cursor-not-allowed disabled:opacity-50"
           >
             My team
           </button>
@@ -215,22 +207,18 @@ export function RostersRankings({
         <div
           role="group"
           aria-label="Order teams by"
-          className="inline-flex overflow-hidden border border-line"
+          className="inline-flex"
         >
           {[
             { id: "value" as const, label: "Order by value" },
             { id: "pulse" as const, label: "Order by Draft Pulse" },
-          ].map(({ id, label }) => (
+          ].map(({ id, label }, i) => (
             <button
               key={id}
               type="button"
               aria-pressed={sortBy === id}
               onClick={() => onSortChange(id)}
-              className={`inline-flex min-h-11 items-center px-3 py-1.5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus ${
-                sortBy === id
-                  ? "bg-violet text-on-violet"
-                  : "bg-ground text-ink-muted hover:text-on-violet"
-              }`}
+              className={`ss-seg ${i > 0 ? "-ml-0.5" : ""}`}
             >
               {label}
             </button>
@@ -245,7 +233,7 @@ export function RostersRankings({
       </p>
 
       {!hasMine && (
-        <p className="border border-dashed border-line bg-surface/40 px-3 py-2 text-xs text-ink-subtle">
+        <p className="border-t border-line pt-2 text-sm text-ink-subtle">
           We could not detect which team is yours, so the My team view is
           unavailable. Make a pick or check your Sleeper username to enable it.
         </p>
@@ -260,7 +248,7 @@ export function RostersRankings({
           isDynasty={isDynasty}
         />
       ) : (
-        <ol role="list" className="space-y-3">
+        <ol role="list" className="space-y-8">
           {ordered.map((t) => (
             <li key={t.rosterId}>
               <TeamRosterCard
@@ -302,39 +290,33 @@ function TeamRosterCard({
     // spoke the whole thing and then read it again.
     <article
       aria-labelledby={headingId}
-      className={`overflow-hidden border bg-surface/60 ${
-        team.isYou
-          ? "border-violet-ink/60 ring-1 ring-inset ring-violet-ink/40"
-          : "border-line"
-      }`}
+      className="border-t-3 border-line"
     >
-      {/* Stacked on phones, one row from lg up. The four numbers used to sit as
-          loose right-aligned text that wrapped under the name on a narrow
-          screen and read as unlabeled figures floating in the card; they are
-          bordered tiles now, each with its own icon and label at every width. */}
-      <header className="flex flex-col gap-3 border-b border-line p-4 lg:flex-row lg:items-center lg:gap-4">
+      {/* Stacked on phones, one row from lg up. The four numbers are ruled
+          figures, each with its own icon and label at every width. */}
+      <header className="flex flex-col gap-3 py-4 lg:flex-row lg:items-center lg:gap-4">
         <div className="flex min-w-0 flex-1 items-start gap-3">
           <span
             aria-hidden="true"
-            className="mt-0.5 flex h-9 w-9 shrink-0 flex-col items-center justify-center border border-violet-ink/40 bg-violet/10 font-mono text-sm font-bold text-violet-ink"
+            className="ss-display flex w-12 shrink-0 items-center justify-center text-4xl text-violet-ink"
           >
             {team.rank}
           </span>
           <div className="min-w-0 flex-1">
             <h3
               id={headingId}
-              className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-base font-semibold text-ink"
+              className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-lg font-bold text-ink"
             >
               <span className="sr-only">Rank {team.rank}, </span>
               <span className="truncate">{team.ownerName}</span>
               {team.isYou && (
-                <span className="shrink-0 border border-violet-ink/50 bg-violet/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-violet-ink">
+                <span className="ss-tag ss-tag-violet shrink-0">
                   You
                 </span>
               )}
             </h3>
             {team.teamName && (
-              <p className="mt-0.5 flex items-center gap-1.5 text-xs text-ink-subtle">
+              <p className="mt-0.5 flex items-center gap-1.5 text-sm text-ink-muted">
                 <UserRound aria-hidden="true" className="h-3 w-3 shrink-0" />
                 <span className="truncate">{team.teamName}</span>
               </p>
@@ -345,7 +327,7 @@ function TeamRosterCard({
               <p className="mt-1.5">
                 <span
                   title={ARCHETYPE_REASON[status.key]}
-                  className={`inline-flex items-center border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${ARCHETYPE_TONE[status.key]}`}
+                  className={`ss-tag ${ARCHETYPE_TONE[status.key]}`}
                 >
                   {status.label}
                 </span>
@@ -390,7 +372,7 @@ function TeamRosterCard({
         </dl>
       </header>
 
-      <div className="p-4">
+      <div>
         <TeamPositionGrid team={team} isDynasty={isDynasty} />
       </div>
     </article>
@@ -416,23 +398,23 @@ function StatTile({
   tone?: "ink" | "cyan";
 }) {
   return (
-    <div className="flex min-w-0 items-center gap-2 border border-line bg-ground/70 px-2.5 py-2 lg:min-w-[7rem]">
+    <div className="flex min-w-0 items-center gap-2 border-t border-line py-2 lg:min-w-[7rem]">
       <Icon
         aria-hidden="true"
         className={`h-4 w-4 shrink-0 ${tone === "cyan" ? "text-accent" : "text-ink-subtle"}`}
       />
       <div className="min-w-0">
-        <dt className="truncate text-[9px] font-bold uppercase tracking-wider text-ink-subtle">
+        <dt className="ss-label truncate font-bold text-ink-subtle">
           {label}
         </dt>
         <dd
-          className={`font-mono text-base font-bold leading-none tabular-nums ${
+          className={`ss-fig text-lg font-bold leading-tight ${
             tone === "cyan" ? "text-accent" : "text-ink"
           }`}
         >
           {value}
           {sub && (
-            <span className="mt-1 block truncate font-sans text-[10px] font-normal leading-none tracking-wide text-ink-subtle">
+            <span className="mt-1 block truncate font-sans text-xs font-normal leading-none text-ink-subtle">
               {sub}
             </span>
           )}
@@ -475,7 +457,7 @@ export function TeamPositionGrid({
   }, [team, isDynasty]);
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+    <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-5">
       {ROSTER_POSITIONS.map((pos) => (
         <PositionColumn
           key={pos}
@@ -515,26 +497,24 @@ function PositionColumn({
     <div
       role="group"
       aria-label={`${position}: ${players.length} drafted, total value ${fmt(total)}`}
-      className="flex min-w-0 flex-col border border-line bg-ground"
+      className="flex min-w-0 flex-col border-t border-line"
     >
-      <header className="flex items-baseline justify-between gap-2 border-b border-line px-3 py-2">
-        <span
-          className={`px-1.5 py-0.5 text-[11px] font-bold tracking-[0.16em] ${POSITION_BADGE[position]}`}
-        >
+      <header className="flex items-baseline justify-between gap-2 border-b border-line py-2">
+        <span className={POSITION_BADGE[position]}>
           {position}
         </span>
-        <span className="font-mono text-xs font-semibold tabular-nums text-ink">
+        <span className="ss-fig text-sm font-semibold text-ink">
           {fmt(total)}
         </span>
       </header>
       {players.length === 0 ? (
-        <p className="px-3 py-3 text-xs italic text-ink-subtle">
+        <p className="py-3 text-sm italic text-ink-subtle">
           No {position}s
         </p>
       ) : (
-        <ul className="divide-y divide-line/60">
+        <ul>
           {players.map((p) => (
-            <li key={p.pickNo} className="flex items-center gap-2 px-3 py-1.5">
+            <li key={p.pickNo} className="flex items-center gap-2 border-b border-line py-1.5">
               <span aria-hidden="true" className="shrink-0">
                 <PlayerHeadshot
                   sleeperId={p.sleeperId}
@@ -544,7 +524,7 @@ function PositionColumn({
                 />
               </span>
               <span
-                className="min-w-0 flex-1 truncate text-sm font-medium text-ink"
+                className="min-w-0 flex-1 truncate text-base font-medium text-ink"
                 title={p.name}
               >
                 {p.name}
@@ -571,7 +551,7 @@ function PositionColumn({
                   })}
                 />
               )}
-              <span className="shrink-0 font-mono text-[11px] tabular-nums text-ink-subtle">
+              <span className="ss-fig shrink-0 text-xs text-ink-subtle">
                 {p.value > 0 ? fmt(p.value) : "-"}
               </span>
             </li>
@@ -606,40 +586,40 @@ function FuturePicksColumn({
     <div
       role="group"
       aria-label={`Future picks: ${picks.length}, estimated total value ${fmt(total)}`}
-      className="flex min-w-0 flex-col border border-line bg-ground"
+      className="flex min-w-0 flex-col border-t border-line"
     >
-      <header className="flex items-baseline justify-between gap-2 border-b border-line px-3 py-2">
-        <span className="bg-ink/10 px-1.5 py-0.5 text-[11px] font-bold tracking-[0.16em] text-ink">
+      <header className="flex items-baseline justify-between gap-2 border-b border-line py-2">
+        <span className="ss-tag ss-tag-wash">
           PICKS
         </span>
-        <span className="font-mono text-xs font-semibold tabular-nums text-ink">
+        <span className="ss-fig text-sm font-semibold text-ink">
           {fmt(total)}
         </span>
       </header>
       {picks.length === 0 ? (
-        <p className="px-3 py-3 text-xs italic text-ink-subtle">
+        <p className="py-3 text-sm italic text-ink-subtle">
           No future picks
         </p>
       ) : (
         <>
-          <ul id={listId} className="divide-y divide-line/60">
+          <ul id={listId}>
             {visible.map((p, i) => (
               <li
                 key={`${p.season}-${p.round}-${p.originalRosterId}-${i}`}
-                className="flex items-baseline gap-2 px-3 py-1.5"
+                className="flex items-baseline gap-2 border-b border-line py-1.5"
               >
-                <span className="shrink-0 font-mono text-sm font-medium text-ink">
+                <span className="ss-fig shrink-0 text-sm font-medium text-ink">
                   {p.season} {ordinalRound(p.round)}
                 </span>
                 {!p.isOwn && p.viaTeamName && (
                   <span
-                    className="truncate text-[10px] text-ink-subtle"
+                    className="truncate text-xs text-ink-subtle"
                     title={`via ${p.viaTeamName}`}
                   >
                     via {p.viaTeamName}
                   </span>
                 )}
-                <span className="ml-auto shrink-0 font-mono text-[11px] tabular-nums text-ink-subtle">
+                <span className="ss-fig ml-auto shrink-0 text-xs text-ink-subtle">
                   {fmt(p.value)}
                 </span>
               </li>
@@ -651,7 +631,7 @@ function FuturePicksColumn({
               onClick={() => setExpanded((v) => !v)}
               aria-expanded={expanded}
               aria-controls={listId}
-              className="flex min-h-11 items-center justify-center gap-1 border-t border-line px-3 py-2 text-xs font-semibold text-accent transition-colors hover:bg-accent/5 focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+              className="flex min-h-11 items-center justify-center gap-1 border-b border-line py-2 text-sm font-semibold text-ink hover:bg-wash"
             >
               {expanded ? (
                 <>

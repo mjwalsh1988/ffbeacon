@@ -110,7 +110,7 @@ export function RosterSheet({
               <div
                 role="tablist"
                 aria-label="Which roster to show"
-                className="flex gap-1.5 border border-line bg-ground/60 p-1"
+                className="flex"
               >
                 {tabs.map((entry, index) => {
                   const selected = tab === entry.id;
@@ -128,11 +128,7 @@ export function RosterSheet({
                       }}
                       onClick={() => setTab(entry.id)}
                       onKeyDown={(event) => onTabKeyDown(event, index)}
-                      className={`min-h-11 flex-1 px-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-                        selected
-                          ? "bg-accent/15 text-accent"
-                          : "text-ink-muted hover:text-ink"
-                      }`}
+                      className="ss-seg -ml-0.5 flex-1 first:ml-0"
                     >
                       <span aria-hidden="true">
                         {entry.label} ({entry.count})
@@ -154,7 +150,7 @@ export function RosterSheet({
                 className="mt-3 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 {shownGroups.length === 0 ? (
-                  <p className="border border-dashed border-line px-3 py-6 text-center text-sm text-ink-muted">
+                  <p className="border-t-3 border-line py-6 text-sm text-ink-muted">
                     Nobody is off the board yet.
                   </p>
                 ) : (

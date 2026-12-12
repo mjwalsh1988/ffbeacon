@@ -62,7 +62,7 @@ export function DraftPicksReview({
   return (
     <section aria-labelledby="draft-picks-heading" className="space-y-4">
       <header className="space-y-1">
-        <h2 id="draft-picks-heading" className="text-xl font-semibold tracking-tight text-ink">
+        <h2 id="draft-picks-heading" className="ss-display text-[clamp(24px,3vw,32px)]">
           Draft pick values
         </h2>
         <p className="text-sm leading-relaxed text-ink-muted">
@@ -79,7 +79,7 @@ export function DraftPicksReview({
           <select
             name="pickSource"
             defaultValue={currentSource}
-            className="mt-1 block min-h-[44px] border border-line bg-ground px-3 text-sm text-ink"
+            className="ss-field mt-1 block"
           >
             {sources.map((s) => (
               <option key={s.slug} value={s.slug}>{s.display}</option>
@@ -90,7 +90,7 @@ export function DraftPicksReview({
           <select
             name="pickFormat"
             defaultValue={currentFormat}
-            className="mt-1 block min-h-[44px] border border-line bg-ground px-3 text-sm text-ink"
+            className="ss-field mt-1 block"
           >
             {formatsForSource.map((f) => (
               <option key={f} value={f}>{f}</option>
@@ -99,14 +99,14 @@ export function DraftPicksReview({
         </label>
         <button
           type="submit"
-          className="min-h-[44px] border border-violet-ink bg-violet/10 px-4 text-sm font-semibold text-ink hover:bg-violet/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="ss-btn ss-btn-outline ss-btn-sm"
         >
           Apply
         </button>
       </form>
 
       {picks.length === 0 ? (
-        <p className="border border-line bg-surface/40 px-3 py-2 text-sm text-ink-muted">
+        <p className="text-sm text-ink-muted border-t-3 border-line pt-4">
           No stored draft pick values for {sourceDisplay} in <span className="font-mono">{currentFormat}</span>.
         </p>
       ) : (
@@ -116,34 +116,34 @@ export function DraftPicksReview({
             {capturedAt ? <>, as of {formatEastern(capturedAt)}</> : null}.
           </p>
 
-          <div className="overflow-x-auto border border-line">
-            <table className="w-full text-sm">
+          <div className="overflow-x-auto ss-scroll">
+            <table className="ss-table w-full">
               <caption className="sr-only">
                 {sourceDisplay} draft pick values for {currentFormat}, ranked by value
               </caption>
               <thead>
-                <tr className="border-b border-line bg-surface/60 text-left text-xs uppercase tracking-wide text-ink-subtle">
-                  <th scope="col" className="px-3 py-2">#</th>
-                  <th scope="col" className="px-3 py-2">Pick</th>
-                  <th scope="col" className="px-3 py-2 text-right">Value</th>
+                <tr className="text-left text-xs uppercase tracking-wide text-ink-subtle">
+                  <th scope="col">#</th>
+                  <th scope="col">Pick</th>
+                  <th scope="col" className="!text-right">Value</th>
                 </tr>
               </thead>
               <tbody>
                 {picks.map((p) => (
-                  <tr key={`${p.season}-${p.round}-${p.position}`} className="border-b border-line/60">
-                    <td className="px-3 py-2 tabular-nums text-ink-subtle">{p.rank}</td>
-                    <td className="px-3 py-2 font-medium text-ink">{p.label}</td>
-                    <td className="px-3 py-2 text-right font-mono tabular-nums text-ink">{Math.round(p.value)}</td>
+                  <tr key={`${p.season}-${p.round}-${p.position}`}>
+                    <td className="tabular-nums text-ink-subtle">{p.rank}</td>
+                    <td className="font-medium text-ink">{p.label}</td>
+                    <td className="!text-right font-mono tabular-nums text-ink">{Math.round(p.value)}</td>
                   </tr>
                 ))}
               </tbody>
               <tfoot>
-                <tr className="border-t border-line bg-surface/40">
-                  <td className="px-3 py-2" />
-                  <th scope="row" className="px-3 py-2 text-left font-semibold text-ink-muted">
+                <tr>
+                  <td />
+                  <th scope="row">
                     Total ({picks.length} picks)
                   </th>
-                  <td className="px-3 py-2 text-right font-mono tabular-nums font-semibold text-ink">
+                  <td className="!text-right font-mono tabular-nums font-semibold text-ink">
                     {Math.round(total).toLocaleString("en-US")}
                   </td>
                 </tr>

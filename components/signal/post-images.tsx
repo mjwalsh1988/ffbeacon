@@ -16,10 +16,7 @@ export function PostImages({ images }: { images: WallImage[] }) {
       className={`mt-3 grid gap-2 ${images.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}
     >
       {images.map((image, index) => (
-        <li
-          key={index}
-          className="overflow-hidden border border-line bg-ground"
-        >
+        <li key={index} className="overflow-hidden">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={image.url}

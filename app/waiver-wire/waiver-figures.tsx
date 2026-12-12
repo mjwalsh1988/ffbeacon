@@ -19,8 +19,8 @@
  * carry the meaning. The DOM-built one keeps every label in the tree.
  *
  * NOTHING HERE ENCODES MEANING IN COLOR ALONE. The two bidding systems are
- * told apart by their headings and their rows, not by their hue, and the price
- * bars carry their value as text beside them.
+ * told apart by their headings and their rows, and the price bars (ink fills
+ * on ruled tracks) carry their value as text beside them.
  */
 
 import { ChartFigure, DataTable, Td, Th, makeScale } from "@/components/chart-kit";
@@ -31,11 +31,6 @@ import {
   shareText,
   type MarketRead,
 } from "@/lib/guides/faab-market-figures";
-
-const CYAN = "#22D3EE";
-const PURPLE = "#A855F7";
-const INK_SUBTLE = "#8A8A9C";
-const LINE = "#2A2A47";
 
 /**
  * A share of the season budget, in words. Never a dollar figure: budgets run
@@ -153,7 +148,13 @@ export function ClearingPriceFigure({
               const p90 = read?.p90 ?? 0;
               return (
                 <g key={slice.label}>
-                  <text x={padL - 10} y={cy + 4} textAnchor="end" fontSize="12" fill={INK_SUBTLE}>
+                  <text
+                    x={padL - 10}
+                    y={cy + 4}
+                    textAnchor="end"
+                    fontSize="12"
+                    className="fill-ink-muted"
+                  >
                     {slice.label}
                   </text>
                   {/* The track, so an empty slice still reads as a row. */}
@@ -162,9 +163,8 @@ export function ClearingPriceFigure({
                     y={cy - 10}
                     width={W - padR - padL}
                     height={20}
-                    fill={LINE}
-                    opacity={0.35}
-                    rx={4}
+                    strokeWidth={2}
+                    className="fill-none stroke-ink"
                   />
                   {enough ? (
                     <>
@@ -174,30 +174,27 @@ export function ClearingPriceFigure({
                         y={cy - 10}
                         width={Math.max(2, x(p90) - padL)}
                         height={20}
-                        fill={PURPLE}
-                        opacity={0.28}
-                        rx={4}
+                        opacity={0.3}
+                        className="fill-ink"
                       />
                       <rect
                         x={padL}
                         y={cy - 10}
                         width={Math.max(2, x(p50) - padL)}
                         height={20}
-                        fill={CYAN}
-                        opacity={0.85}
-                        rx={4}
+                        className="fill-ink"
                       />
                       <text
                         x={Math.min(W - 6, x(p90) + 8)}
                         y={cy + 4}
                         fontSize="12"
-                        fill={INK_SUBTLE}
+                        className="fill-ink-muted"
                       >
                         {pctText(p50)}%
                       </text>
                     </>
                   ) : (
-                    <text x={padL + 10} y={cy + 4} fontSize="11" fill={INK_SUBTLE}>
+                    <text x={padL + 10} y={cy + 4} fontSize="11" className="fill-ink-muted">
                       {NOT_ENOUGH}
                     </text>
                   )}
@@ -283,16 +280,16 @@ export function PriorityVsFaabFigure() {
         </DataTable>
       }
     >
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="border border-line bg-ground/50 p-4">
-          <h4 className="text-sm font-semibold text-ink">Waiver priority</h4>
-          <p className="mt-1 text-xs leading-relaxed text-ink-subtle">
+      <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
+        <div className="border-t-3 border-line pt-3">
+          <h4 className="ss-display text-[26px] text-ink">Waiver priority</h4>
+          <p className="mt-2 text-sm leading-relaxed text-ink-subtle">
             A queue. Also called rolling waivers or the waiver order.
           </p>
-          <ul role="list" className="mt-3 space-y-2.5">
+          <ul role="list" className="mt-3 border-t border-line">
             {COMPARISON.map((row) => (
-              <li key={row.question} className="text-sm leading-relaxed">
-                <span className="block text-xs font-semibold uppercase tracking-[0.1em] text-violet-ink">
+              <li key={row.question} className="border-b border-line py-3 text-base leading-normal">
+                <span className="ss-label block font-semibold text-ink-subtle">
                   {row.question}
                 </span>
                 <span className="text-ink-muted">{row.priority}</span>
@@ -300,15 +297,15 @@ export function PriorityVsFaabFigure() {
             ))}
           </ul>
         </div>
-        <div className="border border-accent/30 bg-accent/[0.04] p-4">
-          <h4 className="text-sm font-semibold text-ink">FAAB</h4>
-          <p className="mt-1 text-xs leading-relaxed text-ink-subtle">
+        <div className="border-t-3 border-line pt-3">
+          <h4 className="ss-display text-[26px] text-ink">FAAB</h4>
+          <p className="mt-2 text-sm leading-relaxed text-ink-subtle">
             A blind auction. Free agent acquisition budget.
           </p>
-          <ul role="list" className="mt-3 space-y-2.5">
+          <ul role="list" className="mt-3 border-t border-line">
             {COMPARISON.map((row) => (
-              <li key={row.question} className="text-sm leading-relaxed">
-                <span className="block text-xs font-semibold uppercase tracking-[0.1em] text-accent">
+              <li key={row.question} className="border-b border-line py-3 text-base leading-normal">
+                <span className="ss-label block font-semibold text-ink-subtle">
                   {row.question}
                 </span>
                 <span className="text-ink-muted">{row.faab}</span>
@@ -402,20 +399,20 @@ export function ProcessingFigure({ rows = PROCESSING_ROWS }: { rows?: Processing
         </DataTable>
       }
     >
-      <ul role="list" className="grid gap-3 sm:grid-cols-2">
+      <ul role="list" className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
         {rows.map((row) => (
-          <li key={row.platform} className="border border-line bg-ground/50 p-4">
+          <li key={row.platform} className="border-t-3 border-line pt-3">
             <div className="flex items-baseline justify-between gap-3">
-              <h4 className="text-sm font-semibold text-ink">{row.platform}</h4>
-              <span className="text-xs font-medium text-accent">{row.day}</span>
+              <h4 className="ss-display text-[26px] text-ink">{row.platform}</h4>
+              <span className="ss-label font-semibold text-ink-muted">{row.day}</span>
             </div>
-            <p className="mt-1.5 text-xs font-medium text-ink-muted">{row.defaultSystem}</p>
-            <p className="mt-2 text-xs leading-relaxed text-ink-subtle">{row.note}</p>
+            <p className="mt-2 text-sm font-semibold text-ink-muted">{row.defaultSystem}</p>
+            <p className="mt-2 text-sm leading-relaxed text-ink-subtle">{row.note}</p>
             <a
               href={row.href}
               rel="nofollow noopener"
               target="_blank"
-              className="mt-2.5 inline-flex min-h-11 items-center text-xs font-medium text-accent underline underline-offset-2 hover:text-accent/80 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="ss-link mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-ink"
             >
               {row.platform}&apos;s own waiver rules
               <span className="sr-only">, opens in a new tab</span>
@@ -492,22 +489,11 @@ export function FreeClaimFigure({
     >
       {enough && free != null ? (
         <div>
-          <div
-            aria-hidden="true"
-            className="h-6 w-full overflow-hidden border border-line bg-ground"
-          >
-            <div
-              className="h-full "
-              style={{
-                width: `${Math.round(free * 100)}%`,
-                backgroundImage: `linear-gradient(90deg, ${CYAN} 0%, ${PURPLE} 100%)`,
-              }}
-            />
+          <div aria-hidden="true" className="ss-bar w-full overflow-hidden">
+            <div className="ss-bar-fill" style={{ width: `${Math.round(free * 100)}%` }} />
           </div>
           <p className="mt-2 flex flex-wrap items-baseline gap-x-2 text-sm">
-            <span className="font-mono text-xl font-bold tabular-nums text-accent">
-              {shareText(free)}%
-            </span>
+            <span className="ss-display text-[34px] text-ink">{shareText(free)}%</span>
             <span className="text-ink-muted">of winning claims cleared for nothing</span>
           </p>
         </div>

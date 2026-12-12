@@ -12,6 +12,7 @@
 
 import Link from "next/link";
 import { PlayerHeadshot } from "@/components/player-headshot";
+import { PositionChip } from "@/components/position-chip";
 import type { BundleDataset } from "@/lib/brief-desk/types";
 import { BLOCK_LINK_CLASS, BlockShell } from "./block-shell";
 
@@ -29,18 +30,18 @@ function signed(v: unknown): string {
 function PersonList({ rows, labelId, label, empty }: { rows: Row[]; labelId: string; label: string; empty: string }) {
   return (
     <div>
-      <p id={labelId} className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-subtle">
+      <p id={labelId} className="ss-label font-semibold text-ink-subtle">
         {label}
       </p>
       {rows.length === 0 ? (
         <p className="mt-1 text-sm text-ink-muted">{empty}</p>
       ) : (
-        <ol aria-labelledby={labelId} role="list" className="mt-2 space-y-2">
+        <ol aria-labelledby={labelId} role="list" className="mt-2">
           {rows.map((r) => {
             const slug = text(r.slug);
             const name = text(r.name) ?? "Unknown player";
             return (
-              <li key={String(r.player_id)} className="flex items-center gap-2 text-sm">
+              <li key={String(r.player_id)} className="flex items-center gap-2 border-b border-line py-1 text-sm">
                 <PlayerHeadshot sleeperId={text(r.sleeper_id)} name="" size={32} className="shrink-0" />
                 <span className="min-w-0">
                   {slug ? (
@@ -80,17 +81,17 @@ export function ProjectionReportBlock({
   const label = caption || dataset.title || "Projection report";
   return (
     <BlockShell id={id} caption={caption} conclusion={conclusion} dataset={dataset}>
-      <ul role="list" aria-label={`${label}, by position`} className="space-y-2.5">
+      <ul role="list" aria-label={`${label}, by position`}>
         {positions.map((r) => {
           const pct = typeof r.beat_pct === "number" ? r.beat_pct : null;
           const all = r.position === "ALL";
           return (
-            <li key={String(r.position)} className={`grid grid-cols-[3.5rem_1fr] items-center gap-x-3 gap-y-1 sm:grid-cols-[4.5rem_minmax(0,1fr)_14rem] ${all ? "border-t border-line pt-2.5" : ""}`}>
-              <span className={`text-sm font-semibold ${all ? "text-ink" : "text-accent"}`}>{all ? "All" : String(r.position)}</span>
+            <li key={String(r.position)} className={`grid grid-cols-[3.5rem_1fr] items-center gap-x-3 gap-y-1 sm:grid-cols-[4.5rem_minmax(0,1fr)_14rem] border-b border-line py-2.5`}>
+              {all ? <span className="text-sm font-semibold text-ink">All</span> : <span><PositionChip position={String(r.position)} /></span>}
               {/* Decorative: the same figures are the text beside it. */}
-              <span aria-hidden="true" className="relative h-2.5 overflow-hidden bg-line/70">
-                <span className="absolute inset-y-0 left-0" style={{ width: `${Math.max(0, Math.min(100, pct ?? 0))}%` }} />
-                <span className="absolute inset-y-0 left-1/2 w-px bg-ink/60" />
+              <span aria-hidden="true" className="ss-bar ss-bar-sm relative">
+                <span className="ss-bar-fill block" style={{ width: `${Math.max(0, Math.min(100, pct ?? 0))}%` }} />
+                <span className="absolute inset-y-0 left-1/2 w-px bg-ground" />
               </span>
               <span className="col-start-2 text-xs leading-snug text-ink-muted sm:col-start-auto">
                 <span className="font-semibold text-ink">{pct === null ? "n/a" : `${pct}% beat it`}</span>

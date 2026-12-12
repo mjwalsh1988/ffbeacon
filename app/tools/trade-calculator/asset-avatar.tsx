@@ -13,8 +13,8 @@ const ORDINALS: Record<number, string> = {
 /**
  * One avatar for any Signal Check asset. Players render the shared Sleeper-CDN
  * headshot (with the never-broken fallback); draft picks render a branded badge
- * ("1st", "2nd", ...). The badge takes the same square and the same corner
- * radius as the headshot, so player and pick rows line up cleanly in the
+ * ("1st", "2nd", ...) as a square ink tile. The badge takes the same square
+ * as the headshot, so player and pick rows line up cleanly in the
  * builder and the result.
  *
  * Pass `decorative` whenever the player/pick name is already rendered as text
@@ -46,9 +46,9 @@ export function AssetAvatar({
         aria-label={decorative ? undefined : name}
         title={name}
         style={{ width: size, height: size }}
-        className={`inline-flex flex-shrink-0 items-center justify-center border border-violet-ink/40 bg-violet/10 text-accent ${PLAYER_PHOTO_RADIUS}`}
+        className={`inline-flex flex-shrink-0 items-center justify-center border-2 border-line bg-ink text-ground ${PLAYER_PHOTO_RADIUS}`}
       >
-        <span className="text-[11px] font-semibold leading-none tracking-tight">
+        <span className="font-mono text-[11px] font-semibold leading-none tracking-tight">
           {round ? (ORDINALS[round] ?? `R${round}`) : "PICK"}
         </span>
       </span>

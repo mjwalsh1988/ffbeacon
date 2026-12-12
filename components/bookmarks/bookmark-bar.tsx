@@ -142,11 +142,10 @@ export function BookmarkBar({ initial }: { initial: BookmarkInitial }) {
       <div
         id={trackId}
         // The bar's own surface and its bottom edge live here rather than on
-        // the nav, so both end where the bar ends. The near-opaque background
-        // is what docking requires: at 40% the page scrolled visibly through
-        // it. It stays `surface` rather than the header's `surface-elevated`,
-        // so the two read as two strips rather than one tall header.
-        className="bookmark-bar-track border-b border-line bg-surface/95"
+        // the nav, so both end where the bar ends. The solid background is
+        // what docking requires: a translucent one let the page scroll visibly
+        // through it.
+        className="bookmark-bar-track border-b border-line bg-ground"
         // Out of the tab order and out of the accessibility tree while it is
         // slid away. CSS does the same job before React has hydrated; see the
         // file header for why both are needed.
@@ -163,7 +162,7 @@ export function BookmarkBar({ initial }: { initial: BookmarkInitial }) {
               return (
                 <li
                   key={bookmark.id}
-                  className="group relative flex shrink-0 items-center pr-0.5 hover:bg-ground/70"
+                  className="group relative flex shrink-0 items-center pr-0.5 hover:bg-wash"
                   aria-busy={busyId === bookmark.id || undefined}
                 >
                   <Link
@@ -175,8 +174,8 @@ export function BookmarkBar({ initial }: { initial: BookmarkInitial }) {
                     aria-current={isCurrent ? "page" : undefined}
                     className={`flex h-7 max-w-[12rem] items-center gap-1.5 px-2 text-sm transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus focus-visible:outline-offset-[-2px] ${
                       isCurrent
-                        ? "font-semibold text-accent"
-                        : "text-ink-muted hover:text-ink"
+                        ? "bg-ink font-bold text-ground"
+                        : "text-ink hover:underline"
                     }`}
                   >
                     {/* A league paints its own logo here; everything else
@@ -234,12 +233,12 @@ export function BookmarkBar({ initial }: { initial: BookmarkInitial }) {
             ? "Show the bookmark bar"
             : "Hide the bookmark bar. Your bookmarks stay saved."
         }
-        // `bg-surface`, the bar's own material, fully opaque: the tab is a piece
+        // `bg-ground`, the bar's own material, fully opaque: the tab is a piece
         // of the bar hanging below its edge, not a chip resting on the page, and
         // it has the breadcrumb bar and then scrolling content behind it. No top
         // border, so it joins the bar's bottom edge rather than drawing a second
         // line across itself.
-        className="absolute right-[5.5rem] top-full inline-flex h-6 w-11 items-center justify-center border-x border-b border-line bg-surface text-ink-subtle transition-colors hover:border-line-accent hover:text-ink"
+        className="absolute right-[5.5rem] top-full inline-flex h-6 w-11 items-center justify-center border-x-2 border-b-2 border-line bg-ground text-ink hover:bg-wash"
       >
         {collapsed ? (
           <ChevronDown aria-hidden="true" className="h-3.5 w-3.5" />

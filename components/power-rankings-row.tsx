@@ -20,8 +20,8 @@ const FOCUSABLE =
  * Desktop: shows Rank + Team (linked) + per-position rank columns (QB, RB,
  * WR, TE, Picks) + total team Value.
  *
- * Mobile (<md): only Rank + Team are visible; the per-position columns and
- * the Value column are hidden with `hidden md:table-cell`. The Team cell
+ * Mobile (<md): Rank, Team, Pulse and odds are visible; the per-position
+ * columns and the Value column are hidden with `hidden md:table-cell`. The Team cell
  * becomes a tap target that opens a bottom-sheet modal listing the full
  * breakdown (record, total value, all position ranks) and a "View team"
  * button that links to the team's roster filter view. This satisfies the
@@ -101,8 +101,10 @@ export function PowerRankingsRow({
   return (
     <>
       <tr className="hover:bg-wash">
-        <td className="w-px whitespace-nowrap px-2 py-2 text-center font-mono tabular-nums text-ink-muted">
-          {data.overallRank ?? "-"}
+        <td className="w-px whitespace-nowrap px-2 py-2 text-center">
+          <span className="ss-display block text-[30px] md:text-[32px]">
+            {data.overallRank ?? "-"}
+          </span>
         </td>
         <td className="px-3 py-2">
           {/* Mobile: tap-to-open-sheet. Desktop: direct link. */}
@@ -180,7 +182,7 @@ export function PowerRankingsRow({
             <Missing words="No value yet" />
           )}
           {data.valueRank != null && (
-            <span className="block text-[10px] font-normal text-ink-subtle">
+            <span className="block text-[11px] font-normal text-ink-subtle">
               <span className="sr-only">, </span>
               {rankOrdinal(data.valueRank)}
               <span className="sr-only"> in the league by value</span>
@@ -391,7 +393,7 @@ function TeamRankSheet({
         type="button"
         aria-label="Close team details"
         onClick={onClose}
-        className={`absolute inset-0 bg-black/70 transition-opacity duration-200 motion-reduce:transition-none ${
+        className={`absolute inset-0 bg-ground/80 transition-opacity duration-200 motion-reduce:transition-none ${
           entered ? "opacity-100" : "opacity-0"
         }`}
       />
@@ -423,7 +425,7 @@ function TeamRankSheet({
           <div className="min-w-0 flex-1">
             <h2
               id={labelId}
-              className="truncate text-lg font-semibold tracking-tight text-ink"
+              className="ss-display truncate text-[28px] text-ink"
             >
               {data.teamName}
             </h2>
@@ -449,7 +451,7 @@ function TeamRankSheet({
             type="button"
             onClick={onClose}
             aria-label="Close team details"
-            className="-mr-1 inline-flex h-11 w-11 flex-shrink-0 items-center justify-center border border-line text-ink-muted hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="ss-seg -mr-1 h-11 w-11 flex-shrink-0 px-0"
           >
             <span aria-hidden="true">✕</span>
           </button>
@@ -458,8 +460,8 @@ function TeamRankSheet({
         {/* Outlook, which the desktop table shows in its own column. Full
             label and the reasoning, since there is room here. */}
         {data.status && (
-          <div className="mx-5 mt-4 border border-line bg-ground px-4 py-3">
-            <span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-ink-subtle">
+          <div className="mx-5 mt-4 border-t-3 border-line py-3">
+            <span className="ss-label block font-bold text-ink-subtle">
               Outlook
             </span>
             <span className="mt-1.5 block">
@@ -477,37 +479,37 @@ function TeamRankSheet({
           {/* Real text throughout: an aria-label on a plain div is dropped by
               most screen readers, and the rank lines used to be hidden. A
               missing figure says so in words a sighted reader sees too. */}
-          <div className="border border-accent/40 bg-accent/5 px-4 py-3">
-            <span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-ink-subtle">
+          <div className="border-t-3 border-line py-3">
+            <span className="ss-label block font-bold text-ink-subtle">
               Power Pulse
             </span>
             {data.powerPulse != null ? (
-              <span className="mt-0.5 block font-mono text-xl font-extrabold tabular-nums text-accent">
+              <span className="ss-display mt-0.5 block text-[32px] text-accent">
                 {data.powerPulse}
               </span>
             ) : (
               <span className="mt-1 block text-xs text-ink-muted">Not calculated yet</span>
             )}
             {data.pulseRank != null && (
-              <span className="text-[10px] text-ink-subtle">
+              <span className="text-[11px] text-ink-subtle">
                 <span className="sr-only">, </span>
                 {rankOrdinal(data.pulseRank)} of {teamCount}
               </span>
             )}
           </div>
-          <div className="border border-line bg-ground px-4 py-3">
-            <span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-ink-subtle">
+          <div className="border-t-3 border-line py-3">
+            <span className="ss-label block font-bold text-ink-subtle">
               Total value
             </span>
             {data.totalValue != null ? (
-              <span className="mt-0.5 block font-mono text-xl font-extrabold tabular-nums text-ink">
+              <span className="ss-display mt-0.5 block text-[32px] text-ink">
                 <BeaconValue show={valueIsBeacon}>{formatValue(data.totalValue)}</BeaconValue>
               </span>
             ) : (
               <span className="mt-1 block text-xs text-ink-muted">No value yet</span>
             )}
             {data.valueRank != null && (
-              <span className="text-[10px] text-ink-subtle">
+              <span className="text-[11px] text-ink-subtle">
                 <span className="sr-only">, </span>
                 {rankOrdinal(data.valueRank)} of {teamCount}
               </span>
@@ -541,7 +543,7 @@ function TeamRankSheet({
         <div className="mt-5 flex flex-col gap-2 px-5">
           <Link
             href={teamHref}
-            className="inline-flex min-h-11 items-center justify-center bg-violet px-4 py-3 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="ss-btn"
             onClick={onClose}
           >
             View team →
@@ -575,10 +577,10 @@ function RankTile({
   const tier = rankTier(rank, teamCount);
   const accent =
     tier === "top"
-      ? { color: "rgb(var(--c-accent))", border: "rgb(var(--c-accent))", glow: "transparent" }
+      ? { color: "rgb(var(--c-accent))", border: "rgb(var(--c-accent))" }
       : tier === "bottom"
-        ? { color: "rgb(var(--c-flare-ink))", border: "rgb(var(--c-flare-ink))", glow: "transparent" }
-        : { color: "rgb(var(--c-ink))", border: "rgb(var(--c-ink-subtle))", glow: "transparent" };
+        ? { color: "rgb(var(--c-flare-ink))", border: "rgb(var(--c-flare-ink))" }
+        : { color: "rgb(var(--c-ink))", border: "rgb(var(--c-ink-subtle))" };
   const srTier =
     tier === "top"
       ? ", top three in league"
@@ -589,23 +591,23 @@ function RankTile({
   // The aria-label this used to carry sat on a plain div and was dropped.
   return (
     <div
-      className={`flex flex-col items-center gap-0.5 border px-2 py-3 text-center ${
-        emphasize ? "" : ""
+      className={`flex flex-col items-center gap-0.5 py-3 text-center ${
+        emphasize ? "border-t-6" : "border-t-3"
       }`}
-      style={{ borderColor: accent.border, backgroundColor: accent.glow }}
+      style={{ borderColor: accent.border }}
     >
-      <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-ink-subtle">
+      <span className="ss-label font-bold text-ink-subtle">
         {label}
         <span className="sr-only"> rank, </span>
       </span>
       <span
-        className="font-mono text-lg font-extrabold tabular-nums leading-none"
+        className="ss-display text-[28px]"
         style={{ color: accent.color }}
       >
         {rank != null ? rankOrdinal(rank) : <Missing words="No rank" />}
       </span>
       {teamCount > 0 && (
-        <span className="text-[9px] tabular-nums text-ink-subtle">
+        <span className="text-[11px] tabular-nums text-ink-subtle">
           of {teamCount}
           {srTier && <span className="sr-only">{srTier}</span>}
         </span>

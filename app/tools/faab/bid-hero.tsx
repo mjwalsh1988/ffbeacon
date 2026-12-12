@@ -7,7 +7,7 @@ import type { GoalKey } from "@/lib/faab/types";
 /**
  * The answer, in three numbers and two sentences.
  *
- * The bid is the one gradient figure on the card. The walk-away sits directly
+ * The bid is the one huge ss-display figure on the card. The walk-away sits directly
  * under it in words rather than as a third equal column, because the
  * expensive FAAB mistake is winning an auction you should have lost, and
  * "worth up to X to you" is the sentence that stops it.
@@ -29,37 +29,34 @@ export function BidHero({ view, goal }: { view: BidView; goal: GoalKey }) {
   return (
     <div className="mt-4">
       <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span
-          className="font-mono text-3xl font-bold tabular-nums forced-colors:text-ink sm:text-4xl"
-          style={{ backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)" }}
-        >
+        <span className="ss-display text-[clamp(48px,8vw,88px)] text-ink">
           Bid {rungs.bid.dollars} FAAB
         </span>
         {win !== null && (
-          <span className="text-sm font-semibold text-accent">
+          <span className="ss-fig text-base font-bold text-accent">
             {win}% chance to win
           </span>
         )}
       </p>
 
-      <p className="mt-1 text-xs text-ink-subtle">
+      <p className="mt-2 text-sm text-ink-subtle">
         {pctOfTotal}% of the league&apos;s full budget. Leaves you{" "}
         {rungs.budgetAfterBid} FAAB.
       </p>
 
-      <p className="mt-3 text-sm leading-relaxed text-ink">
+      <p className="mt-3 text-base leading-normal text-ink">
         Worth up to {rungs.walkAway.dollars} FAAB to you. Above that, let him go.
       </p>
 
       {goal === "sure" && overWorth > 0 && (
-        <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
+        <p className="mt-1.5 text-base leading-normal text-ink-muted">
           That is {overWorth} over his worth to you, the price of making sure.
         </p>
       )}
 
       {view.ladder.priceAboveWorth && (
-        <p className="mt-3 flex items-start gap-2 border border-signal-warning/40 bg-signal-warning/5 px-3 py-2.5 text-sm leading-relaxed text-ink">
-          <Target aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-signal-warning" />
+        <p className="mt-3 flex items-start gap-2 border-t-3 border-line pt-3 text-base leading-normal text-ink">
+          <Target aria-hidden="true" className="mt-1 h-4 w-4 shrink-0" />
           <span>
             He will likely cost more than he is worth to you. Bid{" "}
             {rungs.walkAway.dollars} and let him go above it.
@@ -70,14 +67,14 @@ export function BidHero({ view, goal }: { view: BidView; goal: GoalKey }) {
       {/* The other goal's number, beside the recommendation rather than
           behind the toggle: a reader should be able to see what the other
           answer would be before they ask for it. */}
-      <p className="mt-3 text-sm leading-relaxed text-ink-muted">
+      <p className="mt-3 text-base leading-normal text-ink-muted">
         {goal === "value" ? "To make sure of him: " : "The value bid instead: "}
         {other.dollars} FAAB
         {otherWin === null ? "." : `, ${otherWin}% chance to win.`}
       </p>
 
       {view.ladder.rivalTop && (
-        <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
+        <p className="mt-1.5 text-base leading-normal text-ink-muted">
           The top rival bid is most likely between {view.ladder.rivalTop.p50} and{" "}
           {view.ladder.rivalTop.p75} FAAB.
         </p>

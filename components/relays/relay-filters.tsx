@@ -29,14 +29,13 @@ export function RelayFilters({
   /** Filters to keep as hidden fields. */
   carry?: Record<string, string>;
 }) {
-  const select =
-    "min-h-11 border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus";
+  const select = "ss-field !w-auto";
   return (
     <form
       action={action}
       method="get"
       aria-label="Filter the reports"
-      className="mb-5 flex flex-wrap items-end gap-3 border border-line bg-surface/60 p-3"
+      className="mb-5 flex flex-wrap items-end gap-3 border-t border-line py-3"
     >
       {Object.entries(carry).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
@@ -69,7 +68,7 @@ export function RelayFilters({
       </div>
       <button
         type="submit"
-        className="min-h-11 border border-line bg-ground px-4 text-sm font-semibold text-ink transition-colors hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="ss-btn"
       >
         Apply filters
       </button>

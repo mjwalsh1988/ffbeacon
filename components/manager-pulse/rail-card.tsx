@@ -33,9 +33,9 @@ export function RailCard({
   return (
     <details
       open={defaultOpen}
-      className="group overflow-hidden border border-line bg-surface/50 [&_summary::-webkit-details-marker]:hidden"
+      className="group overflow-hidden border-t border-line [&_summary::-webkit-details-marker]:hidden"
     >
-      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 border-b border-line bg-surface-elevated/50 px-4 py-3 text-sm font-semibold text-ink transition-colors hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 border-b border-line py-3 text-sm font-semibold text-ink">
         <ChevronDown
           aria-hidden="true"
           className="h-4 w-4 shrink-0 text-ink-subtle transition-transform group-open:rotate-0 [details:not([open])_&]:-rotate-90"
@@ -70,7 +70,7 @@ export function RailFigure({
   emptyReason?: string;
 }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 border-b border-line/50 py-2 last:border-b-0">
+    <div className="flex items-baseline justify-between gap-3 border-b border-line py-2 last:border-b-0">
       <dt className="min-w-0 text-xs text-ink-muted">{label}</dt>
       <dd
         className={`shrink-0 font-mono text-sm font-bold tabular-nums ${

@@ -57,8 +57,8 @@ import { WAR_TIER_LABEL } from "@/lib/positional-war/tiers";
 import type { PulsePosition } from "@/lib/power-pulse/types";
 import { buildLegendHeadline } from "./summary";
 
-/** Ink color (tailwind ink.DEFAULT, #F4F4F8), for the viewer-overlay ring marker. */
-const RING_COLOR = "#F4F4F8";
+/** Ink color token, for the viewer-overlay ring marker. */
+const RING_COLOR = "rgb(var(--c-ink))";
 const RING_COLLISION_STEP = 1;
 const RING_COLLISION_CAP = 4;
 const RING_COLLISION_PX = 6;
@@ -453,7 +453,7 @@ export function PositionalWarChart({
               type="button"
               aria-pressed={overlayOn}
               onClick={() => setOverlayOn((v) => !v)}
-              className="flex min-h-11 min-w-11 items-center gap-2 border border-line bg-ground/40 px-3 py-2 text-left text-xs font-medium text-ink transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-violet-ink aria-[pressed=false]:opacity-60"
+              className="flex min-h-11 min-w-11 items-center gap-2 border-b border-line px-3 py-2 text-left text-xs font-medium text-ink hover:bg-wash aria-[pressed=false]:opacity-60"
             >
               {/* pointer-events-none so a hover lands on the BUTTON, not on a
                   decorative graphic that is not in the accessibility tree. A
@@ -538,7 +538,7 @@ export function PositionalWarChart({
               y1={tick.y}
               x2={geometry.plot.right}
               y2={tick.y}
-              stroke="#1F1F33"
+              stroke="rgb(var(--c-ink-subtle))" strokeOpacity="0.4"
               strokeWidth="1"
             />
           ))}
@@ -556,7 +556,7 @@ export function PositionalWarChart({
               y1={geometry.zeroY}
               x2={geometry.plot.right}
               y2={geometry.zeroY}
-              stroke="#4A4A63"
+              stroke="rgb(var(--c-ink))"
               strokeWidth="1.5"
             />
           )}
@@ -567,7 +567,7 @@ export function PositionalWarChart({
               y={tick.y + box.fontSize / 3}
               textAnchor="end"
               fontSize={box.fontSize}
-              fill="#8A8A9C"
+              fill="rgb(var(--c-ink-muted))"
             >
               {tick.label}
             </text>
@@ -579,7 +579,7 @@ export function PositionalWarChart({
               y={geometry.plot.bottom + box.fontSize + 5}
               textAnchor="middle"
               fontSize={box.fontSize}
-              fill="#8A8A9C"
+              fill="rgb(var(--c-ink-muted))"
             >
               {tick.label}
             </text>
@@ -644,7 +644,7 @@ export function PositionalWarChart({
               y1={geometry.plot.top}
               x2={activeX}
               y2={geometry.plot.bottom}
-              stroke="#A855F7"
+              stroke="rgb(var(--c-violet-ink))"
               strokeWidth="1"
               strokeOpacity="0.5"
             />

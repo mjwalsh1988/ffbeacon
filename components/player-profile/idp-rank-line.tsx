@@ -14,7 +14,7 @@ import { IDP_RANKINGS_PER_POSITION, loadIdpRankingsCached } from "@/lib/idp/rank
  * Async server component.
  */
 
-const LINK_CLASS = "font-medium text-accent underline underline-offset-2 hover:text-accent/80";
+const LINK_CLASS = "font-medium text-ink underline underline-offset-2";
 
 function isIdpPosition(position: string): position is IdpPosition {
   return (IDP_POSITIONS as readonly string[]).includes(position);

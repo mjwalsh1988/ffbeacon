@@ -24,7 +24,7 @@ export const metadata: Metadata = { title: "Long Shot" };
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="mt-10">
-      <h2 className="text-lg font-semibold text-ink">{title}</h2>
+      <h2 className="ss-display text-[clamp(24px,3vw,32px)]">{title}</h2>
       <div className="mt-3">{children}</div>
     </section>
   );
@@ -32,7 +32,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="border border-line bg-surface/40 px-3.5 py-3">
+    <div className="border-t-3 border-line pt-4">
       <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">{label}</dt>
       <dd className="mt-1 font-mono text-lg font-bold tabular-nums text-ink">{value}</dd>
     </div>
@@ -130,7 +130,7 @@ export default async function LongShotAdminPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
-      <h1 className="text-2xl font-semibold tracking-tight text-ink">Long Shot</h1>
+      <h1 className="ss-display text-[clamp(40px,5vw,64px)]">Long Shot</h1>
       <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
         The daily rarity game at <span className="text-ink">/games/long-shot</span>. Five prompts a day, built at 17:00 UTC the day before and settled at 05:30 UTC the day after.
       </p>
@@ -169,7 +169,7 @@ export default async function LongShotAdminPage() {
         <p className="text-sm text-ink-muted">
           Opening this shows today&apos;s most given answers. An admin who opens it has seen correct answers, which is why admins are kept off the boards by default.
         </p>
-        <details className="mt-3 border border-line p-3">
+        <details className="mt-3 border-t-3 border-line pt-4">
           <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-accent">Show today&apos;s room</summary>
           {room.length === 0 ? (
             <p className="mt-2 text-sm text-ink-muted">No puzzle today yet.</p>
@@ -204,27 +204,27 @@ export default async function LongShotAdminPage() {
         {tries.length === 0 ? (
           <p className="text-sm text-ink-muted">No generate runs recorded yet.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-xs">
+          <div className="overflow-x-auto ss-scroll">
+            <table className="ss-table w-full min-w-[640px] text-xs">
               <caption className="sr-only">Each prompt family tried, its parameters, answer count and outcome</caption>
               <thead>
                 <tr className="text-left uppercase tracking-wide text-ink-subtle">
-                  <th scope="col" className="py-2 pr-3">For</th>
-                  <th scope="col" className="py-2 pr-3">Family</th>
-                  <th scope="col" className="py-2 pr-3">Parameters</th>
-                  <th scope="col" className="py-2 pr-3">Answers</th>
-                  <th scope="col" className="py-2">Outcome</th>
+                  <th scope="col">For</th>
+                  <th scope="col">Family</th>
+                  <th scope="col">Parameters</th>
+                  <th scope="col">Answers</th>
+                  <th scope="col">Outcome</th>
                 </tr>
               </thead>
               <tbody>
                 {tries.slice(0, 200).map((t, i) => (
-                  <tr key={i} className="border-t border-line text-ink-muted">
-                    <td className="py-1.5 pr-3 font-mono">{t.gameDate}</td>
-                    <th scope="row" className="py-1.5 pr-3 text-left font-medium text-ink">
+                  <tr key={i} className="text-ink-muted">
+                    <td className="py-1.5 font-mono">{t.gameDate}</td>
+                    <th scope="row">
                       {TEMPLATE_LABELS[t.template_key as TemplateKey] ?? t.template_key}
                     </th>
-                    <td className="py-1.5 pr-3 font-mono">{t.params ? JSON.stringify(t.params) : "-"}</td>
-                    <td className="py-1.5 pr-3 font-mono">{t.answer_count ?? "-"}</td>
+                    <td className="py-1.5 font-mono">{t.params ? JSON.stringify(t.params) : "-"}</td>
+                    <td className="py-1.5 font-mono">{t.answer_count ?? "-"}</td>
                     <td className="py-1.5">
                       {t.outcome.replace("_", " ")}
                       {t.detail ? `: ${t.detail}` : ""}

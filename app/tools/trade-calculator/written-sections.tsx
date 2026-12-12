@@ -15,7 +15,7 @@ import {
   Vote,
 } from "lucide-react";
 import type { SignalCheckSettings } from "@/lib/signal-check/types";
-import { FeatureIconTile, FeatureSectionHeader, type FeatureTone } from "@/components/feature-section-header";
+import { FeatureSectionHeader, type FeatureTone } from "@/components/feature-section-header";
 import { FaqAccordion } from "@/components/faq-accordion";
 import { LinkTile } from "@/components/link-tile";
 
@@ -40,9 +40,9 @@ import { LinkTile } from "@/components/link-tile";
  * already loaded, so this copy reads the same numbers the builder above it
  * uses rather than a second, hand-typed copy of them.
  *
- * THE DESIGN. Each h2 opens with FeatureSectionHeader (a large icon tile, an
- * eyebrow, the heading). The four grading paragraphs are four cards with an
- * h3 each, and the margin card carries a scale drawn from the same admin
+ * THE DESIGN. Each h2 opens with FeatureSectionHeader (a rule, an eyebrow,
+ * the heading). The four grading paragraphs are four ruled blocks with an
+ * h3 each, and the margin block carries a scale drawn from the same admin
  * thresholds the paragraph states, with a text legend under it that says
  * every band in words (the bar itself is aria-hidden). The two readings of
  * "fair" sit side by side. The FAQ sits beside its heading on a wide screen,
@@ -93,7 +93,7 @@ export type WrittenSectionsSettings = Pick<
   "resultLabel" | "neutralLabel" | "neutralThresholdPct" | "blowoutLabel" | "blowoutThresholdPct"
 >;
 
-const LINK_CLASS = "font-medium text-accent underline underline-offset-2 hover:text-accent/80";
+const LINK_CLASS = "ss-link font-bold text-violet-ink hover:bg-wash";
 
 export function WrittenSections({ settings }: { settings: WrittenSectionsSettings }) {
   const faq = buildTradeCalculatorFaq(settings);
@@ -111,25 +111,21 @@ export function WrittenSections({ settings }: { settings: WrittenSectionsSetting
   );
 }
 
-/* ---------- Shared card ---------- */
+/* ---------- Shared ruled block ---------- */
 
 function InfoCard({
-  icon,
   title,
-  tone = "cyan",
   children,
 }: {
-  icon: LucideIcon;
+  // Kept so call sites read the same; a ruled block carries no icon tile.
+  icon?: LucideIcon;
   title: string;
   tone?: FeatureTone;
   children: ReactNode;
 }) {
   return (
-    <div className="flex flex-col border border-line bg-surface/40 p-5 sm:p-6">
-      <div className="flex items-center gap-3">
-        <FeatureIconTile icon={icon} tone={tone} size="md" />
-        <h3 className="text-base font-semibold leading-tight text-ink sm:text-lg">{title}</h3>
-      </div>
+    <div className="flex flex-col border-t-3 border-line pt-4">
+      <h3 className="ss-display text-[26px] text-ink">{title}</h3>
       <div className="mt-4 flex-1 space-y-4 leading-relaxed text-ink-muted">{children}</div>
     </div>
   );
@@ -209,18 +205,18 @@ function MarginScale({ settings }: { settings: WrittenSectionsSettings }) {
   const resultWidth = ((blowout - neutral) / top) * 100;
 
   return (
-    <figure className="border border-line bg-ground/40 p-4">
-      <figcaption className="text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">
+    <figure className="border-t border-line pt-3">
+      <figcaption className="ss-label text-ink-subtle">
         How a margin reads
       </figcaption>
       <div aria-hidden="true" className="pointer-events-none mt-3 flex h-3 gap-[2px]">
-        <span className="bg-ink-subtle/60" style={{ width: `${nearEvenWidth}%` }} />
+        <span className="bg-ink-subtle" style={{ width: `${nearEvenWidth}%` }} />
         <span className="bg-lamp" style={{ width: `${resultWidth}%` }} />
         <span className="flex-1 bg-violet" />
       </div>
       <ul role="list" className="mt-3 space-y-1.5 text-sm">
         <li className="flex items-start gap-2">
-          <span aria-hidden="true" className="mt-1 h-3 w-3 shrink-0 bg-ink-subtle/60" />
+          <span aria-hidden="true" className="mt-1 h-3 w-3 shrink-0 bg-ink-subtle" />
           <span>
             <span className="font-mono font-semibold tabular-nums text-ink">Under {neutral}%</span>
             <span className="text-ink-muted">: {settings.neutralLabel}, no winner named</span>
@@ -290,7 +286,7 @@ function FaqSection({ faq }: { faq: TradeCalculatorFaqEntry[] }) {
   return (
     <section aria-labelledby="trade-calculator-faq" className="space-y-10">
       <div className="grid gap-8 lg:grid-cols-[18rem_minmax(0,1fr)]">
-        <div className="lg:sticky lg:top-24 lg:self-start">
+        <div className="lg:sticky lg:top-4 lg:self-start">
           <FeatureSectionHeader
             id="trade-calculator-faq"
             layout="stacked"
@@ -303,7 +299,7 @@ function FaqSection({ faq }: { faq: TradeCalculatorFaqEntry[] }) {
       </div>
 
       <div>
-        <h3 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">Where to go next</h3>
+        <h3 className="ss-kicker">Where to go next</h3>
         <ul role="list" className="mt-3 grid gap-3 md:grid-cols-3">
           <li>
             <LinkTile

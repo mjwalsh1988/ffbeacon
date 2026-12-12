@@ -45,7 +45,7 @@ export function WallManager({ posts }: { posts: WallPost[] }) {
         <p aria-live="polite" role="status" className="sr-only">
           {announcement}
         </p>
-        <p className="border border-dashed border-line bg-ground/40 p-5 text-sm text-ink-muted">
+        <p className="border-t-[3px] border-line pt-4 text-sm text-ink-muted">
           You have not posted yet. Your posts appear here and on your public
           profile.
         </p>
@@ -122,16 +122,16 @@ function PostRow({
   const created = new Date(post.createdAt);
 
   return (
-    <li className="border border-line bg-surface p-4 sm:p-5">
-      <div className="flex flex-wrap items-center gap-2 text-xs text-ink-subtle">
+    <li className="border-b border-line py-4">
+      <div className="ss-fig flex flex-wrap items-center gap-2 text-sm text-ink-subtle">
         {post.pinned && (
-          <span className="inline-flex items-center gap-1 border border-line bg-ground px-2 py-0.5 font-semibold text-accent">
+          <span className="ss-tag">
             <Pin aria-hidden="true" className="h-3 w-3" />
             Pinned
           </span>
         )}
         {post.hidden && (
-          <span className="inline-flex items-center gap-1 border border-signal-danger/50 bg-ground px-2 py-0.5 font-semibold text-signal-danger">
+          <span className="ss-tag">
             Hidden by a moderator
           </span>
         )}
@@ -140,12 +140,12 @@ function PostRow({
       </div>
 
       {post.hidden && post.hiddenReason && (
-        <p className="mt-2 text-xs text-ink-muted">Reason: {post.hiddenReason}</p>
+        <p className="mt-2 text-sm text-ink-muted">Reason: {post.hiddenReason}</p>
       )}
 
       {editing ? (
         <div className="mt-3">
-          <label htmlFor={editFieldId} className="sr-only">
+          <label htmlFor={editFieldId} className="ss-field-label">
             Edit post
           </label>
           <textarea
@@ -154,9 +154,9 @@ function PostRow({
             onChange={(e) => setDraft(e.target.value)}
             aria-invalid={overLength || overLinks}
             rows={4}
-            className="w-full resize-y border border-line bg-ground px-3 py-2.5 text-base text-ink caret-violet-ink focus:border-violet-ink focus:outline-none"
+            className="ss-field resize-y"
           />
-          <div className="mt-1 flex flex-wrap items-center justify-between gap-x-4 text-xs">
+          <div className="ss-fig mt-1 flex flex-wrap items-center justify-between gap-x-4 text-sm">
             <span className={overLength ? "font-semibold text-signal-danger" : "text-ink-subtle"}>
               {graphemeLength(draft)} characters
               {overLength ? " (over the limit)" : ` of ${POST_BODY_MAX}`}
@@ -174,7 +174,7 @@ function PostRow({
                   setEditing(false),
                 )
               }
-              className="inline-flex h-11 items-center gap-2 bg-violet px-4 text-sm font-semibold text-on-violet hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
+              className="ss-btn ss-btn-sm"
             >
               <Check aria-hidden="true" className="h-4 w-4" />
               Save changes
@@ -186,7 +186,7 @@ function PostRow({
                 setDraft(post.body);
                 setEditing(false);
               }}
-              className="inline-flex h-11 items-center gap-2 border border-line px-4 text-sm font-semibold text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="ss-btn ss-btn-outline ss-btn-sm"
             >
               <X aria-hidden="true" className="h-4 w-4" />
               Cancel
@@ -214,7 +214,7 @@ function PostRow({
                     post.pinned ? "Post unpinned." : "Post pinned.",
                   )
                 }
-                className="inline-flex h-11 items-center gap-2 border border-line px-4 text-sm font-medium text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40"
+                className="ss-btn ss-btn-outline ss-btn-sm"
               >
                 {post.pinned ? (
                   <PinOff aria-hidden="true" className="h-4 w-4" />
@@ -230,7 +230,7 @@ function PostRow({
                   setDraft(post.body);
                   setEditing(true);
                 }}
-                className="inline-flex h-11 items-center gap-2 border border-line px-4 text-sm font-medium text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40"
+                className="ss-btn ss-btn-outline ss-btn-sm"
               >
                 <Pencil aria-hidden="true" className="h-4 w-4" />
                 Edit
@@ -246,7 +246,7 @@ function PostRow({
                 onClick={() =>
                   run(() => deletePost(post.id), "Post deleted.")
                 }
-                className="inline-flex h-11 items-center gap-2 border border-signal-danger/60 px-4 text-sm font-semibold text-signal-danger hover:bg-signal-danger/10 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40"
+                className="ss-btn ss-btn-flare ss-btn-sm disabled:opacity-40"
               >
                 Yes, delete
               </button>
@@ -254,7 +254,7 @@ function PostRow({
                 type="button"
                 disabled={pending}
                 onClick={() => setConfirmingDelete(false)}
-                className="inline-flex h-11 items-center border border-line px-4 text-sm font-medium text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="ss-btn ss-btn-outline ss-btn-sm"
               >
                 Keep
               </button>
@@ -264,7 +264,7 @@ function PostRow({
               type="button"
               disabled={pending}
               onClick={() => setConfirmingDelete(true)}
-              className="inline-flex h-11 items-center gap-2 border border-line px-4 text-sm font-medium text-ink-muted hover:border-signal-danger/60 hover:text-signal-danger focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40"
+              className="ss-btn ss-btn-flare ss-btn-sm"
             >
               <Trash2 aria-hidden="true" className="h-4 w-4" />
               Delete

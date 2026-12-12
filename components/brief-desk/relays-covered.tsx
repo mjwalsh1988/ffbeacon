@@ -24,7 +24,7 @@ const SHOWN_FIRST = 12;
 
 function RelayItem({ r }: { r: RelayCardData }) {
   return (
-    <li className="border border-line bg-surface/40 px-4 py-3">
+    <li className="border-t border-line px-4 py-3">
       {/* A block link with its own padding, not min-h-11 with centering: a
           one-line headline and a two-line one then sit the same distance
           above the line under them. The padding keeps the 44px target. */}
@@ -61,7 +61,7 @@ export function RelaysCovered({ relays, eyebrow }: { relays: RelayCardData[]; ey
       </ul>
       {rest.length > 0 && (
         <details className="group mt-3">
-          <summary className="inline-flex min-h-11 cursor-pointer items-center border border-line bg-surface/60 px-4 text-sm font-semibold text-ink hover:border-accent/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
+          <summary className="ss-btn ss-btn-outline ss-btn-sm">
             {`Show the other ${rest.length} ${rest.length === 1 ? "report" : "reports"}`}
           </summary>
           <ul role="list" className="mt-3 space-y-2">

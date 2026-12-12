@@ -111,7 +111,7 @@ export default async function WouldYouRatherAdminPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
-      <h1 className="text-2xl font-semibold tracking-tight text-ink">Would You Rather</h1>
+      <h1 className="ss-display text-[clamp(40px,5vw,64px)]">Would You Rather</h1>
       <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
         The trade voting game at{" "}
         <span className="text-ink">/games/would-you-rather</span>. A real trade out of
@@ -128,7 +128,7 @@ export default async function WouldYouRatherAdminPage() {
         <Stat label="Votes from Discord" value={discordVotes.toLocaleString()} />
       </dl>
 
-      <p className="mt-4 border border-line bg-ground/50 px-3.5 py-3 text-xs leading-relaxed text-ink-muted">
+      <p className="mt-4 text-xs leading-relaxed text-ink-muted border-t-3 border-line pt-4">
         <span className="font-medium text-ink">Discord poll: </span>
         {settings.discord.enabled
           ? describeSchedule(settings.discord.post_hours)
@@ -148,7 +148,7 @@ export default async function WouldYouRatherAdminPage() {
 
       {/* ---------- Recently served ---------- */}
       <section aria-labelledby="wyr-served-heading" className="mt-10">
-        <h2 id="wyr-served-heading" className="text-lg font-semibold tracking-tight text-ink">
+        <h2 id="wyr-served-heading" className="ss-display text-[clamp(24px,3vw,32px)]">
           Recently served trades
         </h2>
         <p className="mt-1 max-w-2xl text-xs leading-relaxed text-ink-muted">
@@ -158,7 +158,7 @@ export default async function WouldYouRatherAdminPage() {
         </p>
 
         {(recentlyServed ?? []).length === 0 ? (
-          <p className="mt-4 border border-dashed border-line bg-ground/40 px-4 py-6 text-center text-sm text-ink-muted">
+          <p className="mt-4 border-dashed text-center text-sm text-ink-muted border-t-3 border-line pt-4">
             Nothing has been served yet.
           </p>
         ) : (
@@ -179,7 +179,7 @@ export default async function WouldYouRatherAdminPage() {
 
       {/* ---------- Recent polls ---------- */}
       <section aria-labelledby="wyr-polls-heading" className="mt-10">
-        <h2 id="wyr-polls-heading" className="text-lg font-semibold tracking-tight text-ink">
+        <h2 id="wyr-polls-heading" className="ss-display text-[clamp(24px,3vw,32px)]">
           Recent Discord polls
         </h2>
         <p className="mt-1 max-w-2xl text-xs leading-relaxed text-ink-muted">
@@ -195,7 +195,7 @@ export default async function WouldYouRatherAdminPage() {
         </p>
 
         {(polls ?? []).length === 0 ? (
-          <p className="mt-4 border border-dashed border-line bg-ground/40 px-4 py-6 text-center text-sm text-ink-muted">
+          <p className="mt-4 border-dashed text-center text-sm text-ink-muted border-t-3 border-line pt-4">
             No poll has been posted yet.
           </p>
         ) : (
@@ -207,14 +207,14 @@ export default async function WouldYouRatherAdminPage() {
             role="region"
             aria-label="Recent Discord polls"
             tabIndex={0}
-            className="ss-scroll mt-4 overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="ss-scroll mt-4 overflow-x-auto focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
-            <table className="w-full min-w-[54rem] text-sm">
+            <table className="ss-table w-full min-w-[54rem]">
               <caption className="sr-only">
                 Discord polls, newest first, with their vote counts and status.
               </caption>
               <thead>
-                <tr className="border-b border-line bg-surface-elevated/50 text-left">
+                <tr className="text-left">
                   <Th>Slot</Th>
                   <Th>Channel</Th>
                   <Th>Posted</Th>
@@ -227,8 +227,8 @@ export default async function WouldYouRatherAdminPage() {
               </thead>
               <tbody>
                 {(polls ?? []).map((poll) => (
-                  <tr key={poll.id} className="border-b border-line/60 last:border-0">
-                    <th scope="row" className="px-3 py-2.5 text-left align-top font-normal">
+                  <tr key={poll.id} className="last:border-0">
+                    <th scope="row" className="align-top">
                       {/* A manual post claims no schedule slot, which is what a
                           null slot_key means and why it is not rate limited. */}
                       {poll.slot_key ? (
@@ -277,15 +277,15 @@ export default async function WouldYouRatherAdminPage() {
                     </Td>
                     <Td>
                       <span
-                        className={`border px-2 py-0.5 text-xs ${
+                        className={
                           poll.status === "error"
-                            ? "border-signal-danger/50 bg-signal-danger/10 text-signal-danger"
+                            ? "ss-tag ss-tag-flare"
                             : poll.status === "ingested"
-                              ? "border-signal-success/50 bg-signal-success/10 text-signal-success"
+                              ? "ss-tag ss-tag-ink"
                               : poll.status === "deleted"
-                                ? "border-signal-warning/50 bg-signal-warning/10 text-signal-warning"
-                                : "border-line text-ink-muted"
-                        }`}
+                                ? "ss-tag ss-tag-dashed"
+                                : "ss-tag ss-tag-wash"
+                        }
                       >
                         {poll.status}
                       </span>
@@ -310,7 +310,7 @@ export default async function WouldYouRatherAdminPage() {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="border border-line bg-surface/40 px-3.5 py-3">
+    <div className="border-t-3 border-line pt-4">
       <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
         {label}
       </dt>
@@ -323,7 +323,7 @@ function Th({ children }: { children: React.ReactNode }) {
   return (
     <th
       scope="col"
-      className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-subtle"
+     
     >
       {children}
     </th>
@@ -331,5 +331,5 @@ function Th({ children }: { children: React.ReactNode }) {
 }
 
 function Td({ children }: { children: React.ReactNode }) {
-  return <td className="px-3 py-2.5 align-top text-ink-muted">{children}</td>;
+  return <td className="py-2.5 align-top text-ink-muted">{children}</td>;
 }

@@ -4,7 +4,7 @@
  * Projected-vs-actual chart. A hand-rolled, dependency-free SVG that plots a
  * player's weekly projected points (dashed baseline) against what they actually
  * scored (solid line), with a colored connector at each played week so beats
- * (green) and misses (red) read at a glance. `actual` may be null for weeks not
+ * (ink) and misses (flare red) read at a glance. `actual` may be null for weeks not
  * yet played, so a current-season chart shows just the projection line until
  * games happen. The SVG is a short, fixed-height, full-width box (stretched, so
  * height stays constant across breakpoints); strokes are non-scaling and there
@@ -23,12 +23,12 @@ const INNER_W = W - PAD.l - PAD.r;
 const INNER_H = H - PAD.t - PAD.b;
 
 const COLOR = {
-  actual: "#22D3EE",
-  projected: "#8B8BA0",
-  prior: "#7E6FB0",
-  beat: "#10B981",
-  miss: "#EF4444",
-  grid: "#22223A",
+  actual: "rgb(var(--c-ink))",
+  projected: "rgb(var(--c-ink-subtle))",
+  prior: "rgb(var(--c-violet-ink))",
+  beat: "rgb(var(--c-ink-muted))",
+  miss: "rgb(var(--c-flare-ink))",
+  grid: "rgb(var(--c-ink-subtle))",
 };
 
 /** Build an SVG path over indices whose value is non-null, breaking the line at
@@ -75,7 +75,7 @@ export function ProjectionActualChart({
 
   if (drawable.length < 2) {
     return (
-      <p className="border border-dashed border-line bg-ground/40 px-4 py-5 text-sm text-ink-muted">
+      <p className="border-t border-line py-5 text-sm text-ink-muted">
         Not enough projection data yet to chart {season}.
       </p>
     );
@@ -225,7 +225,7 @@ export function ProjectionActualChart({
 
         {activePoint && (activePoint.projected != null || activePoint.actual != null) && (
           <div
-            className="pointer-events-none absolute top-0 -translate-x-1/2 border border-line bg-surface-elevated/95 px-2 py-1 text-center"
+            className="pointer-events-none absolute top-0 -translate-x-1/2 border-2 border-line bg-ground px-2 py-1 text-center"
             style={{ left: `${Math.max(16, Math.min(84, activeLeftPct))}%` }}
           >
             <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
@@ -233,7 +233,7 @@ export function ProjectionActualChart({
               {activePoint.opponent ? ` vs ${activePoint.opponent}` : ""}
             </p>
             {activePoint.actual != null ? (
-              <p className="font-mono text-sm font-bold tabular-nums text-accent">
+              <p className="font-mono text-sm font-bold tabular-nums text-ink">
                 {activePoint.actual.toFixed(1)}
                 <span className="ml-1 text-[11px] font-normal text-ink-muted">act</span>
               </p>

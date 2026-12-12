@@ -7,7 +7,7 @@ import { MAX_TIER_BREAKS } from "@/lib/ranking-boards";
 type Named = { name: string };
 
 const smallButton =
-  "inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1 border border-line px-2 text-xs font-medium text-ink-muted hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-30 sm:h-8 sm:min-w-8";
+  "ss-btn ss-btn-outline ss-btn-sm !min-w-11 !px-2";
 
 /** Where a line after `rank` would fall, in words: "between Bijan Robinson
  * (2nd) and Jahmyr Gibbs (3rd)". Null when the rank is not strictly inside
@@ -60,7 +60,7 @@ export function AddTierBreakForm({
       }}
     >
       <div>
-        <label htmlFor={inputId} className="block text-xs font-medium text-ink">
+        <label htmlFor={inputId} className="ss-field-label">
           Add tier break after rank
         </label>
         <input
@@ -72,14 +72,14 @@ export function AddTierBreakForm({
           value={value}
           onChange={(event) => setValue(event.target.value)}
           aria-describedby={previewId}
-          className="mt-1 h-11 w-24 border border-line bg-ground px-3 text-base text-ink focus:border-violet-ink focus:outline-none sm:h-9 sm:text-sm"
+          className="ss-field !w-24"
         />
       </div>
       <button type="submit" disabled={!canAdd} className={`${smallButton} px-3`}>
         <Plus aria-hidden="true" className="h-4 w-4" />
         Add line
       </button>
-      <p id={previewId} className="w-full text-xs text-ink-muted">
+      <p id={previewId} className="w-full text-sm text-ink-muted">
         {preview}
       </p>
     </form>
@@ -167,7 +167,7 @@ export function TierBreakLineControls({
           Move to rank
         </summary>
         <form
-          className="absolute right-0 z-20 mt-1 w-72 border border-line bg-surface-elevated p-3"
+          className="absolute right-0 z-20 mt-1 w-72 border-2 border-line bg-ground p-3"
           onSubmit={(event) => {
             event.preventDefault();
             if (!canMove) return;
@@ -178,7 +178,7 @@ export function TierBreakLineControls({
             );
           }}
         >
-          <label htmlFor={inputId} className="block text-xs font-medium text-ink">
+          <label htmlFor={inputId} className="ss-field-label">
             Move the tier {tier} line to after rank
           </label>
           <div className="mt-1 flex gap-2">
@@ -191,13 +191,13 @@ export function TierBreakLineControls({
               value={value}
               onChange={(event) => setValue(event.target.value)}
               aria-describedby={previewId}
-              className="h-11 w-24 border border-line bg-ground px-3 text-base text-ink focus:border-violet-ink focus:outline-none sm:h-9 sm:text-sm"
+              className="ss-field !w-24"
             />
             <button type="submit" disabled={!canMove} className={`${smallButton} px-3`}>
               Move
             </button>
           </div>
-          <p id={previewId} className="mt-2 text-xs text-ink-muted">
+          <p id={previewId} className="mt-2 text-sm text-ink-muted">
             {preview}
           </p>
         </form>
@@ -206,7 +206,7 @@ export function TierBreakLineControls({
         type="button"
         onClick={() => onRemove(rank)}
         aria-label={`Remove the tier ${tier} line`}
-        className={`${smallButton} hover:border-signal-danger/60 hover:text-signal-danger`}
+        className={smallButton}
       >
         <X aria-hidden="true" className="h-4 w-4" />
       </button>

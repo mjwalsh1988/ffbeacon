@@ -5,7 +5,7 @@ import { authorJsonLd, serializeJsonLd } from "@/lib/json-ld";
 import { formatEasternDate } from "@/lib/datetime";
 import { findPublishedGuide } from "@/lib/guides/published";
 import { PageBody } from "@/components/app-shell/page-body";
-import { PageMasthead } from "@/components/app-shell/page-masthead";
+import { GuideMasthead } from "@/components/guides/guide-masthead";
 import { GuideShell } from "@/components/guides/guide-shell";
 import { GuideToc } from "@/components/guides/guide-toc";
 import { GuideSectionHeader, GuideSubheading } from "@/components/guides/guide-section-header";
@@ -291,7 +291,7 @@ export default async function ChoppedLeagueStrategyGuide() {
       />
 
       <PageBody flush>
-        <PageMasthead
+        <GuideMasthead
           eyebrow="Guides"
           title="Chopped and guillotine league strategy"
           chips={[
@@ -300,20 +300,20 @@ export default async function ChoppedLeagueStrategyGuide() {
             { label: `${LESSON_WORDS[LESSONS.length]} lessons`, tone: "cyan" },
           ]}
         >
-          <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-ink-subtle">
+          <p className="flex flex-col gap-2">
             <time dateTime={PUBLISHED_AT}>{formatEasternDate(PUBLISHED_AT)}</time>
             <span>
               By{" "}
               <Link
                 rel="author"
                 href={SITE.author.bylineHref}
-                className="font-semibold text-ink-muted underline underline-offset-2 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="font-semibold underline underline-offset-2"
               >
                 {SITE.author.name}
               </Link>
             </span>
           </p>
-        </PageMasthead>
+        </GuideMasthead>
       </PageBody>
 
       <GuideShell toc={<GuideToc items={TOC_ITEMS} />}>
@@ -321,7 +321,7 @@ export default async function ChoppedLeagueStrategyGuide() {
           <TheShortVersion />
           <Syllabus />
 
-          <div className="text-[15px] sm:text-base">
+          <div className="text-[17px] leading-[1.6] sm:text-[19px]">
             <WhatSection />
             <RulesSection />
             <SurviveSection />
@@ -373,7 +373,7 @@ function BulletList({ items }: { items: React.ReactNode[] }) {
 /** The one sentence a lesson exists to leave behind. */
 function KeyIdea({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mt-6 border-l-4 border-violet-ink bg-surface p-4 sm:p-5">
+    <div className="mt-6 border-y-[3px] border-line py-4">
       <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-violet-ink">
         Key idea
       </p>
@@ -393,15 +393,12 @@ function TryIt({
   children: React.ReactNode;
 }) {
   return (
-    <div className="mt-6 flex flex-col gap-3 border border-accent/40 bg-accent/5 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+    <div className="mt-6 flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
       <p className="text-sm leading-relaxed text-ink-muted">
         <span className="font-semibold text-accent">Try it. </span>
         {children}
       </p>
-      <Link
-        href={href}
-        className="inline-flex min-h-11 shrink-0 items-center justify-center border border-accent/50 bg-accent/10 px-4 py-2 text-sm font-semibold text-accent transition-colors hover:bg-accent/20 hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
-      >
+      <Link href={href} className="ss-btn ss-btn-outline ss-btn-sm shrink-0">
         {label}
       </Link>
     </div>
@@ -424,17 +421,17 @@ function GuideTable({
 }) {
   return (
     <div
-      className="mt-5 overflow-x-auto border border-line bg-surface/40 focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
+      className="ss-scroll mt-5 overflow-x-auto focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
       tabIndex={0}
       role="region"
       aria-label={caption}
     >
-      <table className="w-full text-sm">
-        <caption className="px-4 py-3 text-left text-xs text-ink-subtle">{caption}</caption>
+      <table className="ss-table">
+        <caption className="pb-3 text-left text-xs text-ink-subtle">{caption}</caption>
         <thead>
-          <tr className="border-b border-line text-left text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
+          <tr>
             {head.map((h) => (
-              <th key={h} scope="col" className="px-4 py-2">
+              <th key={h} scope="col">
                 {h}
               </th>
             ))}
@@ -442,18 +439,14 @@ function GuideTable({
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={row[0]} className="border-b border-line/60 align-top last:border-0">
+            <tr key={row[0]} className="align-top">
               {row.map((cell, i) =>
                 i === 0 ? (
-                  <th
-                    key={cell}
-                    scope="row"
-                    className="px-4 py-2.5 text-left font-semibold text-ink"
-                  >
+                  <th key={cell} scope="row" className="font-semibold text-ink">
                     {cell}
                   </th>
                 ) : (
-                  <td key={`${row[0]}-${i}`} className="px-4 py-2.5 text-ink-muted">
+                  <td key={`${row[0]}-${i}`} className="text-ink-muted">
                     {cell}
                   </td>
                 ),
@@ -472,25 +465,24 @@ function TheShortVersion() {
   return (
     <section
       aria-labelledby="short-version"
-      className="p-px"
-      style={{ backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)" }}
+      className="border-t-3 border-line"
     >
-      <div className="p-4 sm:p-5" style={{ background: "#16162A" }}>
+      <div className="pt-4">
         <h2
           id="short-version"
           className="text-[11px] font-semibold uppercase tracking-[0.14em]"
-          style={{ color: "#22D3EE" }}
+          style={{ color: "rgb(var(--c-accent))" }}
         >
           The short version
         </h2>
-        <p className="mt-2 text-[15px] leading-relaxed sm:text-base" style={{ color: "#F4F4F8" }}>
+        <p className="mt-2 text-[15px] leading-relaxed sm:text-base">
           A chopped league asks one question every week: was your score the lowest in the league?
           Answer it wrong once and your season is over, so the roster you want is the dull one that
           never has a disaster, not the spiky one that wins some weeks by forty. The money works the
           same way. Your budget never resets, an entire roster hits the wire every time somebody is
           eliminated, and the price of a good player falls as the field shrinks.
         </p>
-        <p className="mt-3 text-sm leading-relaxed" style={{ color: "#F4F4F8" }}>
+        <p className="mt-3 text-sm leading-relaxed">
           Guillotine league, death league, knockout league and Chop Classic are the same game under
           different names. The{" "}
           <Link
@@ -585,7 +577,7 @@ function Syllabus() {
           <li key={l.href}>
             <a
               href={l.href}
-              className="flex min-h-11 items-start gap-3 border border-line bg-surface/60 p-3 transition-colors hover:border-line-accent hover:bg-ink/[0.04] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="flex min-h-11 items-start gap-3 border-t border-line pt-3 transition-colors hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <span
                 aria-hidden="true"
@@ -737,7 +729,7 @@ function WhatSection() {
           <li key={s.href}>
             <a
               href={s.href}
-              className="flex min-h-11 items-center border border-line bg-surface/40 px-3 py-2 text-sm leading-snug text-accent underline underline-offset-2 hover:text-accent/80 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="flex min-h-11 items-center border-t-[3px] border-line px-3 py-2 text-sm leading-snug text-accent underline underline-offset-2 hover:text-accent/80 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               {s.name}
             </a>
@@ -1230,10 +1222,8 @@ function MoneySection({ market }: { market: ChoppedMarket }) {
 
 /* ---------- Lesson 5: how much to bid ---------- */
 
-const FIELD_LABEL =
-  "block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-subtle";
-const FIELD_INPUT =
-  "mt-2 min-h-11 w-full border border-line bg-ground px-3 py-2.5 text-base text-ink focus:border-violet-ink focus:outline-none focus:ring-2 focus:ring-violet-ink/30 sm:text-sm";
+const FIELD_LABEL = "ss-field-label";
+const FIELD_INPUT = "ss-field mt-2";
 
 /**
  * The danger check (task FB-G04).
@@ -1256,7 +1246,7 @@ function DangerCheck() {
       action="/tools/faab/guillotine"
       method="get"
       aria-labelledby="danger-check-heading"
-      className="mt-6 border border-accent/40 bg-accent/5 p-4 sm:p-5"
+      className="mt-6 border-t-3 border-line pt-4"
     >
       <h4 id="danger-check-heading" className="text-sm font-semibold text-accent">
         Check where you stand
@@ -1313,7 +1303,7 @@ function DangerCheck() {
       </div>
       <button
         type="submit"
-        className="mt-4 inline-flex min-h-11 items-center justify-center border border-accent/50 bg-accent/10 px-4 py-2 text-sm font-semibold text-accent transition-colors hover:bg-accent/20 hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="ss-btn ss-btn-sm mt-4"
       >
         Open the chopped FAAB calculator with these numbers
       </button>

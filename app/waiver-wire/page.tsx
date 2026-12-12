@@ -617,14 +617,14 @@ export default async function WaiverWirePage({
             <>
               <a
                 href={offseason ? "#offseason-heading" : "#board-heading"}
-                className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 bg-violet px-5 py-3 sm:w-auto text-sm font-semibold text-[#07070D] transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="ss-btn w-full sm:w-auto"
               >
                 {offseason ? "Last season's best pickups" : "This week's pickups"}
                 <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
               </a>
               <Link
                 href="/tools/faab"
-                className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 border border-line bg-surface px-5 py-3 sm:w-auto text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="ss-btn ss-btn-outline w-full sm:w-auto"
               >
                 <Calculator aria-hidden="true" className="h-4 w-4" />
                 FAAB calculator
@@ -637,7 +637,7 @@ export default async function WaiverWirePage({
         {context.fallbackBanner && (
           <p
             role="status"
-            className="mt-6 border border-dashed border-line bg-surface px-4 py-2.5 text-sm text-ink-muted"
+            className="mt-6 border-y border-dashed border-line py-3 text-base text-ink-muted"
           >
             <span className="font-medium text-ink">Heads up:</span> No{" "}
             {context.fallbackBanner.requested} data for {board.assumptions.formatName}.
@@ -685,8 +685,6 @@ export default async function WaiverWirePage({
           </>
         }
       >
-        <TheShortVersion />
-
         {offseason ? (
           <OffseasonBoard
             showcase={showcase}
@@ -722,7 +720,7 @@ export default async function WaiverWirePage({
 
             <Link
               href={weekPath(week)}
-              className="flex min-h-11 w-full items-center justify-center gap-1.5 border border-accent/50 bg-accent/10 px-4 py-2.5 text-sm font-semibold text-accent transition-colors hover:bg-accent/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="ss-btn ss-btn-outline w-full"
             >
               Open the week {week} page on its own
               <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -734,6 +732,7 @@ export default async function WaiverWirePage({
       <PageBody>
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
           <div className="min-w-0">
+            <TheShortVersion />
             <PlaybookIntro />
             <PlaybookNav items={PLAYBOOK_ITEMS} variant="bar" />
 
@@ -750,15 +749,15 @@ export default async function WaiverWirePage({
               <section
                 id="faq"
                 aria-labelledby="faq-heading"
-                className="relative scroll-mt-32 overflow-hidden xl:scroll-mt-28 border border-line bg-surface/40 p-4 sm:p-7"
+                className="ss-section scroll-mt-20 xl:scroll-mt-4"
               >
-                <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">
+                <p className="ss-kicker flex items-center gap-2">
                   <MessageCircleQuestion aria-hidden="true" className="h-3.5 w-3.5" />
                   FAQ
                 </p>
                 <h2
                   id="faq-heading"
-                  className="mt-1 text-xl font-bold tracking-tight text-ink sm:text-[26px]"
+                  className="ss-display mt-1 text-[clamp(32px,4vw,44px)] text-ink"
                 >
                   Waiver wire questions, answered
                 </h2>
@@ -770,28 +769,20 @@ export default async function WaiverWirePage({
           </div>
 
           <aside className="hidden xl:block">
-            <div className="sticky top-[5.5rem] space-y-4">
+            <div className="sticky top-4 space-y-4">
               <PlaybookNav items={PLAYBOOK_ITEMS} variant="rail" />
-              <div
-                className="p-px"
-                style={{ backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)" }}
-              >
-                <div className="bg-[#16162A] p-4">
-                  <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-accent">
-                    <Calculator aria-hidden="true" className="h-3.5 w-3.5" />
-                    Put it to work
-                  </p>
-                  <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-                    The calculator prices a claim against your own roster and what your rivals
-                    can still spend.
-                  </p>
-                  <Link
-                    href="/tools/faab"
-                    className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-1.5 bg-violet px-4 py-2.5 text-sm font-semibold text-[#07070D] transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                  >
-                    Open the FAAB calculator
-                  </Link>
-                </div>
+              <div className="border-t-3 border-line pt-4">
+                <p className="ss-kicker flex items-center gap-2">
+                  <Calculator aria-hidden="true" className="h-3.5 w-3.5" />
+                  Put it to work
+                </p>
+                <p className="mt-2 text-base leading-normal text-ink-muted">
+                  The calculator prices a claim against your own roster and what your rivals
+                  can still spend.
+                </p>
+                <Link href="/tools/faab" className="ss-btn ss-btn-violet mt-3 w-full">
+                  Open the FAAB calculator
+                </Link>
               </div>
             </div>
           </aside>
@@ -837,7 +828,7 @@ function Lesson({ lessonKey, children }: { lessonKey: LessonKey; children: React
 /** A heading inside a lesson, one level under the lesson's own. */
 function LessonSubheading({ children }: { children: React.ReactNode }) {
   return (
-    <h3 className="mt-8 text-lg font-semibold tracking-tight text-ink sm:text-xl">{children}</h3>
+    <h3 className="ss-display mt-8 text-[clamp(24px,3vw,30px)] text-ink">{children}</h3>
   );
 }
 
@@ -864,67 +855,40 @@ function TheShortVersion() {
     },
   ];
   return (
-    <section
-      aria-labelledby="short-version"
-      className="relative overflow-hidden border border-line bg-surface/40 p-4 sm:p-6"
-    >
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px"
-        style={{
-          backgroundImage:
-            "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-        }}
-      />
-      <h2
-        id="short-version"
-        className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent"
-      >
+    <section aria-labelledby="short-version" className="ss-section">
+      <h2 id="short-version" className="ss-kicker">
         The short version
       </h2>
-      <ol role="list" className="mt-3 grid gap-2 sm:grid-cols-3 sm:gap-3">
+      <ol role="list" className="mt-3 grid gap-4 sm:grid-cols-3 sm:gap-6">
         {steps.map((step, i) => {
           const Icon = step.icon;
           return (
             <li
               key={step.title}
-              className="relative flex gap-3 border border-line/80 bg-ground/50 p-3.5 sm:flex-col sm:gap-2"
+              className="flex gap-3 border-t border-line pt-3 sm:flex-col sm:gap-2"
             >
-              <span
-                aria-hidden="true"
-                className="flex h-10 w-10 shrink-0 items-center justify-center text-[#07070D]"
-                style={{
-                  backgroundImage:
-                    i === 1
-                      ? "linear-gradient(140deg, #22D3EE 0%, #A855F7 100%)"
-                      : i === 0
-                        ? "linear-gradient(140deg, #A855F7 0%, #6D28D9 100%)"
-                        : "linear-gradient(140deg, #22D3EE 0%, #0E7490 100%)",
-                }}
-              >
-                <Icon className="h-5 w-5" />
-              </span>
+              <Icon aria-hidden="true" className="h-6 w-6 shrink-0 text-ink" />
               <div className="min-w-0">
-                <h3 className="text-sm font-semibold text-ink">
-                  <span className="mr-1 font-mono text-xs text-ink-subtle">
+                <h3 className="text-base font-bold text-ink">
+                  <span className="ss-fig mr-1 text-sm text-ink-subtle">
                     {i + 1}
                     <span className="sr-only">.</span>
                   </span>
                   {step.title}
                 </h3>
-                <p className="mt-0.5 text-[13px] leading-relaxed text-ink-muted">{step.body}</p>
+                <p className="mt-0.5 text-base leading-normal text-ink-muted">{step.body}</p>
               </div>
             </li>
           );
         })}
       </ol>
-      <p className="mt-4 text-sm leading-relaxed text-ink-muted">
+      <p className="mt-4 text-[17px] leading-normal text-ink-muted">
         The decision is simpler than the machinery. Add the player whose ROLE changed, not the
         one who had a good Sunday, and price him against the worst player you would actually
         start. The{" "}
         <Link
           href="/guides/faab-strategy"
-          className="font-semibold text-accent underline underline-offset-2 hover:text-accent/80 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="ss-link font-semibold text-ink"
         >
           FAAB strategy guide
         </Link>{" "}
@@ -939,15 +903,15 @@ function PlaybookIntro() {
   return (
     <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-violet-ink">
+        <p className="ss-kicker flex items-center gap-2">
           <BookOpen aria-hidden="true" className="h-3.5 w-3.5" />
           The waiver wire playbook
         </p>
-        <p className="mt-1 text-lg font-semibold text-ink sm:text-xl">
+        <p className="ss-display mt-1 text-[clamp(28px,4vw,40px)] text-ink">
           Everything around the claim, in {LESSONS.length} lessons.
         </p>
       </div>
-      <p className="max-w-sm text-sm leading-relaxed text-ink-muted sm:text-right">
+      <p className="max-w-sm text-base leading-normal text-ink-muted sm:text-right">
         How the wire works, when it runs, who is worth it and what it costs. Jump to any lesson
         from the contents.
       </p>
@@ -1329,7 +1293,7 @@ function MistakesSection() {
       </Para>
 
       <LessonSubheading>Where to go from here</LessonSubheading>
-      <ul role="list" className="mt-4 grid gap-3 sm:grid-cols-2">
+      <ul role="list" className="mt-4 grid gap-x-8 border-t border-line sm:grid-cols-2">
         {[
           {
             href: "/guides/faab-strategy",
@@ -1361,20 +1325,15 @@ function MistakesSection() {
             <li key={link.href}>
               <Link
                 href={link.href}
-                className="group flex h-full min-h-11 items-start gap-3 border border-line bg-ground/50 p-4 transition-colors hover:border-accent/50 hover:bg-ink/[0.03] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="group flex h-full min-h-11 items-start gap-3 border-b border-line py-4 hover:bg-wash"
               >
-                <span
-                  aria-hidden="true"
-                  className="flex h-10 w-10 shrink-0 items-center justify-center bg-accent/10 text-accent"
-                >
-                  <Icon className="h-5 w-5" />
-                </span>
+                <Icon aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-ink" />
                 <span className="min-w-0">
-                  <span className="flex items-center gap-1 text-sm font-semibold text-ink group-hover:text-accent">
+                  <span className="flex items-center gap-1 text-base font-bold text-ink group-hover:underline">
                     {link.title}
                     <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
                   </span>
-                  <span className="mt-0.5 block text-sm leading-relaxed text-ink-muted">
+                  <span className="mt-0.5 block text-base leading-normal text-ink-muted">
                     {link.body}
                   </span>
                 </span>

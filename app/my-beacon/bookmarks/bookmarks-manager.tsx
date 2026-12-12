@@ -103,7 +103,7 @@ export function BookmarksManager({
     <div className="space-y-6">
       <section
         aria-labelledby="bookmark-bar-setting-heading"
-        className="border border-line bg-surface/50 p-5"
+        className="border-t-3 border-line pt-4"
       >
         <h3
           id="bookmark-bar-setting-heading"
@@ -129,7 +129,7 @@ export function BookmarksManager({
             if (barBusy) return;
             void setBarEnabled(!barEnabled);
           }}
-          className="mt-4 inline-flex min-h-11 items-center gap-3 border border-line bg-ground px-3 text-sm font-semibold text-ink transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:opacity-60"
+          className="mt-4 inline-flex min-h-11 items-center gap-3 border-2 border-line bg-ground px-3 text-sm font-semibold text-ink hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:opacity-60"
         >
           <span
             aria-hidden="true"
@@ -154,13 +154,11 @@ export function BookmarksManager({
       </section>
 
       {bookmarks.length === 0 ? (
-        <div className="flex items-start gap-4 border border-dashed border-line bg-ground/40 p-6">
-          <span
+        <div className="flex items-start gap-4 border-y border-line py-5">
+          <Bookmark
             aria-hidden="true"
-            className="flex h-11 w-11 shrink-0 items-center justify-center border border-line bg-surface text-accent"
-          >
-            <Bookmark className="h-5 w-5" />
-          </span>
+            className="h-5 w-5 shrink-0 text-accent"
+          />
           <div>
             <p className="text-base font-semibold text-ink">Nothing saved yet.</p>
             <p className="mt-1 text-sm leading-relaxed text-ink-muted">
@@ -179,18 +177,18 @@ export function BookmarksManager({
             {`${bookmarks.length} bookmark${bookmarks.length === 1 ? "" : "s"}, in bar order`}
           </h3>
 
-          <ul ref={listRef} role="list" className="mt-4 space-y-2">
+          <ul ref={listRef} role="list" className="mt-4 border-t-3 border-line">
             {bookmarks.map((bookmark, index) => {
               const busy = busyId === bookmark.id;
               return (
                 <li
                   key={bookmark.id}
                   aria-busy={busy || undefined}
-                  className="flex flex-wrap items-center gap-2 border border-line bg-surface p-3"
+                  className="flex flex-wrap items-center gap-2 border-b border-line py-3"
                 >
                   <span
                     aria-hidden="true"
-                    className="flex h-9 w-9 shrink-0 items-center justify-center border border-line bg-ground text-accent"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center text-accent"
                   >
                     <BookmarkIcon bookmark={bookmark} size={18} />
                   </span>
@@ -354,7 +352,7 @@ function AddBookmarkForm({
   return (
     <section
       aria-labelledby="add-bookmark-heading"
-      className="border border-line bg-surface/50 p-5"
+      className="border-t-3 border-line pt-4"
     >
       <h3 id="add-bookmark-heading" className="text-base font-semibold text-ink">
         Add a bookmark by hand
@@ -402,7 +400,7 @@ function AddBookmarkForm({
         <span>
           <label
             htmlFor="add-bookmark-path"
-            className="block text-xs font-semibold uppercase tracking-wide text-ink-subtle"
+            className="ss-field-label"
           >
             Address
           </label>
@@ -419,14 +417,14 @@ function AddBookmarkForm({
             onChange={(event) => setPath(event.target.value)}
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? "add-bookmark-error" : undefined}
-            className="mt-1.5 h-11 w-full border border-line bg-ground px-3 text-sm text-ink placeholder:text-ink-subtle focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="ss-field"
           />
         </span>
 
         <span>
           <label
             htmlFor="add-bookmark-label"
-            className="block text-xs font-semibold uppercase tracking-wide text-ink-subtle"
+            className="ss-field-label"
           >
             Name
           </label>
@@ -440,7 +438,7 @@ function AddBookmarkForm({
             placeholder="FAAB Calculator"
             value={label}
             onChange={(event) => setLabel(event.target.value)}
-            className="mt-1.5 h-11 w-full border border-line bg-ground px-3 text-sm text-ink placeholder:text-ink-subtle focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="ss-field"
           />
         </span>
 
@@ -453,7 +451,7 @@ function AddBookmarkForm({
           aria-disabled={blocked || undefined}
           aria-busy={busy}
           aria-describedby={full ? "add-bookmark-full" : undefined}
-          className="mt-1.5 inline-flex h-11 items-center justify-center gap-1.5 self-end bg-violet px-4 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:opacity-60"
+          className="ss-btn self-end"
         >
           <Plus aria-hidden="true" className="h-4 w-4" />
           {busy ? "Adding" : "Add bookmark"}
@@ -512,10 +510,8 @@ function RowButton({
       }}
       aria-disabled={unavailable || busy || undefined}
       aria-label={label}
-      className={`inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:opacity-30 ${
-        danger
-          ? "text-signal-danger hover:border-signal-danger/50 hover:bg-signal-danger/10 hover:text-rose-300"
-          : "text-ink-muted hover:border-line-accent hover:text-ink"
+      className={`inline-flex h-11 w-11 shrink-0 items-center justify-center border-2 border-line hover:bg-wash aria-disabled:opacity-30 ${
+        danger ? "text-signal-danger" : "text-ink-muted hover:text-ink"
       }`}
     >
       <Icon aria-hidden="true" className="h-4 w-4" />

@@ -40,9 +40,9 @@ import {
 } from "./actions";
 
 const inputCls =
-  "min-h-11 w-full border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "ss-field w-full";
 const buttonCls =
-  "inline-flex min-h-11 items-center gap-2 border border-line bg-ground px-3 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-50";
+  "ss-btn ss-btn-outline ss-btn-sm";
 
 export interface CommunityLeagueView {
   id: string;
@@ -76,7 +76,7 @@ export function CommunityLeagueManager({ leagues }: { leagues: CommunityLeagueVi
           Community leagues ({leagues.length})
         </h3>
         {leagues.length === 0 ? (
-          <p className="border border-line bg-surface/40 p-4 text-sm text-ink-muted">
+          <p className="text-sm text-ink-muted border-t-3 border-line pt-4">
             None yet. Search above to nominate one. A nominated league resyncs every fifteen
             minutes and its activity gets written up.
           </p>
@@ -128,7 +128,7 @@ function AddLeague({
   }
 
   return (
-    <section aria-labelledby="add-league-heading" className="border border-line bg-surface/40 p-5">
+    <section aria-labelledby="add-league-heading" className="border-t-3 border-line pt-4">
       <h3 id="add-league-heading" className="text-sm font-semibold text-ink">
         Add a community league
       </h3>
@@ -177,7 +177,7 @@ function AddLeague({
               {hits.map((hit) => (
                 <li
                   key={hit.sleeperLeagueId}
-                  className="flex flex-wrap items-center justify-between gap-3 border border-line bg-ground p-3"
+                  className="flex flex-wrap items-center justify-between gap-3 border-t-3 border-line pt-4"
                 >
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium text-ink">{hit.name}</p>
@@ -249,13 +249,13 @@ function LeagueRow({
     });
 
   return (
-    <div className="border border-line bg-surface/40 p-4">
+    <div className="border-t-3 border-line pt-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-ink">
             {league.label ?? league.name}
             {!league.isActive && (
-              <span className="ml-2 rounded-pill border border-line px-2 py-0.5 text-[11px] font-normal text-ink-subtle">
+              <span className="ml-2 text-[11px] font-normal text-ink-subtle border-t-3 border-line pt-4">
                 Paused
               </span>
             )}
@@ -337,7 +337,7 @@ function LeagueRow({
               if (!window.confirm(`Remove ${league.name} from the relay? What it has already posted is kept.`)) return;
               act(() => removeCommunityLeagueAction(league.id));
             }}
-            className={`${buttonCls} hover:border-signal-danger/60 hover:text-signal-danger`}
+            className={`${buttonCls} text-signal-danger`}
           >
             <Trash2 aria-hidden="true" className="h-4 w-4" />
             Remove
@@ -357,10 +357,8 @@ function LeagueRow({
               return (
                 <label
                   key={type}
-                  className={`flex min-h-11 cursor-pointer items-center gap-2 border px-3 text-xs transition-colors ${
-                    on
-                      ? "border-accent/60 bg-accent/10 text-accent"
-                      : "border-line bg-ground text-ink-muted hover:border-line-accent"
+                  className={`flex min-h-11 cursor-pointer items-center gap-2 border-2 border-line px-3 text-xs font-semibold transition-colors ${
+                    on ? "bg-ink text-ground" : "hover:bg-wash"
                   }`}
                 >
                   <input
@@ -420,13 +418,13 @@ function LeagueRow({
             {preview.map((message, index) => (
               <article
                 key={`${message.type}-${index}`}
-                className="border border-line bg-ground p-4"
+                className="border-t-3 border-line pt-4"
               >
                 <h4 className="text-xs font-semibold uppercase tracking-wider text-accent">
                   {RELAY_MESSAGE_LABEL[message.type]}
                 </h4>
                 <p className="mt-0.5 text-[11px] text-ink-subtle">{message.note}</p>
-                <pre className="mt-3 max-h-96 overflow-auto whitespace-pre-wrap break-words bg-surface/60 p-3 text-xs leading-relaxed text-ink">
+                <pre className="mt-3 max-h-96 overflow-auto whitespace-pre-wrap break-words p-3 text-xs leading-relaxed text-ink">
                   {message.text}
                 </pre>
               </article>

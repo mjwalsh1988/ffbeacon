@@ -121,12 +121,12 @@ export function PlayerBioOverview({ player }: { player: PlayerRow }) {
 
   return (
     <Panel eyebrow="Player" title="Overview" helper="Everything on file for this player.">
-      <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 lg:grid-cols-4">
         {facts.map((f) => {
           const Icon = f.icon;
           return (
-            <div key={f.label} className="border border-line bg-ground/50 px-3 py-2.5">
-              <dt className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
+            <div key={f.label} className="border-t border-line pt-2">
+              <dt className="ss-label flex items-center gap-1.5 font-semibold text-ink-subtle">
                 <Icon aria-hidden="true" className="h-3.5 w-3.5" />
                 {f.label}
               </dt>

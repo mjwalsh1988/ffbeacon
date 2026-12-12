@@ -42,21 +42,10 @@ import type { LeagueEmphasis } from "@/lib/league-emphasis";
 function scoreTone(score: number): {
   text: string;
   ring: string;
-  glow: string;
 } {
-  if (score >= 70)
-    return {
-      text: "text-accent",
-      ring: "border-accent/50",
-      glow: "shadow-[0_0_28px_-14px_rgba(34,211,238,0.95)]",
-    };
-  if (score >= 45)
-    return { text: "text-ink", ring: "border-line-accent", glow: "" };
-  return {
-    text: "text-violet-ink",
-    ring: "border-violet-ink/50",
-    glow: "shadow-[0_0_28px_-16px_rgba(168,85,247,0.9)]",
-  };
+  if (score >= 70) return { text: "text-ink", ring: "border-ink border-[3px]" };
+  if (score >= 45) return { text: "text-ink", ring: "border-ink" };
+  return { text: "text-flare-ink", ring: "border-flare-ink" };
 }
 
 function DivergenceChip({ team }: { team: PulseTeam }) {
@@ -69,7 +58,7 @@ function DivergenceChip({ team }: { team: PulseTeam }) {
   const cls = even
     ? "text-ink-muted"
     : better
-      ? "text-signal-success"
+      ? "text-ink"
       : "text-signal-danger";
   // The word carries the meaning; color only reinforces it.
   const word = even ? "even" : better ? `up ${d}` : `down ${Math.abs(d)}`;
@@ -151,8 +140,8 @@ export function PulseRankingsTable({
       <p className="mb-3 text-xs leading-relaxed text-ink-muted">
         {emphasis.valueHint}
       </p>
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+      <div className="overflow-x-auto ss-scroll">
+        <table className="ss-table w-full text-base">
           <caption className="sr-only">
             Power Pulse rankings, ordered by Power Pulse score. Columns: rank,
             team, Power Pulse score, outlook (competing, mid-table, or
@@ -165,7 +154,7 @@ export function PulseRankingsTable({
                 : "record, result, seed,"}{" "}
             and lineup efficiency. Activate a team to open its full breakdown.
           </caption>
-          <thead className="bg-surface text-left text-xs font-semibold uppercase tracking-wide text-ink-subtle">
+          <thead>
             <tr>
               <th
                 scope="col"
@@ -231,15 +220,15 @@ export function PulseRankingsTable({
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-line">
+          <tbody>
             {teams.map((team) => {
               const tone = scoreTone(team.powerPulse);
               const isOpen = expanded === team.rosterRowId;
               const detailId = `pulse-detail-${team.rosterRowId}`;
               return (
                 <Fragment key={team.rosterRowId}>
-                  <tr className="hover:bg-surface">
-                    <td className="w-px whitespace-nowrap px-2 py-2.5 text-center font-mono text-sm font-bold tabular-nums text-ink-muted">
+                  <tr className="hover:bg-wash">
+                    <td className="w-px whitespace-nowrap px-2 py-2.5 text-center ss-display text-3xl">
                       {team.pulseRank ?? "Unranked"}
                     </td>
 
@@ -250,7 +239,7 @@ export function PulseRankingsTable({
                         onClick={() => setSheetTeam(team)}
                         aria-haspopup="dialog"
                         aria-label={`Open the Power Pulse breakdown for ${team.teamName}, ranked ${team.pulseRank ?? "unranked"} of ${teamCount} with a Power Pulse of ${team.powerPulse}`}
-                        className="flex w-full min-h-11 items-center gap-2.5 text-left transition-colors hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus md:hidden"
+                        className="flex w-full min-h-11 items-center gap-2.5 text-left transition-colors hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus md:hidden"
                       >
                         <TeamIdentity
                           team={team}
@@ -259,7 +248,7 @@ export function PulseRankingsTable({
                       </button>
                       <Link
                         href={hrefFor(team)}
-                        className="hidden items-center gap-2.5 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus md:flex"
+                        className="hidden items-center gap-2.5 hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus md:flex"
                       >
                         <TeamIdentity team={team} />
                       </Link>
@@ -267,7 +256,7 @@ export function PulseRankingsTable({
 
                     <td className="px-3 py-2.5 text-center">
                       <span
-                        className={`inline-flex h-11 w-11 items-center justify-center border font-mono text-base font-extrabold tabular-nums ${tone.text} ${tone.ring} ${tone.glow}`}
+                        className={`inline-flex h-11 w-11 items-center justify-center border font-mono text-base font-extrabold tabular-nums ${tone.text} ${tone.ring}`}
                       >
                         {/* Real text plus the missing words sr-only in the
                             same element: an aria-label on a span is dropped. */}
@@ -338,7 +327,7 @@ export function PulseRankingsTable({
                         // it only then; a reference to a missing id is broken.
                         aria-controls={isOpen ? detailId : undefined}
                         aria-label={`${isOpen ? "Hide" : "Show"} the full breakdown for ${team.teamName}`}
-                        className="hidden h-9 w-9 items-center justify-center border border-line text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus md:inline-flex"
+                        className="hidden h-11 w-11 items-center justify-center border border-line text-ink-muted transition-colors hover:border-ink hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus md:inline-flex"
                       >
                         <Chevron open={isOpen} />
                       </button>
@@ -350,7 +339,7 @@ export function PulseRankingsTable({
                       <td
                         colSpan={10}
                         id={detailId}
-                        className="bg-ground/40 px-5 py-5"
+                        className="px-0 py-5"
                       >
                         <PulseDetail
                           team={team}
@@ -371,7 +360,7 @@ export function PulseRankingsTable({
       <p className="mt-3 text-xs leading-relaxed text-ink-muted">
         {phaseLine(phase, chopped)}
       </p>
-      <details className="mt-2 border border-line bg-ground/40 px-3 py-2">
+      <details className="mt-4 border-t-3 border-line pt-1">
         <summary className="min-h-11 cursor-pointer py-2 text-xs font-semibold text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
           What the columns mean
         </summary>
@@ -459,14 +448,14 @@ export function PulseRankingsTable({
                 type="button"
                 onClick={() => setSheetTeam(null)}
                 aria-label={`Close the ${sheetTeam.teamName} breakdown`}
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line text-ink-muted transition-colors hover:border-ink hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 <X aria-hidden="true" className="h-4 w-4" />
               </button>
             </header>
             {sheetTeam.status && (
-              <div className="mt-4 border border-line bg-ground px-4 py-3">
-                <span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-ink-subtle">
+              <div className="mt-4 border-t-3 border-line pt-3">
+                <span className="ss-kicker block">
                   Outlook
                 </span>
                 <span className="mt-1.5 block">
@@ -561,10 +550,10 @@ function PlayoffCell({ text, odds }: { text: string; odds: number | null }) {
       </span>
       <span
         aria-hidden="true"
-        className="h-1 w-12 overflow-hidden bg-ground"
+        className="ss-bar ss-bar-sm w-12 overflow-hidden"
       >
         <span
-          className="block h-full bg-violet"
+          className="ss-bar-fill block"
           style={{ width: `${Math.max(2, percent)}%` }}
         />
       </span>
@@ -591,15 +580,15 @@ function TitleCell({
   const percent = Math.round(odds * 100);
   return (
     <span className="inline-flex flex-col items-center gap-1">
-      <span className="font-mono text-base font-extrabold tabular-nums text-accent">
+      <span className="font-mono text-base font-extrabold tabular-nums text-ink">
         {text}
       </span>
       <span
         aria-hidden="true"
-        className="h-1 w-12 overflow-hidden bg-ground"
+        className="ss-bar ss-bar-sm w-12 overflow-hidden"
       >
         <span
-          className="block h-full bg-violet"
+          className="ss-bar-fill block"
           style={{ width: `${Math.max(2, percent)}%` }}
         />
       </span>
@@ -631,10 +620,10 @@ function ChopRiskCell({ odds }: { odds: number | null }) {
       </span>
       <span
         aria-hidden="true"
-        className="h-1 w-12 overflow-hidden bg-ground"
+        className="ss-bar ss-bar-sm ss-bar-flare w-12 overflow-hidden"
       >
         <span
-          className="block h-full bg-violet"
+          className="ss-bar-fill block"
           style={{ width: `${Math.max(2, percent)}%` }}
         />
       </span>

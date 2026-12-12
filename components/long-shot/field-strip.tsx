@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The field strip (plan 18A.1): a football field drawn as a strip of light,
+ * The field strip (plan 18A.1): a football field drawn as a flat strip,
  * every answer landing on it as far downfield as its rarity. Geometry lives in
  * lib/long-shot/field-geometry.ts.
  *
@@ -13,11 +13,12 @@
  * team's colors that fades after the flight and is then removed, and a Long
  * Shot landing flashes the end zone once. Under prefers-reduced-motion
  * nothing moves: the marker appears in place inside a fading two-color ring.
+ * Every fill is flat: ink, ground and wash tokens, plus team colors from data.
  * The trail, flash and ring are aria-hidden; the team is named as text
  * elsewhere, so the colors add nothing a reader needs.
  */
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import { NflTeamLogo } from "@/components/nfl-team-logo";
 import { PlayerHeadshot } from "@/components/player-headshot";
 import {
@@ -63,8 +64,6 @@ export function FieldStrip({
   labelMarkers?: boolean;
 }) {
   const reduced = useReducedMotion();
-  const uid = useId().replace(/:/g, "");
-  const beaconId = `ls-strip-beacon-${uid}`;
   const xs = markerPositions(records);
   const [phase, setPhase] = useState<"start" | "flying" | "fading" | "done">(flight ? "start" : "done");
   // The effect keys on this string, not on the flight object: the result panel
@@ -102,20 +101,14 @@ export function FieldStrip({
         viewBox="0 0 1000 120"
         role="img"
         aria-label={label}
-        className={`block w-full ${heightClass}`}
+        className={`block w-full text-ink ${heightClass}`}
         // The small strip is height-capped, so its drawing is narrower than
         // its box; pinning it left keeps it over the record list beneath it.
         preserveAspectRatio={size === "small" ? "xMinYMid meet" : "xMidYMid meet"}
       >
-        <defs>
-          <linearGradient id={beaconId} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#A855F7" />
-            <stop offset="1" stopColor="#22D3EE" />
-          </linearGradient>
-        </defs>
-        <rect x="0" y="0" width="1000" height="120" rx="14" fill="#0B0B14" />
-        <rect x="0" y="0" width="100" height="120" fill="#8A8A9C" opacity="0.08" />
-        <rect x="900" y="0" width="100" height="120" fill={`url(#${beaconId})`} opacity="0.22" />
+        <rect x="0" y="0" width="1000" height="120" fill="rgb(var(--c-wash))" />
+        <rect x="0" y="0" width="100" height="120" fill="rgb(var(--c-ground))" />
+        <rect x="900" y="0" width="100" height="120" fill="rgb(var(--c-ground))" />
         {flight?.tier === "long_shot" && flight.team && !reduced && phase !== "done" && (
           <g aria-hidden="true" className="ls-flash">
             <rect x="900" y="0" width="50" height="120" fill={flight.team.primary} />
@@ -123,10 +116,10 @@ export function FieldStrip({
           </g>
         )}
         {Array.from({ length: 9 }, (_, i) => (i + 1) * 100).map((x) => (
-          <line key={x} x1={x} y1="0" x2={x} y2="120" stroke="#2A2A47" strokeWidth="2" />
+          <line key={x} x1={x} y1="0" x2={x} y2="120" stroke="currentColor" strokeOpacity="0.35" strokeWidth="2" />
         ))}
         {Array.from({ length: 9 }, (_, i) => i * 100 + 150).map((x) => (
-          <g key={x} stroke="#1F1F33" strokeWidth="2">
+          <g key={x} stroke="currentColor" strokeOpacity="0.35" strokeWidth="2">
             <line x1={x} y1="27" x2={x} y2="33" />
             <line x1={x} y1="87" x2={x} y2="93" />
           </g>
@@ -138,11 +131,10 @@ export function FieldStrip({
           transform="rotate(-90 988 60)"
           textAnchor="middle"
           dominantBaseline="middle"
-          fontFamily="var(--font-geist-mono), ui-monospace, monospace"
+          fontFamily="var(--font-mono), ui-monospace, monospace"
           fontWeight="900"
           fontSize="14"
-          fill="#22D3EE"
-          opacity="0.7"
+          fill="currentColor"
           aria-hidden="true"
         >
           LONG SHOT
@@ -174,7 +166,7 @@ export function FieldStrip({
           const isFlight = flight?.position === r.position;
           if (r.pending) {
             return (
-              <circle key={r.position} cx={x} cy={CENTER_Y} r={MARKER_R - 2} fill="none" stroke="#2A2A47" strokeWidth="3" />
+              <circle key={r.position} cx={x} cy={CENTER_Y} r={MARKER_R - 2} fill="none" stroke="currentColor" strokeWidth="3" strokeDasharray="6 5" />
             );
           }
           const style = r.tier ? TIER_STYLE[r.tier] : null;
@@ -197,8 +189,8 @@ export function FieldStrip({
                 cx={x}
                 cy={CENTER_Y}
                 r={MARKER_R}
-                fill={style ? (r.tier === "long_shot" ? `url(#${beaconId})` : style.hex) : "none"}
-                stroke={style ? "#07070D" : MISS_STYLE.hex}
+                fill={style ? style.hex : "none"}
+                stroke={style ? "rgb(var(--c-ground))" : MISS_STYLE.hex}
                 strokeWidth="3"
               />
               <text
@@ -206,7 +198,7 @@ export function FieldStrip({
                 y={CENTER_Y}
                 textAnchor="middle"
                 dominantBaseline="central"
-                fontFamily="var(--font-geist-sans), system-ui, sans-serif"
+                fontFamily="var(--font-sans), system-ui, sans-serif"
                 fontWeight="700"
                 fontSize="16"
                 fill={style ? style.onMarker : MISS_STYLE.hex}
@@ -219,7 +211,7 @@ export function FieldStrip({
                   x={x}
                   y={CENTER_Y + 34}
                   textAnchor="middle"
-                  fontFamily="var(--font-geist-sans), system-ui, sans-serif"
+                  fontFamily="var(--font-sans), system-ui, sans-serif"
                   fontWeight="600"
                   fontSize="13"
                   fill={style ? style.hex : MISS_STYLE.hex}
@@ -237,7 +229,7 @@ export function FieldStrip({
         className={
           size === "small"
             ? "mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-muted"
-            : "mt-3 divide-y divide-line border-t border-line"
+            : "mt-3 divide-y divide-line border-t-3 border-line"
         }
         aria-label="Your answers, prompt by prompt"
       >
@@ -258,7 +250,7 @@ export function FieldStrip({
                 (r.sleeperId || r.playerName ? (
                   <PlayerHeadshot sleeperId={r.sleeperId ?? null} name="" size={32} />
                 ) : (
-                  <span className="h-8 w-8 shrink-0 border border-dashed border-line-accent" />
+                  <span className="h-8 w-8 shrink-0 border border-dashed border-line" />
                 ))}
               {showHeadshots && r.teamCode && <NflTeamLogo team={r.teamCode} size={16} />}
               <span className="min-w-0 flex-1 truncate text-ink">

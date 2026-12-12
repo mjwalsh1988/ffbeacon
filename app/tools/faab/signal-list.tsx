@@ -18,37 +18,40 @@ export function SignalList({ signals }: { signals: FaabSignal[] }) {
   return (
     <section
       aria-labelledby={headingId}
-      className="border border-line bg-surface/40 p-4"
+      className="border-t-3 border-line pt-4"
     >
       <h4
         id={headingId}
-        className="flex items-center gap-2 text-sm font-semibold text-ink"
+        className="ss-display flex items-center gap-2 text-[28px] text-ink"
       >
-        <Info aria-hidden="true" className="h-4 w-4 text-accent" />
+        <Info aria-hidden="true" className="h-5 w-5 shrink-0" />
         What moved it
       </h4>
-      <ul role="list" className="mt-3 space-y-3">
+      <ul role="list" className="mt-3">
         {signals.map((signal) => {
           const Icon = toneIcon(signal.tone);
           const movePct = Math.round((signal.multiplier - 1) * 100);
           return (
-            <li key={signal.id} className="flex items-start gap-2.5">
+            <li
+              key={signal.id}
+              className="flex items-start gap-2.5 border-b border-line py-3"
+            >
               <Icon
                 aria-hidden="true"
-                className={`mt-0.5 h-4 w-4 shrink-0 ${toneClass(signal.tone)}`}
+                className={`mt-1 h-4 w-4 shrink-0 ${toneClass(signal.tone)}`}
               />
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-ink">
+                <p className="text-base font-bold text-ink">
                   {signal.label}
                   {movePct !== 0 && (
-                    <span className={`ml-2 text-xs font-medium ${toneClass(signal.tone)}`}>
+                    <span className={`ss-fig ml-2 text-sm font-semibold ${toneClass(signal.tone)}`}>
                       {movePct > 0
                         ? `${movePct}% to the bid`
                         : `${Math.abs(movePct)}% off the bid`}
                     </span>
                   )}
                 </p>
-                <p className="mt-0.5 text-sm leading-relaxed text-ink-muted">
+                <p className="mt-0.5 text-base leading-normal text-ink-muted">
                   {signal.detail}
                 </p>
               </div>

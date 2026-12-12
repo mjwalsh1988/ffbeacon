@@ -1,8 +1,8 @@
 /**
  * One leaderboard row (plan 18A.10): rank in a fixed 44 px column, avatar,
  * name (linked to the Signal profile only when it is live), and the figure
- * right-aligned. The reader's own row carries a cyan "You" chip and a cyan
- * left border. Every column stays at every width; the second figure drops
+ * right-aligned. The reader's own row carries a lamp "You" tag and the filled
+ * violet own-row treatment. Every column stays at every width; the second figure drops
  * under the name below sm rather than disappearing.
  */
 
@@ -38,8 +38,8 @@ export function BoardRowItem({
   secondaryLabel: string | null;
 }) {
   return (
-    <li className={`flex items-center gap-3 border-b border-line py-2 pl-2 pr-1 ${row.isYou ? "border-l-2 border-l-accent" : ""}`}>
-      <span className="w-11 shrink-0 text-xl font-black tabular-nums text-ink-muted">
+    <li className={`flex items-center gap-3 border-b border-line py-2 pl-2 pr-1 ${row.isYou ? "ss-row-mine" : ""}`}>
+      <span className="ss-display w-11 shrink-0 text-[30px] tabular-nums text-ink-muted">
         {row.rank}
         <span className="sr-only">. </span>
       </span>
@@ -48,7 +48,7 @@ export function BoardRowItem({
         <span className="flex flex-wrap items-center gap-2">
           <BoardName row={row} />
           {row.isYou && (
-            <span className="border border-accent px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-accent">
+            <span className="ss-tag ss-tag-lamp">
               You
             </span>
           )}

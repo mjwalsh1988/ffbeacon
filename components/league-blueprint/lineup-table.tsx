@@ -55,7 +55,7 @@ export function LineupTable({ view, number }: { view: BlueprintView; number: str
               <th scope="col" className={`${TH} hidden sm:table-cell`}>Call</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-line/70 border-b border-line">
+          <tbody className="divide-y divide-line border-b border-line">
             {view.lineup.map((slot, i) => {
               const p = slot.playerId ? view.players[slot.playerId] : null;
               const call = p ? view.calls[p.id] : undefined;

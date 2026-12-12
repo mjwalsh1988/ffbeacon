@@ -21,18 +21,18 @@ export function BidReasons({ reasons }: { reasons: string[] }) {
   return (
     <section
       aria-labelledby={headingId}
-      className="border border-line bg-surface/40 p-4"
+      className="border-t-3 border-line pt-4"
     >
       <h4
         id={headingId}
-        className="flex items-center gap-2 text-sm font-semibold text-ink"
+        className="ss-display flex items-center gap-2 text-[28px] text-ink"
       >
-        <Info aria-hidden="true" className="h-4 w-4 text-accent" />
+        <Info aria-hidden="true" className="h-5 w-5 shrink-0" />
         Why this number
       </h4>
       <ul role="list" className="mt-3 space-y-2">
         {reasons.map((reason) => (
-          <li key={reason} className="text-sm leading-relaxed text-ink-muted">
+          <li key={reason} className="text-base leading-normal text-ink-muted">
             {reason}
           </li>
         ))}

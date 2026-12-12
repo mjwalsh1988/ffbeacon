@@ -16,17 +16,7 @@ import type { LeaderboardPosition } from "@/lib/league-leaderboards/types";
 import { PULSE_POSITIONS } from "@/lib/power-pulse/types";
 import { loadRemoteImages, sleeperPlayerImageUrl } from "@/lib/og/assets";
 import { sleeperAvatarUrl } from "@/lib/sleeper-avatar-url";
-import {
-  fitText,
-  OG_COLORS as C,
-  OG_GRADIENT,
-  OG_POSITION_COLORS,
-  OG_ROOT_STYLE,
-  OG_SIZE,
-  OgAccentBar,
-  OgBrandMark,
-  ogResponseOptions,
-} from "@/lib/og/brand";
+import { fitText, OG_COLORS as C, OG_DISPLAY_STYLE, OG_MONO_STYLE, OG_POSITION_COLORS, OG_ROOT_STYLE, OG_SIZE, OgAccentBar, OgBrandMark, ogResponseOptions } from "@/lib/og/brand";
 import { clip } from "@/lib/og/display-name";
 import { renderHeadlineCard } from "@/lib/og/headline-card";
 
@@ -47,7 +37,7 @@ export const runtime = "nodejs";
  *
  * Reads the same ten-minute cached view the page renders from and never starts
  * a league sync, so a crawler cannot make the site call Sleeper. FF Beacon brand
- * only: the beacon gradient, Geist, the wordmark. No gold.
+ * only: the night palette, the brand faces, the wordmark. No gold.
  */
 
 // Ten minutes, the same as the view it is drawn from. Owners and the unowned
@@ -56,7 +46,6 @@ export const runtime = "nodejs";
 // different from the sentence announced with it.
 const LONG_CACHE = "public, s-maxage=600, stale-while-revalidate=600";
 const SHORT_CACHE = "public, s-maxage=300, stale-while-revalidate=600";
-const PANEL = "#0B0B14";
 const PAD_X = 46;
 /** Height left for the body on a 630 card, after header, title and footer. */
 const BODY_H = 370;
@@ -86,29 +75,29 @@ function placeholder(top: string, bottom: string, subhead: string): ImageRespons
   );
 }
 
-function Img({ src, size, radius }: { src: string | null; size: number; radius: number }) {
+function Img({ src, size }: { src: string | null; size: number }) {
   if (!src) {
-    return <div style={{ display: "flex", width: size, height: size, borderRadius: radius, background: C.line, flexShrink: 0 }} />;
+    return <div style={{ display: "flex", width: size, height: size, background: C.ink, flexShrink: 0 }} />;
   }
   return (
     // Satori draws this into a PNG; next/image has nothing to optimize here.
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt="" width={size} height={size} style={{ width: size, height: size, borderRadius: radius, objectFit: "cover", background: C.line, flexShrink: 0 }} />
+    <img src={src} alt="" width={size} height={size} style={{ width: size, height: size, objectFit: "cover", background: C.ink, flexShrink: 0 }} />
   );
 }
 
+/** A square position tag. Positions differ by their letters; lamp is kept for the one highlight. */
 function PosPill({ position, size = 16 }: { position: string; size?: number }) {
-  const color = OG_POSITION_COLORS[position] ?? C.inkMuted;
+  const color = OG_POSITION_COLORS[position] === C.lamp ? C.ink : (OG_POSITION_COLORS[position] ?? C.muted);
   return (
     <div
       style={{
+        ...OG_MONO_STYLE,
         display: "flex",
         padding: `1px ${Math.round(size * 0.5)}px`,
-        borderRadius: 7,
         border: `2px solid ${color}`,
         color,
         fontSize: size,
-        fontWeight: 900,
         flexShrink: 0,
       }}
     >
@@ -117,17 +106,16 @@ function PosPill({ position, size = 16 }: { position: string; size?: number }) {
   );
 }
 
-function Tag({ text, color = C.inkMuted, size = 15 }: { text: string; color?: string; size?: number }) {
+function Tag({ text, color = C.muted, size = 15 }: { text: string; color?: string; size?: number }) {
   return (
     <div
       style={{
+        ...OG_MONO_STYLE,
         display: "flex",
         padding: "1px 10px",
-        borderRadius: 999,
-        border: `1.5px solid ${C.line}`,
+        border: `1.5px solid ${C.ink}`,
         color,
         fontSize: size,
-        fontWeight: 700,
         flexShrink: 0,
       }}
     >
@@ -136,7 +124,7 @@ function Tag({ text, color = C.inkMuted, size = 15 }: { text: string; color?: st
   );
 }
 
-const PLAYOFF_COLOR = C.purple;
+const PLAYOFF_COLOR = C.violetInk;
 
 /** "on Team", "Free agent", "for Team", "benched by Team". */
 function ownerText(e: PlayerShareEntry, max: number): string {
@@ -146,7 +134,7 @@ function ownerText(e: PlayerShareEntry, max: number): string {
 }
 
 function rankColor(rank: number): string {
-  return rank === 1 ? C.cyan : rank === 2 ? C.purple : rank === 3 ? C.ink : C.inkSubtle;
+  return rank <= 3 ? C.ink : C.muted;
 }
 
 function Frame({
@@ -163,37 +151,26 @@ function Frame({
   return (
     <div style={{ ...OG_ROOT_STYLE, padding: `32px ${PAD_X}px 26px ${PAD_X}px` }}>
       <OgAccentBar />
-      <div
-        style={{
-          position: "absolute",
-          top: -170,
-          left: -130,
-          width: 560,
-          height: 560,
-          borderRadius: 280,
-          background: "radial-gradient(circle, rgba(168,85,247,0.28) 0%, rgba(168,85,247,0) 70%)",
-        }}
-      />
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <OgBrandMark size={32} />
         <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
-          <div style={{ display: "flex", color: C.cyan, fontSize: 15, fontWeight: 900, letterSpacing: 3 }}>LEADERBOARDS</div>
-          <div style={{ display: "flex", color: C.inkMuted, fontSize: league.fontSize, fontWeight: 500 }}>{league.text}</div>
+          <div style={{ ...OG_MONO_STYLE, display: "flex", color: C.muted, fontSize: 15, letterSpacing: 3 }}>LEADERBOARDS</div>
+          <div style={{ display: "flex", color: C.muted, fontSize: league.fontSize, fontWeight: 500 }}>{league.text}</div>
         </div>
       </div>
 
       <div style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 12 }}>
-        <div style={{ display: "flex", fontSize: title.fontSize, fontWeight: 900, letterSpacing: -1 }}>{title.text}</div>
-        <Tag text={card.scope} color={C.cyan} size={17} />
+        <div style={{ ...OG_DISPLAY_STYLE, display: "flex", fontSize: title.fontSize + 6, lineHeight: 1.05 }}>{title.text}</div>
+        <Tag text={card.scope} color={C.ink} size={17} />
         {card.playoff && <Tag text="Playoffs" color={PLAYOFF_COLOR} size={17} />}
       </div>
-      <div style={{ display: "flex", color: C.inkMuted, fontSize: 19, fontWeight: 500, marginTop: 2 }}>
+      <div style={{ display: "flex", color: C.muted, fontSize: 19, fontWeight: 500, marginTop: 2 }}>
         {clip(card.subtitle, 96)}
       </div>
 
       <div style={{ display: "flex", flex: 1, marginTop: 16 }}>{children}</div>
 
-      <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 12, color: C.ink, fontSize: 19, fontWeight: 900 }}>
+      <div style={{ ...OG_MONO_STYLE, display: "flex", justifyContent: "flex-end", marginTop: 12, color: C.ink, fontSize: 19 }}>
         ffbeacon.com
       </div>
     </div>
@@ -205,48 +182,47 @@ function Frame({
 function Featured({ e, photo }: { e: PlayerShareEntry; photo: string | null }) {
   const name = fitText(e.name, { width: 170, maxSize: 30, minSize: 20, maxLines: 2 });
   return (
-    <div style={{ display: "flex", width: 340, padding: 3, borderRadius: 24, background: OG_GRADIENT, flexShrink: 0 }}>
+    <div style={{ display: "flex", width: 340, borderTop: `3px solid ${C.ink}`, flexShrink: 0 }}>
       <div
         style={{
           display: "flex",
           flexDirection: "column",
           justifyContent: "center",
           width: "100%",
-          borderRadius: 21,
-          background: PANEL,
-          padding: "18px 20px",
+          padding: "18px 20px 18px 0",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-          <div style={{ display: "flex", padding: 4, borderRadius: 20, background: OG_GRADIENT }}>
-            <Img src={photo} size={104} radius={16} />
+          <div style={{ display: "flex" }}>
+            <Img src={photo} size={104} />
           </div>
           <div style={{ display: "flex", flexDirection: "column", flex: 1, gap: 7 }}>
             {/* A row of its own, so the chip keeps its own width inside the column. */}
             <div style={{ display: "flex" }}>
-              <Tag text={e.rank === 1 ? "1st" : `#${e.rank}`} color={C.cyan} size={16} />
+              <Tag text={e.rank === 1 ? "1st" : `#${e.rank}`} color={C.ink} size={16} />
             </div>
-            <div style={{ display: "flex", fontSize: name.fontSize, fontWeight: 900, lineHeight: 1.1 }}>{name.text}</div>
+            <div style={{ ...OG_DISPLAY_STYLE, display: "flex", fontSize: name.fontSize + 6, lineHeight: 1.1 }}>{name.text}</div>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <PosPill position={e.position} />
-              {e.nflTeam && <div style={{ display: "flex", color: C.inkMuted, fontSize: 17, fontWeight: 700 }}>{e.nflTeam}</div>}
+              {e.nflTeam && <div style={{ display: "flex", color: C.muted, fontSize: 17, fontWeight: 700 }}>{e.nflTeam}</div>}
             </div>
           </div>
         </div>
         <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 16 }}>
-          <div style={{ display: "flex", fontSize: 66, fontWeight: 900, color: C.cyan, letterSpacing: -2 }}>{e.points.toFixed(1)}</div>
-          <div style={{ display: "flex", fontSize: 19, color: C.inkMuted, fontWeight: 700 }}>pts</div>
+          {/* The one lamp highlight in a players image: the leader's total. */}
+          <div style={{ ...OG_MONO_STYLE, display: "flex", fontSize: 58, color: C.lamp }}>{e.points.toFixed(1)}</div>
+          <div style={{ ...OG_MONO_STYLE, display: "flex", fontSize: 19, color: C.muted }}>pts</div>
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginTop: 4 }}>
           {e.week !== null && <Tag text={`Week ${e.week}`} />}
           {e.playoff && <Tag text="Playoffs" color={PLAYOFF_COLOR} />}
           {e.perGame !== null && e.games !== null && e.games > 1 && (
-            <div style={{ display: "flex", color: C.inkMuted, fontSize: 17, fontWeight: 500 }}>
+            <div style={{ display: "flex", color: C.muted, fontSize: 17, fontWeight: 500 }}>
               {`${e.perGame.toFixed(1)} a game, ${e.games} ${e.games === 1 ? "game" : "games"}`}
             </div>
           )}
         </div>
-        <div style={{ display: "flex", marginTop: 6, color: e.ownerName ? C.ink : C.inkMuted, fontSize: 19, fontWeight: 700 }}>
+        <div style={{ display: "flex", marginTop: 6, color: e.ownerName ? C.ink : C.muted, fontSize: 19, fontWeight: 700 }}>
           {ownerText(e, 24)}
         </div>
       </div>
@@ -262,31 +238,29 @@ function RunnerUp({ e, photo }: { e: PlayerShareEntry; photo: string | null }) {
         flexDirection: "column",
         justifyContent: "center",
         flex: 1,
-        padding: "12px 16px",
-        borderRadius: 20,
-        background: PANEL,
-        border: `2px solid ${e.rank === 2 ? "rgba(168,85,247,0.55)" : C.line}`,
+        padding: "12px 16px 0 0",
+        borderTop: `3px solid ${C.ink}`,
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-        <Img src={photo} size={64} radius={12} />
+        <Img src={photo} size={64} />
         <div style={{ display: "flex", flexDirection: "column", flex: 1, gap: 4 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <div style={{ display: "flex", fontSize: 22, fontWeight: 900, color: rankColor(e.rank) }}>{`#${e.rank}`}</div>
+            <div style={{ ...OG_DISPLAY_STYLE, display: "flex", fontSize: 28, color: rankColor(e.rank) }}>{`#${e.rank}`}</div>
             <PosPill position={e.position} size={14} />
-            {e.nflTeam && <div style={{ display: "flex", color: C.inkSubtle, fontSize: 15, fontWeight: 700 }}>{e.nflTeam}</div>}
+            {e.nflTeam && <div style={{ display: "flex", color: C.muted, fontSize: 15, fontWeight: 700 }}>{e.nflTeam}</div>}
           </div>
-          <div style={{ display: "flex", fontSize: 22, fontWeight: 900 }}>{clip(e.name, 20)}</div>
+          <div style={{ ...OG_DISPLAY_STYLE, display: "flex", fontSize: 28 }}>{clip(e.name, 20)}</div>
         </div>
       </div>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginTop: 8 }}>
         <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
-          <div style={{ display: "flex", fontSize: 36, fontWeight: 900, letterSpacing: -1 }}>{e.points.toFixed(1)}</div>
-          <div style={{ display: "flex", fontSize: 15, color: C.inkMuted, fontWeight: 700 }}>pts</div>
+          <div style={{ ...OG_MONO_STYLE, display: "flex", fontSize: 32 }}>{e.points.toFixed(1)}</div>
+          <div style={{ ...OG_MONO_STYLE, display: "flex", fontSize: 15, color: C.muted }}>pts</div>
         </div>
         {e.week !== null && <Tag text={`Wk ${e.week}`} size={14} />}
       </div>
-      <div style={{ display: "flex", color: e.ownerName ? C.inkMuted : C.inkSubtle, fontSize: 16, fontWeight: 600 }}>
+      <div style={{ display: "flex", color: e.ownerName ? C.muted : C.muted, fontSize: 16, fontWeight: 600 }}>
         {ownerText(e, 26)}
       </div>
     </div>
@@ -302,13 +276,11 @@ function CompactRow({ e }: { e: PlayerShareEntry }) {
         alignItems: "center",
         gap: 10,
         flex: 1,
-        padding: "0 12px",
-        borderRadius: 12,
-        background: "rgba(255,255,255,0.025)",
-        border: `1px solid ${C.line}`,
+        padding: "0",
+        borderBottom: `1px solid ${C.ink}`,
       }}
     >
-      <div style={{ display: "flex", width: 30, justifyContent: "center", fontSize: 19, fontWeight: 900, color: C.inkSubtle }}>
+      <div style={{ ...OG_DISPLAY_STYLE, display: "flex", width: 30, justifyContent: "center", fontSize: 24, color: C.muted }}>
         {String(e.rank)}
       </div>
       <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
@@ -316,9 +288,9 @@ function CompactRow({ e }: { e: PlayerShareEntry }) {
           <div style={{ display: "flex", fontSize: 18, fontWeight: 900 }}>{clip(e.name, 22)}</div>
           <PosPill position={e.position} size={11} />
         </div>
-        <div style={{ display: "flex", fontSize: 13, color: C.inkSubtle, fontWeight: 600 }}>{meta}</div>
+        <div style={{ display: "flex", fontSize: 13, color: C.muted, fontWeight: 600 }}>{meta}</div>
       </div>
-      <div style={{ display: "flex", fontSize: 21, fontWeight: 900, letterSpacing: -0.5 }}>{e.points.toFixed(1)}</div>
+      <div style={{ ...OG_MONO_STYLE, display: "flex", fontSize: 19 }}>{e.points.toFixed(1)}</div>
     </div>
   );
 }
@@ -386,16 +358,14 @@ function TeamRow({ e, avatar, rowH, wide }: { e: TeamShareEntry; avatar: string 
         gap: 12,
         width: "100%",
         height: "100%",
-        padding: "0 16px",
-        borderRadius: lead ? 13 : 14,
-        background: PANEL,
-        border: lead ? "none" : `1px solid ${C.line}`,
+        padding: "0",
+        borderBottom: `1px solid ${C.ink}`,
       }}
     >
-      <div style={{ display: "flex", width: 34, justifyContent: "center", fontSize: 24, fontWeight: 900, color: rankColor(e.rank) }}>
+      <div style={{ ...OG_DISPLAY_STYLE, display: "flex", width: 34, justifyContent: "center", fontSize: 30, color: rankColor(e.rank) }}>
         {String(e.rank)}
       </div>
-      <Img src={avatar} size={rowH >= 60 ? 40 : 34} radius={999} />
+      <Img src={avatar} size={rowH >= 60 ? 40 : 34} />
       <div style={{ display: "flex", flexDirection: "column", flex: 1, gap: 3 }}>
         <div style={{ display: "flex", fontSize: nameSize, fontWeight: 900 }}>{clip(e.teamName, wide ? 40 : 24)}</div>
         {(e.week !== null || detail) && (
@@ -405,12 +375,12 @@ function TeamRow({ e, avatar, rowH, wide }: { e: TeamShareEntry; avatar: string 
             {e.breakdown.slice(0, wide ? 9 : 6).map((b) => (
               <div key={b.position} style={{ display: "flex", alignItems: "center", gap: 3 }}>
                 <PosPill position={b.position} size={11} />
-                <div style={{ display: "flex", fontSize: 14, fontWeight: 700, color: C.inkMuted }}>{String(b.count)}</div>
+                <div style={{ display: "flex", fontSize: 14, fontWeight: 700, color: C.muted }}>{String(b.count)}</div>
               </div>
             ))}
             {/* Never dropped silently: a narrow row says how many positions it could not draw. */}
             {e.breakdown.length > (wide ? 9 : 6) && (
-              <div style={{ display: "flex", fontSize: 14, fontWeight: 700, color: C.inkSubtle }}>
+              <div style={{ display: "flex", fontSize: 14, fontWeight: 700, color: C.muted }}>
                 {`+${e.breakdown.length - (wide ? 9 : 6)} more`}
               </div>
             )}
@@ -418,15 +388,15 @@ function TeamRow({ e, avatar, rowH, wide }: { e: TeamShareEntry; avatar: string 
         )}
       </div>
       <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
-        <div style={{ display: "flex", fontSize: rowH >= 60 ? 30 : 26, fontWeight: 900, color: lead ? C.cyan : C.ink, letterSpacing: -0.5 }}>
+        {/* The one lamp highlight in a teams image: the leader's figure. */}
+        <div style={{ ...OG_MONO_STYLE, display: "flex", fontSize: rowH >= 60 ? 28 : 24, color: lead ? C.lamp : C.ink }}>
           {e.valueText}
         </div>
-        <div style={{ display: "flex", fontSize: 14, color: C.inkSubtle, fontWeight: 700 }}>{e.unit === "points" ? "pts" : e.unit}</div>
+        <div style={{ ...OG_MONO_STYLE, display: "flex", fontSize: 14, color: C.muted }}>{e.unit === "points" ? "pts" : e.unit}</div>
       </div>
     </div>
   );
-  if (!lead) return <div style={{ display: "flex", height: rowH }}>{inner}</div>;
-  return <div style={{ display: "flex", height: rowH, padding: 2, borderRadius: 15, background: OG_GRADIENT }}>{inner}</div>;
+  return <div style={{ display: "flex", height: rowH }}>{inner}</div>;
 }
 
 function TeamsBody({ entries, avatars }: { entries: TeamShareEntry[]; avatars: (string | null)[] }) {
@@ -452,11 +422,11 @@ function TeamsBody({ entries, avatars }: { entries: TeamShareEntry[]; avatars: (
 function GameSide({ side, avatar }: { side: GameShareSide; avatar: string | null }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-      <Img src={avatar} size={26} radius={999} />
-      <div style={{ display: "flex", flex: 1, fontSize: 21, fontWeight: side.won ? 900 : 500, color: side.won ? C.ink : C.inkMuted }}>
+      <Img src={avatar} size={26} />
+      <div style={{ display: "flex", flex: 1, fontSize: 21, fontWeight: side.won ? 900 : 500, color: side.won ? C.ink : C.muted }}>
         {clip(side.teamName, 40)}
       </div>
-      <div style={{ display: "flex", fontSize: 21, fontWeight: side.won ? 900 : 500, color: side.won ? C.ink : C.inkMuted }}>
+      <div style={{ display: "flex", fontSize: 21, fontWeight: side.won ? 900 : 500, color: side.won ? C.ink : C.muted }}>
         {side.points.toFixed(1)}
       </div>
     </div>
@@ -476,20 +446,19 @@ function GamesBody({ entries, figureLabel, avatars }: { entries: GameShareEntry[
               gap: 22,
               width: "100%",
               height: "100%",
-              padding: "0 20px",
-              borderRadius: lead ? 14 : 15,
-              background: PANEL,
-              border: lead ? "none" : `1px solid ${C.line}`,
+              padding: "0",
+              borderBottom: `1px solid ${C.ink}`,
             }}
           >
-            <div style={{ display: "flex", width: 34, justifyContent: "center", fontSize: 24, fontWeight: 900, color: rankColor(g.rank) }}>
+            <div style={{ ...OG_DISPLAY_STYLE, display: "flex", width: 34, justifyContent: "center", fontSize: 30, color: rankColor(g.rank) }}>
               {String(g.rank)}
             </div>
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 130 }}>
-              <div style={{ display: "flex", fontSize: 34, fontWeight: 900, color: lead ? C.cyan : C.ink, letterSpacing: -1 }}>
+              {/* The one lamp highlight in a games image: the leading game's figure. */}
+              <div style={{ ...OG_MONO_STYLE, display: "flex", fontSize: 30, color: lead ? C.lamp : C.ink }}>
                 {g.figure.toFixed(1)}
               </div>
-              <div style={{ display: "flex", fontSize: 13, fontWeight: 700, color: C.inkSubtle, letterSpacing: 2 }}>
+              <div style={{ ...OG_MONO_STYLE, display: "flex", fontSize: 13, color: C.muted, letterSpacing: 2 }}>
                 {figureLabel.toUpperCase()}
               </div>
             </div>
@@ -503,9 +472,7 @@ function GamesBody({ entries, figureLabel, avatars }: { entries: GameShareEntry[
             </div>
           </div>
         );
-        return lead ? (
-          <div key={`${g.week}-${g.rank}`} style={{ display: "flex", flex: 1, padding: 2, borderRadius: 16, background: OG_GRADIENT }}>{row}</div>
-        ) : (
+        return (
           <div key={`${g.week}-${g.rank}`} style={{ display: "flex", flex: 1 }}>{row}</div>
         );
       })}

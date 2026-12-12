@@ -11,19 +11,14 @@ import { BRIEF_DESK_SUBPAGES } from "@/lib/brief-desk-admin-nav";
  *  that looks current announces as current too. */
 export function BriefDeskSubNav() {
   const pathname = usePathname();
-  const chip = (active: boolean) =>
-    `inline-flex min-h-[44px] shrink-0 items-center border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-      active
-        ? "border-violet-ink bg-violet/10 text-ink"
-        : "border-line bg-surface text-ink-muted hover:text-ink"
-    }`;
+  const chip = () => "ss-subnav-link";
 
   return (
-    <nav aria-label="Beacon Desk sections" className="flex flex-wrap gap-2">
+    <nav aria-label="Beacon Desk sections" className="ss-rule-section flex flex-wrap gap-x-6 gap-y-1 border-b border-line">
       <Link
         href="/admin/brief-desk"
         aria-current={pathname === "/admin/brief-desk" ? "page" : undefined}
-        className={chip(pathname === "/admin/brief-desk")}
+        className={chip()}
       >
         Overview
       </Link>
@@ -34,7 +29,7 @@ export function BriefDeskSubNav() {
             key={p.href}
             href={p.href}
             aria-current={active ? "page" : undefined}
-            className={chip(active)}
+            className={chip()}
           >
             {p.label}
           </Link>

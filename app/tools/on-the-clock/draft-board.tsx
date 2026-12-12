@@ -40,6 +40,7 @@ import {
 } from "@/lib/on-the-clock/adp";
 import {
   positionColorKey,
+  POSITION_BADGE,
   POSITION_CELL,
   POSITION_CELL_FALLBACK,
 } from "@/lib/on-the-clock/position-colors";
@@ -135,15 +136,13 @@ function DraftBoardInner({
       tabIndex={0}
       role="region"
       aria-label="Draft board, scrollable"
-      className="mx-auto w-full max-w-[2400px] overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+      className="mx-auto w-full max-w-[2400px] overflow-x-auto border-t-3 border-line focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus"
     >
-      {/* border-separate + page-colored (base) background and spacing puts a thin gap
-          in the page's own color between every cell, so the solid drafted tiles read
-          as distinct blocks rather than one merged slab.
+      {/* Flat cells separated by 1 px rules (border-collapse).
           min-w-full lets the board stretch to fill wide viewports (no empty gutters on
           1440/2560 screens) while still growing past the container and scrolling
           horizontally when there are more seats than fit. */}
-      <table className="min-w-full border-separate border-spacing-[5px] bg-ground text-xs">
+      <table className="min-w-full border-collapse bg-ground text-xs">
         <caption className="sr-only">
           Draft board. Columns are draft seats, rows are rounds. Each cell names the
           overall pick number, and the drafted player when the pick has been made.
@@ -153,14 +152,14 @@ function DraftBoardInner({
         </caption>
         <thead>
           <tr>
-            <th scope="col" className="sticky left-0 z-10 bg-surface px-2 py-2 text-left text-ink-subtle">
+            <th scope="col" className="sticky left-0 z-10 border-b border-line bg-surface px-2 py-2 text-left text-ink-subtle">
               Round
             </th>
             {Array.from({ length: teams }, (_, i) => i + 1).map((seat) => (
               <th
                 key={seat}
                 scope="col"
-                className="min-w-[7.5rem] px-2 py-2 text-left font-semibold text-ink-muted"
+                className="min-w-[7.5rem] border-b border-line px-2 py-2 text-left font-semibold text-ink-muted"
               >
                 {teamName(seat)}
                 {seat === connectedUserSlot && (
@@ -173,7 +172,7 @@ function DraftBoardInner({
         <tbody>
           {Array.from({ length: rounds }, (_, r) => r + 1).map((round) => (
             <tr key={round}>
-              <th scope="row" className="sticky left-0 z-10 bg-surface px-2 py-2 text-left text-ink-subtle">
+              <th scope="row" className="sticky left-0 z-10 border-b border-line bg-surface px-2 py-2 text-left text-ink-subtle">
                 R{round}
               </th>
               {Array.from({ length: teams }, (_, i) => i + 1).map((seat) => {
@@ -226,7 +225,7 @@ function DraftBoardInner({
 
                 const stateText = pick ? shortName(pick) : "Open slot";
                 const subInfo = pick
-                  ? [pick.position, pick.team, `#${pickNo}`].filter(Boolean).join(", ")
+                  ? [pick.team, `#${pickNo}`].filter(Boolean).join(", ")
                   : "";
 
                 // Value-vs-ADP indicator for made, non-keeper picks with a known ADP.
@@ -282,15 +281,15 @@ function DraftBoardInner({
                 // stacking them would pick a color at random. The User icon in
                 // the corner still says whose pick it is.
                 const ring = placed
-                  ? "ring-2 ring-inset ring-ink shadow-[0_0_18px_-2px_rgba(244,244,248,0.55)]"
+                  ? "outline outline-3 -outline-offset-3 outline-ink"
                   : isOnClock
                     ? ""
                     : pick
                       ? isYours
-                        ? "ring-2 ring-inset ring-violet-ink shadow-[0_0_16px_-1px_rgba(168,85,247,0.85)]"
+                        ? ""
                         : ""
                       : isYours
-                        ? "ring-1 ring-inset ring-violet-ink/45"
+                        ? ""
                         : "";
 
                 return (
@@ -309,17 +308,17 @@ function DraftBoardInner({
                     // side footer. The footer overlays nothing: covering the
                     // position/team/pick line to save a row height would hide data
                     // that has nowhere else to go on this board.
-                    className={`relative px-2.5 ${
+                    className={`relative border border-line px-2.5 ${
                       isOnClock
                         ? `${placed ? "pb-[30px] pt-2" : "py-2"} align-middle`
                         : `${placed ? "pb-[30px]" : "pb-2"} pt-[31px] align-bottom `
                     } ${
                       isOnClock
-                        ? "otc-onclock-cell bg-accent/10"
+                        ? "otc-onclock-cell bg-ground"
                         : pick
-                          ? posFill
+                          ? `${posFill} ${isYours ? "ss-row-mine" : ""}`
                           : isYours
-                            ? "bg-violet/10"
+                            ? "bg-wash"
                             : ""
                     } ${ring}`}
                   >
@@ -333,7 +332,7 @@ function DraftBoardInner({
                       // One big, centered gold label (no duplicate "On the clock"
                       // line); the shine border around the cell is the CSS class above.
                       <div className="flex min-h-[3.25rem] flex-col items-center justify-center gap-1 text-center">
-                        <span className="text-sm font-extrabold uppercase leading-tight tracking-wide text-amber-300">
+                        <span className="text-sm font-extrabold uppercase leading-tight tracking-wide text-ink">
                           On the clock
                         </span>
                         <span className="text-[10px] font-medium text-ink-subtle">Pick #{pickNo}</span>
@@ -341,7 +340,7 @@ function DraftBoardInner({
                           <span
                             aria-hidden="true"
                             title={`Traded pick, now owned by ${newOwner}`}
-                            className="flex min-w-0 items-center gap-1 border border-accent/40 bg-accent/15 px-1 py-px text-[9px] font-semibold text-accent"
+                            className="flex min-w-0 items-center gap-1 border border-line px-1 py-px text-[9px] font-semibold text-ink"
                           >
                             <ArrowLeftRight aria-hidden="true" className="h-2.5 w-2.5 shrink-0" />
                             <span className="truncate">{newOwner}</span>
@@ -359,19 +358,19 @@ function DraftBoardInner({
                         <span className="absolute left-1.5 top-1 flex items-center gap-1 text-[10px] font-medium text-ink-subtle">
                           #{pickNo}
                           {isYours && (
-                            <User aria-hidden="true" className="h-3 w-3 text-violet-ink" />
+                            <User aria-hidden="true" className="h-3 w-3 text-ink" />
                           )}
                           {/* Value-vs-ADP indicator: one unique icon per verdict,
                               same spot in every cell. Decorative here because the
                               cell aria-label already carries the comparison. */}
                           {adpVerdict === "value" && (
                             <span aria-hidden="true" title={adpLabel ?? "Good value vs ADP"}>
-                              <Gem className="h-3 w-3 text-emerald-300" />
+                              <Gem className="h-3 w-3 text-ink" />
                             </span>
                           )}
                           {adpVerdict === "reach" && (
                             <span aria-hidden="true" title={adpLabel ?? "Possible reach vs ADP"}>
-                              <AlertTriangle className="h-3 w-3 text-amber-300" />
+                              <AlertTriangle className="h-3 w-3 text-ink" />
                             </span>
                           )}
                         </span>
@@ -379,7 +378,7 @@ function DraftBoardInner({
                           <span
                             aria-hidden="true"
                             title={`Traded pick, now owned by ${newOwner}`}
-                            className="absolute right-1 top-1 flex min-w-0 max-w-[60%] items-center gap-1 border border-accent/40 bg-accent/15 px-1 py-px text-[9px] font-semibold text-accent"
+                            className="absolute right-1 top-1 flex min-w-0 max-w-[60%] items-center gap-1 border border-line px-1 py-px text-[9px] font-semibold text-ink"
                           >
                             <ArrowLeftRight aria-hidden="true" className="h-2.5 w-2.5 shrink-0" />
                             <span className="truncate">{newOwner}</span>
@@ -399,6 +398,11 @@ function DraftBoardInner({
                               />
                             </span>
                             <span className="min-w-0">
+                              {posKey && (
+                                <span className={`${POSITION_BADGE[posKey]} mb-0.5 text-[10px]`}>
+                                  {pick.position}
+                                </span>
+                              )}
                               <span className="block truncate font-medium text-ink">{stateText}</span>
                               <span className="block truncate text-[10px] text-ink-subtle">
                                 {subInfo}
@@ -430,8 +434,8 @@ function DraftBoardInner({
                           isOnClock ? "" : ""
                         } ${
                           placed.side === "a"
-                            ? "bg-violet text-black"
-                            : "bg-lamp text-black"
+                            ? "bg-violet text-on-violet"
+                            : "bg-lamp text-on-lamp"
                         }`}
                       >
                         <span className="flex min-w-0 items-center gap-1">

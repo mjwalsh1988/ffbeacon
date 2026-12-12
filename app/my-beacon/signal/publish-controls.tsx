@@ -55,7 +55,7 @@ export function PublishControls({
   const isLive = status === "published" && visibility === "public";
 
   return (
-    <div className="border border-line bg-surface p-5 sm:p-6">
+    <div className="border-t-[3px] border-line pt-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <p className="text-sm font-medium text-ink">Publish status</p>
@@ -72,7 +72,7 @@ export function PublishControls({
           disabled={pending}
           aria-pressed={status === "published"}
           onClick={() => persist({ status: status === "published" ? "draft" : "published", visibility })}
-          className="inline-flex h-11 shrink-0 items-center justify-center gap-2 bg-violet px-5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
+          className="ss-btn ss-btn-violet"
         >
           {status === "published" ? "Switch to draft" : "Publish profile"}
         </button>
@@ -143,7 +143,7 @@ function VisibilityOption({
   return (
     <label
       className={`flex cursor-pointer items-start gap-3 border p-3 ${
-        checked ? "border-violet-ink/60 bg-violet/10" : "border-line bg-ground"
+        checked ? "border-line bg-wash" : "border-line bg-ground"
       } ${disabled ? "opacity-60" : ""}`}
     >
       <input

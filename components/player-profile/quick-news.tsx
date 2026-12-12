@@ -23,28 +23,14 @@ export function QuickNews({
   return (
     <section
       aria-labelledby="quick-news-title"
-      className="relative overflow-hidden border border-line bg-surface/60 p-5"
-      style={{ boxShadow: "0 0 80px -52px rgba(34, 211, 238, 0.5)" }}
+      className="border-t-3 border-line pt-4"
     >
-      <span
-        aria-hidden="true"
-        className="absolute inset-x-0 top-0 h-px"
-        style={{
-          backgroundImage:
-            "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-        }}
-      />
       <div className="flex items-start gap-4">
-        <span
-          aria-hidden="true"
-          className="flex h-10 w-10 shrink-0 items-center justify-center border border-accent/50 bg-ground text-accent"
-        >
-          <Newspaper className="h-5 w-5" />
-        </span>
+        <Newspaper aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-ink" />
         <div className="min-w-0">
           <p
             id="quick-news-title"
-            className="text-[10px] font-semibold uppercase tracking-[0.18em] text-accent"
+            className="ss-kicker"
           >
             Latest headline
           </p>
@@ -54,7 +40,7 @@ export function QuickNews({
                 {article.href ? (
                   <Link
                     href={article.href}
-                    className="hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                    className="underline underline-offset-2"
                   >
                     {article.title}
                   </Link>

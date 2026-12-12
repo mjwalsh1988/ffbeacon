@@ -66,9 +66,8 @@ export function PositionRail({
 }) {
   const rowBase =
     "flex min-h-11 items-center justify-between gap-3 border px-3 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
-  const on = "border-accent/60 bg-accent/10 text-accent";
-  const off =
-    "border-transparent text-ink-muted hover:border-line-accent hover:bg-ink/[0.04] hover:text-ink";
+  const on = "border-ink bg-ink text-ground";
+  const off = "border-transparent text-ink-muted hover:bg-wash hover:text-ink";
 
   return (
     <Panel
@@ -147,12 +146,12 @@ export function WeekRail({
             const phase = weekPhase(w, currentWeek);
             const active = w === week;
             const tone = active
-              ? "border-accent/60 bg-accent/10 text-accent"
+              ? "border-ink bg-ink text-ground"
               : phase === "past"
-                ? "border-line bg-ground/50 text-ink-subtle hover:border-line-accent hover:text-ink-muted"
+                ? "border-ink-subtle text-ink-subtle hover:bg-wash"
                 : phase === "current"
-                  ? "border-violet-ink/40 bg-violet/10 text-violet-ink hover:border-violet-ink/70"
-                  : "border-line bg-surface/60 text-ink-muted hover:border-line-accent hover:text-ink";
+                  ? "border-violet-ink text-violet-ink hover:bg-wash"
+                  : "border-ink text-ink hover:bg-wash";
             return (
               <li key={w}>
                 <Link
@@ -183,30 +182,20 @@ export function WeekRail({
 /** The calculator pitch. The one thing the board cannot do for a reader. */
 export function CalculatorRail() {
   return (
-    <div
-      className="p-px"
-      style={{ backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)" }}
-    >
-      <div className="p-4" style={{ background: "#16162A" }}>
-        <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-accent">
-          <Wallet aria-hidden="true" className="h-3.5 w-3.5" />
-          Your league, not a standard one
-        </p>
-        <h2 className="mt-2 text-base font-bold tracking-tight text-ink">
-          Price a claim properly
-        </h2>
-        <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
-          Every bid here is what it has taken to win a player like him, as a share of the
-          budget. Connect your Sleeper league and the calculator adds what he is worth to your
-          roster, who you would drop, and what your rivals can still spend.
-        </p>
-        <Link
-          href="/tools/faab"
-          className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-1.5 bg-violet px-4 py-2.5 text-sm font-semibold text-[#07070D] transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
-        >
-          Open the FAAB calculator
-        </Link>
-      </div>
+    <div className="ss-section">
+      <p className="ss-kicker flex items-center gap-2">
+        <Wallet aria-hidden="true" className="h-3.5 w-3.5" />
+        Your league, not a standard one
+      </p>
+      <h2 className="ss-display mt-2 text-[28px] text-ink">Price a claim properly</h2>
+      <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+        Every bid here is what it has taken to win a player like him, as a share of the
+        budget. Connect your Sleeper league and the calculator adds what he is worth to your
+        roster, who you would drop, and what your rivals can still spend.
+      </p>
+      <Link href="/tools/faab" className="ss-btn ss-btn-violet mt-3 w-full">
+        Open the FAAB calculator
+      </Link>
     </div>
   );
 }
@@ -289,7 +278,7 @@ export function NextRail({ links }: { links: { href: string; title: string; body
           <li key={link.href}>
             <Link
               href={link.href}
-              className="flex min-h-11 flex-col justify-center border border-transparent px-3 py-2 transition-colors hover:border-line-accent hover:bg-ink/[0.04] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="flex min-h-11 flex-col justify-center border-b border-line px-3 py-2 hover:bg-wash"
             >
               <span className="text-sm font-semibold text-ink">{link.title}</span>
               <span className="mt-0.5 text-xs leading-relaxed text-ink-muted">{link.body}</span>

@@ -1,10 +1,9 @@
 /**
- * Result reveal card: the four completed-round outcomes (won, solved_late,
- * failed, skipped), modeled on ResultHero in
- * app/tools/trade-calculator/trade-result.tsx (eyebrow + headline + gradient
- * numeral layout, tone-by-outcome border/glow, Chip-style readouts). Pure
- * presentational; the caller (signal-scout-client.tsx) owns focus management
- * for the id below.
+ * Result reveal: the four completed-round outcomes (won, solved_late,
+ * failed, skipped). Laid out as a ruled sheet with no card box: a kicker, the
+ * outcome headline, the score at poster size in ss-display, and a mono tag for
+ * the outcome. Pure presentational; the caller (signal-scout-client.tsx) owns
+ * focus management for the id below.
  */
 
 import { BadgeCheck } from "lucide-react";
@@ -13,11 +12,7 @@ import { PlayerHeadshot } from "@/components/player-headshot";
 import { ClueGrid } from "./clue-grid";
 import { BadReads } from "./bad-reads";
 
-const BEACON_GRADIENT = "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)";
-
 interface Tone {
-  border: string;
-  glow: string;
   eyebrowClass: string;
   headline: string;
   headlineClass: string;
@@ -32,32 +27,24 @@ function buildTones(maxWrongGuesses: number): Record<CompletedRoundDto["status"]
 
   return {
     won: {
-      border: "border-accent/50",
-      glow: "rgba(34, 211, 238, 0.18)",
       eyebrowClass: "text-accent",
       headline: "Signal Found",
-      headlineClass: "",
+      headlineClass: "text-ink",
       subline: "Clean decode. The signal is yours.",
     },
     solved_late: {
-      border: "border-signal-warning/40",
-      glow: "rgba(245, 158, 11, 0.16)",
       eyebrowClass: "text-signal-warning",
       headline: "Signal Found Too Late",
       headlineClass: "text-signal-warning",
       subline: "The signal burned out before you decoded it. No points, and your Signal Streak resets.",
     },
     failed: {
-      border: "border-signal-danger/40",
-      glow: "rgba(239, 68, 68, 0.16)",
       eyebrowClass: "text-signal-danger",
       headline: "Signal Lost",
       headlineClass: "text-signal-danger",
       subline: failedSubline,
     },
     skipped: {
-      border: "border-line",
-      glow: "rgba(148, 163, 184, 0.10)",
       eyebrowClass: "text-ink-subtle",
       headline: "Signal Skipped",
       headlineClass: "text-ink",
@@ -91,69 +78,48 @@ export function ResultCard({ round, showPlayerImages, streaks }: ResultCardProps
   }`;
 
   return (
-    <div
-      className={`relative overflow-hidden border ${tone.border} bg-surface p-5 sm:p-6 ${
-        isWon ? "" : ""
-      }`}
-    >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 "
-        style={{
-          background: `radial-gradient(circle, ${tone.glow} 0%, transparent 70%)`,
-        }}
-      />
-
+    <div className="border-t-[6px] border-line pt-5 sm:pt-6">
       <p role="alert" className="sr-only">
         {alertText}
       </p>
 
-      <div className="relative">
-        <p className={`text-xs font-semibold uppercase tracking-[0.18em] ${tone.eyebrowClass}`}>
-          Round complete
-        </p>
+      <div>
+        <p className={`ss-kicker ${tone.eyebrowClass}`}>Round complete</p>
 
         <div className="mt-2 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <h3
             id="signal-scout-result-heading"
             tabIndex={-1}
             aria-label={tone.headline}
-            className="max-w-xl text-2xl font-semibold leading-tight tracking-tight sm:text-3xl"
+            className="ss-display max-w-xl text-[clamp(32px,5vw,48px)]"
           >
-            {isWon ? (
-              <span className="" style={{ backgroundImage: BEACON_GRADIENT }}>
-                {tone.headline}
-              </span>
-            ) : (
-              <span className={tone.headlineClass}>{tone.headline}</span>
-            )}
+            <span className={tone.headlineClass}>{tone.headline}</span>
           </h3>
 
           <div className="shrink-0 sm:text-right">
             {isWon ? (
-              <p
-                className="text-4xl font-bold tabular-nums sm:text-5xl"
-                style={{ backgroundImage: BEACON_GRADIENT }}
-              >
+              <p className="ss-display text-[clamp(64px,12vw,120px)] text-accent">
                 {round.scoreAwarded.toLocaleString("en-US")}
               </p>
             ) : (
-              <p className="text-4xl font-bold tabular-nums text-ink-subtle sm:text-5xl">0</p>
+              <p className="ss-display text-[clamp(64px,12vw,120px)] text-ink-subtle">0</p>
             )}
-            <p className="text-xs text-ink-subtle">{isWon ? "points banked" : "no score"}</p>
+            <p className="mt-1 text-sm text-ink-subtle">{isWon ? "points banked" : "no score"}</p>
           </div>
         </div>
 
-        <p className="mt-2 text-sm text-ink-muted">{tone.subline}</p>
-
         {cleanRead && (
-          <span className="mt-3 inline-flex items-center gap-1.5 border border-accent/60 bg-accent/10 px-3 py-1 text-xs font-semibold text-accent">
-            <BadgeCheck aria-hidden="true" className="h-3.5 w-3.5" />
-            Clean Read
-          </span>
+          <div className="mt-3">
+            <span className="ss-tag ss-tag-lamp inline-flex items-center gap-1.5">
+              <BadgeCheck aria-hidden="true" className="h-3.5 w-3.5" />
+              Clean Read
+            </span>
+          </div>
         )}
 
-        <div className="mt-5 flex items-center gap-3">
+        <p className="mt-3 text-base text-ink-muted">{tone.subline}</p>
+
+        <div className="mt-5 flex items-center gap-3 border-t-[3px] border-line pt-5">
           {/* Decorative: the player's name renders as adjacent visible text below. */}
           <PlayerHeadshot
             sleeperId={showPlayerImages ? round.target.sleeperId : null}
@@ -161,7 +127,7 @@ export function ResultCard({ round, showPlayerImages, streaks }: ResultCardProps
             size={64}
           />
           <div className="min-w-0">
-            <p className="text-lg font-semibold text-ink">{round.target.name}</p>
+            <p className="text-lg font-bold text-ink">{round.target.name}</p>
             <p className="text-sm text-ink-muted">
               {round.target.position}
               {round.target.team ? `, ${round.target.team}` : ""}
@@ -180,7 +146,7 @@ export function ResultCard({ round, showPlayerImages, streaks }: ResultCardProps
 
         <BadReads badReads={round.badReads} />
 
-        <div className="mt-6 border-t border-line pt-5">
+        <div className="mt-6 border-t-[3px] border-line pt-5">
           <ClueGrid
             clues={round.allClues}
             heading="Full clue sheet"
@@ -204,9 +170,9 @@ function StreakChip({
   marker?: "+1" | "reset";
 }) {
   return (
-    <span className="inline-flex items-center gap-1.5 border border-line bg-ground px-3 py-1 text-xs">
+    <span className="ss-tag inline-flex items-center gap-1.5">
       <span className="text-ink-subtle">{label}:</span>
-      <span className="font-mono font-medium text-ink">{value}</span>
+      <span className="font-mono font-semibold text-ink">{value}</span>
       {marker === "+1" && <span className="text-accent">+1</span>}
       {marker === "reset" && <span className="text-ink-subtle">reset</span>}
     </span>

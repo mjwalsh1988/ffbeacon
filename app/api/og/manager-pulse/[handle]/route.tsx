@@ -4,7 +4,8 @@ import { createAdminClient } from "@/lib/supabase/server";
 import {
   fitText,
   OG_COLORS as C,
-  OG_GRADIENT,
+  OG_DISPLAY_STYLE,
+  OG_MONO_STYLE,
   OG_ROOT_STYLE,
   OgAccentBar,
   OgBrandMark,
@@ -67,17 +68,29 @@ export async function GET(_request: Request, { params }: { params: Promise<{ han
         <OgAccentBar />
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexShrink: 0 }}>
           <OgBrandMark />
-          <p style={{ fontSize: 20, fontWeight: 900, color: C.cyan, margin: 0, letterSpacing: 4, textTransform: "uppercase" }}>
+          <p style={{ ...OG_MONO_STYLE, fontSize: 20, color: C.muted, margin: 0, letterSpacing: 4, textTransform: "uppercase" }}>
             Manager Pulse
           </p>
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", flex: 1, justifyContent: "center", minHeight: 0 }}>
-          <p style={{ fontSize: 24, color: C.inkMuted, margin: 0 }}>Sleeper scouting report, {seasons}</p>
-          <p style={{ fontSize: name.fontSize, fontWeight: 900, letterSpacing: -1.5, lineHeight: 1.1, margin: "10px 0 0 0" }}>
+          <p style={{ fontSize: 24, color: C.muted, margin: 0 }}>Sleeper scouting report, {seasons}</p>
+          <p
+            style={{
+              ...OG_DISPLAY_STYLE,
+              textTransform: "none",
+              fontSize: name.fontSize,
+              lineHeight: 1.1,
+              margin: "10px 0 0 0",
+              alignSelf: "flex-start",
+              background: C.lamp,
+              color: C.onLamp,
+              padding: "0 14px",
+            }}
+          >
             @{name.text}
           </p>
-          <p style={{ fontSize: 26, color: C.inkMuted, margin: "14px 0 0 0", lineHeight: 1.35, maxWidth: 1000 }}>
+          <p style={{ fontSize: 26, color: C.muted, margin: "14px 0 0 0", lineHeight: 1.35, maxWidth: 1000 }}>
             How they draft, who they trade with, what they overpay for, and what they win.
           </p>
           <div style={{ display: "flex", gap: 16, marginTop: 30 }}>
@@ -87,17 +100,15 @@ export async function GET(_request: Request, { params }: { params: Promise<{ han
                 style={{
                   display: "flex",
                   flexDirection: "column",
-                  padding: "14px 22px",
-                  borderRadius: 14,
-                  border: `1px solid ${C.line}`,
-                  background: "rgba(15,15,26,0.7)",
+                  padding: "14px 22px 0 0",
+                  borderTop: `3px solid ${C.ink}`,
                   minWidth: 180,
                 }}
               >
-                <p style={{ fontSize: 16, fontWeight: 900, color: C.inkSubtle, margin: 0, letterSpacing: 2, textTransform: "uppercase" }}>
+                <p style={{ ...OG_MONO_STYLE, fontSize: 16, color: C.muted, margin: 0, letterSpacing: 2, textTransform: "uppercase" }}>
                   {s.label}
                 </p>
-                <p style={{ fontSize: 40, fontWeight: 900, margin: "4px 0 0 0", color: C.ink }}>{s.value}</p>
+                <p style={{ ...OG_MONO_STYLE, fontSize: 40, margin: "4px 0 0 0", color: C.ink }}>{s.value}</p>
               </div>
             ))}
           </div>
@@ -112,9 +123,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ han
 
 function Footer() {
   return (
-    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: `1px solid ${C.line}`, paddingTop: 16, flexShrink: 0 }}>
-      <p style={{ fontSize: 20, color: C.inkSubtle, margin: 0 }}>Know who you are trading with</p>
-      <p style={{ fontSize: 20, fontWeight: 900, color: C.inkMuted, margin: 0 }}>ffbeacon.com/tools/manager-pulse</p>
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: `1px solid ${C.ink}`, paddingTop: 16, flexShrink: 0 }}>
+      <p style={{ fontSize: 20, color: C.muted, margin: 0 }}>Know who you are trading with</p>
+      <p style={{ fontSize: 20, fontWeight: 900, color: C.muted, margin: 0 }}>ffbeacon.com/tools/manager-pulse</p>
     </div>
   );
 }
@@ -129,23 +140,22 @@ function genericCard(): Response {
           <OgBrandMark />
         </div>
         <div style={{ display: "flex", flexDirection: "column", flex: 1, justifyContent: "center" }}>
-          <p style={{ fontSize: 19, fontWeight: 900, color: C.cyan, margin: 0, textTransform: "uppercase", letterSpacing: 4 }}>
+          <p style={{ ...OG_MONO_STYLE, fontSize: 19, color: C.muted, margin: 0, textTransform: "uppercase", letterSpacing: 4 }}>
             Sleeper manager report
           </p>
-          <p style={{ fontSize: 68, fontWeight: 900, letterSpacing: -1.5, lineHeight: 1.1, margin: "14px 0 0 0" }}>
+          <p style={{ ...OG_DISPLAY_STYLE, fontSize: 96, lineHeight: 1.1, margin: "14px 0 0 0" }}>
             Know who you are
           </p>
           <p
             style={{
-              fontSize: 68,
-              fontWeight: 900,
-              letterSpacing: -1.5,
-              lineHeight: 1.22,
-              paddingBottom: 6,
+              ...OG_DISPLAY_STYLE,
+              fontSize: 96,
+              lineHeight: 1.1,
               margin: 0,
-              background: OG_GRADIENT,
-              backgroundClip: "text",
-              color: "transparent",
+              alignSelf: "flex-start",
+              background: C.lamp,
+              color: C.onLamp,
+              padding: "0 14px",
               display: "flex",
             }}
           >

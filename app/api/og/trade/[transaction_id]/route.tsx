@@ -8,19 +8,16 @@ import { loadLeagueDraftSlots } from "@/lib/league-pick-slots";
 import { loadStartupPickIndex, collectStartupPickQueries } from "@/lib/league-startup-picks";
 import type { SleeperLeague } from "@/lib/sleeper";
 import { OG_FONT_FAMILY, OG_FONTS } from "@/lib/og/assets";
-import { OgBrandMark } from "@/lib/og/brand";
+import { OgBrandMark, OG_COLORS, OG_DISPLAY_STYLE, OG_MONO_STYLE } from "@/lib/og/brand";
 
 export const runtime = "nodejs";
 
 const SIZE = { width: 1200, height: 630 } as const;
-const BG = "#0F0F1A";
-const BG_BASE = "#07070D";
-const INK = "#F4F4F8";
-const INK_MUTED = "#A8A8B8";
-const INK_SUBTLE = "#8A8A9C";
-const PURPLE = "#A855F7";
-const CYAN = "#22D3EE";
-const LINE = "#1F1F33";
+const BG = OG_COLORS.ground;
+const INK = OG_COLORS.ink;
+const INK_MUTED = OG_COLORS.muted;
+const INK_SUBTLE = OG_COLORS.muted;
+const LINE = OG_COLORS.ink;
 
 /**
  * GET /api/og/trade/[transaction_id]
@@ -157,14 +154,14 @@ export async function GET(
           height: "100%",
           display: "flex",
           flexDirection: "column",
-          background: `linear-gradient(180deg, ${BG} 0%, ${BG_BASE} 100%)`,
+          background: OG_COLORS.ground,
           color: INK,
           fontFamily: OG_FONT_FAMILY,
           padding: 48,
           position: "relative",
         }}
       >
-        {/* Beacon gradient accent */}
+        {/* Ink rule along the top edge */}
         <div
           style={{
             position: "absolute",
@@ -172,7 +169,7 @@ export async function GET(
             left: 0,
             right: 0,
             height: 6,
-            background: `linear-gradient(135deg, ${PURPLE} 0%, ${CYAN} 100%)`,
+            background: OG_COLORS.ink,
           }}
         />
 
@@ -188,22 +185,26 @@ export async function GET(
 
         <p
           style={{
+            ...OG_MONO_STYLE,
             fontSize: 16,
-            color: PURPLE,
+            color: INK_MUTED,
             margin: 0,
             textTransform: "uppercase",
             letterSpacing: 3,
-            fontWeight: 900,
           }}
         >
           Trade
         </p>
         <h1
           style={{
-            fontSize: 44,
-            fontWeight: 900,
-            letterSpacing: -1,
+            ...OG_DISPLAY_STYLE,
+            fontSize: 64,
+            lineHeight: 1.05,
             margin: "8px 0 24px 0",
+            alignSelf: "flex-start",
+            background: OG_COLORS.lamp,
+            color: OG_COLORS.onLamp,
+            padding: "0 14px",
           }}
         >
           {verdictText}
@@ -228,17 +229,15 @@ export async function GET(
                   flex: 1,
                   display: "flex",
                   flexDirection: "column",
-                  padding: 24,
-                  borderRadius: 16,
-                  border: `2px solid ${isWinner ? CYAN : LINE}`,
-                  background: isWinner ? "rgba(34, 211, 238, 0.08)" : "rgba(255, 255, 255, 0.02)",
+                  padding: "16px 0 0 0",
+                  borderTop: `${isWinner ? 6 : 3}px solid ${LINE}`,
                 }}
               >
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
                   <p
                     style={{
-                      fontSize: 24,
-                      fontWeight: 900,
+                      ...OG_DISPLAY_STYLE,
+                      fontSize: 32,
                       color: INK,
                       margin: 0,
                     }}
@@ -247,11 +246,10 @@ export async function GET(
                   </p>
                   <p
                     style={{
+                      ...OG_MONO_STYLE,
                       fontSize: 28,
-                      fontWeight: 900,
-                      color: isWinner ? CYAN : INK,
+                      color: INK,
                       margin: 0,
-                      fontFamily: OG_FONT_FAMILY,
                     }}
                   >
                     {formatNumber(side.totalValue)}
@@ -290,11 +288,9 @@ export async function GET(
                       {p.noValue ? (
                         // Words, never a "0" (plan IDP-126): no value source
                         // prices this player.
-                        // #8A8A9C is the site's current ink-subtle, which passes
-                        // AA; the INK_SUBTLE constant above predates it.
-                        <p style={{ margin: 0, color: "#8A8A9C" }}>No market value</p>
+                        <p style={{ margin: 0, color: OG_COLORS.muted }}>No market value</p>
                       ) : (
-                        <p style={{ margin: 0, color: INK_MUTED, fontFamily: OG_FONT_FAMILY }}>
+                        <p style={{ ...OG_MONO_STYLE, margin: 0, color: INK_MUTED }}>
                           {formatNumber(p.value)}
                         </p>
                       )}
@@ -318,7 +314,7 @@ export async function GET(
                           </span>
                         )}
                       </p>
-                      <p style={{ margin: 0, color: INK_MUTED, fontFamily: OG_FONT_FAMILY }}>
+                      <p style={{ ...OG_MONO_STYLE, margin: 0, color: INK_MUTED }}>
                         {formatNumber(pick.value)}
                       </p>
                     </div>
@@ -393,7 +389,7 @@ function notFoundImage(reason: string): Response {
           fontFamily: OG_FONT_FAMILY,
         }}
       >
-        <p style={{ fontSize: 48, fontWeight: 900, margin: 0 }}>FF Beacon</p>
+        <p style={{ ...OG_DISPLAY_STYLE, fontSize: 64, margin: 0 }}>FF Beacon</p>
         <p style={{ fontSize: 24, color: INK_MUTED, marginTop: 16 }}>{reason}</p>
       </div>
     ),

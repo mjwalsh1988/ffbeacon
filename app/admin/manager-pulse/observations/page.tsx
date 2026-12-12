@@ -97,7 +97,7 @@ export default async function ManagerPulseObservationsPage() {
     <>
       <ManagerPulseSubnav />
       <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
-        <h1 className="text-2xl font-semibold tracking-tight text-ink">Manager Pulse draft clock</h1>
+        <h1 className="ss-display text-[clamp(40px,5vw,64px)]">Manager Pulse draft clock</h1>
         <p className="mt-2 max-w-2xl text-sm text-ink-muted">
           Sleeper publishes no timestamp on a draft pick. This table is our own measurement, written
           only while a live draft is being watched, so it is the honest answer to whether the draft
@@ -105,7 +105,7 @@ export default async function ManagerPulseObservationsPage() {
         </p>
 
         {totalPicks === 0 ? (
-          <div className="mt-8 border border-line bg-surface/40 p-6">
+          <div className="mt-8 border-t-3 border-line pt-4">
             <p className="text-sm text-ink">Nothing observed yet.</p>
             <p className="mt-2 text-sm text-ink-muted">
               Per-pick timing accumulates from the first live draft the On The Clock poller watches.
@@ -115,7 +115,7 @@ export default async function ManagerPulseObservationsPage() {
         ) : (
           <>
             {rowsCapped ? (
-              <p className="mt-4 border border-signal-warning/40 bg-signal-warning/10 px-3 py-2 text-xs text-signal-warning">
+              <p className="mt-4 text-xs text-signal-warning border-t-3 border-line pt-3">
                 Distinct drafts, the season breakdown and the median gap below are computed from the{" "}
                 {MAX_OBSERVATION_ROWS} most recent observations, not the full history. The counts above
                 the fold (total picks, null gaps, autopick coverage) are exact for every observation
@@ -124,7 +124,7 @@ export default async function ManagerPulseObservationsPage() {
             ) : null}
 
             <section aria-labelledby="mp-obs-totals" className="mt-6">
-              <h2 id="mp-obs-totals" className="text-lg font-semibold tracking-tight text-ink">
+              <h2 id="mp-obs-totals" className="ss-display text-[clamp(24px,3vw,32px)]">
                 Totals
               </h2>
               <div className="mt-3 grid gap-4 sm:grid-cols-2">
@@ -141,7 +141,7 @@ export default async function ManagerPulseObservationsPage() {
             <MedianGap rows={rows} rowsCapped={rowsCapped} />
 
             <section aria-labelledby="mp-obs-gaps" className="mt-8">
-              <h2 id="mp-obs-gaps" className="text-lg font-semibold tracking-tight text-ink">
+              <h2 id="mp-obs-gaps" className="ss-display text-[clamp(24px,3vw,32px)]">
                 Observations with no measurable gap
               </h2>
               <p className="mt-2 max-w-2xl text-sm text-ink-muted">
@@ -154,7 +154,7 @@ export default async function ManagerPulseObservationsPage() {
             </section>
 
             <section aria-labelledby="mp-obs-autopick" className="mt-8">
-              <h2 id="mp-obs-autopick" className="text-lg font-semibold tracking-tight text-ink">
+              <h2 id="mp-obs-autopick" className="ss-display text-[clamp(24px,3vw,32px)]">
                 Autopick coverage
               </h2>
               <p className="mt-2 max-w-2xl text-sm text-ink-muted">
@@ -173,7 +173,7 @@ export default async function ManagerPulseObservationsPage() {
 
 function StatCard({ label, value }: { label: string; value: number }) {
   return (
-    <div className="border border-line bg-surface/60 p-4">
+    <div className="border-t-3 border-line pt-4">
       <p className="text-xs font-medium uppercase tracking-wide text-ink-subtle">{label}</p>
       <p className="mt-1 text-2xl font-bold text-ink">{value}</p>
     </div>
@@ -200,36 +200,36 @@ function SeasonBreakdown({ rows, rowsCapped }: { rows: ObservationRow[]; rowsCap
 
   return (
     <section aria-labelledby="mp-obs-seasons" className="mt-8">
-      <h2 id="mp-obs-seasons" className="text-lg font-semibold tracking-tight text-ink">
+      <h2 id="mp-obs-seasons" className="ss-display text-[clamp(24px,3vw,32px)]">
         Coverage by season
       </h2>
       <p className="mt-1 text-sm text-ink-muted">
         Newest season first{rowsCapped ? ", from the most recent observations" : ""}.
       </p>
-      <div className="mt-3 overflow-x-auto border border-line">
-        <table className="w-full text-sm">
+      <div className="mt-3 overflow-x-auto ss-scroll">
+        <table className="ss-table w-full">
           <caption className="sr-only">Draft pick observation coverage by season, newest first</caption>
-          <thead className="bg-surface/60 text-xs uppercase tracking-wide text-ink-subtle">
+          <thead>
             <tr>
-              <th scope="col" className="px-3 py-2 text-left font-semibold">
+              <th scope="col">
                 Season
               </th>
-              <th scope="col" className="px-3 py-2 text-left font-semibold">
+              <th scope="col">
                 Drafts
               </th>
-              <th scope="col" className="px-3 py-2 text-left font-semibold">
+              <th scope="col">
                 Picks
               </th>
             </tr>
           </thead>
           <tbody>
             {seasonRows.map(([season, { drafts, picks }]) => (
-              <tr key={season} className="border-t border-line/60">
-                <th scope="row" className="px-3 py-2 text-left font-normal text-ink">
+              <tr key={season}>
+                <th scope="row">
                   {season}
                 </th>
-                <td className="px-3 py-2 text-ink-muted">{drafts.size}</td>
-                <td className="px-3 py-2 text-ink-muted">{picks}</td>
+                <td className="text-ink-muted">{drafts.size}</td>
+                <td className="text-ink-muted">{picks}</td>
               </tr>
             ))}
           </tbody>
@@ -247,7 +247,7 @@ function MedianGap({ rows, rowsCapped }: { rows: ObservationRow[]; rowsCapped: b
 
   return (
     <section aria-labelledby="mp-obs-median" className="mt-8">
-      <h2 id="mp-obs-median" className="text-lg font-semibold tracking-tight text-ink">
+      <h2 id="mp-obs-median" className="ss-display text-[clamp(24px,3vw,32px)]">
         Median observation gap
       </h2>
       {gaps.length === 0 ? (

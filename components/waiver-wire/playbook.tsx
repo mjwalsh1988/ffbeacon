@@ -3,11 +3,9 @@
  * idea callout, the "try it" prompt, and the icon tile grid that replaces a
  * bulleted list wherever the list is really four or five parallel ideas.
  *
- * WHY CARDS AND TILES. The lessons used to be a narrow column of headings and
- * paragraphs under a full-width board, so the page changed width halfway down
- * and then became an unbroken run of text. Each lesson is now a card at the
- * board's own width, opened by a numbered icon badge, and the parallel lists
- * are tiles a reader can take in at a glance. The words are unchanged; the
+ * WHY RULED SECTIONS AND TILES. Each lesson is a section opened by a 3 px
+ * rule and a display numeral at the board's own width, and the parallel lists
+ * are ruled rows with an icon a reader can take in at a glance. The words are unchanged; the
  * reading line inside each card is still held to a comfortable measure.
  *
  * Every icon here is decoration beside a heading or a label that says the same
@@ -20,8 +18,8 @@ import Link from "next/link";
 import { ArrowRight, Lightbulb, type LucideIcon } from "lucide-react";
 
 const TONE = {
-  cyan: { hex: "#22D3EE", text: "text-accent", soft: "bg-accent/10" },
-  purple: { hex: "#A855F7", text: "text-violet-ink", soft: "bg-violet/15" },
+  cyan: { text: "text-accent" },
+  purple: { text: "text-violet-ink" },
 } as const;
 
 export type Tone = keyof typeof TONE;
@@ -56,52 +54,30 @@ export function LessonCard({
     <section
       id={id}
       aria-labelledby={headingId}
-      className="relative scroll-mt-32 overflow-hidden border border-line bg-surface/40 p-4 sm:p-7 xl:scroll-mt-28"
+      className="ss-section scroll-mt-4"
     >
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px"
-        style={{
-          backgroundImage: `linear-gradient(90deg, ${t.hex} 0%, ${t.hex}40 40%, transparent 100%)`,
-        }}
-      />
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 opacity-[0.12] blur-3xl"
-        style={{ background: t.hex }}
-      />
-
-      <div className="relative flex items-start gap-3 sm:gap-4">
-        <span
-          aria-hidden="true"
-          className="relative flex h-12 w-12 shrink-0 items-center justify-center sm:h-14 sm:w-14"
-          style={{
-            backgroundImage: `linear-gradient(140deg, ${t.hex}40 0%, ${t.hex}10 100%)`,
-            boxShadow: `inset 0 0 0 1px ${t.hex}55`,
-          }}
-        >
-          <Icon className={`h-5 w-5 sm:h-6 sm:w-6 ${t.text}`} />
-          <span className="absolute -bottom-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center border-2 border-ground bg-surface-elevated px-1 font-mono text-[10px] font-bold text-ink">
-            {number}
-          </span>
+      <div className="flex items-start gap-3 sm:gap-4">
+        <span aria-hidden="true" className="ss-display w-12 shrink-0 text-[44px] text-accent sm:w-16 sm:text-[56px]">
+          {number}
         </span>
         <div className="min-w-0 flex-1">
-          <p className={`text-[11px] font-semibold uppercase tracking-[0.18em] ${t.text}`}>
+          <p className={`ss-kicker ${t.text}`}>
             Lesson {number} of {total}
           </p>
           <h2
             id={headingId}
-            className="mt-1 text-xl font-bold tracking-tight text-ink sm:text-[26px] sm:leading-tight"
+            className="ss-display mt-2 text-[clamp(30px,4vw,44px)] text-ink"
           >
             {heading}
           </h2>
-          <p className="mt-1.5 inline-flex bg-ink/[0.05] px-2.5 py-0.5 text-xs font-medium text-ink-muted">
+          <p className="mt-2 flex items-start gap-2 text-base font-medium text-ink-muted">
+            <Icon aria-hidden="true" className={`mt-1 h-4 w-4 shrink-0 ${t.text}`} />
             {takeaway}
           </p>
         </div>
       </div>
 
-      <div className="relative mt-5 text-[15px] sm:text-base">{children}</div>
+      <div className="mt-5 text-base">{children}</div>
     </section>
   );
 }
@@ -114,25 +90,11 @@ export function Para({ children }: { children: React.ReactNode }) {
 /** The one sentence a lesson exists to leave behind. */
 export function KeyIdea({ children }: { children: React.ReactNode }) {
   return (
-    <div
-      className="mt-6 p-px"
-      style={{ backgroundImage: "linear-gradient(120deg, #A855F7 0%, #22D3EE 100%)" }}
-    >
-      <div className="flex gap-3 bg-[#12121F] p-4 sm:p-5">
-        <span
-          aria-hidden="true"
-          className="flex h-9 w-9 shrink-0 items-center justify-center bg-violet/15 text-violet-ink"
-        >
-          <Lightbulb className="h-4 w-4" />
-        </span>
-        <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-violet-ink">
-            Key idea
-          </p>
-          <p className="mt-1 text-[15px] font-medium leading-relaxed text-ink sm:text-base">
-            {children}
-          </p>
-        </div>
+    <div className="band mt-6 flex gap-3 px-4 py-4 sm:px-6 sm:py-5">
+      <Lightbulb aria-hidden="true" className="mt-1 h-5 w-5 shrink-0 text-accent" />
+      <div className="min-w-0">
+        <p className="ss-kicker">Key idea</p>
+        <p className="mt-1 text-base font-medium leading-relaxed text-ink">{children}</p>
       </div>
     </div>
   );
@@ -149,15 +111,12 @@ export function TryIt({
   children: React.ReactNode;
 }) {
   return (
-    <div className="mt-6 flex flex-col gap-3 border border-accent/30 bg-accent/[0.05] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-      <p className="text-sm leading-relaxed text-ink-muted">
-        <span className="font-semibold text-accent">Try it. </span>
+    <div className="mt-6 flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
+      <p className="text-base leading-relaxed text-ink-muted">
+        <span className="font-bold text-ink">Try it. </span>
         {children}
       </p>
-      <Link
-        href={href}
-        className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-1.5 border border-accent/50 bg-accent/10 px-4 py-2 text-sm font-semibold text-accent transition-colors hover:bg-accent/20 hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
-      >
+      <Link href={href} className="ss-btn ss-btn-outline w-full shrink-0 sm:w-auto">
         {label}
         <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
       </Link>
@@ -173,11 +132,11 @@ export type Tile = {
 };
 
 const TILE_TONE: Record<NonNullable<Tile["tone"]>, string> = {
-  cyan: "bg-accent/10 text-accent",
-  purple: "bg-violet/15 text-violet-ink",
-  success: "bg-signal-success/10 text-signal-success",
-  danger: "bg-signal-danger/10 text-signal-danger",
-  amber: "bg-position-te/10 text-position-te",
+  cyan: "text-accent",
+  purple: "text-violet-ink",
+  success: "text-ink",
+  danger: "text-signal-danger",
+  amber: "text-ink",
 };
 
 /**
@@ -199,17 +158,17 @@ export function TileGrid({
   const Title = headingLevel === 3 ? "h3" : "h4";
   const List = numbered ? "ol" : "ul";
   return (
-    <List role="list" className={`mt-5 grid gap-3 ${columns}`}>
+    <List role="list" className={`mt-5 grid gap-x-8 ${columns}`}>
       {tiles.map((tile, i) => {
         const Icon = tile.icon;
         return (
           <li
             key={tile.title}
-            className="relative flex min-w-0 gap-3 border border-line/80 bg-ground/50 p-4 transition-colors hover:border-line-accent"
+            className="flex min-w-0 gap-3 border-b border-line py-4"
           >
             <span
               aria-hidden="true"
-              className={`flex h-10 w-10 shrink-0 items-center justify-center ${TILE_TONE[tile.tone ?? "cyan"]}`}
+              className={`flex h-8 w-8 shrink-0 items-center justify-center ${TILE_TONE[tile.tone ?? "cyan"]}`}
             >
               <Icon className="h-5 w-5" />
             </span>

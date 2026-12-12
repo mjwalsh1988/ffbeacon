@@ -41,7 +41,7 @@ const READOUT_SPEAK_DELAY_MS = 200;
 const DOT_RADIUS = 3;
 const ACTIVE_DOT_RADIUS = 5.5;
 /** Ink color, matching the line chart's owned-player ring. */
-const RING_COLOR = "#F4F4F8";
+const RING_COLOR = "rgb(var(--c-ink))";
 
 function readoutText(row: WarTableRow, ordinal: { index: number; total: number }): string {
   const parts = [
@@ -199,7 +199,7 @@ export function WarScatterChart({
 
   if (geometry.points.length === 0) {
     return (
-      <p className="border border-line bg-ground/40 p-4 text-sm text-ink-muted">
+      <p className="border-t border-line pt-3 text-sm text-ink-muted">
         No current trade values for the players on this chart, so there is nothing to plot against
         wins. Try a different value source.
       </p>
@@ -255,8 +255,9 @@ export function WarScatterChart({
               y1={tick.y}
               x2={geometry.plot.right}
               y2={tick.y}
-              stroke="#1F1F33"
+              stroke="rgb(var(--c-ink-subtle))"
               strokeWidth="1"
+              strokeOpacity="0.4"
             />
           ))}
           {geometry.zeroY !== null && (
@@ -265,7 +266,7 @@ export function WarScatterChart({
               y1={geometry.zeroY}
               x2={geometry.plot.right}
               y2={geometry.zeroY}
-              stroke="#4A4A63"
+              stroke="rgb(var(--c-ink))"
               strokeWidth="1.5"
             />
           )}
@@ -276,7 +277,7 @@ export function WarScatterChart({
               y={tick.y + box.fontSize / 3}
               textAnchor="end"
               fontSize={box.fontSize}
-              fill="#8A8A9C"
+              fill="rgb(var(--c-ink-muted))"
             >
               {tick.label}
             </text>
@@ -288,7 +289,7 @@ export function WarScatterChart({
               y={geometry.plot.bottom + box.fontSize + 5}
               textAnchor="middle"
               fontSize={box.fontSize}
-              fill="#8A8A9C"
+              fill="rgb(var(--c-ink-muted))"
             >
               {tick.label}
             </text>
@@ -298,7 +299,7 @@ export function WarScatterChart({
             <path
               d={geometry.trend.d}
               fill="none"
-              stroke="#8A8A9C"
+              stroke="rgb(var(--c-ink-muted))"
               strokeWidth="1.5"
               strokeDasharray="5 4"
             />

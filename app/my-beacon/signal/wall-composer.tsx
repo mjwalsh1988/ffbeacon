@@ -250,12 +250,12 @@ export function WallComposer() {
   return (
     <form
       onSubmit={submit}
-      className="border border-line bg-surface p-5 sm:p-6"
+      className="border-t-[3px] border-line pt-5"
     >
-      <label htmlFor={fieldId} className="block text-sm font-medium text-ink">
+      <label htmlFor={fieldId} className="ss-field-label">
         Write a post
       </label>
-      <p id={helpId} className="mt-1 text-xs text-ink-muted">
+      <p id={helpId} className="mb-2 text-sm text-ink-muted">
         Up to {POST_BODY_MAX} characters, {POST_LINKS_MAX} links, and either{" "}
         {IMAGES_MAX} images or one GIF. Emoji can count as several characters, so
         the limit is measured the way the server stores it.
@@ -269,10 +269,10 @@ export function WallComposer() {
         aria-invalid={overLength || overLinks}
         rows={4}
         placeholder="Share a take, a lineup call, or a link."
-        className="mt-2 w-full resize-y border border-line bg-ground px-3 py-2.5 text-base text-ink caret-violet-ink placeholder:text-ink-subtle focus:border-violet-ink focus:outline-none"
+        className="ss-field resize-y"
       />
 
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs">
+      <div className="ss-fig mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm">
         <span className={overLength ? "font-semibold text-signal-danger" : "text-ink-muted"}>
           {graphemes} characters
           {overLength ? " (over the limit)" : ` of ${POST_BODY_MAX}`}
@@ -287,7 +287,7 @@ export function WallComposer() {
           {images.map((img, index) => (
             <li
               key={img.key}
-              className="flex gap-3 border border-line bg-ground p-3"
+              className="flex gap-3 border-b border-line py-3"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -296,8 +296,10 @@ export function WallComposer() {
                 className="h-20 w-20 shrink-0 object-cover"
               />
               <div className="min-w-0 flex-1">
-                <label className="block text-xs font-medium text-ink">
-                  Describe image {index + 1} (required)
+                <label className="block">
+                  <span className="ss-field-label">
+                    Describe image {index + 1} (required)
+                  </span>
                   <input
                     type="text"
                     value={img.alt}
@@ -306,10 +308,10 @@ export function WallComposer() {
                     aria-invalid={img.alt.trim().length === 0}
                     aria-describedby={`alt-hint-${img.key}`}
                     placeholder="Who or what is in this image?"
-                    className="mt-1 w-full border border-line bg-surface px-3 py-2 text-sm text-ink caret-violet-ink placeholder:text-ink-subtle focus:border-violet-ink focus:outline-none"
+                    className="ss-field"
                   />
                 </label>
-                <p id={`alt-hint-${img.key}`} className="mt-1 text-xs text-ink-muted">
+                <p id={`alt-hint-${img.key}`} className="mt-1 text-sm text-ink-muted">
                   {img.alt.trim().length} of 420 characters. This is read aloud to
                   people using a screen reader.
                 </p>
@@ -328,7 +330,7 @@ export function WallComposer() {
       )}
 
       {gif && (
-        <div className="mt-4 border border-line bg-ground p-3">
+        <div className="mt-4 border-b border-line py-3">
           <AnimatedGif
             gif={{
               giphyId: gif.giphy_id,
@@ -379,7 +381,7 @@ export function WallComposer() {
           type="submit"
           disabled={disabled}
           aria-describedby={missingAlt ? "alt-required-hint" : undefined}
-          className="inline-flex h-11 items-center justify-center gap-2 bg-violet px-5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
+          className="ss-btn"
         >
           <Send aria-hidden="true" className="h-4 w-4" />
           {pending ? "Posting..." : "Post"}
@@ -388,7 +390,7 @@ export function WallComposer() {
           type="button"
           onClick={() => fileInputRef.current?.click()}
           disabled={pending || uploading || hasGif || images.length >= IMAGES_MAX}
-          className="inline-flex h-11 items-center justify-center gap-2 border border-line px-4 text-sm font-semibold text-accent hover:border-accent/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40"
+          className="ss-btn ss-btn-outline ss-btn-sm"
         >
           <ImagePlus aria-hidden="true" className="h-4 w-4" />
           {uploading ? "Uploading..." : "Add image"}
@@ -399,7 +401,7 @@ export function WallComposer() {
           onClick={toggleGifPicker}
           disabled={pending || uploading || hasImages || hasGif}
           aria-expanded={pickerOpen}
-          className="inline-flex h-11 items-center justify-center gap-2 border border-line px-4 text-sm font-semibold text-accent hover:border-accent/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40"
+          className="ss-btn ss-btn-outline ss-btn-sm"
         >
           <Film aria-hidden="true" className="h-4 w-4" />
           {hasGif ? "GIF added" : "Add GIF"}
@@ -410,21 +412,21 @@ export function WallComposer() {
           onClick={toggleEmojiPicker}
           disabled={pending}
           aria-expanded={emojiOpen}
-          className="inline-flex h-11 items-center justify-center gap-2 border border-line px-4 text-sm font-semibold text-accent hover:border-accent/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40"
+          className="ss-btn ss-btn-outline ss-btn-sm"
         >
           <Smile aria-hidden="true" className="h-4 w-4" />
           Insert emoji
         </button>
-        <span className="text-xs text-ink-muted">
+        <span className="ss-fig text-sm text-ink-muted">
           {images.length} of {IMAGES_MAX} images
         </span>
-        <p aria-live="polite" role="status" className="min-h-[1.25rem] flex-1 text-sm text-signal-success">
+        <p aria-live="polite" role="status" className="min-h-[1.25rem] flex-1 text-sm text-ink font-semibold">
           {status}
         </p>
       </div>
 
       {missingAlt && images.length > 0 && (
-        <p id="alt-required-hint" className="mt-2 text-xs text-ink-muted">
+        <p id="alt-required-hint" className="mt-2 text-sm text-ink-muted">
           Add a description to each image before posting.
         </p>
       )}

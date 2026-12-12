@@ -115,15 +115,11 @@ export function LeagueCategoryTabs({
                   {group.label}
                   <span
                     aria-hidden="true"
-                    className={`inline-flex items-center border px-1.5 py-px font-mono text-[10px] tabular-nums ${
-                      selected
-                        ? "border-accent/50 bg-accent/10 text-accent"
-                        : "border-line bg-ground text-ink-subtle"
-                    }`}
+                    className={`ss-tag ${selected ? "ss-tag-ink" : ""}`}
                   >
                     {count}
                   </span>
-                  {/* Active underline in the beacon gradient, sitting on the
+                  {/* Active underline, a flat 3 px ink bar sitting on the
                       wrapper's rule.
 
                       pointer-events-none because this span is stretched across
@@ -133,12 +129,7 @@ export function LeagueCategoryTabs({
                       announces nothing for a tab the reader is pointing at. */}
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 "
-                    style={{
-                      backgroundImage: selected
-                        ? "linear-gradient(90deg, #A855F7 0%, #22D3EE 100%)"
-                        : "none",
-                    }}
+                    className={`pointer-events-none absolute inset-x-0 bottom-0 h-[3px] ${selected ? "bg-ink" : ""}`}
                   />
                 </button>
               );

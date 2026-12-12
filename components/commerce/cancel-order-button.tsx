@@ -41,7 +41,7 @@ export function CancelOrderButton({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex min-h-11 items-center text-xs font-semibold text-ink-muted underline underline-offset-2 transition-colors hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="inline-flex min-h-11 items-center text-xs font-semibold text-ink-muted underline underline-offset-2 hover:text-ink"
       >
         Cancel this order
       </button>
@@ -69,14 +69,14 @@ export function CancelOrderButton({
               type="button"
               onClick={confirm}
               disabled={pending}
-              className="inline-flex min-h-11 items-center justify-center border border-signal-danger/50 bg-signal-danger/10 px-4 text-sm font-semibold text-ink transition-colors hover:bg-signal-danger/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60"
+              className="ss-btn ss-btn-flare ss-btn-sm"
             >
               {pending ? "Canceling..." : "Cancel the order"}
             </button>
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="inline-flex min-h-11 items-center justify-center border border-line bg-ground px-4 text-sm font-semibold text-ink transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="ss-btn ss-btn-outline ss-btn-sm"
             >
               Keep it
             </button>

@@ -10,8 +10,8 @@ import type { SectionIcon } from "@/lib/brief-desk/blocks";
 import { sectionIcon } from "@/components/brief-desk/section-icons";
 
 const TONES = {
-  cyan: { color: "#22D3EE", border: "border-accent/50", text: "text-accent" },
-  purple: { color: "#A855F7", border: "border-violet-ink/50", text: "text-violet-ink" },
+  cyan: { color: "rgb(var(--c-accent))", border: "border-line", text: "text-accent" },
+  purple: { color: "rgb(var(--c-violet-ink))", border: "border-line", text: "text-violet-ink" },
 } as const;
 
 export function CalloutBlock({
@@ -31,7 +31,7 @@ export function CalloutBlock({
   return (
     <aside
       aria-labelledby={labelId}
-      className={`my-6 border-l-4 ${tone.border} bg-surface p-4 sm:p-5`}
+      className={`my-6 border-y-[3px] border-line py-4`}
     >
       <p id={labelId} className={`flex items-center gap-2 text-sm font-semibold ${tone.text}`}>
         {Icon && <Icon aria-hidden="true" className="h-4 w-4" />}

@@ -18,7 +18,7 @@ export function PreferredSourceLink({ className = "" }: { className?: string }) 
     <div className={className}>
       <a
         href={preferredSourceHref()}
-        className="inline-flex min-h-11 items-center border border-line bg-surface px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="ss-btn ss-btn-outline ss-btn-sm"
       >
         Add {SITE.name} as a preferred source on Google
       </a>

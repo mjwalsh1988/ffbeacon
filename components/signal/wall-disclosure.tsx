@@ -46,7 +46,7 @@ export function WallDisclosure({
           aria-expanded={open}
           aria-controls={regionId}
           onClick={() => setOpen((value) => !value)}
-          className="flex min-h-11 w-full items-center justify-center gap-2 border border-line bg-surface px-4 py-3 text-sm font-semibold text-ink transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="flex min-h-11 w-full items-center justify-center gap-2 ss-btn ss-btn-outline ss-btn-sm"
         >
           <ChevronDown
             aria-hidden="true"

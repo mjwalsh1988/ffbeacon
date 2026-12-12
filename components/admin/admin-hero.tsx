@@ -6,38 +6,19 @@
  * H1 everywhere.
  */
 export function AdminHero() {
-  // Rendered inside the admin content container (max-w-7xl, padded), so this
-  // component does not re-apply width/horizontal padding.
+  // Rendered inside the admin content container, so this component does not
+  // re-apply width or horizontal padding. A 6 px page rule, a kicker, then the
+  // title set in the display face.
   return (
-    <header className="relative overflow-hidden border border-line bg-surface/40">
-      <div
-        aria-hidden="true"
-        className="absolute inset-x-0 top-0 h-px"
-        style={{
-          backgroundImage:
-            "linear-gradient(90deg, transparent 0%, #A855F7 35%, #22D3EE 65%, transparent 100%)",
-        }}
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-24 left-1/2 h-[360px] w-[820px] -translate-x-1/2"
-        style={{
-          background:
-            "radial-gradient(ellipse at center, rgba(168, 85, 247, 0.16) 0%, rgba(34, 211, 238, 0.08) 45%, transparent 75%)",
-        }}
-      />
-      <div className="relative px-5 py-10 sm:px-8 sm:py-12">
-        <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-accent">
-          Admin
-        </p>
-        <h1 className="max-w-3xl text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
-          System control panel
-        </h1>
-        <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-muted">
-          Health, activity, and operational logs for FF Beacon. Visible only to
-          admins.
-        </p>
-      </div>
+    <header className="ss-rule-page pt-4">
+      <p className="ss-kicker">Admin</p>
+      <h1 className="ss-display mt-2 max-w-3xl text-[clamp(40px,5vw,64px)]">
+        System control panel
+      </h1>
+      <p className="mt-4 max-w-2xl text-ink-muted">
+        Health, activity, and operational logs for FF Beacon. Visible only to
+        admins.
+      </p>
     </header>
   );
 }

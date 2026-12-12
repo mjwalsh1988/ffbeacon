@@ -39,7 +39,7 @@ export function LeagueSignInNotice({
       : `Sign in to see ${page.label}`;
 
   const secondary =
-    "inline-flex min-h-11 items-center gap-1.5 border border-ink-subtle bg-surface px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
+    "ss-btn ss-btn-outline";
 
   return (
     <main id="main" className="w-full">
@@ -54,14 +54,14 @@ export function LeagueSignInNotice({
       <div className="mx-auto flex min-h-[60vh] max-w-2xl flex-col items-center justify-center px-4 py-16 sm:px-6 lg:px-8">
         <section
           aria-labelledby="league-sign-in-title"
-          className="w-full border border-line-accent bg-surface-elevated px-6 py-9 text-center sm:px-8"
+          className="ss-rule-page w-full pt-6 text-center"
         >
-          <p className="mb-2 text-sm font-medium uppercase tracking-wider text-accent">
+          <p className="ss-kicker mb-2">
             {leagueName ?? "League Pulse"}
           </p>
           <h1
             id="league-sign-in-title"
-            className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl"
+            className="ss-display text-[clamp(36px,6vw,64px)] text-ink"
           >
             {title}
           </h1>

@@ -43,10 +43,10 @@ export function StreakPrompt({
       closeLabel="Keep comparing"
     >
       <div className="space-y-4 p-5 sm:p-6">
-        <h2 id={headingId} className="text-lg font-semibold tracking-tight text-ink">
+        <h2 id={headingId} className="ss-display text-[clamp(26px,4vw,34px)] text-ink">
           {player.name} has won {streak} in a row. Place him at a rank, or keep comparing?
         </h2>
-        <div className="flex items-center gap-3 border border-line bg-ground/40 p-3">
+        <div className="flex items-center gap-3 border-t border-line pt-3">
           <PlayerHeadshot sleeperId={player.sleeperId} position={player.position} name={player.name} size={48} />
           <span className="min-w-0">
             <span className="block text-sm font-semibold text-ink">{player.name}</span>
@@ -72,14 +72,14 @@ export function StreakPrompt({
             <button
               type="button"
               onClick={() => setPlacing(true)}
-              className="inline-flex min-h-14 items-center justify-center bg-violet px-4 text-sm font-semibold text-on-violet hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="ss-btn ss-btn-violet min-h-14"
             >
               Place him at a rank
             </button>
             <button
               type="button"
               onClick={onContinue}
-              className="inline-flex min-h-14 items-center justify-center border border-line px-4 text-sm font-semibold text-ink hover:border-line-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="ss-btn ss-btn-outline min-h-14"
             >
               Keep comparing one at a time
             </button>

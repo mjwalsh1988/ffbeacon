@@ -45,7 +45,7 @@ export function BlockShell({
 }) {
   const headingId = `block-${id}-caption`;
   return (
-    <section aria-labelledby={headingId} className="my-6 border border-line bg-ground/40 p-4 sm:p-5">
+    <section aria-labelledby={headingId} className="my-8 border-t-3 border-line pt-3">
       <h3 id={headingId} className="text-sm font-semibold text-ink">
         {caption || dataset?.title || "Figure"}
       </h3>
@@ -60,7 +60,7 @@ export function BlockShell({
 export function BlockDataMissing({ id, caption, conclusion }: { id: string; caption: string; conclusion: string }) {
   return (
     <BlockShell id={id} caption={caption} conclusion={conclusion} dataset={null}>
-      <p className="border border-dashed border-line px-4 py-4 text-sm text-ink-muted">
+      <p className="border-y border-line py-4 text-sm text-ink-muted">
         The data behind this figure is not available.
       </p>
     </BlockShell>

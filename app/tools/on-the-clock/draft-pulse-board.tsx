@@ -246,16 +246,16 @@ export function DraftPulseBoard({
         {`Draft Pulse is ready. ${rows.length} ${rows.length === 1 ? "team" : "teams"} ranked, led by ${leader.team.ownerName}.`}
       </p>
       <div className="min-w-0">
-        <h2 className="text-xl font-bold tracking-tight text-ink sm:text-2xl" id="otc-pulse-title">
+        <h2 className="ss-display text-[clamp(32px,5vw,44px)] text-ink" id="otc-pulse-title">
           Draft Pulse
         </h2>
-        <p className="mt-1 max-w-3xl text-sm text-ink-muted">
+        <p className="mt-2 max-w-3xl text-base text-ink-muted">
           Each roster&apos;s best starting lineup, scored in your league&apos;s scoring over the{" "}
           {weeks === 1 ? "one remaining week" : `${weeks} remaining weeks`} and ranked inside this
           league. No expected wins or playoff odds: a draft has no schedule to play.
         </p>
         {(slotsEstimated || scoringEstimated) && (
-          <p className="mt-2 border border-dashed border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-300">
+          <p className="mt-2 border-t border-line pt-2 text-sm text-ink">
             {scoringEstimated
               ? "This league's scoring settings are not captured yet, so these points use a standard approximation."
               : "Starting lineup unknown, so these slots are estimated from the draft settings."}
@@ -271,15 +271,15 @@ export function DraftPulseBoard({
       )}
 
       {/* ---- Table 1: Draft Pulse ---- */}
-      <section aria-labelledby="otc-pulse-standings" className="space-y-3">
+      <section aria-labelledby="otc-pulse-standings" className="ss-section space-y-3">
         <div className="min-w-0">
           <h3
             id="otc-pulse-standings"
-            className="text-lg font-bold tracking-tight text-ink"
+            className="ss-display text-[clamp(28px,4vw,40px)] text-ink"
           >
             Ranked by Draft Pulse
           </h3>
-          <p className="mt-1 max-w-2xl text-sm text-ink-muted">
+          <p className="mt-2 max-w-2xl text-base text-ink-muted">
             Who can put the most points on the field right now. The slot column is where each team
             is thinnest.
           </p>
@@ -288,12 +288,12 @@ export function DraftPulseBoard({
       </section>
 
       {/* ---- Table 2: FF Beacon value ---- */}
-      <section aria-labelledby="otc-pulse-value" className="space-y-3">
+      <section aria-labelledby="otc-pulse-value" className="ss-section space-y-3">
         <div className="min-w-0">
-          <h3 id="otc-pulse-value" className="text-lg font-bold tracking-tight text-ink">
+          <h3 id="otc-pulse-value" className="ss-display text-[clamp(28px,4vw,40px)] text-ink">
             Ranked by FF Beacon value
           </h3>
-          <p className="mt-1 max-w-2xl text-sm text-ink-muted">
+          <p className="mt-2 max-w-2xl text-base text-ink-muted">
             What each roster is worth: drafted players plus future picks. Picks trade well and score
             nothing, so this order differs from the one above.
           </p>
@@ -303,12 +303,12 @@ export function DraftPulseBoard({
 
       {/* ---- The gap between the two ---- */}
       {movers.length > 0 && (
-        <section aria-labelledby="otc-pulse-movers" className="space-y-3">
+        <section aria-labelledby="otc-pulse-movers" className="ss-section space-y-3">
           <div className="min-w-0">
-            <h3 id="otc-pulse-movers" className="text-lg font-bold tracking-tight text-ink">
+            <h3 id="otc-pulse-movers" className="ss-display text-[clamp(28px,4vw,40px)] text-ink">
               Where the two rankings disagree
             </h3>
-            <p className="mt-1 max-w-2xl text-sm text-ink-muted">
+            <p className="mt-2 max-w-2xl text-base text-ink-muted">
               Starting better than you own means getting more out of less. Owning more than you
               start usually means picks and bench depth.
             </p>
@@ -324,12 +324,12 @@ export function DraftPulseBoard({
       )}
 
       {/* ---- Positional breakdown ---- */}
-      <section aria-labelledby="otc-pulse-positions" className="space-y-3">
+      <section aria-labelledby="otc-pulse-positions" className="ss-section space-y-3">
         <div className="min-w-0">
-          <h3 id="otc-pulse-positions" className="text-lg font-bold tracking-tight text-ink">
+          <h3 id="otc-pulse-positions" className="ss-display text-[clamp(28px,4vw,40px)] text-ink">
             Where the points come from
           </h3>
-          <p className="mt-1 max-w-2xl text-sm text-ink-muted">
+          <p className="mt-2 max-w-2xl text-base text-ink-muted">
             Projected starter points a week by position. Zero means nobody is projected to start
             there yet.
           </p>
@@ -360,26 +360,17 @@ function YourPulseCard({
   return (
     <section
       aria-labelledby="otc-pulse-mine"
-      className="relative overflow-hidden border border-violet-ink/40 bg-surface/60 p-4 sm:p-5"
-      style={{ boxShadow: "0 0 90px -60px rgba(168, 85, 247, 0.8)" }}
+      className="border-t-6 border-line pt-4"
     >
-      <span
-        aria-hidden="true"
-        className="absolute inset-x-0 top-0 h-px"
-        style={{
-          backgroundImage:
-            "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-        }}
-      />
       <h3
         id="otc-pulse-mine"
-        className="text-[10px] font-semibold uppercase tracking-[0.18em] text-accent"
+        className="ss-kicker"
       >
         Your team
       </h3>
       <div className="mt-2 flex flex-wrap items-baseline gap-x-6 gap-y-3">
         <p>
-          <span className="font-mono text-3xl font-bold tabular-nums text-accent">
+          <span className="ss-display text-6xl tabular-nums text-ink">
             {mine.pulse.score}
           </span>
           <span className="ml-2 text-sm text-ink-muted">
@@ -387,13 +378,13 @@ function YourPulseCard({
           </span>
         </p>
         <p>
-          <span className="font-mono text-xl font-bold tabular-nums text-ink">
+          <span className="ss-fig text-xl font-bold text-ink">
             {mine.pulse.meanStartingPoints.toFixed(1)}
           </span>
           <span className="ml-2 text-sm text-ink-muted">projected starting points a week</span>
         </p>
         <p>
-          <span className="font-mono text-xl font-bold tabular-nums text-ink">
+          <span className="ss-fig text-xl font-bold text-ink">
             {fmt(mine.team.totalValue)}
           </span>
           <span className="ml-2 text-sm text-ink-muted">
@@ -442,9 +433,9 @@ function TableShell({
       tabIndex={0}
       role="region"
       aria-label={label}
-      className="overflow-x-auto border border-line bg-surface/40 focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+      className="ss-scroll overflow-x-auto"
     >
-      <table className="w-max min-w-full border-collapse text-left sm:w-full">
+      <table className="ss-table w-max min-w-full sm:w-full">
         <caption className="sr-only">{caption}</caption>
         {children}
       </table>
@@ -454,18 +445,18 @@ function TableShell({
 
 function TeamCell({ row, isYou }: { row: PulseRow; isYou: boolean }) {
   return (
-    <th scope="row" className="px-2 py-2.5 text-left align-middle font-normal">
+    <th scope="row" className="align-middle font-normal">
       <span className="flex flex-col justify-center">
         <span className="flex flex-wrap items-baseline gap-x-1.5">
-          <span className="truncate text-sm font-semibold text-ink">{row.team.ownerName}</span>
+          <span className="truncate text-base font-semibold">{row.team.ownerName}</span>
           {isYou && (
-            <span className="shrink-0 border border-violet-ink/50 bg-violet/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-violet-ink">
+            <span className="ss-tag ss-tag-ink shrink-0">
               You
             </span>
           )}
         </span>
         {row.team.teamName && (
-          <span className="truncate text-xs text-ink-muted">{row.team.teamName}</span>
+          <span className="truncate text-sm text-ink-muted">{row.team.teamName}</span>
         )}
       </span>
     </th>
@@ -475,8 +466,8 @@ function TeamCell({ row, isYou }: { row: PulseRow; isYou: boolean }) {
 function RankBadge({ rank, isYou }: { rank: number; isYou: boolean }) {
   return (
     <span
-      className={`inline-flex h-7 w-7 items-center justify-center font-mono text-sm font-bold tabular-nums ${
-        isYou ? "bg-violet/20 text-violet-ink" : "bg-ground text-ink-muted"
+      className={`ss-display inline-block text-3xl tabular-nums ${
+        isYou ? "text-on-violet" : "text-ink"
       }`}
     >
       {rank}
@@ -484,7 +475,7 @@ function RankBadge({ rank, isYou }: { rank: number; isYou: boolean }) {
   );
 }
 
-const TH = "whitespace-nowrap px-3 py-2.5 font-semibold";
+const TH = "whitespace-nowrap";
 
 function PulseTable({
   rows,
@@ -502,26 +493,26 @@ function PulseTable({
       caption="Every team ranked by Draft Pulse: score, projected starting points per week, starting slots filled, the thinnest starting slot, and starter reliability."
     >
       <thead>
-        <tr className="border-b border-line text-[10px] uppercase tracking-[0.14em] text-ink-muted">
-          <th scope="col" className="w-px whitespace-nowrap px-3 py-2.5 text-center font-semibold">
+        <tr>
+          <th scope="col" className="w-px whitespace-nowrap !text-center">
             Rank
           </th>
-          <th scope="col" className="px-2 py-2.5 font-semibold">
+          <th scope="col">
             Team
           </th>
-          <th scope="col" className={`${TH} text-right`}>
+          <th scope="col" className={`${TH} !text-right`}>
             Pulse
           </th>
-          <th scope="col" className={`${TH} text-right`}>
+          <th scope="col" className={`${TH} !text-right`}>
             Pts / wk
           </th>
-          <th scope="col" className={`${TH} text-right`}>
+          <th scope="col" className={`${TH} !text-right`}>
             Starters
           </th>
           <th scope="col" className={TH}>
             Thinnest slot
           </th>
-          <th scope="col" className={`${TH} text-right`}>
+          <th scope="col" className={`${TH} !text-right`}>
             Starters beat their projection
           </th>
         </tr>
@@ -537,22 +528,22 @@ function PulseTable({
           return (
             <tr
               key={row.team.rosterId}
-              className={`border-b border-line/60 last:border-0 ${isYou ? "bg-violet/10" : ""}`}
+              className={isYou ? "ss-row-mine" : ""}
             >
-              <td className="w-px whitespace-nowrap px-3 py-2.5 text-center align-middle">
+              <td className="w-px whitespace-nowrap !text-center align-middle">
                 <RankBadge rank={row.pulse.rank} isYou={isYou} />
               </td>
               <TeamCell row={row} isYou={isYou} />
-              <td className="whitespace-nowrap px-3 py-2.5 text-right align-middle font-mono text-sm font-bold tabular-nums text-accent">
+              <td className="ss-fig whitespace-nowrap !text-right align-middle text-sm font-bold tabular-nums text-accent">
                 {row.pulse.score}
               </td>
-              <td className="whitespace-nowrap px-3 py-2.5 text-right align-middle font-mono text-sm tabular-nums text-ink">
+              <td className="ss-fig whitespace-nowrap !text-right align-middle text-sm tabular-nums text-ink">
                 {row.pulse.meanStartingPoints.toFixed(1)}
               </td>
-              <td className="whitespace-nowrap px-3 py-2.5 text-right align-middle font-mono text-sm tabular-nums text-ink-muted">
+              <td className="ss-fig whitespace-nowrap !text-right align-middle text-sm tabular-nums text-ink-muted">
                 {row.pulse.startersFilled.toFixed(1)}
               </td>
-              <td className="whitespace-nowrap px-3 py-2.5 align-middle text-sm text-ink-muted">
+              <td className="whitespace-nowrap align-middle text-sm text-ink-muted">
                 {weakest ?? (
                   <span>
                     <span aria-hidden="true">-</span>
@@ -560,7 +551,7 @@ function PulseTable({
                   </span>
                 )}
               </td>
-              <td className="whitespace-nowrap px-3 py-2.5 text-right align-middle font-mono text-sm tabular-nums text-ink-muted">
+              <td className="ss-fig whitespace-nowrap !text-right align-middle text-sm tabular-nums text-ink-muted">
                 {sampled ? (
                   `${Math.round((row.pulse.starterBeatRate ?? 0) * 100)}%`
                 ) : (
@@ -585,23 +576,23 @@ function ValueTable({ rows, myRosterId }: { rows: PulseRow[]; myRosterId: number
       caption="Every team ranked by total FF Beacon value: drafted players, future picks, the total, and where the same team sits by Draft Pulse."
     >
       <thead>
-        <tr className="border-b border-line text-[10px] uppercase tracking-[0.14em] text-ink-muted">
-          <th scope="col" className="w-px whitespace-nowrap px-3 py-2.5 text-center font-semibold">
+        <tr>
+          <th scope="col" className="w-px whitespace-nowrap !text-center">
             Rank
           </th>
-          <th scope="col" className="px-2 py-2.5 font-semibold">
+          <th scope="col">
             Team
           </th>
-          <th scope="col" className={`${TH} text-right`}>
+          <th scope="col" className={`${TH} !text-right`}>
             Drafted
           </th>
-          <th scope="col" className={`${TH} text-right`}>
+          <th scope="col" className={`${TH} !text-right`}>
             Future picks
           </th>
-          <th scope="col" className={`${TH} text-right`}>
+          <th scope="col" className={`${TH} !text-right`}>
             Total value
           </th>
-          <th scope="col" className={`${TH} text-right`}>
+          <th scope="col" className={`${TH} !text-right`}>
             Pulse rank
           </th>
         </tr>
@@ -613,16 +604,16 @@ function ValueTable({ rows, myRosterId }: { rows: PulseRow[]; myRosterId: number
           return (
             <tr
               key={row.team.rosterId}
-              className={`border-b border-line/60 last:border-0 ${isYou ? "bg-violet/10" : ""}`}
+              className={isYou ? "ss-row-mine" : ""}
             >
-              <td className="w-px whitespace-nowrap px-3 py-2.5 text-center align-middle">
+              <td className="w-px whitespace-nowrap !text-center align-middle">
                 <RankBadge rank={row.team.rank} isYou={isYou} />
               </td>
               <TeamCell row={row} isYou={isYou} />
-              <td className="whitespace-nowrap px-3 py-2.5 text-right align-middle font-mono text-sm tabular-nums text-ink">
+              <td className="ss-fig whitespace-nowrap !text-right align-middle text-sm tabular-nums text-ink">
                 {fmt(drafted)}
               </td>
-              <td className="whitespace-nowrap px-3 py-2.5 text-right align-middle font-mono text-sm tabular-nums text-ink-muted">
+              <td className="ss-fig whitespace-nowrap !text-right align-middle text-sm tabular-nums text-ink-muted">
                 {row.team.futurePicks.length === 0 ? (
                   <span>
                     <span aria-hidden="true">-</span>
@@ -632,10 +623,10 @@ function ValueTable({ rows, myRosterId }: { rows: PulseRow[]; myRosterId: number
                   fmt(row.team.futurePicksValue)
                 )}
               </td>
-              <td className="whitespace-nowrap px-3 py-2.5 text-right align-middle font-mono text-sm font-bold tabular-nums text-ink">
+              <td className="ss-fig whitespace-nowrap !text-right align-middle text-sm font-bold tabular-nums text-ink">
                 {fmt(row.team.totalValue)}
               </td>
-              <td className="whitespace-nowrap px-3 py-2.5 text-right align-middle font-mono text-sm tabular-nums text-accent">
+              <td className="ss-fig whitespace-nowrap !text-right align-middle text-sm tabular-nums text-accent">
                 {ordinalRank(row.pulse.rank)}
               </td>
             </tr>
@@ -660,29 +651,25 @@ function MoverCard({ row }: { row: PulseRow }) {
   const startsBetter = row.swing > 0;
   const places = Math.abs(row.swing);
   const Icon = startsBetter ? ArrowUp : ArrowDown;
-  const tone = startsBetter
-    ? "border-emerald-400/50 bg-emerald-400/10 text-emerald-300"
-    : "border-sky-400/50 bg-sky-400/10 text-sky-300";
 
   return (
-    <article className="flex h-full items-start gap-3 border border-line bg-surface/50 p-3.5">
+    <article className="flex h-full items-start gap-3 border-t border-line py-3.5">
       <span
         aria-hidden="true"
-        className={`flex h-9 w-9 shrink-0 items-center justify-center border ${tone}`}
+        className="flex h-6 w-6 shrink-0 items-center justify-center text-ink"
       >
         <Icon className="h-4 w-4" />
       </span>
       <div className="min-w-0">
-        <p className="truncate text-sm font-bold text-ink">
+        <p className="truncate text-base font-bold text-ink">
           {row.team.ownerName}
           {row.team.teamName && (
             // ink-muted, not ink-subtle. This is a team NAME, not decoration,
-            // and ink-subtle lands around 3.7:1 on this card, under the 4.5:1
-            // AA floor for text this size.
-            <span className="ml-1.5 text-xs font-normal text-ink-muted">{row.team.teamName}</span>
+            // and ink-subtle is too faint for text this size.
+            <span className="ml-1.5 text-sm font-normal text-ink-muted">{row.team.teamName}</span>
           )}
         </p>
-        <p className="mt-1 text-sm leading-relaxed text-ink-muted">
+        <p className="mt-1 text-base leading-relaxed text-ink-muted">
           {ordinalRank(row.pulse.rank)} by Draft Pulse, {ordinalRank(row.team.rank)} by value:{" "}
           {places} {places === 1 ? "place" : "places"} {startsBetter ? "better" : "worse"} on the
           field than on paper.{" "}
@@ -693,7 +680,7 @@ function MoverCard({ row }: { row: PulseRow }) {
         {row.status && (
           <p className="mt-1.5">
             <span
-              className={`inline-flex items-center border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${ARCHETYPE_TONE[row.status.key]}`}
+              className={`ss-tag ${ARCHETYPE_TONE[row.status.key]}`}
             >
               {row.status.label}
             </span>
@@ -731,24 +718,20 @@ function PositionBreakdown({
   );
 
   return (
-    <ul role="list" className="grid gap-3 lg:grid-cols-2">
+    <ul role="list" className="grid gap-x-8 gap-y-3 lg:grid-cols-2">
       {rows.map((row) => {
         const isYou = myRosterId != null && row.team.rosterId === myRosterId;
         return (
           <li key={row.team.rosterId}>
-            <article
-              className={`h-full border bg-surface/50 p-3.5 ${
-                isYou ? "border-violet-ink/60" : "border-line"
-              }`}
-            >
-              <h4 className="flex flex-wrap items-baseline gap-x-2 text-sm font-bold text-ink">
+            <article className="h-full border-t border-line py-3.5">
+              <h4 className="flex flex-wrap items-baseline gap-x-2 text-base font-bold text-ink">
                 <span className="truncate">{row.team.ownerName}</span>
                 {isYou && (
-                  <span className="shrink-0 border border-violet-ink/50 bg-violet/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-violet-ink">
+                  <span className="ss-tag ss-tag-violet shrink-0">
                     You
                   </span>
                 )}
-                <span className="ml-auto shrink-0 font-mono text-xs font-semibold tabular-nums text-accent">
+                <span className="ss-fig ml-auto shrink-0 text-sm font-semibold text-ink">
                   {row.pulse.meanStartingPoints.toFixed(1)} pts/wk
                 </span>
               </h4>
@@ -783,20 +766,20 @@ function PositionBar({
   return (
     <li className="flex items-center gap-2">
       <span
-        className={`w-11 shrink-0 px-1.5 py-0.5 text-center text-[10px] font-bold tracking-[0.12em] ${POSITION_BADGE[position]}`}
+        className={`w-12 shrink-0 text-center ${POSITION_BADGE[position]}`}
       >
         {position}
       </span>
       {/* The bar is decorative: the number beside it carries the value, so a
           screen reader hears the points rather than a percentage of a scale it
           cannot see. */}
-      <span aria-hidden="true" className="h-1.5 min-w-0 flex-1 bg-ground">
+      <span aria-hidden="true" className="ss-bar ss-bar-sm min-w-0 flex-1">
         <span
-          className="block h-1.5 bg-accent/70"
+          className="ss-bar-fill block"
           style={{ width: `${pct}%` }}
         />
       </span>
-      <span className="w-14 shrink-0 text-right font-mono text-xs tabular-nums text-ink-muted">
+      <span className="ss-fig w-14 shrink-0 text-right text-sm text-ink-muted">
         {points > 0 ? points.toFixed(1) : "0.0"}
         <span className="sr-only"> points per week</span>
       </span>

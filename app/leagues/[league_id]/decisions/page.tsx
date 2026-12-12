@@ -271,21 +271,9 @@ export default async function DecisionsPage({
       <div className="mt-6 space-y-6">
         <section
           aria-labelledby="ledger-intro"
-          className="relative overflow-hidden border border-line-accent p-5 sm:p-6"
-          style={{
-            backgroundImage:
-              "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.13) 0%, transparent 55%), radial-gradient(ellipse at 100% 0%, rgba(34, 211, 238, 0.10) 0%, transparent 60%)",
-          }}
+          className="border-t-[3px] border-line pt-4"
         >
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-px"
-            style={{
-              backgroundImage:
-                "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-            }}
-          />
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
+          <p className="ss-kicker">
             Good, lucky, or carried
           </p>
           {/* Deliberately NOT "Manager decisions", which is what the
@@ -563,7 +551,7 @@ function YourLedger({
 }) {
   if (!words.gradesLineups) {
     return (
-      <Panel eyebrow="Your team" title={team.teamName} glow headingLevel={2}>
+      <Panel eyebrow="Your team" title={team.teamName} headingLevel={2}>
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <YourFigure
             hero
@@ -592,7 +580,7 @@ function YourLedger({
   }
 
   return (
-    <Panel eyebrow="Your team" title={team.teamName} glow headingLevel={2}>
+    <Panel eyebrow="Your team" title={team.teamName} headingLevel={2}>
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <YourFigure
           hero
@@ -635,10 +623,10 @@ function LedgerSkeleton() {
     <div
       role="status"
       aria-live="polite"
-      className="border border-line bg-surface/50 p-6"
+      className="border-t-3 border-line pt-4"
     >
       <p className="text-sm text-ink-muted">Grading this league</p>
-      <div aria-hidden="true" className="mt-4 h-72 animate-pulse motion-reduce:animate-none bg-ground/60" />
+      <div aria-hidden="true" className="mt-4 h-72 animate-pulse motion-reduce:animate-none bg-ground" />
     </div>
   );
 }

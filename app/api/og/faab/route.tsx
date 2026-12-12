@@ -1,3 +1,4 @@
+import { OG_COLORS, OG_DISPLAY_STYLE, OG_MONO_STYLE } from "@/lib/og/brand";
 import { ImageResponse } from "next/og";
 import { createAdminClient } from "@/lib/supabase/server";
 import { resolveRateLimitActorKey } from "@/lib/rate-limit-actor";
@@ -18,26 +19,26 @@ const SIZE = { width: 1200, height: 630 } as const;
 
 // FF Beacon brand colors per CLAUDE.md. NEVER reference DPC's gold or violet on
 // #0c0c18. Same eight values every other OG route uses.
-const BG = "#0F0F1A";
-const BG_BASE = "#07070D";
-const INK = "#F4F4F8";
-const INK_MUTED = "#A8A8B8";
-const INK_SUBTLE = "#8A8A9C";
-const PURPLE = "#A855F7";
-const CYAN = "#22D3EE";
-const LINE = "#1F1F33";
+const BG = OG_COLORS.ground;
+const BG_BASE = OG_COLORS.ground;
+const INK = OG_COLORS.ink;
+const INK_MUTED = OG_COLORS.muted;
+const INK_SUBTLE = OG_COLORS.muted;
+const VIOLET_INK = OG_COLORS.violetInk;
+const LAMP = OG_COLORS.lamp;
+const LINE = OG_COLORS.ink;
 
-/** Same hues the position pills use on the site (tailwind.config.ts `position.*`). */
+/** Position frame hues, all inside the night palette. Lamp is kept for the bid figure, so TE takes ink. */
 const POSITION_COLOR: Record<string, string> = {
-  QB: "#F87171",
-  RB: "#34D399",
-  WR: "#60A5FA",
-  TE: "#FBBF24",
-  K: "#F472B6",
-  DEF: "#94A3B8",
-  DL: "#A3E635",
-  LB: "#E879F9",
-  DB: "#818CF8",
+  QB: OG_COLORS.ink,
+  RB: OG_COLORS.violetInk,
+  WR: OG_COLORS.muted,
+  TE: OG_COLORS.ink,
+  K: OG_COLORS.muted,
+  DEF: OG_COLORS.muted,
+  DL: OG_COLORS.ink,
+  LB: OG_COLORS.violetInk,
+  DB: OG_COLORS.muted,
 };
 
 /**
@@ -142,7 +143,7 @@ export async function GET(request: Request) {
     .join(" ")
     .trim();
   const position = player.position ?? "";
-  const accent = POSITION_COLOR[position] ?? CYAN;
+  const accent = POSITION_COLOR[position] ?? INK;
   const meta = [position, player.team].filter(Boolean).join(", ");
   const photo = await loadRemoteImage(
     sleeperPlayerImageUrl(playerId, position),
@@ -155,7 +156,7 @@ export async function GET(request: Request) {
         height: "100%",
         display: "flex",
         flexDirection: "column",
-        background: `linear-gradient(180deg, ${BG} 0%, ${BG_BASE} 100%)`,
+        background: OG_COLORS.ground,
         color: INK,
         fontFamily: OG_FONT_FAMILY,
         fontWeight: 500,
@@ -163,7 +164,7 @@ export async function GET(request: Request) {
         position: "relative",
       }}
     >
-      {/* Beacon gradient accent bar */}
+      {/* Ink rule along the top edge */}
       <div
         style={{
           position: "absolute",
@@ -171,7 +172,7 @@ export async function GET(request: Request) {
           left: 0,
           width: "100%",
           height: 6,
-          background: `linear-gradient(135deg, ${PURPLE} 0%, ${CYAN} 100%)`,
+          background: OG_COLORS.ink,
         }}
       />
 
@@ -212,15 +213,13 @@ export async function GET(request: Request) {
         {kind === "chopped" ? (
           <p
             style={{
+              ...OG_MONO_STYLE,
               fontSize: 14,
-              fontWeight: 700,
               letterSpacing: 1.2,
               margin: 0,
               padding: "6px 14px",
-              borderRadius: 999,
-              color: PURPLE,
-              background: `${PURPLE}22`,
-              border: `1px solid ${PURPLE}66`,
+              color: VIOLET_INK,
+              border: `1px solid ${VIOLET_INK}`,
             }}
           >
             Chopped league
@@ -256,9 +255,8 @@ export async function GET(request: Request) {
               style={{
                 width: 200,
                 height: 200,
-                borderRadius: 24,
                 objectFit: "cover",
-                border: `3px solid ${accent}88`,
+                border: `3px solid ${accent}`,
                 background: BG_BASE,
               }}
             />
@@ -267,15 +265,13 @@ export async function GET(request: Request) {
               style={{
                 width: 200,
                 height: 200,
-                borderRadius: 24,
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
+                ...OG_MONO_STYLE,
                 fontSize: 54,
-                fontWeight: 900,
                 color: accent,
-                border: `3px solid ${accent}55`,
-                background: `${accent}1A`,
+                border: `3px solid ${accent}`,
               }}
             >
               {position || "FA"}
@@ -283,9 +279,8 @@ export async function GET(request: Request) {
           )}
           <p
             style={{
-              fontSize: 32,
-              fontWeight: 900,
-              letterSpacing: -0.6,
+              ...OG_DISPLAY_STYLE,
+              fontSize: 42,
               margin: "18px 0 0 0",
               textAlign: "center",
               lineHeight: 1.1,
@@ -312,31 +307,30 @@ export async function GET(request: Request) {
             <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
               <p
                 style={{
-                  fontSize: 34,
-                  fontWeight: 900,
+                  ...OG_DISPLAY_STYLE,
+                  fontSize: 40,
                   margin: 0,
                   color: INK_MUTED,
                 }}
               >
                 Bid
               </p>
+              {/* The one lamp highlight in the image: the bid figure. */}
               <p
                 style={{
+                  ...OG_MONO_STYLE,
                   fontSize: 84,
-                  fontWeight: 900,
-                  letterSpacing: -2.5,
                   margin: 0,
                   lineHeight: 1,
-                  color: INK,
-                  fontFamily: "monospace",
+                  color: LAMP,
                 }}
               >
                 {bid}
               </p>
               <p
                 style={{
-                  fontSize: 34,
-                  fontWeight: 900,
+                  ...OG_DISPLAY_STYLE,
+                  fontSize: 40,
                   margin: 0,
                   color: INK_MUTED,
                 }}
@@ -345,25 +339,22 @@ export async function GET(request: Request) {
               </p>
               <p
                 style={{
+                  ...OG_MONO_STYLE,
                   fontSize: 52,
-                  fontWeight: 900,
-                  letterSpacing: -1.2,
                   margin: 0,
                   color: INK_MUTED,
-                  fontFamily: "monospace",
                 }}
               >
                 {budget}
               </p>
             </div>
-            {/* The beacon gradient again, under the figure it belongs to. */}
+            {/* A 6 px ink rule under the figure it belongs to. */}
             <div
               style={{
                 width: 360,
                 height: 6,
-                borderRadius: 999,
                 marginTop: 16,
-                background: `linear-gradient(90deg, ${PURPLE} 0%, ${CYAN} 100%)`,
+                background: OG_COLORS.ink,
               }}
             />
           </div>
@@ -376,7 +367,7 @@ export async function GET(request: Request) {
               marginTop: 8,
             }}
           >
-            <StatLine label={`${win}% chance to win`} color={CYAN} />
+            <StatLine label={`${win}% chance to win`} color={INK} />
             <StatLine label={`Walk away above ${walk}`} color={INK_MUTED} />
           </div>
         </div>
@@ -420,15 +411,13 @@ function StatLine({ label, color }: { label: string; color: string }) {
         style={{
           width: 10,
           height: 10,
-          borderRadius: 999,
           background: color,
         }}
       />
       <p
         style={{
-          fontSize: 34,
-          fontWeight: 900,
-          letterSpacing: -0.6,
+          ...OG_DISPLAY_STYLE,
+          fontSize: 44,
           margin: 0,
           color,
         }}
@@ -463,7 +452,7 @@ function notFoundImage(reason: string): Response {
         height={64}
         style={{ width: 64, height: 64 }}
       />
-      <p style={{ fontSize: 46, fontWeight: 900, margin: "16px 0 0 0" }}>
+      <p style={{ ...OG_DISPLAY_STYLE, fontSize: 64, margin: "16px 0 0 0" }}>
         {OG_WORDMARK}
       </p>
       <p

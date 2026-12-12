@@ -73,45 +73,33 @@ export function LeagueShell({
       />
       <div className="w-full">
         <div className="min-w-0 flex-1">
-          <div className="relative overflow-hidden border-b border-line bg-ground/40">
-            {/* Beacon-gradient accent bar, decorative. */}
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-px"
-              style={{
-                backgroundImage:
-                  "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-              }}
-            />
-            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6 lg:px-8">
-              <LeagueBreadcrumb homeHref={homeHref} crumbs={crumbs} />
-              <div className="flex w-full items-center gap-2 sm:w-auto">
-                <LeagueHeaderActions
-                  copyHref={copyHref}
-                  copyAriaLabel={copyAriaLabel}
-                  otherLeagues={otherLeagues}
-                  viewer={viewer}
-                />
-                {/* League Pulse draws its own breadcrumb, so the shared bar
-                    (and the save button that rides in it) is not painted here.
-                    This is that same button, in the one place on this surface
-                    where it belongs.
-
-                    The label is written out rather than derived, because the
-                    URL here is a Sleeper id: a breadcrumb-derived name would
-                    save nine sections of nine leagues as "Overview". */}
-                <Suspense fallback={null}>
-                  <BookmarkToggleSlot
-                    pageLabel={`${masthead.leagueName}: ${sectionLabel(activeTab)}`}
-                  />
-                </Suspense>
-              </div>
-            </div>
+          <div className="px-4 pt-4 sm:px-6 lg:px-8">
+            <LeagueBreadcrumb homeHref={homeHref} crumbs={crumbs} />
           </div>
 
-          <div className="px-4 pb-12 pt-4 sm:px-6 lg:px-8 lg:pt-6">
+          <div className="px-4 pb-12 pt-3 sm:px-6 lg:px-8 lg:pt-4">
             {alert}
-            <LeagueMasthead {...masthead} />
+            <LeagueMasthead
+              {...masthead}
+              actions={
+                <>
+                  <LeagueHeaderActions
+                    copyHref={copyHref}
+                    copyAriaLabel={copyAriaLabel}
+                    otherLeagues={otherLeagues}
+                    viewer={viewer}
+                  />
+                  {/* The save button: League Pulse draws its own breadcrumb, so
+                      the shared bar that carries it is not painted here. The
+                      label is written out because the URL holds a Sleeper id. */}
+                  <Suspense fallback={null}>
+                    <BookmarkToggleSlot
+                      pageLabel={`${masthead.leagueName}: ${sectionLabel(activeTab)}`}
+                    />
+                  </Suspense>
+                </>
+              }
+            />
             {/* Below lg there is no rail, so the sections keep a docking bar of
                 their own between the masthead and the section body. It carries
                 its own margins, and renders nothing at lg, so the desktop

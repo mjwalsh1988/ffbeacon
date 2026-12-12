@@ -37,9 +37,6 @@ import { Flame, Target, TrendingUp } from "lucide-react";
 import { ownerLine } from "@/lib/team-label";
 import { SleeperAvatar } from "@/components/sleeper-avatar";
 import {
-  ELEVATED_BORDER,
-  ELEVATED_WASH,
-  HAIRLINE_STYLE,
   fmtPoints,
   ordinal,
   recordLabel,
@@ -86,15 +83,8 @@ export function LineupSummary({ view }: { view: LineupView }) {
   return (
     <section
       aria-labelledby="lineup-summary-title"
-      className={`relative overflow-hidden border p-5 sm:p-6 ${ELEVATED_BORDER}`}
-      style={ELEVATED_WASH}
+      className="ss-rule-section pt-4"
     >
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px"
-        style={HAIRLINE_STYLE}
-      />
-
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
           {/* Decorative beside the team name, which is the accessible name for
@@ -103,7 +93,7 @@ export function LineupSummary({ view }: { view: LineupView }) {
             <SleeperAvatar avatarId={view.ownerAvatarId} title="" size={40} />
           </span>
           <div className="min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-accent">
+            <p className="ss-kicker">
               Week {view.week}, {view.weekStatus.label.toLowerCase()}
             </p>
             <h2
@@ -186,7 +176,7 @@ export function LineupSummary({ view }: { view: LineupView }) {
       )}
 
       {view.usedRosterFallback && (
-        <p className="mt-3 border border-line bg-ground/50 px-3 py-2 text-[12px] leading-relaxed text-ink-muted">
+        <p className="mt-3 border-t border-line py-3 text-[12px] leading-relaxed text-ink-muted">
           Sleeper has not published a matchup for week {view.week} yet, so this is the
           lineup your roster is set to right now.
         </p>
@@ -213,20 +203,18 @@ function Figure({
 }) {
   const figureTone =
     tone === "good"
-      ? "text-accent"
+      ? "text-ink"
       : tone === "warn"
-        ? "text-violet-ink"
+        ? "text-flare-ink"
         : emphasis
           ? "text-ink"
           : "text-ink";
 
   return (
     <div
-      className={`border px-4 py-3 ${
-        emphasis ? "border-line-accent bg-ground/60" : "border-line bg-ground/40"
-      }`}
+      className={`border-t border-line py-3 ${emphasis ? "border-t-[3px]" : ""}`}
     >
-      <dt className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+      <dt className="ss-label flex items-center gap-1.5 text-ink-subtle">
         <span className="text-accent">{icon}</span>
         {term}
       </dt>
@@ -235,8 +223,8 @@ function Figure({
           <span className="text-[13px] text-ink-subtle">Not available</span>
         ) : (
           <span
-            className={`block font-mono tabular-nums ${figureTone} ${
-              emphasis ? "text-4xl font-black leading-none sm:text-5xl" : "text-2xl font-black"
+            className={`block ss-display ${figureTone} ${
+              emphasis ? "text-[clamp(44px,6vw,72px)]" : "text-3xl"
             }`}
           >
             {fmtPoints(value)}

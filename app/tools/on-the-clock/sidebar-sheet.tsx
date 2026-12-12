@@ -28,11 +28,11 @@ import { PanelRight, ChevronUp, X } from "lucide-react";
 import { BottomSheet } from "@/components/bottom-sheet";
 
 /**
- * Where the docked bar parks: the site header is 4.5rem tall (sticky, z-30),
- * and the extra 1rem is the breathing room that keeps the bar from looking
- * welded to the header.
+ * Where the docked bar parks: the masthead scrolls away and is not sticky, so
+ * the header height is 0 and the 1rem gap is the breathing room that keeps the
+ * bar off the top edge of the screen.
  */
-const HEADER_HEIGHT_REM = 4.5;
+const HEADER_HEIGHT_REM = 0;
 const DOCK_GAP_REM = 1;
 const DOCK_TOP_REM = HEADER_HEIGHT_REM + DOCK_GAP_REM;
 
@@ -111,8 +111,7 @@ export function SidebarSheet({
    * stars, the show-more button, the trade builder. Chasing it with scroll-mt
    * per control would mean touching a dozen files and missing the next one.
    *
-   * 8.5rem is the bar's bottom edge (5.5rem top plus its 3rem height), which
-   * also clears the 4.5rem site header underneath it. Scoped to this
+   * 4rem is the bar's bottom edge (1rem top plus its 3rem height). Scoped to this
    * component's lifetime and restored on unmount, because the bar only exists
    * below xl and the padding should not outlive it.
    *
@@ -121,7 +120,7 @@ export function SidebarSheet({
   useEffect(() => {
     const root = document.documentElement;
     const previous = root.style.scrollPaddingTop;
-    root.style.scrollPaddingTop = "8.5rem";
+    root.style.scrollPaddingTop = "4rem";
     return () => {
       root.style.scrollPaddingTop = previous;
     };
@@ -165,23 +164,10 @@ export function SidebarSheet({
             // layout that this button does not keep.
             aria-haspopup="dialog"
             aria-label={`${label}. ${summary}`}
-            className="relative flex h-12 min-w-0 flex-1 items-center gap-2.5 overflow-hidden border border-line-accent bg-surface-elevated px-4 text-left transition-colors hover:border-accent/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
-            style={{
-              backgroundImage:
-                "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.14) 0%, transparent 60%), radial-gradient(ellipse at 100% 100%, rgba(34, 211, 238, 0.12) 0%, transparent 60%)",
-            }}
+            className="flex min-h-12 min-w-0 flex-1 items-center gap-2.5 border-t-3 border-line bg-ground px-4 text-left hover:bg-wash"
           >
-            {/* Beacon hairline, matching the room's other elevated surfaces. */}
-            <span
-              aria-hidden="true"
-              className="absolute inset-x-0 top-0 h-px"
-              style={{
-                backgroundImage:
-                  "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-              }}
-            />
-            <PanelRight aria-hidden="true" className="h-4 w-4 shrink-0 text-accent" />
-            <span aria-hidden="true" className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">
+            <PanelRight aria-hidden="true" className="h-4 w-4 shrink-0 text-ink" />
+            <span aria-hidden="true" className="min-w-0 flex-1 truncate text-sm font-bold text-ink">
               {label}
             </span>
             <ChevronUp aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-muted" />
@@ -200,14 +186,14 @@ export function SidebarSheet({
       >
         <div className="flex items-center justify-between gap-3 px-4 pb-1 pt-3">
           <div className="min-w-0">
-            <h2 id={headingId} className="text-lg font-semibold tracking-tight text-ink">
+            <h2 id={headingId} className="ss-display text-[30px] text-ink">
               {label}
             </h2>
             {/* Hidden from assistive tech on purpose: it is the tail of the
                 trigger's accessible name, so a screen-reader user heard this
                 exact sentence one keystroke ago. It stays visible because a
                 sighted user did not. */}
-            <p aria-hidden="true" className="text-xs text-ink-muted">
+            <p aria-hidden="true" className="mt-1 text-sm text-ink-muted">
               {summary}
             </p>
           </div>
@@ -215,12 +201,12 @@ export function SidebarSheet({
             type="button"
             onClick={close}
             aria-label={`Close ${label}`}
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center border-2 border-line text-ink hover:bg-wash"
           >
             <X aria-hidden="true" className="h-4 w-4" />
           </button>
         </div>
-        <div className="space-y-4 px-4 pb-4 pt-2">{children}</div>
+        <div className="space-y-6 px-4 pb-4 pt-2">{children}</div>
       </BottomSheet>
     </div>
   );

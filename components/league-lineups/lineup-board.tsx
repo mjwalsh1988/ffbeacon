@@ -42,8 +42,8 @@
  *   its meaning appended beside it as visually hidden words INSIDE THE SAME
  *   ELEMENT. "24.5" plus "points expected from his offense" is one chip, and
  *   pointing at it says exactly that and nothing else. `aria-hidden` survives
- *   only on things that genuinely carry no information: icons, the decorative
- *   hairline, and the slot abbreviations whose spelled-out form is sitting
+ *   only on things that genuinely carry no information: icons and the slot
+ *   abbreviations whose spelled-out form is sitting
  *   right beside them in the same cell.
  *
  *   The second half of the same fix: the metric chips are no longer INSIDE the
@@ -311,7 +311,7 @@ export function LineupBoard({
   return (
     <>
       {canSimulate && (
-        <p className="mb-2 flex items-start gap-2 px-1 text-[11px] leading-relaxed text-ink-muted">
+        <p className="mb-2 flex items-start gap-2 text-sm leading-relaxed text-ink-muted">
           <Repeat2 aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />
           <span>
             The slot button beside each starter opens a what-if: swap him for anyone on your
@@ -328,9 +328,9 @@ export function LineupBoard({
         tabIndex={0}
         role="region"
         aria-label={`Week ${week} roster table. Scroll horizontally to see every column.`}
-        className="overflow-x-auto focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="ss-scroll overflow-x-auto"
       >
-        <table className="w-full text-sm">
+        <table className="ss-table">
           <caption className="sr-only">
             Your week {week} roster, {status.label}. Each row is one player with the slot
             he is in, his{" "}
@@ -340,30 +340,30 @@ export function LineupBoard({
             {canSimulate ? ", or the slot button beside him to try a change" : ""}.
           </caption>
 
-          <thead className="bg-surface text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
+          <thead>
             <tr>
-              <th scope="col" className="w-14 px-1 py-2 text-center">
+              <th scope="col" className="w-14 !px-1 text-center">
                 Slot
               </th>
-              <th id={nameColId} scope="col" className="px-2 py-2 text-left">
+              <th id={nameColId} scope="col" className="!px-2">
                 Player
               </th>
-              <th id={projColId} scope="col" className="px-2 py-2 text-right">
+              <th id={projColId} scope="col" className="!px-2 !text-right">
                 {status.showsResults ? "Scored" : "Proj"}
               </th>
               {/* The four columns whose contents move into the player cell on a
                   phone. See the header: this is not hidden data, it is the same
                   data rendered once per breakpoint. */}
-              <th id={matchupColId} scope="col" className="hidden px-2 py-2 text-left sm:table-cell">
+              <th id={matchupColId} scope="col" className="hidden !px-2 sm:table-cell">
                 Matchup
               </th>
-              <th id={gameColId} scope="col" className="hidden px-2 py-2 text-left md:table-cell">
+              <th id={gameColId} scope="col" className="hidden !px-2 md:table-cell">
                 Game
               </th>
-              <th id={beatColId} scope="col" className="hidden px-2 py-2 text-right lg:table-cell">
+              <th id={beatColId} scope="col" className="hidden !px-2 !text-right lg:table-cell">
                 Beats proj
               </th>
-              <th id={warColId} scope="col" className="hidden px-2 py-2 text-right lg:table-cell">
+              <th id={warColId} scope="col" className="hidden !px-2 !text-right lg:table-cell">
                 Positional WAR
               </th>
             </tr>
@@ -378,13 +378,13 @@ export function LineupBoard({
                reading as one undifferentiated list. */
             <tbody
               key={group.group}
-              className="divide-y divide-line border-t-[3px] border-t-line-accent"
+              
             >
-              <tr className="bg-surface/70">
+              <tr className="bg-wash">
                 <th
                   scope="colgroup"
                   colSpan={7}
-                  className="px-2 py-2.5 text-left text-[11px] font-bold uppercase tracking-[0.16em] text-accent"
+                  className="ss-kicker !px-2 !py-2.5"
                 >
                   {group.label}
                   <span className="ml-2 font-normal normal-case tracking-normal text-ink-subtle">
@@ -392,7 +392,7 @@ export function LineupBoard({
                     {group.entries.length === 1 ? "slot" : "slots"}
                   </span>
                   {group.projected !== null && (
-                    <span className="ml-2 font-mono text-[11px] font-semibold normal-case tracking-normal text-ink-muted">
+                    <span className="ss-fig ml-2 text-[11px] font-semibold normal-case tracking-normal text-ink-muted">
                       {fmtPoints(group.projected)}
                       <span className="sr-only"> projected points from this group</span>
                     </span>
@@ -431,13 +431,13 @@ export function LineupBoard({
           {benchSections.map((section) => (
             <tbody
               key={section.key}
-              className="divide-y divide-line border-t-[3px] border-t-line-accent"
+              
             >
-              <tr className="bg-surface/70">
+              <tr className="bg-wash">
                 <th
                   scope="colgroup"
                   colSpan={7}
-                  className="px-2 py-2.5 text-left text-[11px] font-bold uppercase tracking-[0.16em] text-ink-muted"
+                  className="ss-label !px-2 !py-2.5 font-bold text-ink-muted"
                 >
                   <span className="inline-flex items-center gap-1.5">
                     {section.icon}
@@ -472,7 +472,7 @@ export function LineupBoard({
       {/* THE FOOTNOTES, and every one of them is about a number that is NOT on
           the page rather than one that is. A reader who cannot see why a total
           looks low deserves the reason without having to work it out. */}
-      <ul className="mt-3 space-y-1 px-1 text-[11px] leading-relaxed text-ink-muted">
+      <ul className="mt-3 space-y-1 text-sm leading-relaxed text-ink-muted">
         {unprojectableSlotCount > 0 && (
           <li>
             Totals leave out {unprojectableSlotCount}{" "}
@@ -485,7 +485,7 @@ export function LineupBoard({
             Defensive players score under this league&apos;s own IDP rules.{" "}
             <Link
               href="/guides/idp-fantasy-football"
-              className="font-semibold text-accent underline underline-offset-2 hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="ss-link font-semibold"
             >
               What is IDP scoring?
             </Link>
@@ -656,7 +656,7 @@ function PlayerRow({
       id={rowId}
       scope="row"
       aria-label={slotDescription}
-      className="w-14 px-1 py-2 text-center align-middle text-[11px] font-bold uppercase tracking-wide text-ink-muted"
+      className="ss-label w-14 !px-1 text-center align-middle font-bold text-ink-muted"
     >
       {onSwap ? (
         <button
@@ -664,7 +664,7 @@ function PlayerRow({
           onClick={onSwap}
           aria-haspopup="dialog"
           aria-label={`${shortSlotLabel(slotLabel)}, ${slotDescription}, try a different player`}
-          className="inline-flex min-h-11 w-full items-center justify-center border border-accent/50 bg-ground/70 px-1 py-1 text-[11px] font-bold uppercase tracking-wide text-accent transition-colors hover:border-accent hover:bg-accent/10 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="ss-tag ss-tag-ink inline-flex min-h-11 w-full items-center justify-center hover:bg-ink-muted"
         >
           <span aria-hidden="true">{shortSlotLabel(slotLabel)}</span>
         </button>
@@ -684,7 +684,7 @@ function PlayerRow({
         <td
           headers={`${ids.nameColId} ${rowId}`}
           colSpan={6}
-          className="px-2 py-3 text-xs text-ink-subtle"
+          className="text-sm text-ink-subtle"
         >
           Empty. Nobody is in this slot.
         </td>
@@ -707,10 +707,10 @@ function PlayerRow({
   const implied = player.environment?.impliedTotal ?? null;
 
   return (
-    <tr className={muted ? "bg-ground/20" : ""}>
+    <tr className={muted ? "bg-wash" : ""}>
       {slotCell}
 
-      <td headers={`${ids.nameColId} ${rowId}`} className="px-1 py-2 sm:px-2">
+      <td headers={`${ids.nameColId} ${rowId}`} className="!px-1 sm:!px-2">
         {/* THE BUTTON HOLDS THE IDENTITY AND NOTHING ELSE. Everything a reader
             might want to point at individually lives outside it, below. */}
         <button
@@ -718,7 +718,7 @@ function PlayerRow({
           onClick={() => onOpen(player)}
           aria-haspopup="dialog"
           aria-label={spokenPlayer(player, showResult)}
-          className="flex min-h-11 w-full items-start gap-2 px-1 py-1 text-left transition-colors hover:bg-surface focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="flex min-h-11 w-full items-start gap-2 px-1 py-1 text-left hover:bg-wash"
         >
           <span className="shrink-0">
             <PlayerHeadshot sleeperId={player.sleeperId} name="" size={28} />
@@ -736,7 +736,7 @@ function PlayerRow({
         </button>
 
         {player.injuryStatus && (
-          <p className={`mt-1 ${CHIP} border-signal-warning/50 text-signal-warning`}>
+          <p className="ss-tag ss-tag-flare mt-1">
             {player.injuryStatus}
             <span className="sr-only"> injury designation</span>
           </p>
@@ -799,15 +799,15 @@ function PlayerRow({
 
       <td
         headers={`${ids.projColId} ${rowId}`}
-        className="px-1 py-2 text-right align-middle sm:px-2"
+        className="!px-1 text-right align-middle sm:!px-2"
       >
         {/* THE COLUMN THIS PAGE IS NAMED FOR HAS TO BE READABLE DOWN THE
             COLUMN, and it has to answer when a reader points at it. One text
             node with the unit appended, not two spans where the visible one is
             hidden from the reader and the spoken one is off-screen. */}
         <span
-          className={`block font-mono font-bold tabular-nums ${
-            points === null ? "text-[10px] text-ink-subtle" : "text-base text-ink sm:text-lg"
+          className={`block ss-fig font-bold ${
+            points === null ? "text-[11px] text-ink-subtle" : "text-base text-ink sm:text-lg"
           }`}
         >
           {points === null ? (
@@ -833,16 +833,16 @@ function PlayerRow({
             dropped, and the color is reinforcement on top of a figure that
             already carries it. */}
         {shadow !== null && swing !== null && (
-          <span className="mt-0.5 block font-mono text-[10px] tabular-nums leading-tight text-ink-subtle">
+          <span className="mt-0.5 block ss-fig text-[11px] leading-tight text-ink-subtle">
             {fmtPoints(shadow)}
             <span aria-hidden="true"> proj</span>
             <span className="sr-only"> projected,</span>{" "}
             <span
               className={
                 swing > 0.05
-                  ? "text-accent"
+                  ? "font-bold text-ink"
                   : swing < -0.05
-                    ? "text-signal-warning"
+                    ? "font-bold text-flare-ink"
                     : "text-ink-subtle"
               }
             >
@@ -858,7 +858,7 @@ function PlayerRow({
 
       <td
         headers={`${ids.matchupColId} ${rowId}`}
-        className="hidden px-2 py-2 align-middle sm:table-cell"
+        className="hidden !px-2 align-middle sm:table-cell"
       >
         {matchup ? (
           <span className={`${CHIP} ${matchupTone(player.opponentMultiplier)}`}>{matchup}</span>
@@ -869,7 +869,7 @@ function PlayerRow({
 
       <td
         headers={`${ids.gameColId} ${rowId}`}
-        className="hidden px-2 py-2 align-middle md:table-cell"
+        className="hidden !px-2 align-middle md:table-cell"
       >
         {/* THE BAND IS A WORD, NOT A TINT. The number alone plus a color left
             the high/average/low reading available to a sighted reader only
@@ -889,7 +889,7 @@ function PlayerRow({
 
       <td
         headers={`${ids.beatColId} ${rowId}`}
-        className="hidden px-2 py-2 text-right align-middle font-mono text-xs tabular-nums text-ink-muted lg:table-cell"
+        className="hidden !px-2 text-right align-middle ss-fig text-xs text-ink-muted lg:table-cell"
       >
         {beat ? (
           <span>
@@ -903,7 +903,7 @@ function PlayerRow({
 
       <td
         headers={`${ids.warColId} ${rowId}`}
-        className="hidden px-2 py-2 text-right align-middle font-mono text-xs tabular-nums text-ink-muted lg:table-cell"
+        className="hidden !px-2 text-right align-middle ss-fig text-xs text-ink-muted lg:table-cell"
       >
         {war ? (
           <span>

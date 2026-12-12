@@ -364,26 +364,11 @@ export function ProjectedChampion({
             ? "The bracket is being played, so these odds count only the teams still alive."
             : `${simulationRuns.toLocaleString("en-US")} simulated seasons on your real schedule and bracket.`
       }
-      glow
+     
     >
       {/* The answer, and the only thing on this panel that needs to be seen
           from across the room. Trophy, name, handle, odds, in that order. */}
-      <div
-        className="relative overflow-hidden border border-accent/60 p-4 sm:p-5"
-        style={{
-          backgroundImage:
-            "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.22) 0%, transparent 62%), radial-gradient(ellipse at 100% 100%, rgba(34, 211, 238, 0.20) 0%, transparent 62%)",
-          boxShadow: "0 0 60px -26px rgba(34, 211, 238, 0.65)",
-        }}
-      >
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-0.5"
-          style={{
-            backgroundImage:
-              "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-          }}
-        />
+      <div className="band px-4 py-5 sm:px-5">
         <div className="flex flex-wrap items-center gap-3 sm:gap-4">
           <SleeperAvatar
             avatarId={favorite.ownerAvatarId}
@@ -392,11 +377,11 @@ export function ProjectedChampion({
             size={52}
           />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
+            <p className="ss-display truncate text-[clamp(32px,5vw,56px)] text-ink">
               {favorite.teamName}
             </p>
             {ownerLine(favorite.teamName, favorite.ownerHandle) && (
-              <p className="truncate text-sm font-semibold text-accent">
+              <p className="truncate text-sm font-semibold text-ink">
                 {ownerLine(favorite.teamName, favorite.ownerHandle)}
               </p>
             )}
@@ -407,31 +392,31 @@ export function ProjectedChampion({
           {/* The hero figure is one real text node. Its label sits above it, so
               a screen reader hears "To win it all, 24%" in the order it reads. */}
           <p className="shrink-0">
-            <span className="block text-[11px] font-semibold uppercase tracking-wide text-accent">
+            <span className="ss-label block font-semibold text-ink">
               {chopped ? "To outlast them all" : "To win it all"}
             </span>
-            <span className="mt-1 block font-mono text-4xl font-black leading-none tabular-nums text-accent sm:text-5xl">
+            <span className="ss-display mt-1 block text-[clamp(48px,6vw,88px)] text-ink">
               {oddsLabel}
             </span>
           </p>
         </div>
       </div>
 
-      <div className="mt-4">
-        <h3 className="text-[11px] font-bold uppercase tracking-[0.18em] text-accent">
+      <div className="mt-6">
+        <h3 className="ss-kicker">
           Why this team
         </h3>
-        <ol className="mt-2 list-inside list-decimal space-y-2 marker:font-mono marker:text-xs marker:text-accent">
+        <ol className="mt-2 list-inside list-decimal space-y-2 marker:font-mono marker:text-xs marker:text-ink">
           {casesFor.map((reason, i) => (
             <ReasonLine key={i} reason={reason} />
           ))}
         </ol>
       </div>
 
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+      <div className="mt-6 grid gap-6 sm:grid-cols-2">
         {casesAgainst.length > 0 && (
-          <div>
-            <h3 className="text-[11px] font-bold uppercase tracking-[0.18em] text-violet-ink">
+          <div className="border-t-3 border-line pt-3">
+            <h3 className="ss-kicker">
               What could go wrong
             </h3>
             <ul className="mt-2 list-inside list-disc space-y-2 marker:text-violet-ink">
@@ -443,8 +428,8 @@ export function ProjectedChampion({
         )}
 
         {chasers.length > 0 && (
-          <div>
-            <h3 className="text-[11px] font-bold uppercase tracking-[0.18em] text-ink-muted">
+          <div className="border-t-3 border-line pt-3">
+            <h3 className="ss-kicker">
               Also in the hunt
             </h3>
             <ol className="mt-2 space-y-2">
@@ -467,10 +452,10 @@ export function ProjectedChampion({
                       {/* Decorative bar; the percentage beside it is the real value. */}
                       <span
                         aria-hidden="true"
-                        className="mt-1 block h-1 overflow-hidden bg-line-accent"
+                        className="ss-bar ss-bar-sm mt-1 block overflow-hidden"
                       >
                         <span
-                          className="block h-full bg-violet"
+                          className="ss-bar-fill block"
                           style={{ width: `${width}%` }}
                         />
                       </span>
@@ -520,9 +505,9 @@ function FinalResult({ champion, teams }: { champion: PulseTeam; teams: PulseTea
       eyebrow="Final result"
       title="Champion"
       helper="The title game is played, so this is the final order."
-      glow
+     
     >
-      <div className="flex flex-wrap items-center gap-3 border border-accent/60 p-4 sm:gap-4 sm:p-5">
+      <div className="band flex flex-wrap items-center gap-3 px-4 py-5 sm:gap-4 sm:px-5">
         <SleeperAvatar
           avatarId={champion.ownerAvatarId}
           initial={champion.teamName.charAt(0)}
@@ -530,32 +515,32 @@ function FinalResult({ champion, teams }: { champion: PulseTeam; teams: PulseTea
           size={52}
         />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
+          <p className="ss-display truncate text-[clamp(32px,5vw,56px)] text-ink">
             {champion.teamName}
           </p>
           {ownerLine(champion.teamName, champion.ownerHandle) && (
-            <p className="truncate text-sm font-semibold text-accent">
+            <p className="truncate text-sm font-semibold text-ink">
               {ownerLine(champion.teamName, champion.ownerHandle)}
             </p>
           )}
         </div>
         <p className="shrink-0">
-          <span className="block text-[11px] font-semibold uppercase tracking-wide text-accent">
+          <span className="ss-label block font-semibold text-ink">
             Regular season record
           </span>
-          <span className="mt-1 block font-mono text-4xl font-black leading-none tabular-nums text-accent sm:text-5xl">
+          <span className="ss-display mt-1 block text-[clamp(48px,6vw,88px)] text-ink">
             {playedRecordText(champion.record)}
           </span>
         </p>
       </div>
 
-      <h3 className="mt-4 text-[11px] font-bold uppercase tracking-[0.18em] text-ink-muted">
+      <h3 className="ss-kicker mt-6">
         Final order
       </h3>
-      <ol className="mt-2 divide-y divide-line">
+      <ol className="mt-2 border-t-3 border-line">
         {order.map((team) => (
-          <li key={team.rosterRowId} className="flex items-center gap-3 py-2">
-            <span className="w-12 shrink-0 font-mono text-base font-extrabold tabular-nums text-ink sm:text-lg">
+          <li key={team.rosterRowId} className="flex items-center gap-3 border-b border-line py-2">
+            <span className="w-14 shrink-0 font-mono text-base font-extrabold tabular-nums text-ink sm:text-lg">
               {team.playoff?.finalPlace != null
                 ? ordinal(team.playoff.finalPlace)
                 : "No place"}

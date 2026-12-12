@@ -82,18 +82,14 @@ export function TransactionRow({
         <div className="flex flex-wrap items-center gap-2">
           <TypePill type={data.type} label={typeLabel} />
           {data.week != null && (
-            <span className="border border-line px-2 py-0.5 text-xs text-ink-muted">
+            <span className="ss-tag">
               {data.week === 0 ? "Preseason" : `Week ${data.week}`}
             </span>
           )}
-          {data.season != null && (
-            <span className="border border-line px-2 py-0.5 text-xs text-ink-muted">
-              {data.season}
-            </span>
-          )}
+          {data.season != null && <span className="ss-tag">{data.season}</span>}
           {!isComplete && data.status && (
             <span
-              className="border border-signal-warning/50 bg-signal-warning/10 px-2 py-0.5 text-xs text-signal-warning"
+              className="ss-tag ss-tag-dashed"
               aria-label={`Status: ${data.status}`}
             >
               {data.status}
@@ -104,7 +100,7 @@ export function TransactionRow({
           {data.createdAtSleeper && (
             <time
               dateTime={data.createdAtSleeper}
-              className="text-xs text-ink-subtle"
+              className="text-sm text-ink-muted"
             >
               {formatDateLabel(data.createdAtSleeper)}
             </time>
@@ -148,16 +144,12 @@ export function TransactionRow({
 }
 
 function TypePill({ type, label }: { type: string; label: string }) {
+  // The type is a tag with its word in it: trades filled ink, waivers plain,
+  // everything else dashed, so the three differ without color.
   const tone =
-    type === "trade"
-      ? "border-violet-ink/40 bg-violet/10 text-violet-ink"
-      : type === "waiver"
-        ? "border-accent/40 bg-accent/10 text-accent"
-        : "border-line text-ink";
+    type === "trade" ? "ss-tag-ink" : type === "waiver" ? "" : "ss-tag-dashed";
   return (
-    <span
-      className={`inline-flex items-center gap-1 border px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider ${tone}`}
-    >
+    <span className={`ss-tag uppercase ${tone}`}>
       {label}
     </span>
   );
@@ -186,7 +178,7 @@ function TradeAnalyzerBody({ analysis }: { analysis: TradeAnalysis }) {
         ))}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border border-line bg-ground/40 p-3 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-sm">
         <p className="font-semibold text-ink">
           <span className="text-ink-muted">Verdict: </span>
           {verdictLabel}
@@ -233,8 +225,8 @@ function TradeSideCard({
   return (
     <section
       aria-labelledby={`side-${side.rosterId}-name`}
-      className={`border p-4 ${
-        isWinner ? "border-accent/60 bg-accent/5" : "border-line bg-ground/30"
+      className={`pt-3 ${
+        isWinner ? "border-t-3 border-line" : "border-t border-line"
       }`}
     >
       <header className="flex items-baseline justify-between gap-2">
@@ -254,7 +246,7 @@ function TradeSideCard({
         {/* ARIA prohibits an accessible name on a paragraph (role=generic), so
             the label here was honored by some browsers and dropped by others.
             The words live in the DOM instead. */}
-        <p className="font-mono text-lg font-semibold text-ink">
+        <p className="ss-fig text-lg font-semibold text-ink">
           <span className="sr-only">Total value received, </span>
           <BeaconValue show={valueIsBeacon}>
             {formatValue(side.totalValue)}
@@ -266,7 +258,7 @@ function TradeSideCard({
       {/*
         NO aria-label ON THESE ROWS.
         A listitem takes its name from the author, so an aria-label here either
-        shadows the row's visible content (VoiceOver reads the name and stops)
+        covers the row's visible content (VoiceOver reads the name and stops)
         or is announced on top of it (NVDA browse mode reads both, so every row
         is heard twice). Either way the reader is worse off than with plain
         text. The expansions a label used to carry ("2024 round 1, slot 4"
@@ -368,7 +360,7 @@ function TradeSideCard({
                     {p.startup && (
                       <span
                         aria-hidden="true"
-                        className="shrink-0 border border-accent/50 bg-accent/10 px-1.5 py-px text-[10px] font-medium text-accent"
+                        className="ss-tag ss-tag-dashed shrink-0"
                       >
                         Startup
                       </span>
@@ -480,7 +472,7 @@ function MovesBody({
       {waiverBudget.length > 0 && (
         <section
           aria-labelledby="faab-heading"
-          className="border border-line bg-ground/30 p-3 sm:p-4"
+          className="border-t border-line pt-3"
         >
           <h3
             id="faab-heading"
@@ -499,7 +491,7 @@ function MovesBody({
                 <ArrowRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-ink-subtle" />
                 <span className="sr-only">sent FAAB to</span>
                 <span className="text-ink">{labelFor(b.receiver, rosterIdentities)}</span>
-                <span className="ml-0.5 border border-signal-positive/30 bg-signal-positive/10 px-2 py-0.5 font-mono text-xs font-semibold text-signal-positive">
+                <span className="ss-tag ml-0.5">
                   ${b.amount}
                 </span>
               </li>
@@ -511,13 +503,13 @@ function MovesBody({
       {draftPicks.length > 0 && (
         <section
           aria-labelledby="picks-heading"
-          className="border border-line bg-ground/30 p-3 sm:p-4"
+          className="border-t border-line pt-3"
         >
           <h3
             id="picks-heading"
             className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-ink-muted"
           >
-            <Layers aria-hidden="true" className="h-3.5 w-3.5 text-violet-ink" />
+            <Layers aria-hidden="true" className="h-3.5 w-3.5" />
             Draft picks moved
           </h3>
           <ul className="mt-2 flex flex-wrap gap-1.5" role="list">
@@ -563,9 +555,9 @@ function RosterMoveCard({
   return (
     <section
       aria-label={`Roster move for ${teamName}`}
-      className="border border-line bg-ground/30 p-3 sm:p-4"
+      className="border-t border-line pt-3"
     >
-      <header className="flex items-center gap-2 border-b border-line pb-2.5">
+      <header className="flex items-center gap-2 pb-2.5">
         <SleeperAvatar
           avatarId={roster?.avatarId ?? null}
           initial={teamName.charAt(0)}
@@ -652,8 +644,8 @@ function MovePlayerLine({
         aria-hidden="true"
         className={`flex h-5 w-5 shrink-0 items-center justify-center ${
           isAdd
-            ? "bg-accent/15 text-accent"
-            : "bg-signal-warning/15 text-signal-warning"
+            ? "bg-wash text-accent"
+            : "bg-wash text-signal-warning"
         }`}
       >
         <Icon className="h-3 w-3" strokeWidth={3} />
@@ -671,7 +663,7 @@ function MovePlayerLine({
 }
 
 /**
- * Condensed position + NFL team tag (e.g. "QB, KC") in one small rounded
+ * Condensed position + NFL team tag (e.g. "QB, KC") in one small square
  * pill. Shared by the trade side cards and the waiver / free-agent move
  * cards so player meta reads identically everywhere. The dot separator is a
  * styled element, not a character, so it stays crisp at any size.
@@ -698,13 +690,13 @@ function PlayerMetaTag({
 /**
  * Round token rendered in front of draft picks in the trade side cards so
  * pick rows line up with the player rows (which lead with a headshot of the
- * same size). Uses the same purple Layers glyph as the "Draft picks" heading.
+ * same size). Uses the same Layers glyph as the "Draft picks" heading.
  */
 function PickToken() {
   return (
     <span
       aria-hidden="true"
-      className="flex h-5 w-5 shrink-0 items-center justify-center border border-line bg-ground text-violet-ink"
+      className="flex h-5 w-5 shrink-0 items-center justify-center bg-wash text-ink"
     >
       <Layers className="h-3 w-3" />
     </span>

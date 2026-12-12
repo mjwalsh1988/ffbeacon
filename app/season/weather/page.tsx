@@ -466,7 +466,7 @@ export default async function SeasonWeatherPage({
                 Each NFL team&apos;s home stadium and whether it is open air, a dome, or has a retractable roof.
               </caption>
               <thead>
-                <tr className="border-b border-line bg-surface-elevated/50 text-[10px] uppercase tracking-[0.12em] text-ink-subtle">
+                <tr className="ss-label border-b-[3px] border-line text-ink-subtle">
                   <th scope="col" className="px-2 py-2.5 font-semibold sm:px-3">
                     Team
                   </th>
@@ -499,12 +499,8 @@ export default async function SeasonWeatherPage({
                       </td>
                       <td className="px-2 py-2 sm:px-3">
                         <span
-                          className={`inline-block border px-2 py-0.5 text-xs font-semibold ${
-                            stadium.roof === "outdoors"
-                              ? "border-line text-ink-muted"
-                              : stadium.roof === "dome"
-                                ? "border-accent/40 bg-accent/10 text-accent"
-                                : "border-violet-ink/40 bg-violet/10 text-violet-ink"
+                          className={`ss-tag normal-case ${
+                            stadium.roof === "outdoors" ? "" : stadium.roof === "dome" ? "ss-tag-wash" : "ss-tag-dashed"
                           }`}
                         >
                           {ROOF_LABEL[stadium.roof]}

@@ -260,29 +260,26 @@ export function DraftWizard({
     );
   }
 
-  const inputClass =
-    "h-11 w-full border border-line bg-ground px-3 text-base text-ink caret-violet-ink focus:border-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:text-sm";
+  const inputClass = "ss-field";
 
-  const optionClass = (active: boolean, accent: "cyan" | "purple") =>
-    `min-h-11 w-full border px-3 py-2.5 text-left transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-      active
-        ? accent === "cyan"
-          ? "border-accent/60 bg-accent/10"
-          : "border-violet-ink/60 bg-violet/10"
-        : "border-line bg-ground hover:border-line-accent"
+  // The chosen option is filled ink. The second argument is kept for the
+  // existing call sites; both kinds look the same now.
+  const optionClass = (active: boolean, _kind: "cyan" | "purple") =>
+    `ss-seg h-auto w-full justify-start py-2.5 text-left ${
+      active ? "bg-ink text-ground" : ""
     }`;
 
   return (
     <div className="space-y-4">
       {restored && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border border-accent/40 bg-accent/10 px-4 py-3">
-          <p className="text-sm text-ink">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t-3 border-line pt-3">
+          <p className="text-base text-ink">
             Picked up where you left off. Nothing has been created yet.
           </p>
           <button
             type="button"
             onClick={startOver}
-            className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-3 text-sm font-semibold text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="ss-btn ss-btn-outline ss-btn-sm"
           >
             <RotateCcw aria-hidden="true" className="h-4 w-4" />
             Start over
@@ -297,13 +294,11 @@ export function DraftWizard({
             {settled.map((id) => (
               <div
                 key={id}
-                className="flex flex-wrap items-center justify-between gap-2 border border-line bg-ground/50 px-3 py-2"
+                className="flex flex-wrap items-center justify-between gap-2 border-b border-line py-2"
               >
                 <div className="min-w-0">
-                  <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
-                    {STEP_LABEL[id]}
-                  </dt>
-                  <dd className="mt-0.5 text-sm font-semibold text-ink">
+                  <dt className="ss-label text-ink-subtle">{STEP_LABEL[id]}</dt>
+                  <dd className="mt-0.5 text-base font-semibold text-ink">
                     {describeAnswer(id, draft, {
                       formatLabel,
                       sourceLabel,
@@ -316,7 +311,7 @@ export function DraftWizard({
                   type="button"
                   onClick={() => goTo(id)}
                   aria-label={`Change your answer to ${STEP_QUESTION[id].toLowerCase()}`}
-                  className="inline-flex min-h-11 shrink-0 items-center gap-1.5 border border-line px-3 text-xs font-semibold text-ink-muted transition-colors hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  className="ss-btn ss-btn-outline ss-btn-sm shrink-0"
                 >
                   <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
                   Edit
@@ -333,7 +328,6 @@ export function DraftWizard({
         title={STEP_QUESTION[stepId]}
         headingLevel={2}
         headingFocusable
-        glow
       >
         <p role="status" className="sr-only">
           {announcement}
@@ -551,12 +545,12 @@ export function DraftWizard({
           </div>
         )}
 
-        <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-line pt-4">
+        <div className="mt-6 flex flex-wrap items-center gap-2 border-t-3 border-line pt-4">
           <button
             type="button"
             onClick={goBack}
             aria-disabled={stepIndex === 0}
-            className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-4 text-sm font-semibold text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:opacity-50"
+            className="ss-btn ss-btn-outline"
           >
             <ArrowLeft aria-hidden="true" className="h-4 w-4" />
             Back
@@ -567,7 +561,7 @@ export function DraftWizard({
               type="button"
               onClick={submit}
               aria-disabled={submitting}
-              className="inline-flex min-h-11 items-center gap-1.5 bg-violet px-5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:opacity-50"
+              className="ss-btn ss-btn-violet"
             >
               <Play aria-hidden="true" className="h-4 w-4" />
               {submitting ? "Starting..." : "Start drafting"}
@@ -576,7 +570,7 @@ export function DraftWizard({
             <button
               type="button"
               onClick={goNext}
-              className="inline-flex min-h-11 items-center gap-1.5 bg-violet px-5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="ss-btn ss-btn-violet"
             >
               Continue
               <ArrowRight aria-hidden="true" className="h-4 w-4" />

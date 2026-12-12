@@ -1,13 +1,9 @@
 /**
- * The header every section of an active Signal Scout round opens with: an icon
- * chip, a small eyebrow naming the kind of section, and the title.
- *
- * The round used to be a stack of bare bold sentences ("Buy a hint", "Bad
- * Reads", "Make the call") at the same size as the body text around them, which
- * left no seams between one job and the next. One header shape for all of them
- * gives the round a rhythm, and the tone tells you at a glance whether a section
- * is something you read (cyan), something you spend on (purple), or something
- * that went wrong (danger).
+ * The header every section of an active Signal Scout round opens with: a
+ * small kicker naming the kind of section, then the title in the display face
+ * under a 3 px rule. The icon is a plain decorative glyph, not a boxed badge.
+ * The tone only recolors the kicker: something you read (accent), something you
+ * spend on (violet), or something that went wrong (danger).
  *
  * Presentational server component.
  */
@@ -16,15 +12,15 @@ import type { LucideIcon } from "lucide-react";
 
 const TONES = {
   cyan: {
-    chip: "border-accent/40 text-accent",
+    chip: "text-accent",
     eyebrow: "text-accent",
   },
   purple: {
-    chip: "border-violet-ink/50 text-violet-ink",
+    chip: "text-violet-ink",
     eyebrow: "text-violet-ink",
   },
   danger: {
-    chip: "border-signal-danger/50 text-signal-danger",
+    chip: "text-signal-danger",
     eyebrow: "text-signal-danger",
   },
 } as const;
@@ -48,20 +44,20 @@ export function ScoutSectionHead({
 }) {
   const t = TONES[tone];
   return (
-    <div className="flex items-center gap-2.5">
+    <div className="flex items-center gap-3 border-t-[3px] border-line pt-3">
       <span
         aria-hidden="true"
-        className={`flex h-9 w-9 shrink-0 items-center justify-center border bg-ground ${t.chip}`}
+        className={`flex h-9 w-9 shrink-0 items-center justify-center ${t.chip}`}
       >
-        <Icon className="h-4 w-4" />
+        <Icon className="h-6 w-6" />
       </span>
       <div className="min-w-0 flex-1">
         <p
-          className={`text-[10px] font-semibold uppercase tracking-[0.18em] ${t.eyebrow}`}
+          className={`ss-label font-semibold ${t.eyebrow}`}
         >
           {eyebrow}
         </p>
-        <h4 id={id} className="text-sm font-semibold tracking-tight text-ink sm:text-base">
+        <h4 id={id} className="ss-display text-[28px] text-ink sm:text-[34px]">
           {title}
         </h4>
       </div>

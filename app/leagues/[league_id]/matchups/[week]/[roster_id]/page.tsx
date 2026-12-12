@@ -499,7 +499,7 @@ async function MatchupBody({
               <p>
                 <Link
                   href={scheduleHref}
-                  className="font-semibold text-accent underline underline-offset-2 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  className="font-semibold text-ink underline underline-offset-2 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   Back to the week {week} matchups
                 </Link>
@@ -526,9 +526,9 @@ async function MatchupBody({
         <nav aria-label="Back to the matchups" className="flex flex-wrap gap-2">
           <Link
             href={scheduleHref}
-            className="inline-flex min-h-11 items-center gap-2 border border-line-accent bg-surface px-3 py-2 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="inline-flex min-h-11 items-center gap-2 border border-line bg-ground px-3 py-2 text-sm font-semibold text-ink transition-colors hover:border-ink hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
-            <ArrowLeft aria-hidden="true" className="h-4 w-4 text-accent" />
+            <ArrowLeft aria-hidden="true" className="h-4 w-4 text-ink" />
             All week {week} matchups
           </Link>
           <Link
@@ -536,7 +536,7 @@ async function MatchupBody({
               `/leagues/${sleeperLeagueId}/matchups?view=team&roster=${view.home.sleeperRosterId}`,
               linkUsername,
             )}
-            className="inline-flex min-h-11 items-center gap-2 border border-line bg-surface/60 px-3 py-2 text-sm font-semibold text-ink-muted transition-colors hover:border-accent/60 hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="inline-flex min-h-11 items-center gap-2 border border-line  px-3 py-2 text-sm font-semibold text-ink-muted transition-colors hover:border-ink hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <CalendarDays aria-hidden="true" className="h-4 w-4" />
             {view.home.teamName} season
@@ -547,7 +547,7 @@ async function MatchupBody({
                 `/leagues/${sleeperLeagueId}/matchups?view=team&roster=${view.away.sleeperRosterId}`,
                 linkUsername,
               )}
-              className="inline-flex min-h-11 items-center gap-2 border border-line bg-surface/60 px-3 py-2 text-sm font-semibold text-ink-muted transition-colors hover:border-accent/60 hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="inline-flex min-h-11 items-center gap-2 border border-line  px-3 py-2 text-sm font-semibold text-ink-muted transition-colors hover:border-ink hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <CalendarDays aria-hidden="true" className="h-4 w-4" />
               {view.away.teamName} season
@@ -578,7 +578,7 @@ async function MatchupBody({
               ? "What each slot scored. Tap any player for the full numbers."
               : "Projected points in this league's scoring. Tap any player for the full numbers."
           }
-          glow={view.isCurrent}
+         
         >
           {/* The display order lives inside MatchupTable, which groups the
               paired rows by position block and sorts on the league's own slot
@@ -615,7 +615,7 @@ async function MatchupBody({
 
       <aside
         aria-label="Matchup history and methodology"
-        className="min-w-0 space-y-6 xl:sticky xl:top-[5.5rem] xl:self-start"
+        className="min-w-0 space-y-6 xl:sticky xl:top-4 xl:self-start"
       >
         <SeasonSeriesPanel
           view={view}
@@ -729,21 +729,9 @@ function MatchupHeader({
   return (
     <section
       aria-labelledby="matchup-header"
-      className="relative overflow-hidden border border-line-accent p-5 sm:p-6"
-      style={{
-        backgroundImage:
-          "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.13) 0%, transparent 55%), radial-gradient(ellipse at 100% 0%, rgba(34, 211, 238, 0.10) 0%, transparent 60%)",
-      }}
+      className="border-t-[3px] border-line pt-4"
     >
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px"
-        style={{
-          backgroundImage:
-            "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-        }}
-      />
-      <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-accent">
+      <p className="ss-kicker">
         Week {week}, {state.toLowerCase()}
       </p>
       <h2
@@ -753,13 +741,12 @@ function MatchupHeader({
         {away ? `${home.teamName} vs ${away.teamName}` : home.teamName}
       </h2>
 
-      {/* THE TWO CARDS ARE THE SCOREBOARD.
-          Each side gets its own tinted card, cyan on the left and purple on the
-          right, matching the two ends of the win-probability bar directly below
-          so the eye carries the same pairing from one to the other. The leading
-          side is called out in a word as well as a tint, because a tint is not a
-          label. `items-stretch` is the default in a grid, so two cards on one
-          row share a height however long a team name runs. */}
+      {/* THE TWO SIDES ARE THE SCOREBOARD.
+          Each side gets its own ruled block, pairing with the two ends of the
+          win-probability bar directly below. The leading side is called out in
+          a word, because a fill is not a label. `items-stretch` is the default
+          in a grid, so two blocks on one row share a height however long a team
+          name runs. */}
       <div className="mt-5 grid gap-3 sm:grid-cols-2">
         <SideSummary
           side={home}
@@ -779,7 +766,7 @@ function MatchupHeader({
             leading={!chopped && leadingSide(homeTotal, awayTotal) === "away"}
           />
         ) : (
-          <div className="border border-line bg-ground/40 px-3 py-3">
+          <div className="border-t-3 border-line pt-3">
             <p className="text-sm font-semibold text-ink">
               {isPlayoffWeek ? "No playoff game" : "No opponent"}
             </p>
@@ -793,8 +780,8 @@ function MatchupHeader({
       </div>
 
       {away && homeProb !== null && !isFinal && (
-        <div className="mt-4 border border-line bg-ground/40 p-3 sm:p-4">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">
+        <div className="mt-4 border-t-3 border-line pt-3">
+          <p className="ss-kicker">
             Win chance
           </p>
           <div className="mt-2">
@@ -887,26 +874,23 @@ function SideSummary({
   /** Real points are on the board, so `total` is a score, not a forecast. */
   showsResults: boolean;
   /**
-   * Which end of the beacon gradient this card takes, cyan on the left and
-   * purple on the right. It pairs the card with its half of the win-chance bar
+   * Which side this block takes, home on the left and
+   * away on the right. It pairs the block with its half of the win-chance bar
    * below on an unplayed week, and with its own column on the share image.
    */
   tone: "home" | "away";
-  /** True on the side with the higher total. Drives a word, not just a tint. */
+  /** True on the side with the higher total. Drives a word, not just a fill. */
   leading: boolean;
 }) {
   const isHome = tone === "home";
-  const accent = isHome ? "text-accent" : "text-violet-ink";
-  const frame = isHome
-    ? "border-accent/30 bg-accent/[0.05]"
-    : "border-violet-ink/30 bg-violet/[0.05]";
+  const accent = isHome ? "text-ink" : "text-violet-ink";
   const leadChip = isHome
-    ? "border-accent/60 bg-accent/15 text-accent"
-    : "border-violet-ink/60 bg-violet/15 text-violet-ink";
+    ? "border-line bg-wash text-ink"
+    : "border-line bg-wash text-violet-ink";
 
   return (
     <div
-      className={`relative flex h-full flex-col overflow-hidden border p-3.5 sm:p-4 ${frame}`}
+      className="relative flex h-full flex-col overflow-hidden border-t-3 border-line pt-3"
     >
       <div className="flex items-start gap-3">
         <SleeperAvatar
@@ -1060,12 +1044,12 @@ function SeasonSeriesPanel({
               return (
                 <li
                   key={m.week}
-                  className="border border-line bg-ground/40 px-3 py-2"
+                  className="border-b border-line py-2"
                 >
                   <p className="text-xs font-semibold text-ink">
                     <Link
                       href={href}
-                      className="hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                      className="hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                     >
                       Week {m.week}
                       {m.week === view.week ? " (this one)" : ""}
@@ -1266,12 +1250,12 @@ function MatchupSkeleton({ week }: { week: number }) {
     <div
       role="status"
       aria-live="polite"
-      className="border border-line bg-surface/50 p-6"
+      className="border-t-3 border-line pt-4"
     >
       <p className="text-sm text-ink-muted">Loading the week {week} matchup</p>
       <div aria-hidden="true" className="mt-4 space-y-2">
         {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
-          <div key={i} className="h-9 animate-pulse motion-reduce:animate-none bg-ground/60" />
+          <div key={i} className="h-9 animate-pulse motion-reduce:animate-none bg-wash" />
         ))}
       </div>
     </div>

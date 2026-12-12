@@ -115,7 +115,7 @@ export function UpgradeWhatIfPanel({
                   setOutcome(null);
                 }}
                 disabled={pending}
-                className="min-h-11 w-full border border-line bg-ground/60 px-3 py-2 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
+                className="ss-field"
               >
                 {positions.map((pos) => (
                   <option key={pos} value={pos}>
@@ -137,10 +137,8 @@ export function UpgradeWhatIfPanel({
                 ).map(([kind, label]) => (
                   <label
                     key={kind}
-                    className={`flex min-h-11 cursor-pointer items-center gap-2 border px-3 text-sm focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus ${
-                      targetKind === kind
-                        ? "border-accent/60 bg-accent/10 text-ink"
-                        : "border-line bg-ground/60 text-ink-muted"
+                    className={`flex min-h-11 cursor-pointer items-center gap-2 border-2 border-line px-3 text-sm focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus ${
+                      targetKind === kind ? "bg-ink text-ground" : "text-ink"
                     }`}
                   >
                     <input
@@ -153,7 +151,7 @@ export function UpgradeWhatIfPanel({
                         setTargetKind(kind);
                         setOutcome(null);
                       }}
-                      className="accent-accent"
+                      className="accent-lamp"
                     />
                     {label}
                   </label>
@@ -164,7 +162,7 @@ export function UpgradeWhatIfPanel({
               type="button"
               onClick={run}
               disabled={pending}
-              className="min-h-11 min-w-11 bg-accent/15 px-4 py-2 text-sm font-semibold text-accent transition-colors hover:bg-accent/25 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
+              className="ss-btn ss-btn-violet"
             >
               {pending ? "Checking" : `Check ${positionLabel(position).toLowerCase()}`}
             </button>
@@ -240,9 +238,9 @@ function OutcomeReadout({ outcome }: { outcome: UpgradeWhatIfOutcome }) {
 
       <div className="grid gap-3 sm:grid-cols-2">
         {/* The hero: what the move does for this team. One figure, one text node. */}
-        <div className="border border-line-accent bg-ground/40 p-3">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-subtle">For your team</p>
-          <p className="mt-2 font-mono text-4xl font-black leading-none tabular-nums text-ink sm:text-5xl">
+        <div className="border-t-3 border-line pt-3">
+          <p className="ss-label text-ink-subtle">For your team</p>
+          <p className="ss-display ss-fig mt-2 text-5xl sm:text-6xl">
             {result.winsDelta !== null ? signed(result.winsDelta, 1) : "Not available"}
           </p>
           <p className="mt-1 text-xs text-ink-muted">
@@ -250,11 +248,11 @@ function OutcomeReadout({ outcome }: { outcome: UpgradeWhatIfOutcome }) {
           </p>
           {playoffText && <p className="mt-1 text-xs text-ink-muted">{playoffText}</p>}
         </div>
-        <div className="border border-line bg-ground/40 p-3">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-subtle">
+        <div className="border-t-3 border-line pt-3">
+          <p className="ss-label text-ink-subtle">
             Positional WAR (league-wide)
           </p>
-          <p className="mt-2 font-mono text-2xl font-black tabular-nums text-ink">
+          <p className="ss-fig mt-2 text-2xl font-bold">
             {target.positionalWar.toFixed(2)}
           </p>
           <p className="mt-1 text-xs text-ink-muted">

@@ -2,8 +2,8 @@
  * Revealed clue grid: every clue the round has unlocked so far, starter
  * clues first (revealOrder null), then purchased clues in reveal order
  * (plan section 21). Each cell is a plain label + mono value pairing with a
- * tier chip that never relies on color alone (the tier's display name is
- * always printed alongside its tone).
+ * tier tag that never relies on fill alone (the tier's display name is
+ * always printed in the tag).
  */
 
 import { ScanLine } from "lucide-react";
@@ -22,11 +22,11 @@ export const TIER_DISPLAY_NAMES: Record<ClueTierChipKey, string> = {
 };
 
 const TIER_CHIP_TONES: Record<ClueTierChipKey, string> = {
-  starter: "border-line text-ink-muted",
-  weak: "border-accent/40 text-accent",
-  clear: "border-accent/70 text-accent",
-  ping: "border-violet-ink/60 text-violet-ink",
-  scan: "border-signal-warning/60 text-signal-warning",
+  starter: "ss-tag-dashed",
+  weak: "",
+  clear: "ss-tag-wash",
+  ping: "ss-tag-violet",
+  scan: "ss-tag-lamp",
 };
 
 function isClueTierChipKey(tier: string): tier is ClueTierChipKey {
@@ -49,13 +49,9 @@ export interface ClueGridProps {
    */
   unseenKeys?: string[];
   /**
-   * Draw the section as its own gradient-backed panel instead of a bare
-   * heading + grid. On for the active round, where these clues are the thing
-   * the player is actually reading and every sibling section (Buy a hint, Bad
-   * Reads) is bare, so the border and beacon gradient are what lift it out of
-   * the stack. Off for result-card's full clue sheet, which already sits
-   * inside its own toned result panel and would only end up with a box in a
-   * box.
+   * Mark the section as the one being read in the active round. It no
+   * longer draws a box: the section head's rule and whitespace set it apart,
+   * and result-card's full clue sheet already sits under its own rule.
    */
   highlight?: boolean;
 }
@@ -75,33 +71,9 @@ export function ClueGrid({
   return (
     <section
       aria-labelledby={headingId}
-      className={
-        highlight
-          ? "relative mt-6 overflow-hidden border border-accent/30 p-4 sm:p-5"
-          : "mt-6"
-      }
-      style={
-        highlight
-          ? {
-              // The beacon gradient's own 135deg purple-to-cyan direction, run
-              // at low alpha so it tints the panel without touching the
-              // contrast of the clue values sitting on top of it.
-              backgroundImage:
-                "linear-gradient(135deg, rgba(168, 85, 247, 0.18) 0%, rgba(34, 211, 238, 0.12) 55%, rgba(34, 211, 238, 0.04) 100%)",
-            }
-          : undefined
-      }
+      className="mt-6"
+      data-highlight={highlight ? "true" : undefined}
     >
-      {highlight && (
-        <span
-          aria-hidden="true"
-          className="absolute inset-x-0 top-0 h-px"
-          style={{
-            backgroundImage:
-              "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-          }}
-        />
-      )}
       <ScoutSectionHead
         icon={ScanLine}
         eyebrow={eyebrow}
@@ -125,30 +97,25 @@ export function ClueGrid({
                 id={`clue-cell-${clue.clueKey}`}
                 tabIndex={isNewest ? -1 : undefined}
                 data-newest={isNewest ? "true" : undefined}
-                className={`border px-3 py-2.5 ${
-                  isUnseen ? "border-dashed border-line bg-ground/30" : "border-line bg-ground/50"
-                } ${
-                  // Static highlight, not motion: keep it visible for
-                  // reduced-motion users too (they still deserve the "this
-                  // cell is new" indicator; the glow does not animate).
-                  isNewest
-                    ? "ring-1 ring-focus/60 "
-                    : ""
+                className={`border-t border-line py-2.5 ${isUnseen ? "text-ink-subtle" : ""} ${
+                  // Static marker, not motion: the newest cell stays marked for
+                  // reduced-motion users too, with a 3 px lamp rule on its left.
+                  isNewest ? "border-l-[6px] border-l-focus pl-3" : ""
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span
-                    className={`border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${TIER_CHIP_TONES[tierKey]}`}
+                    className={`ss-tag ${TIER_CHIP_TONES[tierKey]}`}
                   >
                     {TIER_DISPLAY_NAMES[tierKey]}
                   </span>
-                  <span className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">
+                  <span className="ss-label font-semibold text-ink-subtle">
                     {clue.label}
                   </span>
                 </div>
-                <p className="mt-1.5 font-mono text-sm text-ink">{clue.displayValue}</p>
+                <p className="ss-fig mt-1.5 text-base text-ink">{clue.displayValue}</p>
                 {isUnseen && (
-                  <span className="mt-1.5 inline-block border border-line px-2 py-0.5 text-[10px] uppercase text-ink-subtle">
+                  <span className="ss-tag ss-tag-dashed mt-1.5 text-ink-subtle">
                     Never revealed
                   </span>
                 )}

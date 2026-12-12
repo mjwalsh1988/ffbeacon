@@ -21,9 +21,9 @@ const SOURCE_LABEL: Record<string, string> = {
 };
 
 const CONFIDENCE_CLASS: Record<string, string> = {
-  high: "border-emerald-500/40 bg-emerald-500/10 text-emerald-300",
-  medium: "border-amber-500/40 bg-amber-500/10 text-amber-300",
-  low: "border-red-500/40 bg-red-500/10 text-red-300",
+  high: "ss-tag ss-tag-ink",
+  medium: "ss-tag",
+  low: "ss-tag ss-tag-flare",
 };
 
 function sourceLabel(v: string | null): string {
@@ -42,7 +42,7 @@ export async function DraftSnapshotsPanel() {
 
   return (
     <section aria-labelledby="otc-snapshots-heading" className="mt-10">
-      <h2 id="otc-snapshots-heading" className="text-lg font-semibold tracking-tight text-ink">
+      <h2 id="otc-snapshots-heading" className="ss-display text-[clamp(24px,3vw,32px)]">
         Completed-draft snapshots
       </h2>
       <p className="mt-1 max-w-3xl text-sm text-ink-muted">
@@ -54,44 +54,44 @@ export async function DraftSnapshotsPanel() {
       </p>
 
       {error ? (
-        <p className="mt-4 border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300">
+        <p className="mt-4 border-t-3 border-flare-ink pt-3 text-sm text-signal-danger">
           Could not load snapshots: {error.message}
         </p>
       ) : !rows || rows.length === 0 ? (
-        <p className="mt-4 border border-line bg-surface/50 px-3 py-3 text-sm text-ink-muted">
+        <p className="mt-4 text-sm text-ink-muted border-t-3 border-line pt-4">
           No completed-draft snapshots exist yet. One is created the first time a finished draft is
           opened in the tool.
         </p>
       ) : (
-        <div className="mt-4 overflow-x-auto border border-line">
-          <table className="w-max min-w-full border-collapse text-sm">
+        <div className="mt-4 overflow-x-auto ss-scroll">
+          <table className="ss-table w-max min-w-full">
             <caption className="sr-only">
               The 20 most recently finalized completed-draft snapshots with their value and ADP
               provenance.
             </caption>
-            <thead className="bg-surface/60 text-xs uppercase tracking-wide text-ink-subtle">
+            <thead>
               <tr>
-                <th scope="col" className="px-3 py-2 text-left font-semibold">
+                <th scope="col">
                   League / draft
                 </th>
-                <th scope="col" className="px-3 py-2 text-left font-semibold">
+                <th scope="col">
                   Finalized
                 </th>
-                <th scope="col" className="px-3 py-2 text-left font-semibold">
+                <th scope="col">
                   FF Beacon values
                 </th>
-                <th scope="col" className="px-3 py-2 text-left font-semibold">
+                <th scope="col">
                   Sleeper ADP
                 </th>
-                <th scope="col" className="px-3 py-2 text-left font-semibold">
+                <th scope="col">
                   Confidence
                 </th>
               </tr>
             </thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.sleeper_draft_id} className="border-t border-line/60 align-top">
-                  <th scope="row" className="px-3 py-2 text-left font-normal">
+                <tr key={r.sleeper_draft_id} className="align-top">
+                  <th scope="row">
                     <span className="block font-semibold text-ink">
                       {r.league_name || `League ${r.sleeper_league_id}`}
                     </span>
@@ -103,14 +103,14 @@ export async function DraftSnapshotsPanel() {
                       draft {r.sleeper_draft_id}
                     </span>
                   </th>
-                  <td className="px-3 py-2 text-xs text-ink-muted">
+                  <td className="text-xs text-ink-muted">
                     <span className="block">{formatEastern(r.finalized_at)}</span>
                     <span className="block text-ink-subtle">
                       Draft completed:{" "}
                       {r.draft_completed_at ? formatEastern(r.draft_completed_at) : "unknown"}
                     </span>
                   </td>
-                  <td className="px-3 py-2 text-xs text-ink-muted">
+                  <td className="text-xs text-ink-muted">
                     <span className="block text-ink">
                       {r.value_snapshot_date ? formatEasternDate(r.value_snapshot_date) : "n/a"}
                     </span>
@@ -118,7 +118,7 @@ export async function DraftSnapshotsPanel() {
                       {sourceLabel(r.value_snapshot_source)}
                     </span>
                   </td>
-                  <td className="px-3 py-2 text-xs text-ink-muted">
+                  <td className="text-xs text-ink-muted">
                     <span className="block text-ink">
                       {r.adp_snapshot_date
                         ? formatEasternDate(`${r.adp_snapshot_date}T12:00:00.000Z`)
@@ -129,11 +129,9 @@ export async function DraftSnapshotsPanel() {
                       {r.adp_format_key ? `, market: ${r.adp_format_key}` : ""}
                     </span>
                   </td>
-                  <td className="px-3 py-2">
+                  <td>
                     <span
-                      className={`inline-flex border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${
-                        CONFIDENCE_CLASS[r.snapshot_confidence] ?? CONFIDENCE_CLASS.low
-                      }`}
+                      className={CONFIDENCE_CLASS[r.snapshot_confidence] ?? CONFIDENCE_CLASS.low}
                     >
                       {r.snapshot_confidence}
                     </span>

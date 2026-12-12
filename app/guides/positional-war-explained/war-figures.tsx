@@ -38,11 +38,11 @@ import {
  * tree, so nothing about them is hidden from a screen reader.
  */
 
-const PURPLE = "#A855F7";
-const CYAN = "#22D3EE";
-const INK = "#F4F4F8";
-const INK_SUBTLE = "#8A8A9C";
-const LINE = "#2A2A47";
+const PURPLE = "rgb(var(--c-violet-ink))";
+const CYAN = "rgb(var(--c-accent))";
+const INK = "rgb(var(--c-ink))";
+const INK_SUBTLE = "rgb(var(--c-ink-subtle))";
+const LINE = "rgb(var(--c-ink-subtle))";
 
 /* ---------- Lesson 2: the replacement line ---------- */
 
@@ -590,7 +590,7 @@ export function MarkerFigure() {
           cx={mx}
           cy={my}
           r={7}
-          fill="#0F0F1A"
+          fill="rgb(var(--c-ink-muted))"
           stroke={INK}
           strokeWidth={2}
         />
@@ -645,10 +645,10 @@ function BoardCard({
   win: number;
   tone: "muted" | "cyan";
 }) {
-  const border = tone === "cyan" ? "border-accent/60" : "border-line";
+  const border = tone === "cyan" ? "border-line" : "border-line";
   const winColor = tone === "cyan" ? "text-accent" : "text-ink-muted";
   return (
-    <div className={`border ${border} bg-ground/60 p-3`}>
+    <div className={`border ${border} bg-ground p-3`}>
       <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
         {label}
       </p>
@@ -738,7 +738,7 @@ export function PointsToWinsFigure() {
           tone="cyan"
         />
       </div>
-      <p className="mt-4 border border-accent/30 bg-accent/5 px-3 py-2 text-sm text-ink">
+      <p className="mt-4 border-t border-line pt-3 text-sm text-ink">
         This week he is worth{" "}
         <span className="font-mono font-semibold tabular-nums text-accent">
           +{delta.toFixed(2)}

@@ -168,9 +168,9 @@ export function MediaUploader({
   };
 
   return (
-    <div className="border border-line bg-surface p-5 sm:p-6">
-      <p className="text-sm font-medium text-ink">{label}</p>
-      <p className="mt-1 text-xs text-ink-subtle">{hint}</p>
+    <div className="border-t-[3px] border-line pt-5">
+      <p className="ss-field-label !mb-0">{label}</p>
+      <p className="mt-1 text-sm text-ink-subtle">{hint}</p>
 
       <div className="mt-3">
         {isAvatar ? (
@@ -180,12 +180,12 @@ export function MediaUploader({
           <img
             src={previewUrl}
             alt="Your current Signal banner"
-            className="h-28 w-full border border-line object-cover"
+            className="h-28 w-full object-cover"
           />
         ) : (
           <div
             aria-hidden="true"
-            className="h-28 w-full border border-dashed border-line bg-ground/60"
+            className="h-28 w-full border-2 border-dashed border-line"
           />
         )}
       </div>
@@ -207,7 +207,7 @@ export function MediaUploader({
           type="button"
           disabled={pending}
           onClick={() => inputRef.current?.click()}
-          className="inline-flex h-11 items-center justify-center gap-2 bg-violet px-4 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
+          className="ss-btn ss-btn-sm"
         >
           <Upload aria-hidden="true" className="h-4 w-4" />
           {previewUrl ? `Replace ${label.toLowerCase()}` : `Upload ${label.toLowerCase()}`}
@@ -217,7 +217,7 @@ export function MediaUploader({
             type="button"
             disabled={pending}
             onClick={remove}
-            className="inline-flex h-11 items-center justify-center gap-2 border border-line bg-ground px-4 text-sm font-semibold text-ink transition-colors hover:border-signal-danger/60 hover:text-signal-danger focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
+            className="ss-btn ss-btn-flare ss-btn-sm"
           >
             <Trash2 aria-hidden="true" className="h-4 w-4" />
             Remove
@@ -228,7 +228,7 @@ export function MediaUploader({
       <div aria-live="polite" role="status" className="min-h-[1.25rem]">
         {status.kind === "working" && <p className="mt-2 text-sm text-ink-muted">Working...</p>}
         {status.kind === "success" && (
-          <p className="mt-2 text-sm text-signal-success">{status.message}</p>
+          <p className="mt-2 text-sm text-ink font-semibold">{status.message}</p>
         )}
         {status.kind === "error" && (
           <p role="alert" className="mt-2 text-sm text-signal-danger">

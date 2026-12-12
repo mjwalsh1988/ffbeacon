@@ -53,12 +53,12 @@ function Row({ row, total, own }: { row: MostGivenDto | OwnAnswer; total: number
           <span className="sr-only"> of {total} players</span>
         </span>
       </div>
-      <div className="mt-1 h-2 w-full bg-line" aria-hidden="true">
+      <div className="ss-bar ss-bar-sm mt-1 w-full" aria-hidden="true">
         <div
-          className="h-2 "
+          className="h-full"
           style={{
             width: `max(4px, ${(share * 100).toFixed(1)}%)`,
-            background: row.tier === "long_shot" ? "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)" : style.hex,
+            background: style.hex,
           }}
         />
       </div>

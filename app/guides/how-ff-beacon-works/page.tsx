@@ -13,7 +13,7 @@ import {
   projectionSourceDisplay,
 } from "@/lib/projections/source-constants";
 import { PageBody } from "@/components/app-shell/page-body";
-import { PageMasthead } from "@/components/app-shell/page-masthead";
+import { GuideMasthead } from "@/components/guides/guide-masthead";
 import { GuideShell } from "@/components/guides/guide-shell";
 import { GuideToc } from "@/components/guides/guide-toc";
 import {
@@ -187,32 +187,32 @@ export default async function HowFFBeaconWorksGuide() {
       />
 
       <PageBody flush>
-        <PageMasthead
+        <GuideMasthead
           eyebrow="Guides"
           title="How FF Beacon works: the methodology behind every number"
           chips={[{ label: "Guide", tone: "cyan" }]}
         >
-          <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-ink-subtle">
+          <p className="flex flex-col gap-2">
             <time dateTime={PUBLISHED_AT}>{formatEasternDate(PUBLISHED_AT)}</time>
             <span>
               By{" "}
               <Link
                 rel="author"
                 href={SITE.author.bylineHref}
-                className="font-semibold text-ink-muted underline underline-offset-2 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="font-semibold underline underline-offset-2"
               >
                 {SITE.author.name}
               </Link>
             </span>
           </p>
-        </PageMasthead>
+        </GuideMasthead>
       </PageBody>
 
       <GuideShell toc={<GuideToc items={TOC_ITEMS} />}>
         <article>
           <TheShortVersion />
 
-          <div className="text-[15px] sm:text-base">
+          <div className="text-[17px] leading-[1.6] sm:text-[19px]">
             <ProjectionsSection projectionSourceName={projectionSourceName} />
             <MatchupSection />
             <ReliabilitySection />
@@ -244,18 +244,17 @@ function TheShortVersion() {
   return (
     <section
       aria-labelledby="short-version"
-      className="p-px"
-      style={{ backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)" }}
+      className="border-t-3 border-line"
     >
-      <div className="p-4 sm:p-5" style={{ background: "#16162A" }}>
+      <div className="pt-4">
         <h2
           id="short-version"
           className="text-[11px] font-semibold uppercase tracking-[0.14em]"
-          style={{ color: "#22D3EE" }}
+          style={{ color: "rgb(var(--c-accent))" }}
         >
           The short version
         </h2>
-        <p className="mt-2 text-[15px] leading-relaxed sm:text-base" style={{ color: "#F4F4F8" }}>
+        <p className="mt-2 text-[15px] leading-relaxed sm:text-base">
           Every projection, matchup grade, and confidence figure on this site comes out of one
           shared pipeline, described below in the order it actually runs. Nothing here is
           aspirational: each paragraph names the table or the function doing the work, so you can

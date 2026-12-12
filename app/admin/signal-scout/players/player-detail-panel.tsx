@@ -62,8 +62,8 @@ async function isInRankingsWindow(admin: ReturnType<typeof createAdminClient>, p
 
 function checkChipClass(pass: boolean): string {
   return pass
-    ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
-    : "border-signal-danger/40 bg-signal-danger/10 text-signal-danger";
+    ? "ss-tag ss-tag-ink"
+    : "ss-tag ss-tag-flare";
 }
 
 /**
@@ -90,9 +90,9 @@ export async function PlayerDetailPanel({
     return (
       <section
         aria-labelledby="player-detail-heading"
-        className="mt-6 border border-line bg-surface/40 p-6"
+        className="mt-6 border-t-3 border-line pt-4"
       >
-        <h2 id="player-detail-heading" className="text-lg font-semibold text-ink">
+        <h2 id="player-detail-heading" className="ss-display text-[clamp(24px,3vw,32px)]">
           Player not found
         </h2>
         <p className="mt-2 text-sm text-ink-muted">
@@ -159,11 +159,11 @@ export async function PlayerDetailPanel({
   return (
     <section
       aria-labelledby="player-detail-heading"
-      className="mt-6 border border-line bg-surface/40 p-6"
+      className="mt-6 border-t-3 border-line pt-4"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id="player-detail-heading" className="text-lg font-semibold text-ink">
+          <h2 id="player-detail-heading" className="ss-display text-[clamp(24px,3vw,32px)]">
             {displayName}
             <span className="ml-2 text-sm font-normal text-ink-muted">
               {player.position}
@@ -177,7 +177,7 @@ export async function PlayerDetailPanel({
         </div>
         <Link
           href="/admin/signal-scout/players"
-          className="inline-flex min-h-11 items-center border border-line bg-surface px-3 text-xs font-semibold text-ink hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="ss-btn ss-btn-outline ss-btn-sm"
         >
           Close detail
         </Link>
@@ -188,10 +188,10 @@ export async function PlayerDetailPanel({
       </h3>
       <ul role="list" className="mt-2 space-y-3">
         {result.checks.map((check) => (
-          <li key={check.key} className="border border-line bg-surface/60 p-3">
+          <li key={check.key} className="border-t-3 border-line pt-4">
             <p className="text-sm text-ink">
               <span
-                className={`mr-2 inline-flex items-center border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${checkChipClass(check.pass)}`}
+                className={`mr-2 ${checkChipClass(check.pass)}`}
               >
                 {check.pass ? "Pass" : "Fail"}
               </span>
@@ -219,7 +219,7 @@ export async function PlayerDetailPanel({
       <h3 className="mt-4 text-sm font-semibold uppercase tracking-wide text-ink-subtle">
         Admin hide state
       </h3>
-      <div className="mt-2 border border-line bg-surface/60 p-3 text-sm text-ink-muted">
+      <div className="mt-2 text-sm text-ink-muted border-t-3 border-line pt-4">
         <p>
           Hidden: <span className="font-semibold text-ink">{isHidden ? "Yes" : "No"}</span>
         </p>

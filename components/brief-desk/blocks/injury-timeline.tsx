@@ -85,7 +85,7 @@ function NoTimelineGrid({ id, rows }: { id: string; rows: TimelineRow[] }) {
     { key: "other", label: "Other", rows: rows.filter((r) => !known.has((r.status ?? "").toLowerCase())) },
   ].filter((g) => g.rows.length > 0);
   return (
-    <div className="mt-4 border border-line bg-ground/40 p-4">
+    <div className="mt-4 border-t border-line pt-4">
       <h4 className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">{`No timeline given, ${rows.length} ${rows.length === 1 ? "player" : "players"}`}</h4>
       {groups.map((g) => (
         <div key={g.key} className="mt-3">
@@ -96,7 +96,7 @@ function NoTimelineGrid({ id, rows }: { id: string; rows: TimelineRow[] }) {
             {g.rows
               .sort((a, b) => a.name.localeCompare(b.name))
               .map((r, i) => (
-                <li key={`${r.slug ?? r.name}-${i}`} className="flex min-h-11 items-center justify-between gap-2 border border-line/70 bg-surface/50 px-3 py-1.5">
+                <li key={`${r.slug ?? r.name}-${i}`} className="flex min-h-11 items-center justify-between gap-2 border-b border-line py-1.5">
                   <span className="min-w-0">
                     <span className="block break-words text-sm">{playerCell(r, true)}</span>
                     {(r.position || r.team) && <span className="block text-[11px] text-ink-subtle">{[r.position, r.team].filter(Boolean).join(", ")}</span>}
@@ -137,9 +137,9 @@ function NarrowTimeline({ dated, minWeek, maxWeek, ticks }: { dated: TimelineRow
     <svg aria-hidden="true" viewBox={`0 0 ${NARROW_W} ${height}`} className="h-auto w-full sm:hidden">
       {ticks.map((w, i) => (
         <g key={w}>
-          <line x1={x(w)} y1={NARROW_AXIS_H} x2={x(w)} y2={height - PAD} stroke="#2A2A3C" strokeWidth="1" />
+          <line x1={x(w)} y1={NARROW_AXIS_H} x2={x(w)} y2={height - PAD} stroke="rgb(var(--c-ink-subtle))" strokeWidth="1" />
           {i % step === 0 && (
-            <text x={x(w)} y={NARROW_AXIS_H - 8} textAnchor="middle" fontSize="12" fill="#A8A8B8">
+            <text x={x(w)} y={NARROW_AXIS_H - 8} textAnchor="middle" fontSize="12" fill="rgb(var(--c-ink-muted))">
               {`Wk ${w}`}
             </text>
           )}
@@ -151,7 +151,7 @@ function NarrowTimeline({ dated, minWeek, maxWeek, ticks }: { dated: TimelineRow
         const cx = x(r.returnWeek as number);
         return (
           <g key={`${r.slug ?? r.name}-${i}`}>
-            <text x={4} y={top + 12} fontSize="13" fill="#D4D4DE">
+            <text x={4} y={top + 12} fontSize="13" fill="rgb(var(--c-ink))">
               {r.name.length > 34 ? `${r.name.slice(0, 33)}.` : r.name}
             </text>
             <line x1={x(minWeek)} y1={cy} x2={cx} y2={cy} stroke={SERIES_A} strokeWidth="1" strokeDasharray="2 3" />
@@ -242,8 +242,8 @@ export function InjuryTimelineBlock({
             <svg aria-hidden="true" viewBox={`0 0 ${W} ${height}`} className="hidden h-auto w-full sm:block">
               {ticks.map((w) => (
                 <g key={w}>
-                  <line x1={x(w)} y1={AXIS_H} x2={x(w)} y2={height - PAD} stroke="#2A2A3C" strokeWidth="1" />
-                  <text x={x(w)} y={AXIS_H - 8} textAnchor="middle" fontSize="11" fill="#A8A8B8">
+                  <line x1={x(w)} y1={AXIS_H} x2={x(w)} y2={height - PAD} stroke="rgb(var(--c-ink-subtle))" strokeWidth="1" />
+                  <text x={x(w)} y={AXIS_H - 8} textAnchor="middle" fontSize="11" fill="rgb(var(--c-ink-muted))">
                     {`Wk ${w}`}
                   </text>
                 </g>
@@ -253,7 +253,7 @@ export function InjuryTimelineBlock({
                 const cx = x(r.returnWeek as number);
                 return (
                   <g key={`${r.slug ?? r.name}-${i}`}>
-                    <text x={LABEL_W} y={cy + 4} textAnchor="end" fontSize="12" fill="#A8A8B8">
+                    <text x={LABEL_W} y={cy + 4} textAnchor="end" fontSize="12" fill="rgb(var(--c-ink-muted))">
                       {r.name.length > 24 ? `${r.name.slice(0, 23)}.` : r.name}
                     </text>
                     <line x1={LABEL_W + 12} y1={cy} x2={cx} y2={cy} stroke={SERIES_A} strokeWidth="1" strokeDasharray="2 3" />

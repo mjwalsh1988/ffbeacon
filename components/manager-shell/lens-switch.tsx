@@ -69,7 +69,7 @@ export function LensSwitch({ lens, counts }: { lens: LeagueLens; counts: LensCou
         role="group"
         aria-label="Filter this report by league type"
         aria-busy={pending}
-        className="inline-flex w-full items-stretch gap-1 border border-line bg-ground/60 p-1 sm:w-auto"
+        className="inline-flex w-full items-stretch sm:w-auto"
       >
         {LENS_OPTIONS.map((option) => {
           const active = option === lens;
@@ -81,15 +81,13 @@ export function LensSwitch({ lens, counts }: { lens: LeagueLens; counts: LensCou
               aria-pressed={active}
               onClick={() => select(option)}
               aria-label={`${lensLabel(option)}, ${count} of ${counts.leagueSeasons} league-seasons`}
-              className={`flex min-h-11 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 px-3 py-1.5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-wait sm:flex-none sm:flex-row sm:gap-1.5 ${
-                active
-                  ? "bg-accent/15 text-accent "
-                  : "text-ink-muted hover:bg-surface hover:text-ink"
+              className={`ss-seg flex-1 flex-col gap-0.5 disabled:cursor-wait sm:flex-none sm:flex-row sm:gap-1.5 ${
+                option === LENS_OPTIONS[0] ? "" : "-ml-0.5"
               }`}
             >
               <span>{lensLabel(option)}</span>
               <span
-                className={`font-mono text-xs tabular-nums ${active ? "text-accent" : "text-ink-subtle"}`}
+                className={`ss-fig text-xs ${active ? "text-ground" : "text-ink-subtle"}`}
               >
                 {count}
               </span>

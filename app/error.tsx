@@ -2,7 +2,6 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
-import { AlertTriangle } from "lucide-react";
 
 /**
  * Site-wide error boundary.
@@ -27,7 +26,8 @@ import { AlertTriangle } from "lucide-react";
  * failure (a dropped database connection, a timed-out query) without a full
  * document reload. The home link is the escape hatch when it fails again.
  *
- * All colors come from brand tokens; no hex is hardcoded.
+ * Laid out as a Signal Sheet page: a 6 px rule, a display headline and ss-btn
+ * actions. All colors come from theme tokens; no hex is hardcoded.
  */
 export default function Error({
   error,
@@ -42,41 +42,25 @@ export default function Error({
 
   return (
     <main id="main">
-      <div className="mx-auto flex min-h-[60vh] max-w-2xl flex-col items-center justify-center px-4 py-20 sm:px-6 lg:px-8">
-        <div
-          role="alert"
-          className="w-full border border-line bg-surface-elevated px-8 py-10 text-center"
-        >
-          <span
-            aria-hidden="true"
-            className="mx-auto mb-4 flex h-12 w-12 items-center justify-center border border-line bg-surface text-signal-warning"
-          >
-            <AlertTriangle className="h-6 w-6" />
-          </span>
-          <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+      <div className="mx-auto flex min-h-[60vh] max-w-2xl flex-col justify-center px-4 py-20 sm:px-6 lg:px-8">
+        <div role="alert" className="w-full border-t-6 border-line pt-4">
+          <h1 className="ss-display text-[clamp(44px,6vw,84px)] text-ink">
             Something went wrong
           </h1>
-          <p className="mx-auto mt-3 max-w-md text-sm text-ink-muted">
+          <p className="mt-5 max-w-md text-[17px] leading-normal text-ink-muted">
             This page hit an error while loading. Trying again usually clears it.
           </p>
           {error.digest && (
-            <p className="mt-3 text-xs text-ink-subtle">
+            <p className="ss-label mt-3 text-ink-subtle">
               Reference code:{" "}
-              <span className="font-mono text-ink-muted">{error.digest}</span>
+              <span className="ss-fig text-ink-muted">{error.digest}</span>
             </p>
           )}
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-            <button
-              type="button"
-              onClick={reset}
-              className="inline-flex min-h-11 items-center gap-1.5 bg-violet px-5 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
-            >
+          <div className="mt-7 flex flex-wrap items-center gap-3">
+            <button type="button" onClick={reset} className="ss-btn">
               Try again
             </button>
-            <Link
-              href="/"
-              className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
-            >
+            <Link href="/" className="ss-btn ss-btn-outline">
               Go to the home page
             </Link>
           </div>

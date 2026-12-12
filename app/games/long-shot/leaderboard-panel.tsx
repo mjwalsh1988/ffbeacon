@@ -69,8 +69,8 @@ export function LeaderboardPanel({
   const listRows = showPodium ? rows.slice(3) : rows;
 
   return (
-    <section aria-labelledby={headingId} className="border border-line bg-surface p-5 sm:p-6">
-      <h2 id={headingId} className="text-lg font-bold text-ink">
+    <section aria-labelledby={headingId} className="border-t-3 border-line pt-4">
+      <h2 id={headingId} className="ss-display text-[32px] text-ink">
         Boards
       </h2>
       <div role="group" aria-label="Choose a board" className="mt-3 flex flex-wrap gap-2">
@@ -81,9 +81,7 @@ export function LeaderboardPanel({
             aria-pressed={board === b.key}
             disabled={busy}
             onClick={() => load(b.key, 1)}
-            className={`inline-flex min-h-11 items-center border px-4 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-              board === b.key ? "border-accent bg-accent/10 text-ink" : "border-line text-ink-muted hover:text-ink"
-            }`}
+            className="ss-seg -ml-0.5 first:ml-0"
           >
             {b.label}
           </button>
@@ -121,8 +119,8 @@ export function LeaderboardPanel({
       )}
 
       {view?.yourRank && view.board === board && (
-        <div className="mt-4 border border-accent/40 bg-accent/5">
-          <p className="px-3 pt-2 text-xs font-semibold uppercase tracking-[0.14em] text-accent">Your rank</p>
+        <div className="mt-4 border-t-3 border-line bg-wash">
+          <p className="ss-kicker px-3 pt-2">Your rank</p>
           <ol aria-label="Your rank">
             <BoardRowItem row={view.yourRank} figureUnit={meta.unit} secondaryLabel={meta.secondary} />
           </ol>
@@ -141,7 +139,7 @@ export function LeaderboardPanel({
             type="button"
             disabled={busy || view.page <= 1}
             onClick={() => load(board, view.page - 1)}
-            className="inline-flex min-h-11 items-center border border-line px-4 text-sm font-semibold text-ink disabled:opacity-40 focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
+            className="ss-btn ss-btn-outline ss-btn-sm"
           >
             Previous page
           </button>
@@ -152,7 +150,7 @@ export function LeaderboardPanel({
             type="button"
             disabled={busy || view.page >= view.totalPages}
             onClick={() => load(board, view.page + 1)}
-            className="inline-flex min-h-11 items-center border border-line px-4 text-sm font-semibold text-ink disabled:opacity-40 focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
+            className="ss-btn ss-btn-outline ss-btn-sm"
           >
             Next page
           </button>

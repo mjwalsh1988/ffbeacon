@@ -74,8 +74,8 @@ export default async function AdminOrdersPage({
 
   return (
     <div className="mx-auto max-w-7xl">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">Orders</p>
-      <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink">Orders</h1>
+      <p className="ss-kicker">Orders</p>
+      <h1 className="ss-display text-[clamp(40px,5vw,64px)] mt-1">Orders</h1>
       <p className="mt-2 max-w-2xl text-sm text-ink-muted">Every purchase, where it is, and what is due.</p>
       <OrdersSubnav />
 

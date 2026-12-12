@@ -101,7 +101,7 @@ export function EvaluationState({
       {retryHref && (
         <Link
           href={retryHref}
-          className="mt-3 inline-flex min-h-11 items-center border border-line px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-accent/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="ss-btn ss-btn-outline ss-btn-sm mt-3"
         >
           {linkLabel}
         </Link>

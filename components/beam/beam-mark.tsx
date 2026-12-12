@@ -80,7 +80,7 @@ export function BeamAvatar({
       height={size}
       decoding="async"
       style={{ width: size, height: size }}
-      className={`shrink-0 bg-violet/15 ${className}`}
+      className={`shrink-0 ${className}`}
     />
   );
 }

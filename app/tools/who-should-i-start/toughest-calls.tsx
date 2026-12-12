@@ -80,11 +80,9 @@ function boardHref(basePath: string, pair: ToughestCallsPair): string {
   return `${basePath}?p=${pair.a.slug},${pair.b.slug}`;
 }
 
-const BEACON_HAIRLINE = "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)";
-
 /** A player's photo, or the team logo for a defense. Always decorative: the name is text beside it. */
 function PlayerAvatar({ player, size, framed }: { player: ToughestCallsPlayer; size: number; framed?: "start" | "sit" }) {
-  const frame = framed === "start" ? "bg-violet p-[2px]" : framed === "sit" ? "bg-line-accent p-px" : "";
+  const frame = framed === "start" ? "border-3 border-line" : framed === "sit" ? "border border-line" : "";
   const inner =
     player.position === "DEF" ? (
       <span
@@ -145,12 +143,12 @@ export function ToughestCalls({
       />
 
       {result.grid.length === 0 ? (
-        <p className="border border-dashed border-line-accent bg-surface/30 px-5 py-4 leading-relaxed text-ink-muted">
+        <p className="border-t border-line pt-4 leading-relaxed text-ink-muted">
           Week {week}&apos;s projections are not published yet, so there is nothing close enough to call a toughest
           matchup. Check back once this week&apos;s numbers are in, or put any two players into the board above.
         </p>
       ) : (
-        <ul role="list" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul role="list" className="grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
           {result.grid.map((pair, index) => (
             <li key={pairKey(pair)}>
               <ToughestCallCard pair={pair} basePath={basePath} index={index} />
@@ -177,22 +175,17 @@ function ToughestCallCard({
 
   return (
     <article id={cardId} aria-labelledby={headingId} className="h-full">
-      <div className="relative flex h-full flex-col overflow-hidden border border-line bg-surface/50 transition-colors hover:border-line-accent">
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-px"
-          style={{ backgroundImage: BEACON_HAIRLINE }}
-        />
-        <div className="px-4 pt-4">
-          <h3 id={headingId} className="text-base font-bold leading-snug tracking-tight text-ink">
+      <div className="relative flex h-full flex-col border-t-3 border-line pt-4">
+        <div>
+          <h3 id={headingId} className="ss-display text-[26px] text-ink">
             {pair.a.name} or {pair.b.name}?
           </h3>
           <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">{pair.verdict}</p>
         </div>
 
-        <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2 px-4">
+        <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2">
           <PlayerSide player={pair.a} points={pair.pointsA} call="start" />
-          <span className="mt-4 flex h-8 w-8 items-center justify-center border border-line-accent bg-ground text-[10px] font-extrabold uppercase tracking-wide text-ink-subtle">
+          <span className="ss-label mt-4 flex h-8 w-8 items-center justify-center border-2 border-line font-extrabold text-ink-subtle">
             vs
           </span>
           <PlayerSide player={pair.b} points={pair.pointsB} call="sit" />
@@ -200,13 +193,11 @@ function ToughestCallCard({
 
         <PointsSplit a={pair.pointsA} b={pair.pointsB} />
 
-        <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3">
-          <span className="border border-line-accent/50 bg-ground px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-ink">
-            {confidenceLabel}
-          </span>
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-line py-3">
+          <span className="ss-tag uppercase">{confidenceLabel}</span>
           <Link
             href={boardHref(basePath, pair)}
-            className="group inline-flex min-h-11 items-center gap-1.5 border border-accent/40 bg-accent/10 px-3 text-sm font-semibold text-accent transition-colors hover:bg-accent/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="ss-btn ss-btn-outline ss-btn-sm group"
           >
             {gridAnchorText(pair, index)}
             <ArrowRight
@@ -239,7 +230,7 @@ function PlayerSide({
       <StartSitBadge call={call} size="sm" className="mt-1.5" />
       <p className="mt-1.5 flex flex-wrap items-center justify-center gap-1">
         <span
-          className={`inline-flex items-center px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${positionClass}`}
+          className={`inline-flex items-center uppercase ${positionClass}`}
         >
           {player.position}
         </span>
@@ -250,7 +241,7 @@ function PlayerSide({
           </span>
         )}
       </p>
-      <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-ink">
+      <p className="ss-fig mt-2 text-2xl font-bold text-ink">
         {pts(points)}
         <span className="sr-only"> projected points</span>
       </p>
@@ -268,9 +259,8 @@ function PointsSplit({ a, b }: { a: number; b: number }) {
   if (!(total > 0)) return null;
   const share = Math.min(98, Math.max(2, (a / total) * 100));
   return (
-    <div aria-hidden="true" className="pointer-events-none mx-4 mb-4 mt-4 flex h-1.5 gap-[2px]">
-      <span className="bg-signal-success" style={{ width: `${share}%` }} />
-      <span className="flex-1 bg-line-accent" />
+    <div aria-hidden="true" className="ss-bar pointer-events-none mb-4 mt-4 flex">
+      <span className="ss-bar-fill" style={{ width: `${share}%` }} />
     </div>
   );
 }
@@ -308,7 +298,7 @@ export function ClosestCallsList({
   return (
     <ul role="list" className="space-y-2.5">
       {pairs.map((pair, index) => (
-        <li key={pairKey(pair)} className="flex gap-3 border border-line bg-ground/40 p-3">
+        <li key={pairKey(pair)} className="flex gap-3 border-b border-line py-3">
           <span className="flex shrink-0 -space-x-2 pt-0.5">
             <PlayerAvatar player={pair.a} size={30} />
             <PlayerAvatar player={pair.b} size={30} />
@@ -317,7 +307,7 @@ export function ClosestCallsList({
             <p className="text-sm leading-relaxed text-ink-muted">{pair.verdict}</p>
             <Link
               href={boardHref(basePath, pair)}
-              className="group mt-0.5 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent hover:underline hover:underline-offset-2 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="ss-link group mt-0.5 inline-flex min-h-11 items-center gap-1 text-sm font-semibold"
             >
               {closestCallAnchorText(pair, index)}
               <ArrowRight
@@ -352,12 +342,12 @@ function ClosestCallsSection({
 }) {
   const headingId = `closest-calls-${position.toLowerCase()}`;
   return (
-    <div className="border border-line bg-surface/50 p-4">
+    <div className="border-t-3 border-line pt-4">
       <h3
         id={headingId}
-        className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-ink-subtle"
+        className="ss-label flex items-center gap-2 font-bold text-ink-subtle"
       >
-        <Swords aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-violet-ink" />
+        <Swords aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
         Closest calls at {CLOSEST_CALLS_POSITION_LABEL[position]} this week
       </h3>
       <div className="mt-3">

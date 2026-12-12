@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import dynamic from "next/dynamic";
-import { BeamMark } from "@/components/beam/beam-mark";
 import { BeamPanel } from "@/components/beam/beam-panel";
 
 // The transcript, the composer and every answer-card renderer live in this one
@@ -92,9 +91,9 @@ export function BeamLauncher({ starters }: { starters: string[] }) {
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label="Ask BEAM a fantasy football question"
-        className="inline-flex h-9 w-9 items-center justify-center border border-violet-ink/50 bg-violet/10 text-ink transition-colors hover:border-violet-ink hover:bg-violet/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="inline-flex min-h-[44px] items-center text-base font-bold text-ink hover:text-accent"
       >
-        <BeamMark className="h-5 w-5" />
+        Ask BEAM
       </button>
 
       <BeamPanel open={open} prime={primed} onClose={close}>

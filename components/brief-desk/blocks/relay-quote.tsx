@@ -27,7 +27,7 @@ export function RelayQuoteBlock({
       {relay ? (
         <RelayCard relay={relay} headingLevel={3} />
       ) : (
-        <p className="border border-dashed border-line px-4 py-4 text-sm text-ink-muted">
+        <p className="border-y border-line py-4 text-sm text-ink-muted">
           The report this passage refers to is no longer published.
         </p>
       )}

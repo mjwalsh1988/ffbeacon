@@ -5,8 +5,8 @@
  * into three labeled sections in priority order:
  *   1. Actively Drafting  (the primary category, listed first)
  *   2. Pre-Draft
- *   3. Completed / In-Season Drafts (openable for review; visually dimmed and
- *      badged "Draft complete" so it is clear these are finished)
+ *   3. Completed / In-Season Drafts (openable for review; tagged
+ *      "Draft complete" so it is clear these are finished)
  *
  * Groups only render when they have leagues. Completed drafts open the same
  * room in snapshot mode (results locked to the draft's completion time).
@@ -145,7 +145,7 @@ export function LeaguePicker({
             filter's row threshold this heading is the only thing that can
             report a finished lookup, so it keeps the job there. */}
         <h2
-          className="text-xl font-semibold tracking-tight text-ink"
+          className="ss-display text-[clamp(30px,4vw,44px)] text-ink"
           aria-live={showFilter ? undefined : "polite"}
         >
           {heading}
@@ -154,7 +154,7 @@ export function LeaguePicker({
           type="button"
           onClick={onRefresh}
           disabled={loading || refreshing}
-          className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-3 py-2 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="ss-btn ss-btn-outline ss-btn-sm"
         >
           <RefreshCw
             aria-hidden="true"
@@ -165,7 +165,7 @@ export function LeaguePicker({
       </div>
 
       {truncated && !loading && !error && (
-        <p className="mt-3 text-xs text-ink-subtle">
+        <p className="mt-3 text-sm text-ink-subtle">
           Some categories are showing their first few leagues only. If a draft
           is missing, Refresh once it opens.
         </p>
@@ -223,25 +223,17 @@ export function LeaguePicker({
             const completed = stage === "completed";
             return (
               <section key={stage} aria-label={groupHeading}>
-                <h3 className="text-sm font-bold uppercase tracking-[0.14em] text-ink-muted">
-                  {stage === "drafting" ? (
-                    <span className="text-accent">{groupHeading}</span>
-                  ) : (
-                    groupHeading
-                  )}
+                <h3 className="ss-display border-t-3 border-line pt-3.5 text-[28px] text-ink">
+                  {groupHeading}
                 </h3>
-                <p className="mt-0.5 text-xs text-ink-subtle">{hint}</p>
-                <ul role="list" className="mt-3 grid gap-3 sm:grid-cols-2">
+                <p className="mt-1 text-sm text-ink-subtle">{hint}</p>
+                <ul role="list" className="mt-3 grid gap-x-8 sm:grid-cols-2">
                   {group.map((l) => (
                     <li key={l.draftId}>
                       <button
                         type="button"
                         onClick={() => onSelect(l)}
-                        className={`group flex w-full items-center justify-between gap-3 border p-4 text-left transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-                          completed
-                            ? "border-line/70 bg-surface/30 opacity-80 hover:border-accent/50 hover:opacity-100"
-                            : "border-line bg-surface/60 hover:border-accent/60"
-                        }`}
+                        className="group flex w-full items-center justify-between gap-3 border-b border-line py-4 text-left hover:bg-wash"
                       >
                         {/* First child of the card, so every card in the grid
                             starts on the same left edge whether or not the
@@ -256,7 +248,7 @@ export function LeaguePicker({
                           <span className="block truncate text-base font-semibold text-ink">
                             {l.name}
                           </span>
-                          <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
+                          <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-muted">
                             <span className="inline-flex items-center gap-1">
                               <Users
                                 aria-hidden="true"
@@ -268,10 +260,10 @@ export function LeaguePicker({
                             <span
                               className={
                                 stage === "drafting"
-                                  ? "border border-accent/40 px-2 py-0.5 font-medium text-accent"
+                                  ? "ss-tag ss-tag-lamp"
                                   : completed
-                                    ? "inline-flex items-center gap-1 border border-line px-2 py-0.5 font-medium text-ink-subtle"
-                                    : "border border-line px-2 py-0.5 font-medium text-ink-muted"
+                                    ? "ss-tag inline-flex items-center gap-1 ss-tag-dashed"
+                                    : "ss-tag"
                               }
                             >
                               {completed && (
@@ -286,7 +278,7 @@ export function LeaguePicker({
                         </span>
                         <ArrowRight
                           aria-hidden="true"
-                          className="h-4 w-4 shrink-0 text-ink-subtle transition-colors group-hover:text-accent"
+                          className="h-4 w-4 shrink-0 text-ink"
                         />
                       </button>
                     </li>

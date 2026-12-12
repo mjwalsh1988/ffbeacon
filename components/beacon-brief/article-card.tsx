@@ -12,8 +12,8 @@ export function articleTypeLabel(type: string): string {
 }
 
 /**
- * Summary card for one article in the Beacon Brief feed. The whole card is a
- * single link to the article; the category chip is a decorative label (not a
+ * Ruled row for one article in the Beacon Brief feed. The whole card is a
+ * single link to the article; the category kicker is a decorative label (not a
  * nested link) so the card stays one tap target and keyboard stop.
  */
 export function ArticleCard({ article }: { article: FeedArticle }) {
@@ -23,28 +23,28 @@ export function ArticleCard({ article }: { article: FeedArticle }) {
   return (
     <Link
       href={`/brief/${article.slug}`}
-      className="group flex h-full flex-col border border-line bg-surface-elevated p-5 transition-all duration-200 hover:-translate-y-1 hover:border-violet-ink/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+      className="group flex h-full flex-col border-b border-line py-5 hover:bg-wash"
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="inline-flex items-center border border-accent/40 bg-accent/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-accent">
+        <span className="ss-kicker">
           {label}
         </span>
         {dateIso && (
-          <span className="text-xs text-ink-subtle">{formatEasternDate(dateIso)}</span>
+          <span className="ss-label text-ink-muted">{formatEasternDate(dateIso)}</span>
         )}
       </div>
 
-      <h3 className="mt-3 text-lg font-semibold leading-snug tracking-tight text-ink group-hover:text-white">
+      <h3 className="mt-2 text-[26px] font-bold leading-tight tracking-tight text-ink group-hover:underline">
         {article.title}
       </h3>
 
       {article.tlDr && (
-        <p className="mt-2 line-clamp-3 flex-1 text-sm leading-relaxed text-ink-muted">
+        <p className="mt-2 line-clamp-3 flex-1 text-[17px] leading-normal text-ink-muted">
           {article.tlDr}
         </p>
       )}
 
-      <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-accent">
+      <span className="mt-4 inline-flex items-center gap-1.5 text-[15px] font-bold text-ink">
         Read article
         <ArrowRight
           aria-hidden="true"

@@ -21,7 +21,7 @@
  */
 
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from "react";
-import { Wallet, X } from "lucide-react";
+import { X } from "lucide-react";
 
 const STORAGE_KEY = "ffbeacon.waiver-budget";
 const PRESETS = [100, 200, 1000];
@@ -148,23 +148,17 @@ export function BudgetConverter() {
     <div
       role="group"
       aria-labelledby={`${inputId}-heading`}
-      className="border border-line bg-ground/50 p-3 [container-type:inline-size] sm:p-3.5"
+      className="border-t-3 border-line pt-4 [container-type:inline-size]"
     >
       {/* Side by side only when the converter itself has the room, which
           depends on the column it sits in rather than on the screen. */}
       <div className="flex flex-col gap-3 [@container(min-width:50rem)]:flex-row [@container(min-width:50rem)]:items-center [@container(min-width:50rem)]:justify-between">
         <div className="flex min-w-0 items-start gap-2.5">
-          <span
-            aria-hidden="true"
-            className="flex h-9 w-9 shrink-0 items-center justify-center bg-accent/10 text-accent"
-          >
-            <Wallet className="h-4 w-4" />
-          </span>
           <div className="min-w-0">
-            <p id={`${inputId}-heading`} className="text-sm font-semibold text-ink">
+            <p id={`${inputId}-heading`} className="text-base font-bold text-ink">
               See bids in your league&apos;s dollars
             </p>
-            <p id={hintId} className="mt-0.5 text-xs leading-relaxed text-ink-muted">
+            <p id={hintId} className="mt-0.5 text-sm leading-relaxed text-ink-muted">
               Budgets differ from league to league, so bids are percentages. Enter yours to add
               dollars to every card.
             </p>
@@ -177,11 +171,11 @@ export function BudgetConverter() {
               Season FAAB budget, in dollars
             </label>
             <div
-              className={`flex items-center border bg-surface focus-within:ring-2 focus-within:ring-focus ${
-                invalid ? "border-signal-danger" : "border-line focus-within:border-accent/70"
+              className={`flex items-center bg-field text-on-field ${
+                invalid ? "border-3 border-flare-ink" : "border-2 border-line"
               }`}
             >
-              <span aria-hidden="true" className="pl-3 font-mono text-sm text-ink-subtle">
+              <span aria-hidden="true" className="pl-3 font-mono text-sm text-on-field">
                 $
               </span>
               <input
@@ -204,7 +198,7 @@ export function BudgetConverter() {
                 onKeyDown={(e) => {
                   if (e.key === "Enter") commit((e.target as HTMLInputElement).value);
                 }}
-                className="min-h-11 w-full min-w-0 bg-transparent px-2 font-mono text-base tabular-nums text-ink placeholder:font-sans placeholder:text-sm placeholder:text-ink-subtle focus:outline-none sm:w-28"
+                className="min-h-11 w-full min-w-0 bg-transparent px-2 font-mono text-base tabular-nums text-on-field placeholder:font-sans placeholder:text-sm"
               />
             </div>
           </div>
@@ -217,11 +211,7 @@ export function BudgetConverter() {
                 aria-pressed={budget === preset}
                 // A toggle: pressing the active budget again turns dollars off.
                 onClick={() => apply(budget === preset ? null : preset)}
-                className={`min-h-11 border px-2.5 font-mono text-sm font-semibold tabular-nums transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-                  budget === preset
-                    ? "border-accent/60 bg-accent/15 text-accent"
-                    : "border-line bg-surface text-ink-muted hover:border-line-accent hover:text-ink"
-                }`}
+                className="ss-seg font-mono tabular-nums"
               >
                 <span className="sr-only">Use a </span>${preset.toLocaleString("en-US")}
                 <span className="sr-only"> budget</span>
@@ -237,7 +227,7 @@ export function BudgetConverter() {
                 inputRef.current?.focus();
               }}
               aria-disabled={budget == null}
-              className="inline-flex min-h-11 items-center justify-center gap-1 border border-line bg-surface px-2.5 text-sm font-medium text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
+              className="ss-btn ss-btn-outline ss-btn-sm gap-1 aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
             >
               <X aria-hidden="true" className="h-3.5 w-3.5" />
               Clear
@@ -248,12 +238,12 @@ export function BudgetConverter() {
       </div>
 
       {invalid && (
-        <p id={errorId} className="mt-2 text-xs text-signal-danger">
+        <p id={errorId} className="mt-2 text-sm font-semibold text-signal-danger">
           {INVALID_MESSAGE}
         </p>
       )}
       {budget != null && !invalid && (
-        <p className="mt-2 text-xs leading-relaxed text-ink-subtle">
+        <p className="mt-2 text-sm leading-relaxed text-ink-subtle">
           In a ${budget.toLocaleString("en-US")} league, 10% is ${dollars(10, budget)} and 25% is ${dollars(25, budget)}.
         </p>
       )}

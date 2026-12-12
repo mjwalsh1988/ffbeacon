@@ -44,9 +44,9 @@ export interface TeamOption {
 }
 
 const inputClass =
-  "min-h-[44px] w-full border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus";
+  "ss-field w-full";
 const btnClass =
-  "min-h-[44px] border border-line bg-ground px-3 text-sm font-semibold text-ink transition-colors hover:border-accent disabled:opacity-50";
+  "ss-btn ss-btn-outline ss-btn-sm";
 
 function ArticleEditor({
   article,
@@ -202,7 +202,7 @@ function ArticleEditor({
           </span>
           <textarea
             rows={10}
-            className="w-full border border-line bg-ground px-3 py-2 font-mono text-sm leading-relaxed text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
+            className="ss-field w-full font-mono leading-relaxed"
             value={body}
             onChange={(e) => setBody(e.target.value)}
           />
@@ -271,7 +271,7 @@ function ArticleEditor({
 
         <fieldset className="text-sm">
           <legend className="mb-1 block font-medium text-ink">Teams</legend>
-          <div className="grid max-h-44 grid-cols-2 gap-1 overflow-auto border border-line bg-ground p-2 sm:grid-cols-4">
+          <div className="grid max-h-44 grid-cols-2 gap-1 overflow-auto sm:grid-cols-4 border-t-3 border-line pt-4">
             {teams.map((t) => (
               <label key={t.id} className="flex items-center gap-2 text-sm">
                 <input
@@ -295,7 +295,7 @@ function ArticleEditor({
               {players.map((p) => (
                 <li
                   key={p.id}
-                  className="inline-flex min-h-[44px] items-center gap-1 border border-line pl-3 text-xs"
+                  className="ss-tag inline-flex min-h-[44px] items-center gap-1 pl-3"
                 >
                   {p.full_name}
                   <button
@@ -406,7 +406,7 @@ function ArticleEditor({
 
       <section
         aria-labelledby={`danger-${article.id}`}
-        className="border border-signal-danger/40 p-4"
+        className="ss-tag ss-tag-flare"
       >
         <h2
           id={`danger-${article.id}`}
@@ -520,13 +520,13 @@ export function ArticlesManager({
             return (
               <li
                 key={a.id}
-                className="border border-line bg-surface/60 p-4"
+                className="border-t-3 border-line pt-4"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <p className="font-medium text-ink">{a.title}</p>
                     <p className="mt-1 text-xs text-ink-subtle">
-                      <span className="border border-line px-2 py-0.5">
+                      <span className="border-t-3 border-line pt-4">
                         {a.status}
                       </span>{" "}
                       <span className="ml-1">

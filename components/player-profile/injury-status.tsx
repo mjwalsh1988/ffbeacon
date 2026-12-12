@@ -1,9 +1,9 @@
 /**
- * Injury report card (overview). Surfaces everything Sleeper gives us about a
+ * Injury report section (overview). Surfaces everything Sleeper gives us about a
  * player's injury: status, body part, practice participation, start date, and
- * the free-text note. Tone (amber vs red vs green) tracks the severity of the
- * status. Returns null when the player has no injury_status, so the parent
- * simply omits the whole section rather than showing an empty card. Server
+ * the free-text note. The status tag's fill tracks the severity of the status
+ * (flare for an injury). Returns null when the player has no injury_status, so
+ * the parent simply omits the whole section rather than showing an empty one. Server
  * component.
  */
 
@@ -41,28 +41,12 @@ function statusTone(status: string): Tone {
   return "warning";
 }
 
-const TONE: Record<
-  Tone,
-  { border: string; glow: string; badge: string; icon: string }
-> = {
-  danger: {
-    border: "border-signal-danger/40",
-    glow: "0 0 80px -52px rgba(239, 68, 68, 0.6)",
-    badge: "bg-signal-danger/15 text-signal-danger",
-    icon: "border-signal-danger/50 text-signal-danger",
-  },
-  warning: {
-    border: "border-signal-warning/40",
-    glow: "0 0 80px -52px rgba(245, 158, 11, 0.55)",
-    badge: "bg-signal-warning/15 text-signal-warning",
-    icon: "border-signal-warning/50 text-signal-warning",
-  },
-  success: {
-    border: "border-signal-success/40",
-    glow: "0 0 80px -52px rgba(16, 185, 129, 0.5)",
-    badge: "bg-signal-success/15 text-signal-success",
-    icon: "border-signal-success/50 text-signal-success",
-  },
+/** The status is a square tag with its words in it: flare for an injury, a
+ *  plain outline for a questionable status, the wash for a cleared one. */
+const TONE: Record<Tone, { badge: string; icon: string }> = {
+  danger: { badge: "ss-tag ss-tag-flare", icon: "text-flare-ink" },
+  warning: { badge: "ss-tag", icon: "text-ink" },
+  success: { badge: "ss-tag ss-tag-wash", icon: "text-ink" },
 };
 
 export function InjuryStatus({ player, playerName }: { player: PlayerRow; playerName: string }) {
@@ -89,37 +73,29 @@ export function InjuryStatus({ player, playerName }: { player: PlayerRow; player
   return (
     <section
       aria-labelledby="injury-title"
-      className={`relative overflow-hidden border ${tone.border} bg-surface/60 p-5`}
-      style={{ boxShadow: tone.glow }}
+      className="border-t-3 border-line pt-4"
     >
       <div className="flex items-start gap-4">
-        <span
-          aria-hidden="true"
-          className={`flex h-10 w-10 shrink-0 items-center justify-center border bg-ground ${tone.icon}`}
-        >
-          <HeartPulse className="h-5 w-5" />
-        </span>
+        <HeartPulse aria-hidden="true" className={`mt-0.5 h-5 w-5 shrink-0 ${tone.icon}`} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p
               id="injury-title"
-              className="text-[10px] font-semibold uppercase tracking-[0.18em] text-ink-subtle"
+              className="ss-kicker"
             >
               Injury report
               <span className="sr-only"> for {playerName}</span>
             </p>
-            <span
-              className={`inline-flex items-center px-2.5 py-1 text-xs font-semibold ${tone.badge}`}
-            >
+            <span className={tone.badge}>
               {status}
             </span>
           </div>
 
           {facts.length > 0 && (
-            <dl className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+            <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5 sm:grid-cols-3">
               {facts.map((f) => (
-                <div key={f.label} className="border border-line bg-ground/50 px-3 py-2">
-                  <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
+                <div key={f.label} className="border-t border-line pt-2">
+                  <dt className="ss-label text-ink-subtle">
                     {f.label}
                   </dt>
                   <dd className="mt-1 text-sm font-medium text-ink">{f.value}</dd>

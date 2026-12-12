@@ -45,11 +45,11 @@ const CATEGORY_LABEL: Record<ManagerLeagueCategory, string> = {
  * axis, which is exactly what an elimination league is.
  */
 const CATEGORY_CHIP: Record<ManagerLeagueCategory, string> = {
-  dynasty: "bg-violet/15 text-violet-ink",
-  redraft: "bg-accent/15 text-accent",
-  chopped: "bg-signal-warning/15 text-signal-warning",
-  "best-ball-dynasty": "bg-violet/10 text-violet-ink/90",
-  "best-ball-redraft": "bg-accent/10 text-accent/90",
+  dynasty: "ss-tag-ink",
+  redraft: "",
+  chopped: "ss-tag-lamp",
+  "best-ball-dynasty": "ss-tag-ink ss-tag-dashed",
+  "best-ball-redraft": "ss-tag-dashed",
 };
 
 function recordLabel(row: ManagerLeagueRow): string {
@@ -139,7 +139,7 @@ export function LeaguesSection({
                       a reader unable to say which year they are looking at. */}
                   <h3
                     id={`mp-leagues-${season}`}
-                    className="sticky top-0 z-10 -mx-1 flex items-baseline gap-2 bg-surface/95 px-1 py-1.5 text-sm font-bold text-ink"
+                    className="sticky top-0 z-10 -mx-1 flex items-baseline gap-2 bg-ground px-1 py-1.5 text-sm font-bold text-ink"
                   >
                     {season}
                     <span className="text-[11px] font-medium text-ink-subtle">
@@ -182,14 +182,14 @@ function ResultBadge({ row }: { row: ManagerLeagueRow }) {
 
   const Icon = row.champion ? Trophy : row.runnerUp ? Medal : Crown;
   const tone = row.champion
-    ? "border-signal-warning/50 bg-signal-warning/10 text-signal-warning"
+    ? "ss-tag-lamp"
     : row.runnerUp
-      ? "border-ink-subtle/40 bg-ink-subtle/10 text-ink"
-      : "border-accent/40 bg-accent/10 text-accent";
+      ? "ss-tag-wash"
+      : "";
 
   return (
     <span
-      className={`inline-flex items-center gap-1 border px-2 py-0.5 text-[10px] font-bold ${tone}`}
+      className={`ss-tag inline-flex items-center gap-1 ${tone}`}
     >
       <Icon aria-hidden="true" className="h-3 w-3" />
       {label}
@@ -203,7 +203,7 @@ function LeagueCard({ row }: { row: ManagerLeagueRow }) {
   const nameText = row.leagueName;
 
   return (
-    <li className="flex flex-col border border-line bg-ground/40 px-3 py-2.5 transition-colors hover:border-accent/40">
+    <li className="flex flex-col border-t border-line px-3 py-2.5 transition-colors">
       <div className="flex items-start justify-between gap-2">
         {/* The logo is decorative and sits beside the name, which is the label.
             It renders at every width; nothing about the card is dropped on a
@@ -235,7 +235,7 @@ function LeagueCard({ row }: { row: ManagerLeagueRow }) {
       {share !== null && (
         <span
           aria-hidden="true"
-          className="mt-2 block h-1.5 w-full overflow-hidden bg-signal-warning/25"
+          className="mt-2 block h-1.5 w-full overflow-hidden bg-wash"
         >
           <span
             className="block h-full bg-signal-success"
@@ -246,12 +246,12 @@ function LeagueCard({ row }: { row: ManagerLeagueRow }) {
 
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
         <span
-          className={`px-1.5 py-0.5 text-[10px] font-bold ${CATEGORY_CHIP[row.category]}`}
+          className={`ss-tag ${CATEGORY_CHIP[row.category]}`}
         >
           {categoryLabel}
         </span>
         {row.finish !== null && (
-          <span className="bg-ink/10 px-1.5 py-0.5 text-[10px] font-semibold text-ink-muted">
+          <span className="bg-wash px-1.5 py-0.5 text-[10px] font-semibold text-ink-muted">
             Finished {row.finish}
           </span>
         )}
@@ -284,7 +284,7 @@ function LeaguesTable({ rows, isSample }: { rows: ManagerLeagueRow[]; isSample?:
         champion and the runner-up; every other row leaves it blank rather than guess a rank we do
         not hold.
       </caption>
-      <thead className="sticky top-0 z-10 border-b border-line bg-surface text-left text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
+      <thead className="sticky top-0 z-10 border-b-3 border-line bg-ground text-left text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
         <tr>
           <th scope="col" className="py-2 pr-3">
             Season and league
@@ -303,7 +303,7 @@ function LeaguesTable({ rows, isSample }: { rows: ManagerLeagueRow[]; isSample?:
           </th>
         </tr>
       </thead>
-      <tbody className="divide-y divide-line/60">
+      <tbody className="divide-y divide-line">
         {rows.map((row) => {
           const key = row.leagueId ?? `${row.sleeperLeagueId}-${row.season}`;
           const result = resultLabel(row);
@@ -323,7 +323,7 @@ function LeaguesTable({ rows, isSample }: { rows: ManagerLeagueRow[]; isSample?:
           const nameText = `${row.season} ${row.leagueName}`;
 
           return (
-            <tr key={key} className="hover:bg-surface">
+            <tr key={key} className="hover:bg-wash">
               <th scope="row" className="py-2 pr-3 text-left align-top font-normal">
                 {/* The logo is decorative, so it adds nothing to the row
                     header's accessible name, which a `th` builds from its whole

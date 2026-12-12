@@ -24,9 +24,10 @@
  *   above it, and the currently selected team is never filtered out, because a
  *   control that can hide its own value will eventually change it silently.
  *
- * The bar sticks under the masthead at top-[5.5rem], the same offset the deep
- * view rail uses. Below sm it wraps to two rows and both halves go full width;
- * nothing is dropped at any breakpoint.
+ * The masthead scrolls away and is no longer sticky, so the bar sits in the
+ * page flow and carries no sticky offset (a sticky bar would use top-4). Below
+ * sm it wraps to two rows and both halves go full width; nothing is dropped at
+ * any breakpoint.
  */
 
 import { useMemo, useState, type ReactNode } from "react";
@@ -34,7 +35,7 @@ import { useRouter } from "next/navigation";
 import { CalendarDays, ChevronLeft, ChevronRight, Search, Users } from "lucide-react";
 import { FILTER_THRESHOLD, PanelFilterField } from "@/components/panel-filter-field";
 import type { ScheduleTeam } from "@/lib/league-schedule/types";
-import { HAIRLINE_STYLE, recordLabel, withUsername } from "./format";
+import { recordLabel, withUsername } from "./format";
 
 export type ScheduleWeekOption = {
   week: number;
@@ -44,7 +45,7 @@ export type ScheduleWeekOption = {
 };
 
 const CONTROL =
-  "min-h-11 w-full border border-line bg-ground px-3 py-2 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "ss-field";
 
 // Fixed ids, matching the hardcoded select ids below. Only one control bar is
 // ever on the page.
@@ -53,7 +54,7 @@ const LAST_NOTE_ID = "schedule-week-last-note";
 const FILTER_PANEL_ID = "schedule-team-filter";
 
 const STEPPER =
-  "inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-40";
+  "ss-seg h-11 w-11 shrink-0 disabled:cursor-not-allowed disabled:border-dashed disabled:text-ink-subtle";
 
 /** Lowercase, unaccented, punctuation free, so a filter matches what was meant. */
 function normalize(text: string): string {
@@ -202,12 +203,7 @@ export function ScheduleControls({
   const nextWeek = atLast ? null : weeks[weekIndex + 1].week;
 
   return (
-    <div className="sticky top-[5.5rem] z-20 overflow-hidden border border-line bg-surface/80 supports-[backdrop-filter]:bg-surface/60">
-      <span
-        aria-hidden="true"
-        className="absolute inset-x-0 top-0 h-px"
-        style={HAIRLINE_STYLE}
-      />
+    <div className="border-t-[3px] border-line bg-ground">
 
       {/* ONE ROW ON DESKTOP, and that is the whole point of this layout.
           The first version stacked a label above every control and let the
@@ -217,11 +213,11 @@ export function ScheduleControls({
           Every label is now sr-only: the options already read "Week 8 (this
           week)" and "Team name (6-2)", so a visible "Week" above the control was
           repeating what the control says. Screen readers still get the label. */}
-      <div className="flex flex-wrap items-center gap-2 px-3 py-2 sm:gap-3 sm:px-4">
+      <div className="flex flex-wrap items-center gap-2 py-3 sm:gap-3">
         <div
           role="group"
           aria-label="Matchups view"
-          className="flex shrink-0 gap-1.5"
+          className="flex shrink-0"
         >
           <ViewButton
             active={view === "week"}
@@ -306,9 +302,8 @@ export function ScheduleControls({
                 onClick={() => setFilterOpen((open) => !open)}
                 aria-expanded={filterOpen}
                 aria-controls={FILTER_PANEL_ID}
-                className={`${STEPPER} ${
-                  filterOpen || query ? "border-accent/60 text-accent" : ""
-                }`}
+                className={STEPPER}
+                data-active={filterOpen || query ? "true" : undefined}
                 aria-label={
                   filterOpen ? "Hide the team filter" : "Filter the team list by name"
                 }
@@ -353,11 +348,10 @@ export function ScheduleControls({
       </div>
 
       {/* The filter is behind a toggle rather than always open, because it is
-          three elements tall (label, input, status) and this bar is pinned to
-          the viewport. The native select already has typeahead, so the filter is
+          three elements tall (label, input, status) and this bar sits above the board. The native select already has typeahead, so the filter is
           the second way in rather than the only one. */}
       {view === "team" && showFilter && filterOpen && (
-        <div id={FILTER_PANEL_ID} className="border-t border-line px-3 py-2 sm:px-4">
+        <div id={FILTER_PANEL_ID} className="border-t border-line py-2">
           <PanelFilterField
             label="Filter teams"
             placeholder="Filter by team or manager"
@@ -395,11 +389,7 @@ function ViewButton({
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`inline-flex min-h-11 items-center justify-center gap-1.5 border px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-        active
-          ? "border-violet-ink/70 bg-violet/15 text-ink"
-          : "border-line bg-surface/60 text-ink-muted hover:border-accent/50 hover:text-ink"
-      }`}
+      className="ss-seg gap-1.5 first:ml-0 [&:not(:first-child)]:-ml-0.5"
     >
       {icon}
       {label}

@@ -1,16 +1,5 @@
-import {
-  ArrowDownLeft,
-  ArrowUpRight,
-  CircleSlash,
-  MinusCircle,
-  ThumbsDown,
-  ThumbsUp,
-  TrendingDown,
-  TrendingUp,
-  Trophy,
-  type LucideIcon,
-} from "lucide-react";
-import { PLAYER_PHOTO_RADIUS, PlayerHeadshot } from "@/components/player-headshot";
+import { ArrowDownLeft, ArrowUpRight, TrendingDown, TrendingUp } from "lucide-react";
+import { PlayerHeadshot } from "@/components/player-headshot";
 import { PickTag } from "@/components/trade-ideas/pick-tag";
 import { GuideTermLink } from "@/components/signal-guide/guide-term-link";
 import { ordinal } from "@/components/league-schedule/format";
@@ -61,51 +50,24 @@ import type { ImpactGaps, ResolvedAsset, TeamImpact } from "@/lib/trade-impact/t
  * Server component: props in, markup out.
  */
 
-const CALL_STYLE: Record<
-  OutcomeCall,
-  { icon: LucideIcon; ring: string; text: string; wash: string; glow: string }
-> = {
-  take: {
-    icon: Trophy,
-    ring: "border-signal-success/50",
-    text: "text-signal-success",
-    wash: "radial-gradient(ellipse at 0% 0%, rgba(16,185,129,0.16) 0%, transparent 60%), radial-gradient(ellipse at 100% 0%, rgba(34,211,238,0.12) 0%, transparent 64%)",
-    glow: "shadow-[0_0_80px_-50px_rgba(16,185,129,0.9)]",
-  },
-  "lean-yes": {
-    icon: ThumbsUp,
-    ring: "border-accent/50",
-    text: "text-accent",
-    wash: "radial-gradient(ellipse at 0% 0%, rgba(34,211,238,0.16) 0%, transparent 60%), radial-gradient(ellipse at 100% 0%, rgba(168,85,247,0.10) 0%, transparent 64%)",
-    glow: "shadow-[0_0_80px_-50px_rgba(34,211,238,0.9)]",
-  },
-  close: {
-    icon: MinusCircle,
-    ring: "border-line-accent",
-    text: "text-ink",
-    wash: "radial-gradient(ellipse at 0% 0%, rgba(168,85,247,0.12) 0%, transparent 58%), radial-gradient(ellipse at 100% 0%, rgba(34,211,238,0.10) 0%, transparent 62%)",
-    glow: "shadow-[0_0_80px_-50px_rgba(168,85,247,0.8)]",
-  },
-  "lean-no": {
-    icon: ThumbsDown,
-    ring: "border-signal-warning/50",
-    text: "text-signal-warning",
-    wash: "radial-gradient(ellipse at 0% 0%, rgba(245,158,11,0.14) 0%, transparent 60%), radial-gradient(ellipse at 100% 0%, rgba(168,85,247,0.10) 0%, transparent 64%)",
-    glow: "shadow-[0_0_80px_-50px_rgba(245,158,11,0.9)]",
-  },
-  decline: {
-    icon: CircleSlash,
-    ring: "border-signal-danger/50",
-    text: "text-signal-danger",
-    wash: "radial-gradient(ellipse at 0% 0%, rgba(239,68,68,0.14) 0%, transparent 60%), radial-gradient(ellipse at 100% 0%, rgba(168,85,247,0.10) 0%, transparent 64%)",
-    glow: "shadow-[0_0_80px_-50px_rgba(239,68,68,0.9)]",
-  },
+/**
+ * The stamp that carries the call word. The word is the text, so color is never
+ * the only signal; the tint only says which way the call leans. Tilt alternates
+ * so a run of verdicts does not look stamped by one machine.
+ */
+const CALL_STYLE: Record<OutcomeCall, string> = {
+  take: "ss-stamp-accent",
+  "lean-yes": "ss-stamp-accent",
+  close: "",
+  "lean-no": "ss-stamp-flare",
+  decline: "ss-stamp-flare",
 };
 
+/** Tone tags always carry their own label; fill and border style differ too. */
 const TONE_CHIP: Record<AssetTone, string> = {
-  good: "border-signal-success/50 bg-signal-success/10 text-signal-success",
-  bad: "border-signal-danger/50 bg-signal-danger/10 text-signal-danger",
-  neutral: "border-line-accent bg-ink-subtle/10 text-ink-muted",
+  good: "ss-tag ss-tag-ink",
+  bad: "ss-tag ss-tag-flare",
+  neutral: "ss-tag ss-tag-dashed",
 };
 
 function fmtValue(value: number): string {
@@ -146,37 +108,16 @@ export function TradeOutcomePanel({
    */
   positionalWarByPlayer?: Map<string, PositionalWarContext>;
 }) {
-  const style = CALL_STYLE[outcome.call];
-  const Icon = style.icon;
+  const stampClass = CALL_STYLE[outcome.call];
 
   return (
-    <section
-      aria-labelledby="trade-outcome-title"
-      className={`relative overflow-hidden border bg-surface ${style.ring} ${style.glow}`}
-    >
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
-        style={{ backgroundImage: style.wash }}
-      />
-      {/* The beacon gradient hairline every elevated surface on the site wears.
-          pointer-events-none, like the wash above it: an absolutely positioned
-          decorative span across the top of a card is exactly the layer that
-          swallows a hover and leaves a screen reader following the mouse with
-          nothing to announce. */}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px"
-        style={{
-          backgroundImage:
-            "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-        }}
-      />
+    // The call sits in a band: the answer huge in ss-display, the call word
+    // stamped beside it. Inside a band every token takes its night value.
+    <section aria-labelledby="trade-outcome-title" className="band">
+      <div className="p-5 sm:p-8">
+        <Headline outcome={outcome} stampClass={stampClass} />
 
-      <div className="relative p-5 sm:p-6">
-        <Headline outcome={outcome} icon={Icon} accent={style.text} />
-
-        <div className="mt-6 grid gap-4 lg:grid-cols-5">
+        <div className="mt-6 grid gap-6 lg:grid-cols-5">
           <div className="lg:col-span-3">
             <BalanceBar
               outcome={outcome}
@@ -226,52 +167,42 @@ export function TradeOutcomePanel({
 
 function Headline({
   outcome,
-  icon: Icon,
-  accent,
+  stampClass,
 }: {
   outcome: TradeOutcome;
-  icon: LucideIcon;
-  accent: string;
+  stampClass: string;
 }) {
   const hero = heroFigure(outcome);
 
   return (
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-      <div className="min-w-0">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">
-          The call
-        </p>
+    <div className="flex flex-wrap items-center gap-x-14 gap-y-6">
+      {/* The verdict word, stamped. It is the section heading, so it is read
+          once, as text. */}
+      <div className="shrink-0 px-3 py-2">
         <h2
           id="trade-outcome-title"
-          className={`mt-1 flex items-center gap-2.5 text-2xl font-bold leading-tight tracking-tight sm:text-3xl ${accent}`}
+          className={`ss-stamp ss-stamp-lg ${stampClass}`}
         >
-          <Icon aria-hidden="true" className="h-6 w-6 shrink-0 sm:h-7 sm:w-7" />
           {outcome.headline}
         </h2>
-        <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink-muted">
-          {outcome.summary}
-        </p>
-        {outcome.split && (
-          <p className="mt-2 inline-flex items-center gap-1.5 border border-signal-warning/40 bg-signal-warning/10 px-2.5 py-1 text-[11px] font-semibold text-signal-warning">
-            Value and wins disagree on this one
-          </p>
-        )}
       </div>
 
       {/* THE ONE HERO FIGURE: the measure this league kind plays for. Wins
           added in a head to head win-now league, survival odds in a chopped
           one, the value margin for a dynasty Rebuild. One text node, with the
           unit spelled out in the caption under it. */}
-      <div className="shrink-0 sm:text-right">
-        <p
-          className="font-mono text-4xl font-black leading-none tabular-nums sm:text-5xl"
-          style={{
-            backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)",
-          }}
-        >
-          {hero.figure}
+      <div className="min-w-0 flex-1 basis-[320px]">
+        <p className="ss-kicker">The call</p>
+        <p className="ss-display mt-2 text-[clamp(48px,6vw,88px)]">{hero.figure}</p>
+        <p className="ss-label mt-2 text-ink-subtle">{hero.caption}</p>
+        <p className="mt-4 max-w-xl text-lg leading-relaxed text-ink">
+          {outcome.summary}
         </p>
-        <p className="mt-1 text-[11px] text-ink-subtle">{hero.caption}</p>
+        {outcome.split && (
+          <p className="ss-tag ss-tag-dashed mt-3">
+            Value and wins disagree on this one
+          </p>
+        )}
       </div>
     </div>
   );
@@ -339,51 +270,44 @@ function BalanceBar({
   // drawing, and it is hidden because the two shares beside it already say
   // the same split in words.
   return (
-    <div className="border border-line bg-ground/50 p-4">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-subtle">
-        Value balance
-      </p>
+    <div className="border-t border-line pt-3">
+      <p className="ss-kicker">Value balance</p>
 
       <div className="mt-3">
-        <div className="flex items-baseline justify-between gap-2 text-xs">
-          <span className="min-w-0 truncate font-semibold text-accent">
-            You get {you}%
-          </span>
-          <span className="min-w-0 truncate text-right font-semibold text-violet-ink">
+        <div className="flex items-baseline justify-between gap-2 text-sm font-bold">
+          <span className="min-w-0 truncate">You get {you}%</span>
+          <span className="min-w-0 truncate text-right">
             {theirTeamLabel} gets {them}%
           </span>
         </div>
 
+        {/* A flat two-part bar: the ink part is you, the violet part is them.
+            The shares are real text above and the bar only draws them. */}
         <div
           aria-hidden="true"
-          className="relative mt-1.5 flex h-3.5 overflow-hidden border border-line-accent bg-ground"
+          className="relative mt-1.5 flex h-[18px] border-2 border-ink"
         >
-          <span
-            className="h-full bg-accent/70 transition-[width]"
-            style={{ width: `${you}%` }}
-          />
-          <span
-            className="h-full flex-1 bg-violet/70"
-          />
+          <span className="h-full bg-ink" style={{ width: `${you}%` }} />
+          <span className="h-full flex-1 bg-violet" />
           {/* Even, marked. Without it a 54/46 split and a 46/54 split look the
               same at a glance, and they are opposite answers. */}
-          <span className="pointer-events-none absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-ink/60" />
+          <span className="pointer-events-none absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-lamp" />
         </div>
 
-        <div className="mt-2 flex items-baseline justify-between gap-2 font-mono text-[11px] tabular-nums text-ink-muted">
+        <div className="ss-fig mt-2 flex items-baseline justify-between gap-2 text-xs text-ink-muted">
           <span>{fmtValue(outcome.valueIn)} value in</span>
           <span>{fmtValue(outcome.valueOut)} value out</span>
         </div>
       </div>
 
       {outcome.hasUnpriced && (
-        <p className="mt-3 text-[11px] leading-relaxed text-ink-subtle">
+        <p className="mt-3 text-sm leading-relaxed text-ink-subtle">
           Pieces with no market value are left out of this balance.
         </p>
       )}
 
       {outcome.lopsided && (
-        <p className="mt-3 border border-signal-warning/40 bg-signal-warning/10 px-2.5 py-1.5 text-[11px] leading-relaxed text-signal-warning">
+        <p className="mt-3 border-l-4 border-flare-ink pl-3 text-sm leading-relaxed text-ink">
           A gap this wide is rarely accepted as it stands. Expect to add or ask for
           something.
         </p>
@@ -450,10 +374,8 @@ function SeasonStrip({ outcome, gaps }: { outcome: TradeOutcome; gaps: ImpactGap
         ];
 
   return (
-    <div className="h-full border border-line bg-ground/50 p-4">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-subtle">
-        What it does to your season
-      </p>
+    <div className="h-full border-t border-line pt-3">
+      <p className="ss-kicker">What it does to your season</p>
       <dl className="mt-3 space-y-2.5">
         {rows.map((row) => (
           <div
@@ -465,16 +387,14 @@ function SeasonStrip({ outcome, gaps }: { outcome: TradeOutcome; gaps: ImpactGap
             data-role={row.label === "Projected wins" ? "wins-metric" : undefined}
             className="flex items-baseline justify-between gap-3"
           >
-            <dt className="min-w-0 text-xs text-ink-muted">{row.label}</dt>
+            <dt className="min-w-0 text-sm text-ink-muted">{row.label}</dt>
             <dd
-              className={`shrink-0 font-mono text-sm font-bold tabular-nums ${
+              className={`ss-fig shrink-0 text-base font-bold ${
                 row.delta === null
                   ? "text-ink-subtle"
-                  : row.delta > 0
-                    ? "text-signal-success"
-                    : row.delta < 0
-                      ? "text-signal-danger"
-                      : "text-ink-muted"
+                  : row.delta < 0
+                    ? "text-flare-ink"
+                    : "text-ink"
               }`}
             >
               {/* The arrow is decorative; the sign is already in the number and
@@ -491,7 +411,7 @@ function SeasonStrip({ outcome, gaps }: { outcome: TradeOutcome; gaps: ImpactGap
         ))}
       </dl>
       {((gaps.simulation && gaps.simulationCause !== "chopped") || gaps.lineup) && (
-        <p className="mt-3 text-[11px] leading-relaxed text-ink-subtle">
+        <p className="mt-3 text-sm leading-relaxed text-ink-subtle">
           {gaps.simulation && gaps.simulationCause !== "chopped"
             ? gaps.simulationCause === "engine-switch"
               ? "Projections for this league are being rebuilt on a new projection source, so the odds cannot be measured yet."
@@ -566,21 +486,13 @@ function AssetColumn({
   return (
     <section
       aria-label={`${heading}, from ${teamLabel}`}
-      className={`border p-3 ${
-        incoming
-          ? "border-accent/30 bg-accent/[0.04]"
-          : "border-violet-ink/30 bg-violet/[0.04]"
-      }`}
+      className="border-t-[3px] border-line pt-3"
     >
-      <h3
-        className={`flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] ${
-          incoming ? "text-accent" : "text-violet-ink"
-        }`}
-      >
-        <Arrow aria-hidden="true" className="h-3.5 w-3.5" />
+      <h3 className="ss-display flex items-center gap-2 text-4xl">
+        <Arrow aria-hidden="true" className="h-6 w-6 shrink-0" />
         {heading}
       </h3>
-      <p className="mt-0.5 text-xs text-ink-subtle">
+      <p className="mt-1 text-sm text-ink-muted">
         {teamLabel}, {fmtValue(sideTotal)} total value
       </p>
 
@@ -589,7 +501,7 @@ function AssetColumn({
           Nothing on this side.
         </p>
       ) : (
-        <ul role="list" className="mt-3 space-y-2.5">
+        <ul role="list" className="mt-3">
           {ordered.map((asset) => (
             <li key={asset.kind === "player" ? asset.playerId : asset.key}>
               <AssetCard
@@ -644,13 +556,10 @@ function AssetCard({
   const centerpiece = verdict.role === "centerpiece";
   return (
     <div
-      className={`border p-3 ${
-        centerpiece
-          ? incoming
-            ? "border-accent/45 bg-surface-elevated"
-            : "border-violet-ink/45 bg-surface-elevated"
-          : "border-line bg-surface-elevated/60"
+      className={`border-b border-line py-3 ${
+        centerpiece ? "border-l-4 border-l-lamp pl-3" : ""
       }`}
+      data-incoming={incoming ? "true" : undefined}
     >
       <div className="flex items-start gap-3">
         {asset.kind === "player" ? (
@@ -658,12 +567,12 @@ function AssetCard({
             sleeperId={asset.sleeperId}
             name=""
             size={64}
-            className="shrink-0 border border-line-accent"
+            className="shrink-0"
           />
         ) : (
           <span
             aria-hidden="true"
-            className={`flex h-16 w-16 shrink-0 items-center justify-center border border-accent/40 bg-accent/10 text-base font-extrabold text-accent ${PLAYER_PHOTO_RADIUS}`}
+            className="ss-display flex h-16 w-16 shrink-0 items-center justify-center border-2 border-ink text-2xl"
           >
             {ordinal(asset.round)}
           </span>
@@ -672,10 +581,10 @@ function AssetCard({
         <div className="min-w-0 flex-1">
           {asset.kind === "player" ? (
             <>
-              <p className="truncate text-sm font-bold text-ink sm:text-base">
+              <p className="truncate text-base font-bold text-ink sm:text-lg">
                 {asset.name}
               </p>
-              <p className="text-xs text-ink-muted">
+              <p className="text-sm text-ink-muted">
                 {[asset.position, asset.team].filter(Boolean).join(", ")}
               </p>
             </>
@@ -686,7 +595,7 @@ function AssetCard({
           {/* Comma, not a middle dot. A screen reader reads the dot aloud or
               skips it depending on the engine, and neither is the pause a
               reader wants between three figures. CLAUDE.md bans it outright. */}
-          <p className="mt-1 font-mono text-[11px] tabular-nums text-ink-subtle">
+          <p className="ss-fig mt-1 text-xs text-ink-subtle">
             {assetFigures(asset).join(", ")}
           </p>
         </div>
@@ -696,12 +605,10 @@ function AssetCard({
         <ul role="list" className="mt-3 space-y-1.5">
           {verdict.notes.map((note) => (
             <li key={note.label} className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-              <span
-                className={`inline-flex shrink-0 items-center border px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em] ${TONE_CHIP[note.tone]}`}
-              >
+              <span className={`shrink-0 uppercase ${TONE_CHIP[note.tone]}`}>
                 {note.label}
               </span>
-              <span className="min-w-0 flex-1 text-xs leading-relaxed text-ink-muted">
+              <span className="min-w-0 flex-1 text-sm leading-relaxed text-ink-muted">
                 {note.detail}
               </span>
             </li>
@@ -740,14 +647,14 @@ function PositionalWarBlock({
   return (
     <div
       data-role="positional-war-block"
-      className="mt-3 border border-line bg-ground/40 p-2.5"
+      className="mt-3 border-t border-line pt-2.5"
     >
-      <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-violet-ink">
+      <p className="ss-label font-bold text-violet-ink">
         Positional WAR (league-wide)
       </p>
       {/* The heading directly above already names the metric, so the sentence
           does not repeat it. */}
-      <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+      <p className="mt-1 text-sm leading-relaxed text-ink-muted">
         {positionalWarSentence(context)}
       </p>
       {/* Real text, not an icon: this is the "link to the Signal Guide term"
@@ -765,7 +672,7 @@ function PositionalWarBlock({
         label="What is Positional WAR?"
         ariaLabel="What is Positional WAR? Open the Signal Guide entry for it."
         fallbackAriaLabel="What is Positional WAR? Open the Signal Guide entry for it on the League Overview page."
-        className="mt-1.5 inline-flex min-h-11 min-w-11 items-center px-1 text-left text-xs font-semibold text-accent underline decoration-accent/40 underline-offset-2 hover:text-accent/80 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="mt-1.5 inline-flex min-h-11 min-w-11 items-center px-1 text-left text-sm font-semibold text-accent underline underline-offset-2"
       />
     </div>
   );

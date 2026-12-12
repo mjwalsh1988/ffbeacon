@@ -2,15 +2,12 @@
  * The report card sheet: the one document every Team Blueprint section is
  * written on.
  *
- * The page used to be a stack of dashboard panels, each its own box with its
- * own header band. A blueprint is one document somebody wrote about one
- * team, so it is now ONE sheet: a letterhead, then numbered sections divided
+ * A blueprint is one document somebody wrote about one
+ * team, so it is ONE sheet: a letterhead, then numbered sections divided
  * by full-width rules, each with its number and title in a left margin column
  * and its content in the body column (single column below lg, where the
  * margin becomes a heading row). Inside a section nothing is boxed: lists are
- * ruled rows, figures sit on the sheet, and the only enclosed shape on the
- * whole page is the grade box in the letterhead, because a grade box is what
- * a report card has.
+ * ruled rows, figures sit on the sheet, and the overall grade is the largest thing on the page.
  *
  * Headings are real: the letterhead title and every section title are h2, so
  * the outline under the league's h1 reads as the document's table of
@@ -24,11 +21,8 @@ export function Sheet({ children, labelledBy }: { children: ReactNode; labelledB
   return (
     <article
       aria-labelledby={labelledBy}
-      className="relative mt-6 overflow-hidden border border-line-accent bg-surface/60"
+      className="mt-6 border-t-[6px] border-line"
     >
-      {/* The letterhead stripe: the one place on the sheet the gradient is a
-          surface rather than text. Decorative; the sheet is named by its title. */}
-      <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-violet" />
       {children}
     </article>
   );
@@ -60,14 +54,14 @@ export function SheetSection({
     <section
       id={id}
       aria-labelledby={`${id}-title`}
-      className="grid gap-4 border-t border-line px-5 py-6 sm:px-8 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-8 lg:py-8"
+      className="grid gap-4 border-t-[3px] border-line py-6 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-8 lg:py-8"
     >
-      <div className="min-w-0 lg:sticky lg:top-[9.5rem] lg:self-start">
-        <h2 id={`${id}-title`} className="flex items-baseline gap-3 text-sm font-bold uppercase tracking-[0.14em] text-ink">
-          <span className="font-mono text-[11px] font-semibold tracking-normal text-accent">{number}</span>
+      <div className="min-w-0 lg:sticky lg:top-4 lg:self-start">
+        <h2 id={`${id}-title`} className="flex items-baseline gap-3 ss-display text-2xl">
+          <span className="ss-kicker">{number}</span>
           <span>{title}</span>
         </h2>
-        {helper && <p className="mt-2 text-xs leading-relaxed text-ink-muted">{helper}</p>}
+        {helper && <p className="mt-2 text-sm leading-relaxed text-ink-muted">{helper}</p>}
       </div>
       <div className={`min-w-0 ${bodyClassName}`}>{children}</div>
     </section>
@@ -82,7 +76,7 @@ export function SheetSection({
 export function Leader({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-baseline gap-2 py-1.5">
-      <dt className="flex min-w-0 flex-1 items-baseline text-[11px] font-semibold uppercase tracking-wide text-ink-subtle after:ml-2 after:min-w-6 after:flex-1 after:border-b after:border-dotted after:border-line-accent after:content-['']">
+      <dt className="flex min-w-0 flex-1 items-baseline ss-label font-semibold text-ink-subtle after:ml-2 after:min-w-6 after:flex-1 after:border-b after:border-dotted after:border-line after:content-['']">
         {label}
       </dt>
       <dd className="max-w-[70%] break-words text-right text-sm font-medium text-ink">{children}</dd>
@@ -91,15 +85,15 @@ export function Leader({ label, children }: { label: string; children: ReactNode
 }
 
 /** A ruled list: rows divided by hairlines, no box around them. */
-export const RULED = "divide-y divide-line/70 border-y border-line";
+export const RULED = "divide-y divide-line border-y border-line";
 
 /** A thin drawn bar under a figure, filled to a fraction of its track. */
 export function Bar({ fraction, tone = "beacon", className = "" }: { fraction: number; tone?: "beacon" | "muted" | "warning" | "positive"; className?: string }) {
   const width = `${Math.round(Math.min(1, Math.max(0, fraction)) * 1000) / 10}%`;
   const fill =
-    tone === "beacon" ? "bg-violet" : tone === "warning" ? "bg-lamp" : tone === "positive" ? "bg-signal-positive" : "bg-ink/40";
+    tone === "warning" ? "bg-flare-ink" : "bg-ink";
   return (
-    <span aria-hidden="true" className={`block h-1 w-full overflow-hidden bg-ink/[0.08] ${className}`}>
+    <span aria-hidden="true" className={`ss-bar ss-bar-sm block w-full overflow-hidden ${className}`}>
       <span className={`block h-full ${fill}`} style={{ width }} />
     </span>
   );

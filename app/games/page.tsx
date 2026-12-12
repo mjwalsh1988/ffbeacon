@@ -2,9 +2,7 @@ import type { Metadata } from "next";
 import { pageShareMetadata } from "@/lib/page-og";
 import Link from "next/link";
 import {
-  ArrowRight,
   BarChart3,
-  Clock,
   Crosshair,
   Gamepad2,
   Newspaper,
@@ -134,11 +132,11 @@ export default function GamesPage() {
           title="Choose a game to play"
           helper="Both are free, both run on the same data behind the rankings board."
         >
-          <ul className="grid gap-4 lg:grid-cols-2" role="list">
-            {GAMES.map((game) => (
+          <ul className="grid gap-5" role="list">
+            {GAMES.map((game, index) => (
               // Keyed by title, not href: an unbuilt game has no href yet.
               <li key={game.title}>
-                <GameCard game={game} />
+                <GameCard game={game} number={index + 1} />
               </li>
             ))}
           </ul>
@@ -148,72 +146,45 @@ export default function GamesPage() {
   );
 }
 
-/* ---------- Game cards ---------- */
+/* ---------- Game tickets ---------- */
 
-function GameCard({ game }: { game: Game }) {
-  const { href, title, tagline, description, cta, icon: Icon, status } = game;
+function GameCard({ game, number }: { game: Game; number: number }) {
+  const { href, title, tagline, description, cta, status } = game;
+  const stubNumber = String(number).padStart(2, "0");
 
-  // A game still in development gets a non-interactive card: dashed border,
-  // recessed surface, muted icon, no hover lift, and no CTA button. Rendering it
-  // as a Link would put a dead destination in the tab order and promise a page
-  // that does not exist. This is the same treatment the homepage games grid and
-  // the pending cards on /guides use, so "not built yet" reads identically
-  // everywhere on the site.
-  if (!href) {
-    return (
-      <article className="flex h-full flex-col border border-dashed border-line bg-ground/40 p-6">
-        <div className="flex items-center justify-between gap-3">
-          <span
-            aria-hidden="true"
-            className="flex h-12 w-12 items-center justify-center border border-dashed border-line bg-surface text-ink-muted"
-          >
-            <Icon className="h-6 w-6" />
-          </span>
-          <span className="inline-flex items-center gap-1 border border-dashed border-line bg-ground px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
-            <Clock aria-hidden="true" className="h-3 w-3" />
-            {status}
-          </span>
-        </div>
-        <h3 className="mt-5 text-xl font-semibold text-ink-muted">{title}</h3>
-        <p className="mt-1 text-sm font-medium text-ink-subtle">{tagline}</p>
-        <p className="mt-2 flex-1 text-sm leading-relaxed text-ink-muted">
-          {description}
-        </p>
-        <span className="mt-5 inline-flex items-center gap-1.5 self-start border border-dashed border-line px-3.5 py-2 text-sm font-semibold text-ink-subtle">
-          In development
-        </span>
-      </article>
-    );
-  }
-
+  // A game still in development is a ticket with a dashed outline and no play
+  // control. Rendering it as a link would put a dead destination in the tab
+  // order and promise a page that does not exist.
   return (
-    <Link
-      href={href}
-      className="group relative flex h-full flex-col border border-line bg-surface-elevated p-6 transition-all duration-200 hover:-translate-y-1 hover:border-violet-ink/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+    <article
+      aria-labelledby={`game-${number}`}
+      className={`relative flex flex-wrap border-2 ${href ? "border-line" : "border-dashed border-line"}`}
     >
-      <div className="flex items-center justify-between gap-3">
-        <span
-          aria-hidden="true"
-          className="flex h-12 w-12 items-center justify-center bg-violet text-on-violet"
-        >
-          <Icon className="h-6 w-6" />
-        </span>
-        <span className="inline-flex items-center border border-accent/40 bg-accent/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-accent">
-          {status}
-        </span>
+      <div className="flex flex-[0_0_120px] flex-col justify-between gap-6 border-r-2 border-dashed border-line p-5">
+        <span className="ss-display text-[72px] text-accent">{stubNumber}</span>
+        <span className="ss-label">{status}</span>
       </div>
-      <h3 className="mt-5 text-xl font-semibold text-ink">{title}</h3>
-      <p className="mt-1 text-sm font-medium text-accent">{tagline}</p>
-      <p className="mt-2 flex-1 text-sm leading-relaxed text-ink-muted">
-        {description}
-      </p>
-      <span className="mt-5 inline-flex items-center gap-1.5 self-start border border-accent/40 bg-accent/10 px-3.5 py-2 text-sm font-semibold text-accent transition-colors group-hover:border-accent group-hover:bg-accent/20 group-hover:text-ink">
-        {cta}
-        <ArrowRight
-          aria-hidden="true"
-          className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none"
-        />
-      </span>
-    </Link>
+      <div className="min-w-0 flex-[999_1_420px] px-6 py-5">
+        <p className="ss-kicker">{tagline}</p>
+        <h3
+          id={`game-${number}`}
+          className={`ss-display mt-2 text-[clamp(56px,7vw,104px)] ${href ? "text-ink" : "text-ink-muted"}`}
+        >
+          {title}
+        </h3>
+        <p className="mt-2.5 text-[19px] leading-[1.45] text-ink">{description}</p>
+      </div>
+      <div className="flex flex-[1_1_220px] flex-col justify-center gap-2.5 border-l-2 border-dashed border-line px-6 py-5">
+        {href ? (
+          <Link href={href} className="ss-btn ss-btn-lamp w-full">
+            {cta}
+          </Link>
+        ) : (
+          <span className="ss-btn ss-btn-outline w-full border-dashed text-ink-muted">
+            In development
+          </span>
+        )}
+      </div>
+    </article>
   );
 }

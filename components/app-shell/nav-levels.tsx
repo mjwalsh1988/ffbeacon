@@ -53,8 +53,8 @@ export type NavLevelsProps = {
    * with the other loses an `aria-current` a reader was using.
    */
   contributedActive?: { sectionId: string; childId: string | null } | null;
-  /** "rail" is the compact desktop strip; "drawer" is the roomy mobile sheet. */
-  variant: "rail" | "drawer";
+  /** The roomy mobile sheet. The compact desktop rail variant is gone. */
+  variant: "drawer";
   /** Names the nav landmark. Both instances describe the same tree, so only one
    *  of them is ever rendered at a given width. */
   label?: string;
@@ -74,7 +74,6 @@ export function NavLevels({
   activeSectionId,
   activeChildId,
   contributedActive = null,
-  variant,
   label = "Site sections",
   onNavigate,
   onRequestExpand,
@@ -164,22 +163,15 @@ export function NavLevels({
     [openId, closeLevelTwo],
   );
 
-  const isRail = variant === "rail";
-  // The left edge is 2px on every row, colored only on the current one, so the
-  // rows never shift sideways as the current row moves. It is a border rather
-  // than a bar laid over the row, so it follows the corner radius.
-  const rowBase = isRail
-    ? "group relative flex min-h-11 w-full items-center gap-3 border border-l-2 px-2.5 text-sm font-semibold transition-colors"
-    : "group relative flex min-h-[3.25rem] w-full items-center gap-3 border border-l-2 px-3 py-2 text-left transition-colors";
+  // Each row is a ruled line: a 1 px rule under it and a 4 px left edge that is
+  // transparent on every row and ink on the current one, so the rows never
+  // shift sideways as the current row moves.
+  const rowBase =
+    "group relative flex min-h-[3.25rem] w-full items-center gap-3 border-b border-l-4 border-b-line px-3 py-2 text-left";
 
-  // Current and hovered rows both lift off the background by a few percent of
-  // white. The purple edge is what says which one you are on.
-  const activeRow = isRail
-    ? "border-transparent text-violet-ink bg-ink/[0.07] text-ink"
-    : "border-line text-violet-ink bg-ink/[0.07] text-ink";
-  const idleRow = isRail
-    ? "border-transparent text-ink-muted hover:bg-ink/[0.05] hover:text-ink"
-    : "border-line bg-ground/60 text-ink hover:border-line-accent hover:bg-ink/[0.05]";
+  // The current row sits on the wash and is bold; hovered rows take the wash.
+  const activeRow = "border-l-ink bg-wash font-bold text-ink";
+  const idleRow = "border-l-transparent text-ink hover:bg-wash";
 
   /** `page` only for the page you are actually on; `true` for its ancestors. */
   const current = (exact: boolean, ancestor = false) =>
@@ -212,7 +204,7 @@ export function NavLevels({
         aria-hidden={openSection ? true : undefined}
         className="app-nav-level absolute inset-0 overflow-y-auto ss-scroll"
       >
-        <ul className={isRail ? "space-y-1 p-2" : "space-y-2 p-3"}>
+        <ul className="p-3">
           {tree.map((section) => {
             const isContributed = section.id === contributedActive?.sectionId;
             const exact = section.id === activeSectionId && !activeChildId;
@@ -224,7 +216,6 @@ export function NavLevels({
                 <li key={section.id}>
                   <NavRow
                     node={section}
-                    variant={variant}
                     rowBase={rowBase}
                     className={inSection ? activeRow : idleRow}
                     active={inSection}
@@ -252,17 +243,14 @@ export function NavLevels({
                   title={section.label}
                   className={`${rowBase} ${inSection ? activeRow : idleRow}`}
                 >
-                  <RowIcon icon={section.icon} variant={variant} active={inSection} />
+                  <RowIcon icon={section.icon} active={inSection} />
                   <RowText
-                    variant={variant}
                     label={section.label}
                     hint={section.hint}
                   />
                   <ChevronRight
                     aria-hidden="true"
-                    className={`ml-auto h-4 w-4 shrink-0 text-ink-muted ${
-                      isRail ? "app-rail-when-open" : ""
-                    }`}
+                    className="ml-auto h-4 w-4 shrink-0 text-ink-muted"
                   />
                 </button>
               </li>
@@ -284,13 +272,13 @@ export function NavLevels({
         className="app-nav-level absolute inset-0 overflow-y-auto ss-scroll"
       >
         {openSection && (
-          <div className={isRail ? "p-2" : "p-3"}>
+          <div className="p-3">
             <button
               type="button"
               ref={backRef}
               onClick={closeLevelTwo}
               title="Back to main menu"
-              className={`${rowBase} border-line bg-ground/60 text-ink hover:border-line-accent`}
+              className={`${rowBase} ${idleRow}`}
             >
               <ChevronLeft
                 aria-hidden="true"
@@ -299,9 +287,7 @@ export function NavLevels({
               {/* The visible label is short; the accessible name says which
                   section you are in, because this is what takes focus when a
                   level opens and it is the most reliable place to put it. */}
-              <span className={isRail ? "app-rail-label truncate" : "truncate"}>
-                Back to main menu
-              </span>
+              <span className="truncate">Back to main menu</span>
               <span className="sr-only">, leaving {openSection.label}</span>
             </button>
 
@@ -309,14 +295,12 @@ export function NavLevels({
                 in the accessibility tree, because it is what names the group. */}
             <h2
               id={levelTwoTitleId}
-              className={`mt-3 px-2 text-[10px] font-bold uppercase tracking-[0.18em] text-accent ${
-                isRail ? "app-rail-heading" : ""
-              }`}
+              className="ss-kicker mt-3 px-2"
             >
               {openSection.label}
             </h2>
 
-            <ul className={isRail ? "mt-1 space-y-1" : "mt-2 space-y-2"}>
+            <ul className="mt-2">
               {/* The row pointing at the section's own page, so `/tools` is
                   never stranded behind its own submenu. A section with no page
                   of its own (a draft room's views, say) simply has none. */}
@@ -328,7 +312,6 @@ export function NavLevels({
                       label: openSection.indexLabel ?? `All ${openSection.label}`,
                       children: undefined,
                     }}
-                    variant={variant}
                     rowBase={rowBase}
                     className={
                       activeSectionId === openSection.id && !openChildId
@@ -349,7 +332,6 @@ export function NavLevels({
                   <li key={child.id}>
                     <NavRow
                       node={child}
-                      variant={variant}
                       rowBase={rowBase}
                       className={isActive ? activeRow : idleRow}
                       active={isActive}
@@ -384,7 +366,6 @@ export function NavLevels({
  */
 function NavRow({
   node,
-  variant,
   rowBase,
   className,
   active,
@@ -392,7 +373,6 @@ function NavRow({
   onNavigate,
 }: {
   node: NavNode;
-  variant: "rail" | "drawer";
   rowBase: string;
   className: string;
   active: boolean;
@@ -402,8 +382,8 @@ function NavRow({
 }) {
   const inner = (
     <>
-      <RowIcon icon={node.icon} variant={variant} active={active} />
-      <RowText variant={variant} label={node.label} hint={node.hint} />
+      <RowIcon icon={node.icon} active={active} />
+      <RowText label={node.label} hint={node.hint} />
     </>
   );
 
@@ -439,22 +419,17 @@ function NavRow({
 
 function RowIcon({
   icon,
-  variant,
   active,
 }: {
   icon: NavNode["icon"];
-  variant: "rail" | "drawer";
   active: boolean;
 }) {
   const Icon = navIcon(icon);
-  if (variant === "rail") {
-    return <Icon aria-hidden="true" className="h-[18px] w-[18px] shrink-0" />;
-  }
   return (
     <span
       aria-hidden="true"
-      className={`flex h-9 w-9 shrink-0 items-center justify-center border ${
-        active ? "border-violet-ink/40 text-violet-ink" : "border-line text-ink-muted"
+      className={`flex h-9 w-9 shrink-0 items-center justify-center border-2 ${
+        active ? "border-ink bg-ink text-ground" : "border-line text-ink"
       }`}
     >
       <Icon className="h-[18px] w-[18px]" />
@@ -462,27 +437,7 @@ function RowIcon({
   );
 }
 
-function RowText({
-  variant,
-  label,
-  hint,
-}: {
-  variant: "rail" | "drawer";
-  label: string;
-  hint: string;
-}) {
-  if (variant === "rail") {
-    return (
-      <span className="app-rail-label min-w-0 truncate">
-        {label}
-        {/* The hint is painted only in the drawer, where there is room for a
-            second line, but it belongs to the accessible name at both sizes so
-            the same link does not announce differently on a laptop and a
-            phone. */}
-        <span className="sr-only">. {hint}</span>
-      </span>
-    );
-  }
+function RowText({ label, hint }: { label: string; hint: string }) {
   return (
     <span className="min-w-0 flex-1">
       <span className="block text-sm font-semibold text-ink">{label}</span>

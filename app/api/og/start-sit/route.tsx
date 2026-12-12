@@ -1,3 +1,4 @@
+import { OG_COLORS, OG_DISPLAY_STYLE, OG_MONO_STYLE } from "@/lib/og/brand";
 import { ImageResponse } from "next/og";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { resolveRateLimitActorKey } from "@/lib/rate-limit-actor";
@@ -37,27 +38,12 @@ const SIZE = { width: 1200, height: 630 } as const;
 
 // FF Beacon brand colors per CLAUDE.md. NEVER reference DPC's gold or violet on
 // #0c0c18. SIT is INK_SUBTLE, the neutral the page's own badge uses (components/start-sit-badge.tsx), because sitting a player is not a warning.
-const BG = "#0F0F1A";
-const BG_BASE = "#07070D";
-const INK = "#F4F4F8";
-const INK_MUTED = "#A8A8B8";
-const INK_SUBTLE = "#8A8A9C";
-const PURPLE = "#A855F7";
-const CYAN = "#22D3EE";
-const LINE = "#1F1F33";
-
-/** Same hues the position pills use on the site (tailwind.config.ts `position.*`). */
-const POSITION_COLOR: Record<string, string> = {
-  QB: "#F87171",
-  RB: "#34D399",
-  WR: "#60A5FA",
-  TE: "#FBBF24",
-  K: "#F472B6",
-  DEF: "#94A3B8",
-  DL: "#A3E635",
-  LB: "#E879F9",
-  DB: "#818CF8",
-};
+const BG = OG_COLORS.ground;
+const BG_BASE = OG_COLORS.ground;
+const INK = OG_COLORS.ink;
+const INK_MUTED = OG_COLORS.muted;
+const INK_SUBTLE = OG_COLORS.muted;
+const LINE = OG_COLORS.ink;
 
 const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{0,95}$/;
 
@@ -252,7 +238,7 @@ export async function GET(request: Request) {
           height: "100%",
           display: "flex",
           flexDirection: "column",
-          background: `linear-gradient(180deg, ${BG} 0%, ${BG_BASE} 100%)`,
+          background: OG_COLORS.ground,
           color: INK,
           fontFamily: OG_FONT_FAMILY,
           fontWeight: 500,
@@ -260,7 +246,7 @@ export async function GET(request: Request) {
           position: "relative",
         }}
       >
-        {/* Beacon gradient accent bar */}
+        {/* Ink rule along the top edge */}
         <div
           style={{
             position: "absolute",
@@ -268,7 +254,7 @@ export async function GET(request: Request) {
             left: 0,
             width: "100%",
             height: 6,
-            background: `linear-gradient(135deg, ${PURPLE} 0%, ${CYAN} 100%)`,
+            background: OG_COLORS.ink,
           }}
         />
 
@@ -283,7 +269,7 @@ export async function GET(request: Request) {
               height={28}
               style={{ width: 28, height: 28 }}
             />
-            <p style={{ fontSize: 21, fontWeight: 900, margin: 0, letterSpacing: -0.5 }}>
+            <p style={{ ...OG_MONO_STYLE, fontSize: 21, margin: 0 }}>
               {OG_WORDMARK}
             </p>
           </div>
@@ -295,11 +281,10 @@ export async function GET(request: Request) {
         {/* Verdict headline */}
         <h1
           style={{
+            ...OG_DISPLAY_STYLE,
             fontSize: headlineFontSize(verdictLine),
-            fontWeight: 900,
-            letterSpacing: -0.8,
             margin: "16px 0 0 0",
-            lineHeight: 1.18,
+            lineHeight: 1.1,
             color: INK,
           }}
         >
@@ -342,29 +327,30 @@ export async function GET(request: Request) {
             <p style={{ fontSize: 13, color: INK_SUBTLE, margin: 0 }}>
               {formatDisplay}, projections via {projectionSourceDisplay(projectionSource)}
             </p>
-            <p style={{ fontSize: 15, fontWeight: 900, color: INK_MUTED, margin: "4px 0 0 0" }}>
+            <p style={{ ...OG_MONO_STYLE, fontSize: 15, color: INK_MUTED, margin: "4px 0 0 0" }}>
               ffbeacon.com
             </p>
           </div>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
             <p
               style={{
+                ...OG_MONO_STYLE,
                 fontSize: 11,
                 color: INK_SUBTLE,
                 margin: 0,
                 letterSpacing: 1.4,
-                fontWeight: 700,
               }}
             >
               CONFIDENCE
             </p>
             <p
               style={{
+                ...OG_MONO_STYLE,
                 fontSize: 30,
-                fontWeight: 900,
-                color: CYAN,
+                background: OG_COLORS.lamp,
+                color: OG_COLORS.onLamp,
+                padding: "2px 10px",
                 margin: "2px 0 0 0",
-                fontFamily: "monospace",
               }}
             >
               {formatConfidencePercent(confidence)}
@@ -396,8 +382,9 @@ function PlayerOgCard({
   width: number;
 }) {
   const badge = cardBadgeLabel(card);
-  const badgeColor = badge === "START" ? CYAN : INK_SUBTLE;
-  const posColor = POSITION_COLOR[card.position] ?? INK_MUTED;
+  const isStart = badge === "START";
+  const badgeColor = isStart ? OG_COLORS.ground : INK_SUBTLE;
+  const posColor = INK;
   const meta = [card.position, card.team].filter(Boolean).join(", ");
 
   return (
@@ -408,23 +395,20 @@ function PlayerOgCard({
         alignItems: "center",
         width,
         minWidth: 0,
-        padding: "10px 6px",
-        borderRadius: 12,
-        border: `1px solid ${LINE}`,
-        background: "rgba(255, 255, 255, 0.03)",
+        padding: "10px 6px 0 6px",
+        borderTop: `3px solid ${LINE}`,
       }}
     >
       <p
         style={{
+          ...OG_MONO_STYLE,
           fontSize: 10,
-          fontWeight: 700,
           letterSpacing: 1,
           margin: 0,
           padding: "2px 8px",
-          borderRadius: 999,
           color: badgeColor,
-          background: `${badgeColor}22`,
-          border: `1px solid ${badgeColor}66`,
+          background: isStart ? OG_COLORS.ink : OG_COLORS.ground,
+          border: `1px solid ${isStart ? OG_COLORS.ink : INK_SUBTLE}`,
         }}
       >
         {badge}
@@ -440,10 +424,9 @@ function PlayerOgCard({
           style={{
             width: 52,
             height: 52,
-            borderRadius: 10,
             objectFit: "cover",
             marginTop: 8,
-            border: `2px solid ${posColor}88`,
+            border: `2px solid ${posColor}`,
             background: BG_BASE,
           }}
         />
@@ -452,16 +435,15 @@ function PlayerOgCard({
           style={{
             width: 52,
             height: 52,
-            borderRadius: 10,
             marginTop: 8,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
+            ...OG_MONO_STYLE,
             fontSize: 15,
-            fontWeight: 800,
             color: posColor,
-            border: `2px solid ${posColor}55`,
-            background: `${posColor}1A`,
+            border: `2px solid ${posColor}`,
+            background: OG_COLORS.ground,
           }}
         >
           {card.position}
@@ -483,11 +465,10 @@ function PlayerOgCard({
       <p style={{ fontSize: 9, color: INK_SUBTLE, margin: "2px 0 0 0" }}>{meta}</p>
       <p
         style={{
+          ...OG_MONO_STYLE,
           fontSize: 16,
-          fontWeight: 800,
           color: INK,
           margin: "6px 0 0 0",
-          fontFamily: "monospace",
         }}
       >
         {card.points != null ? card.points.toFixed(1) : "--"}
@@ -521,7 +502,7 @@ function notFoundImage(reason: string): Response {
           height={64}
           style={{ width: 64, height: 64 }}
         />
-        <p style={{ fontSize: 46, fontWeight: 900, margin: "16px 0 0 0" }}>{OG_WORDMARK}</p>
+        <p style={{ ...OG_DISPLAY_STYLE, fontSize: 64, margin: "16px 0 0 0" }}>{OG_WORDMARK}</p>
         <p style={{ fontSize: 24, fontWeight: 500, color: INK_MUTED, marginTop: 14 }}>{reason}</p>
       </div>
     ),

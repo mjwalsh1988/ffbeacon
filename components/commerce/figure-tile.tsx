@@ -12,9 +12,9 @@ export type FigureTone = "positive" | "warning" | "danger" | "cyan" | "purple" |
 
 const TONES: Record<FigureTone, string> = {
   positive: "text-signal-positive",
-  warning: "text-signal-warning",
+  warning: "text-ink",
   danger: "text-signal-danger",
-  cyan: "text-accent",
+  cyan: "text-ink",
   purple: "text-violet-ink",
   ink: "text-ink",
 };
@@ -44,9 +44,9 @@ export function FigureTile({
 }) {
   return (
     <div className={`min-w-0 ${className}`.trim()}>
-      <dt className="text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">{label}</dt>
+      <dt className="ss-label font-semibold text-ink-subtle">{label}</dt>
       <dd
-        className={`mt-1.5 break-words font-mono font-black leading-none tabular-nums ${
+        className={`mt-1.5 ss-display break-words leading-none tabular-nums ${
           compact ? "text-3xl sm:text-4xl" : "text-4xl sm:text-5xl"
         } ${TONES[tone]}`}
       >

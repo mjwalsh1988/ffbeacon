@@ -182,17 +182,14 @@ export function QuickTakeaways({
   // "takeaways-heading" in the same document.
   const headingId = useId();
   return (
-    <section aria-labelledby={headingId}>
-      <h2
-        id={headingId}
-        className="text-lg font-semibold tracking-tight text-ink sm:text-xl"
-      >
+    <section aria-labelledby={headingId} className="border-t-3 border-line pt-4">
+      <h2 id={headingId} className="ss-display text-[28px] text-ink">
         Quick Takeaways
       </h2>
       <p className="mt-1 text-sm text-ink-muted">
         The plain-English answers, no table-reading required.
       </p>
-      <ul role="list" className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <ul role="list" className="mt-4 grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
         {takeaways.map((t) => (
           <TakeawayCard key={t.key} takeaway={t} sides={sides} />
         ))}
@@ -210,15 +207,10 @@ function TakeawayCard({
 }) {
   const Icon = TAKEAWAY_ICON[takeaway.key] ?? Sparkles;
   return (
-    <li className="border border-line bg-surface/50 p-4">
+    <li className="border-t border-line pt-3">
       <div className="flex items-center gap-2">
-        <span
-          aria-hidden="true"
-          className="flex h-8 w-8 shrink-0 items-center justify-center border border-line bg-ground text-accent"
-        >
-          <Icon className="h-4 w-4" />
-        </span>
-        <p className="text-sm font-semibold text-ink">{takeaway.label}</p>
+        <Icon aria-hidden="true" className="h-4 w-4 shrink-0 text-ink" />
+        <p className="text-sm font-bold text-ink">{takeaway.label}</p>
       </div>
       <div className="mt-3">
         <WinnerPill winner={takeaway.winner} sides={sides} />
@@ -231,21 +223,17 @@ function TakeawayCard({
 function WinnerPill({ winner, sides }: { winner: GroupWinner; sides: BreakdownPlayer[] }) {
   if (winner === "even") {
     return (
-      <span className="inline-flex items-center border border-line bg-ground px-2.5 py-1 text-xs font-medium text-ink-muted">
-        Toss-up
-      </span>
+      <span className="ss-tag">Toss-up</span>
     );
   }
   if (winner === "na") {
     return (
-      <span className="inline-flex items-center border border-line bg-ground px-2.5 py-1 text-xs font-medium text-ink-subtle">
-        Not enough data
-      </span>
+      <span className="ss-tag ss-tag-dashed">Not enough data</span>
     );
   }
   const name = sides[winner]?.name ?? "Unknown";
   return (
-    <span className="inline-flex items-center gap-1.5 border border-accent/50 bg-accent/10 px-2.5 py-1 text-xs font-semibold text-accent">
+    <span className="ss-tag ss-tag-ink inline-flex items-center gap-1.5">
       <span aria-hidden="true">&#9670;</span>
       {name}
     </span>
@@ -263,27 +251,15 @@ export function VerdictCard({
   return (
     <section
       aria-labelledby="verdict-heading"
-      className="relative overflow-hidden border border-line bg-surface p-6 sm:p-8"
-      style={{
-        backgroundImage:
-          "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.14) 0%, transparent 55%), radial-gradient(ellipse at 100% 100%, rgba(34, 211, 238, 0.14) 0%, transparent 55%)",
-      }}
+      className="band p-6 sm:p-8"
     >
-      <span
-        aria-hidden="true"
-        className="absolute inset-x-0 top-0 h-px"
-        style={{
-          backgroundImage:
-            "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-        }}
-      />
-      <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-accent">
+      <p className="ss-kicker flex items-center gap-1.5">
         <Sparkles aria-hidden="true" className="h-3.5 w-3.5" />
         Beacon Verdict
       </p>
       <h2
         id="verdict-heading"
-        className="mt-3 text-xl font-semibold leading-relaxed tracking-tight text-ink sm:text-2xl"
+        className="ss-display mt-3 text-[clamp(32px,5vw,64px)] text-ink"
       >
         {verdict}
       </h2>

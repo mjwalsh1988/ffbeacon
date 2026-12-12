@@ -175,11 +175,7 @@ export function ReactionBar({
                   aria-busy={pending}
                   onFocus={() => setFocusIndex(i)}
                   onClick={() => toggle(type)}
-                  className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 border px-3 text-sm transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-                    pressed
-                      ? "border-violet-ink bg-violet/15 text-ink"
-                      : "border-line bg-ground text-ink-muted hover:border-accent/60 hover:text-ink"
-                  }`}
+                  className="ss-seg gap-1.5 text-sm"
                 >
                   <ReactionGlyph type={type} />
                   {count > 0 && (
@@ -200,7 +196,7 @@ export function ReactionBar({
         {(interactive ? disabledCounts : data.counts).map(({ type, count }) => (
           <span
             key={type.id}
-            className="inline-flex h-9 items-center gap-1.5 border border-line bg-ground px-3 text-sm text-ink-muted"
+            className="ss-tag inline-flex items-center gap-1.5"
           >
             <ReactionGlyph type={type} />
             <span>{type.label}</span>

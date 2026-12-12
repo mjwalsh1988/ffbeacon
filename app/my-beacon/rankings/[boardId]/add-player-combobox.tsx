@@ -153,7 +153,7 @@ export function AddPlayerCombobox({
 
   return (
     <div ref={wrapperRef} className="relative">
-      <label htmlFor={inputId} className="block text-sm font-medium text-ink">
+      <label htmlFor={inputId} className="ss-field-label">
         Add a player
       </label>
       <input
@@ -180,9 +180,9 @@ export function AddPlayerCombobox({
         onFocus={() => setOpen(true)}
         onKeyDown={onKeyDown}
         placeholder={`Search active ${who}`}
-        className="mt-2 w-full border border-line bg-ground px-3 py-2 text-base text-ink placeholder:text-ink-subtle caret-violet-ink focus:border-violet-ink focus:outline-none sm:text-sm"
+        className="ss-field"
       />
-      <p id={helpId} className="mt-1 text-xs text-ink-subtle">
+      <p id={helpId} className="mt-2 text-sm text-ink-muted">
         Type at least two letters. Active {who} only.
       </p>
       <p id={statusId} role="status" aria-live="polite" className="sr-only">
@@ -191,7 +191,7 @@ export function AddPlayerCombobox({
 
       {showPanel && !showList && (
         // Sighted twin of the live status line; plain text, no listbox.
-        <div className="absolute left-0 right-0 z-30 mt-1 border border-line bg-surface-elevated px-3 py-3 text-sm text-ink-subtle">
+        <div className="absolute left-0 right-0 z-30 mt-1 border-2 border-line bg-ground px-3 py-3 text-base text-ink-muted">
           {loading ? "Searching..." : <>No active players match &quot;{trimmedQuery}&quot;.</>}
         </div>
       )}
@@ -201,7 +201,7 @@ export function AddPlayerCombobox({
           id={listboxId}
           role="listbox"
           aria-label="Player search results"
-          className="absolute left-0 right-0 z-30 mt-1 max-h-72 overflow-y-auto border border-line bg-surface-elevated"
+          className="absolute left-0 right-0 z-30 mt-1 max-h-72 overflow-y-auto border-2 border-line bg-ground"
         >
           {matches.map((p, i) => {
               const isActive = i === activeIdx;
@@ -216,8 +216,8 @@ export function AddPlayerCombobox({
                     event.preventDefault();
                     commit(p);
                   }}
-                  className={`flex cursor-pointer items-center gap-3 px-3 py-2 text-sm transition-colors ${
-                    isActive ? "bg-violet/15 text-ink" : "text-ink-muted"
+                  className={`flex min-h-11 cursor-pointer items-center gap-3 border-b border-line px-3 py-2 text-base ${
+                    isActive ? "bg-wash text-ink" : "text-ink-muted"
                   }`}
                 >
                   <PlayerHeadshot
@@ -228,12 +228,12 @@ export function AddPlayerCombobox({
                   />
                   <span className="min-w-0 flex-1 truncate">
                     <span className="text-ink">{p.name}</span>
-                    <span className="ml-2 text-xs text-ink-subtle">
+                    <span className="ss-fig ml-2 text-sm text-ink-subtle">
                       {p.position}
                       {p.team ? `, ${p.team}` : ""}
                     </span>
                   </span>
-                  <Plus aria-hidden="true" className="h-4 w-4 text-accent" />
+                  <Plus aria-hidden="true" className="h-4 w-4 text-ink" />
                 </li>
               );
             })}

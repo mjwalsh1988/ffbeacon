@@ -15,7 +15,7 @@ import {
 } from "@/lib/guides/dynasty-rookie-draft";
 import { loadRookieGuideData } from "@/lib/guides/rookie-draft-data";
 import { PageBody } from "@/components/app-shell/page-body";
-import { PageMasthead } from "@/components/app-shell/page-masthead";
+import { GuideMasthead } from "@/components/guides/guide-masthead";
 import { GuideShell } from "@/components/guides/guide-shell";
 import { GuideToc } from "@/components/guides/guide-toc";
 import { GuideSectionHeader, GuideSubheading } from "@/components/guides/guide-section-header";
@@ -135,7 +135,7 @@ function Para({ children }: { children: React.ReactNode }) {
 /** The one sentence a lesson should leave behind, set apart from the prose. */
 function KeyIdea({ children }: { children: React.ReactNode }) {
   return (
-    <p className="mt-6 border-l-4 border-violet-ink/70 bg-surface/60 px-4 py-3 text-sm leading-relaxed text-ink">
+    <p className="mt-6 border-y-[3px] border-line py-3 text-sm leading-relaxed text-ink">
       <span className="block text-[10px] font-semibold uppercase tracking-wide text-violet-ink">Key idea</span>
       <span className="mt-1 block">{children}</span>
     </p>
@@ -205,7 +205,7 @@ const OFFSEASON: { when: string; what: string; move: string }[] = [
 
 function OffseasonTimeline() {
   return (
-    <ol role="list" className="mt-6 divide-y divide-line/70 border-y border-line">
+    <ol role="list" className="mt-6 divide-y divide-line border-y border-line">
       {OFFSEASON.map((s) => (
         <li key={s.when} className="grid gap-x-6 gap-y-1 py-3.5 sm:grid-cols-[11rem_minmax(0,1fr)]">
           <p>
@@ -348,7 +348,7 @@ export default async function DynastyRookieDraftGuide({
       />
 
       <PageBody flush>
-        <PageMasthead
+        <GuideMasthead
           eyebrow="Guides"
           title="Dynasty rookie draft guide"
           chips={[
@@ -357,24 +357,24 @@ export default async function DynastyRookieDraftGuide({
             { label: `${LESSONS.length} lessons`, tone: "cyan" },
           ]}
         >
-          <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-ink-subtle">
+          <p className="flex flex-col gap-2">
             <time dateTime={PUBLISHED_AT}>{formatEasternDate(PUBLISHED_AT)}</time>
             <span>
               By{" "}
               <Link
                 rel="author"
                 href={SITE.author.bylineHref}
-                className="font-semibold text-ink-muted underline underline-offset-2 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="font-semibold underline underline-offset-2"
               >
                 {SITE.author.name}
               </Link>
             </span>
           </p>
-        </PageMasthead>
+        </GuideMasthead>
       </PageBody>
 
       <GuideShell toc={<GuideToc items={TOC_ITEMS} />}>
-        <article className="text-[15px] sm:text-base">
+        <article className="text-[17px] leading-[1.6] sm:text-[19px]">
           <section aria-labelledby="short-heading">
             <h2 id="short-heading" className="text-xl font-semibold text-ink">
               The short version
@@ -878,7 +878,7 @@ export default async function DynastyRookieDraftGuide({
             </p>
             <ul role="list" className="mt-4 space-y-3">
               {SOURCES.map((s) => (
-                <li key={s.href} className="border border-line bg-surface/40 p-3 text-sm leading-relaxed">
+                <li key={s.href} className="border-t border-line pt-3 text-sm leading-relaxed">
                   <a href={s.href} className={LINK}>
                     {s.name}
                   </a>

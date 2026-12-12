@@ -71,7 +71,7 @@ export function DeepRead({
 
   if (!hasPlayers && !hasTeams) {
     return (
-      <p className="text-sm leading-relaxed text-ink-muted">
+      <p className="text-base leading-relaxed text-ink-muted">
         There is nothing this league can add beyond the grade above. Its
         Positional WAR curves and its Power Pulse standings are built the first
         time somebody opens it in League Pulse, and neither exists yet.
@@ -80,31 +80,31 @@ export function DeepRead({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-10">
       {hasPlayers && (
-        <section aria-labelledby="wyr-players-heading">
+        <section aria-labelledby="wyr-players-heading" className="border-t-[3px] border-line pt-3.5">
           <h3
             id="wyr-players-heading"
-            className="flex items-center gap-1.5 text-sm font-semibold text-ink"
+            className="ss-display flex items-center gap-2 text-[clamp(24px,3vw,32px)] text-ink"
           >
-            <LineChart aria-hidden="true" className="h-4 w-4 text-accent" />
+            <LineChart aria-hidden="true" className="h-5 w-5" />
             Every player in the deal, in this league
           </h3>
-          <p className="mt-1 text-xs leading-relaxed text-ink-subtle">
+          <p className="mt-2 text-sm leading-relaxed text-ink-muted">
             Positional WAR is wins over replacement at that position in this
             league's own lineup rules. It says nothing about either roster: a
             player worth a lot at his position can still add almost nothing to a
             team that already starts somebody better.
           </p>
           {warBlockShown && !leagueHasWar && (
-            <p className="mt-2 border border-line bg-ground/40 px-3 py-2.5 text-xs leading-relaxed text-ink-muted">
+            <p className="mt-3 border-l-[3px] border-line pl-3 text-sm leading-relaxed text-ink-muted">
               This league has no Positional WAR curves yet, so there is no
               wins-over-replacement figure for anybody in this trade. They are
               built the first time somebody opens the league in League Pulse, and
               never on a schedule.
             </p>
           )}
-          <ul role="list" className="mt-3 space-y-2.5">
+          <ul role="list" className="mt-3">
             {withContext.map(({ asset, side }) => (
               <PlayerRow
                 key={asset.key}
@@ -120,21 +120,21 @@ export function DeepRead({
       )}
 
       {hasTeams && (
-        <section aria-labelledby="wyr-teams-heading">
+        <section aria-labelledby="wyr-teams-heading" className="border-t-[3px] border-line pt-3.5">
           <h3
             id="wyr-teams-heading"
-            className="flex items-center gap-1.5 text-sm font-semibold text-ink"
+            className="ss-display flex items-center gap-2 text-[clamp(24px,3vw,32px)] text-ink"
           >
-            <Users2 aria-hidden="true" className="h-4 w-4 text-accent" />
+            <Users2 aria-hidden="true" className="h-5 w-5" />
             Where the two teams stand now
           </h3>
-          <p className="mt-1 text-xs leading-relaxed text-ink-subtle">
+          <p className="mt-2 text-sm leading-relaxed text-ink-muted">
             Power Pulse is how many games a team should win from here, ranked
             inside its own league. These are today's standings, not the day of
             the trade, so they say what kind of team made the deal rather than
             what the deal did.
           </p>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <div className="mt-4 grid gap-8 sm:grid-cols-2 sm:gap-12">
             {review.teams!.map((team) => (
               <TeamCard key={team.side} team={team} isYours={team.side === review.yourSide} />
             ))}
@@ -162,17 +162,17 @@ function PlayerRow({
   leagueHasWar: boolean;
 }) {
   return (
-    <li className="border border-line bg-ground/40 p-3">
+    <li className="border-b border-line py-3.5">
       <div className="flex items-start gap-3">
         <span aria-hidden="true" className="inline-flex shrink-0">
           <PlayerHeadshot sleeperId={asset.sleeperId} name="" size={40} />
         </span>
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <span className="text-sm font-semibold text-ink">{asset.name}</span>
-            <span className="text-xs text-ink-subtle">to {SIDE_LABEL[side]}</span>
+            <span className="text-base font-bold text-ink">{asset.name}</span>
+            <span className="text-sm text-ink-muted">to {SIDE_LABEL[side]}</span>
             {war?.injuryStatus && (
-              <span className="border border-signal-warning/50 bg-signal-warning/10 px-2 py-0.5 text-[11px] font-medium text-signal-warning">
+              <span className="ss-tag ss-tag-flare">
                 {war.injuryStatus}
               </span>
             )}
@@ -183,7 +183,7 @@ function PlayerRow({
               {/* The sentence first, then the figures. A reader who takes only
                   the sentence has the whole finding; the figures are for the
                   reader who wants to check it. */}
-              <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
+              <p className="mt-1.5 text-base leading-relaxed text-ink-muted">
                 {war.war.toFixed(2)} wins over replacement. {war.position}
                 {war.positionRank} of the {war.structuralDemand} this league
                 starts at his position.
@@ -214,7 +214,7 @@ function PlayerRow({
               at his position. When the league has no curves, the section above
               has already said so once. */}
           {!war && leagueHasWar && (
-            <p className="mt-1.5 text-xs leading-relaxed text-ink-subtle">
+            <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
               He is past the depth this league starts at his position, so he sits
               off the Positional WAR curve entirely.
             </p>
@@ -240,19 +240,19 @@ function TrendLine({ trend }: { trend: NonNullable<WyrReview["trends"][string]> 
       )}
       {hasChange ? (
         <span
-          className={`inline-flex items-center gap-1 ${up ? "text-signal-success" : "text-signal-danger"}`}
+          className="inline-flex items-center gap-1 text-ink"
         >
           <Icon aria-hidden="true" className="h-3.5 w-3.5" />
           <span className="font-mono tabular-nums">
             {up ? "+" : ""}
             {change!.toLocaleString()}
           </span>
-          <span className="text-ink-subtle">over 30 days</span>
+          <span className="text-ink-muted">over 30 days</span>
         </span>
       ) : (
         // Not a zero. player_value_trends says outright when there is not enough
         // history behind the window, and an absence is printed as an absence.
-        <span className="text-ink-subtle">Not enough history for a 30-day move</span>
+        <span className="text-ink-muted">Not enough history for a 30-day move</span>
       )}
       {trend.overallRank !== null && (
         <span className="text-ink-muted">
@@ -267,11 +267,11 @@ function TrendLine({ trend }: { trend: NonNullable<WyrReview["trends"][string]> 
 function Figure({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div>
-      <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
+      <dt className="ss-label text-ink-muted">
         {label}
       </dt>
-      <dd className="font-mono text-sm font-semibold tabular-nums text-ink">{value}</dd>
-      {hint && <dd className="text-[11px] text-ink-subtle">{hint}</dd>}
+      <dd className="ss-fig text-base font-semibold text-ink">{value}</dd>
+      {hint && <dd className="text-xs text-ink-muted">{hint}</dd>}
     </div>
   );
 }
@@ -287,35 +287,33 @@ function TeamCard({ team, isYours }: { team: WyrTeamNote; isYours: boolean }) {
   return (
     <section
       aria-labelledby={`wyr-team-${team.side}`}
-      className={`border p-4 ${
-        isYours ? "border-accent/50 bg-accent/[0.05]" : "border-line bg-ground/40"
-      }`}
+      className="border-t-[3px] border-line pt-3.5"
     >
       <h4
         id={`wyr-team-${team.side}`}
-        className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm font-semibold text-ink"
+        className="ss-display flex flex-wrap items-center gap-x-2 gap-y-1 text-[clamp(24px,3vw,32px)] text-ink"
       >
         {label}
         {isYours && (
-          <span className="bg-accent/15 px-2 py-0.5 text-[11px] font-semibold text-accent">
+          <span className="ss-tag ss-tag-lamp">
             your pick
           </span>
         )}
         {team.statusLabel && (
-          <span className="border border-line px-2 py-0.5 text-[11px] font-medium text-ink-muted">
+          <span className="ss-tag ss-tag-dashed">
             {team.statusLabel}
           </span>
         )}
       </h4>
 
-      {record && <p className="mt-1 text-xs text-ink-subtle">Record {record}</p>}
+      {record && <p className="mt-1 text-sm text-ink-muted">Record {record}</p>}
 
       <div className="mt-3 flex items-baseline gap-2">
-        <Activity aria-hidden="true" className="h-4 w-4 shrink-0 text-violet-ink" />
-        <p className="font-mono text-2xl font-bold tabular-nums text-ink">
+        <Activity aria-hidden="true" className="h-4 w-4 shrink-0" />
+        <p className="ss-display ss-fig text-4xl text-ink">
           {team.powerPulse ?? "N/A"}
         </p>
-        <p className="text-xs text-ink-subtle">
+        <p className="text-sm text-ink-muted">
           Power Pulse
           {team.pulseRank !== null ? `, ${ordinal(team.pulseRank)} of ${team.teamCount}` : ""}
         </p>
@@ -339,7 +337,7 @@ function TeamCard({ team, isYours }: { team: WyrTeamNote; isYours: boolean }) {
       </dl>
 
       {team.statusReason && (
-        <p className="mt-2.5 text-xs leading-relaxed text-ink-subtle">{team.statusReason}</p>
+        <p className="mt-2.5 text-sm leading-relaxed text-ink-muted">{team.statusReason}</p>
       )}
     </section>
   );

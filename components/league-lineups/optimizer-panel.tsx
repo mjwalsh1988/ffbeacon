@@ -64,7 +64,6 @@ export function OptimizerPanel({
       title={isFinal ? "What would have scored more" : "Changes worth making"}
       helper={helper}
       headingLevel={2}
-      glow
     >
       {unavailable ? (
         <p className="text-sm leading-relaxed text-ink-muted">
@@ -73,7 +72,7 @@ export function OptimizerPanel({
           week.
         </p>
       ) : moves.length === 0 ? (
-        <div className="flex items-start gap-3 border border-accent/40 bg-accent/5 px-4 py-3">
+        <div className="flex items-start gap-3 border-t-3 border-line px-4 py-3">
           <CheckCircle2 aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
           <p className="text-sm leading-relaxed text-ink">
             {onlyTinyMoves ? (
@@ -107,7 +106,7 @@ export function OptimizerPanel({
               Sleeper wants the total first; the moves are how to collect it. */}
           {pointsLeftOnBench !== null && (
             <p className="mb-4 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-              <span className="font-mono text-4xl font-black leading-none tabular-nums text-violet-ink sm:text-5xl">
+              <span className="ss-display text-[clamp(44px,6vw,72px)] text-ink">
                 +{fmtPoints(pointsLeftOnBench)}
                 <span className="sr-only"> more points left on the bench</span>
               </span>
@@ -125,12 +124,12 @@ export function OptimizerPanel({
             {moves.map((move, index) => (
               <li
                 key={`${move.inPlayer.sleeperId}-${move.slotLabel}-${index}`}
-                className="border border-line bg-ground/50 px-3 py-3"
+                className="border-t border-line py-3"
               >
                 <div className="flex items-start gap-3">
                   <span
                     aria-hidden="true"
-                    className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center border border-line-accent bg-surface text-[11px] font-bold text-accent"
+                    className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center ss-tag ss-tag-ink h-6 w-6 !p-0"
                   >
                     {index + 1}
                   </span>
@@ -161,7 +160,7 @@ export function OptimizerPanel({
                     </p>
 
                     {move.requiresRosterMove && (
-                      <p className="mt-1 text-[11px] leading-relaxed text-signal-warning">
+                      <p className="mt-1 text-[11px] leading-relaxed text-flare-ink">
                         He is on injured reserve or the taxi squad, so this needs a roster
                         move in Sleeper first.
                       </p>
@@ -172,11 +171,11 @@ export function OptimizerPanel({
                       figure and a hidden sentence. Pointing at "+4.2" says
                       "plus 4.2 points, what this change is worth". */}
                   <p className="shrink-0 text-right">
-                    <span className="block font-mono text-lg font-extrabold tabular-nums text-violet-ink sm:text-xl">
+                    <span className="block ss-fig text-lg font-extrabold text-ink sm:text-xl">
                       +{fmtPoints(move.pointsGained)}
                       <span className="sr-only"> more points from this change</span>
                     </span>
-                    <span aria-hidden="true" className="block text-[10px] uppercase tracking-wide text-ink-subtle">
+                    <span aria-hidden="true" className="block text-[11px] uppercase tracking-wide text-ink-subtle">
                       pts
                     </span>
                   </p>

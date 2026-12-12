@@ -124,7 +124,7 @@ export function EmojiPicker({
   return (
     <section
       aria-label="Emoji picker"
-      className="mt-3 border border-line bg-ground p-3"
+      className="mt-3 border-t-3 border-line pt-3"
     >
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
@@ -133,7 +133,7 @@ export function EmojiPicker({
         <button
           type="button"
           onClick={onClose}
-          className="inline-flex h-11 items-center gap-1.5 px-2 text-xs font-medium text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="ss-btn ss-btn-outline ss-btn-sm"
         >
           <X aria-hidden="true" className="h-3.5 w-3.5" />
           Close emoji picker
@@ -147,8 +147,11 @@ export function EmojiPicker({
       <label htmlFor={searchId} className="mt-2 block text-sm font-medium text-ink">
         Search emoji
       </label>
-      <div className="mt-1 flex items-center gap-2 border border-line bg-surface px-3">
-        <Search aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-muted" />
+      <div className="relative mt-1">
+        <Search
+          aria-hidden="true"
+          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-on-field"
+        />
         <input
           ref={searchRef}
           id={searchId}
@@ -157,7 +160,7 @@ export function EmojiPicker({
           onChange={(e) => setQuery(e.target.value)}
           aria-describedby={statusId}
           placeholder="Search by name, e.g. fire"
-          className="h-11 w-full bg-transparent text-base text-ink caret-violet-ink placeholder:text-ink-subtle focus:outline-none"
+          className="ss-field pl-10"
         />
       </div>
 
@@ -175,11 +178,7 @@ export function EmojiPicker({
                 type="button"
                 onClick={() => pickCategory(cat.id)}
                 aria-pressed={active}
-                className={`inline-flex h-11 items-center border px-3 text-xs font-semibold focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-                  active
-                    ? "border-accent/60 bg-surface text-accent"
-                    : "border-line text-ink-muted hover:text-ink"
-                }`}
+                className="ss-seg"
               >
                 {cat.label}
               </button>
@@ -210,7 +209,7 @@ export function EmojiPicker({
               aria-label={entry.name}
               onClick={() => onSelect(entry)}
               onFocus={() => setFocusIndex(index)}
-              className="inline-flex h-11 w-full items-center justify-center text-2xl leading-none hover:bg-surface focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="inline-flex h-11 w-full items-center justify-center text-2xl leading-none hover:bg-wash"
             >
               <span aria-hidden="true">{entry.char}</span>
             </button>

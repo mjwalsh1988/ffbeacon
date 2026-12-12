@@ -154,11 +154,11 @@ export async function BoardView({
         Back to {owner.displayName}
       </Link>
 
-      <header className="mt-4 border-b border-line pb-5">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
+      <header className="mt-4 border-t-6 border-line pb-5 pt-4">
+        <p className="ss-kicker">
           {scopeLabel(board.scope, board.includesDefenders)} board
         </p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+        <h1 className="ss-display mt-1 text-[clamp(44px,6vw,84px)] text-ink">
           {board.name}
         </h1>
         <p className="mt-1 text-sm text-ink-muted">
@@ -184,7 +184,7 @@ export async function BoardView({
       </header>
 
       {players.length === 0 ? (
-        <p className="mt-6 border border-dashed border-line bg-ground/40 p-6 text-sm text-ink-muted">
+        <p className="mt-6 border-t-3 border-line pt-4 text-sm text-ink-muted">
           This board has no players yet.
         </p>
       ) : ranges ? (
@@ -233,13 +233,13 @@ export async function BoardView({
 
       {/* Shared boards are the page most likely to arrive from outside the
           site, so the invitation lives on every one. */}
-      <aside className="mt-8 border border-line bg-surface p-5">
+      <aside className="mt-8 border-t-3 border-line pt-4">
         <p className="text-sm text-ink-muted">
           Think {owner.displayName} has it wrong?
         </p>
         <Link
           href="/tools/custom-rankings"
-          className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-ink underline underline-offset-2"
         >
           Build your own fantasy football rankings like this one
           <ArrowRight aria-hidden="true" className="h-4 w-4" />
@@ -251,7 +251,7 @@ export async function BoardView({
 
 function Chip({ children }: { children: React.ReactNode }) {
   return (
-    <li className="inline-flex items-center border border-line bg-ground px-2.5 py-1 text-xs font-medium text-ink-muted">
+    <li className="ss-tag">
       {children}
     </li>
   );
@@ -269,11 +269,11 @@ function PlayerList({
   className?: string;
 }) {
   return (
-    <ol start={start} className={`flex flex-col gap-1.5 ${className}`}>
+    <ol start={start} className={`flex flex-col ${className}`}>
       {players.map((p) => (
         <li
           key={p.playerId}
-          className="flex flex-wrap items-center gap-x-3 gap-y-1 border border-line/60 bg-ground/50 px-3 py-2"
+          className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line py-2"
         >
           <span className="w-8 shrink-0 text-center font-mono text-sm tabular-nums text-ink-muted">
             <span className="sr-only">Rank </span>

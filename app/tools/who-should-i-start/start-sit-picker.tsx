@@ -163,11 +163,11 @@ export function StartSitPicker({
     <form
       method="get"
       action={basePath}
-      className="border border-line bg-surface p-5 sm:p-7"
+      className="ss-form-box"
     >
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <ContextChip label="Format" value={formatDisplay} tone="purple" />
-        <ContextChip label="Values" value={sourceDisplay ?? "-"} tone="cyan" />
+        <ContextChip label="Format" value={formatDisplay} />
+        <ContextChip label="Values" value={sourceDisplay ?? "-"} />
         <p className="ml-auto text-[11px] text-ink-subtle">
           Change format or source from the site header.
         </p>
@@ -206,7 +206,7 @@ export function StartSitPicker({
 
       <div className="mt-5 flex flex-wrap items-end gap-4">
         <div>
-          <label htmlFor={startInputId} className="mb-2 block text-sm font-medium text-ink">
+          <label htmlFor={startInputId} className="ss-field-label">
             How many of these do you start?
           </label>
           <div className="flex items-center gap-2">
@@ -215,7 +215,7 @@ export function StartSitPicker({
               onClick={() => setStart((prev) => clampStartCount(prev - 1, players.length))}
               disabled={start <= 1}
               aria-label="Start one fewer"
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line bg-ground text-ink-muted transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-40"
+              className="ss-btn ss-btn-outline h-11 min-h-11 w-11 shrink-0 px-0"
             >
               <Minus aria-hidden="true" className="h-4 w-4" />
             </button>
@@ -231,14 +231,14 @@ export function StartSitPicker({
                 const next = Number(event.target.value);
                 setStart(clampStartCount(Number.isFinite(next) ? next : 1, players.length));
               }}
-              className="h-11 w-16 border border-line bg-ground text-center text-sm text-ink focus:outline-none focus:ring-2 focus:ring-focus/30 sm:text-sm"
+              className="ss-field w-16 px-0 text-center"
             />
             <button
               type="button"
               onClick={() => setStart((prev) => clampStartCount(prev + 1, players.length))}
               disabled={start >= maxStart}
               aria-label="Start one more"
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line bg-ground text-ink-muted transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-40"
+              className="ss-btn ss-btn-outline h-11 min-h-11 w-11 shrink-0 px-0"
             >
               <Plus aria-hidden="true" className="h-4 w-4" />
             </button>
@@ -249,7 +249,7 @@ export function StartSitPicker({
           type="button"
           onClick={run}
           disabled={!canRun || isPending}
-          className="inline-flex min-h-11 items-center gap-2 bg-violet px-5 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-40"
+          className="ss-btn"
         >
           {isPending ? (
             <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
@@ -270,7 +270,7 @@ export function StartSitPicker({
           adds players through the combobox above and never needs this. */}
       <noscript>
         <div className="mt-5 border-t border-line pt-5">
-          <label htmlFor={noscriptPId} className="mb-2 block text-sm font-medium text-ink">
+          <label htmlFor={noscriptPId} className="ss-field-label">
             Players (comma-separated names or slugs)
           </label>
           <input
@@ -279,11 +279,11 @@ export function StartSitPicker({
             name="p"
             defaultValue={initialPlayers.map((p) => p.slug).join(", ")}
             placeholder="bijan robinson, josh jacobs"
-            className="w-full border border-line bg-ground px-3 py-2.5 text-[16px] text-ink placeholder:text-ink-subtle sm:text-sm"
+            className="ss-field"
           />
           <button
             type="submit"
-            className="mt-3 inline-flex min-h-11 items-center gap-2 bg-violet px-5 py-2.5 text-sm font-semibold text-on-violet hover:opacity-90"
+            className="ss-btn mt-3"
           >
             Who should I start?
           </button>
@@ -293,26 +293,11 @@ export function StartSitPicker({
   );
 }
 
-function ContextChip({
-  label,
-  value,
-  tone,
-}: {
-  label: string;
-  value: string;
-  tone: "cyan" | "purple";
-}) {
-  const palette =
-    tone === "cyan"
-      ? { bg: "rgba(34, 211, 238, 0.08)", border: "rgba(34, 211, 238, 0.30)" }
-      : { bg: "rgba(168, 85, 247, 0.08)", border: "rgba(168, 85, 247, 0.30)" };
+function ContextChip({ label, value }: { label: string; value: string }) {
   return (
-    <span
-      className="inline-flex items-center gap-2 border px-2.5 py-1 text-xs"
-      style={{ backgroundColor: palette.bg, borderColor: palette.border }}
-    >
-      <span className="font-semibold uppercase tracking-[0.14em] text-ink-subtle">{label}</span>
-      <span className="font-semibold text-ink">{value}</span>
+    <span className="ss-tag inline-flex items-center gap-2">
+      <span className="uppercase text-ink-subtle">{label}</span>
+      <span className="text-ink">{value}</span>
     </span>
   );
 }
@@ -329,7 +314,7 @@ function PlayerChip({
       type="button"
       onClick={onRemove}
       aria-label={`Remove ${player.name}${player.position ? `, ${positionNoun(player.position)},` : ""} from the comparison`}
-      className="group flex min-h-11 items-center gap-2 border border-line bg-ground/60 py-1 pl-1 pr-3 text-sm text-ink transition-colors hover:border-signal-warning/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      className="group flex min-h-11 items-center gap-2 border-2 border-line py-1 pl-1 pr-3 text-sm text-ink hover:bg-wash"
     >
       <PlayerHeadshot sleeperId={player.sleeperId} name="" size={28} />
       <span className="max-w-[10rem] truncate">
@@ -338,10 +323,7 @@ function PlayerChip({
           <span className="ml-1 text-xs text-ink-subtle">{player.position}</span>
         ) : null}
       </span>
-      <X
-        aria-hidden="true"
-        className="h-3.5 w-3.5 shrink-0 text-ink-muted transition-colors group-hover:text-signal-warning"
-      />
+      <X aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
     </button>
   );
 }
@@ -475,7 +457,7 @@ function AddPlayerCombobox({
 
   return (
     <div ref={wrapperRef} className="relative">
-      <label htmlFor={inputId} className="mb-2 block text-sm font-medium text-ink">
+      <label htmlFor={inputId} className="ss-field-label">
         Add a player
       </label>
       <div className="relative">
@@ -508,7 +490,7 @@ function AddPlayerCombobox({
           onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
           placeholder="Search a player"
-          className="w-full border border-line bg-ground py-2.5 pl-9 pr-3 text-[16px] text-ink placeholder:text-ink-subtle focus:border-violet-ink focus:outline-none focus:ring-2 focus:ring-violet-ink/30 disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm"
+          className="ss-field pl-9"
         />
       </div>
 
@@ -524,7 +506,7 @@ function AddPlayerCombobox({
 
       {showPanel && !showList && (
         // Sighted twin of the live status line above; plain text, no listbox.
-        <div className="absolute left-0 right-0 z-30 mt-1 flex items-center gap-2 border border-line bg-surface-elevated px-3 py-3 text-sm text-ink-subtle">
+        <div className="absolute left-0 right-0 z-30 mt-1 flex items-center gap-2 border-2 border-line bg-field px-3 py-3 text-sm text-on-field">
           {loading ? (
             <>
               <Loader2 aria-hidden="true" className="h-4 w-4 motion-safe:animate-spin" />
@@ -541,7 +523,7 @@ function AddPlayerCombobox({
           id={listboxId}
           role="listbox"
           aria-label="Player suggestions"
-          className="absolute left-0 right-0 z-30 mt-1 max-h-72 overflow-y-auto border border-line bg-surface-elevated"
+          className="absolute left-0 right-0 z-30 mt-1 max-h-72 overflow-y-auto border-2 border-line bg-field text-on-field"
         >
           {results.map((r, i) => {
               const isActive = i === activeIdx;
@@ -558,11 +540,11 @@ function AddPlayerCombobox({
                     e.preventDefault();
                     if (!isPicked) commit(r);
                   }}
-                  className={`flex items-center gap-3 px-3 py-2 text-sm motion-safe:transition-colors ${
+                  className={`flex items-center gap-3 border-b border-line px-3 py-2 text-sm ${
                     isPicked
                       ? "cursor-not-allowed opacity-40"
                       : isActive
-                        ? "cursor-pointer bg-violet/15 text-ink"
+                        ? "cursor-pointer bg-wash text-ink"
                         : "cursor-pointer text-ink-muted"
                   }`}
                 >

@@ -38,15 +38,15 @@ export function ProjectionOutlook({
   return (
     <div className="space-y-3">
       {ng && (
-        <div className="border border-line bg-ground/50 px-3 py-2.5">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
+        <div className="border-t-3 border-line pt-2.5">
+          <p className="ss-label font-semibold text-ink-subtle">
             Next game
             <span className="ml-1 normal-case tracking-normal text-ink-muted">
               Week {ng.week}
               {ng.opponent ? ` vs ${ng.opponent}` : ""}
             </span>
           </p>
-          <p className="mt-0.5 font-mono text-3xl font-bold tabular-nums text-accent">
+          <p className="mt-0.5 font-mono text-3xl font-bold tabular-nums text-ink">
             {fmtPts(summary.nextGamePoints)}
           </p>
           <p className="text-[11px] text-ink-subtle">

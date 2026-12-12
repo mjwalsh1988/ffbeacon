@@ -49,9 +49,9 @@ export function IdentityForm({
   };
 
   return (
-    <form onSubmit={submit} className="space-y-6 border border-line bg-surface p-5 sm:p-6">
+    <form onSubmit={submit} className="space-y-6 border-t-[3px] border-line pt-5">
       <div>
-        <label htmlFor={nameId} className="block text-sm font-medium text-ink">
+        <label htmlFor={nameId} className="ss-field-label">
           Display name
         </label>
         <input
@@ -60,12 +60,12 @@ export function IdentityForm({
           maxLength={DISPLAY_NAME_MAX}
           autoComplete="nickname"
           onChange={(e) => setDisplayName(e.target.value)}
-          className="mt-2 w-full border border-line bg-ground px-3 py-2.5 text-base text-ink caret-violet-ink placeholder:text-ink-subtle focus:border-violet-ink focus:outline-none sm:text-sm"
+          className="ss-field"
         />
       </div>
 
       <div>
-        <label htmlFor={headlineId} className="block text-sm font-medium text-ink">
+        <label htmlFor={headlineId} className="ss-field-label">
           Headline
         </label>
         <input
@@ -74,12 +74,12 @@ export function IdentityForm({
           maxLength={HEADLINE_MAX}
           onChange={(e) => setHeadline(e.target.value)}
           placeholder="Dynasty rebuilder. Best ball degenerate. Stats first."
-          className="mt-2 w-full border border-line bg-ground px-3 py-2.5 text-base text-ink caret-violet-ink placeholder:text-ink-subtle focus:border-violet-ink focus:outline-none sm:text-sm"
+          className="ss-field"
         />
       </div>
 
       <div>
-        <label htmlFor={bioId} className="block text-sm font-medium text-ink">
+        <label htmlFor={bioId} className="ss-field-label">
           Bio
         </label>
         <textarea
@@ -90,9 +90,9 @@ export function IdentityForm({
           aria-describedby={bioHintId}
           onChange={(e) => setBio(e.target.value)}
           placeholder="A few sentences about you and how you play."
-          className="mt-2 w-full resize-y border border-line bg-ground px-3 py-2.5 text-base text-ink caret-violet-ink placeholder:text-ink-subtle focus:border-violet-ink focus:outline-none sm:text-sm"
+          className="ss-field resize-y"
         />
-        <p id={bioHintId} className="mt-1 text-xs text-ink-subtle">
+        <p id={bioHintId} className="ss-fig mt-1 text-sm text-ink-subtle">
           {bio.trim().length}/{BIO_MAX} characters.
         </p>
       </div>
@@ -101,13 +101,13 @@ export function IdentityForm({
         <button
           type="submit"
           disabled={pending}
-          className="inline-flex h-11 items-center justify-center gap-2 bg-violet px-5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
+          className="ss-btn"
         >
           <Save aria-hidden="true" className="h-4 w-4" />
           {pending ? "Saving..." : "Save details"}
         </button>
         <div aria-live="polite" role="status" className="min-h-[1.25rem] text-sm">
-          {status.kind === "saved" && <p className="text-signal-success">Details saved.</p>}
+          {status.kind === "saved" && <p className="text-ink font-semibold">Details saved.</p>}
           {status.kind === "error" && (
             <p role="alert" className="text-signal-danger">
               {status.message}

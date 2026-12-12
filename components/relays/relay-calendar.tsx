@@ -28,7 +28,7 @@ import { RELAY_KIND_LABELS } from "@/lib/relays/types";
 const PREVIEW_PER_DAY = 5;
 
 const navLink =
-  "inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-3 text-sm font-semibold text-ink-muted transition-colors hover:border-accent/60 hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "ss-btn ss-btn-outline ss-btn-sm gap-1.5";
 
 export function RelayCalendar({
   year,
@@ -81,7 +81,7 @@ export function RelayCalendar({
       </div>
 
       <div
-        className="overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
+        className="ss-scroll overflow-x-auto border-t-3 border-line focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
         tabIndex={0}
         role="region"
         aria-label={`${label}, calendar of reports`}
@@ -93,7 +93,7 @@ export function RelayCalendar({
           <thead>
             <tr>
               {WEEKDAY_LABELS.map((day) => (
-                <th key={day} scope="col" className="border-b border-line bg-surface/60 px-2 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">
+                <th key={day} scope="col" className="ss-label border-b border-line px-2 py-2 text-left font-semibold text-ink-subtle">
                   {day}
                 </th>
               ))}
@@ -120,7 +120,7 @@ export function RelayCalendar({
                   return (
                     <td
                       key={cell.key}
-                      className={`h-32 border-b border-r border-line p-2 align-top last:border-r-0 ${cell.inMonth ? "" : "bg-ground/40 text-ink-subtle"}`}
+                      className={`h-32 border-b border-r border-line p-2 align-top last:border-r-0 ${cell.inMonth ? "" : "text-ink-subtle"}`}
                     >
                       <p className="flex items-center justify-between gap-2">
                         {/* The day number is the link to the day's full reports
@@ -128,7 +128,7 @@ export function RelayCalendar({
                         {dayItems.length > 0 ? (
                           <Link
                             href={dayHref(cell.key)}
-                            className={`inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-2 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${isToday ? "text-accent" : "text-ink"}`}
+                            className={`inline-flex min-h-11 items-center font-mono text-sm font-semibold underline underline-offset-2 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${isToday ? "ss-mark" : "text-ink"}`}
                           >
                             {cell.day}
                             <span className="sr-only">
@@ -136,13 +136,13 @@ export function RelayCalendar({
                             </span>
                           </Link>
                         ) : (
-                          <span className={`inline-flex min-h-11 items-center text-sm font-semibold ${isToday ? "text-accent" : cell.inMonth ? "text-ink" : ""}`}>
+                          <span className={`inline-flex min-h-11 items-center font-mono text-sm font-semibold ${isToday ? "ss-mark" : cell.inMonth ? "text-ink" : ""}`}>
                             {cell.day}
                             {isToday && <span className="sr-only">, today</span>}
                           </span>
                         )}
                         {dayItems.length > 0 && (
-                          <span className="inline-flex items-center border border-accent/40 bg-accent/10 px-2 py-0.5 text-[11px] font-semibold text-accent">
+                          <span className="inline-flex items-center font-mono text-[11px] font-semibold tabular-nums text-ink">
                             {dayItems.length}
                             <span className="sr-only"> {dayItems.length === 1 ? "report" : "reports"}</span>
                           </span>

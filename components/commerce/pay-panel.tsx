@@ -26,9 +26,9 @@ import type { PaymentMethod, PaymentStatus } from "@/lib/commerce/types";
 import { CancelOrderButton } from "./cancel-order-button";
 
 const PRIMARY =
-  "inline-flex min-h-12 w-full items-center justify-center gap-2 bg-violet px-5 py-3 text-sm font-bold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60 sm:w-auto";
+  "ss-btn ss-btn-violet w-full sm:w-auto";
 const SECONDARY =
-  "inline-flex min-h-11 items-center justify-center border border-line bg-ground px-4 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60";
+  "ss-btn ss-btn-outline ss-btn-sm";
 
 function CopyNumber({ value }: { value: string }) {
   const [message, setMessage] = useState("");
@@ -121,14 +121,14 @@ export function PayPanel({
         {pending ? "Working on it." : ""}
       </p>
       {notice && (
-        <p role="status" className="mb-4 border border-line-accent bg-ground/40 px-4 py-3 text-sm text-ink">
+        <p role="status" className="mb-4 border-t-3 border-line py-3 text-sm font-semibold text-ink">
           {notice}
         </p>
       )}
 
       {!manual && (
         <>
-          <p className="font-mono text-4xl font-black tabular-nums text-ink">{formatMoney(amountCents)}</p>
+          <p className="ss-display text-5xl tabular-nums text-ink">{formatMoney(amountCents)}</p>
           {paymentStatus === "expired" && (
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">
               The last card payment page expired. Nothing was charged. You can open a new one.
@@ -181,9 +181,9 @@ export function PayPanel({
 
       {manual && paymentStatus === "awaiting_confirmation" && (
         <>
-          <p className="font-mono text-4xl font-black tabular-nums text-ink">{formatMoney(amountCents)}</p>
+          <p className="ss-display text-5xl tabular-nums text-ink">{formatMoney(amountCents)}</p>
           <div className="mt-3 flex flex-wrap items-center gap-3">
-            <p className="break-all font-mono text-2xl font-bold tabular-nums text-accent">{orderNumber}</p>
+            <p className="ss-fig break-all text-2xl font-bold text-ink">{orderNumber}</p>
             <CopyNumber value={orderNumber} />
           </div>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-muted">
@@ -211,7 +211,7 @@ export function PayPanel({
           )}
 
           {reportedAt ? (
-            <p role="status" className="mt-5 border border-accent/40 bg-accent/10 px-4 py-3 text-sm leading-relaxed text-ink">
+            <p role="status" className="mt-5 border-t-3 border-line py-3 text-sm leading-relaxed text-ink">
               Thanks. We confirm PayPal and Venmo payments by hand, usually within a day. This page updates as soon
               as we do.
             </p>
@@ -230,7 +230,7 @@ export function PayPanel({
                 maxLength={120}
                 aria-describedby="payment-reference-hint"
                 onChange={(event) => setReference(event.target.value)}
-                className="mt-1 min-h-11 w-full border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="ss-field mt-1"
               />
               <button type="submit" disabled={pending} className={`${SECONDARY} mt-3 w-full sm:w-auto`}>
                 {pending ? "Saving..." : "I sent the payment"}
@@ -241,14 +241,14 @@ export function PayPanel({
       )}
 
       {error && (
-        <p role="alert" className="mt-4 border border-signal-danger/40 bg-signal-danger/10 px-4 py-3 text-sm text-ink">
+        <p role="alert" className="mt-4 border-3 border-flare-ink px-4 py-3 text-sm font-semibold text-ink">
           {error}
         </p>
       )}
 
       {/* A reported payment may already be on its way, so the cancel waits for the admin. */}
       {!(manual && reportedAt) && (
-        <div className="mt-5 border-t border-line/70 pt-2">
+        <div className="mt-5 border-t border-line pt-2">
           <CancelOrderButton orderId={orderId} orderNumber={orderNumber} />
         </div>
       )}

@@ -117,7 +117,7 @@ function PlayerTile({
   const theirShare = maxSeasons > 0 ? player.leagueSeasonsRostered / maxSeasons : 0;
 
   return (
-    <li className="border border-line bg-ground/40 px-3 py-2.5 transition-colors hover:border-accent/40">
+    <li className="border-t border-line px-3 py-2.5 transition-colors">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           {/* WRAPPED, NEVER TRUNCATED. "TreVeyon Hen..." is not a player a
@@ -153,7 +153,7 @@ function PlayerTile({
       {variant === "favorite" && (
         <span
           aria-hidden="true"
-          className="mt-2 block h-1.5 w-full overflow-hidden bg-line/50"
+          className="mt-2 block h-1.5 w-full overflow-hidden bg-wash"
         >
           <span
             className="block h-full bg-violet"
@@ -194,7 +194,7 @@ function PlayerFigure({
 
   if (players.length === 0) {
     return (
-      <div className="border border-line bg-ground/40 p-4">
+      <div className="border-t border-line p-4">
         <h3 className="text-sm font-semibold text-ink">{title}</h3>
         <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">{description}</p>
         <p className="mt-2 text-sm text-ink-muted">{emptyReason}</p>
@@ -286,7 +286,7 @@ function RepeatDrafts({
 
   if (entries.length === 0) {
     return (
-      <div className="border border-line bg-ground/40 p-4">
+      <div className="border-t border-line p-4">
         <h3 className="text-sm font-semibold text-ink">Drafted more than once</h3>
         <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
           The same player taken in separate drafts, the loudest affinity signal there is.
@@ -302,7 +302,7 @@ function RepeatDrafts({
     value: entry.timesDrafted,
     display: `${entry.timesDrafted}`,
     lead: index === 0,
-    barClass: index === 0 ? "bg-violet" : "bg-violet/60",
+    barClass: index === 0 ? "bg-violet" : "bg-ink-subtle",
   });
 
   const shown = entries.slice(0, REPEATS_SHOWN).map(toRow);

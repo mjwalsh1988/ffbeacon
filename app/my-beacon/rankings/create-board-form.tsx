@@ -61,9 +61,9 @@ export function CreateBoardForm() {
     <form
       onSubmit={submit}
       aria-labelledby="create-board-heading"
-      className="border border-line bg-surface p-5 sm:p-6"
+      className="ss-form-box"
     >
-      <h3 id="create-board-heading" className="text-base font-semibold text-ink">
+      <h3 id="create-board-heading" className="text-xl font-bold text-ink">
         Start a new board
       </h3>
       <p className="mt-1 text-sm text-ink-muted">
@@ -72,7 +72,7 @@ export function CreateBoardForm() {
 
       <div className="mt-4 grid gap-4 sm:grid-cols-[1fr_auto_auto] sm:items-end">
         <div>
-          <label htmlFor={nameId} className="block text-sm font-medium text-ink">
+          <label htmlFor={nameId} className="ss-field-label">
             Board name
           </label>
           <input
@@ -82,11 +82,11 @@ export function CreateBoardForm() {
             maxLength={MAX_BOARD_NAME_LENGTH}
             placeholder="My dynasty SF board"
             autoComplete="off"
-            className="mt-2 w-full border border-line bg-ground px-3 py-2.5 text-base text-ink caret-violet-ink focus:border-violet-ink focus:outline-none sm:py-2 sm:text-sm"
+            className="ss-field"
           />
         </div>
         <div>
-          <label htmlFor={scopeId} className="block text-sm font-medium text-ink">
+          <label htmlFor={scopeId} className="ss-field-label">
             Covers
           </label>
           <select
@@ -94,7 +94,7 @@ export function CreateBoardForm() {
             value={scope}
             onChange={(event) => setScope(event.target.value as BoardScope)}
             aria-describedby={`${scopeId}-desc`}
-            className="mt-2 w-full border border-line bg-ground px-3 py-2.5 text-base text-ink focus:border-violet-ink focus:outline-none sm:w-44 sm:py-2 sm:text-sm"
+            className="ss-field sm:w-56"
           >
             {BOARD_SCOPES.map((value) => (
               <option key={value} value={value}>
@@ -106,13 +106,13 @@ export function CreateBoardForm() {
         <button
           type="submit"
           disabled={pending}
-          className="inline-flex h-11 items-center justify-center gap-1.5 bg-violet px-4 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50 sm:h-10"
+          className="ss-btn ss-btn-violet"
         >
           <Plus aria-hidden="true" className="h-4 w-4" />
           {pending ? "Creating..." : "Create board"}
         </button>
       </div>
-      <p id={`${scopeId}-desc`} className="mt-2 text-xs text-ink-subtle">
+      <p id={`${scopeId}-desc`} className="mt-2 text-sm text-ink-subtle">
         {scopeDescription(scope, scope === "overall" && includesDefenders)}
       </p>
       {scope === "overall" && (
@@ -125,7 +125,7 @@ export function CreateBoardForm() {
             type="checkbox"
             checked={includesDefenders}
             onChange={(event) => setIncludesDefenders(event.target.checked)}
-            className="h-5 w-5 shrink-0 border-line bg-ground text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="h-5 w-5 shrink-0 accent-violet"
           />
           Include defensive players (IDP)
         </label>

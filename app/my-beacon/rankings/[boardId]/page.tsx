@@ -125,27 +125,27 @@ export default async function BoardEditorPage({
       <div>
         <Link
           href="/my-beacon/rankings"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="ss-link inline-flex min-h-11 items-center gap-1.5 text-base font-medium text-ink"
         >
           <ArrowLeft aria-hidden="true" className="h-4 w-4" />
           All boards
         </Link>
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center border border-line bg-ground px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-accent">
+          <span className="ss-tag ss-tag-ink">
             {scopeLabel(scope, board.includes_defenders)}
           </span>
           {boardFormat && (
-            <span className="inline-flex items-center border border-line bg-ground px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
+            <span className="ss-tag">
               {boardFormat.display_name}
             </span>
           )}
         </div>
-        <p className="mt-3 text-sm text-ink-muted">{beacon.note}</p>
+        <p className="mt-3 text-base text-ink-muted">{beacon.note}</p>
         {/* Build by comparing: Beacon Ranker opened on this board, which
             re-checks it two players at a time from the top or a chosen rank. */}
         <Link
           href={`/tools/custom-rankings?board=${board.id}`}
-          className="mt-4 inline-flex min-h-11 items-center gap-2 bg-violet px-4 text-sm font-semibold text-on-violet hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="ss-btn ss-btn-violet mt-4"
         >
           <GitCompare aria-hidden="true" className="h-4 w-4" />
           Build by comparing

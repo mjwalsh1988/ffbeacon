@@ -323,28 +323,13 @@ export function LoginForm({
   };
 
   return (
-    <div
-      className="relative overflow-hidden border border-line bg-surface p-6 sm:p-8"
-      style={{
-        boxShadow: "0 0 64px -32px rgba(168, 85, 247, 0.35)",
-      }}
-    >
-      {/* Top-edge gradient accent to mark this as the primary action card. */}
-      <span
-        aria-hidden="true"
-        className="absolute inset-x-0 top-0 h-px"
-        style={{
-          backgroundImage:
-            "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-        }}
-      />
-
-      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
+    <div className="ss-form-box">
+      <p className="ss-kicker">
         {mode === "signin" ? "Welcome back" : "Get started"}
       </p>
       <h2
         id={headingId}
-        className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl"
+        className="ss-display mt-2 text-[clamp(32px,4vw,44px)]"
       >
         {mode === "signin"
           ? "Sign in to your account."
@@ -381,7 +366,7 @@ export function LoginForm({
         className="space-y-3"
         noValidate
       >
-        <label htmlFor={emailId} className="block text-sm font-medium">
+        <label htmlFor={emailId} className="ss-field-label">
           Email address
         </label>
         <input
@@ -401,12 +386,12 @@ export function LoginForm({
             }
           }}
           placeholder="you@example.com"
-          className="w-full border border-line bg-ground px-4 py-3 text-sm placeholder:text-ink-subtle focus:border-violet-ink focus:outline-none focus:ring-2 focus:ring-violet-ink/30"
+          className="ss-field"
         />
 
         {usePassword && (
           <div className="space-y-2">
-            <label htmlFor={passwordId} className="block text-sm font-medium">
+            <label htmlFor={passwordId} className="ss-field-label">
               Password
             </label>
             <input
@@ -434,7 +419,7 @@ export function LoginForm({
               placeholder={
                 mode === "signup" ? "Create a password" : "Your password"
               }
-              className="w-full border border-line bg-ground px-4 py-3 text-sm placeholder:text-ink-subtle focus:border-violet-ink focus:outline-none focus:ring-2 focus:ring-violet-ink/30"
+              className="ss-field"
             />
             {showPasswordRules && (
               <PasswordRules id={passwordRulesId} rules={passwordRuleResults} />
@@ -447,7 +432,7 @@ export function LoginForm({
             <button
               type="submit"
               disabled={pending || !email}
-              className="inline-flex w-full min-h-11 items-center justify-center bg-violet px-4 py-3 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 disabled:opacity-50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="ss-btn w-full"
             >
               {pending ? "Sending..." : "Email me a sign-in link"}
             </button>
@@ -457,7 +442,7 @@ export function LoginForm({
             <button
               type="button"
               onClick={() => switchEntry(true)}
-              className="inline-flex min-h-11 items-center text-xs font-medium text-accent hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="inline-flex min-h-11 items-center text-sm font-medium text-violet-ink underline underline-offset-2"
             >
               Use a password instead
             </button>
@@ -469,7 +454,7 @@ export function LoginForm({
             <button
               type="submit"
               disabled={pending || !email || !password}
-              className="inline-flex w-full min-h-11 items-center justify-center bg-violet px-4 py-3 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 disabled:opacity-50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="ss-btn w-full"
             >
               {pending
                 ? mode === "signin"
@@ -486,7 +471,7 @@ export function LoginForm({
                   type="button"
                   onClick={requestPasswordReset}
                   aria-disabled={pending ? true : undefined}
-                  className="inline-flex min-h-11 items-center text-xs font-medium text-accent hover:text-violet-ink aria-disabled:opacity-50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  className="inline-flex min-h-11 items-center text-sm font-medium text-violet-ink underline underline-offset-2 aria-disabled:opacity-50"
                 >
                   Forgot your password?
                 </button>
@@ -494,7 +479,7 @@ export function LoginForm({
               <button
                 type="button"
                 onClick={() => switchEntry(false)}
-                className="inline-flex min-h-11 items-center text-xs font-medium text-accent hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="inline-flex min-h-11 items-center text-sm font-medium text-violet-ink underline underline-offset-2"
               >
                 Use an email link instead
               </button>
@@ -551,19 +536,19 @@ export function LoginForm({
         {status.kind === "error" && (
           <p
             role="alert"
-            className="border border-signal-danger/40 bg-signal-danger/10 px-3 py-2 text-signal-danger"
+            className="border-l-4 border-flare-ink py-1 pl-3 font-semibold text-flare-ink"
           >
             {status.message}
           </p>
         )}
         {status.kind === "sent_magic" && (
-          <p className="border border-signal-success/40 bg-signal-success/10 px-3 py-2 text-signal-success">
+          <p className="border-l-4 border-ink py-1 pl-3">
             Check <span className="font-semibold">{status.email}</span> for a
             sign-in link.
           </p>
         )}
         {status.kind === "sent_reset" && (
-          <p className="border border-signal-success/40 bg-signal-success/10 px-3 py-2 text-signal-success">
+          <p className="border-l-4 border-ink py-1 pl-3">
             If an account exists for{" "}
             <span className="font-semibold">{status.email}</span>, a link to
             reset your password is on its way. It works once and expires in one
@@ -571,7 +556,7 @@ export function LoginForm({
           </p>
         )}
         {status.kind === "sent_confirm" && (
-          <p className="border border-signal-success/40 bg-signal-success/10 px-3 py-2 text-signal-success">
+          <p className="border-l-4 border-ink py-1 pl-3">
             Almost there. We sent a confirmation link to{" "}
             <span className="font-semibold">{status.email}</span>. Click it to
             activate your account.
@@ -581,6 +566,7 @@ export function LoginForm({
 
       {/* Mode toggle. Switches what "Use a password" submits as. */}
       <p className="mt-6 border-t border-line pt-4 text-center text-sm text-ink-muted">
+        {/* Rule above the mode toggle. */}
         {mode === "signin" ? (
           <>
             Don&apos;t have an account?{" "}
@@ -590,7 +576,7 @@ export function LoginForm({
                 setMode("signup");
                 setStatus({ kind: "idle" });
               }}
-              className="inline-flex min-h-11 items-center font-semibold text-accent hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="inline-flex min-h-11 items-center font-semibold text-violet-ink underline underline-offset-2"
             >
               Create one
             </button>
@@ -604,7 +590,7 @@ export function LoginForm({
                 setMode("signin");
                 setStatus({ kind: "idle" });
               }}
-              className="inline-flex min-h-11 items-center font-semibold text-accent hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="inline-flex min-h-11 items-center font-semibold text-violet-ink underline underline-offset-2"
             >
               Sign in
             </button>
@@ -634,7 +620,7 @@ function ProviderButton({
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
-      className="inline-flex flex-1 min-h-11 items-center justify-center gap-2.5 border border-line bg-ground px-4 py-3 text-sm font-medium text-ink transition-colors hover:border-line-accent hover:bg-surface disabled:opacity-50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      className="ss-btn ss-btn-outline flex-1"
     >
       <span aria-hidden="true" className="text-ink-muted">
         {provider === "google" ? <GoogleIcon /> : <DiscordIcon />}
@@ -651,11 +637,11 @@ function Divider({ children }: { children: React.ReactNode }) {
     <div
       role="separator"
       aria-orientation="horizontal"
-      className="my-6 flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle"
+      className="ss-label my-6 flex items-center gap-3 font-semibold text-ink-subtle"
     >
-      <span className="h-px flex-1 bg-line" aria-hidden="true" />
+      <span className="h-px flex-1 bg-ink" aria-hidden="true" />
       <span>{children}</span>
-      <span className="h-px flex-1 bg-line" aria-hidden="true" />
+      <span className="h-px flex-1 bg-ink" aria-hidden="true" />
     </div>
   );
 }

@@ -502,7 +502,7 @@ export default async function WhoShouldIStartPage({
           actions={
             <Link
               href="/rankings"
-              className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="ss-btn ss-btn-outline"
             >
               Player Rankings
               <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -522,12 +522,12 @@ export default async function WhoShouldIStartPage({
         <section
           id="start-sit-board-section"
           aria-labelledby="start-sit-board-heading"
-          className="mt-8 scroll-mt-24"
+          className="mt-8 scroll-mt-4 border-t-6 border-line pt-6"
         >
           <div>
             <h2
               id="start-sit-board-heading"
-              className="scroll-mt-24 text-2xl font-semibold tracking-tight text-ink sm:text-3xl"
+              className="ss-display scroll-mt-4 text-[clamp(32px,4.5vw,44px)] text-ink"
             >
               Who should I start in Week {selectedWeek}?
             </h2>
@@ -569,7 +569,7 @@ export default async function WhoShouldIStartPage({
               Before you lock in a kicker or a quarterback, check{" "}
               <Link
                 href="/season/weather"
-                className="font-medium text-accent underline underline-offset-2 hover:text-accent/80 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="ss-link font-medium"
               >
                 this week&apos;s game day weather
               </Link>
@@ -649,9 +649,9 @@ function AnalysisSkeleton() {
         Working out who to start.
       </p>
       <div aria-hidden="true" className="space-y-6">
-        <div className="h-24 animate-pulse motion-reduce:animate-none border border-line bg-surface/40" />
-        <div className="h-48 animate-pulse motion-reduce:animate-none border border-line bg-surface/40" />
-        <div className="h-96 animate-pulse motion-reduce:animate-none border border-line bg-surface/40" />
+        <div className="h-24 animate-pulse motion-reduce:animate-none border-t-3 border-line bg-wash" />
+        <div className="h-48 animate-pulse motion-reduce:animate-none border-t-3 border-line bg-wash" />
+        <div className="h-96 animate-pulse motion-reduce:animate-none border-t-3 border-line bg-wash" />
       </div>
     </div>
   );
@@ -920,7 +920,7 @@ async function BoardSection({
         {leagueMode.notice && (
           <p
             role="status"
-            className="border border-dashed border-signal-warning/40 bg-signal-warning/5 px-4 py-2 text-sm text-ink-muted"
+            className="border-t-3 border-line pt-3 text-sm text-ink-muted"
           >
             {leagueMode.notice}
           </p>
@@ -936,8 +936,8 @@ async function BoardSection({
   return (
     <div className="space-y-6">
       {board.updatedAt && (
-        <p className="inline-flex flex-wrap items-center gap-2 border border-line bg-surface/50 px-3.5 py-1.5 text-sm text-ink-muted">
-          <Clock aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-accent" />
+        <p className="flex flex-wrap items-center gap-2 text-sm text-ink-muted">
+          <Clock aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
           <span>
             <span className="font-semibold text-ink">
               {weekLabel(board.week, board.season ?? Number(currentNflSeason()))}.
@@ -954,7 +954,7 @@ async function BoardSection({
         basePath={basePath}
       />
       {board.side === "defense" && board.candidates.length >= MIN_START_SIT_PLAYERS && (
-        <p className="border border-dashed border-line bg-ground/40 px-4 py-3 text-sm leading-relaxed text-ink-muted">
+        <p className="border-t border-line pt-3 text-sm leading-relaxed text-ink-muted">
           Defensive players are scored here under the {board.scoringLabel}, not under your format, so a
           league with its own IDP scoring will see different totals. The comparison tabs and the league
           view cover offensive players only.
@@ -986,8 +986,8 @@ function HeadToHeadPanel({
         <EdgeContributionChart sides={sides} edge={edge} />
       </div>
 
-      <div className="border border-line bg-surface/40 p-4 sm:p-6">
-        <h3 className="mb-4 text-lg font-semibold tracking-tight text-ink sm:text-xl">Category comparison</h3>
+      <div className="border-t-3 border-line pt-4">
+        <h3 className="ss-display mb-4 text-[28px] text-ink">Category comparison</h3>
         <BreakdownTable sides={metricSides} edge={edge} valueIsBeacon={valueIsBeacon} />
       </div>
 
@@ -1028,9 +1028,9 @@ function PackageHandoff() {
   return (
     <section
       aria-labelledby="package-heading"
-      className="border border-line bg-surface/40 p-4 sm:p-5"
+      className="border-t-3 border-line pt-4"
     >
-      <h3 id="package-heading" className="text-sm font-semibold text-ink">
+      <h3 id="package-heading" className="text-base font-bold text-ink">
         Is this actually a bigger trade?
       </h3>
       <p className="mt-1 text-sm leading-relaxed text-ink-muted">
@@ -1040,7 +1040,7 @@ function PackageHandoff() {
       </p>
       <Link
         href="/tools/trade-calculator"
-        className="mt-3 inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="ss-btn ss-btn-outline mt-3"
       >
         Build the full trade in the Signal Check Trade Calculator
         <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />

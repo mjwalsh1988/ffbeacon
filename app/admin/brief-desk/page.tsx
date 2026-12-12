@@ -23,7 +23,7 @@ function StatCard({
   tone?: "danger";
 }) {
   return (
-    <div className="border border-line bg-surface/60 p-4">
+    <div className="border-t-3 border-line pt-4">
       <p className="text-xs font-medium uppercase tracking-wide text-ink-subtle">
         {label}
       </p>
@@ -72,7 +72,7 @@ export default async function BriefDeskOverviewPage() {
     >
       <div className="space-y-8">
         <section aria-labelledby="bd-editions">
-          <h2 id="bd-editions" className="text-lg font-semibold tracking-tight text-ink">
+          <h2 id="bd-editions" className="ss-display text-[clamp(24px,3vw,32px)]">
             Editions
           </h2>
           <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -88,7 +88,7 @@ export default async function BriefDeskOverviewPage() {
         </section>
 
         <section aria-labelledby="bd-relays">
-          <h2 id="bd-relays" className="text-lg font-semibold tracking-tight text-ink">
+          <h2 id="bd-relays" className="ss-display text-[clamp(24px,3vw,32px)]">
             Relays
           </h2>
           <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -105,15 +105,15 @@ export default async function BriefDeskOverviewPage() {
         </section>
 
         <section aria-labelledby="bd-desk">
-          <h2 id="bd-desk" className="text-lg font-semibold tracking-tight text-ink">
+          <h2 id="bd-desk" className="ss-display text-[clamp(24px,3vw,32px)]">
             Desk activity
           </h2>
           <dl className="mt-3 grid gap-3 sm:grid-cols-2">
-            <div className="border border-line bg-surface/60 p-4">
+            <div className="border-t-3 border-line pt-4">
               <dt className="text-sm font-medium text-ink">Last bundle request</dt>
               <dd className="mt-1 text-sm text-ink-muted">{entry(activity.lastBundle)}</dd>
             </div>
-            <div className="border border-line bg-surface/60 p-4">
+            <div className="border-t-3 border-line pt-4">
               <dt className="text-sm font-medium text-ink">Last draft received</dt>
               <dd className="mt-1 text-sm text-ink-muted">{entry(activity.lastDraft)}</dd>
             </div>
@@ -121,7 +121,7 @@ export default async function BriefDeskOverviewPage() {
         </section>
 
         <section aria-labelledby="bd-pages">
-          <h2 id="bd-pages" className="text-lg font-semibold tracking-tight text-ink">
+          <h2 id="bd-pages" className="ss-display text-[clamp(24px,3vw,32px)]">
             Sections
           </h2>
           <ul role="list" className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -129,7 +129,7 @@ export default async function BriefDeskOverviewPage() {
               <li key={p.href}>
                 <Link
                   href={p.href}
-                  className="block h-full min-h-[44px] border border-line bg-surface/60 p-4 transition-colors hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  className="block h-full min-h-[44px] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus border-t-3 border-line pt-3"
                 >
                   <span className="block text-sm font-semibold text-ink">{p.label}</span>
                   <span className="mt-1 block text-xs text-ink-muted">{p.description}</span>

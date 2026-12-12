@@ -44,11 +44,11 @@ import {
  * tree, so nothing about them is hidden from a screen reader.
  */
 
-const PURPLE = "#A855F7";
-const CYAN = "#22D3EE";
-const ORANGE = "#FB923C";
-const ROSE = "#FB7185";
-const GREY = "#3A3A5A";
+const PURPLE = "rgb(var(--c-violet-ink))";
+const CYAN = "rgb(var(--c-accent))";
+const ORANGE = "rgb(var(--c-flare-ink))";
+const ROSE = "rgb(var(--c-flare-ink))";
+const GREY = "rgb(var(--c-ink-subtle))";
 
 /* ---------- Lesson 1: the four bands ---------- */
 
@@ -56,15 +56,15 @@ type BandKey = "contender" | "bubble" | "rebuilder";
 
 const BAND_STYLE: Record<BandKey, { cell: string; label: string }> = {
   contender: {
-    cell: "border-accent/70 bg-accent/15 text-ink",
+    cell: "border-line bg-wash text-ink",
     label: "Contender",
   },
   bubble: {
-    cell: "border-violet-ink/60 bg-violet/10 text-ink",
+    cell: "border-line bg-wash text-ink",
     label: "Bubble or Loaded",
   },
   rebuilder: {
-    cell: "border-line bg-ground/60 text-ink-muted",
+    cell: "border-line bg-ground text-ink-muted",
     label: "Rebuilder",
   },
 };
@@ -207,9 +207,9 @@ const PATHS: { name: string; blurb: string; seasons: Season[] }[] = [
 ];
 
 const SEASON_TONE: Record<Season["tone"], string> = {
-  win: "border-accent/60 bg-accent/10",
-  mid: "border-violet-ink/40 bg-violet/5",
-  low: "border-line bg-ground/60",
+  win: "border-t-4 border-line",
+  mid: "border-t-2 border-line",
+  low: "border-t border-line",
 };
 
 export function ThreePathsFigure() {
@@ -247,14 +247,14 @@ export function ThreePathsFigure() {
     >
       <ul role="list" className="space-y-3">
         {PATHS.map((p) => (
-          <li key={p.name} className="border border-line bg-ground/40 p-3">
+          <li key={p.name} className="border-t-3 border-line pt-3">
             <p className="text-sm font-semibold text-ink">{p.name}</p>
             <p className="text-xs text-ink-subtle">{p.blurb}</p>
             <ol role="list" className="mt-2 grid gap-2 sm:grid-cols-3">
               {p.seasons.map((s, i) => (
                 <li
                   key={i}
-                  className={`border px-3 py-2 ${SEASON_TONE[s.tone]}`}
+                  className={`pr-3 pt-2 ${SEASON_TONE[s.tone]}`}
                 >
                   <span className="block font-mono text-[11px] uppercase tracking-[0.14em] text-ink-subtle">
                     Year {i + 1}
@@ -332,10 +332,10 @@ function peakText(row: CurveRow): string {
 }
 
 const PHASE_CELL: Record<Phase, string> = {
-  rise: "bg-ink/[0.06]",
-  peak: "bg-accent/70",
-  hold: "bg-accent/25",
-  decline: "bg-violet/60",
+  rise: "bg-wash",
+  peak: "bg-lamp",
+  hold: "bg-ink-subtle",
+  decline: "bg-flare",
 };
 
 export function ProductionCurveFigure() {
@@ -402,19 +402,19 @@ export function ProductionCurveFigure() {
         className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[11px] font-medium text-ink-muted"
       >
         <li className="flex items-center gap-1.5">
-          <span className="inline-block h-3 w-3 bg-ink/[0.06]" />
+          <span className="inline-block h-3 w-3 bg-wash" />
           Still rising
         </li>
         <li className="flex items-center gap-1.5">
-          <span className="inline-block h-3 w-3 bg-accent/70" />
+          <span className="inline-block h-3 w-3 bg-lamp" />
           Peak years
         </li>
         <li className="flex items-center gap-1.5">
-          <span className="inline-block h-3 w-3 bg-accent/25" />
+          <span className="inline-block h-3 w-3 bg-ink-subtle" />
           Past peak, no clear decline yet
         </li>
         <li className="flex items-center gap-1.5">
-          <span className="inline-block h-3 w-3 bg-violet/60" />
+          <span className="inline-block h-3 w-3 bg-flare" />
           Decline has begun
         </li>
       </ul>
@@ -451,7 +451,7 @@ const POSITION_NAME: Record<string, string> = positionNounMap(["QB", "RB", "WR",
 export function AgeMarketFigure({ market }: { market: DynastyAgeMarket }) {
   if (market.status !== "ok") {
     return (
-      <figure className="mt-6 border border-line bg-ground/40 p-4">
+      <figure className="mt-6 border-t-3 border-line pt-4">
         <figcaption>
           <h3 className="text-sm font-semibold text-ink">
             Who the dynasty market pays for, by age
@@ -570,14 +570,14 @@ export function AgeMarketFigure({ market }: { market: DynastyAgeMarket }) {
                 of the value
               </span>
             </div>
-            <div className="mt-1 flex h-7 w-full overflow-hidden border border-line">
+            <div className="mt-1 flex h-7 w-full overflow-hidden border-2 border-line">
               {AGE_BANDS.map((b) => {
                 const n = p.bands[b.key];
                 if (n === 0) return null;
                 return (
                   <span
                     key={b.key}
-                    className="flex items-center justify-center font-mono text-[11px] font-semibold tabular-nums text-black"
+                    className="flex items-center justify-center font-mono text-[11px] font-semibold tabular-nums text-on-lamp"
                     style={{
                       width: `${(100 * n) / Math.max(1, p.counted)}%`,
                       background: BAND_COLOR[b.key],
@@ -611,7 +611,7 @@ export function AgeMarketFigure({ market }: { market: DynastyAgeMarket }) {
         Want the names?{" "}
         <Link
           href={`/rankings/${format.slug}?source=${encodeURIComponent(sourceSlug)}`}
-          className="text-accent underline underline-offset-2 hover:text-accent/80"
+          className="text-accent underline underline-offset-2 hover:text-ink"
         >
           The full {format.displayName} board
         </Link>{" "}
@@ -667,9 +667,9 @@ export function HitRateFigure() {
             className="grid grid-cols-[6.5rem_1fr_5.5rem] items-center gap-2 text-xs sm:grid-cols-[9rem_1fr_7rem]"
           >
             <span className="font-medium text-ink">{h.slot}</span>
-            <span className="relative h-5 overflow-hidden bg-ink/[0.06]">
+            <span className="ss-bar relative h-5 overflow-hidden">
               <span
-                className="absolute inset-y-0 left-0 bg-violet/35"
+                className="absolute inset-y-0 left-0 bg-wash"
                 style={{ width: `${h.hitOrMid}%` }}
               />
               <span
@@ -695,7 +695,7 @@ export function HitRateFigure() {
           Hit (first figure)
         </li>
         <li className="flex items-center gap-1.5">
-          <span className="inline-block h-3 w-3 bg-violet/35" />
+          <span className="inline-block h-3 w-3 bg-wash" />
           Hit or mid (second figure)
         </li>
       </ul>
@@ -765,9 +765,9 @@ const YEAR: Stretch[] = [
 ];
 
 const STRETCH_TONE: Record<Stretch["tone"], string> = {
-  cyan: "border-accent/60 bg-accent/10",
-  purple: "border-violet-ink/60 bg-violet/10",
-  muted: "border-line bg-ground/60",
+  cyan: "border-line bg-wash",
+  purple: "border-line bg-wash",
+  muted: "border-line bg-ground",
 };
 
 export function DynastyYearFigure() {
@@ -890,9 +890,7 @@ export function ContenderDiscountFigure() {
         {[veteran, prospect].map((r, i) => (
           <div
             key={r.label}
-            className={`border bg-ground/60 p-3 ${
-              i === 0 ? "border-accent/60" : "border-violet-ink/60"
-            }`}
+            className={`pt-3 ${i === 0 ? "border-t-4 border-line" : "border-t-2 border-line"}`}
           >
             <p
               className={`text-[11px] font-semibold uppercase tracking-[0.14em] ${
@@ -915,9 +913,9 @@ export function ContenderDiscountFigure() {
                 </dd>
               </div>
             </dl>
-            <div aria-hidden="true" className="mt-2 h-2 bg-ink/[0.06]">
+            <div aria-hidden="true" className="ss-bar ss-bar-sm mt-2">
               <div
-                className={`h-2 ${i === 0 ? "bg-lamp" : "bg-violet"}`}
+                className={`ss-bar-fill ${i === 0 ? "bg-lamp" : "bg-violet"}`}
                 style={{ width: `${(100 * r.price) / prospect.price}%` }}
               />
             </div>
@@ -927,7 +925,7 @@ export function ContenderDiscountFigure() {
           </div>
         ))}
       </div>
-      <p className="mt-4 border border-accent/30 bg-accent/5 px-3 py-2 text-sm text-ink">
+      <p className="mt-4 border-t border-line pt-3 text-sm text-ink">
         Per point this season, the prospect costs about{" "}
         <span className="font-mono font-semibold tabular-nums text-accent">
           {ratio.toFixed(1)} times
@@ -998,15 +996,11 @@ export function RebuildTimelineFigure() {
         {REBUILD_STEPS.map((s, i) => (
           <li
             key={s.when}
-            className="relative border border-line bg-ground/60 p-3"
+            className="relative border-t-3 border-line pt-3"
           >
             <span
               aria-hidden="true"
-              className="flex h-7 w-7 items-center justify-center font-mono text-xs font-semibold text-black"
-              style={{
-                backgroundImage:
-                  "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)",
-              }}
+              className="flex h-7 w-7 items-center justify-center bg-lamp font-mono text-xs font-semibold text-on-lamp"
             >
               {i + 1}
             </span>

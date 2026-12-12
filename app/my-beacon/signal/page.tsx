@@ -64,24 +64,8 @@ function ClaimView() {
           instead of loose text. */}
       <section
         aria-labelledby="signal-claim-intro"
-        className="relative overflow-hidden border border-line bg-surface/60 p-6 sm:p-7"
+        className="border-t-[6px] border-line pt-6"
       >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-px"
-          style={{
-            backgroundImage:
-              "linear-gradient(90deg, transparent 0%, #A855F7 35%, #22D3EE 65%, transparent 100%)",
-          }}
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-20 -top-20 h-48 w-48 "
-          style={{
-            background:
-              "radial-gradient(circle, rgba(168, 85, 247, 0.14) 0%, transparent 70%)",
-          }}
-        />
         <div className="relative">
           <div className="flex items-center gap-3">
             <ClaimEmblem />
@@ -115,16 +99,16 @@ function ClaimView() {
         </div>
       </section>
 
-      {/* Step 1: the claim panel, highlighted so it reads as the action. */}
+      {/* Step 1: the claim panel, a ruled section. */}
       <section
         id="claim-handle"
         aria-labelledby="signal-claim-heading"
-        className="scroll-mt-24 border border-violet-ink/40 bg-violet/[0.05] p-6 sm:p-7"
+        className="scroll-mt-24 border-t-[3px] border-line pt-6"
       >
         <div className="flex items-center gap-3">
           <span
             aria-hidden="true"
-            className="flex h-10 w-10 shrink-0 items-center justify-center border border-violet-ink/40 bg-ground text-violet-ink"
+            className="flex h-10 w-10 shrink-0 items-center justify-center text-violet-ink"
           >
             <AtSign className="h-5 w-5" />
           </span>
@@ -211,10 +195,10 @@ function ClaimPoint({
   body: string;
 }) {
   return (
-    <li className="flex items-start gap-3 border border-line bg-ground/60 p-4">
+    <li className="flex items-start gap-3 border-b border-line py-4">
       <span
         aria-hidden="true"
-        className="flex h-9 w-9 shrink-0 items-center justify-center border border-line bg-surface text-accent"
+        className="flex h-9 w-9 shrink-0 items-center justify-center text-accent"
       >
         <Icon className="h-4 w-4" />
       </span>
@@ -240,11 +224,11 @@ function NextStep({
   body: string;
 }) {
   return (
-    <li className="border border-line bg-surface/60 p-4">
+    <li className="border-b border-line py-4">
       <div className="flex items-center gap-2">
         <span
           aria-hidden="true"
-          className="flex h-8 w-8 shrink-0 items-center justify-center border border-line bg-ground text-accent"
+          className="flex h-8 w-8 shrink-0 items-center justify-center text-accent"
         >
           <Icon className="h-4 w-4" />
         </span>
@@ -314,20 +298,12 @@ function WizardStep({
   isNext: boolean;
 }) {
   return (
-    <li
-      className={`border bg-surface/60 p-5 transition-colors ${
-        isNext ? "border-violet-ink/60 bg-violet/[0.06]" : "border-line"
-      }`}
-    >
+    <li className="border-b border-line py-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 items-start gap-3">
           <span
             aria-hidden="true"
-            className={`flex h-9 w-9 shrink-0 items-center justify-center border text-sm font-semibold ${
-              done
-                ? "border-signal-success/40 bg-signal-success/10 text-signal-success"
-                : "border-line bg-ground text-ink-muted"
-            }`}
+            className="ss-display flex h-9 w-9 shrink-0 items-center justify-center text-[30px]"
           >
             {done ? <Check className="h-4 w-4" /> : index}
           </span>
@@ -337,12 +313,12 @@ function WizardStep({
                 {page.wizardTitle}
               </h3>
               {done ? (
-                <span className="inline-flex items-center gap-1 border border-signal-success/40 bg-signal-success/10 px-2 py-0.5 text-[11px] font-semibold text-signal-success">
+                <span className="ss-tag">
                   <Check aria-hidden="true" className="h-3 w-3" />
                   Started
                 </span>
               ) : isNext ? (
-                <span className="border border-violet-ink/50 bg-violet/10 px-2 py-0.5 text-[11px] font-semibold text-violet-ink">
+                <span className="ss-tag">
                   Start here
                 </span>
               ) : null}
@@ -362,11 +338,7 @@ function WizardStep({
                 ? `Start here. ${page.cta}. ${page.summary}`
                 : `${page.cta}. ${page.summary}`
           }
-          className={`inline-flex h-11 shrink-0 items-center justify-center gap-1.5 px-4 text-sm font-semibold focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-            isNext
-              ? "bg-violet text-on-violet transition-opacity hover:opacity-90"
-              : "border border-line bg-ground text-on-violet transition-colors hover:border-line-accent"
-          }`}
+          className={`ss-btn ss-btn-sm shrink-0 ${isNext ? "" : "ss-btn-outline"}`}
         >
           {done ? "Edit" : page.cta}
           <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -434,11 +406,11 @@ function HubCard({
       <Link
         href={page.href}
         aria-label={`${page.label}. ${page.summary} Status: ${status.srLabel}.`}
-        className="group flex h-full items-start gap-4 border border-line bg-surface/60 p-5 transition-colors hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="group flex h-full items-start gap-4 border-b border-line py-5 hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         <span
           aria-hidden="true"
-          className="flex h-10 w-10 shrink-0 items-center justify-center border border-line bg-ground text-accent"
+          className="flex h-10 w-10 shrink-0 items-center justify-center text-accent"
         >
           <Icon className="h-5 w-5" />
         </span>
@@ -490,7 +462,7 @@ function hubCardStatus(
       return {
         label: "Live",
         srLabel: "live and public",
-        tone: "border-signal-success/40 bg-signal-success/10 text-signal-success",
+        tone: "border-line bg-wash text-ink font-semibold",
         withCheck: true,
         solid: true,
       };
@@ -499,7 +471,7 @@ function hubCardStatus(
       return {
         label: "Private",
         srLabel: "published but private",
-        tone: "border-accent/40 bg-accent/10 text-accent",
+        tone: "border-line bg-wash text-accent",
         withCheck: false,
         solid: true,
       };
@@ -517,7 +489,7 @@ function hubCardStatus(
     return {
       label: "Claimed",
       srLabel: "claimed",
-      tone: "border-signal-success/40 bg-signal-success/10 text-signal-success",
+      tone: "border-line bg-wash text-ink font-semibold",
       withCheck: true,
       solid: true,
     };
@@ -527,7 +499,7 @@ function hubCardStatus(
     ? {
         label: "Set up",
         srLabel: "set up",
-        tone: "border-signal-success/40 bg-signal-success/10 text-signal-success",
+        tone: "border-line bg-wash text-ink font-semibold",
         withCheck: true,
         solid: true,
       }
@@ -544,8 +516,6 @@ function hubCardStatus(
 
 function SectionEyebrow({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
-      {children}
-    </p>
+    <p className="ss-kicker">{children}</p>
   );
 }

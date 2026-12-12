@@ -128,7 +128,7 @@ export function CheckoutForm({
   );
 
   return (
-    <form onSubmit={submit} noValidate>
+    <form onSubmit={submit} noValidate className="ss-form-box">
       <ReviewInProgressNotice review={inProgress[rosterId] ?? null} />
 
       <Fieldset number="01" title="Which review">
@@ -179,7 +179,7 @@ export function CheckoutForm({
                     value={option.value}
                     checked={direction === option.value}
                     onChange={() => setDirection(option.value)}
-                    className="h-4 w-4 shrink-0 accent-accent"
+                    className="h-5 w-5 shrink-0 accent-violet"
                   />
                   <span className="text-sm font-medium text-ink">{option.label}</span>
                 </label>
@@ -209,7 +209,7 @@ export function CheckoutForm({
         <>
           <CouponField productSlug={product.slug} applied={coupon} onApply={applyCoupon} />
           {/* Outside the disclosure, so a closed "Have a code?" still says why the total moved. */}
-          <p role="status" className={couponNote ? "px-5 pb-2 text-sm text-ink-muted sm:px-8" : "sr-only"}>
+          <p role="status" className={couponNote ? "pb-2 text-sm text-ink-muted" : "sr-only"}>
             {couponNote ?? ""}
           </p>
         </>

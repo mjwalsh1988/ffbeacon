@@ -14,16 +14,16 @@ import type { SuggestionGrade } from "@/lib/trade-finder-grade";
  */
 export function SignalCheckNote({ grade }: { grade: SuggestionGrade }) {
   return (
-    <div className="border border-line-accent bg-ground/50 p-3">
+    <div className="border-t-3 border-line pt-3">
       {/* The verdict sits ON the heading row rather than under it. As its own
           line it read as a second, shorter explanation of the paragraph below;
           beside the source of the opinion it reads as the opinion. */}
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.16em] text-violet-ink">
+        <h4 className="ss-kicker flex items-center gap-1.5">
           <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5" />
           Signal Check
         </h4>
-        <p className="text-sm font-bold text-ink">{grade.verdictLabel}</p>
+        <p className="ss-display text-2xl text-ink">{grade.verdictLabel}</p>
       </div>
       <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
         {stripVerdictPrefix(grade.explanation, grade.verdictLabel)}
@@ -36,10 +36,7 @@ export function SignalCheckNote({ grade }: { grade: SuggestionGrade }) {
         {[grade.formatDisplay, grade.confidenceLabel, grade.tradeShapeLabel]
           .filter(Boolean)
           .map((chip) => (
-            <li
-              key={chip as string}
-              className="border border-line px-2 py-0.5 text-[11px] text-ink-muted"
-            >
+            <li key={chip as string} className="ss-tag ss-tag-dashed">
               {chip}
             </li>
           ))}

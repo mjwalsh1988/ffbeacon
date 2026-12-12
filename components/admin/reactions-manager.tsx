@@ -127,7 +127,7 @@ export function ReactionsManager({ initial }: { initial: ReactionType[] }) {
       {region}
 
       {list.length === 0 ? (
-        <p className="border border-line bg-surface/60 p-4 text-sm text-ink-muted">
+        <p className="text-sm text-ink-muted border-t-3 border-line pt-4">
           No reactions yet. Add the first reaction below.
         </p>
       ) : (
@@ -135,7 +135,7 @@ export function ReactionsManager({ initial }: { initial: ReactionType[] }) {
           {list.map((rt, i) => (
             <li
               key={rt.id}
-              className="border border-line bg-surface/60 p-4"
+              className="border-t-3 border-line pt-4"
             >
               {editing?.mode === "edit" && editing.id === rt.id ? (
                 <ReactionForm
@@ -191,7 +191,7 @@ export function ReactionsManager({ initial }: { initial: ReactionType[] }) {
                         type="button"
                         disabled={pending}
                         onClick={() => onDelete(rt)}
-                        className="inline-flex min-h-[44px] items-center border border-signal-danger bg-signal-danger/10 px-3 text-sm font-semibold text-ink hover:bg-signal-danger/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
+                        className="ss-btn ss-btn-flare ss-btn-sm"
                       >
                         Yes, delete
                       </button>
@@ -199,7 +199,7 @@ export function ReactionsManager({ initial }: { initial: ReactionType[] }) {
                         type="button"
                         disabled={pending}
                         onClick={() => setConfirmingDelete(null)}
-                        className="inline-flex min-h-[44px] items-center border border-line bg-ground px-3 text-sm font-semibold text-ink hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
+                        className="ss-btn ss-btn-outline ss-btn-sm"
                       >
                         Keep
                       </button>
@@ -214,7 +214,7 @@ export function ReactionsManager({ initial }: { initial: ReactionType[] }) {
                           setConfirmingDelete(null);
                           setEditing({ mode: "edit", id: rt.id });
                         }}
-                        className="inline-flex min-h-[44px] items-center border border-line bg-ground px-3 text-sm font-semibold text-ink hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
+                        className="ss-btn ss-btn-outline ss-btn-sm"
                       >
                         Edit
                       </button>
@@ -226,7 +226,7 @@ export function ReactionsManager({ initial }: { initial: ReactionType[] }) {
                         disabled={pending}
                         aria-label={`Delete ${rt.label}`}
                         onClick={() => setConfirmingDelete(rt.id)}
-                        className="inline-flex min-h-[44px] items-center border border-line bg-ground px-3 text-sm font-semibold text-ink hover:border-signal-danger focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
+                        className="ss-btn ss-btn-flare ss-btn-sm"
                       >
                         Delete
                       </button>
@@ -235,7 +235,7 @@ export function ReactionsManager({ initial }: { initial: ReactionType[] }) {
                         disabled={pending || i === 0}
                         aria-label={`Move ${rt.label} up (currently position ${i + 1} of ${list.length})`}
                         onClick={() => onMove(rt, "up")}
-                        className="min-h-[44px] min-w-[44px] border border-line bg-ground px-3 text-sm font-semibold text-ink hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40"
+                        className="ss-btn ss-btn-outline ss-btn-sm min-w-[44px]"
                       >
                         <span aria-hidden="true">Up</span>
                       </button>
@@ -244,7 +244,7 @@ export function ReactionsManager({ initial }: { initial: ReactionType[] }) {
                         disabled={pending || i === list.length - 1}
                         aria-label={`Move ${rt.label} down (currently position ${i + 1} of ${list.length})`}
                         onClick={() => onMove(rt, "down")}
-                        className="min-h-[44px] min-w-[44px] border border-line bg-ground px-3 text-sm font-semibold text-ink hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40"
+                        className="ss-btn ss-btn-outline ss-btn-sm min-w-[44px]"
                       >
                         <span aria-hidden="true">Down</span>
                       </button>
@@ -259,7 +259,7 @@ export function ReactionsManager({ initial }: { initial: ReactionType[] }) {
 
       <div className="mt-6">
         {editing?.mode === "create" ? (
-          <div className="border border-violet-ink/40 bg-surface p-4">
+          <div className="ss-tag">
             <h3 className="text-base font-semibold text-ink">Add a reaction</h3>
             <ReactionForm
               key="create"
@@ -277,7 +277,7 @@ export function ReactionsManager({ initial }: { initial: ReactionType[] }) {
               setConfirmingDelete(null);
               setEditing({ mode: "create" });
             }}
-            className="inline-flex min-h-[44px] items-center border border-accent bg-accent/10 px-4 text-sm font-semibold text-ink hover:bg-accent/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
+            className="ss-btn ss-btn-outline ss-btn-sm"
           >
             Add a reaction
           </button>
@@ -408,7 +408,7 @@ function ReactionForm({
       {error && (
         <p
           role="alert"
-          className="border border-signal-danger bg-signal-danger/10 px-3 py-2 text-sm text-ink"
+          className="text-sm text-ink border-t-3 border-flare-ink pt-3"
         >
           {error}
         </p>
@@ -424,7 +424,7 @@ function ReactionForm({
           value={label}
           maxLength={REACTION_LABEL_MAX}
           onChange={(e) => setLabel(e.target.value)}
-          className="min-h-[44px] border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="ss-field"
         />
       </div>
 
@@ -439,7 +439,7 @@ function ReactionForm({
           value={slug}
           maxLength={REACTION_SLUG_MAX}
           onChange={(e) => setSlug(e.target.value)}
-          className="min-h-[44px] border border-line bg-ground px-3 font-mono text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="ss-field font-mono"
         />
       </div>
 
@@ -480,7 +480,7 @@ function ReactionForm({
             value={char}
             maxLength={REACTION_CHAR_MAX}
             onChange={(e) => setChar(e.target.value)}
-            className="min-h-[44px] w-24 border border-line bg-ground px-3 text-lg text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="ss-field w-24"
           />
         </div>
       ) : (
@@ -521,7 +521,7 @@ function ReactionForm({
           type="button"
           disabled={busy}
           onClick={onSubmit}
-          className="inline-flex min-h-[44px] items-center border border-accent bg-accent/10 px-4 text-sm font-semibold text-ink hover:bg-accent/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
+          className="ss-btn ss-btn-outline ss-btn-sm"
         >
           {submitLabel}
         </button>
@@ -529,7 +529,7 @@ function ReactionForm({
           type="button"
           disabled={busy}
           onClick={onCancel}
-          className="inline-flex min-h-[44px] items-center border border-line bg-ground px-4 text-sm font-semibold text-ink hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
+          className="ss-btn ss-btn-outline ss-btn-sm"
         >
           Cancel
         </button>

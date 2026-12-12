@@ -41,16 +41,15 @@ export function ProjectionRange({
   const right = pct(ceiling);
   const dot = pct(points);
 
-  const band =
-    emphasis === "start"
-      ? ""
-      : "bg-ink-subtle/45";
-  const dotFill = emphasis === "start" ? "bg-white" : "bg-ink-muted";
+  // A start band is solid ink; a sit band is lighter. The dot is a square
+  // marker: solid ink for a start, an outlined square for a sit.
+  const band = emphasis === "start" ? "bg-ink" : "bg-ink-subtle";
+  const dotFill = emphasis === "start" ? "bg-ground border-2 border-line" : "bg-ink-muted border-2 border-line";
 
   return (
     <div className="mt-4">
       <div aria-hidden="true" className="pointer-events-none relative h-2.5">
-        <span className="absolute inset-0 border border-line bg-ground" />
+        <span className="absolute inset-0 border-2 border-line bg-ground" />
         {GRID_LINES.map((t) => (
           <span key={t} className="absolute inset-y-0 w-px bg-line" style={{ left: `${t}%` }} />
         ))}
@@ -59,17 +58,17 @@ export function ProjectionRange({
           style={{ left: `${left}%`, width: `${Math.max(right - left, 1.5)}%` }}
         />
         <span
-          className={`absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 ring-2 ring-surface ${dotFill}`}
+          className={`absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 ${dotFill}`}
           style={{ left: `${dot}%` }}
         />
       </div>
       <p className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-ink-muted">
         <span>
-          Floor <span className="font-mono tabular-nums text-ink">{floor.toFixed(1)}</span>
+          Floor <span className="ss-fig text-ink">{floor.toFixed(1)}</span>
           <span className="sr-only">,</span>
         </span>
         <span>
-          Ceiling <span className="font-mono tabular-nums text-ink">{ceiling.toFixed(1)}</span>
+          Ceiling <span className="ss-fig text-ink">{ceiling.toFixed(1)}</span>
         </span>
       </p>
     </div>

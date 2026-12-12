@@ -80,16 +80,16 @@ export default async function BriefDeskEditionsPage() {
       ) : (
         <ul role="list" className="space-y-3">
           {editions.map((e) => (
-            <li key={e.id} className="border border-line bg-surface/60 p-4">
+            <li key={e.id} className="border-t-3 border-line pt-4">
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <span className="text-xs font-medium uppercase tracking-wide text-ink-subtle">{e.period}</span>
                 <span
-                  className={`border px-2 py-0.5 text-xs ${
+                  className={`ss-tag ${
                     e.status === "in_review"
-                      ? "border-signal-warning text-signal-warning"
+                      ? "ss-tag-lamp"
                       : e.status === "published"
-                        ? "border-accent text-accent"
-                        : "border-line text-ink-muted"
+                        ? "ss-tag-ink"
+                        : "ss-tag-dashed"
                   }`}
                 >
                   {STATUS_LABELS[e.status] ?? e.status}
@@ -121,7 +121,7 @@ export default async function BriefDeskEditionsPage() {
               <div className="mt-3 flex flex-wrap gap-3">
                 <Link
                   href={`/admin/brief-desk/editions/${e.id}`}
-                  className="inline-flex min-h-[44px] items-center border border-line bg-ground px-4 text-sm font-semibold text-ink transition-colors hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  className="ss-btn ss-btn-outline ss-btn-sm"
                 >
                   Review {e.title}
                 </Link>

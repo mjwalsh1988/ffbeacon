@@ -4,18 +4,7 @@ import { ownerLine } from "@/lib/team-label";
 import { SleeperAvatar } from "@/components/sleeper-avatar";
 import type { ScheduleMatchup, ScheduleMatchupSide } from "@/lib/league-schedule/types";
 import { WinProbBar } from "./win-prob-bar";
-import {
-  BENCH_CHIP_THRESHOLD,
-  CHIP,
-  ELEVATED_BORDER,
-  ELEVATED_WASH,
-  FLAT_BORDER,
-  HAIRLINE_STYLE,
-  fmtPoints,
-  recordLabel,
-  stateEdgeClass,
-  withUsername,
-} from "./format";
+import { BENCH_CHIP_THRESHOLD, CHIP, fmtPoints, recordLabel, withUsername } from "./format";
 
 /**
  * One matchup, as the week board shows it.
@@ -56,16 +45,14 @@ export function MatchupRow({
   sleeperLeagueId: string;
   linkUsername: string | null;
   /** The live NFL week gets the one elevated surface on the board. */
-  /** The live week. Drives the cyan state edge, always. */
+  /** The live week. */
   isCurrent: boolean;
   /**
-   * Whether to also give this card the raised treatment.
+   * Whether to also mark this row with the "This week" tag.
    *
    * Separate from `isCurrent` because a week board renders six cards from the
    * SAME week: if the live week raised all of them, none of them would stand
-   * out, so the board leaves this off and lets the panel glow say it once. The
-   * state edge is not the same decision, and it stays on every card, which is
-   * the whole reason these are two props rather than one.
+   * out, so the board leaves this off and lets the panel say it once.
    *
    * Defaults to `isCurrent`, so a caller mixing weeks in one list gets the
    * behavior it expects with no extra prop.
@@ -112,18 +99,11 @@ export function MatchupRow({
 
   return (
     <article
-      className={`group relative overflow-hidden border bg-surface/50 p-3 transition-colors sm:p-4 ${
-        raised ? ELEVATED_BORDER : FLAT_BORDER
-      } ${stateEdgeClass({ isFinal, isCurrent })} ${
-        away !== null ? "hover:border-accent/60 hover:bg-surface/80" : ""
-      }`}
-      style={raised ? ELEVATED_WASH : undefined}
+      className={`group relative border-b border-line py-4 ${away !== null ? "hover:bg-wash" : ""}`}
     >
-      <span aria-hidden="true" className="absolute inset-x-0 top-0 h-px" style={HAIRLINE_STYLE} />
-
       <div className="flex flex-wrap items-center gap-2">
         {raised && (
-          <span className="border border-accent/50 bg-accent/10 px-2.5 py-1 text-xs font-bold text-accent">
+          <span className="ss-tag ss-tag-lamp">
             This week
           </span>
         )}
@@ -139,7 +119,7 @@ export function MatchupRow({
         ) : (
           <Link
             href={href}
-            className="after:absolute after:inset-0 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="after:absolute after:inset-0 hover:underline"
           >
             <span className="sr-only">Week {week}: </span>
             {home.teamName} <span className="text-ink-muted">vs</span> {away.teamName}
@@ -167,7 +147,7 @@ export function MatchupRow({
       ) : (
         !isFinal &&
         homeProb !== null && (
-          <div className="mt-3 border border-line bg-ground/40 px-3 py-2.5">
+          <div className="mt-3">
             <WinProbBar
               homeName={home.teamName}
               awayName={away.teamName}
@@ -189,7 +169,7 @@ export function MatchupRow({
       {away !== null && (
         <p
           aria-hidden="true"
-          className="mt-3 flex items-center gap-1.5 border-t border-line/70 pt-2.5 text-xs font-semibold text-accent"
+          className="mt-3 flex items-center gap-1.5 pt-1 text-xs font-semibold text-ink"
         >
           <Users className="h-3.5 w-3.5" />
           {isFinal ? "View both lineups and what sat on the bench" : "View both starting lineups"}
@@ -225,7 +205,7 @@ function SideRow({
       : null;
 
   return (
-    <div className="flex items-start gap-2.5 border border-line bg-ground/40 px-2.5 py-2 sm:px-3">
+    <div className="flex items-start gap-2.5 border-t border-line py-2">
       <SleeperAvatar avatarId={side.ownerAvatarId} title={side.teamName} size={32} />
 
       <div className="min-w-0 flex-1">
@@ -263,7 +243,7 @@ function SideRow({
           </p>
         )}
         {basis === "final" && !chopped && side.won && (
-          <p className="mt-1 flex items-center justify-end gap-1 text-[11px] font-bold text-signal-success">
+          <p className="mt-1 flex items-center justify-end gap-1 text-[11px] font-bold text-ink">
             <Trophy aria-hidden="true" className="h-3.5 w-3.5" />
             Won
           </p>
@@ -306,7 +286,7 @@ function ScoreFigure({ side, basis }: { side: ScheduleMatchupSide; basis: Figure
   }
   return (
     <>
-      <p className="font-mono text-4xl font-black leading-none tabular-nums text-ink sm:text-5xl">
+      <p className="font-mono text-4xl font-bold leading-none tabular-nums text-ink sm:text-5xl">
         <span className="sr-only">{lead}</span>
         {fmtPoints(value)}
         <span className="sr-only"> points</span>

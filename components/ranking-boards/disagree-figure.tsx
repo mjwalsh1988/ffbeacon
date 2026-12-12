@@ -47,27 +47,27 @@ export function DisagreeFigure({
       summary={summary}
       titleLevel={titleLevel}
       table={
-        <table className="w-full min-w-[20rem] text-left text-xs">
+        <table className="ss-table min-w-[20rem]">
           <caption className="sr-only">
             Biggest differences from {subject}, with both ranks
           </caption>
           <thead>
-            <tr className="text-ink-subtle">
-              <th scope="col" className="py-1 pr-3 font-medium">Player</th>
-              <th scope="col" className="py-1 pr-3 font-medium">Board rank</th>
-              <th scope="col" className="py-1 pr-3 font-medium">{subject} rank</th>
-              <th scope="col" className="py-1 font-medium">Difference</th>
+            <tr>
+              <th scope="col">Player</th>
+              <th scope="col">Board rank</th>
+              <th scope="col">{subject} rank</th>
+              <th scope="col">Difference</th>
             </tr>
           </thead>
           <tbody>
             {[...higher, ...lower].map((d) => (
-              <tr key={d.playerId} className="border-t border-line/60 text-ink-muted">
-                <th scope="row" className="py-1 pr-3 font-medium text-ink">
+              <tr key={d.playerId}>
+                <th scope="row" className="font-bold text-ink">
                   {d.name}, {d.position}
                 </th>
-                <td className="py-1 pr-3 font-mono tabular-nums">{ordinal(d.readerRank)}</td>
-                <td className="py-1 pr-3 font-mono tabular-nums">{ordinal(d.theirRank)}</td>
-                <td className="py-1 font-mono tabular-nums">
+                <td className="ss-fig">{ordinal(d.readerRank)}</td>
+                <td className="ss-fig">{ordinal(d.theirRank)}</td>
+                <td className="ss-fig">
                   {d.spots > 0 ? `${d.spots} higher` : `${-d.spots} lower`}
                 </td>
               </tr>

@@ -13,7 +13,7 @@ import { useLeagueSync, useStartLeagueSync } from "@/lib/league-sync-queue";
  *
  * Sized and shaped like the tags it sits beside, not like a form button: it
  * lives in a cell with two pills in it, and a full-height button there dominates
- * a row it is only an accessory to. The beacon gradient is what makes it read as
+ * a row it is only an accessory to. The violet fill is what makes it read as
  * the one thing on the row you can press.
  *
  * TOUCH TARGET. The visible pill is small, so the BUTTON BOX carries the 44px
@@ -87,14 +87,14 @@ export function LeagueSyncButton({
     : `Sync ${leagueName}. Currently unavailable.`;
 
   const tone = canStart
-    ? // The one pressable thing on the row, so it gets the brand gradient and
-      // black text rather than another outlined pill.
-      "border-transparent bg-violet text-on-violet hover:opacity-90"
+    ? // The one pressable thing on the row, so it is filled violet rather than
+      // another outlined tag.
+      "border-violet bg-violet text-on-violet"
     : phase === "syncing"
-      ? "border-transparent bg-violet text-on-violet opacity-70"
+      ? "border-violet bg-violet text-on-violet opacity-70"
       : error
-        ? "border-signal-danger/50 bg-signal-danger/10 text-signal-danger"
-        : "cursor-not-allowed border-line-accent bg-ground/70 text-ink-subtle";
+        ? "border-signal-danger bg-ground text-signal-danger"
+        : "cursor-not-allowed border-dashed border-line text-ink-subtle";
 
   return (
     <span className={`inline-flex flex-col items-start gap-1 ${className}`}>
@@ -180,7 +180,7 @@ export function LeagueQueuedBadge({
         className={`inline-flex items-center whitespace-nowrap border font-bold tracking-tight ${dims.pill} ${
           syncing
             ? "border-transparent bg-violet text-on-violet opacity-70"
-            : "border-line-accent bg-ground/70 text-ink-muted"
+            : "border-line bg-ground text-ink-muted"
         }`}
       >
         <Icon

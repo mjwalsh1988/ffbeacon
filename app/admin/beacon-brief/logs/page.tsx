@@ -26,7 +26,7 @@ const STAGES = [
 const LEVELS = ["info", "warn", "error"];
 
 const selectClass =
-  "min-h-[44px] border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus";
+  "ss-field";
 
 export default async function BeaconBriefLogsPage({
   searchParams,
@@ -109,7 +109,7 @@ export default async function BeaconBriefLogsPage({
           </label>
           <button
             type="submit"
-            className="min-h-[44px] border border-line bg-ground px-4 text-sm font-semibold text-ink transition-colors hover:border-accent"
+            className="ss-btn ss-btn-outline ss-btn-sm"
           >
             Apply filters
           </button>
@@ -123,13 +123,13 @@ export default async function BeaconBriefLogsPage({
               return (
                 <li
                   key={l.id}
-                  className="border border-line bg-surface/60 p-4"
+                  className="border-t-3 border-line pt-4"
                 >
                   <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                     <span className="font-mono text-xs text-ink-subtle">
                       {formatEastern(l.created_at)}
                     </span>
-                    <span className="border border-line px-2 py-0.5 text-xs text-ink-muted">
+                    <span className="ss-tag">
                       {l.stage}
                     </span>
                     <span

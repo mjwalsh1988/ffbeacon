@@ -24,8 +24,8 @@ export function PasswordRules({
       <p
         id={`${id}-summary`}
         aria-live="polite"
-        className={`text-xs font-medium ${
-          allPassed ? "text-signal-success" : "text-ink-muted"
+        className={`text-sm font-bold ${
+          allPassed ? "text-ink" : "text-ink-muted"
         }`}
       >
         {allPassed
@@ -41,8 +41,8 @@ export function PasswordRules({
         {rules.map((rule) => (
           <li
             key={rule.id}
-            className={`flex items-start gap-2 text-xs leading-relaxed ${
-              rule.passed ? "text-signal-success" : "text-ink-muted"
+            className={`flex items-start gap-2 text-sm leading-relaxed ${
+              rule.passed ? "font-semibold text-ink" : "text-ink-muted"
             }`}
           >
             {rule.passed ? (

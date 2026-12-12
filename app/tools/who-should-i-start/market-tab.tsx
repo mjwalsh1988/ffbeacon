@@ -92,8 +92,8 @@ export function MarketTab({
   return (
     <div className="space-y-5">
       <div>
-        <h3 className="flex items-center gap-1.5 text-lg font-semibold tracking-tight text-ink sm:text-xl">
-          <LineChart aria-hidden="true" className="h-4 w-4 text-accent" />
+        <h3 className="ss-display flex items-center gap-2 text-[28px] text-ink">
+          <LineChart aria-hidden="true" className="h-5 w-5" />
           What the market says
         </h3>
         <p className="mt-1 text-sm text-ink-muted">
@@ -101,7 +101,7 @@ export function MarketTab({
         </p>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-x-6 gap-y-6 sm:grid-cols-2 xl:grid-cols-4">
         {sides.map((side, i) => (
           <MarketCard key={side.player.slug} side={side} style={styleForIndex(i)} />
         ))}
@@ -131,8 +131,7 @@ function MarketCard({ side, style }: { side: MarketSide; style: SeriesStyle }) {
   return (
     <section
       aria-label={`${player.name} market read`}
-      className="border bg-ground/40 p-4"
-      style={{ borderColor: `${style.color}66` }}
+      className="border-t-3 border-line pt-3"
     >
       <p className="flex items-center gap-1.5 text-sm font-semibold" style={{ color: style.color }}>
         <svg aria-hidden="true" width="18" height="8" viewBox="0 0 18 8" className="shrink-0">
@@ -224,12 +223,10 @@ function Stat({
   const toneClass =
     tone === "good" ? "text-signal-success" : tone === "bad" ? "text-signal-danger" : "text-ink";
   return (
-    <div className="border border-line/60 bg-surface/40 px-2.5 py-2">
-      <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
-        {label}
-      </dt>
+    <div className="border-t border-line pt-2">
+      <dt className="ss-label font-semibold text-ink-subtle">{label}</dt>
       <dd
-        className={`mt-0.5 font-mono font-bold tabular-nums ${small ? "text-xs" : "text-base"} ${toneClass}`}
+        className={`ss-fig mt-0.5 font-bold ${small ? "text-xs" : "text-base"} ${toneClass}`}
       >
         {value}
       </dd>
@@ -393,10 +390,11 @@ function ValueOverlayChart({
                 x2={PAD.l + INNER_W}
                 y1={ys(v)}
                 y2={ys(v)}
-                stroke="#1F1F33"
+                stroke="rgb(var(--c-ink-subtle))"
                 strokeWidth="1"
+                strokeDasharray="2 3"
               />
-              <text x={PAD.l - 6} y={ys(v) + 3} textAnchor="end" fill="#6B6B7D" fontSize="9">
+              <text x={PAD.l - 6} y={ys(v) + 3} textAnchor="end" fill="rgb(var(--c-ink-subtle))" fontSize="9">
                 {Math.round(v).toLocaleString()}
               </text>
             </g>
@@ -426,12 +424,12 @@ function ValueOverlayChart({
         })}
 
         {Number.isFinite(minT) && (
-          <text x={PAD.l} y={H - 6} fill="#6B6B7D" fontSize="9">
+          <text x={PAD.l} y={H - 6} fill="rgb(var(--c-ink-subtle))" fontSize="9">
             {shortDate(new Date(minT).toISOString())}
           </text>
         )}
         {Number.isFinite(maxT) && (
-          <text x={PAD.l + INNER_W} y={H - 6} textAnchor="end" fill="#6B6B7D" fontSize="9">
+          <text x={PAD.l + INNER_W} y={H - 6} textAnchor="end" fill="rgb(var(--c-ink-subtle))" fontSize="9">
             {shortDate(new Date(maxT).toISOString())}
           </text>
         )}
@@ -451,12 +449,12 @@ function TradeEvidence({ sides }: { sides: MarketSide[] }) {
       <section aria-labelledby="trade-evidence-heading">
         <h4
           id="trade-evidence-heading"
-          className="flex items-center gap-1.5 text-sm font-semibold text-ink"
+          className="flex items-center gap-1.5 text-base font-bold text-ink"
         >
-          <ArrowLeftRight aria-hidden="true" className="h-4 w-4 text-accent" />
+          <ArrowLeftRight aria-hidden="true" className="h-4 w-4" />
           Real trades
         </h4>
-        <p className="mt-2 border border-dashed border-line bg-ground/40 px-4 py-4 text-sm text-ink-muted">
+        <p className="mt-2 border-t border-line pt-3 text-sm text-ink-muted">
           None of these players have turned up in a trade in any league we have synced. This fills
           in as more leagues run through League Pulse.
         </p>
@@ -469,9 +467,9 @@ function TradeEvidence({ sides }: { sides: MarketSide[] }) {
       <div>
         <h4
           id="trade-evidence-heading"
-          className="flex items-center gap-1.5 text-sm font-semibold text-ink"
+          className="flex items-center gap-1.5 text-base font-bold text-ink"
         >
-          <ArrowLeftRight aria-hidden="true" className="h-4 w-4 text-accent" />
+          <ArrowLeftRight aria-hidden="true" className="h-4 w-4" />
           Real trades
         </h4>
         <p className="mt-1 text-xs text-ink-muted">
@@ -480,15 +478,15 @@ function TradeEvidence({ sides }: { sides: MarketSide[] }) {
         </p>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
         {withTrades.map((s) => {
           const shown = s.trades.slice(0, 3);
           return (
             <details
               key={s.player.slug}
-              className="border border-line bg-ground/40 p-3"
+              className="border-t-3 border-line"
             >
-              <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-semibold text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
+              <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-bold text-ink">
                 <span>{s.player.name}</span>
                 <span className="text-xs font-normal text-ink-subtle">
                   {shown.length} trade{shown.length === 1 ? "" : "s"}
@@ -511,7 +509,7 @@ function TradeRow({ trade }: { trade: PlayerTrade }) {
   const when = trade.createdAtSleeper ? formatEasternDate(trade.createdAtSleeper) : null;
 
   return (
-    <li className="border border-line bg-ground/40 p-3">
+    <li className="border-t border-line pt-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
         {/* The format, not the league. This is a public page about a player,
             so the room it happened in is nobody's business. */}
@@ -533,7 +531,7 @@ function TradeRow({ trade }: { trade: PlayerTrade }) {
                     <Link
                       key={p.sleeperPlayerId}
                       href={`/players/${p.slug}`}
-                      className="underline decoration-line underline-offset-2 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                      className="ss-link"
                     >
                       {p.name}
                     </Link>
@@ -555,7 +553,7 @@ function TradeRow({ trade }: { trade: PlayerTrade }) {
       {trade.sleeperLeagueId && (
         <Link
           href={`/leagues/${trade.sleeperLeagueId}/transactions`}
-          className="mt-2 inline-flex min-h-11 items-center text-[11px] font-medium text-accent hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="ss-link mt-2 inline-flex min-h-11 items-center text-[11px] font-medium"
         >
           See this league&apos;s full transaction feed
         </Link>

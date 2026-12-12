@@ -50,27 +50,19 @@ export function PreDraftNotice({
     <div
       className={
         variant === "full"
-          ? "relative overflow-hidden border border-line-accent p-5 sm:p-6"
-          : "border border-signal-warning/35 bg-signal-warning/5 p-4"
-      }
-      style={
-        variant === "full"
-          ? {
-              backgroundImage:
-                "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.12) 0%, transparent 55%), radial-gradient(ellipse at 100% 0%, rgba(34, 211, 238, 0.09) 0%, transparent 60%)",
-            }
-          : undefined
+          ? "border-t-[3px] border-line pt-4"
+          : "border-t-[3px] border-line pt-4"
       }
     >
       <div className="flex items-start gap-3">
         <span
           aria-hidden="true"
-          className="flex h-10 w-10 shrink-0 items-center justify-center border border-accent/40 bg-ground text-accent"
+          className="flex h-10 w-10 shrink-0 items-center justify-center text-ink"
         >
           <CalendarClock className="h-5 w-5" />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="text-lg font-semibold tracking-tight text-ink sm:text-xl">
+          <h2 className="ss-display text-3xl text-ink sm:text-4xl">
             {heading}
           </h2>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
@@ -89,18 +81,18 @@ export function PreDraftNotice({
         <section aria-labelledby="pre-draft-teams" className="mt-6">
           <h3
             id="pre-draft-teams"
-            className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-subtle"
+            className="ss-kicker"
           >
             In this league
           </h3>
           <ul
             role="list"
-            className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3"
+            className="mt-3 grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3"
           >
             {teams.map((team) => (
               <li
                 key={team.rosterRowId}
-                className="flex items-center gap-2.5 border border-line bg-ground/60 px-3 py-2.5"
+                className="flex items-center gap-2.5 border-b border-line py-2.5"
               >
                 <SleeperAvatar
                   avatarId={team.ownerAvatarId}

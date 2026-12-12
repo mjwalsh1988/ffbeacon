@@ -275,7 +275,7 @@ function AvailableListInner({
   // The padding belongs to the BUTTON, not the cell, or the target is only as
   // tall as the text. min-h-11 is the project's 44px floor.
   const headerBtn =
-    "inline-flex min-h-11 w-full items-center gap-1 px-3 py-2 text-left font-semibold text-ink hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
+    "ss-label inline-flex min-h-11 w-full items-center gap-1 text-left font-semibold text-ink hover:underline";
 
   return (
     <div>
@@ -295,11 +295,11 @@ function AvailableListInner({
               noteInteraction();
             }}
             placeholder="Search players..."
-            className="w-full border border-line bg-ground px-3 py-2 text-sm placeholder:text-ink-subtle focus:border-violet-ink focus:outline-none focus:ring-2 focus:ring-violet-ink/30"
+            className="ss-field"
           />
         </div>
-        <div role="group" aria-label="Filter by position" className="flex flex-wrap gap-1.5">
-          {POSITIONS.map((p) => {
+        <div role="group" aria-label="Filter by position" className="flex flex-wrap">
+          {POSITIONS.map((p, i) => {
             const active = position === p;
             return (
               <button
@@ -311,11 +311,7 @@ function AvailableListInner({
                   setVisible(PAGE_SIZE);
                   noteInteraction();
                 }}
-                className={`min-h-11 border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-                  active
-                    ? "border-accent/60 bg-accent/10 text-accent"
-                    : "border-line bg-ground text-ink-muted hover:text-ink"
-                }`}
+                className={`ss-seg ${i > 0 ? "-ml-0.5" : ""}`}
               >
                 {p === "ALL" ? "All" : p}
               </button>
@@ -342,32 +338,31 @@ function AvailableListInner({
         tabIndex={0}
         role="region"
         aria-label="Available players table, scrollable"
-        className="mt-2 overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+        className="ss-scroll mt-2 overflow-x-auto"
       >
         {/* On mobile the table keeps its natural width (min 100%) and the wrapper
             scrolls horizontally, so columns stay readable instead of squishing.
             On desktop it fills the container as before. */}
-        <table className="w-max min-w-full border-collapse text-sm sm:w-full">
+        <table className="ss-table w-max min-w-full sm:w-full">
           <caption className="sr-only">
             Available players, sortable by value, overall rank, position rank, and Sleeper ADP.
             The ADP column compares each player&apos;s market draft position against their FF
             Beacon rank.
           </caption>
-          <thead className="bg-surface/60 text-xs uppercase tracking-wide text-ink-subtle">
+          <thead>
             <tr>
               {watchlist && (
-                <th scope="col" className="w-px px-1 py-2 text-left font-semibold">
+                <th scope="col" className="w-px">
                   <span className="sr-only">Watchlist</span>
                 </th>
               )}
-              <th scope="col" className="px-3 py-2 text-left font-semibold">
+              <th scope="col">
                 Player
               </th>
               {hasOrdering && (
                 <th
                   scope="col"
                   aria-sort={ariaSortFor(sortKey === "recommended", sortDir)}
-                  className="px-3 py-2 text-left"
                 >
                   <button type="button" className={headerBtn} onClick={() => toggleSort("recommended")}>
                     <span aria-hidden="true">Order</span>
@@ -375,16 +370,16 @@ function AvailableListInner({
                   </button>
                 </th>
               )}
-              <th scope="col" aria-sort={ariaSortFor(sortKey === "positionRank", sortDir)} className="px-3 py-2 text-left">
+              <th scope="col" aria-sort={ariaSortFor(sortKey === "positionRank", sortDir)}>
                 <button type="button" className={headerBtn} onClick={() => toggleSort("positionRank")}>
                   <span aria-hidden="true">Pos</span>
                   <span className="sr-only">Position rank</span>
                 </button>
               </th>
-              <th scope="col" className="px-2 py-2 text-left font-semibold">
+              <th scope="col">
                 Tier
               </th>
-              <th scope="col" aria-sort={ariaSortFor(sortKey === "adp", sortDir)} className="px-3 py-2 text-left">
+              <th scope="col" aria-sort={ariaSortFor(sortKey === "adp", sortDir)}>
                 <button type="button" className={headerBtn} onClick={() => toggleSort("adp")}>
                   <span aria-hidden="true">ADP</span>
                   <span className="sr-only">Sleeper ADP</span>
@@ -394,7 +389,7 @@ function AvailableListInner({
                 <th
                   scope="col"
                   aria-sort={ariaSortFor(sortKey === "projected", sortDir)}
-                  className="px-3 py-2 text-right"
+                  className="!text-right"
                 >
                   <button
                     type="button"
@@ -406,7 +401,7 @@ function AvailableListInner({
                   </button>
                 </th>
               )}
-              <th scope="col" aria-sort={ariaSortFor(sortKey === "value", sortDir)} className="px-3 py-2 text-right">
+              <th scope="col" aria-sort={ariaSortFor(sortKey === "value", sortDir)} className="!text-right">
                 <button type="button" className={`${headerBtn} justify-end`} onClick={() => toggleSort("value")}>
                   Value
                 </button>
@@ -418,7 +413,7 @@ function AvailableListInner({
               <tr>
                 <td
                   colSpan={5 + (watchlist ? 1 : 0) + (hasOrdering ? 1 : 0) + (projectionsAvailable ? 1 : 0)}
-                  className="px-3 py-6 text-center text-ink-muted"
+                  className="!text-center text-ink-muted"
                 >
                   No players match your search and filters.
                 </td>
@@ -427,9 +422,9 @@ function AvailableListInner({
               shown.map((p) => {
                 const comparison = describeAvailableVsMarket(p, adpThreshold);
                 return (
-                  <tr key={p.playerId} className="border-t border-line/60">
+                  <tr key={p.playerId}>
                     {watchlist && (
-                      <td className="w-px px-1 py-2">
+                      <td className="w-px">
                         <button
                           type="button"
                           aria-pressed={watchlist.has(p.playerId)}
@@ -439,16 +434,16 @@ function AvailableListInner({
                               ? `Remove ${p.name} from your watchlist`
                               : `Add ${p.name} to your watchlist`
                           }
-                          className="inline-flex h-11 w-11 items-center justify-center text-ink-subtle hover:text-amber-300 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                          className="inline-flex h-11 w-11 items-center justify-center text-ink-subtle hover:text-ink"
                         >
                           <Star
                             aria-hidden="true"
-                            className={`h-4 w-4 ${watchlist.has(p.playerId) ? "fill-amber-300 text-amber-300" : ""}`}
+                            className={`h-4 w-4 ${watchlist.has(p.playerId) ? "fill-lamp text-ink" : ""}`}
                           />
                         </button>
                       </td>
                     )}
-                    <th scope="row" className="px-3 py-2 text-left font-normal">
+                    <th scope="row" className="font-normal">
                       {/* Photo, then name over position and team on a second
                           line. Stacking the meta under the name keeps this
                           column narrow instead of forcing one long row. The
@@ -470,7 +465,7 @@ function AvailableListInner({
                       </span>
                     </th>
                     {hasOrdering && (
-                      <td className="px-3 py-2 font-mono text-xs tabular-nums text-accent">
+                      <td className="ss-fig text-xs">
                         {orderScore[p.playerId] === undefined ? (
                           <span className="text-ink-subtle">
                             <span aria-hidden="true">-</span>
@@ -481,18 +476,18 @@ function AvailableListInner({
                         )}
                       </td>
                     )}
-                    <td className="px-3 py-2 text-ink-muted">
+                    <td className="text-ink-muted">
                       {p.position}
                       {p.positionRank}
                     </td>
                     {/* "T1" visually to save a column's worth of width; the
                         full word is kept for screen readers so the cell does
                         not read as a bare letter and number. */}
-                    <td className="px-3 py-2 text-ink-muted">
+                    <td className="text-ink-muted">
                       <span aria-hidden="true">T{p.tier}</span>
                       <span className="sr-only">Tier {p.tier}</span>
                     </td>
-                    <td className="px-3 py-2">
+                    <td>
                       {typeof p.adp === "number" ? (
                         <span className="block">
                           <span className="block font-mono leading-tight tabular-nums text-ink">
@@ -524,7 +519,7 @@ function AvailableListInner({
                       )}
                     </td>
                     {projectionsAvailable && (
-                      <td className="px-3 py-2 text-right">
+                      <td className="!text-right">
                         {typeof p.projPointsPerWeek === "number" ? (
                           <span className="block">
                             <span className="block font-mono leading-tight tabular-nums text-ink">
@@ -550,7 +545,7 @@ function AvailableListInner({
                         )}
                       </td>
                     )}
-                    <td className="px-3 py-2 text-right font-mono tabular-nums text-ink">
+                    <td className="ss-fig !text-right text-ink">
                       {p.value.toLocaleString()}
                     </td>
                   </tr>
@@ -569,7 +564,7 @@ function AvailableListInner({
               setVisible((v) => v + PAGE_SIZE);
               noteInteraction();
             }}
-            className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="ss-btn ss-btn-outline ss-btn-sm"
           >
             Show more ({filtered.length - visible} remaining)
           </button>

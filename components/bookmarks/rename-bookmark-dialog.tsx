@@ -76,7 +76,7 @@ export function RenameBookmarkDialog({
 
         <label
           htmlFor={inputId}
-          className="mt-4 block text-xs font-semibold uppercase tracking-wide text-ink-subtle"
+          className="ss-field-label mt-4"
         >
           Name
         </label>
@@ -90,7 +90,7 @@ export function RenameBookmarkDialog({
           autoComplete="off"
           aria-describedby={error ? `${hintId} ${errorId}` : hintId}
           aria-invalid={error ? true : undefined}
-          className="mt-1.5 h-11 w-full border border-line bg-ground px-3 text-sm text-ink placeholder:text-ink-subtle"
+          className="ss-field"
         />
 
         {error && (
@@ -103,7 +103,7 @@ export function RenameBookmarkDialog({
           <button
             type="button"
             onClick={onCancel}
-            className="inline-flex h-11 items-center justify-center border border-line bg-ground px-4 text-sm font-semibold text-ink hover:border-line-accent"
+            className="ss-btn ss-btn-outline ss-btn-sm"
           >
             Cancel
           </button>
@@ -114,7 +114,7 @@ export function RenameBookmarkDialog({
             type="submit"
             aria-disabled={busy || value.trim().length === 0 || undefined}
             aria-busy={busy}
-            className="inline-flex h-11 items-center justify-center bg-violet px-4 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 aria-disabled:opacity-60"
+            className="ss-btn ss-btn-sm"
           >
             {busy ? "Saving" : "Save name"}
           </button>

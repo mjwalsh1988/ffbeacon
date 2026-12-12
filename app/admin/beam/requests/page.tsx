@@ -60,7 +60,7 @@ export default async function AdminBeamRequestsPage() {
         Back to Ask BEAM
       </Link>
 
-      <h1 className="mt-4 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+      <h1 className="ss-display text-[clamp(40px,5vw,64px)] mt-4">
         Learning requests
       </h1>
       <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-muted">

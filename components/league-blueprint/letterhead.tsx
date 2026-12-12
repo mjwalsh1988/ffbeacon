@@ -1,8 +1,8 @@
 /**
  * The letterhead at the top of the sheet: who wrote it (FF Beacon), what it
  * is (a Team Blueprint), who it is about (the team, the manager, the league),
- * the report details as a form with dotted leaders, and the overall grade in
- * a grade box, the way a report card leads with the mark.
+ * the report details as a form with dotted leaders, and the overall grade set
+ * huge in ss-display, the way a report card leads with the mark.
  *
  * Everything here comes from the stored view plus the league row, so the
  * letterhead and the body were written from the same numbers at the same
@@ -19,12 +19,9 @@ export const BLUEPRINT_TITLE_ID = "blueprint-title";
 
 function GradeBox({ overall }: { overall: number }) {
   return (
-    <div className="flex flex-col items-center justify-center border-2 border-line-accent bg-ground/40 px-6 py-5 text-center sm:w-48">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">Overall grade</p>
-      <p className="mt-2 font-mono text-6xl font-black leading-none tabular-nums sm:text-7xl">
-        {overall.toFixed(1)}
-      </p>
-      <p className="mt-2 font-mono text-[11px] uppercase tracking-wide text-ink-subtle">of 10</p>
+    <div className="min-w-0">
+      <p className="ss-display text-[clamp(140px,18vw,240px)] tracking-[-0.02em]">{overall.toFixed(1)}</p>
+      <p className="ss-label mt-1.5">Overall grade, out of 10</p>
     </div>
   );
 }
@@ -42,22 +39,30 @@ export function Letterhead({
   const h = view.header;
   const status = view.standing.status;
   return (
-    <header className="px-5 pb-6 pt-7 sm:px-8 sm:pt-8">
+    <header className="pb-6 pt-5">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <p className="flex items-center gap-2.5">
           {/* The site's own mark, decorative: the words beside it name the author. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/img/ff-beacon-mark-96.png" alt="" width={28} height={28} className="h-7 w-7 shrink-0" />
-          <span className="text-sm font-semibold text-ink">FF Beacon</span>
-          <span aria-hidden="true" className="h-3.5 w-px bg-line-accent" />
-          <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-accent">Team Blueprint</span>
+          <span className="text-base font-bold text-ink">FF Beacon</span>
+          <span aria-hidden="true" className="h-3.5 w-px bg-ink" />
+          <span className="ss-kicker">Team Blueprint</span>
         </p>
-        <p className="font-mono text-[11px] uppercase tracking-wide text-ink-subtle">{view.season} season report</p>
+        <p className="ss-label text-ink-subtle">{view.season} season report</p>
       </div>
 
-      <div className="mt-6 grid gap-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
+      <div className="flex flex-wrap items-end gap-x-12 gap-y-6 border-b-[3px] border-line pb-5">
+        <GradeBox overall={view.standing.overall} />
+        {status && (
+          <div className="px-2 pb-4">
+            <p className="ss-stamp ss-stamp-lg ss-stamp-violet">{status.label}</p>
+          </div>
+        )}
+      </div>
+      <div className="mt-6 flex flex-wrap items-end gap-x-12 gap-y-6">
         <div className="min-w-0">
-          <h2 id={BLUEPRINT_TITLE_ID} className="break-words text-3xl font-extrabold leading-tight tracking-tight text-ink sm:text-4xl">
+          <h2 id={BLUEPRINT_TITLE_ID} className="ss-display break-words text-[clamp(32px,4vw,44px)]">
             {h.teamName}
           </h2>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
@@ -82,7 +87,7 @@ export function Letterhead({
               {h.formatTags.map((t) => (
                 <li
                   key={t.key}
-                  className="border border-line px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-ink-muted"
+                  className="ss-tag"
                 >
                   {t.label}
                 </li>
@@ -90,7 +95,7 @@ export function Letterhead({
             </ul>
           )}
         </div>
-        <GradeBox overall={view.standing.overall} />
+        
       </div>
       {children && <div className="mt-6">{children}</div>}
     </header>

@@ -601,7 +601,7 @@ export function BoardEditor({
 
       <div id={listId}>
         {players.length === 0 ? (
-          <p className="border border-dashed border-line bg-ground/40 p-6 text-sm text-ink-muted">
+          <p className="border-t-[3px] border-line pt-4 text-base text-ink-muted">
             No players on this board yet. Build it by comparing, import our rankings, or search
             above to add your first one.
           </p>
@@ -641,7 +641,7 @@ export function BoardEditor({
                   <p className="sr-only">
                     Ranks {range.start} to {range.end}.
                   </p>
-                  <ol start={range.start} className="flex flex-col gap-2">
+                  <ol start={range.start} className="flex flex-col">
                     {players.slice(range.start - 1, range.end).map((player, i) => (
                       <PlayerRow key={player.playerId} {...rowProps(player, range.start - 1 + i)} />
                     ))}
@@ -651,7 +651,7 @@ export function BoardEditor({
             })}
           </div>
         ) : (
-          <ol className="flex flex-col gap-2">
+          <ol className="flex flex-col border-t-[3px] border-line">
             {visiblePlayers.map((player, i) => (
               <PlayerRow key={player.playerId} {...rowProps(player, i)} />
             ))}
@@ -688,7 +688,7 @@ function BoardHeader({
       <div className="min-w-0 flex-1">
         <label
           htmlFor={inputId}
-          className="block text-xs font-semibold uppercase tracking-[0.16em] text-accent"
+          className="ss-kicker block"
         >
           Board name
         </label>
@@ -704,9 +704,9 @@ function BoardHeader({
               event.currentTarget.blur();
             }
           }}
-          className="mt-2 w-full max-w-xl border border-transparent bg-transparent px-0 py-1 text-2xl font-semibold tracking-tight text-ink hover:border-line focus:border-violet-ink focus:bg-ground focus:px-3 focus:outline-none sm:text-3xl"
+          className="ss-field mt-2 max-w-xl !text-xl font-bold"
         />
-        <p className="mt-1 text-sm text-ink-muted">
+        <p className="mt-2 text-base text-ink-muted">
           {scopeLabel(scope, includesDefenders)} board, {playerCount} player
           {playerCount === 1 ? "" : "s"}.
         </p>
@@ -725,7 +725,7 @@ function SaveIndicator({ state }: { state: "idle" | "saving" | "saved" | "error"
   } as const;
   const { text, tone } = map[state];
   return (
-    <p aria-live="polite" className={`shrink-0 text-xs font-medium ${tone}`}>
+    <p aria-live="polite" className={`shrink-0 text-sm font-medium ${tone}`}>
       {text}
     </p>
   );
@@ -751,7 +751,7 @@ function TierControls({
   const switchId = useId();
   const hintId = useId();
   return (
-    <div className="space-y-4 border border-line bg-surface p-4">
+    <div className="ss-section space-y-4">
       <div className="flex flex-wrap items-center gap-4">
         <div className="flex items-center gap-3">
           <button
@@ -761,28 +761,28 @@ function TierControls({
             aria-checked={tiersEnabled}
             aria-describedby={hintId}
             onClick={() => onToggle(!tiersEnabled)}
-            className={`relative inline-flex h-6 w-11 shrink-0 items-center border transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-              tiersEnabled ? "border-violet-ink bg-violet/30" : "border-line bg-ground"
+            className={`relative inline-flex h-7 w-12 shrink-0 items-center border-2 border-line ${
+              tiersEnabled ? "bg-violet" : "bg-ground"
             }`}
           >
             <span
               aria-hidden="true"
-              className={`inline-block h-4 w-4 transform bg-ink transition-transform ${
-                tiersEnabled ? "translate-x-6" : "translate-x-1"
+              className={`inline-block h-4 w-4 transform ${
+                tiersEnabled ? "translate-x-6 bg-on-violet" : "translate-x-1 bg-ink"
               }`}
             />
           </button>
-          <label htmlFor={switchId} className="flex items-center gap-2 text-sm font-medium text-ink">
-            <Layers aria-hidden="true" className="h-4 w-4 text-violet-ink" />
+          <label htmlFor={switchId} className="flex items-center gap-2 text-base font-bold text-ink">
+            <Layers aria-hidden="true" className="h-4 w-4" />
             Tiers
           </label>
         </div>
         {tiersEnabled && (
-          <span className="text-sm text-ink-muted">
+          <span className="ss-fig text-sm text-ink-muted">
             {tierCount} tier{tierCount === 1 ? "" : "s"}
           </span>
         )}
-        <p id={hintId} className="text-xs text-ink-subtle">
+        <p id={hintId} className="text-sm text-ink-muted">
           {tiersEnabled
             ? "A tier line sits after a rank. It stays at that rank when players move past it."
             : "Turn on tiers to draw lines that split the board into bands."}
@@ -819,7 +819,7 @@ function TierLabelInput({
         onBlur={(event) => {
           if (event.target.value !== value) onCommit(tier, event.target.value);
         }}
-        className="h-11 w-36 border border-transparent bg-transparent px-2 text-base text-ink hover:border-line focus:border-violet-ink focus:bg-ground focus:outline-none sm:h-8 sm:text-sm"
+        className="ss-field !min-h-11 !w-44 !px-2 !text-[15px]"
       />
     </>
   );
@@ -852,7 +852,7 @@ type PlayerRowProps = {
 };
 
 const rowButton =
-  "inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line text-ink-muted hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-30 sm:h-9 sm:w-9";
+  "ss-btn ss-btn-outline ss-btn-sm !min-w-11 !px-0";
 
 function PlayerRow({
   player,
@@ -897,12 +897,8 @@ function PlayerRow({
   return (
     <li
       {...dragProps}
-      className={`flex flex-col gap-2 border bg-ground p-2.5 transition-colors sm:flex-row sm:items-center sm:gap-3 ${
-        isDropTarget
-          ? "border-accent"
-          : isDragging
-            ? "border-violet-ink/60 opacity-60"
-            : "border-line"
+      className={`flex flex-col gap-2 border-b border-line py-3 sm:flex-row sm:items-center sm:gap-3 ${
+        isDropTarget ? "bg-wash" : isDragging ? "border-dashed opacity-60" : ""
       }`}
     >
       <div className="flex min-w-0 flex-1 items-center gap-3">
@@ -914,13 +910,13 @@ function PlayerRow({
 
         {/* One real text node per figure; only the missing words are sr-only. */}
         <span className="flex shrink-0 items-center gap-1.5">
-          <span className="w-7 text-center font-mono text-sm tabular-nums text-ink-subtle">
+          <span className="ss-display min-w-9 text-center text-[30px]">
             <span className="sr-only">Rank </span>
             {rank}
             {tier != null && <span className="sr-only">, tier {tier}</span>}
           </span>
           {positionRank != null && (
-            <span className="border border-line bg-surface px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-accent">
+            <span className="ss-tag">
               <span className="sr-only">, {positionNoun(player.position)} rank </span>
               <span aria-hidden="true">{player.position}</span>
               {positionRank}
@@ -931,8 +927,8 @@ function PlayerRow({
         <PlayerHeadshot sleeperId={player.sleeperId} position={player.position} name={player.name} size={36} />
 
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-ink">{player.name}</p>
-          <p className="truncate text-xs text-ink-subtle">
+          <p className="truncate text-base font-bold text-ink">{player.name}</p>
+          <p className="truncate ss-fig text-sm text-ink-muted">
             {player.position}
             {player.team ? `, ${player.team}` : ""}
           </p>
@@ -942,7 +938,7 @@ function PlayerRow({
           <div className="flex shrink-0 flex-col items-end gap-0.5 text-right">
             {comparisons.map(({ comparison, gap }) => (
               <span key={comparison.label} className="flex items-center gap-1.5">
-                <span className="text-[10px] uppercase tracking-[0.1em] text-ink-subtle">
+                <span className="ss-label text-ink-subtle">
                   {comparison.label}
                 </span>
                 <RankGapChip gap={gap} subject={comparison.subject} />
@@ -987,7 +983,7 @@ function PlayerRow({
             type="button"
             onClick={() => onRemove(player.playerId)}
             aria-label={`Remove ${player.name} from the board`}
-            className={`${rowButton} hover:border-signal-danger/60 hover:text-signal-danger`}
+            className={rowButton}
           >
             <X aria-hidden="true" className="h-4 w-4" />
           </button>

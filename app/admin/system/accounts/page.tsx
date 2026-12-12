@@ -44,7 +44,7 @@ function viewHref(view: View, older: boolean): string {
   return query ? `${PAGE}?${query}` : PAGE;
 }
 
-const emptyBox = "mt-4 border border-line bg-surface/40 p-6 text-sm text-ink-muted";
+const emptyBox = "mt-4 text-sm text-ink-muted border-t-3 border-line pt-3";
 
 export default async function AccountsPage({
   searchParams,
@@ -94,10 +94,10 @@ export default async function AccountsPage({
   return (
     <div className="space-y-8">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-accent">
+        <p className="ss-kicker">
           System Settings
         </p>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-3xl">Accounts</h1>
+        <h1 className="ss-display text-[clamp(40px,5vw,64px)] mt-1">Accounts</h1>
         <p className="mt-2 max-w-3xl text-sm text-ink-muted">
           What the site saw when each account signed up, how it has used league pages since, and
           the signals that make an account look fake or abusive. The signals are advisory: nothing
@@ -108,7 +108,7 @@ export default async function AccountsPage({
       </div>
 
       <section aria-labelledby="accounts-backfill">
-        <h2 id="accounts-backfill" className="text-lg font-semibold tracking-tight text-ink">
+        <h2 id="accounts-backfill" className="ss-display text-[clamp(24px,3vw,32px)]">
           Accounts from before tracking
         </h2>
         <p className="mt-2 max-w-3xl text-sm text-ink-muted">
@@ -122,7 +122,7 @@ export default async function AccountsPage({
       </section>
 
       <section aria-labelledby="accounts-list">
-        <h2 id="accounts-list" className="text-lg font-semibold tracking-tight text-ink">
+        <h2 id="accounts-list" className="ss-display text-[clamp(24px,3vw,32px)]">
           {active.heading}
         </h2>
 
@@ -135,11 +135,7 @@ export default async function AccountsPage({
                   <Link
                     href={viewHref(v.id, older)}
                     aria-current={current ? "page" : undefined}
-                    className={`inline-flex min-h-11 items-center border px-4 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-                      current
-                        ? "border-accent text-accent"
-                        : "border-line text-ink-muted hover:border-accent/60 hover:text-ink"
-                    }`}
+                    className="ss-seg"
                   >
                     {v.label}
                   </Link>
@@ -152,7 +148,7 @@ export default async function AccountsPage({
         {failed || !result ? (
           <p
             role="alert"
-            className="mt-4 border border-signal-danger/40 bg-signal-danger/10 px-3 py-2 text-sm text-signal-danger"
+            className="mt-4 text-sm text-signal-danger border-t-3 border-flare-ink pt-3"
           >
             The account records could not be read. Reload the page to try again.
           </p>

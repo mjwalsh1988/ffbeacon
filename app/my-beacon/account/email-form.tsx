@@ -50,7 +50,7 @@ export function EmailForm({ currentEmail }: { currentEmail: string | null }) {
   return (
     <form onSubmit={submit} className="space-y-4" noValidate>
       <div>
-        <label htmlFor={emailId} className="block text-sm font-medium text-ink">
+        <label htmlFor={emailId} className="ss-field-label">
           Email address
         </label>
         <input
@@ -61,7 +61,7 @@ export function EmailForm({ currentEmail }: { currentEmail: string | null }) {
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           aria-describedby={`${emailId}-hint ${statusId}`}
-          className="mt-2 w-full border border-line bg-ground px-3 py-3 text-sm placeholder:text-ink-subtle focus:border-violet-ink focus:outline-none focus:ring-2 focus:ring-violet-ink/30"
+          className="ss-field"
         />
         <p id={`${emailId}-hint`} className="mt-1 text-xs text-ink-subtle">
           Changing your email sends a confirmation link to both the old and
@@ -72,7 +72,7 @@ export function EmailForm({ currentEmail }: { currentEmail: string | null }) {
       <button
         type="submit"
         disabled={disabled}
-        className="inline-flex min-h-11 items-center justify-center gap-2 border border-line bg-surface-elevated px-5 text-sm font-semibold text-ink transition-colors hover:border-line-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="ss-btn"
       >
         <Mail aria-hidden="true" className="h-4 w-4" />
         {pending ? "Sending confirmation..." : "Update email"}
@@ -87,13 +87,13 @@ export function EmailForm({ currentEmail }: { currentEmail: string | null }) {
         {status.kind === "error" && (
           <p
             role="alert"
-            className="border border-signal-danger/40 bg-signal-danger/10 px-3 py-2 text-signal-danger"
+            className="border-l-4 border-flare-ink pl-3 font-semibold text-signal-danger"
           >
             {status.message}
           </p>
         )}
         {status.kind === "sent" && (
-          <p className="border border-signal-success/40 bg-signal-success/10 px-3 py-2 text-signal-success">
+          <p className="border-l-4 border-line pl-3 font-semibold text-ink">
             Confirmation sent to{" "}
             <span className="font-semibold break-all">{status.email}</span> and
             your current address. Click both links to finish the switch.

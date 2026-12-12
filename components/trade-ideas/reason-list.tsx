@@ -48,8 +48,6 @@ const TONE: Record<
     word: string;
     Icon: typeof ArrowUpRight;
     text: string;
-    border: string;
-    card: string;
     rank: number;
   }
 > = {
@@ -57,24 +55,18 @@ const TONE: Record<
     word: "Helps",
     Icon: ArrowUpRight,
     text: "text-signal-success",
-    border: "border-l-signal-success",
-    card: "border-signal-success/30 bg-signal-success/[0.05]",
     rank: 0,
   },
   neutral: {
     word: "Note",
     Icon: Minus,
     text: "text-ink-muted",
-    border: "border-l-line-accent",
-    card: "border-line bg-ground/50",
     rank: 1,
   },
   bad: {
     word: "Costs",
     Icon: ArrowDownRight,
     text: "text-signal-danger",
-    border: "border-l-signal-danger",
-    card: "border-signal-danger/30 bg-signal-danger/[0.05]",
     rank: 2,
   },
 };
@@ -110,7 +102,7 @@ export function ReasonList({
       ) : (
         <ul
           aria-labelledby={headingId}
-          className="grid gap-3 md:grid-cols-2"
+          className="grid gap-x-8 md:grid-cols-2"
         >
           {ordered.map((reason) => {
             const tone = TONE[reason.tone];
@@ -118,13 +110,12 @@ export function ReasonList({
             return (
               <li
                 key={reason.kind + reason.label}
-                // items-stretch by default in a grid, so two cards on one row
-                // share a height and the tinted edge runs the full depth of the
-                // taller one rather than stopping halfway down.
-                className={`h-full border border-l-[3px] px-3 py-2.5 ${tone.card} ${tone.border}`}
+                // A ruled row, not a card: a 1 px rule opens each reason and the
+                // word (Helps, Note, Costs) carries the direction, not a tint.
+                className="border-t border-line py-3"
               >
                 <p
-                  className={`flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] ${tone.text}`}
+                  className={`ss-label flex items-center gap-1.5 font-bold ${tone.text}`}
                 >
                   <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
                   {tone.word}
@@ -143,11 +134,11 @@ export function ReasonList({
 
       {caveats.length > 0 && (
         <section aria-label="Worth knowing" className="mt-5">
-          <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-ink-muted">
+          <h4 className="ss-kicker flex items-center gap-1.5 border-t-3 border-line pt-3">
             <Info aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
             Worth knowing
           </h4>
-          <ul className="mt-2 space-y-1.5 border border-line bg-ground/50 px-3 py-2.5">
+          <ul className="mt-2 space-y-1.5">
             {caveats.map((caveat) => (
               <li key={caveat} className="text-sm leading-relaxed text-ink-muted">
                 {caveat}

@@ -24,12 +24,12 @@ export function WeekStrip({
   return (
     <section
       aria-labelledby={headingId}
-      className="border border-line bg-surface/40 p-4"
+      className="border-t-3 border-line pt-4"
     >
-      <h4 id={headingId} className="text-sm font-semibold text-ink">
+      <h4 id={headingId} className="ss-display text-[28px] text-ink">
         {mode === "league" ? "Week by week" : "His remaining schedule"}
       </h4>
-      <ul role="list" className="mt-3 flex flex-wrap gap-2">
+      <ul role="list" className="mt-3 flex flex-wrap gap-x-4 gap-y-3">
         {weeks.map((week) => {
           const good =
             mode === "league" ? week.startsForYou : week.opponentMultiplier >= 1.08;
@@ -37,21 +37,21 @@ export function WeekStrip({
           return (
             <li
               key={week.week}
-              className={`inline-flex min-h-11 min-w-[5rem] flex-col justify-center border px-3 py-1.5 ${
+              className={`inline-flex min-h-11 min-w-[5rem] flex-col justify-center pt-1.5 ${
                 good
-                  ? "border-accent/40 bg-accent/10"
+                  ? "border-t-3 border-line"
                   : tough
-                    ? "border-signal-danger/40 bg-signal-danger/5"
-                    : "border-line bg-ground/50"
+                    ? "border-t-3 border-dashed border-line"
+                    : "border-t border-line"
               }`}
             >
-              <span className="text-[11px] font-semibold text-ink-subtle">
+              <span className="ss-label text-ink-subtle">
                 Week {week.week}
                 {week.opponent ? ` vs ${week.opponent}` : ""}
               </span>
               <span
-                className={`font-mono text-xs font-bold tabular-nums ${
-                  good ? "text-accent" : tough ? "text-signal-danger" : "text-ink-subtle"
+                className={`ss-fig text-sm font-bold ${
+                  good ? "text-ink" : tough ? "text-signal-danger" : "text-ink-subtle"
                 }`}
               >
                 {mode === "league" ? (

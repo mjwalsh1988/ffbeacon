@@ -6,6 +6,7 @@ import { ArrowUp, ArrowDown } from "lucide-react";
 import { PlayerHeadshot } from "@/components/player-headshot";
 import { BottomSheet } from "@/components/bottom-sheet";
 import { BeaconValue } from "@/components/beacon-value-icon";
+import { PositionChip } from "@/components/position-chip";
 import { useRadioGroup } from "@/lib/use-radio-group";
 
 export type RankingsRow = {
@@ -239,14 +240,12 @@ export function RankingsTable({
       {/* Mobile-only sort chip row. Each chip flips both the sort AND the
           dynamic third column on the table below, so users always see the
           metric they're sorting by. */}
-      <div className="mb-3 border-y border-line py-3 md:hidden">
-        <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-subtle">
-          Sort by
-        </p>
+      <div className="mb-3 py-3 md:hidden">
+        <p className="ss-label mb-2 font-semibold text-ink-muted">Sort by</p>
         <div
           role="radiogroup"
           aria-label="Sort rankings by"
-          className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1"
+          className="ss-scroll flex overflow-x-auto pb-1 pl-0.5"
         >
           {mobileSortOptions.map((opt, index) => {
             const isActive = opt.key === sortKey;
@@ -266,10 +265,8 @@ export function RankingsTable({
                 tabIndex={sortRadios.tabIndexFor(index)}
                 onKeyDown={(event) => sortRadios.onKeyDown(event, index)}
                 onClick={() => handleMobileSort(opt.key, opt.defaultDir)}
-                className={`inline-flex min-h-11 flex-shrink-0 items-center gap-1 border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-                  isActive
-                    ? "text-violet-ink bg-violet/15 text-ink"
-                    : "border-line bg-ground text-ink-muted hover:border-line-accent hover:text-ink"
+                className={`ss-seg shrink-0 gap-1 whitespace-nowrap ${
+                  index === 0 ? "" : "-ml-0.5"
                 }`}
                 aria-label={
                   isActive
@@ -293,8 +290,8 @@ export function RankingsTable({
         </div>
       </div>
 
-      <div className="overflow-x-auto border border-line">
-        <table className="w-full text-sm">
+      <div className="ss-scroll overflow-x-auto">
+        <table className="ss-table">
           <caption className="sr-only">
             Player rankings. Sortable by rank, name, team, position, tier, value, the
             gap to the next player at the same position, 30-day rank movement, and
@@ -311,7 +308,7 @@ export function RankingsTable({
               becomes legal without either layout changing. Whichever row the
               breakpoint hides is display:none, so assistive tech is offered
               exactly one header row, the same as before. */}
-          <thead className="ss-label border-b-3 border-line text-ink">
+          <thead>
             {/* Desktop. Hidden on mobile because the chip row above and the
                 compact 3-column body handle sort + columns differently. */}
             <tr className="hidden md:table-row">
@@ -332,22 +329,22 @@ export function RankingsTable({
                   : col.key === "name"
                     ? "text-left"
                     : "text-center";
-                const sidePad = isFirst ? "pl-4" : isLast ? "pr-4" : "";
+                const sidePad = isFirst ? "pl-1" : isLast ? "pr-1" : "";
                 const widthHint =
                   col.key === "overall_rank" || col.key === "position_rank"
-                    ? "w-16"
+                    ? "w-20"
                     : "";
                 return (
                   <th
                     key={`${col.key}-${idx}`}
                     scope="col"
                     aria-sort={sortAttr}
-                    className={`px-3 py-3 ${align} ${sidePad} ${widthHint}`.trim()}
+                    className={`px-2 ${align} ${sidePad} ${widthHint}`.trim()}
                   >
                     <button
                       type="button"
                       onClick={() => toggle(col.key)}
-                      className={`inline-flex min-h-[44px] items-center gap-1 hover:text-ink ${
+                      className={`inline-flex min-h-[44px] items-center gap-1 uppercase hover:underline ${
                         col.numeric ? "justify-center" : ""
                       }`}
                     >
@@ -368,35 +365,37 @@ export function RankingsTable({
             {/* Mobile (Rank, Player, dynamic metric). Renders only below md
                 and reflects the active mobile sort chip in the third cell. */}
             <tr className="md:hidden">
-              <th scope="col" className="w-14 py-3 pl-4 pr-2 text-center">
+              <th scope="col" className="w-14 pl-1 pr-2 text-center">
                 Rank
               </th>
-              <th scope="col" className="px-3 py-3 text-left">
+              <th scope="col" className="px-2 text-left">
                 Player
               </th>
-              <th scope="col" className="py-3 pl-2 pr-4 text-center">
+              <th scope="col" className="pl-2 pr-1 text-center">
                 {mobileMetricLabel(sortKey, mobileSortOptions, positional)}
               </th>
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-line">
+          <tbody>
             {sorted.map((row) => (
               <tr key={row.slug} className="hover:bg-wash">
-                <td className="w-14 py-3 pl-4 pr-2 text-center font-mono tabular-nums text-ink-muted md:w-16 md:px-3">
-                  {positional ? row.position_rank : row.overall_rank}
+                <td className="w-14 pl-1 pr-2 text-center align-top md:w-20 md:px-2 md:align-middle">
+                  <span className="ss-display block text-[30px] md:text-[32px]">
+                    {positional ? row.position_rank : row.overall_rank}
+                  </span>
                   {positional && (
-                    <span className="mt-0.5 block text-[10px] leading-tight text-ink-subtle md:hidden">
+                    <span className="mt-0.5 block text-[11px] leading-tight text-ink-subtle md:hidden">
                       OVR {row.overall_rank}
                     </span>
                   )}
                 </td>
                 {positional && (
-                  <td className="hidden w-16 px-3 py-3 text-center font-mono tabular-nums text-ink-muted md:table-cell">
+                  <td className="hidden w-20 px-2 text-center font-mono tabular-nums text-ink-muted md:table-cell">
                     {row.overall_rank}
                   </td>
                 )}
-                <td className="px-3 py-3 text-left">
+                <td className="px-2 text-left align-top md:align-middle">
                   {/* Mobile: tap-to-open sheet. Desktop: link to full player profile. */}
                   <button
                     type="button"
@@ -412,12 +411,12 @@ export function RankingsTable({
                       size={32}
                     />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium text-ink">
+                      <span className="block truncate font-bold text-ink">
                         {row.name}
                       </span>
                       {row.status !== "active" && (
                         <span
-                          className="mt-0.5 inline-flex bg-signal-warning/15 px-1.5 py-0.5 text-[10px] uppercase text-signal-warning"
+                          className="mt-0.5 inline-flex ss-tag ss-tag-flare"
                           aria-label={`Injury status: ${row.status}`}
                         >
                           {row.status}
@@ -425,6 +424,31 @@ export function RankingsTable({
                       )}
                     </span>
                   </button>
+                  {/* Phone second line: team, position, and the figures the
+                      third column is not already showing. Outside the button
+                      so its accessible name does not replace them. */}
+                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 pl-[42px] text-sm md:hidden">
+                    <span className="text-ink-muted">{row.team ?? "-"}</span>
+                    <PositionChip position={row.position} />
+                    {mobileMetricKey(sortKey, positional) !== "value" &&
+                      row.value !== null && (
+                        <span className="font-mono tabular-nums">
+                          <BeaconValue show={valueIsBeacon}>
+                            {row.value.toLocaleString("en-US")}
+                          </BeaconValue>
+                        </span>
+                      )}
+                    {mobileMetricKey(sortKey, positional) !== "rank_change_30d" && (
+                      <span className="font-mono tabular-nums">
+                        <RankTrendCell row={row} />
+                      </span>
+                    )}
+                    {mobileMetricKey(sortKey, positional) !== "change_30d_pct" && (
+                      <span className="font-mono tabular-nums">
+                        <ValueTrendCell row={row} />
+                      </span>
+                    )}
+                  </div>
                   <div className="hidden items-center gap-2.5 md:flex">
                     <PlayerHeadshot
                       sleeperId={row.sleeper_id}
@@ -435,13 +459,13 @@ export function RankingsTable({
                     <div className="min-w-0 flex-1">
                       <Link
                         href={`/players/${row.slug}`}
-                        className="font-medium text-ink hover:text-violet-ink"
+                        className="font-bold text-ink hover:underline"
                       >
                         {row.name}
                       </Link>
                       {row.status !== "active" && (
                         <span
-                          className="ml-2 bg-signal-warning/15 px-1.5 py-0.5 text-xs uppercase text-signal-warning"
+                          className="ml-2 ss-tag ss-tag-flare"
                           aria-label={`Injury status: ${row.status}`}
                         >
                           {row.status}
@@ -452,7 +476,7 @@ export function RankingsTable({
                 </td>
 
                 {/* Mobile dynamic metric cell, renders only at <md. */}
-                <td className="py-3 pl-2 pr-4 text-center font-mono tabular-nums md:hidden">
+                <td className="pl-2 pr-1 text-center align-top font-mono tabular-nums md:hidden">
                   <MobileMetricCell
                     row={row}
                     sortKey={sortKey}
@@ -462,22 +486,22 @@ export function RankingsTable({
                 </td>
 
                 {/* Desktop-only cells. */}
-                <td className="hidden px-3 py-3 text-center text-ink-muted md:table-cell">
+                <td className="hidden px-2 text-center text-ink-muted md:table-cell">
                   {row.team ?? "-"}
                 </td>
-                <td className="hidden px-3 py-3 text-center md:table-cell">
-                  <span className="font-mono text-xs text-accent">{row.position}</span>
+                <td className="hidden px-2 text-center md:table-cell">
+                  <PositionChip position={row.position} />
                 </td>
                 {!positional && (
-                  <td className="hidden px-3 py-3 text-center font-mono tabular-nums text-ink-muted md:table-cell">
+                  <td className="hidden px-2 text-center font-mono tabular-nums text-ink-muted md:table-cell">
                     {row.position}
                     {row.position_rank}
                   </td>
                 )}
-                <td className="hidden px-3 py-3 text-center md:table-cell">
+                <td className="hidden px-2 text-center md:table-cell">
                   <TierCell row={row} />
                 </td>
-                <td className="hidden px-3 py-3 text-center font-mono tabular-nums md:table-cell">
+                <td className="hidden px-2 text-center font-mono font-semibold tabular-nums md:table-cell">
                   {row.value !== null ? (
                     <BeaconValue show={valueIsBeacon}>
                       {row.value.toLocaleString("en-US")}
@@ -486,15 +510,15 @@ export function RankingsTable({
                     "-"
                   )}
                 </td>
-                <td className="hidden px-2.5 py-3 text-center font-mono tabular-nums md:table-cell">
+                <td className="hidden px-2 text-center font-mono tabular-nums md:table-cell">
                   <GapCell row={row} />
                 </td>
-                <td className="hidden px-2.5 py-3 text-center font-mono tabular-nums md:table-cell">
+                <td className="hidden px-2 text-center font-mono tabular-nums md:table-cell">
                   <span className="inline-flex justify-center">
                     <RankTrendCell row={row} />
                   </span>
                 </td>
-                <td className="hidden py-3 pl-2.5 pr-4 text-center font-mono tabular-nums md:table-cell">
+                <td className="hidden pl-2 pr-1 text-center font-mono tabular-nums md:table-cell">
                   <span className="inline-flex justify-center">
                     <ValueTrendCell row={row} />
                   </span>
@@ -556,8 +580,8 @@ function mobileMetricLabel(
  * percentile sixth of the whole board the database column holds. A reader
  * cannot see that from "T2" alone, so the size of the tier and the fact that
  * it is positional both live in the accessible name, and the first player in
- * each tier takes a cyan ring so the cliffs are visible down the column
- * without reading a single number.
+ * each tier takes the filled ink tag so the cliffs are visible down the
+ * column without reading a single number.
  */
 function TierCell({ row }: { row: RankingsRow }) {
   if (row.tier === null) {
@@ -574,13 +598,7 @@ function TierCell({ row }: { row: RankingsRow }) {
       : `, ${size} ${size === 1 ? "player" : "players"} in it`;
   const top = row.startsTier ? ", top of the tier" : "";
   return (
-    <span
-      className={`inline-flex px-2 py-0.5 text-xs ${
-        row.startsTier
-          ? "bg-accent/10 text-accent ring-1 ring-inset outline-focus/40"
-          : "bg-wash"
-      }`}
-    >
+    <span className={`ss-tag ${row.startsTier ? "ss-tag-ink" : ""}`}>
       T{row.tier}
       <span className="sr-only">{`, ${row.position}${depth}${top}`}</span>
     </span>
@@ -596,8 +614,8 @@ function TierCell({ row }: { row: RankingsRow }) {
  * backwards. It is per POSITION, never to the next row on screen, because the
  * receiver sitting between two running backs is not a choice anybody faces.
  *
- * A gap that IS a tier boundary is toned, so the cliffs stand out down the
- * column, and it is the same boundary the tier ring marks rather than a
+ * A gap that IS a tier boundary is set in the accent, so the cliffs stand out down the
+ * column, and it is the same boundary the filled tier tag marks rather than a
  * percentage threshold of its own. Those were two different rules once, and
  * they disagreed in both directions: a pass-two tier cut lands on whatever the
  * steepest step in an over-wide run happens to be, which is often well under
@@ -704,7 +722,7 @@ function PlayerDetailSheet({
               size={56}
             />
             <div className="min-w-0 flex-1">
-              <h2 className="truncate text-lg font-semibold tracking-tight text-ink">
+              <h2 className="ss-display truncate text-[28px] text-ink">
                 {row.name}
               </h2>
               <p className="truncate text-xs text-ink-subtle">
@@ -714,7 +732,7 @@ function PlayerDetailSheet({
               </p>
               {row.status !== "active" && (
                 <span
-                  className="mt-1 inline-flex bg-signal-warning/15 px-1.5 py-0.5 text-[10px] uppercase text-signal-warning"
+                  className="mt-1 inline-flex ss-tag ss-tag-flare"
                   aria-label={`Injury status: ${row.status}`}
                 >
                   {row.status}
@@ -725,7 +743,7 @@ function PlayerDetailSheet({
               type="button"
               onClick={onClose}
               aria-label="Close player details"
-              className="-mr-1 inline-flex h-11 w-11 flex-shrink-0 items-center justify-center border border-line text-ink-muted hover:border-line-accent hover:text-ink"
+              className="ss-seg -mr-1 h-11 w-11 flex-shrink-0 px-0"
             >
               <span aria-hidden="true">✕</span>
             </button>
@@ -764,8 +782,8 @@ function PlayerDetailSheet({
               row.high_30d !== undefined &&
               row.low_30d !== null &&
               row.low_30d !== undefined && (
-                <div className="col-span-2 border border-line bg-ground/60 px-3 py-2.5">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+                <div className="col-span-2 border-t border-line py-2.5">
+                  <p className="ss-label font-semibold text-ink-subtle">
                     30-day range
                   </p>
                   <p className="mt-1 font-mono text-base font-semibold tabular-nums text-ink">
@@ -785,7 +803,7 @@ function PlayerDetailSheet({
             <Link
               href={`/players/${row.slug}`}
               onClick={onClose}
-              className="inline-flex min-h-11 items-center justify-center bg-violet px-4 py-3 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="ss-btn"
             >
               View full profile →
             </Link>
@@ -811,10 +829,8 @@ function MetricTile({
   value: React.ReactNode;
 }) {
   return (
-    <div className="border border-line bg-ground/60 px-3 py-2.5">
-      <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
-        {label}
-      </p>
+    <div className="border-t border-line py-2.5">
+      <p className="ss-label font-semibold text-ink-subtle">{label}</p>
       <p className="mt-1 font-mono text-base font-semibold tabular-nums text-ink">
         {value}
       </p>
@@ -862,15 +878,12 @@ function RankTrendCell({ row }: { row: RankingsRow }) {
     );
   }
   const isUp = change > 0;
-  const tone = isUp ? "text-signal-positive" : "text-signal-warning";
-  const Icon = isUp ? ArrowUp : ArrowDown;
   const places = Math.abs(change);
   return (
     <span
-      className={`inline-flex items-center justify-center gap-1 ${tone}`}
+      className={`inline-flex items-center justify-center ${isUp ? "ss-up" : "ss-down"}`}
       title={title}
     >
-      <Icon aria-hidden="true" className="h-3.5 w-3.5" />
       {places}
       <span className="sr-only">
         {` ${places === 1 ? "place" : "places"} ${isUp ? "gained" : "lost"} over the last 30 days${cadenceNote}`}
@@ -919,15 +932,12 @@ function ValueTrendCell({ row }: { row: RankingsRow }) {
     );
   }
   const isUp = pct > 0;
-  const tone = isUp ? "text-signal-positive" : "text-signal-warning";
-  const Icon = isUp ? ArrowUp : ArrowDown;
   const pctText = `${isUp ? "+" : ""}${pct.toFixed(1)}%`;
   return (
     <span
-      className={`inline-flex items-center justify-center gap-1 ${tone}`}
+      className={`inline-flex items-center justify-center ${isUp ? "ss-up" : "ss-down"}`}
       title={title}
     >
-      <Icon aria-hidden="true" className="h-3.5 w-3.5" />
       {pctText}
       <span className="sr-only">
         {` value ${isUp ? "gained" : "lost"} over the last 30 days${cadenceNote}`}

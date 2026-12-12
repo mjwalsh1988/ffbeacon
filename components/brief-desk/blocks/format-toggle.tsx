@@ -44,8 +44,8 @@ export function FormatToggle({
 
   return (
     <div>
-      <fieldset className="border border-line bg-surface/60 p-3">
-        <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-ink-subtle">Show values for</legend>
+      <fieldset className="border-t border-line py-3">
+        <legend className="ss-label px-1 font-semibold text-ink-subtle">Show values for</legend>
         <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
           {formats.map((f) => (
             <label key={f.slug} className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-ink">
@@ -55,7 +55,7 @@ export function FormatToggle({
                 value={f.slug}
                 checked={chosen === f.slug}
                 onChange={() => setChosen(f.slug)}
-                className="h-4 w-4 accent-[#22D3EE]"
+                className="h-4 w-4 accent-ink"
               />
               {f.display}
             </label>
@@ -71,17 +71,17 @@ export function FormatToggle({
           <p className="mt-2 text-sm text-ink-muted">This dataset carries no columns for the chosen format.</p>
         ) : (
           <div
-            className="mt-2 overflow-x-auto"
+            className="ss-scroll mt-2 overflow-x-auto"
             role="region"
             tabIndex={0}
             aria-label={`${dataset.title || "Value movers by format"}: ${chosenFormat?.display ?? chosen}`}
           >
-            <table className="w-full min-w-[18rem] border-collapse text-left text-xs">
+            <table className="ss-table min-w-[18rem]">
               <caption className="sr-only">
                 {dataset.title || "Value movers by format"}: {chosenFormat?.display ?? chosen}
               </caption>
               <thead>
-                <tr className="border-b border-line text-[10px] uppercase tracking-wide text-ink-subtle">
+                <tr className="text-ink-subtle">
                   <th scope="col" className="py-1.5 pr-3 font-semibold">
                     Player
                   </th>
@@ -98,7 +98,7 @@ export function FormatToggle({
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line/60">
+              <tbody>
                 {dataset.rows.map((row, i) => {
                   const p = readPlayer(row);
                   return (

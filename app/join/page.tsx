@@ -92,7 +92,7 @@ export default function JoinDiscordPage() {
               <Link
                 href={DISCORD_INVITE_URL}
                 rel="noopener noreferrer"
-                className="inline-flex min-h-11 items-center justify-center px-5 py-3 text-sm font-semibold text-bg transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="ss-btn"
               >
                 Open Discord invite
               </Link>

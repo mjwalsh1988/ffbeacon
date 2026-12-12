@@ -4,16 +4,7 @@ import { isValidLeagueId } from "@/lib/on-the-clock/validation";
 import { isWeekSettled, loadLeaderboardsCached } from "@/lib/league-leaderboards/load";
 import { buildLeaderboardsShareCard, type LeaderboardsShareRow } from "@/lib/league-leaderboards/share";
 import { loadRemoteImages, sleeperPlayerImageUrl } from "@/lib/og/assets";
-import {
-  fitText,
-  OG_COLORS as C,
-  OG_GRADIENT,
-  OG_POSITION_COLORS,
-  OG_ROOT_STYLE,
-  OgAccentBar,
-  OgBrandMark,
-  ogResponseOptions,
-} from "@/lib/og/brand";
+import { fitText, OG_COLORS as C, OG_DISPLAY_STYLE, OG_MONO_STYLE, OG_POSITION_COLORS, OG_ROOT_STYLE, OgAccentBar, OgBrandMark, ogResponseOptions } from "@/lib/og/brand";
 import { clip } from "@/lib/og/display-name";
 import { renderHeadlineCard } from "@/lib/og/headline-card";
 
@@ -25,8 +16,8 @@ export const runtime = "nodejs";
  * 1200x630 share card for a league's Leaderboards: the leader on a podium
  * card at the left with his photo and his total, the next four in a list at
  * the right, whose roster each one is on (or "Free agent"), and the high team
- * score along the bottom. FF Beacon brand only: the beacon gradient, Geist,
- * the wordmark. No gold.
+ * score along the bottom. FF Beacon brand only: the night palette with one lamp
+ * highlight, the brand faces, the wordmark. Rules in place of boxes.
  *
  * Content comes from buildLeaderboardsShareCard, the same object the page's
  * copy button reads back as a sentence, so the picture and its description
@@ -41,7 +32,6 @@ export const runtime = "nodejs";
 // copies and the sentence announced with it name the same owners after a claim.
 const LONG_CACHE = "public, s-maxage=600, stale-while-revalidate=600";
 const SHORT_CACHE = "public, s-maxage=300, stale-while-revalidate=600";
-const PANEL = "#0B0B14";
 
 function weekParam(url: string): number | null {
   const raw = new URL(url).searchParams.get("week");
@@ -64,18 +54,18 @@ function placeholder(top: string, bottom: string, subhead: string): ImageRespons
   );
 }
 
+/** A square position tag. Positions differ by their letters; lamp is kept for the one highlight. */
 function PosPill({ position }: { position: string }) {
-  const color = OG_POSITION_COLORS[position] ?? C.inkMuted;
+  const color = OG_POSITION_COLORS[position] === C.lamp ? C.ink : (OG_POSITION_COLORS[position] ?? C.muted);
   return (
     <div
       style={{
+        ...OG_MONO_STYLE,
         display: "flex",
         padding: "2px 10px",
-        borderRadius: 8,
         border: `2px solid ${color}`,
         color,
         fontSize: 18,
-        fontWeight: 900,
       }}
     >
       {position}
@@ -90,9 +80,8 @@ function OwnerLine({ row, size }: { row: LeaderboardsShareRow; size: number }) {
         style={{
           display: "flex",
           padding: "2px 12px",
-          borderRadius: 999,
-          border: `2px dashed ${C.inkSubtle}`,
-          color: C.inkMuted,
+          border: `2px dashed ${C.muted}`,
+          color: C.muted,
           fontSize: size,
           fontWeight: 700,
         }}
@@ -102,24 +91,24 @@ function OwnerLine({ row, size }: { row: LeaderboardsShareRow; size: number }) {
     );
   }
   return (
-    <div style={{ display: "flex", color: C.inkMuted, fontSize: size, fontWeight: 500 }}>
+    <div style={{ display: "flex", color: C.muted, fontSize: size, fontWeight: 500 }}>
       {`on ${clip(row.ownerName, 24)}`}
     </div>
   );
 }
 
-function Photo({ src, size, radius }: { src: string | null; size: number; radius: number }) {
+function Photo({ src, size }: { src: string | null; size: number }) {
   if (!src) {
     return (
       <div
-        style={{ display: "flex", width: size, height: size, borderRadius: radius, background: C.line }}
+        style={{ display: "flex", width: size, height: size, background: C.ink }}
       />
     );
   }
   return (
     // Satori draws this into a PNG; next/image has nothing to optimize here.
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt="" width={size} height={size} style={{ width: size, height: size, borderRadius: radius, objectFit: "cover", background: C.line }} />
+    <img src={src} alt="" width={size} height={size} style={{ width: size, height: size, objectFit: "cover", background: C.ink }} />
   );
 }
 
@@ -180,42 +169,29 @@ export async function GET(
     (
       <div style={{ ...OG_ROOT_STYLE, padding: "36px 52px 30px 52px" }}>
         <OgAccentBar />
-        <div
-          style={{
-            position: "absolute",
-            top: -160,
-            left: -120,
-            width: 560,
-            height: 560,
-            borderRadius: 280,
-            background: "radial-gradient(circle, rgba(168,85,247,0.30) 0%, rgba(168,85,247,0) 70%)",
-          }}
-        />
-
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <OgBrandMark size={34} />
           <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
-            <div style={{ display: "flex", color: C.cyan, fontSize: 16, fontWeight: 900, letterSpacing: 3 }}>
+            <div style={{ ...OG_MONO_STYLE, display: "flex", color: C.muted, fontSize: 16, letterSpacing: 3 }}>
               LEADERBOARDS
             </div>
-            <div style={{ display: "flex", color: C.inkMuted, fontSize: leagueName.fontSize, fontWeight: 500 }}>
+            <div style={{ display: "flex", color: C.muted, fontSize: leagueName.fontSize, fontWeight: 500 }}>
               {leagueName.text}
             </div>
           </div>
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: 16, marginTop: 14 }}>
-          <div style={{ display: "flex", fontSize: 54, fontWeight: 900, letterSpacing: -1 }}>{card.title}</div>
+          <div style={{ ...OG_DISPLAY_STYLE, display: "flex", fontSize: 64, lineHeight: 1.05 }}>{card.title}</div>
           {card.playoff && (
             <div
               style={{
+                ...OG_MONO_STYLE,
                 display: "flex",
                 padding: "4px 14px",
-                borderRadius: 999,
-                background: "rgba(168,85,247,0.22)",
-                color: C.purple,
+                border: `1px solid ${C.ink}`,
+                color: C.ink,
                 fontSize: 18,
-                fontWeight: 900,
                 letterSpacing: 2,
               }}
             >
@@ -225,9 +201,8 @@ export async function GET(
         </div>
 
         <div style={{ display: "flex", gap: 24, marginTop: 18, flex: 1 }}>
-          {/* The leader. A gradient frame drawn as a padded gradient box with
-              the panel inside it, which satori renders reliably. */}
-          <div style={{ display: "flex", width: 380, padding: 3, borderRadius: 24, background: OG_GRADIENT }}>
+          {/* The leader: a 3 px ink rule across the top, no box. */}
+          <div style={{ display: "flex", width: 380, borderTop: `3px solid ${C.ink}` }}>
             <div
               style={{
                 display: "flex",
@@ -235,48 +210,46 @@ export async function GET(
                 alignItems: "center",
                 justifyContent: "center",
                 width: "100%",
-                borderRadius: 21,
-                background: PANEL,
-                padding: "20px 22px",
+                padding: "20px 22px 20px 0",
               }}
             >
               {/* Photo left, name right, so the card spends its height on the
                   number. Nothing here is stacked tighter than its own size. */}
               <div style={{ display: "flex", alignItems: "center", gap: 16, width: "100%" }}>
-                <div style={{ display: "flex", padding: 4, borderRadius: 20, background: OG_GRADIENT }}>
-                  <Photo src={photos[0]} size={112} radius={16} />
+                <div style={{ display: "flex" }}>
+                  <Photo src={photos[0]} size={112} />
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", flex: 1, gap: 8 }}>
                   <div
                     style={{
+                      ...OG_MONO_STYLE,
                       display: "flex",
                       alignSelf: "flex-start",
                       padding: "2px 14px",
-                      borderRadius: 999,
-                      border: `2px solid ${C.cyan}`,
-                      color: C.cyan,
+                      border: `2px solid ${C.ink}`,
+                      color: C.ink,
                       fontSize: 18,
-                      fontWeight: 900,
                     }}
                   >
                     1st
                   </div>
-                  <div style={{ display: "flex", fontSize: leaderName.fontSize, fontWeight: 900, lineHeight: 1.1 }}>
+                  <div style={{ ...OG_DISPLAY_STYLE, display: "flex", fontSize: leaderName.fontSize + 6, lineHeight: 1.1 }}>
                     {leaderName.text}
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                     <PosPill position={leader.position} />
                     {leader.nflTeam && (
-                      <div style={{ display: "flex", color: C.inkMuted, fontSize: 20, fontWeight: 700 }}>{leader.nflTeam}</div>
+                      <div style={{ display: "flex", color: C.muted, fontSize: 20, fontWeight: 700 }}>{leader.nflTeam}</div>
                     )}
                   </div>
                 </div>
               </div>
               <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 18 }}>
-                <div style={{ display: "flex", fontSize: 72, fontWeight: 900, color: C.cyan, letterSpacing: -2 }}>
+                {/* The one lamp highlight in the image: the leader's total. */}
+                <div style={{ ...OG_MONO_STYLE, display: "flex", fontSize: 64, color: C.lamp }}>
                   {leader.points.toFixed(1)}
                 </div>
-                <div style={{ display: "flex", fontSize: 20, color: C.inkMuted, fontWeight: 700 }}>pts</div>
+                <div style={{ ...OG_MONO_STYLE, display: "flex", fontSize: 20, color: C.muted }}>pts</div>
               </div>
               <div style={{ display: "flex", marginTop: 4 }}>
                 <OwnerLine row={leader} size={20} />
@@ -292,37 +265,35 @@ export async function GET(
                   display: "flex",
                   alignItems: "center",
                   gap: 16,
-                  padding: "10px 18px",
-                  borderRadius: 18,
-                  background: PANEL,
-                  border: `1px solid ${C.line}`,
+                  padding: "10px 0",
+                  borderBottom: `1px solid ${C.ink}`,
                   flex: 1,
                 }}
               >
                 <div
                   style={{
+                    ...OG_DISPLAY_STYLE,
                     display: "flex",
                     width: 40,
                     justifyContent: "center",
-                    fontSize: 30,
-                    fontWeight: 900,
-                    color: i === 0 ? C.cyan : i === 1 ? C.purple : C.inkSubtle,
+                    fontSize: 34,
+                    color: i === 0 ? C.ink : C.muted,
                   }}
                 >
                   {String(row.rank)}
                 </div>
-                <Photo src={photos[i + 1]} size={60} radius={12} />
+                <Photo src={photos[i + 1]} size={60} />
                 <div style={{ display: "flex", flexDirection: "column", flex: 1, gap: 4 }}>
                   <div style={{ display: "flex", fontSize: 26, fontWeight: 900 }}>{clip(row.name, 24)}</div>
                   <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                     <PosPill position={row.position} />
                     {row.nflTeam && (
-                      <div style={{ display: "flex", color: C.inkSubtle, fontSize: 18, fontWeight: 700 }}>{row.nflTeam}</div>
+                      <div style={{ display: "flex", color: C.muted, fontSize: 18, fontWeight: 700 }}>{row.nflTeam}</div>
                     )}
                     <OwnerLine row={row} size={18} />
                   </div>
                 </div>
-                <div style={{ display: "flex", fontSize: 34, fontWeight: 900, letterSpacing: -1 }}>
+                <div style={{ ...OG_MONO_STYLE, display: "flex", fontSize: 30 }}>
                   {row.points.toFixed(1)}
                 </div>
               </div>
@@ -336,7 +307,7 @@ export async function GET(
             justifyContent: "space-between",
             alignItems: "center",
             marginTop: 16,
-            color: C.inkMuted,
+            color: C.muted,
             fontSize: 20,
             fontWeight: 500,
           }}

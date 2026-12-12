@@ -11,9 +11,9 @@ import type { CardPlayer } from "@/lib/ranking-boards/card-text";
 /**
  * The board so far (plan section 13.4): one real ordered list, drawn as a rail
  * on wide screens and as a disclosure under the cards below that (the caller
- * chooses the wrapper). The player being asked about is outlined in purple and
- * the player he is compared with in cyan, so the eye can follow the question;
- * each of those rows also SAYS so in words, because an outline is invisible to
+ * chooses the wrapper). The player being asked about and
+ * the player he is compared with sit on the wash with a short label, so the
+ * eye can follow the question; each of those rows also SAYS so in words for
  * a screen reader.
  */
 export function BoardSoFar({
@@ -47,15 +47,15 @@ export function BoardSoFar({
     return (
       <li
         key={id}
-        className={`flex flex-wrap items-center gap-2 border px-2 py-1.5 ${
+        className={`flex flex-wrap items-center gap-2 border-b border-line py-1.5 ${
           isClimbing
-            ? "border-violet-ink bg-violet/10"
+            ? "border-l-[6px] border-l-lamp bg-wash pl-2"
             : isOpponent
-              ? "border-accent bg-accent/10"
-              : "border-line/60 bg-ground/40"
+              ? "border-l-[3px] border-l-line bg-wash pl-2"
+              : ""
         }`}
       >
-        <span className="flex h-7 min-w-7 shrink-0 items-center justify-center border border-line bg-surface px-1 font-mono text-xs font-bold tabular-nums text-ink">
+        <span className="ss-display flex min-w-8 shrink-0 items-center justify-center text-[30px] text-ink">
           <span className="sr-only">Rank </span>
           {rank}
           {ranges && <span className="sr-only">, tier {tierForRank(clean, rank)}</span>}

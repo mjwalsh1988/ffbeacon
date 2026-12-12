@@ -3,11 +3,11 @@
  * needs, in one place.
  *
  * WHY THIS FILE EXISTS AT ALL
- *   Four of the eight components render a win-loss record, three of them build
- *   a link that has to carry `?username=` forward, and every one of them draws
- *   the beacon hairline. Copying a record formatter four times is how "6-2" and
- *   "6-2-0" end up on the same page, and copying a 120 character gradient
- *   string is how one of them quietly drifts to a different purple. Nothing in
+ *   Four of the eight components render a win-loss record and three of them
+ *   build a link that has to carry `?username=` forward. Copying a record
+ *   formatter four times is how "6-2" and "6-2-0" end up on the same page, and
+ *   copying a tag class string is how one of them quietly drifts to a different
+ *   look. Nothing in
  *   here holds state, touches the network, or imports a data module: it is
  *   types plus arithmetic, so both the server components and the two client
  *   ones can pull from it.
@@ -23,33 +23,25 @@
 
 import type { ScheduleMatchup, ScheduleMatchupSide } from "@/lib/league-schedule/types";
 
-/** The decorative top-edge hairline every panel surface on this page carries. */
-export const HAIRLINE_STYLE = {
-  backgroundImage:
-    "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-} as const;
-
 /**
- * The corner wash reserved for the ONE primary surface on a screen (the current
- * week's matchup card). Everything else stays flat, which is the whole reason
- * this reads as the thing to look at.
+ * Kept so existing callers still compile. The old top-edge gradient hairline
+ * is gone: the Signal Sheet separates a surface with a rule, not a decoration.
+ * An empty style object paints nothing.
  */
-export const ELEVATED_WASH = {
-  backgroundImage:
-    "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.14) 0%, transparent 58%), radial-gradient(ellipse at 100% 0%, rgba(34, 211, 238, 0.12) 0%, transparent 62%)",
-} as const;
+export const HAIRLINE_STYLE = {} as const;
 
-export const ELEVATED_BORDER =
-  "border-line-accent";
+/** Same: the corner wash for the one primary surface is gone. Paints nothing. */
+export const ELEVATED_WASH = {} as const;
+
+export const ELEVATED_BORDER = "border-line";
 
 export const FLAT_BORDER = "border-line";
 
-/** The shared chip shell. Paired with a word every time it is used. */
-export const CHIP =
-  "inline-flex items-center gap-1 border border-line px-2.5 py-1 text-xs font-medium text-ink-muted";
+/** The shared tag shell (a square mono tag). Paired with a word every time it is used. */
+export const CHIP = "ss-tag";
 
 export const EYEBROW =
-  "text-[10px] font-semibold uppercase tracking-[0.18em] text-accent";
+  "ss-kicker";
 
 /**
  * Carry the looked-up Sleeper handle across every link on the page.
@@ -199,28 +191,17 @@ export function winProbFor(
  */
 export const BENCH_CHIP_THRESHOLD = 1;
 
+
 /**
- * The state of one game, as a left edge.
- *
- * A list of matchup cards on a dark background runs together: every card is the
- * same surface with the same one pixel border, so the eye has to find the gap
- * rather than the edge. A thick colored rule down the left side gives each card
- * a start, and it carries the game's state for free.
- *
- * Purple for a game still to be played, cyan for the week in progress, and a
- * flat gray for one that is done, which reads as settled precisely because it is
- * the only one of the three that is not a brand color.
- *
- * COLOR IS NEVER THE ONLY SIGNAL HERE. Every card already carries "Final",
- * "This week" or "Projected" as a chip, and every team-season row already
- * carries the outcome as a word. This is reinforcement, so it stays aria-hidden
- * by virtue of being a border and nothing announces it.
+ * The state of one game. It used to be a colored left edge; the Signal Sheet
+ * says state in words instead. Every card already carries "Final", "This week"
+ * or "Projected" as a tag, and every team-season row carries the outcome as a
+ * word, so this returns no class. Kept so existing callers still compile.
  */
 export function stateEdgeClass(state: {
   isFinal: boolean;
   isCurrent: boolean;
 }): string {
-  if (state.isFinal) return "border-l-4 border-l-line-accent";
-  if (state.isCurrent) return "border-l-4 border-l-accent";
-  return "border-l-4 border-l-violet-ink";
+  void state;
+  return "";
 }

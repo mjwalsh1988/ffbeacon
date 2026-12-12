@@ -13,7 +13,7 @@ import { ArticleMarkdown } from "@/components/beacon-brief/article-markdown";
 export function EditorTake({ take }: { take: string | null | undefined }) {
   if (!take || !take.trim()) return null;
   return (
-    <aside aria-labelledby="editor-take-label" className="mt-6 border border-violet-ink/50 bg-violet/10 p-4 sm:p-5">
+    <aside aria-labelledby="editor-take-label" className="mt-6 border-t-[3px] border-line p-4 sm:p-5">
       <p id="editor-take-label" className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-violet-ink">
         <PenLine aria-hidden="true" className="h-3.5 w-3.5" />
         Editor&apos;s take, Michael Walsh

@@ -53,13 +53,13 @@ function SectionHeading({
   children: React.ReactNode;
 }) {
   return (
-    <Tag className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-subtle">
+    <Tag className="ss-label mb-2 border-t-3 border-line pt-2 font-semibold text-ink">
       {children}
     </Tag>
   );
 }
 
-const HERO = "font-mono font-black tabular-nums leading-none text-4xl sm:text-5xl";
+const HERO = "ss-display text-[clamp(44px,6vw,64px)]";
 
 function Figure({
   label,
@@ -80,21 +80,19 @@ function Figure({
   // scored" attached to it.
   return (
     <div
-      className={`border bg-surface px-3 py-2 ${
-        hero ? "col-span-2 border-line-accent sm:col-span-4" : "border-line"
-      }`}
+      className={`border-t border-line pt-2 ${hero ? "col-span-2 sm:col-span-4" : ""}`}
     >
-      <dt className="text-[11px] uppercase tracking-wide text-ink-subtle">{label}</dt>
+      <dt className="ss-label text-ink-subtle">{label}</dt>
       <dd
         className={
           hero
             ? `mt-1 ${HERO} text-ink`
-            : "font-mono text-base font-bold tabular-nums text-ink"
+            : "ss-fig text-lg font-bold text-ink"
         }
       >
         <span className="block">{value}</span>
         {hint ? (
-          <span className="mt-0.5 block font-sans text-[11px] font-normal leading-snug text-ink-muted">
+          <span className="mt-0.5 block font-sans text-sm font-normal normal-case leading-snug tracking-normal text-ink-muted">
             {hint}
           </span>
         ) : null}
@@ -105,7 +103,7 @@ function Figure({
 
 /** An honest empty state for a ledger with nothing in it. */
 function Nothing({ children }: { children: React.ReactNode }) {
-  return <p className="text-xs leading-relaxed text-ink-muted">{children}</p>;
+  return <p className="text-sm leading-relaxed text-ink-muted">{children}</p>;
 }
 
 export function LedgerDetail({
@@ -143,7 +141,7 @@ export function LedgerDetail({
       <section>
         <SectionHeading as={H}>Lineups</SectionHeading>
         {lineups ? null : (
-          <p className="mb-2 text-xs leading-relaxed text-ink-muted">
+          <p className="mb-2 text-sm leading-relaxed text-ink-muted">
             Best ball sets the lineup itself, so there is no lineup to grade.
           </p>
         )}
@@ -212,7 +210,7 @@ export function LedgerDetail({
         </dl>
 
         {lineups ? (
-          <p className="mt-2 text-xs leading-relaxed text-ink-muted">
+          <p className="mt-2 text-sm leading-relaxed text-ink-muted">
             {team.winsLeftOnBench > 0
               ? words.chopped
                 ? `Their bench would have survived ${weekCount(team.winsLeftOnBench)} below the cut.`
@@ -224,43 +222,43 @@ export function LedgerDetail({
         ) : null}
 
         {lineups && team.weeksWithUngradedSlots > 0 ? (
-          <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+          <p className="mt-1 text-sm leading-relaxed text-ink-muted">
             Some slots here cannot be graded, so these cover the rest of the lineup.
           </p>
         ) : null}
 
         {team.weeks.length > 0 ? (
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full text-sm">
+          <div className="ss-scroll mt-3 overflow-x-auto">
+            <table className="ss-table">
               <caption className="sr-only">
                 {`Week by week for ${team.teamName}. Columns: week, result, ${
                   words.chopped ? "score and the cut line" : "both scores"
                 }${lineups ? ", points left on the bench, and the biggest swap that was available" : ""}.`}
               </caption>
-              <thead className="text-left text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">
+              <thead>
                 <tr>
-                  <th scope="col" className="px-2 py-2">
+                  <th scope="col">
                     Week
                   </th>
-                  <th scope="col" className="px-2 py-2">
+                  <th scope="col">
                     Result
                   </th>
-                  <th scope="col" className="px-2 py-2 text-right">
+                  <th scope="col" className="text-right">
                     {words.chopped ? "Score, cut line" : "Score"}
                   </th>
                   {lineups ? (
                     <>
-                      <th scope="col" className="px-2 py-2 text-right">
+                      <th scope="col" className="text-right">
                         Left
                       </th>
-                      <th scope="col" className="px-2 py-2">
+                      <th scope="col">
                         Biggest swap available
                       </th>
                     </>
                   ) : null}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line">
+              <tbody>
                 {team.weeks.map((week) => {
                   const flipped =
                     lineups && week.outcome === "loss" && week.bestLineupOutcome === "win";
@@ -270,31 +268,31 @@ export function LedgerDetail({
                   }
                   if (week.playoff) resultParts.push("playoffs");
                   return (
-                    <tr key={week.week} className={flipped ? "bg-violet/5" : undefined}>
+                    <tr key={week.week}>
                       <th
                         scope="row"
-                        className="px-2 py-2 text-left font-mono text-xs font-normal tabular-nums text-ink-muted"
+                        className="ss-fig font-normal text-ink-muted"
                       >
                         {week.week}
                       </th>
-                      <td className="px-2 py-2 text-xs">
+                      <td>
                         <span className={flipped ? "font-semibold text-violet-ink" : "text-ink"}>
                           {flipped
                             ? `${resultParts.join(", ")}, bench had the ${words.chopped ? "save" : "win"}`
                             : resultParts.join(", ")}
                         </span>
                       </td>
-                      <td className="whitespace-nowrap px-2 py-2 text-right font-mono text-xs tabular-nums text-ink-muted">
+                      <td className="ss-fig whitespace-nowrap text-right text-ink-muted">
                         {week.opponentPoints === null
                           ? pts(week.officialPoints)
                           : `${pts(week.officialPoints)} to ${pts(week.opponentPoints)}`}
                       </td>
                       {lineups ? (
                         <>
-                          <td className="px-2 py-2 text-right font-mono text-xs tabular-nums text-ink-muted">
+                          <td className="ss-fig text-right text-ink-muted">
                             {week.pointsLeft > 0 ? pts(week.pointsLeft) : "None"}
                           </td>
-                          <td className="px-2 py-2 text-xs text-ink-muted">
+                          <td className="text-ink-muted">
                             {week.biggestMiss
                               ? `${week.biggestMiss.inName} (${pts(week.biggestMiss.inPoints)}) over ${week.biggestMiss.outName} (${pts(week.biggestMiss.outPoints)}), ${signedPts(week.biggestMiss.gain)}`
                               : week.pointsLeft > 0
@@ -309,12 +307,12 @@ export function LedgerDetail({
               </tbody>
             </table>
             {lineups && weeksThatMattered.length > 0 ? (
-              <p className="mt-2 text-[11px] leading-relaxed text-ink-muted">
+              <p className="mt-2 text-sm leading-relaxed text-ink-muted">
                 Each swap is priced against the lineup as it stood, so swaps do not add up.
               </p>
             ) : null}
             {hasMedian ? (
-              <p className="mt-1 text-[11px] leading-relaxed text-ink-muted">
+              <p className="mt-1 text-sm leading-relaxed text-ink-muted">
                 This league also plays the league median each regular season week.
               </p>
             ) : null}
@@ -358,7 +356,7 @@ export function LedgerDetail({
                 {team.moves.waivers.map((move) => (
                   <li
                     key={`${move.transactionId}-${move.playerId}`}
-                    className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-b border-line pb-1.5 text-xs last:border-0"
+                    className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-b border-line pb-1.5 text-sm last:border-0"
                   >
                     <span className="text-ink">
                       {move.name}
@@ -370,7 +368,7 @@ export function LedgerDetail({
                         <span className="ml-2 text-ink-subtle">${move.bid}</span>
                       ) : null}
                     </span>
-                    <span className="font-mono tabular-nums text-ink-muted">
+                    <span className="ss-fig text-ink-muted">
                       {`${pts(move.pointsStarted)} started in ${weekCount(move.weeksStarted)}`}
                     </span>
                   </li>
@@ -408,7 +406,7 @@ export function LedgerDetail({
               />
             </dl>
             {team.tradeAnyPicks ? (
-              <p className="mt-2 text-xs leading-relaxed text-ink-muted">
+              <p className="mt-2 text-sm leading-relaxed text-ink-muted">
                 At least one of these trades moved draft picks. Picks score no points, so
                 they are not in these totals.
               </p>
@@ -418,11 +416,11 @@ export function LedgerDetail({
                 {team.moves.trades.map((move) => (
                   <li
                     key={move.transactionId}
-                    className="border-b border-line pb-2 text-xs last:border-0"
+                    className="border-b border-line pb-2 text-sm last:border-0"
                   >
                     <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                       <span className="text-ink-subtle">Week {move.week}</span>
-                      <span className="font-mono font-semibold tabular-nums text-ink">
+                      <span className="ss-fig font-semibold text-ink">
                         {`${signedPts(move.net)} net`}
                       </span>
                     </div>
@@ -495,7 +493,7 @@ function DraftList({ moves }: { moves: LedgerViewTeam["moves"]["draftBest"] }) {
       {moves.map((move) => (
         <li
           key={`${move.pickNo}-${move.playerId}`}
-          className="flex flex-wrap items-baseline justify-between gap-x-3 border-b border-line pb-1.5 text-xs last:border-0"
+          className="flex flex-wrap items-baseline justify-between gap-x-3 border-b border-line pb-1.5 text-sm last:border-0"
         >
           <span className="text-ink">
             <span className="text-ink-subtle">
@@ -504,7 +502,7 @@ function DraftList({ moves }: { moves: LedgerViewTeam["moves"]["draftBest"] }) {
             {move.name}
             {move.position ? <span className="ml-1 text-ink-subtle">{move.position}</span> : null}
           </span>
-          <span className="font-mono tabular-nums text-ink-muted">
+          <span className="ss-fig text-ink-muted">
             {signedPts(move.aboveBaseline)}
             <span className="sr-only">
               {" "}

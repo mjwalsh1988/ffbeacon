@@ -69,27 +69,30 @@ export function MarketCard({ view, market }: { view: BidView; market: MarketRead
   return (
     <section
       aria-labelledby={headingId}
-      className="border border-line bg-surface/40 p-4"
+      className="border-t-3 border-line pt-4"
     >
       <h4
         id={headingId}
-        className="flex items-center gap-2 text-sm font-semibold text-ink"
+        className="ss-display flex items-center gap-2 text-[28px] text-ink"
       >
-        <CircleDollarSign aria-hidden="true" className="h-4 w-4 text-accent" />
+        <CircleDollarSign aria-hidden="true" className="h-5 w-5 shrink-0" />
         The money in the room
       </h4>
-      <ul role="list" className="mt-2 space-y-1.5">
+      <ul role="list" className="mt-3">
         {lines.map((line) => (
-          <li key={line} className="text-sm leading-relaxed text-ink-muted">
+          <li
+            key={line}
+            className="border-b border-line py-2.5 text-base leading-normal text-ink-muted"
+          >
             {line}
           </li>
         ))}
       </ul>
       {view.availability === "rostered" && (
-        <p className="mt-3 flex items-start gap-2 text-sm text-ink">
+        <p className="mt-3 flex items-start gap-2 text-base text-ink">
           <ShieldAlert
             aria-hidden="true"
-            className="mt-0.5 h-4 w-4 shrink-0 text-signal-danger"
+            className="mt-1 h-4 w-4 shrink-0 text-signal-danger"
           />
           <span>
             {view.rosteredBy} already has him here, so this is what he would be

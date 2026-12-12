@@ -6,9 +6,9 @@
  * otherwise (see the anti-cheat note on ActiveRoundDto in
  * lib/signal-scout/round-engine.ts).
  *
- * It is drawn as an actual file rather than another panel in the stack: a
- * header strip with a CLASSIFIED stamp, the silhouette under a scanline, and
- * three labeled fields whose values are blacked out. Every redaction is
+ * It is the games ticket: a band (the filled block) holding a header strip
+ * with a CLASSIFIED tag, the silhouette under a flat scanline wash, and three
+ * labeled fields whose values are blacked out. Every redaction is
  * aria-hidden, and the one line a screen reader gets says the same thing the
  * blackout says to everyone else.
  */
@@ -36,15 +36,15 @@ export function MysteryProfileCard({
   return (
     <section
       aria-labelledby={headingId}
-      className={`relative overflow-hidden border-2 border-accent/35 bg-ground/60 ${className ?? ""}`}
+      className={`band relative ${className ?? ""}`}
     >
       {/* Header strip: what this document is, and that it is sealed. */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-accent/25 bg-surface/60 px-4 py-2.5">
-        <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.2em] text-accent">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
+        <p className="ss-kicker flex items-center gap-2">
           <Lock aria-hidden="true" className="h-3.5 w-3.5" />
           Scouting file
         </p>
-        <span className="border border-signal-warning/60 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-signal-warning">
+        <span className="ss-tag ss-tag-lamp">
           Classified
         </span>
       </div>
@@ -52,28 +52,24 @@ export function MysteryProfileCard({
       <div className="flex flex-col items-start gap-4 p-4 sm:flex-row sm:items-center sm:gap-6 sm:p-5">
         <div
           aria-hidden="true"
-          className="scout-scanline relative flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden border border-accent/30 bg-surface sm:h-28 sm:w-28"
+          className="scout-scanline relative flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden border-2 border-line bg-wash sm:h-28 sm:w-28"
         >
           <UserRound className="h-14 w-14 text-ink-subtle sm:h-16 sm:w-16" />
         </div>
 
         <div className="min-w-0 flex-1">
-          <h4 id={headingId} className="text-base font-semibold tracking-tight text-ink">
+          <h4 id={headingId} className="ss-display text-[32px] text-ink">
             Identity withheld
           </h4>
 
           <dl aria-hidden="true" className="mt-3 space-y-2">
             {REDACTED_FIELDS.map((field) => (
               <div key={field.label} className="flex items-center gap-3">
-                <dt className="w-20 shrink-0 font-mono text-[10px] uppercase tracking-[0.16em] text-ink-subtle">
+                <dt className="w-20 shrink-0 ss-label text-ink-subtle">
                   {field.label}
                 </dt>
                 <dd
-                  className={`h-4 bg-line/90 ${field.width}`}
-                  style={{
-                    backgroundImage:
-                      "repeating-linear-gradient(135deg, rgba(244,244,248,0.06) 0px, rgba(244,244,248,0.06) 6px, transparent 6px, transparent 12px)",
-                  }}
+                  className={`h-4 bg-ink ${field.width}`}
                 />
               </div>
             ))}

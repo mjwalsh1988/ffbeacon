@@ -222,7 +222,7 @@ async function ManagerReportBoundary({
     </p>
   ) : null;
   const coverageNote = coverage.sentence ? (
-    <p className="border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-sm text-ink">
+    <p className="border-t-3 border-line pt-2 text-sm text-ink">
       <span className="font-semibold">Partial report. </span>
       {coverage.sentence}
     </p>
@@ -239,7 +239,7 @@ async function ManagerReportBoundary({
           window={report.window}
           controls={
             <Suspense
-              fallback={<div className="h-11 w-64 bg-surface/60" aria-hidden="true" />}
+              fallback={<div className="h-11 w-64 bg-wash" aria-hidden="true" />}
             >
               <LensSwitch
                 lens={requestedLens}
@@ -357,7 +357,7 @@ function ThrottledState({
     >
       <Link
         href="/tools/manager-pulse"
-        className="mt-6 inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="mt-6 inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         Back to Manager Pulse
       </Link>
@@ -376,7 +376,7 @@ function EmptyState({ handle, reason }: { handle: string; reason: "no_leagues" |
     <StatePage icon={Users} eyebrow="Manager Pulse" title="Nothing to report yet." body={body}>
       <Link
         href="/tools/manager-pulse"
-        className="mt-6 inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="mt-6 inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         Look up someone else
       </Link>
@@ -404,7 +404,7 @@ function ErrorState({ handle }: { handle: string }) {
         </Link>
         <Link
           href="/tools/manager-pulse"
-          className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="inline-flex min-h-11 items-center gap-1.5 border-t border-line px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           Back to Manager Pulse
         </Link>
@@ -453,10 +453,10 @@ function StatePage({
   return (
     <main id="main">
       <div className="mx-auto flex min-h-[60vh] max-w-2xl flex-col items-center justify-center px-4 py-20 text-center sm:px-6 lg:px-8">
-        <div className="w-full border border-line bg-surface-elevated px-8 py-10">
+        <div className="w-full border-t-3 border-line px-8 py-10">
           <span
             aria-hidden="true"
-            className="mx-auto flex h-12 w-12 items-center justify-center border border-accent/40 bg-ground text-accent"
+            className="mx-auto flex h-12 w-12 items-center justify-center border-2 border-line bg-ground text-ink"
           >
             <Icon className="h-6 w-6" />
           </span>

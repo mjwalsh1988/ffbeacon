@@ -161,10 +161,10 @@ export function PlayerCombobox({
 
   return (
     <div ref={wrapperRef} className="relative">
-      <label htmlFor={inputId} className="block text-sm font-medium">
+      <label htmlFor={inputId} className="ss-field-label">
         {label}
       </label>
-      <div className="relative mt-2">
+      <div className="relative">
         <input
           ref={inputRef}
           id={inputId}
@@ -195,7 +195,7 @@ export function PlayerCombobox({
           onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
           placeholder="Start typing a player name"
-          className="w-full border border-line bg-ground px-3 py-2 pr-9 text-base text-ink placeholder:text-ink-subtle caret-violet-ink focus:border-violet-ink focus:outline-none sm:text-sm"
+          className="ss-field pr-12"
         />
         {showClear && (
           <button
@@ -213,14 +213,14 @@ export function PlayerCombobox({
                 : "Clear search field"
             }
             title="Clear"
-            className="absolute inset-y-0 right-0 my-1 mr-1 inline-flex w-8 items-center justify-center text-ink-muted transition-colors hover:bg-line/40 hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="absolute inset-y-0 right-0 inline-flex w-11 items-center justify-center font-bold text-on-field hover:underline"
           >
             <span aria-hidden="true">X</span>
           </button>
         )}
       </div>
 
-      <p id={helpId} className="mt-1 text-xs text-ink-subtle">
+      <p id={helpId} className="mt-1 text-sm text-ink-subtle">
         {helpText ?? `Top ranked players, ${formatName} format.`}
       </p>
 
@@ -229,10 +229,10 @@ export function PlayerCombobox({
           id={listboxId}
           role="listbox"
           aria-label="Player suggestions"
-          className="absolute left-0 right-0 z-30 mt-1 max-h-72 overflow-y-auto border border-line bg-surface-elevated"
+          className="ss-scroll absolute left-0 right-0 z-30 mt-1 max-h-72 overflow-y-auto border-2 border-line bg-ground"
         >
           {matches.length === 0 ? (
-            <li role="presentation" className="px-3 py-3 text-sm text-ink-subtle">
+            <li role="presentation" className="px-3 py-3 text-base text-ink-subtle">
               No players match &quot;{query}&quot;.
             </li>
           ) : (
@@ -252,13 +252,13 @@ export function PlayerCombobox({
                     event.preventDefault();
                     commit(p);
                   }}
-                  className={`flex cursor-pointer items-center justify-between gap-3 px-3 py-2 text-sm motion-safe:transition-colors ${
-                    isActive ? "bg-violet/15 text-ink" : "text-ink-muted"
+                  className={`flex min-h-11 cursor-pointer items-center justify-between gap-3 border-b border-line px-3 py-2 text-base ${
+                    isActive ? "bg-ink text-ground" : "text-ink-muted"
                   }`}
                 >
                   <span className="min-w-0 flex-1 truncate">
-                    <span className="text-ink">{p.name}</span>
-                    <span className="ml-2 text-xs text-ink-subtle">
+                    <span className={isActive ? "font-bold" : "text-ink"}>{p.name}</span>
+                    <span className={`ml-2 text-sm ${isActive ? "" : "text-ink-subtle"}`}>
                       {p.position}
                       {isDefender(p.position) ? (
                         <span className="sr-only">, {positionNoun(p.position)}</span>
@@ -266,7 +266,9 @@ export function PlayerCombobox({
                       {p.team ? `, ${p.team}` : ""}
                     </span>
                   </span>
-                  <span className="flex-shrink-0 font-mono text-xs tabular-nums text-ink-subtle">
+                  <span
+                    className={`ss-fig flex-shrink-0 text-sm ${isActive ? "" : "text-ink-subtle"}`}
+                  >
                     {/* No value source ranks a defender (plan R-6), so he gets
                         words rather than a rank number that would read as one. */}
                     {p.unranked ? "not ranked" : `#${p.overall_rank}`}

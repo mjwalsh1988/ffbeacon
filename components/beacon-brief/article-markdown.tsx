@@ -218,7 +218,7 @@ function parseBlocks(
       out.push(
         <blockquote
           key={`b-${i}`}
-          className="my-5 border-l-2 border-violet-ink/60 bg-surface/40 py-2 pl-4 pr-3 text-ink-muted"
+          className="my-5 border-y-[3px] border-line py-2 pl-4 pr-3 text-ink-muted"
         >
           {parseBlocks(quoteLines.join("\n"), usedIds)}
         </blockquote>,

@@ -30,7 +30,7 @@ function BarAge({ bar, width }: { bar: AgeBar; width: number }) {
       fontSize="10"
       fontWeight="700"
       textAnchor={inside ? "end" : "start"}
-      fill={inside ? "#07070D" : "#F4F4F8"}
+      fill={inside ? "rgb(var(--c-ground))" : "rgb(var(--c-ink))"}
     >
       {bar.value.toFixed(1)}
     </text>
@@ -48,18 +48,18 @@ function AgeBars({ rows, width, className, label }: { rows: BlueprintAge["rows"]
     >
       {chart.ticks.map((t) => (
         <g key={t.value}>
-          <line x1={t.x} x2={t.x} y1={0} y2={chart.height} stroke="rgba(255,255,255,0.06)" />
-          <text x={t.x} y={chart.height + 14} fontSize="10" textAnchor="middle" fill="#8B8BA3">
+          <line x1={t.x} x2={t.x} y1={0} y2={chart.height} stroke="rgb(var(--c-ink-subtle))" strokeOpacity={0.4} />
+          <text x={t.x} y={chart.height + 14} fontSize="10" textAnchor="middle" fill="rgb(var(--c-ink-muted))">
             {t.value}
           </text>
         </g>
       ))}
       {chart.rows.map((r) => (
         <g key={r.position}>
-          <text x={0} y={r.labelY + 4} fontSize="11" fontWeight="700" fill="#B4B4C8">
+          <text x={0} y={r.labelY + 4} fontSize="11" fontWeight="700" fill="rgb(var(--c-ink))">
             {r.position}
           </text>
-          {r.mine && <rect x={r.mine.x} y={r.mine.y} width={r.mine.width} height={r.mine.height} rx={3} fill={SERIES_A} />}
+          {r.mine && <rect x={r.mine.x} y={r.mine.y} width={r.mine.width} height={r.mine.height} fill={SERIES_A} />}
           {r.mine && <BarAge bar={r.mine} width={width} />}
           {r.league && (
             <rect

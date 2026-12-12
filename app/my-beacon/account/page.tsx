@@ -151,7 +151,7 @@ export default async function AccountSettingsPage() {
         {sessions.length > 0 ? (
           <SessionsList sessions={sessions} />
         ) : (
-          <p className="border border-dashed border-line bg-ground/40 p-6 text-sm text-ink-muted">
+          <p className="border-b border-line pb-4 text-base text-ink-muted">
             No active sessions visible. (You may need to sign in again on this
             device.)
           </p>
@@ -215,42 +215,34 @@ function AccountOverviewSection({
   ];
 
   return (
-    <section aria-labelledby="account-overview-heading">
+    <section aria-labelledby="account-overview-heading" className="ss-section">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <SectionEyebrow>Account</SectionEyebrow>
           <h2
             id="account-overview-heading"
-            className="mt-2 text-xl font-semibold tracking-tight sm:text-2xl"
+            className="ss-display mt-2 text-[clamp(30px,4vw,40px)]"
           >
             Account at a glance.
           </h2>
         </div>
         <p className="inline-flex items-center gap-1.5 text-sm text-ink-muted">
-          <ShieldCheck
-            aria-hidden="true"
-            className="h-4 w-4 text-signal-success"
-          />
+          <ShieldCheck aria-hidden="true" className="h-4 w-4 text-ink" />
           End-to-end encrypted sessions
         </p>
       </div>
 
       <ul
         role="list"
-        className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4"
+        className="mt-6 grid grid-cols-1 gap-x-8 sm:grid-cols-2 lg:grid-cols-4"
       >
         {cards.map((card) => (
-          <li
-            key={card.label}
-            className="border border-line bg-surface/60 p-4"
-          >
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
-              {card.label}
-            </p>
-            <p className="mt-2 break-words text-base font-semibold text-ink sm:text-lg">
+          <li key={card.label} className="border-b border-line py-4">
+            <p className="ss-label text-ink-subtle">{card.label}</p>
+            <p className="mt-2 break-words text-base font-bold text-ink sm:text-lg">
               {card.value}
             </p>
-            <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
+            <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
               {card.caption}
             </p>
           </li>
@@ -277,7 +269,7 @@ function Section({
 }) {
   const headingId = `${bodyId}-heading`;
   return (
-    <section aria-labelledby={headingId}>
+    <section aria-labelledby={headingId} className="ss-section">
       <div className="grid gap-6 lg:grid-cols-[1fr_2fr] lg:gap-10">
         <div>
           <SectionEyebrow>
@@ -288,20 +280,15 @@ function Section({
           </SectionEyebrow>
           <h2
             id={headingId}
-            className="mt-2 text-xl font-semibold tracking-tight sm:text-2xl"
+            className="ss-display mt-2 text-[clamp(30px,4vw,40px)]"
           >
             {heading}
           </h2>
-          <p className="mt-2 max-w-md text-sm leading-relaxed text-ink-muted">
+          <p className="mt-3 max-w-md text-base leading-relaxed text-ink-muted">
             {description}
           </p>
         </div>
-        <div
-          id={bodyId}
-          className="border border-line bg-surface p-5 sm:p-6"
-        >
-          {children}
-        </div>
+        <div id={bodyId}>{children}</div>
       </div>
     </section>
   );
@@ -309,9 +296,7 @@ function Section({
 
 function SectionEyebrow({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
-      {children}
-    </p>
+    <p className="ss-kicker">{children}</p>
   );
 }
 

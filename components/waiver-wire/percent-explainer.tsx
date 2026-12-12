@@ -7,8 +7,8 @@
  * even two thirds of leagues, any dollar figure on a public page is wrong for
  * most of the people reading it.
  *
- * The bars are decoration: each one's league count and share are printed in
- * the row beside it, and the list is a real list.
+ * The bars (ss-bar) are decoration: each one's league count and share are
+ * printed in the row beside it, and the list is a real list.
  *
  * Presentational server component.
  */
@@ -38,7 +38,7 @@ export function PercentExplainer({
   headingId: string;
   headingLevel?: 2 | 3;
   eyebrow?: string;
-  /** No frame of its own, for when it sits inside a lesson card that has one. */
+  /** No rule of its own, for when it sits inside a lesson that has one. */
   bare?: boolean;
 }) {
   const Heading = headingLevel === 2 ? "h2" : "h3";
@@ -53,21 +53,17 @@ export function PercentExplainer({
       className={
         bare
           ? "relative"
-          : "relative overflow-hidden border border-line bg-surface/40 p-4 sm:p-7"
+          : "ss-section relative"
       }
     >
-      {eyebrow && (
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
-          {eyebrow}
-        </p>
-      )}
+      {eyebrow && <p className="ss-kicker">{eyebrow}</p>}
       <Heading
         id={headingId}
-        className="mt-1 text-xl font-semibold tracking-tight text-ink sm:text-2xl"
+        className="ss-display mt-1 text-[clamp(28px,4vw,40px)] text-ink"
       >
         Why we give FAAB bids as a percentage of your budget
       </Heading>
-      <p className="mt-3 max-w-3xl text-[15px] leading-relaxed text-ink-muted">
+      <p className="mt-3 max-w-3xl text-[17px] leading-normal text-ink-muted">
         A $20 bid is a fifth of the budget in one league and a fiftieth of it in another, so a
         dollar amount on a page like this is only right for readers whose league happens to
         match it. A percentage of the season budget is right in every league. That is how the
@@ -76,7 +72,7 @@ export function PercentExplainer({
 
       <div className="mt-5 grid gap-5 lg:grid-cols-2">
         <div>
-          <Sub className="text-sm font-semibold text-ink">
+          <Sub className="text-base font-bold text-ink">
             {spread.total > 0
               ? `Season budgets across ${spread.total} synced leagues`
               : "Season budgets in the leagues we sync"}
@@ -97,19 +93,16 @@ export function PercentExplainer({
                         {row.label}
                         <span className="sr-only"> budget</span>
                       </span>
-                      <span className="text-xs text-ink-muted">
+                      <span className="text-sm text-ink-muted">
                         {row.leagues} {row.leagues === 1 ? "league" : "leagues"},{" "}
                         <span className="font-mono tabular-nums text-ink">{pct}%</span>
                         <span className="sr-only"> of synced leagues</span>
                       </span>
                     </div>
-                    <span aria-hidden="true" className="mt-1 block h-2 w-full bg-line/70">
+                    <span aria-hidden="true" className="ss-bar ss-bar-sm mt-1 block w-full">
                       <span
-                        className="block h-full "
-                        style={{
-                          width: `${Math.max(1.5, pct)}%`,
-                          backgroundImage: "linear-gradient(90deg, #22D3EE 0%, #A855F7 100%)",
-                        }}
+                        className="ss-bar-fill block"
+                        style={{ width: `${Math.max(1.5, pct)}%` }}
                       />
                     </span>
                   </li>
@@ -122,7 +115,7 @@ export function PercentExplainer({
             </p>
           )}
           {top && spread.total > 0 && (
-            <p className="mt-3 text-xs leading-relaxed text-ink-subtle">
+            <p className="mt-3 text-sm leading-relaxed text-ink-subtle">
               The most common budget, {money(top.budget)}, covers {share(top.leagues, spread.total)}% of
               these leagues. Any single dollar figure would be wrong for the rest.
             </p>
@@ -130,25 +123,22 @@ export function PercentExplainer({
         </div>
 
         <div>
-          <Sub className="text-sm font-semibold text-ink">
+          <Sub className="text-base font-bold text-ink">
             One bid, {EXAMPLE_PCT}% of budget, in {examples.length} common leagues
           </Sub>
-          <ul role="list" className="mt-3 grid grid-cols-3 gap-2">
+          <ul role="list" className="mt-3 grid grid-cols-3 gap-4 border-t border-line pt-3">
             {examples.map((budget) => (
-              <li
-                key={budget}
-                className="border border-line bg-ground/50 px-2 py-3 text-center"
-              >
-                <span className="block font-mono text-lg font-bold tabular-nums text-accent sm:text-xl">
+              <li key={budget}>
+                <span className="ss-display block text-[clamp(26px,4vw,34px)] text-ink">
                   {money((EXAMPLE_PCT / 100) * budget)}
                 </span>
-                <span className="mt-0.5 block text-[11px] text-ink-subtle">
+                <span className="mt-1 block text-sm text-ink-subtle">
                   in a {money(budget)} league
                 </span>
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-sm leading-relaxed text-ink-muted">
+          <p className="mt-3 text-[17px] leading-normal text-ink-muted">
             Same decision, same share of what you started with. Two more things to adjust for:
             if you have already spent some of your budget, a bid is a bigger share of what is
             left, so treat the range as a share of the full season budget. And bid a number that

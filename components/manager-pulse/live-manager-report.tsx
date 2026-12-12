@@ -323,7 +323,7 @@ function PendingSection({ id, label }: { id: ManagerSection; label: string }) {
     <section
       id={managerSectionElementId(id)}
       aria-labelledby={headingId}
-      className="flex scroll-mt-24 items-center justify-between gap-3 border border-dashed border-line bg-surface/30 px-4 py-3"
+      className="flex scroll-mt-24 items-center justify-between gap-3 border-t border-dashed border-line px-4 py-3"
     >
       <h2 id={headingId} className="text-sm font-semibold text-ink-muted">
         {label}

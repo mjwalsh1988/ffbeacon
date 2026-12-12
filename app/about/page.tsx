@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import { pageShareMetadata } from "@/lib/page-og";
 import Link from "next/link";
 import {
@@ -34,7 +35,6 @@ import { LinkTile } from "@/components/link-tile";
 import { Panel } from "@/components/dashboard-panel";
 import { isDiscordMember } from "@/lib/discord-membership";
 import { PageBody } from "@/components/app-shell/page-body";
-import { PageColumns } from "@/components/app-shell/page-columns";
 import { PageMasthead, type MastheadStat } from "@/components/app-shell/page-masthead";
 
 export const metadata: Metadata = {
@@ -168,14 +168,14 @@ export default async function AboutPage() {
         />
       </PageBody>
 
-      <PageColumns
+      <ReadingColumn
         railLabel="Contact and quick links"
         rail={
           <>
             <ContactPanel pageKey="about" />
 
             <Panel eyebrow="Start here" title="Three ways in" headingLevel={2}>
-              <div className="grid gap-2">
+              <div className="grid gap-0">
                 <LinkTile
                   href="/rankings"
                   icon={BarChart3}
@@ -242,7 +242,7 @@ export default async function AboutPage() {
           title="Two gaps, closed in one product"
           helper="Most fantasy tools were built by analysts for analysts, then bolted onto an interface that assumes you can see the chart."
         >
-          <div className="grid gap-3 lg:grid-cols-2">
+          <div className="grid gap-8">
             <GapCard
               icon={BookOpen}
               accent="purple"
@@ -263,7 +263,7 @@ export default async function AboutPage() {
           title="What you can do here"
           helper="All of it free, all of it without an account, apart from the parts that save something to one."
         >
-          <div className="grid gap-2 lg:grid-cols-2">
+          <div className="grid gap-0">
             <LinkTile
               href="/rankings"
               icon={BarChart3}
@@ -341,7 +341,7 @@ export default async function AboutPage() {
           title="Accessibility, in practice"
           helper="The six rules that decide whether something is finished."
         >
-          <ul role="list" className="grid gap-2 lg:grid-cols-2">
+          <ul role="list" className="grid gap-0">
             <PracticeItem
               icon={Accessibility}
               title="Semantic HTML first"
@@ -380,7 +380,7 @@ export default async function AboutPage() {
           title="Where the numbers come from"
           helper="You pick the source and the format. The rest of the site follows that choice."
         >
-          <div className="space-y-4 text-sm leading-relaxed text-ink-muted">
+          <div className="space-y-4 text-[18px] leading-[1.6] text-ink-muted">
             <p>
               {counts.sourceNames.length > 0 ? (
                 <>
@@ -433,9 +433,8 @@ export default async function AboutPage() {
           eyebrow="Support"
           title="Free to use, funded by one person"
           helper="No subscription, no paywall, no locked tier, and no company behind it."
-          glow
         >
-          <div className="space-y-4 text-sm leading-relaxed text-ink-muted">
+          <div className="space-y-4 text-[18px] leading-[1.6] text-ink-muted">
             <p>
               FF Beacon is entirely self funded. The hosting, the database, the data
               feeds, the domain and the email all come off one personal card. There is
@@ -467,12 +466,12 @@ export default async function AboutPage() {
           <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
             <Link
               href="/donate"
-              className="inline-flex min-h-12 items-center justify-center gap-2 bg-violet px-5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="ss-btn"
             >
               <HeartHandshake aria-hidden="true" className="h-4 w-4" />
               Make a donation
             </Link>
-            <p className="text-xs leading-relaxed text-ink-subtle">
+            <p className="text-[15px] leading-normal text-ink-muted">
               The Donate button in the site header opens the same thing without leaving
               the page you are on.
             </p>
@@ -486,23 +485,15 @@ export default async function AboutPage() {
               aria-label="Read Michael's full story on the author page"
               className="shrink-0 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-focus"
             >
-              <span
-                aria-hidden="true"
-                className="block p-[2px]"
-                style={{
-                  backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)",
-                }}
-              >
-                <span className="block bg-surface p-1">
-                  <AuthorPortrait size={112} />
-                </span>
+              <span aria-hidden="true" className="block border-2 border-line">
+                <AuthorPortrait size={112} />
               </span>
             </Link>
             <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+              <p className="ss-label font-semibold text-ink-muted">
                 Michael, founder of FF Beacon
               </p>
-              <p className="mt-2 text-sm leading-relaxed text-ink">
+              <p className="mt-2 text-[18px] leading-[1.6] text-ink">
                 Twenty seasons in fantasy, played stats-first across redraft, dynasty,
                 superflex, and tight end premium. Partly because that is how you win,
                 and partly because most fantasy interfaces are not built for a blind
@@ -511,7 +502,7 @@ export default async function AboutPage() {
               </p>
               <Link
                 href="/author/michael"
-                className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent transition-colors hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="ss-link mt-3 inline-flex min-h-11 items-center gap-1.5 text-violet-ink"
               >
                 Read the full story
                 <ArrowRight aria-hidden="true" className="h-4 w-4" />
@@ -519,7 +510,7 @@ export default async function AboutPage() {
             </div>
           </div>
         </Panel>
-      </PageColumns>
+      </ReadingColumn>
 
       <DiscordCtaSection
         eyebrow="See it in action"
@@ -540,6 +531,31 @@ export default async function AboutPage() {
 
 /* ---------- Pieces ---------- */
 
+/**
+ * The reading column: sections stacked at a 780 px measure, then the rail's
+ * landmark after them, so on every width the story comes before the extras.
+ */
+function ReadingColumn({
+  rail,
+  railLabel,
+  children,
+}: {
+  rail: ReactNode;
+  railLabel: string;
+  children: ReactNode;
+}) {
+  return (
+    <PageBody>
+      <div className="max-w-[780px] space-y-12">
+        {children}
+        <aside aria-label={railLabel} className="space-y-12">
+          {rail}
+        </aside>
+      </div>
+    </PageBody>
+  );
+}
+
 /** One of the two gaps the site exists to close. */
 function GapCard({
   icon: Icon,
@@ -552,32 +568,12 @@ function GapCard({
   body: string;
   accent: "purple" | "cyan";
 }) {
-  const color = accent === "purple" ? "#A855F7" : "#22D3EE";
+  const color = accent === "purple" ? "text-violet-ink" : "text-accent";
   return (
-    <article
-      className="relative overflow-hidden border border-line bg-ground/50 p-4 sm:p-5"
-      style={{ boxShadow: `0 0 64px -46px ${color}99` }}
-    >
-      <span
-        aria-hidden="true"
-        className="absolute inset-y-0 left-0 w-px"
-        style={{
-          backgroundImage: `linear-gradient(180deg, transparent 0%, ${color} 30%, ${color}66 70%, transparent 100%)`,
-        }}
-      />
-      <span
-        aria-hidden="true"
-        className="flex h-10 w-10 items-center justify-center border"
-        style={{
-          backgroundImage: `linear-gradient(135deg, ${color}26 0%, ${color}0D 100%)`,
-          borderColor: `${color}59`,
-          color,
-        }}
-      >
-        <Icon className="h-5 w-5" />
-      </span>
-      <h3 className="mt-3 text-base font-semibold text-ink">{title}</h3>
-      <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">{body}</p>
+    <article className="border-b border-line pb-6">
+      <Icon aria-hidden="true" className={`h-5 w-5 ${color}`} />
+      <h3 className="mt-3 text-[22px] font-bold leading-snug text-ink">{title}</h3>
+      <p className="mt-1.5 text-[18px] leading-[1.6] text-ink-muted">{body}</p>
     </article>
   );
 }
@@ -593,16 +589,11 @@ function PracticeItem({
   body: string;
 }) {
   return (
-    <li className="flex items-start gap-3 border border-line bg-ground/40 p-3">
-      <span
-        aria-hidden="true"
-        className="flex h-9 w-9 shrink-0 items-center justify-center border border-line bg-surface text-accent"
-      >
-        <Icon className="h-4 w-4" />
-      </span>
+    <li className="flex items-start gap-3 border-b border-line py-3.5">
+      <Icon aria-hidden="true" className="mt-1 h-5 w-5 shrink-0 text-accent" />
       <span className="min-w-0">
-        <span className="block text-sm font-semibold text-ink">{title}</span>
-        <span className="mt-0.5 block text-xs leading-relaxed text-ink-muted">{body}</span>
+        <span className="block text-[17px] font-bold text-ink">{title}</span>
+        <span className="mt-0.5 block text-[16px] leading-normal text-ink-muted">{body}</span>
       </span>
     </li>
   );

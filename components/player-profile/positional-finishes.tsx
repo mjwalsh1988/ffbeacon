@@ -9,16 +9,17 @@ import { isDefender, positionNoun } from "@/lib/site";
 import { ordinal } from "@/lib/beam/answers/format";
 import { SCORING_KEYS, type PositionalFinish, type ScoringKey } from "@/lib/player-profile";
 
+/** Position tags differ by fill and border style as well as letters. */
 const POS_CLASS: Record<string, string> = {
-  QB: "bg-position-qb/15 text-position-qb",
-  RB: "bg-position-rb/15 text-position-rb",
-  WR: "bg-position-wr/15 text-position-wr",
-  TE: "bg-position-te/15 text-position-te",
-  K: "bg-position-k/15 text-position-k",
-  DEF: "bg-position-def/15 text-position-def",
-  DL: "bg-position-dl/15 text-position-dl",
-  LB: "bg-position-lb/15 text-position-lb",
-  DB: "bg-position-db/15 text-position-db",
+  QB: "ss-tag ss-tag-ink",
+  RB: "ss-tag ss-tag-violet",
+  WR: "ss-tag",
+  TE: "ss-tag ss-tag-lamp",
+  K: "ss-tag ss-tag-dashed",
+  DEF: "ss-tag ss-tag-dashed",
+  DL: "ss-tag ss-tag-double",
+  LB: "ss-tag ss-tag-dotted",
+  DB: "ss-tag ss-tag-wash",
 };
 
 export function finishLabel(position: string, finish: number): string {
@@ -26,7 +27,7 @@ export function finishLabel(position: string, finish: number): string {
 }
 
 function posClass(position: string): string {
-  return POS_CLASS[(position || "").toUpperCase()] ?? "bg-ink-subtle/15 text-ink-muted";
+  return POS_CLASS[(position || "").toUpperCase()] ?? "ss-tag ss-tag-wash";
 }
 
 /**
@@ -58,7 +59,7 @@ export function LastThreeFinishes({
         return (
           <li
             key={`${f.season}-${f.scoring ?? "idp123"}`}
-            className={`border border-line bg-surface/60 text-center ${
+            className={`border-t border-line text-center ${
               compact
                 ? "min-w-0 flex-1 px-2 py-1.5 sm:flex-none sm:px-3 sm:py-2"
                 : "px-3 py-2"
@@ -79,7 +80,7 @@ export function LastThreeFinishes({
             <p
               className={`mt-0.5 inline-flex font-mono font-bold tabular-nums ${posClass(
                 position,
-              )} ${compact ? "px-1 text-sm sm:px-1.5 sm:text-lg" : "px-1.5 text-lg"}`}
+              )} ${compact ? "text-sm sm:text-lg" : "text-lg"}`}
             >
               {label}
             </p>
@@ -92,7 +93,7 @@ export function LastThreeFinishes({
 
 /**
  * Condensed, sidebar-friendly positional finishes. Instead of a wide
- * season x scoring table, each season is a compact card that stacks the three
+ * season x scoring table, each season is a compact ruled block that stacks the three
  * scoring finishes (PPR / Half / Std) as small labeled cells, so the whole
  * history reads top-to-bottom in a narrow column. Newest season first. Each card
  * carries an aria-label naming the season so screen readers announce context
@@ -131,7 +132,7 @@ export function SeasonFinishesRail({
           <li
             key={season}
             aria-label={`${season} positional finishes`}
-            className="border border-line bg-surface/60 px-3 py-2.5"
+            className="border-t-3 border-line pt-2.5"
           >
             <p className="mb-2 font-mono text-sm font-semibold tabular-nums text-ink">
               {season}
@@ -142,15 +143,15 @@ export function SeasonFinishesRail({
                 return (
                   <div
                     key={s.key}
-                    className="border border-line bg-ground/40 px-1.5 py-1.5 text-center"
+                    className="border-t border-line pt-1.5 text-center"
                   >
-                    <dt className="text-[10px] font-medium uppercase tracking-wide text-ink-subtle">
+                    <dt className="ss-label text-ink-subtle">
                       {s.short}
                     </dt>
                     <dd className="mt-1">
                       {f ? (
                         <span
-                          className={`inline-flex px-1 font-mono text-sm font-bold tabular-nums ${posClass(
+                          className={`inline-flex font-mono text-sm font-bold tabular-nums ${posClass(
                             position,
                           )}`}
                         >

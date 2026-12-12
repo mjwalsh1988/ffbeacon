@@ -134,7 +134,7 @@ export default async function AdminSignalGuidePageManage({
         Back to Signal Guide
       </Link>
 
-      <h1 className="mt-4 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+      <h1 className="ss-display text-[clamp(40px,5vw,64px)] mt-4">
         {page.title}
       </h1>
       <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
@@ -166,9 +166,9 @@ export default async function AdminSignalGuidePageManage({
         <GuideEntriesManager pageKey={page.page_key} kind="term" initial={terms} />
 
         {(globalQuestions.length > 0 || globalTerms.length > 0) && (
-          <div className="space-y-10 border border-violet-ink/30 bg-violet/5 p-4 sm:p-5">
+          <div className="space-y-10 border-t-3 border-line pt-3">
             <div>
-              <h2 className="text-lg font-semibold text-ink">Global guide content</h2>
+              <h2 className="ss-display text-[clamp(24px,3vw,32px)]">Global guide content</h2>
               <p className="mt-1 max-w-2xl text-sm leading-relaxed text-ink-muted">
                 Shown in the guide on every page, including this one. Changes here affect
                 all pages.

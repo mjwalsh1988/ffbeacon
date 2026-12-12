@@ -8,9 +8,9 @@ import type { FormatOption } from "./signal-check-builder";
  * Compact league-format control: a small chip in the toolbar row showing the
  * format currently in force, plus a change button that expands the full list
  * underneath. Format drives every player value, so the current one is always
- * visible, but the full set of cards only takes up the page when someone asks
+ * visible, but the full set of options only takes up the page when someone asks
  * for it. The list itself is still a real radiogroup (native radios hidden
- * behind styled cards) so arrow keys and selection semantics come for free.
+ * behind ruled rows) so arrow keys and selection semantics come for free.
  *
  * The panel collapses with a grid-rows transition and flips to
  * `visibility: hidden` when closed, which keeps the radios out of the tab order
@@ -90,26 +90,24 @@ export function LeagueFormatSelector({
               ? `League format: ${active.display}. Change format.`
               : "League format not set yet. Choose a format."
           }
-          className={`inline-flex min-h-11 max-w-full items-center gap-2 border px-3 py-2 transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-            active
-              ? "border-line bg-surface hover:border-accent/60"
-              : "border-violet-ink/60 bg-violet/10 hover:border-violet-ink"
+          className={`ss-btn ss-btn-outline ss-btn-sm max-w-full !gap-2 !px-3 ${
+            active ? "" : "!border-dashed"
           }`}
         >
           <SlidersHorizontal aria-hidden="true" className="h-4 w-4 shrink-0 text-accent" />
           <span
             aria-hidden="true"
-            className="hidden text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-ink-subtle sm:inline"
+            className="ss-label hidden text-ink-subtle sm:inline"
           >
             Format
           </span>
           <span
             aria-hidden="true"
-            className="min-w-0 truncate border border-violet-ink/50 bg-violet/10 px-2 py-0.5 text-xs font-semibold text-ink"
+            className="ss-tag min-w-0 truncate"
           >
             {chipLabel}
           </span>
-          <span aria-hidden="true" className="text-xs font-medium text-accent">
+          <span aria-hidden="true" className="text-xs font-bold text-violet-ink">
             Change
           </span>
           <ChevronDown
@@ -134,9 +132,9 @@ export function LeagueFormatSelector({
         >
           <section
             aria-labelledby={headingId}
-            className="mt-3 border border-line bg-surface/40 p-4 sm:p-5"
+            className="mt-3 border-t-[3px] border-line pt-4"
           >
-            <h3 id={headingId} className="text-sm font-semibold text-ink">
+            <h3 id={headingId} className="ss-display text-[28px] text-ink">
               Pick your league format
             </h3>
             <p id={noteId} className="mt-1 flex items-start gap-1.5 text-sm text-ink-muted">
@@ -155,17 +153,15 @@ export function LeagueFormatSelector({
               role="radiogroup"
               aria-label="League format"
               aria-describedby={noteId}
-              className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3"
+              className="mt-4 grid grid-cols-1 gap-x-8 sm:grid-cols-2 lg:grid-cols-3"
             >
               {formats.map((f) => {
                 const selected = f.slug === value;
                 return (
                   <label
                     key={f.slug}
-                    className={`group relative flex min-h-[64px] cursor-pointer flex-col justify-center border p-3 transition-colors ${
-                      selected
-                        ? "border-violet-ink bg-violet/10"
-                        : "border-line bg-ground hover:border-accent/50"
+                    className={`group relative flex min-h-[64px] cursor-pointer flex-col justify-center border-b border-line px-1 py-3 ${
+                      selected ? "bg-wash" : "hover:bg-wash"
                     } focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus`}
                   >
                     <input
@@ -180,11 +176,11 @@ export function LeagueFormatSelector({
                       <span className="text-sm font-semibold text-ink">{f.display}</span>
                       <span
                         aria-hidden="true"
-                        className={`flex h-4 w-4 shrink-0 items-center justify-center border ${
-                          selected ? "border-violet-ink bg-violet" : "border-line"
+                        className={`flex h-5 w-5 shrink-0 items-center justify-center border-2 border-line ${
+                          selected ? "bg-ink" : ""
                         }`}
                       >
-                        {selected && <span className="h-1.5 w-1.5 bg-black" />}
+                        {selected && <span className="h-1.5 w-1.5 bg-ground" />}
                       </span>
                     </span>
                     <span className="mt-1 text-xs text-ink-subtle">

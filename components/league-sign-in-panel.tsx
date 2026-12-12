@@ -27,7 +27,7 @@ export function LeagueSignInPanel({
       eyebrow="Free account"
       title={title}
       headingLevel={headingLevel}
-      className="border-line-accent"
+      className="border-line"
     >
       <p className="text-sm text-ink-muted">{body}</p>
       <Link

@@ -103,19 +103,19 @@ export function DraftRadar({
         <section aria-labelledby="otc-radar-turn">
           <Sub
             id="otc-radar-turn"
-            className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-ink-subtle"
+            className="ss-kicker flex items-center gap-1.5"
           >
             <Clock aria-hidden="true" className="h-3.5 w-3.5" />
             Your next pick
           </Sub>
-          <p className="mt-1 text-sm text-ink">
+          <p className="mt-1 text-base text-ink">
             {picksUntilNext === null || nextPickLabel === null ? (
               "You have no picks left in this draft."
             ) : picksUntilNext === 0 ? (
-              <span className="font-semibold text-amber-300">You are on the clock now.</span>
+              <span className="font-semibold text-ink">You are on the clock now.</span>
             ) : (
               <>
-                <span className="font-mono text-lg font-bold tabular-nums text-accent">
+                <span className="ss-display text-3xl tabular-nums text-ink">
                   {picksUntilNext}
                 </span>{" "}
                 {picksUntilNext === 1 ? "pick" : "picks"} away, at {nextPickLabel}.
@@ -127,23 +127,23 @@ export function DraftRadar({
         <section aria-labelledby="otc-radar-alerts">
           <Sub
             id="otc-radar-alerts"
-            className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-ink-subtle"
+            className="ss-kicker flex items-center gap-1.5"
           >
             <Radar aria-hidden="true" className="h-3.5 w-3.5" />
             Alerts
           </Sub>
           {alerts.length === 0 ? (
-            <p className="mt-1 text-sm text-ink-muted">Nothing unusual on the board right now.</p>
+            <p className="mt-1 text-base text-ink-muted">Nothing unusual on the board right now.</p>
           ) : (
-            <ul role="list" className="mt-1 space-y-1.5">
+            <ul role="list" className="mt-1">
               {alerts.map((alert) => (
                 <li
                   key={alert.id}
-                  className="flex items-start gap-2 border border-line bg-ground/50 px-2.5 py-1.5 text-sm text-ink"
+                  className="flex items-start gap-2 border-b border-line py-2 text-base text-ink"
                 >
                   <span aria-hidden="true" className="mt-0.5 shrink-0">
                     {alert.kind === "run" ? (
-                      <AlertTriangle className="h-3.5 w-3.5 text-amber-300" />
+                      <AlertTriangle className="h-3.5 w-3.5 text-ink" />
                     ) : (
                       <Layers className="h-3.5 w-3.5 text-accent" />
                     )}
@@ -158,22 +158,22 @@ export function DraftRadar({
         <section aria-labelledby="otc-radar-gone">
           <Sub
             id="otc-radar-gone"
-            className="text-xs font-semibold uppercase tracking-wide text-ink-subtle"
+            className="ss-kicker"
           >
             Likely gone before your pick
           </Sub>
           {!boardReady ? (
-            <p className="mt-1 text-sm text-ink-muted">Loading the board.</p>
+            <p className="mt-1 text-base text-ink-muted">Loading the board.</p>
           ) : goneBefore.length === 0 ? (
-            <p className="mt-1 text-sm text-ink-muted">
+            <p className="mt-1 text-base text-ink-muted">
               {picksUntilNext === 0
                 ? "You are up now, so nothing goes before you."
                 : "Nobody is expected to go before your next pick."}
             </p>
           ) : (
-            <ul role="list" className="mt-1 space-y-1">
+            <ul role="list" className="mt-1">
               {goneBefore.map((entry) => (
-                <li key={entry.player.playerId} className="flex items-center gap-2 text-sm">
+                <li key={entry.player.playerId} className="flex items-center gap-2 border-b border-line py-1.5 text-base">
                   <span aria-hidden="true" className="shrink-0">
                     <PlayerHeadshot
                       sleeperId={entry.player.sleeperId}
@@ -186,10 +186,10 @@ export function DraftRadar({
                     {entry.player.name}
                     <span className="text-ink-subtle">, {entry.player.position}</span>
                   </span>
-                  <span className="shrink-0 font-mono text-xs tabular-nums text-ink-subtle">
+                  <span className="ss-fig shrink-0 text-sm text-ink-subtle">
                     #{entry.atPick}
                     {!entry.adpKnown && (
-                      <span className="ml-1 text-[10px] uppercase text-amber-300" title="No Sleeper ADP for this player, so this is placed by FF Beacon rank">
+                      <span className="ml-1 text-[11px] uppercase text-ink" title="No Sleeper ADP for this player, so this is placed by FF Beacon rank">
                         est
                       </span>
                     )}
@@ -199,7 +199,7 @@ export function DraftRadar({
             </ul>
           )}
           {goneBefore.some((g) => !g.adpKnown) && (
-            <p className="mt-1.5 text-[11px] text-ink-subtle">
+            <p className="mt-1.5 text-sm text-ink-subtle">
               Entries marked est carry no Sleeper ADP, so they are placed by FF Beacon rank instead.
             </p>
           )}

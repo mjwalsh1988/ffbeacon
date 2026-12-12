@@ -50,7 +50,7 @@ export function BreakdownTabs({ tabs }: { tabs: BreakdownTab[] }) {
       <div
         role="tablist"
         aria-label="Breakdown views"
-        className="flex gap-6 overflow-x-auto border-b border-line [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex gap-6 overflow-x-auto border-b border-line border-t-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {tabs.map((tab, i) => {
           const selected = tab.id === active;
@@ -67,28 +67,20 @@ export function BreakdownTabs({ tabs }: { tabs: BreakdownTab[] }) {
               tabIndex={selected ? 0 : -1}
               onClick={() => setActive(tab.id)}
               onKeyDown={(e) => onKeyDown(e, i)}
-              className={`relative -mb-px flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap px-1 pb-3 pt-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-                selected ? "text-ink" : "text-ink-muted hover:text-ink"
+              className={`relative -mb-px flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap px-1 pb-3 pt-2 text-sm ${
+                selected ? "font-bold text-ink" : "font-semibold text-ink-muted hover:text-ink"
               }`}
             >
               {tab.icon && (
-                <span
-                  aria-hidden="true"
-                  className={selected ? "text-accent" : "text-ink-subtle"}
-                >
+                <span aria-hidden="true">
                   {tab.icon}
                 </span>
               )}
               {tab.label}
-              {/* Active-tab underline in the beacon gradient. */}
+              {/* Active-tab underline: a 3 px ink rule. */}
               <span
                 aria-hidden="true"
-                className="absolute inset-x-0 -bottom-px h-0.5 "
-                style={{
-                  backgroundImage: selected
-                    ? "linear-gradient(90deg, #A855F7 0%, #22D3EE 100%)"
-                    : "none",
-                }}
+                className={`absolute inset-x-0 -bottom-px ${selected ? "h-[3px] bg-ink" : "h-0"}`}
               />
             </button>
           );

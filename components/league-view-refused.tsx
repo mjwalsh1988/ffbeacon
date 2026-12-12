@@ -167,29 +167,21 @@ export function LeagueViewRefused({
         : `A lot of league pages were requested in the last few minutes, so we paused new ones for readers who are not signed in. Wait ${waitMinutes} minutes and try again, or sign in to open your league now.`;
   const offerSignIn = !unavailable && !member && !suspended;
 
-  const secondary =
-    "inline-flex min-h-11 items-center gap-1.5 border border-ink-subtle bg-surface px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  const secondary = "ss-btn ss-btn-outline";
 
   return (
     <main id="main">
-      <div className="mx-auto flex min-h-[60vh] max-w-2xl flex-col items-center justify-center px-4 py-20 sm:px-6 lg:px-8">
-        <div
-          role="alert"
-          className="w-full border border-line bg-surface-elevated px-8 py-10 text-center"
-        >
-          <p className="mb-2 text-sm font-medium uppercase tracking-wider text-accent">
-            League Pulse
-          </p>
-          <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-            {title}
-          </h1>
-          <p className="mx-auto mt-3 max-w-md text-sm text-ink-muted">{body}</p>
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+      <div className="mx-auto flex min-h-[60vh] max-w-2xl flex-col justify-center px-4 py-20 sm:px-6 lg:px-8">
+        <div role="alert" className="w-full border-t-6 border-line pt-4">
+          <p className="ss-kicker">League Pulse</p>
+          <h1 className="ss-display mt-3 text-[clamp(40px,5.5vw,72px)] text-ink">{title}</h1>
+          <p className="mt-5 max-w-md text-[17px] leading-normal text-ink-muted">{body}</p>
+          <div className="mt-7 flex flex-wrap items-center gap-3">
             {offerSignIn && (
               <Link
                 href={`/login?next=${encodeURIComponent(leaguePath)}`}
                 prefetch={false}
-                className="inline-flex min-h-11 items-center gap-1.5 bg-violet px-5 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="ss-btn ss-btn-violet"
               >
                 Sign in
               </Link>

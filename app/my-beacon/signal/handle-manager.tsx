@@ -92,7 +92,7 @@ export function HandleManager({ currentHandle }: { currentHandle: string | null 
 
   const statusTone =
     availability.status === "available" || availability.status === "unchanged"
-      ? "text-signal-success"
+      ? "text-ink font-semibold"
       : availability.status === "checking" || availability.status === "idle"
         ? "text-ink-subtle"
         : "text-signal-danger";
@@ -100,18 +100,18 @@ export function HandleManager({ currentHandle }: { currentHandle: string | null 
   return (
     <form
       onSubmit={onSubmit}
-      className="border border-line bg-surface p-5 sm:p-6"
+      className=""
     >
-      <label htmlFor={inputId} className="block text-sm font-medium text-ink">
+      <label htmlFor={inputId} className="ss-field-label">
         {isClaim ? "Choose your handle" : "Your handle"}
       </label>
-      <p id={hintId} className="mt-1 text-xs text-ink-subtle">
+      <p id={hintId} className="mb-2 text-sm text-ink-subtle">
         Your public address is {SITE.url}/your-handle. 3 to {HANDLE_MAX} lowercase
         letters, numbers, or underscores.
       </p>
 
-      <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-start">
-        <div className="flex min-w-0 flex-1 items-center border border-line bg-ground focus-within:border-violet-ink">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+        <div className="ss-field flex min-w-0 flex-1 items-center !p-0">
           <span aria-hidden="true" className="pl-3 text-ink-subtle">
             <AtSign className="h-4 w-4" />
           </span>
@@ -130,14 +130,14 @@ export function HandleManager({ currentHandle }: { currentHandle: string | null 
               availability.status === "reserved"
             }
             onChange={(e) => setValue(e.target.value)}
-            className="w-full bg-transparent px-2 py-2.5 text-base text-ink caret-violet-ink placeholder:text-ink-subtle focus:outline-none sm:text-sm"
+            className="w-full bg-transparent px-2 py-2.5 text-base text-on-field focus:outline-none"
             placeholder="your_handle"
           />
         </div>
         <button
           type="submit"
           disabled={!canSubmit}
-          className="inline-flex h-11 shrink-0 items-center justify-center gap-2 bg-violet px-5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
+          className="ss-btn shrink-0"
         >
           <Check aria-hidden="true" className="h-4 w-4" />
           {isClaim ? "Claim handle" : "Save handle"}
@@ -155,10 +155,10 @@ export function HandleManager({ currentHandle }: { currentHandle: string | null 
           answers the button the reader just pressed. */}
       <div aria-live="assertive" aria-atomic="true" className="min-h-[1.25rem]">
         {result.kind === "saved" && (
-          <p className="text-sm text-signal-success">{result.message}</p>
+          <p className="border-l-4 border-line pl-3 text-sm font-semibold text-ink">{result.message}</p>
         )}
         {result.kind === "error" && (
-          <p className="text-sm text-signal-danger">{result.message}</p>
+          <p className="border-l-4 border-flare-ink pl-3 text-sm font-semibold text-signal-danger">{result.message}</p>
         )}
       </div>
     </form>

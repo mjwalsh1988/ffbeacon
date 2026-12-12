@@ -69,7 +69,7 @@ export function FavoritesEditor({
   return (
     <form
       onSubmit={submit}
-      className="space-y-6 border border-line bg-surface p-5 sm:p-6"
+      className="space-y-6"
       aria-labelledby="signal-favorites-form-heading"
     >
       <h3 id="signal-favorites-form-heading" className="sr-only">
@@ -80,7 +80,7 @@ export function FavoritesEditor({
       <div>
         <label
           htmlFor={teamSelectId}
-          className="block text-sm font-medium text-ink"
+          className="ss-field-label"
         >
           Favorite NFL team
         </label>
@@ -100,7 +100,7 @@ export function FavoritesEditor({
                 : "Favorite team cleared.",
             );
           }}
-          className="mt-2 h-11 w-full border border-line bg-ground px-3 text-base text-ink focus:border-violet-ink focus:outline-none sm:text-sm"
+          className="ss-field"
         >
           <option value="">No favorite team</option>
           {NFL_TEAMS.map((t) => (
@@ -124,17 +124,17 @@ export function FavoritesEditor({
         }}
       />
 
-      <div className="flex flex-wrap items-center gap-4 border-t border-line pt-5">
+      <div className="flex flex-wrap items-center gap-4 border-t-[3px] border-line pt-5">
         <button
           type="submit"
           disabled={pending || !dirty}
-          className="inline-flex h-11 items-center justify-center gap-2 bg-violet px-5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
+          className="ss-btn"
         >
           <Save aria-hidden="true" className="h-4 w-4" />
           {pending ? "Saving..." : "Save favorites"}
         </button>
         <div aria-live="polite" role="status" className="min-h-[1.25rem] text-sm">
-          {saved && !dirty && <p className="text-signal-success">Favorites saved.</p>}
+          {saved && !dirty && <p className="font-semibold text-ink">Favorites saved.</p>}
           {dirty && !error && (
             <p className="text-ink-subtle">You have unsaved changes.</p>
           )}
@@ -147,7 +147,7 @@ export function FavoritesEditor({
       </p>
       <div aria-live="assertive" className="min-h-[1.25rem]">
         {error && (
-          <p role="alert" className="text-sm text-signal-danger">
+          <p role="alert" className="border-l-4 border-flare-ink pl-3 text-sm font-semibold text-signal-danger">
             {error}
           </p>
         )}
@@ -290,12 +290,12 @@ function PlayerTypeahead({
 
   return (
     <div ref={wrapperRef} className="relative">
-      <label htmlFor={inputId} className="block text-sm font-medium text-ink">
+      <label htmlFor={inputId} className="ss-field-label">
         Favorite player
       </label>
 
       {selected ? (
-        <div className="mt-2 flex items-center justify-between gap-3 border border-line bg-ground p-3">
+        <div className="flex items-center justify-between gap-3 border-b border-line pb-3">
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-ink">
               {selected.name}
@@ -310,7 +310,7 @@ function PlayerTypeahead({
             onClick={clear}
             disabled={disabled}
             aria-label={`Clear ${selected.name} as your favorite player`}
-            className="inline-flex h-11 items-center gap-1.5 border border-line px-3 text-xs font-semibold text-ink-muted hover:border-signal-danger/60 hover:text-signal-danger focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40 sm:h-9"
+            className="ss-btn ss-btn-outline ss-btn-sm"
           >
             <X aria-hidden="true" className="h-4 w-4" />
             Clear
@@ -318,7 +318,7 @@ function PlayerTypeahead({
         </div>
       ) : (
         <>
-          <div className="relative mt-2">
+          <div className="relative">
             <input
               ref={inputRef}
               id={inputId}
@@ -345,7 +345,7 @@ function PlayerTypeahead({
               onFocus={() => setOpen(true)}
               onKeyDown={onKeyDown}
               placeholder="Start typing a player name"
-              className="w-full border border-line bg-ground px-3 py-2.5 text-base text-ink caret-violet-ink placeholder:text-ink-subtle focus:border-violet-ink focus:outline-none sm:text-sm"
+              className="ss-field"
             />
           </div>
 
@@ -355,7 +355,7 @@ function PlayerTypeahead({
 
           {showPanel && !showList && (
             // Sighted twin of the live status line; plain text, no listbox.
-            <div className="absolute left-0 right-0 z-30 mt-1 border border-line bg-surface-elevated px-3 py-3 text-sm text-ink-subtle">
+            <div className="absolute left-0 right-0 z-30 mt-1 border-2 border-line bg-ground px-3 py-3 text-sm text-ink-muted">
               {loading ? "Searching..." : "No players match that name."}
             </div>
           )}
@@ -365,7 +365,7 @@ function PlayerTypeahead({
               id={listboxId}
               role="listbox"
               aria-label="Player results"
-              className="absolute left-0 right-0 z-30 mt-1 max-h-72 overflow-y-auto border border-line bg-surface-elevated"
+              className="absolute left-0 right-0 z-30 mt-1 max-h-72 overflow-y-auto border-2 border-line bg-ground"
             >
               {results.map((p, i) => {
                   const isActive = i === activeIdx;
@@ -380,8 +380,8 @@ function PlayerTypeahead({
                         event.preventDefault();
                         commit(p);
                       }}
-                      className={`flex cursor-pointer items-center justify-between gap-3 px-3 py-2 text-sm transition-colors ${
-                        isActive ? "bg-violet/15 text-ink" : "text-ink-muted"
+                      className={`flex cursor-pointer items-center justify-between gap-3 border-b border-line px-3 py-2 text-sm ${
+                        isActive ? "bg-wash text-ink" : "text-ink-muted"
                       }`}
                     >
                       <span className="min-w-0 flex-1 truncate text-ink">

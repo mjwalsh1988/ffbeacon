@@ -45,8 +45,8 @@ export function ViewSwitcher({ current, search }: { current: FeedView; search: F
                 aria-current={active ? "page" : undefined}
                 className={`${linkBase} ${
                   active
-                    ? "border-accent/60 bg-accent/10 text-accent"
-                    : "border-line bg-ground text-ink-muted hover:border-accent/60 hover:text-ink"
+                    ? "border-line bg-wash text-accent"
+                    : "border-line bg-ground text-ink-muted hover:bg-wash hover:text-ink"
                 }`}
               >
                 <Icon aria-hidden="true" className="h-4 w-4" />

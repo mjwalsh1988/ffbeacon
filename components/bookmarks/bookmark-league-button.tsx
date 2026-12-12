@@ -85,8 +85,8 @@ function SaveLeague({
 
   const Icon = saved ? BookmarkCheck : BookmarkPlus;
   const tone = saved
-    ? "border-accent/50 bg-accent/10 text-accent hover:text-accent"
-    : "border-line bg-ground text-ink-muted hover:border-line-accent hover:text-ink";
+    ? "bg-ink text-ground"
+    : "bg-ground text-ink hover:bg-wash";
 
   return (
     <>
@@ -111,8 +111,8 @@ function SaveLeague({
             ? // 36px box with a 44px target around it, the same trick the
               // header controls use to meet the target-size rule without
               // spending the width.
-              `relative inline-flex h-9 w-9 items-center justify-center border transition-colors before:absolute before:left-1/2 before:top-1/2 before:h-11 before:w-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-[''] aria-disabled:opacity-60 ${tone}`
-            : `flex min-h-11 w-full items-center justify-center gap-2 border px-4 py-2.5 text-sm font-semibold transition-colors aria-disabled:opacity-60 ${tone}`
+              `relative inline-flex h-11 w-11 items-center justify-center border-2 border-line aria-disabled:opacity-60 ${tone}`
+            : `flex min-h-11 w-full items-center justify-center gap-2 border-2 border-line px-4 py-2.5 text-sm font-bold aria-disabled:opacity-60 ${tone}`
         }
       >
         <Icon aria-hidden="true" className="h-4 w-4" />

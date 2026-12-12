@@ -401,7 +401,7 @@ async function PlayerPageBody({
           {!defender && context.fallbackBanner && (
             <p
               role="status"
-              className="mt-4 border border-dashed border-line bg-surface px-4 py-2 text-sm text-ink-muted"
+              className="mt-4 border-t border-line pt-2 text-sm text-ink-muted"
             >
               <span className="font-medium text-ink">Heads up:</span> No{" "}
               {context.fallbackBanner.requested} data available for{" "}

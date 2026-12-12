@@ -195,10 +195,10 @@ function describeWorkerSummary(result: Json | null): Array<{ label: string; valu
 }
 
 function cronStatusTone(status: string): string {
-  if (status === "error") return "border-signal-danger/40 bg-signal-danger/10 text-signal-danger";
-  if (status === "success") return "border-signal-success/40 bg-signal-success/10 text-signal-success";
-  if (status === "skipped") return "border-signal-warning/40 bg-signal-warning/10 text-signal-warning";
-  return "border-accent/40 bg-accent/10 text-accent";
+  if (status === "error") return "ss-tag ss-tag-flare";
+  if (status === "success") return "ss-tag";
+  if (status === "skipped") return "ss-tag";
+  return "ss-tag";
 }
 
 export default async function ManagerPulseQueuePage() {
@@ -284,62 +284,62 @@ export default async function ManagerPulseQueuePage() {
     <>
       <ManagerPulseSubnav />
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
-        <h1 className="text-2xl font-semibold tracking-tight text-ink">Manager Pulse queue</h1>
+        <h1 className="ss-display text-[clamp(40px,5vw,64px)]">Manager Pulse queue</h1>
         <p className="mt-2 max-w-2xl text-sm text-ink-muted">
           The league_sync_jobs drain, right now: how deep it is, who is waiting, whether the worker
           holds its lease, and what its last few runs did.
         </p>
 
         <section aria-labelledby="mpq-depth" className="mt-8">
-          <h2 id="mpq-depth" className="text-lg font-semibold tracking-tight text-ink">
+          <h2 id="mpq-depth" className="ss-display text-[clamp(24px,3vw,32px)]">
             Queue depth
           </h2>
           <div
             tabIndex={0}
             role="region"
             aria-label="Queue depth table, scrollable"
-            className="mt-3 overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="mt-3 overflow-x-auto focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ss-scroll"
           >
-            <table className="w-full text-sm">
+            <table className="ss-table w-full">
               <caption className="sr-only">
                 Pending and processing job counts by job kind
               </caption>
-              <thead className="bg-surface/60 text-xs uppercase tracking-wide text-ink-subtle">
+              <thead>
                 <tr>
-                  <th scope="col" className="px-3 py-2 text-left font-semibold">
+                  <th scope="col">
                     Job kind
                   </th>
-                  <th scope="col" className="px-3 py-2 text-left font-semibold">
+                  <th scope="col">
                     Pending
                   </th>
-                  <th scope="col" className="px-3 py-2 text-left font-semibold">
+                  <th scope="col">
                     Processing
                   </th>
                 </tr>
               </thead>
               <tbody>
                 {JOB_KINDS.map((kind) => (
-                  <tr key={kind} className="border-t border-line/60">
-                    <th scope="row" className="px-3 py-2 text-left font-normal text-ink">
+                  <tr key={kind}>
+                    <th scope="row">
                       {JOB_KIND_LABEL[kind]}
                     </th>
-                    <td className="px-3 py-2 text-ink-muted">{countsByKind[kind].pending}</td>
-                    <td className="px-3 py-2 text-ink-muted">{countsByKind[kind].processing}</td>
+                    <td className="text-ink-muted">{countsByKind[kind].pending}</td>
+                    <td className="text-ink-muted">{countsByKind[kind].processing}</td>
                   </tr>
                 ))}
-                <tr className="border-t border-line/60 bg-surface/40">
-                  <th scope="row" className="px-3 py-2 text-left font-semibold text-ink">
+                <tr>
+                  <th scope="row">
                     Total
                   </th>
-                  <td className="px-3 py-2 font-semibold text-ink">{totalPending}</td>
-                  <td className="px-3 py-2 font-semibold text-ink">{totalProcessing}</td>
+                  <td className="font-semibold text-ink">{totalPending}</td>
+                  <td className="font-semibold text-ink">{totalProcessing}</td>
                 </tr>
               </tbody>
             </table>
           </div>
 
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <div className="border border-line bg-surface/60 p-4">
+            <div className="border-t-3 border-line pt-4">
               <p className="text-xs font-medium uppercase tracking-wide text-ink-subtle">
                 Oldest pending job
               </p>
@@ -357,7 +357,7 @@ export default async function ManagerPulseQueuePage() {
               )}
             </div>
 
-            <div className="border border-line bg-surface/60 p-4">
+            <div className="border-t-3 border-line pt-4">
               <p className="text-xs font-medium uppercase tracking-wide text-ink-subtle">
                 Sleeper calls, last 60 minutes
               </p>
@@ -374,16 +374,12 @@ export default async function ManagerPulseQueuePage() {
               </p>
             </div>
 
-            <div className="border border-line bg-surface/60 p-4">
+            <div className="border-t-3 border-line pt-4">
               <p className="text-xs font-medium uppercase tracking-wide text-ink-subtle">
                 Worker lease
               </p>
               <p
-                className={`mt-1 inline-flex items-center border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${
-                  leaseHeld
-                    ? "border-accent/40 bg-accent/10 text-accent"
-                    : "border-line bg-surface text-ink-muted"
-                }`}
+                className={`mt-1 ${leaseHeld ? "ss-tag ss-tag-ink" : "ss-tag"}`}
               >
                 {leaseHeld ? "Held" : "Free"}
               </p>
@@ -407,7 +403,7 @@ export default async function ManagerPulseQueuePage() {
         </section>
 
         <section aria-labelledby="mpq-owners" className="mt-10">
-          <h2 id="mpq-owners" className="text-lg font-semibold tracking-tight text-ink">
+          <h2 id="mpq-owners" className="ss-display text-[clamp(24px,3vw,32px)]">
             Pending by owner
           </h2>
           <p className="mt-2 max-w-2xl text-sm text-ink-muted">
@@ -415,14 +411,14 @@ export default async function ManagerPulseQueuePage() {
             {PENDING_OWNER_SAMPLE_CAP} pending rows.
           </p>
           {ownerSampleCapped ? (
-            <p className="mt-2 border border-signal-warning/40 bg-signal-warning/10 px-3 py-2 text-xs text-signal-warning">
+            <p className="mt-2 text-xs text-signal-warning border-t-3 border-line pt-3">
               This sample hit its {PENDING_OWNER_SAMPLE_CAP}-row cap. The pending/processing totals
               above are still exact; this ranking may be missing owners who only appear past the cap.
             </p>
           ) : null}
 
           {topOwners.length === 0 ? (
-            <p className="mt-4 border border-line bg-surface/40 p-6 text-sm text-ink-muted">
+            <p className="mt-4 text-sm text-ink-muted border-t-3 border-line pt-4">
               No pending jobs right now.
             </p>
           ) : (
@@ -430,33 +426,33 @@ export default async function ManagerPulseQueuePage() {
               tabIndex={0}
               role="region"
               aria-label="Pending jobs by owner, scrollable"
-              className="mt-4 overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="mt-4 overflow-x-auto focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ss-scroll"
             >
-              <table className="w-max min-w-full border-collapse text-sm">
+              <table className="ss-table w-max min-w-full">
                 <caption className="sr-only">
                   Owners with pending Manager Pulse queue jobs, most pending first
                 </caption>
-                <thead className="bg-surface/60 text-xs uppercase tracking-wide text-ink-subtle">
+                <thead>
                   <tr>
-                    <th scope="col" className="px-3 py-2 text-left font-semibold">
+                    <th scope="col">
                       Source
                     </th>
-                    <th scope="col" className="px-3 py-2 text-left font-semibold">
+                    <th scope="col">
                       Owner
                     </th>
-                    <th scope="col" className="px-3 py-2 text-left font-semibold">
+                    <th scope="col">
                       Pending
                     </th>
                   </tr>
                 </thead>
                 <tbody>
                   {topOwners.map((owner) => (
-                    <tr key={`${owner.jobKind}:${owner.label}`} className="border-t border-line/60">
-                      <th scope="row" className="px-3 py-2 text-left font-normal text-ink">
+                    <tr key={`${owner.jobKind}:${owner.label}`}>
+                      <th scope="row">
                         {JOB_KIND_LABEL[owner.jobKind]}
                       </th>
-                      <td className="px-3 py-2 text-ink-muted">{owner.label}</td>
-                      <td className="px-3 py-2 text-ink-muted">{owner.pending}</td>
+                      <td className="text-ink-muted">{owner.label}</td>
+                      <td className="text-ink-muted">{owner.pending}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -466,7 +462,7 @@ export default async function ManagerPulseQueuePage() {
         </section>
 
         <section aria-labelledby="mpq-runs" className="mt-10">
-          <h2 id="mpq-runs" className="text-lg font-semibold tracking-tight text-ink">
+          <h2 id="mpq-runs" className="ss-display text-[clamp(24px,3vw,32px)]">
             Recent worker runs
           </h2>
           <p className="mt-2 max-w-2xl text-sm text-ink-muted">
@@ -474,7 +470,7 @@ export default async function ManagerPulseQueuePage() {
           </p>
 
           {cronRuns.length === 0 ? (
-            <p className="mt-4 border border-line bg-surface/40 p-6 text-sm text-ink-muted">
+            <p className="mt-4 text-sm text-ink-muted border-t-3 border-line pt-4">
               No recorded runs yet.
             </p>
           ) : (
@@ -482,24 +478,24 @@ export default async function ManagerPulseQueuePage() {
               tabIndex={0}
               role="region"
               aria-label="Recent league-sync-worker runs, scrollable"
-              className="mt-4 overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="mt-4 overflow-x-auto focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ss-scroll"
             >
-              <table className="w-max min-w-full border-collapse text-sm">
+              <table className="ss-table w-max min-w-full">
                 <caption className="sr-only">
                   Recent league-sync-worker cron runs, newest first, with each run's summary
                 </caption>
-                <thead className="bg-surface/60 text-xs uppercase tracking-wide text-ink-subtle">
+                <thead>
                   <tr>
-                    <th scope="col" className="px-3 py-2 text-left font-semibold">
+                    <th scope="col">
                       Started
                     </th>
-                    <th scope="col" className="px-3 py-2 text-left font-semibold">
+                    <th scope="col">
                       Status
                     </th>
-                    <th scope="col" className="px-3 py-2 text-left font-semibold">
+                    <th scope="col">
                       Duration
                     </th>
-                    <th scope="col" className="px-3 py-2 text-left font-semibold">
+                    <th scope="col">
                       Summary
                     </th>
                   </tr>
@@ -508,21 +504,21 @@ export default async function ManagerPulseQueuePage() {
                   {cronRuns.map((run) => {
                     const summary = describeWorkerSummary(run.result);
                     return (
-                      <tr key={run.id} className="border-t border-line/60 align-top">
-                        <th scope="row" className="px-3 py-2 text-left font-normal text-ink">
+                      <tr key={run.id} className="align-top">
+                        <th scope="row">
                           {formatEastern(run.started_at)}
                         </th>
-                        <td className="px-3 py-2">
+                        <td>
                           <span
-                            className={`inline-flex items-center border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${cronStatusTone(run.status)}`}
+                            className={cronStatusTone(run.status)}
                           >
                             {run.status}
                           </span>
                         </td>
-                        <td className="px-3 py-2 text-ink-muted">
+                        <td className="text-ink-muted">
                           {formatDuration(run.duration_ms)}
                         </td>
-                        <td className="max-w-sm px-3 py-2 text-ink-muted">
+                        <td className="max-w-sm text-ink-muted">
                           {summary.length > 0 ? (
                             <ul className="space-y-0.5">
                               {summary.map((pair) => (

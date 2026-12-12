@@ -12,10 +12,10 @@ export function BurnedBanner() {
   return (
     <div
       role="alert"
-      className="mt-4 flex items-start gap-2 border border-signal-danger/40 bg-signal-danger/10 px-4 py-3"
+      className="mt-4 flex items-start gap-2 border-t-[3px] border-signal-danger pt-3"
     >
       <Flame aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-signal-danger" />
-      <p className="text-sm">
+      <p className="text-base">
         <span className="font-bold text-signal-danger">Signal burned out.</span>{" "}
         <span className="text-ink-muted">
           You can still name the player, but this round can no longer score. Hints are locked.

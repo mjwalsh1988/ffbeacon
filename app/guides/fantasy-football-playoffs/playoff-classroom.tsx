@@ -69,8 +69,8 @@ function RadioChips<T extends string | number>({
               key={String(opt.value)}
               className={`flex min-h-11 cursor-pointer items-center gap-2 border px-3 py-2 text-sm transition-colors focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus ${
                 checked
-                  ? "border-accent bg-accent/10 text-ink"
-                  : "border-line bg-ground/60 text-ink-muted hover:border-line-accent"
+                  ? "border-accent bg-wash text-ink"
+                  : "border-line bg-ground text-ink-muted hover:bg-wash"
               }`}
             >
               <input
@@ -102,7 +102,7 @@ function RadioChips<T extends string | number>({
 }
 
 const SELECT_CLASS =
-  "mt-1.5 block min-h-11 w-full border border-line bg-ground px-3 py-2 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "ss-field mt-1.5 block";
 
 /* ---------- Lesson 2: the odds worksheet ---------- */
 
@@ -149,12 +149,9 @@ export function OddsWorksheet() {
 
   return (
     <div
-      className="p-px"
-      style={{
-        backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)",
-      }}
+      className="border-t-3 border-line"
     >
-      <div className="bg-surface-elevated p-4 sm:p-5">
+      <div className="pt-4">
         <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
           Try it: the playoff odds worksheet
         </h3>
@@ -269,7 +266,7 @@ export function OddsWorksheet() {
         {/* Only the one-line result is live. Arrowing through a closed select
             on Windows fires a change per option, and a region holding the
             whole panel would re-read it for every value passed. */}
-        <div className="mt-4 border-l-4 border-accent/60 bg-ground/60 p-3 sm:p-4">
+        <div className="mt-4 border-y-[3px] border-line py-3">
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
             In this model
           </p>
@@ -348,7 +345,7 @@ export function FloorOrCeiling() {
   const complete = answered === QUIZ.length;
 
   return (
-    <div className="border border-line bg-surface/60 p-4 sm:p-5">
+    <div className="border-t-[3px] border-line pt-4">
       <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-violet-ink">
         Try it: floor or ceiling?
       </h3>
@@ -375,8 +372,8 @@ export function FloorOrCeiling() {
                         key={value}
                         className={`flex min-h-11 cursor-pointer items-center gap-2 border px-3 py-2 text-sm transition-colors focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus ${
                           checked
-                            ? "border-accent bg-accent/10 text-ink"
-                            : "border-line bg-ground/60 text-ink-muted hover:border-line-accent"
+                            ? "border-accent bg-wash text-ink"
+                            : "border-line bg-ground text-ink-muted hover:bg-wash"
                         }`}
                       >
                         <input
@@ -416,10 +413,10 @@ export function FloorOrCeiling() {
                 className={`mt-2 min-h-[1.5rem] text-sm leading-relaxed ${
                   choice === null
                     ? ""
-                    : `border-l-4 bg-ground/60 px-3 py-2 ${
+                    : `border-l-4 bg-ground px-3 py-2 ${
                         isRight
-                          ? "border-accent/60"
-                          : "border-violet-ink/60"
+                          ? "border-line"
+                          : "border-line"
                       }`
                 }`}
               >
@@ -477,7 +474,7 @@ export function PlayoffChecklist() {
   const done = checked.filter(Boolean).length;
 
   return (
-    <fieldset className="border border-line bg-surface/60 p-4 sm:p-5">
+    <fieldset className="border-t-[3px] border-line pt-4">
       <legend className="px-1 text-sm font-semibold text-ink">
         The eight checks
       </legend>
@@ -492,7 +489,7 @@ export function PlayoffChecklist() {
             <li key={item}>
               <label
                 htmlFor={id}
-                className="flex min-h-11 cursor-pointer items-start gap-3 px-2 py-2 text-sm leading-relaxed text-ink transition-colors hover:bg-ink/[0.04]"
+                className="flex min-h-11 cursor-pointer items-start gap-3 px-2 py-2 text-sm leading-relaxed text-ink transition-colors hover:bg-wash"
               >
                 <input
                   id={id}
@@ -501,7 +498,7 @@ export function PlayoffChecklist() {
                   onChange={() =>
                     setChecked((prev) => prev.map((v, j) => (j === i ? !v : v)))
                   }
-                  className="mt-1 h-4 w-4 shrink-0 accent-[#22D3EE] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  className="mt-1 h-4 w-4 shrink-0 accent-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 />
                 <span
                   className={checked[i] ? "text-ink-muted line-through" : ""}

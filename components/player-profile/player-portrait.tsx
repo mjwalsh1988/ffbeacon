@@ -25,7 +25,7 @@ export function PlayerPortrait({
   /** Accessible name. Pass "" when the name is shown as text beside the photo
    * so the portrait is treated as decorative. */
   name: string;
-  /** Optional team color for a faint wash pooled at the base of the frame. */
+  /** Optional team color for a flat band along the base of the frame. */
   accentColor?: string;
   className?: string;
 }) {
@@ -37,13 +37,13 @@ export function PlayerPortrait({
 
   return (
     <div
-      className={`relative h-[210px] w-[176px] overflow-hidden border border-line/80 bg-surface/50 sm:h-[248px] sm:w-[208px] ${className}`}
+      className={`relative h-[210px] w-[176px] overflow-hidden border-2 border-line bg-wash sm:h-[248px] sm:w-[208px] ${className}`}
     >
       {accentColor && (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5"
-          style={{ backgroundImage: `linear-gradient(to top, ${accentColor}40 0%, transparent 100%)` }}
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-2"
+          style={{ backgroundColor: accentColor }}
         />
       )}
       {showImage ? (

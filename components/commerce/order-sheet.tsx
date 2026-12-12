@@ -85,9 +85,9 @@ function fileSize(bytes: number | null): string {
 
 function AmountBox({ order }: { order: Order }) {
   return (
-    <div className="flex flex-col items-center justify-center border-2 border-line-accent bg-ground/40 px-6 py-5 text-center sm:w-56">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">Amount</p>
-      <p className="mt-2 font-mono text-5xl font-black leading-none tabular-nums sm:text-6xl">
+    <div className="flex flex-col items-center justify-center border-t-6 border-line px-0 py-4 text-center sm:w-56">
+      <p className="ss-kicker">Amount</p>
+      <p className="ss-display mt-2 text-6xl leading-none tabular-nums sm:text-7xl">
         {formatMoney(order.amount_cents)}
       </p>
       <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
@@ -242,12 +242,12 @@ export function OrderSheet({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/img/ff-beacon-mark-96.png" alt="" width={28} height={28} className="h-7 w-7 shrink-0" />
           <span className="text-sm font-semibold text-ink">FF Beacon</span>
-          <span aria-hidden="true" className="h-3.5 w-px bg-line-accent" />
-          <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-accent">Order</span>
+          <span aria-hidden="true" className="h-3.5 w-0.5 bg-ink" />
+          <span className="ss-kicker">Order</span>
         </p>
         <div className="mt-6 grid gap-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
           <div className="min-w-0">
-            <h2 id={TITLE_ID} className="break-words font-mono text-3xl font-black leading-tight tabular-nums tracking-tight text-ink sm:text-4xl">
+            <h2 id={TITLE_ID} className="ss-display break-words text-[clamp(36px,6vw,64px)] tabular-nums text-ink">
               Order {order.order_number}
             </h2>
             <p className="mt-1 text-lg font-bold tracking-tight text-ink">{product.name}</p>

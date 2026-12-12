@@ -110,10 +110,10 @@ export function LeagueActivityPanel({
       helper={`${countPhrase}. ${helper ?? "Trades, claims, lineup edits, results and rule changes, newest first, refreshed whenever the league syncs."}`}
       headingLevel={headingLevel}
       headingFocusable
-      glow
+     
       bodyClassName="p-0"
     >
-      <div className="border-b border-line bg-surface-elevated/30 px-4 py-3 sm:px-5">
+      <div className="border-b border-line py-3">
         <ActivityFilters state={filters} />
       </div>
 
@@ -128,7 +128,7 @@ export function LeagueActivityPanel({
       {scrollable && cards.length > 0 && skipHref && (
         <a
           href={skipHref}
-          className="sr-only focus:not-sr-only focus:block focus:border-b focus:border-line focus:bg-surface-elevated focus:px-4 focus:py-2 focus:text-[12px] focus:font-semibold focus:text-accent sm:focus:px-5"
+          className="sr-only focus:not-sr-only focus:block focus:border-b focus:border-line focus:bg-ground focus:py-2 focus:text-[12px] focus:font-semibold focus:text-ink"
         >
           Skip past the activity log
         </a>
@@ -159,11 +159,11 @@ export function LeagueActivityPanel({
             : {})}
           className={
             scrollable
-              ? "ss-scroll max-h-[36rem] overflow-y-auto px-4 py-4 focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus sm:px-5"
-              : "px-4 py-4 sm:px-5"
+              ? "ss-scroll max-h-[36rem] overflow-y-auto py-4 focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+              : "py-4"
           }
         >
-          <ol className="space-y-3">
+          <ol className="space-y-7">
             {cards.map((card) => (
               <li key={card.id}>
                 <ActivityCard card={card} headingLevel={headingLevel === 3 ? 4 : 3} />
@@ -173,9 +173,9 @@ export function LeagueActivityPanel({
         </div>
       )}
 
-      <footer className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line bg-surface-elevated/40 px-4 py-3 sm:px-5">
+      <footer className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line py-3">
         <p className="flex items-center gap-2 text-[11px] leading-relaxed text-ink-subtle">
-          <Radio aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-accent" />
+          <Radio aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-ink" />
           <span>
             {countPhrase}.{truncated && " Showing the newest of a longer list."}
           </span>
@@ -195,7 +195,7 @@ export function LeagueActivityPanel({
           // different entries.
           <Link
             href={loadMoreHref(filters, narrower)}
-            className="inline-flex min-h-[44px] items-center gap-1.5 text-[12px] font-semibold text-accent transition-colors hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:min-h-[32px]"
+            className="inline-flex min-h-[44px] items-center gap-1.5 text-[12px] font-semibold text-ink transition-colors hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:min-h-[32px]"
           >
             {`Narrow to the last ${narrower} days`}
             <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -210,7 +210,7 @@ export function LeagueActivityPanel({
         ) : hasOlder && nextDays !== null ? (
           <Link
             href={loadMoreHref(filters, nextDays)}
-            className="inline-flex min-h-[44px] items-center gap-1.5 text-[12px] font-semibold text-accent transition-colors hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:min-h-[32px]"
+            className="inline-flex min-h-[44px] items-center gap-1.5 text-[12px] font-semibold text-ink transition-colors hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:min-h-[32px]"
           >
             {nextDays === 0 ? "Load everything on record" : `Load the last ${nextDays} days`}
             <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -245,7 +245,7 @@ export function LeagueActivityPanel({
  */
 function TimestampNote() {
   return (
-    <details className="group border-t border-line px-4 py-2.5 sm:px-5">
+    <details className="group border-t border-line py-2.5">
       {/* A HEADING INSIDE THE SUMMARY. These three explanations used to sit in
           a Panel with an h2 on the removed activity route. Without a heading
           they are the one block on the page documenting what the timestamps
@@ -315,7 +315,7 @@ function EmptyState({
     : "activity";
 
   return (
-    <div className="px-4 py-10 text-center sm:px-5">
+    <div className="py-10 text-center">
       <p className="text-[15px] font-semibold text-ink">
         {filtered
           ? whole

@@ -1,6 +1,6 @@
 /**
- * The week in the spotlight: four lists of performances, each led by a
- * feature card.
+ * The week in the spotlight: four lists of performances under 3 px rules,
+ * each led by a feature entry.
  *
  * FOUR QUESTIONS, FOUR LISTS (lib/season-pulse/week-report.ts): who scored the
  * most, who beat a real projection by the most, who came from nowhere, and who
@@ -25,31 +25,6 @@ import { positionNoun } from "@/lib/site";
 import type { WeekPerformance, WeekSpotlights } from "@/lib/season-pulse/types";
 import { DiffChip, PlayerAvatar, PlayerName, PositionBadge, TeamTag, points } from "./bits";
 
-type Tone = "purple" | "cyan" | "success" | "danger";
-
-const TONE: Record<Tone, { text: string; ring: string; glow: string }> = {
-  purple: {
-    text: "text-violet-ink",
-    ring: "linear-gradient(135deg, #A855F7 0%, #6D28D9 100%)",
-    glow: "rgba(168, 85, 247, 0.35)",
-  },
-  cyan: {
-    text: "text-accent",
-    ring: "linear-gradient(135deg, #22D3EE 0%, #0E7490 100%)",
-    glow: "rgba(34, 211, 238, 0.3)",
-  },
-  success: {
-    text: "text-signal-success",
-    ring: "linear-gradient(135deg, #10B981 0%, #22D3EE 100%)",
-    glow: "rgba(16, 185, 129, 0.3)",
-  },
-  danger: {
-    text: "text-[#F87171]",
-    ring: "linear-gradient(135deg, #F87171 0%, #A855F7 100%)",
-    glow: "rgba(248, 113, 113, 0.28)",
-  },
-};
-
 function matchup(p: WeekPerformance): string {
   const team = p.gameTeam ?? p.team;
   if (team && p.opponent) return `${team} against ${p.opponent}`;
@@ -73,22 +48,16 @@ function Projection({ p, sourceName }: { p: WeekPerformance; sourceName: string 
 
 function FeatureCard({
   p,
-  tone,
   scoringLabel,
   sourceName,
 }: {
   p: WeekPerformance;
-  tone: Tone;
   scoringLabel: string;
   sourceName: string;
 }) {
-  const t = TONE[tone];
   return (
-    <div className="p-px" style={{ backgroundImage: t.ring, boxShadow: `0 0 60px -30px ${t.glow}` }}>
-      <div
-        className="flex h-full gap-3 p-4"
-        style={{ background: "radial-gradient(120% 140% at 0% 0%, #1B1B33 0%, #12121F 45%, #0B0B14 100%)" }}
-      >
+    <div className="border-b border-line">
+      <div className="flex h-full gap-3 pb-4">
         <PlayerAvatar position={p.position} sleeperId={p.sleeperId} team={p.gameTeam ?? p.team} size={64} />
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-x-2">
@@ -100,8 +69,8 @@ function FeatureCard({
             {p.opponent && <span className="text-ink-subtle">against {p.opponent}</span>}
           </p>
           <p className="mt-2 flex items-baseline gap-1.5">
-            <span className="font-mono text-3xl font-bold tabular-nums text-ink">{points(p.points)}</span>
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">{scoringLabel} points</span>
+            <span className="ss-display text-[40px] text-ink">{points(p.points)}</span>
+            <span className="ss-label text-ink-subtle">{scoringLabel} points</span>
           </p>
           <p className="mt-1">
             <Projection p={p} sourceName={sourceName} />
@@ -143,7 +112,6 @@ function CompactRow({ p, sourceName }: { p: WeekPerformance; sourceName: string 
 function Group({
   id,
   icon: Icon,
-  tone,
   title,
   blurb,
   empty,
@@ -153,7 +121,6 @@ function Group({
 }: {
   id: string;
   icon: LucideIcon;
-  tone: Tone;
   title: string;
   blurb: string;
   empty: string;
@@ -163,21 +130,21 @@ function Group({
 }) {
   const [lead, ...rest] = items;
   return (
-    <section aria-labelledby={id} className="min-w-0 border border-line bg-ground/40 p-4">
-      <h3 id={id} className={`flex items-center gap-2 text-sm font-bold uppercase tracking-[0.12em] ${TONE[tone].text}`}>
+    <section aria-labelledby={id} className="ss-rule-section min-w-0 pt-3.5">
+      <h3 id={id} className="ss-kicker flex items-center gap-2">
         <Icon aria-hidden="true" className="h-4 w-4" />
         {title}
       </h3>
       <p className="mt-1 text-xs leading-relaxed text-ink-muted">{blurb}</p>
       {!lead ? (
-        <p className="mt-3 border border-dashed border-line px-3 py-4 text-sm text-ink-muted">{empty}</p>
+        <p className="mt-3 text-sm text-ink-muted">{empty}</p>
       ) : (
         <>
           <div className="mt-3">
-            <FeatureCard p={lead} tone={tone} scoringLabel={scoringLabel} sourceName={sourceName} />
+            <FeatureCard p={lead} scoringLabel={scoringLabel} sourceName={sourceName} />
           </div>
           {rest.length > 0 && (
-            <ol role="list" aria-label={`${title}, the rest`} className="mt-1 divide-y divide-line/60">
+            <ol role="list" aria-label={`${title}, the rest`} className="mt-1 divide-y divide-line">
               {rest.map((p) => (
                 <CompactRow key={p.id} p={p} sourceName={sourceName} />
               ))}
@@ -210,7 +177,6 @@ export function WeekSpotlightGroups({
       <Group
         id={`${idPrefix}-best`}
         icon={Flame}
-        tone="purple"
         title="Went off"
         blurb="The highest scores of the week at quarterback, running back, wide receiver and tight end."
         empty="No scores are in for this week yet."
@@ -221,7 +187,6 @@ export function WeekSpotlightGroups({
       <Group
         id={`${idPrefix}-beats`}
         icon={TrendingUp}
-        tone="success"
         title="Beat the projection"
         blurb="The biggest gaps above a projection of 8 points or more."
         empty="Nobody projected for 8 or more beat his number this week."
@@ -232,7 +197,6 @@ export function WeekSpotlightGroups({
       <Group
         id={`${idPrefix}-surprises`}
         icon={Sparkles}
-        tone="cyan"
         title="Nobody saw it coming"
         blurb="12 points or more from a player projected for under 6, or not projected at all."
         empty="No surprise performances this week."
@@ -243,7 +207,6 @@ export function WeekSpotlightGroups({
       <Group
         id={`${idPrefix}-letdowns`}
         icon={Frown}
-        tone="danger"
         title="Let you down"
         blurb="The biggest misses by players projected for 12 points or more who took the field."
         empty="Nobody projected for 12 or more fell short this week."
@@ -272,14 +235,14 @@ export function TopScorersByPosition({
         const items = spotlights.byPosition[position];
         const headingId = `${idPrefix}-${position.toLowerCase()}`;
         return (
-          <section key={position} aria-labelledby={headingId} className="min-w-0 border border-line bg-ground/40 p-4">
-            <h3 id={headingId} className="text-sm font-semibold capitalize text-ink">
+          <section key={position} aria-labelledby={headingId} className="ss-rule-section min-w-0 pt-3.5">
+            <h3 id={headingId} className="ss-kicker">
               {positionNoun(position, "plural")}
             </h3>
             {items.length === 0 ? (
               <p className="mt-2 text-sm text-ink-muted">No scores in yet.</p>
             ) : (
-              <ol role="list" className="mt-1 divide-y divide-line/60">
+              <ol role="list" className="mt-1 divide-y divide-line">
                 {items.map((p) => (
                   <CompactRow key={p.id} p={p} sourceName={sourceName} />
                 ))}

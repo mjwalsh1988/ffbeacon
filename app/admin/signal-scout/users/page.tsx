@@ -134,7 +134,7 @@ export default async function SignalScoutUsersPage({
   return (
     <>
       <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
-        <h1 className="text-2xl font-semibold tracking-tight text-ink">Users</h1>
+        <h1 className="ss-display text-[clamp(40px,5vw,64px)]">Users</h1>
         <p className="mt-2 max-w-2xl text-sm text-ink-muted">
           Activity and leaderboard moderation for Signal Scout players. Hiding removes a user
           from all public leaderboards but never blocks play.
@@ -152,7 +152,7 @@ export default async function SignalScoutUsersPage({
         ) : (
           <>
             {selectedUserInvalid ? (
-              <div className="border border-line bg-surface/40 p-6">
+              <div className="border-t-3 border-line pt-4">
                 <p className="text-sm text-ink-muted">That user id is not valid.</p>
               </div>
             ) : selectedUserId ? (
@@ -165,7 +165,7 @@ export default async function SignalScoutUsersPage({
               </h2>
 
               {rows.length === 0 ? (
-                <p className="border border-line bg-surface/40 p-6 text-sm text-ink-muted">
+                <p className="text-sm text-ink-muted border-t-3 border-line pt-4">
                   No Signal Scout users yet.
                 </p>
               ) : (
@@ -174,39 +174,39 @@ export default async function SignalScoutUsersPage({
                     tabIndex={0}
                     role="region"
                     aria-label="Signal Scout users table, scrollable"
-                    className="overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                    className="overflow-x-auto focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ss-scroll"
                   >
-                    <table className="w-max min-w-full border-collapse text-sm">
+                    <table className="ss-table w-max min-w-full">
                       <caption className="sr-only">
                         Signal Scout users by total points, page {currentPage} of {totalPages}.
                       </caption>
-                      <thead className="bg-surface/60 text-xs uppercase tracking-wide text-ink-subtle">
+                      <thead>
                         <tr>
-                          <th scope="col" className="px-3 py-2 text-left font-semibold">
+                          <th scope="col">
                             Scout
                           </th>
-                          <th scope="col" className="px-3 py-2 text-left font-semibold">
+                          <th scope="col">
                             Total points
                           </th>
-                          <th scope="col" className="px-3 py-2 text-left font-semibold">
+                          <th scope="col">
                             Rounds played
                           </th>
-                          <th scope="col" className="px-3 py-2 text-left font-semibold">
+                          <th scope="col">
                             Wins
                           </th>
-                          <th scope="col" className="px-3 py-2 text-left font-semibold">
+                          <th scope="col">
                             Win rate
                           </th>
-                          <th scope="col" className="px-3 py-2 text-left font-semibold">
+                          <th scope="col">
                             Best streak
                           </th>
-                          <th scope="col" className="px-3 py-2 text-left font-semibold">
+                          <th scope="col">
                             Last played
                           </th>
-                          <th scope="col" className="px-3 py-2 text-left font-semibold">
+                          <th scope="col">
                             Hidden
                           </th>
-                          <th scope="col" className="px-3 py-2 text-left font-semibold">
+                          <th scope="col">
                             Actions
                           </th>
                         </tr>
@@ -219,8 +219,8 @@ export default async function SignalScoutUsersPage({
                           const excerpt = reasonExcerpt(row.hidden_reason);
 
                           return (
-                            <tr key={row.user_id} className="border-t border-line/60 align-top">
-                              <th scope="row" className="px-3 py-2 text-left font-normal text-ink">
+                            <tr key={row.user_id} className="align-top">
+                              <th scope="row">
                                 <div className="flex items-center gap-2.5">
                                   {/* alt="" is intentional: the display name renders as
                                       adjacent visible text right after the avatar. */}
@@ -228,15 +228,15 @@ export default async function SignalScoutUsersPage({
                                   <span>{displayName}</span>
                                 </div>
                               </th>
-                              <td className="px-3 py-2 text-ink">{fmtCount(row.total_points)}</td>
-                              <td className="px-3 py-2 text-ink">{fmtCount(row.rounds_played)}</td>
-                              <td className="px-3 py-2 text-ink">{fmtCount(row.rounds_won)}</td>
-                              <td className="px-3 py-2 text-ink">
+                              <td className="text-ink">{fmtCount(row.total_points)}</td>
+                              <td className="text-ink">{fmtCount(row.rounds_played)}</td>
+                              <td className="text-ink">{fmtCount(row.rounds_won)}</td>
+                              <td className="text-ink">
                                 {rate.text}
                                 {rate.srOnly ? <span className="sr-only"> ({rate.srOnly})</span> : null}
                               </td>
-                              <td className="px-3 py-2 text-ink">{fmtCount(row.best_signal_streak)}</td>
-                              <td className="px-3 py-2 text-ink">
+                              <td className="text-ink">{fmtCount(row.best_signal_streak)}</td>
+                              <td className="text-ink">
                                 {row.last_played_date ?? (
                                   <>
                                     <span aria-hidden="true">-</span>
@@ -244,14 +244,14 @@ export default async function SignalScoutUsersPage({
                                   </>
                                 )}
                               </td>
-                              <td className="px-3 py-2 text-ink-muted">
+                              <td className="text-ink-muted">
                                 {row.hidden_from_leaderboards ? `Yes${excerpt ? ` - ${excerpt}` : ""}` : "No"}
                               </td>
-                              <td className="px-3 py-2">
+                              <td>
                                 <div className="flex flex-col gap-2">
                                   <Link
                                     href={buildUsersHref({ usersPage: currentPage, user: row.user_id })}
-                                    className="inline-flex min-h-11 items-center border border-line bg-surface px-3 text-xs font-semibold text-ink hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                                    className="ss-btn ss-btn-outline ss-btn-sm"
                                   >
                                     Detail
                                   </Link>
@@ -287,7 +287,7 @@ export default async function SignalScoutUsersPage({
 
 function ErrorBox({ message }: { message: string }) {
   return (
-    <p className="border border-signal-danger/40 bg-signal-danger/10 px-3 py-2 text-sm text-signal-danger">
+    <p className="text-sm text-signal-danger border-t-3 border-flare-ink pt-3">
       {message}
     </p>
   );

@@ -91,9 +91,9 @@ type RunFn = (
 ) => void;
 
 const btnClass =
-  "min-h-[44px] border border-line bg-ground px-3 text-sm font-semibold text-ink transition-colors hover:border-accent disabled:opacity-50";
+  "ss-btn ss-btn-outline ss-btn-sm";
 const inputClass =
-  "min-h-[44px] w-full border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus";
+  "ss-field w-full";
 
 /**
  * The ingested source post this item is about, so the reviewer has the full
@@ -116,7 +116,7 @@ export function PostContext({
   const contextLabel = post.retweeted ? "Retweeted post" : "Quoted post";
 
   return (
-    <figure className="mb-3 border border-line bg-ground/60 p-3">
+    <figure className="mb-3 border-t-3 border-line pt-4">
       <figcaption className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-subtle">
         <span className="font-semibold text-ink-muted">{label}</span>
         {post.authorHandle ? (
@@ -584,7 +584,7 @@ export function ModerationManager({
         {items.map((m) => (
           <li
             key={m.id}
-            className="border border-line bg-surface/60 p-4"
+            className="border-t-3 border-line pt-4"
           >
             <PostContext post={m.post} />
             {m.type === "deletion" ? (

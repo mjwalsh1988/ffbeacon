@@ -11,7 +11,7 @@ import { loadPowerPulseSettings } from "@/lib/power-pulse/settings";
 import { resolveRateLimitActorKey } from "@/lib/rate-limit-actor";
 import { isLensId, DEFAULT_LENS } from "@/lib/breakdown/types";
 import { OG_FONT_FAMILY, OG_FONTS } from "@/lib/og/assets";
-import { OgBrandMark } from "@/lib/og/brand";
+import { OgBrandMark, OG_COLORS, OG_DISPLAY_STYLE, OG_MONO_STYLE } from "@/lib/og/brand";
 
 export const runtime = "nodejs";
 
@@ -19,14 +19,14 @@ const SIZE = { width: 1200, height: 630 } as const;
 
 // FF Beacon brand colors per CLAUDE.md / plan.md. NEVER reference DPC's gold or
 // violet on #0c0c18.
-const BG = "#0F0F1A";
-const BG_BASE = "#07070D";
-const INK = "#F4F4F8";
-const INK_MUTED = "#A8A8B8";
-const INK_SUBTLE = "#8A8A9C";
-const PURPLE = "#A855F7";
-const CYAN = "#22D3EE";
-const LINE = "#1F1F33";
+const BG = OG_COLORS.ground;
+const BG_BASE = OG_COLORS.ground;
+const INK = OG_COLORS.ink;
+const INK_MUTED = OG_COLORS.muted;
+const INK_SUBTLE = OG_COLORS.muted;
+const VIOLET_INK = OG_COLORS.violetInk;
+const LAMP = OG_COLORS.lamp;
+const LINE = OG_COLORS.ink;
 
 const PLAYER_IMAGE_BASE = "https://sleepercdn.com/content/nfl/players";
 
@@ -197,14 +197,14 @@ export async function GET(
           height: "100%",
           display: "flex",
           flexDirection: "column",
-          background: `linear-gradient(180deg, ${BG} 0%, ${BG_BASE} 100%)`,
+          background: OG_COLORS.ground,
           color: INK,
           fontFamily: OG_FONT_FAMILY,
           padding: 56,
           position: "relative",
         }}
       >
-        {/* Beacon gradient accent bar */}
+        {/* Ink rule along the top edge */}
         <div
           style={{
             position: "absolute",
@@ -212,7 +212,7 @@ export async function GET(
             left: 0,
             right: 0,
             height: 6,
-            background: `linear-gradient(135deg, ${PURPLE} 0%, ${CYAN} 100%)`,
+            background: OG_COLORS.ink,
           }}
         />
 
@@ -231,12 +231,12 @@ export async function GET(
           </div>
           <p
             style={{
+              ...OG_MONO_STYLE,
               fontSize: 18,
-              color: CYAN,
+              color: INK_MUTED,
               margin: 0,
               textTransform: "uppercase",
               letterSpacing: 3,
-              fontWeight: 900,
             }}
           >
             {lensLabel}
@@ -258,13 +258,13 @@ export async function GET(
             team={a.team}
             sleeperId={a.sleeperId}
             pct={edge.aPct}
-            color={PURPLE}
+            color={edge.leader === "a" ? LAMP : INK}
             align="flex-start"
           />
           <p
             style={{
+              ...OG_MONO_STYLE,
               fontSize: 30,
-              fontWeight: 800,
               color: INK_SUBTLE,
               margin: 0,
               letterSpacing: 2,
@@ -278,7 +278,7 @@ export async function GET(
             team={b.team}
             sleeperId={b.sleeperId}
             pct={edge.bPct}
-            color={CYAN}
+            color={edge.leader === "b" ? LAMP : INK}
             align="flex-end"
           />
         </div>
@@ -289,23 +289,21 @@ export async function GET(
             display: "flex",
             width: "100%",
             height: 18,
-            borderRadius: 999,
             overflow: "hidden",
             border: `1px solid ${LINE}`,
-            background: BG_BASE,
             marginTop: 22,
           }}
         >
           <div
             style={{
               width: `${edge.aPct}%`,
-              background: `linear-gradient(90deg, ${PURPLE} 0%, rgba(168,85,247,0.6) 100%)`,
+              background: VIOLET_INK,
             }}
           />
           <div
             style={{
               width: `${edge.bPct}%`,
-              background: `linear-gradient(90deg, rgba(34,211,238,0.6) 0%, ${CYAN} 100%)`,
+              background: INK,
             }}
           />
         </div>
@@ -314,9 +312,8 @@ export async function GET(
         <div style={{ display: "flex", flexDirection: "column", flex: 1, marginTop: 26 }}>
           <h1
             style={{
-              fontSize: headline.length > 30 ? 46 : 56,
-              fontWeight: 900,
-              letterSpacing: -1.5,
+              ...OG_DISPLAY_STYLE,
+              fontSize: headline.length > 30 ? 62 : 76,
               margin: 0,
               lineHeight: 1.05,
             }}
@@ -337,20 +334,18 @@ export async function GET(
                   style={{
                     display: "flex",
                     flexDirection: "column",
-                    padding: "10px 16px",
-                    borderRadius: 12,
-                    border: `1px solid ${LINE}`,
-                    background: "rgba(255,255,255,0.03)",
-                  }}
+                    padding: "10px 24px 0 0",
+                    borderTop: `3px solid ${LINE}`,
+                    }}
                 >
                   <p style={{ fontSize: 17, color: INK_SUBTLE, margin: 0 }}>
                     {clip(m.label, 26)}
                   </p>
                   <p
                     style={{
+                      ...OG_MONO_STYLE,
                       fontSize: 22,
-                      fontWeight: 900,
-                      color: m.contribution > 0 ? PURPLE : CYAN,
+                      color: m.contribution > 0 ? VIOLET_INK : INK,
                       margin: "4px 0 0 0",
                     }}
                   >
@@ -366,10 +361,10 @@ export async function GET(
         <div
           style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}
         >
-          <p style={{ fontSize: 19, color: INK_SUBTLE, margin: 0 }}>
+          <p style={{ ...OG_MONO_STYLE, fontSize: 19, color: INK_SUBTLE, margin: 0 }}>
             {edge.metricsUsed} categories scored
           </p>
-          <p style={{ fontSize: 19, color: INK_SUBTLE, margin: 0 }}>ffbeacon.com</p>
+          <p style={{ ...OG_MONO_STYLE, fontSize: 19, color: INK_SUBTLE, margin: 0 }}>ffbeacon.com</p>
         </div>
       </div>
     ),
@@ -430,9 +425,8 @@ function PlayerBlock({
             style={{
               width: 112,
               height: 112,
-              borderRadius: 16,
               objectFit: "cover",
-              border: `3px solid ${color}88`,
+              border: `3px solid ${color}`,
               background: BG_BASE,
             }}
           />
@@ -441,15 +435,13 @@ function PlayerBlock({
             style={{
               width: 112,
               height: 112,
-              borderRadius: 16,
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
+              ...OG_MONO_STYLE,
               fontSize: 38,
-              fontWeight: 800,
               color,
-              border: `3px solid ${color}55`,
-              background: `${color}1A`,
+              border: `3px solid ${color}`,
             }}
           >
             {(position || "?").slice(0, 3).toUpperCase()}
@@ -463,11 +455,11 @@ function PlayerBlock({
             minWidth: 0,
           }}
         >
-          <p style={{ fontSize: 46, fontWeight: 800, color, margin: 0, lineHeight: 1 }}>{pct}%</p>
+          <p style={{ ...OG_MONO_STYLE, fontSize: 44, color, margin: 0, lineHeight: 1 }}>{pct}%</p>
           <p
             style={{
-              fontSize: 28,
-              fontWeight: 900,
+              ...OG_DISPLAY_STYLE,
+              fontSize: 36,
               margin: "8px 0 0 0",
               lineHeight: 1.1,
               textAlign: align === "flex-end" ? "right" : "left",
@@ -498,7 +490,7 @@ function notFoundImage(reason: string): Response {
           fontFamily: OG_FONT_FAMILY,
         }}
       >
-        <p style={{ fontSize: 48, fontWeight: 900, margin: 0 }}>FF Beacon</p>
+        <p style={{ ...OG_DISPLAY_STYLE, fontSize: 64, margin: 0 }}>FF Beacon</p>
         <p style={{ fontSize: 24, color: INK_MUTED, marginTop: 16 }}>{reason}</p>
       </div>
     ),

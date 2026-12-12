@@ -4,7 +4,16 @@ import { loadRelayBySlug } from "@/lib/relays/load";
 import { RELAY_KIND_LABELS } from "@/lib/relays/types";
 import { createCachedReadClient } from "@/lib/supabase/server";
 import { renderHeadlineCard } from "@/lib/og/headline-card";
-import { fitText, OG_COLORS as C, OG_ROOT_STYLE, OgAccentBar, OgBrandMark, ogResponseOptions } from "@/lib/og/brand";
+import {
+  fitText,
+  OG_COLORS as C,
+  OG_DISPLAY_STYLE,
+  OG_MONO_STYLE,
+  OG_ROOT_STYLE,
+  OgAccentBar,
+  OgBrandMark,
+  ogResponseOptions,
+} from "@/lib/og/brand";
 
 export const runtime = "nodejs";
 
@@ -48,33 +57,32 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
     (
       <div style={{ ...OG_ROOT_STYLE, padding: "52px 64px 40px 64px" }}>
         <OgAccentBar />
-        <div
-          style={{
-            position: "absolute",
-            top: -140,
-            right: -140,
-            width: 520,
-            height: 520,
-            borderRadius: 260,
-            background: "radial-gradient(circle, rgba(168,85,247,0.18) 0%, rgba(168,85,247,0) 70%)",
-          }}
-        />
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexShrink: 0 }}>
           <OgBrandMark />
-          <p style={{ fontSize: 20, fontWeight: 900, color: C.cyan, margin: 0, letterSpacing: 4, textTransform: "uppercase" }}>
+          <p
+            style={{
+              ...OG_MONO_STYLE,
+              fontSize: 20,
+              background: C.lamp,
+              color: C.onLamp,
+              margin: 0,
+              padding: "4px 12px",
+              letterSpacing: 4,
+              textTransform: "uppercase",
+            }}
+          >
             {RELAY_KIND_LABELS[relay.kind] ?? "News"}
           </p>
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", flex: 1, justifyContent: "center", minHeight: 0 }}>
-          <p style={{ fontSize: 19, fontWeight: 900, color: C.purple, margin: 0, letterSpacing: 4, textTransform: "uppercase" }}>
+          <p style={{ ...OG_MONO_STYLE, fontSize: 19, color: C.muted, margin: 0, letterSpacing: 4, textTransform: "uppercase" }}>
             The Beacon Brief
           </p>
           <p
             style={{
+              ...OG_DISPLAY_STYLE,
               fontSize: headline.fontSize,
-              fontWeight: 900,
-              letterSpacing: -1,
               lineHeight: HEADLINE_LINE_HEIGHT,
               margin: "14px 0 0 0",
               height: Math.ceil(headline.lines * headline.fontSize * HEADLINE_LINE_HEIGHT),
@@ -92,13 +100,11 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
                     display: "flex",
                     flexDirection: "column",
                     flex: 1,
-                    padding: "12px 20px",
-                    borderRadius: 14,
-                    border: `1px solid ${i % 2 === 0 ? C.purple : C.cyan}55`,
-                    background: "rgba(15,15,26,0.8)",
+                    padding: "12px 0 0 0",
+                    borderTop: `3px solid ${C.ink}`,
                   }}
                 >
-                  <p style={{ fontSize: 14, fontWeight: 900, color: C.inkSubtle, margin: 0, letterSpacing: 1.5, textTransform: "uppercase" }}>
+                  <p style={{ ...OG_MONO_STYLE, fontSize: 14, color: C.muted, margin: 0, letterSpacing: 1.5, textTransform: "uppercase" }}>
                     {fitText(f.label, { width: 280, maxSize: 14, minSize: 12, maxLines: 1 }).text}
                   </p>
                   <p style={{ fontSize: f.value.fontSize, color: C.ink, margin: "6px 0 0 0", lineHeight: 1.25 }}>{f.value.text}</p>
@@ -113,13 +119,13 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
-            borderTop: `1px solid ${C.line}`,
+            borderTop: `1px solid ${C.ink}`,
             paddingTop: 16,
             flexShrink: 0,
           }}
         >
-          <p style={{ fontSize: 19, color: C.inkSubtle, margin: 0 }}>{fitText(source, { width: 760, maxSize: 19, minSize: 15, maxLines: 1, weight: 500 }).text}</p>
-          <p style={{ fontSize: 20, fontWeight: 900, color: C.inkMuted, margin: 0 }}>ffbeacon.com/brief</p>
+          <p style={{ fontSize: 19, color: C.muted, margin: 0 }}>{fitText(source, { width: 760, maxSize: 19, minSize: 15, maxLines: 1, weight: 500 }).text}</p>
+          <p style={{ fontSize: 20, fontWeight: 900, color: C.muted, margin: 0 }}>ffbeacon.com/brief</p>
         </div>
       </div>
     ),

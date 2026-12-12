@@ -249,7 +249,7 @@ function StatsSection({
       <SectionEyebrow>System</SectionEyebrow>
       <h2
         id="admin-stats-heading"
-        className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl"
+        className="ss-display text-[clamp(24px,3vw,32px)] mt-2"
       >
         At a glance
       </h2>
@@ -260,13 +260,10 @@ function StatsSection({
         {stats.map((stat) => (
           <li
             key={stat.label}
-            className="border border-line bg-surface/60 p-4"
+            className="border-t-3 border-line pt-4"
           >
             <p
               className="font-mono text-2xl font-bold tabular-nums sm:text-3xl"
-              style={{
-                backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)",
-              }}
             >
               {stat.value}
             </p>
@@ -303,7 +300,7 @@ function UsersSection({
       <SectionEyebrow>People</SectionEyebrow>
       <h2
         id="admin-users-heading"
-        className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl"
+        className="ss-display text-[clamp(24px,3vw,32px)] mt-2"
       >
         Users
       </h2>
@@ -312,43 +309,43 @@ function UsersSection({
       </p>
 
       {users.length === 0 ? (
-        <p className="mt-6 border border-line bg-surface/40 p-6 text-sm text-ink-muted">
+        <p className="mt-6 text-sm text-ink-muted border-t-3 border-line pt-4">
           No registered users yet.
         </p>
       ) : (
-        <div className="mt-6 overflow-x-auto border border-line">
-          <table className="w-full text-sm">
+        <div className="mt-6 overflow-x-auto ss-scroll">
+          <table className="ss-table w-full">
             <caption className="sr-only">
               Registered users, newest first, with last sign-in and account
               creation date
             </caption>
             <thead>
-              <tr className="border-b border-line bg-surface/60 text-left text-xs uppercase tracking-wide text-ink-subtle">
-                <th scope="col" className="px-3 py-2">
+              <tr className="text-left text-xs uppercase tracking-wide text-ink-subtle">
+                <th scope="col">
                   User
                 </th>
-                <th scope="col" className="px-3 py-2">
+                <th scope="col">
                   Email
                 </th>
-                <th scope="col" className="px-3 py-2">
+                <th scope="col">
                   Last online
                 </th>
-                <th scope="col" className="px-3 py-2">
+                <th scope="col">
                   Joined
                 </th>
               </tr>
             </thead>
             <tbody>
               {users.map((u) => (
-                <tr key={u.id} className="border-b border-line/60 last:border-b-0">
-                  <td className="px-3 py-2">
+                <tr key={u.id} className="last:border-b-0">
+                  <td>
                     <div className="flex items-center gap-2.5">
                       <ImageWithFallback src={u.avatarUrl} alt="" size={32} />
                       <span className="font-medium text-ink">{u.displayName}</span>
                     </div>
                   </td>
-                  <td className="px-3 py-2 text-ink-muted">{u.email ?? "No email on file"}</td>
-                  <td className="px-3 py-2 text-ink-muted">
+                  <td className="text-ink-muted">{u.email ?? "No email on file"}</td>
+                  <td className="text-ink-muted">
                     {u.lastSignInAt ? (
                       <span title={formatEastern(u.lastSignInAt)}>
                         {formatRelative(u.lastSignInAt, nowMs)}
@@ -357,7 +354,7 @@ function UsersSection({
                       "Never signed in"
                     )}
                   </td>
-                  <td className="px-3 py-2 text-ink-muted">
+                  <td className="text-ink-muted">
                     <span title={formatEastern(u.createdAt)}>
                       {formatRelative(u.createdAt, nowMs)}
                     </span>
@@ -388,21 +385,21 @@ function freshnessTone(result: FreshnessResult): { label: string; className: str
   if (result.level === "stale") {
     return {
       label: "Stale",
-      className: "border-signal-danger/40 bg-signal-danger/10 text-signal-danger",
+      className: "ss-tag ss-tag-flare",
     };
   }
   if (result.level === "unknown") {
-    return { label: "No rows", className: "border-line bg-surface text-ink-muted" };
+    return { label: "No rows", className: "ss-tag" };
   }
   if (result.idleReason) {
     return {
       label: result.outOfSeason ? "Off season" : "Before kickoff",
-      className: "border-accent/40 bg-accent/10 text-accent",
+      className: "ss-tag",
     };
   }
   return {
     label: "Current",
-    className: "border-signal-success/40 bg-signal-success/10 text-signal-success",
+    className: "ss-tag",
   };
 }
 
@@ -430,7 +427,7 @@ function DataFreshnessSection({
           <SectionEyebrow>Health</SectionEyebrow>
           <h2
             id="admin-freshness-heading"
-            className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl"
+            className="ss-display text-[clamp(24px,3vw,32px)] mt-2"
           >
             Data freshness
           </h2>
@@ -438,10 +435,10 @@ function DataFreshnessSection({
       </div>
 
       <p
-        className={`mt-4 border p-4 text-sm ${
+        className={`mt-4 border-t-3 pt-3 text-sm ${
           stale.length > 0
-            ? "border-signal-danger/40 bg-signal-danger/10 text-signal-danger"
-            : "border-line bg-surface/40 text-ink-muted"
+            ? "border-flare-ink font-semibold text-signal-danger"
+            : "border-line text-ink"
         }`}
         role={stale.length > 0 ? "alert" : undefined}
       >
@@ -458,14 +455,14 @@ function DataFreshnessSection({
         {results.map((result) => {
           const tone = freshnessTone(result);
           return (
-            <li key={result.label} className="border border-line bg-surface/60 p-4">
+            <li key={result.label} className="border-t-3 border-line pt-4">
               <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
                 <div className="min-w-0">
                   <p className="font-semibold text-ink">{result.label}</p>
                   <p className="mt-0.5 font-mono text-xs text-ink-subtle">{result.table}</p>
                 </div>
                 <span
-                  className={`inline-flex items-center gap-1.5 border px-2.5 py-0.5 text-xs font-semibold ${tone.className}`}
+                  className={`inline-flex items-center gap-1.5 ${tone.className}`}
                   aria-label={`${result.label}: ${tone.label}`}
                 >
                   <span aria-hidden="true" className="h-1.5 w-1.5 bg-current" />
@@ -518,7 +515,7 @@ function CronHealthSection({
           <SectionEyebrow>Health</SectionEyebrow>
           <h2
             id="admin-cron-heading"
-            className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl"
+            className="ss-display text-[clamp(24px,3vw,32px)] mt-2"
           >
             Nightly crons
           </h2>
@@ -565,7 +562,7 @@ function CronHealthRow({
 }) {
   const summary = run ? summarizeCronResult(run.result) : [];
   return (
-    <li className="border border-line bg-surface/60 p-4">
+    <li className="border-t-3 border-line pt-4">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
           <p className="font-semibold text-ink">{label}</p>
@@ -593,7 +590,7 @@ function CronHealthRow({
       </dl>
 
       {run?.error && (
-        <p className="mt-3 border border-signal-danger/30 bg-signal-danger/10 px-3 py-2 text-xs text-signal-danger">
+        <p className="mt-3 text-xs text-signal-danger border-t-3 border-flare-ink pt-3">
           {run.error}
         </p>
       )}
@@ -621,13 +618,13 @@ function RecentLeaguesSection({
       <SectionEyebrow>Activity</SectionEyebrow>
       <h2
         id="admin-activity-heading"
-        className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl"
+        className="ss-display text-[clamp(24px,3vw,32px)] mt-2"
       >
         Recently pulsed leagues
       </h2>
 
       {leagues.length === 0 ? (
-        <p className="mt-6 border border-line bg-surface/40 p-6 text-sm text-ink-muted">
+        <p className="mt-6 text-sm text-ink-muted border-t-3 border-line pt-4">
           No leagues have been pulsed yet.
         </p>
       ) : (
@@ -635,7 +632,7 @@ function RecentLeaguesSection({
           {leagues.map((lg) => (
             <li
               key={lg.sleeper_league_id}
-              className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border border-line bg-surface/60 p-4"
+              className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t-3 border-line pt-4"
             >
               <div className="min-w-0">
                 <Link
@@ -683,7 +680,7 @@ function Field({
 
 function SectionEyebrow({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
+    <p className="ss-kicker">
       {children}
     </p>
   );

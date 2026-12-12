@@ -2,12 +2,12 @@
 
 /**
  * Cockpit Panel: the shared paneled container that gives the On The Clock draft
- * room its dashboard / command-center look. A bordered surface with a top
- * beacon-gradient hairline, a structured header (eyebrow + heading + helper +
- * optional action), and an optional soft glow. Headings are real <h2>/<h3>/<h4>
- * elements so the dashboard has a correct, navigable outline.
+ * room its dashboard look. A ruled section (a top rule, no box), a structured
+ * header (eyebrow + heading + helper + optional action). The `glow` prop is
+ * kept so callers need no change and draws nothing. Headings are real
+ * <h2>/<h3>/<h4> elements so the dashboard has a correct, navigable outline.
  *
- * Purely presentational. No data, no motion beyond static gradients.
+ * Purely presentational. No data, no motion.
  */
 
 import type { ReactNode } from "react";
@@ -20,7 +20,7 @@ export function Panel({
   title,
   helper,
   action,
-  glow = false,
+  glow: _glow = false,
   headingLevel = 2,
   className = "",
   bodyClassName = "",
@@ -43,33 +43,23 @@ export function Panel({
     <section
       id={id}
       aria-labelledby={titleId}
-      className={`relative overflow-hidden border border-line bg-surface/50 ${className}`}
-      style={glow ? { boxShadow: "0 0 80px -48px rgba(168, 85, 247, 0.55)" } : undefined}
+      className={`border-t-3 border-line pt-3.5 ${className}`}
     >
-      {/* Top-edge beacon hairline, decorative. */}
-      <span
-        aria-hidden="true"
-        className="absolute inset-x-0 top-0 h-px"
-        style={{
-          backgroundImage:
-            "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-        }}
-      />
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line/70 px-4 py-3 sm:px-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           {eyebrow && (
-            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">
+            <p className="ss-kicker">
               {eyebrow}
             </p>
           )}
-          <Heading id={titleId} className="mt-0.5 text-base font-semibold tracking-tight text-ink">
+          <Heading id={titleId} className="ss-display mt-1 text-[26px] text-ink">
             {title}
           </Heading>
-          {helper && <p className="mt-1 text-xs leading-relaxed text-ink-muted">{helper}</p>}
+          {helper && <p className="mt-2 text-sm leading-normal text-ink-muted">{helper}</p>}
         </div>
         {action && <div className="shrink-0">{action}</div>}
       </div>
-      <div className={`px-4 py-4 sm:px-5 ${bodyClassName}`}>{children}</div>
+      <div className={`py-4 ${bodyClassName}`}>{children}</div>
     </section>
   );
 }
@@ -87,9 +77,9 @@ export function StatReadout({
   const color =
     accent === "purple" ? "text-violet-ink" : accent === "ink" ? "text-ink" : "text-accent";
   return (
-    <div className="border border-line bg-ground/50 px-3 py-2">
-      <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">{label}</dt>
-      <dd className={`mt-0.5 font-mono text-lg font-bold tabular-nums ${color}`}>{value}</dd>
+    <div className="border-t border-line py-2 pr-3">
+      <dt className="ss-label text-ink-subtle">{label}</dt>
+      <dd className={`ss-fig mt-0.5 text-lg font-bold ${color}`}>{value}</dd>
     </div>
   );
 }

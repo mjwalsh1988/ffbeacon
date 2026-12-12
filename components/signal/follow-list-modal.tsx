@@ -150,11 +150,11 @@ export function FollowListModal({
         type="button"
         aria-label="Close"
         onClick={onClose}
-        className="absolute inset-0 bg-black/60"
+        className="absolute inset-0 bg-ground/80"
       />
       <div
         ref={dialogRef}
-        className="relative flex max-h-[80vh] w-full max-w-md flex-col border border-line bg-surface-elevated p-5"
+        className="relative flex max-h-[80vh] w-full max-w-md flex-col border-2 border-line bg-ground p-5"
       >
         <div className="mb-3 flex items-center justify-between gap-3">
           <h2 id={titleId} className="text-base font-semibold text-ink">
@@ -165,7 +165,7 @@ export function FollowListModal({
             type="button"
             aria-label="Close"
             onClick={onClose}
-            className="inline-flex h-11 w-11 items-center justify-center border border-line text-ink hover:border-line-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="inline-flex h-11 w-11 items-center justify-center border-2 border-line text-ink hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <span aria-hidden="true">✕</span>
           </button>
@@ -174,7 +174,7 @@ export function FollowListModal({
         <div
           role="group"
           aria-label="Show followers or following"
-          className="mb-3 inline-flex border border-line p-0.5"
+          className="mb-3 inline-flex"
         >
           {(["followers", "following"] as const).map((k) => (
             <button
@@ -182,11 +182,7 @@ export function FollowListModal({
               type="button"
               aria-pressed={kind === k}
               onClick={() => setKind(k)}
-              className={`inline-flex h-11 min-w-[44px] items-center justify-center px-4 text-sm font-medium focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-                kind === k
-                  ? "bg-violet/15 text-ink"
-                  : "text-ink-muted hover:text-ink"
-              }`}
+              className={`ss-seg ${k === "following" ? "-ml-0.5" : ""}`}
             >
               {k === "followers" ? "Followers" : "Following"}
             </button>

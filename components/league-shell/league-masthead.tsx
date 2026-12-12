@@ -1,24 +1,18 @@
 /**
- * LeagueMasthead: the one header card that sits above every League Pulse
+ * LeagueMasthead: the one header block that sits above every League Pulse
  * section, so the league you are looking at is named the same way whether you
  * are on Overview, Teams, Matchups, Power Pulse, Trade Ideas, or Transactions.
  *
- * It carries the page's h1 (the league name, set large and uppercase against a
- * beacon gradient), the at-a-glance chips beside it, the roster and scoring
- * makeup, and the provenance line saying when the data last synced and which
- * source and format the values came from.
+ * It carries a kicker line with the league facts, the page's h1 (the league
+ * name in ss-display), the action cluster at the right, the roster and scoring
+ * makeup as tags, and the provenance line saying when the data last synced and
+ * which source and format the values came from.
  *
- * It used to carry a strip of four stat tiles as well: Teams, Season, Starters,
- * and Status. Every one of them said what something else in this same card
- * already said, the chips row for the first two and the last, the Roster tags
- * for Starters, so the strip was a second copy of the header inside the header.
- * It is gone rather than hidden, and nothing was lost with it.
- *
- * Presentational server component. Every colored element is paired with text,
- * so nothing here is color-only.
+ * Presentational server component. Every state is written in words, so
+ * nothing here is color-only.
  */
 
-import { CalendarDays, Users, Trophy, LayoutGrid, Calculator } from "lucide-react";
+import type { ReactNode } from "react";
 import { LeagueLogo } from "@/components/league-logo";
 import { humanizeLeagueStatus } from "@/lib/league-status";
 import type { FormatTag } from "@/lib/league-format-tags";
@@ -53,12 +47,15 @@ export type LeagueMastheadProps = {
    */
   pageTitle?: string;
   pageDescription?: string;
+  /** The action cluster, set at the right of the title. */
+  actions?: ReactNode;
 };
 
 export function LeagueMasthead({
   leagueName,
   pageTitle,
   pageDescription,
+  actions,
   avatarId = null,
   season,
   teamCount,
@@ -79,30 +76,21 @@ export function LeagueMasthead({
   const startTag = formatTags.find((t) => t.key === "ss") ?? null;
   const positionTags = formatTags.filter((t) => t.key.startsWith("pos-"));
   const rosterTags = startTag ? [startTag, ...positionTags] : positionTags;
+  const statusLabel = humanizeLeagueStatus(status);
 
   return (
-    <section
-      aria-labelledby="league-masthead-title"
-      className="relative overflow-hidden border border-line-accent bg-surface/40"
-      style={{
-        backgroundImage:
-          "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.14) 0%, transparent 58%), radial-gradient(ellipse at 100% 0%, rgba(34, 211, 238, 0.10) 0%, transparent 60%)",
-      }}
-    >
-      {/* Top-edge beacon hairline, decorative. */}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px"
-        style={{
-          backgroundImage:
-            "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-        }}
-      />
-
-      <div className="p-5 sm:p-6 lg:p-7">
+    <section aria-labelledby="league-masthead-title" className="border-t-[3px] border-line pt-5">
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <div className="min-w-0">
-          <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-accent">
-            League Pulse
+          <p className="ss-kicker">
+            League Pulse / {statusLabel}
+            {season != null && <> / {season} season</>}
+            {teamCount != null && (
+              <>
+                {" / "}
+                {teamCount} {teamCount === 1 ? "team" : "teams"}
+              </>
+            )}
           </p>
           {/* The same logo the reader just clicked on a list, at the top of
               what opened. Decorative: the name is the next element. */}
@@ -110,110 +98,68 @@ export function LeagueMasthead({
             <LeagueLogo avatarId={avatarId} name={leagueName} size={64} />
             <h1
               id="league-masthead-title"
-              className="lp-league-name min-w-0 text-[clamp(1.9rem,5.2vw,3.5rem)]"
+              className="ss-display min-w-0 text-[clamp(48px,6vw,84px)]"
             >
               {pageTitle ?? leagueName}
             </h1>
           </div>
-          {pageTitle && <p className="mt-2 text-sm font-semibold text-ink">{leagueName}</p>}
+          {pageTitle && <p className="mt-2 text-base font-bold text-ink">{leagueName}</p>}
           {pageDescription && (
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">{pageDescription}</p>
+            <p className="mt-2 max-w-2xl text-base leading-relaxed text-ink-muted">{pageDescription}</p>
           )}
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <StatusPill status={status} />
-            {season != null && (
-              <MetaChip icon={CalendarDays}>{season} season</MetaChip>
-            )}
-            {teamCount != null && (
-              <MetaChip icon={Users}>
-                {teamCount} {teamCount === 1 ? "team" : "teams"}
-              </MetaChip>
-            )}
-          </div>
-          <p className="mt-3 flex items-start gap-1.5 text-sm leading-snug sm:text-base">
-            <Trophy
-              aria-hidden="true"
-              className="mt-0.5 h-4 w-4 shrink-0 text-accent"
-            />
-            <span className="font-medium text-ink">{derivedLabel}</span>
-          </p>
         </div>
-
-        <div className="mt-5 grid gap-5 border-t border-line/70 pt-5 md:grid-cols-2 md:gap-6">
-          <Section icon={LayoutGrid} title="Roster">
-            {rosterTags.length > 0 ? (
-              <TagList tags={rosterTags} />
-            ) : (
-              <p className="text-xs italic text-ink-subtle">Roster shape unavailable.</p>
-            )}
-          </Section>
-          <Section icon={Calculator} title="Scoring">
-            {scoringTags.length > 0 ? (
-              <TagList tags={scoringTags} />
-            ) : (
-              <p className="text-xs italic text-ink-subtle">Standard scoring.</p>
-            )}
-          </Section>
-        </div>
-
-        <MetaFooter
-          lastUpdatedLabel={lastUpdatedLabel}
-          cached={cached}
-          coverage={coverage}
-          sourceDisplay={sourceDisplay}
-          formatDisplay={formatDisplay}
-          derivedLabel={derivedLabel}
-          fallbackDisplay={fallbackDisplay}
-          pickSourceDisplay={pickSourceDisplay}
-        />
+        {actions && <div className="flex w-full items-center gap-2 sm:w-auto">{actions}</div>}
       </div>
+
+      <p className="mt-4 text-base font-bold text-ink">{derivedLabel}</p>
+
+      <div className="mt-4 grid gap-5 border-t border-line pt-4 md:grid-cols-2 md:gap-6">
+        <Section title="Roster">
+          {rosterTags.length > 0 ? (
+            <TagList tags={rosterTags} />
+          ) : (
+            <p className="text-sm text-ink-subtle">Roster shape unavailable.</p>
+          )}
+        </Section>
+        <Section title="Scoring">
+          {scoringTags.length > 0 ? (
+            <TagList tags={scoringTags} />
+          ) : (
+            <p className="text-sm text-ink-subtle">Standard scoring.</p>
+          )}
+        </Section>
+      </div>
+
+      <MetaFooter
+        lastUpdatedLabel={lastUpdatedLabel}
+        cached={cached}
+        coverage={coverage}
+        sourceDisplay={sourceDisplay}
+        formatDisplay={formatDisplay}
+        derivedLabel={derivedLabel}
+        fallbackDisplay={fallbackDisplay}
+        pickSourceDisplay={pickSourceDisplay}
+      />
     </section>
   );
 }
 
-function Section({
-  icon: Icon,
-  title,
-  children,
-}: {
-  icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" }>;
-  title: string;
-  children: React.ReactNode;
-}) {
+function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-ink-subtle">
-        <Icon aria-hidden="true" className="h-3.5 w-3.5 text-accent" />
-        {title}
-      </p>
+      <p className="ss-label font-semibold text-ink-subtle">{title}</p>
       <div className="mt-2">{children}</div>
     </div>
   );
 }
 
 function TagList({ tags }: { tags: FormatTag[] }) {
-  // Two tones so format meta (cyan) stays scannable apart from per-slot counts
-  // (purple). Colors are inline so they survive PurgeCSS.
-  const styles = {
-    format: {
-      backgroundColor: "rgba(34, 211, 238, 0.08)",
-      borderColor: "rgba(34, 211, 238, 0.30)",
-      color: "#22D3EE",
-    },
-    position: {
-      backgroundColor: "rgba(168, 85, 247, 0.08)",
-      borderColor: "rgba(168, 85, 247, 0.30)",
-      color: "#C084FC",
-    },
-  } as const;
+  // Format meta is a plain outlined tag; per-slot counts are a wash-filled tag,
+  // so the two read apart by fill as well as by their words.
   return (
     <ul className="flex flex-wrap gap-1.5" role="list">
       {tags.map((t) => (
-        <li
-          key={t.key}
-          className="inline-flex items-center border px-2.5 py-0.5 font-mono text-[11px] font-semibold tracking-wide"
-          style={styles[t.tone]}
-        >
+        <li key={t.key} className={`ss-tag ${t.tone === "position" ? "ss-tag-wash" : ""}`}>
           {t.label}
         </li>
       ))}
@@ -241,8 +187,8 @@ function MetaFooter({
   pickSourceDisplay: string | null;
 }) {
   return (
-    <div className="mt-5 border-t border-line/70 pt-3">
-      <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-ink-subtle">
+    <div className="mt-4 border-t border-line pt-3">
+      <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-ink-subtle">
         <span>
           Last updated {lastUpdatedLabel}
           {cached ? " (served from cache)" : " (fresh from Sleeper)"}
@@ -263,7 +209,7 @@ function MetaFooter({
       {coverage === "fallback" && fallbackDisplay && (
         <p
           role="status"
-          className="mt-2.5 border border-accent/30 bg-accent/5 p-2.5 text-xs leading-relaxed text-ink-muted"
+          className="mt-2.5 border-l-[3px] border-line pl-3 text-sm leading-relaxed text-ink-muted"
         >
           Showing values for {formatDisplay} because {sourceDisplay} doesn't publish
           data for {fallbackDisplay}. Pick a different source from the site header to
@@ -274,62 +220,12 @@ function MetaFooter({
       {coverage === "none" && (
         <p
           role="status"
-          className="mt-2.5 border border-signal-warning/40 bg-signal-warning/10 p-2.5 text-xs leading-relaxed text-signal-warning"
+          className="mt-2.5 border-l-[3px] border-line pl-3 text-sm font-bold leading-relaxed text-ink"
         >
           No data source covers {derivedLabel} yet. Players still show with names;
           values are unavailable for this combination.
         </p>
       )}
     </div>
-  );
-}
-
-function MetaChip({
-  icon: Icon,
-  children,
-}: {
-  icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" }>;
-  children: React.ReactNode;
-}) {
-  return (
-    <span className="inline-flex items-center gap-1 border border-line bg-ground/60 px-2.5 py-1 text-xs text-ink-muted">
-      <Icon aria-hidden="true" className="h-3 w-3 text-accent" />
-      {children}
-    </span>
-  );
-}
-
-function StatusPill({ status }: { status: string | null }) {
-  const label = humanizeLeagueStatus(status);
-  const key = (status ?? "").toLowerCase();
-  // Sleeper status mapped to a semantic accent: pre-draft cyan (build-up),
-  // drafting amber (live event), in-season purple (running), complete green.
-  const palette: { dot: string; chip: string; text: string } =
-    key === "pre_draft"
-      ? { dot: "#22D3EE", chip: "rgba(34, 211, 238, 0.10)", text: "#22D3EE" }
-      : key === "drafting"
-        ? { dot: "#F59E0B", chip: "rgba(245, 158, 11, 0.10)", text: "#F59E0B" }
-        : key === "in_season"
-          ? { dot: "#A855F7", chip: "rgba(168, 85, 247, 0.12)", text: "#C084FC" }
-          : key === "complete"
-            ? { dot: "#10B981", chip: "rgba(16, 185, 129, 0.10)", text: "#10B981" }
-            : { dot: "#6B6B7D", chip: "rgba(107, 107, 125, 0.10)", text: "#A8A8B8" };
-  return (
-    <span
-      className="inline-flex items-center gap-1.5 border px-2.5 py-1 text-xs font-semibold"
-      style={{
-        backgroundColor: palette.chip,
-        borderColor: `${palette.dot}55`,
-        color: palette.text,
-      }}
-      aria-label={`Status: ${label}`}
-    >
-      <span
-        aria-hidden="true"
-        className="h-1.5 w-1.5 "
-        style={{ backgroundColor: palette.dot, boxShadow: `0 0 6px ${palette.dot}` }}
-      />
-      {label}
-    </span>
   );
 }

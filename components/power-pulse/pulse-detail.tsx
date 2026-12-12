@@ -78,15 +78,15 @@ function ComponentBar({
       <div className="flex items-baseline justify-between gap-2">
         <dt className="text-xs font-semibold text-ink">{label}</dt>
         <dd className="font-mono text-xs tabular-nums text-ink-muted">
-          <span className="font-bold text-accent">{score ?? "No score"}</span>
+          <span className="font-bold text-ink">{score ?? "No score"}</span>
           <span className="mx-1 text-ink-subtle">/</span>
           <span>{rankLabel}</span>
         </dd>
       </div>
       {/* Decorative meter. The numbers above carry the same information. */}
-      <div aria-hidden="true" className="mt-1 h-1.5 overflow-hidden bg-ground">
+      <div aria-hidden="true" className="ss-bar ss-bar-sm mt-1 overflow-hidden">
         <div
-          className="h-full bg-violet"
+          className="ss-bar-fill"
           style={{ width: `${Math.max(2, Math.min(100, value))}%` }}
         />
       </div>
@@ -125,7 +125,7 @@ export function PulseDetail({
           for a screen reader, so it leads. */}
       {team.drivers.length > 0 && (
         <section aria-label={`Why ${team.teamName} scores ${team.powerPulse}`}>
-          <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-ink-subtle">
+          <h3 className="ss-kicker">
             Why this score
           </h3>
           <ol className="mt-2 space-y-2">
@@ -151,7 +151,7 @@ export function PulseDetail({
 
       {/* The four components that make up the headline number. */}
       <section aria-label="Score components">
-        <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-ink-subtle">
+        <h3 className="ss-kicker">
           What builds the score
         </h3>
         <dl className="mt-2.5 space-y-3">
@@ -219,7 +219,7 @@ export function PulseDetail({
           exist for it, which is why the labels change rather than the numbers
           reading "--". */}
       <section aria-label={team.chopped ? "Survival outlook" : "Season outlook"}>
-        <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-ink-subtle">
+        <h3 className="ss-kicker">
           {team.chopped ? "Survival outlook" : "Season outlook"}
         </h3>
         <dl className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -297,7 +297,7 @@ export function PulseDetail({
 
       {/* Management quality: lineup efficiency and starter reliability. */}
       <section aria-label="Roster management">
-        <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-ink-subtle">
+        <h3 className="ss-kicker">
           Roster management
         </h3>
         <dl className="mt-2 grid grid-cols-2 gap-2">
@@ -331,7 +331,7 @@ export function PulseDetail({
       {/* Positional rooms. */}
       {Object.keys(team.positionPoints).length > 0 && (
         <section aria-label="Positional strength">
-          <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-ink-subtle">
+          <h3 className="ss-kicker">
             Positional rooms
           </h3>
           <dl className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-6">
@@ -340,7 +340,7 @@ export function PulseDetail({
               return (
                 <div
                   key={position}
-                  className="border border-line bg-ground/50 px-2 py-2 text-center"
+                  className="border-t-3 border-line pt-2 text-center"
                 >
                   <dt className="text-[10px] font-bold uppercase tracking-wide text-ink-subtle">
                     {position}
@@ -368,10 +368,10 @@ export function PulseDetail({
             team.chopped ? "Next three weeks" : "Next three matchups"
           }
         >
-          <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-ink-subtle">
+          <h3 className="ss-kicker">
             Next three weeks
           </h3>
-          <ul className="mt-2 space-y-1.5">
+          <ul className="mt-2 border-t-3 border-line">
             {nextThree.map((w) => {
               const opponentHandle =
                 w.opponentRosterId === null
@@ -380,7 +380,7 @@ export function PulseDetail({
               return (
               <li
                 key={w.week}
-                className="flex items-center justify-between gap-3 border border-line bg-ground/50 px-3 py-2"
+                className="flex items-center justify-between gap-3 border-b border-line py-2"
               >
                 <span className="min-w-0 text-xs text-ink-muted">
                   <span className="font-mono font-semibold text-ink-subtle">
@@ -397,7 +397,7 @@ export function PulseDetail({
                     )}
                   </span>
                 </span>
-                <span className="shrink-0 font-mono text-xs font-bold tabular-nums text-accent">
+                <span className="shrink-0 font-mono text-xs font-bold tabular-nums text-ink">
                   {team.chopped
                     ? `${num(w.mean)} proj.`
                     : w.winProb === null
@@ -414,7 +414,7 @@ export function PulseDetail({
       <a
         href={teamHref}
         onClick={onNavigate}
-        className="inline-flex min-h-11 w-full items-center justify-center bg-violet px-4 py-3 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="ss-btn ss-btn-violet w-full"
       >
         View {team.teamName} roster
       </a>
@@ -437,11 +437,11 @@ function Tile({
     accent === "purple"
       ? "text-violet-ink"
       : accent === "cyan"
-        ? "text-accent"
+        ? "text-ink"
         : "text-ink";
   return (
-    <div className="border border-line bg-ground/50 px-3 py-2">
-      <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
+    <div className="border-t-3 border-line pt-2">
+      <dt className="ss-label text-ink-subtle">
         {label}
       </dt>
       <dd className={`mt-0.5 font-mono text-base font-bold tabular-nums ${color}`}>

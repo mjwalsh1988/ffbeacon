@@ -42,8 +42,8 @@ export const ARCHETYPE_REASON: Record<TeamStatusKey, string> = {
 
 /** Chip border, fill, and text per band. */
 export const ARCHETYPE_TONE: Record<TeamStatusKey, string> = {
-  competitor: "border-emerald-400/50 bg-emerald-400/10 text-emerald-300",
-  loaded: "border-sky-400/50 bg-sky-400/10 text-sky-300",
-  middle: "border-zinc-400/40 bg-zinc-400/10 text-zinc-300",
-  rebuilder: "border-violet-400/50 bg-violet-400/10 text-violet-300",
+  competitor: "border-line bg-wash text-ink",
+  loaded: "border-line bg-wash text-ink",
+  middle: "border-line bg-wash text-ink",
+  rebuilder: "border-line bg-wash text-ink",
 };

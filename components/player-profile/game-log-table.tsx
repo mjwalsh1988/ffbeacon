@@ -33,8 +33,9 @@ import {
 } from "@/components/player-profile/stat-shaping";
 import { weekRowState } from "@/lib/game-day";
 
-/** Green for a good outcome, red for a bad one, muted when the delta rounds to
- *  zero (on projection) so a displayed "0" is never colored as a beat or miss. */
+/** Ink for a good outcome, flare red for a bad one (the sign carries it too),
+ *  muted when the delta rounds to zero (on projection) so a displayed "0" is
+ *  never colored as a beat or miss. */
 const TONE_CLASS = {
   good: "text-signal-success",
   bad: "text-signal-danger",
@@ -108,7 +109,7 @@ function DeltaLine({
  */
 function LiveMarker() {
   return (
-    <span className="inline-flex items-center gap-1 border border-accent/40 bg-accent/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-accent">
+    <span className="ss-tag ss-tag-lamp inline-flex items-center gap-1 uppercase">
       <span aria-hidden="true" className="relative flex h-1.5 w-1.5">
         <span className="absolute inline-flex h-full w-full bg-lamp opacity-75 motion-safe:animate-ping" />
         <span className="relative inline-flex h-1.5 w-1.5 bg-lamp" />
@@ -155,9 +156,9 @@ export function GameLogTable({
 
   return (
     <StatScroll caption={caption ?? `${season} weekly stat lines`}>
-        <table className="w-full min-w-[760px] text-sm">
-          <thead className="text-left text-[11px] uppercase tracking-wider text-ink-subtle">
-            <tr className="border-b border-line">
+        <table className="ss-table min-w-[760px] text-sm">
+          <thead className="text-left text-ink-subtle">
+            <tr>
               <th scope="col" className="px-3 py-2 font-semibold">
                 Wk
               </th>
@@ -183,13 +184,13 @@ export function GameLogTable({
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-line">
+          <tbody>
             {rows.map((r) => {
               const line = lineFromGame(r);
               const snap = r.snap_pct != null ? `${Math.round(r.snap_pct * 100)}%` : "-";
               const delta = r.proj_active != null ? r.pts_active - r.proj_active : null;
               return (
-                <tr key={`${r.season}-${r.week}`} className="align-top hover:bg-surface">
+                <tr key={`${r.season}-${r.week}`} className="align-top hover:bg-wash">
                   <th
                     scope="row"
                     className="whitespace-nowrap px-3 py-2 text-left font-mono font-medium text-ink"
@@ -251,23 +252,21 @@ export function GameLogTable({
                       // a recess in the table rather than a missing line. Two
                       // signals, and only one of them is visual: the words BYE
                       // WEEK carry it on their own.
-                      ? "bg-black/55 "
+                      ? "bg-wash "
                       : live
-                        ? "bg-accent/[0.04]"
+                        ? "bg-wash"
                         : ""
                   }`}
                 >
                   <th
                     scope="row"
-                    className={`whitespace-nowrap px-3 py-2 text-left font-mono font-medium ${
-                      p.isBye ? "text-ink-subtle/70" : "text-ink-subtle"
-                    }`}
+                    className="whitespace-nowrap px-3 py-2 text-left font-mono font-medium text-ink-subtle"
                   >
                     {p.week}
                   </th>
                   <td className="px-3 py-2 text-ink-subtle">
                     {p.isBye ? (
-                      <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-subtle/70">
+                      <span className="ss-label font-semibold text-ink-subtle">
                         Bye week
                       </span>
                     ) : (
@@ -285,9 +284,7 @@ export function GameLogTable({
                   {cols.map((c) => (
                     <td
                       key={c.label}
-                      className={`px-3 py-2 text-right font-mono tabular-nums ${
-                        p.isBye ? "text-ink-subtle/50" : "text-ink-subtle"
-                      }`}
+                      className="px-3 py-2 text-right font-mono tabular-nums text-ink-subtle"
                     >
                       -
                     </td>
@@ -295,9 +292,7 @@ export function GameLogTable({
                   {[0, 1, 2, 3].map((i) => (
                     <td
                       key={`tail-${i}`}
-                      className={`px-3 py-2 text-right font-mono tabular-nums ${
-                        p.isBye ? "text-ink-subtle/50" : "text-ink-subtle"
-                      }`}
+                      className="px-3 py-2 text-right font-mono tabular-nums text-ink-subtle"
                     >
                       -
                     </td>

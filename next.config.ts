@@ -97,7 +97,8 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["sharp"],
   // THE SHARE-IMAGE FONTS HAVE TO BE TRACED EXPLICITLY.
   //
-  // lib/og/assets.ts reads two Geist TTFs off disk at module load, because
+  // lib/og/assets.ts reads the Schibsted Grotesk, Big Shoulders and Martian
+  // Mono TTFs off disk at module load, because
   // satori cannot decode the woff2 files next/font ships. A runtime
   // `readFileSync` is invisible to Vercel's file tracer, which follows imports,
   // so without this the fonts exist in development and are missing in

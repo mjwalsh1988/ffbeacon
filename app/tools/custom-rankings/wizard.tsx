@@ -45,10 +45,8 @@ function supports(source: WizardSource | undefined, formatSlug: string): boolean
   return source.supportedFormatSlugs === null || source.supportedFormatSlugs.includes(formatSlug);
 }
 
-const buttonPrimary =
-  "inline-flex min-h-11 items-center justify-center gap-2 bg-violet px-5 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60";
-const buttonQuiet =
-  "inline-flex min-h-11 items-center justify-center gap-2 border border-line px-4 py-2.5 text-sm font-medium text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
+const buttonPrimary = "ss-btn ss-btn-violet";
+const buttonQuiet = "ss-btn ss-btn-outline ss-btn-sm";
 
 export function Wizard({
   signedIn,
@@ -200,29 +198,21 @@ export function Wizard({
               <li
                 key={s.n}
                 aria-current={active ? "step" : undefined}
-                className={`flex min-w-[8rem] flex-1 items-center gap-2.5 border px-3 py-2 ${
-                  active
-                    ? "border-accent/60 bg-accent/10"
-                    : done
-                      ? "border-line bg-surface/60"
-                      : "border-line bg-ground/40"
-                }`}
+                className={`flex min-w-[8rem] flex-1 items-center gap-2.5 px-0 py-2 ${
+                  active ? "border-t-[6px] border-line" : "border-t-[3px] border-line"
+                } ${active ? "" : "text-ink-muted"}`}
               >
                 <span
                   aria-hidden="true"
-                  className={`flex h-7 w-7 shrink-0 items-center justify-center border text-xs font-bold ${
-                    active
-                      ? "border-accent bg-accent/20 text-accent"
-                      : done
-                        ? "border-violet-ink/50 bg-violet/15 text-violet-ink"
-                        : "border-line text-ink-subtle"
+                  className={`ss-display flex h-8 w-8 shrink-0 items-center justify-center text-[28px] ${
+                    active ? "text-ink" : done ? "text-violet-ink" : "text-ink-subtle"
                   }`}
                 >
-                  {done ? <Check className="h-3.5 w-3.5" /> : s.n}
+                  {done ? <Check className="h-5 w-5" /> : s.n}
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-xs font-semibold text-ink">{s.label}</span>
-                  <span className="block truncate text-[11px] text-ink-subtle">{s.hint}</span>
+                  <span className="block text-sm font-bold text-ink">{s.label}</span>
+                  <span className="ss-label block truncate text-ink-subtle">{s.hint}</span>
                 </span>
                 <span className="sr-only">
                   ({done ? "Completed" : active ? "Current step" : "Upcoming"})
@@ -235,14 +225,13 @@ export function Wizard({
 
       <section
         aria-labelledby={headingId}
-        className="relative overflow-hidden border border-line bg-surface p-5 sm:p-6"
+        className="ss-section"
       >
-        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-px bg-violet" />
         <h2
           id={headingId}
           ref={headingRef}
           tabIndex={-1}
-          className="text-lg font-semibold tracking-tight text-ink focus:outline-none"
+          className="ss-display text-[clamp(28px,4vw,40px)] text-ink"
         >
           <span className="sr-only">Step {step} of 4: </span>
           {stepTitle}
@@ -275,8 +264,8 @@ export function Wizard({
               </fieldset>
             )}
 
-            <div className="border border-line bg-ground/40 p-4">
-              <p className="text-sm text-ink">
+            <div className="border-t border-line pt-4">
+              <p className="text-base text-ink">
                 Starting from{" "}
                 <span className="font-semibold">{source?.displayName ?? "our rankings"}</span>,{" "}
                 <span className="font-semibold">{formatName(effectiveFormat)}</span>.
@@ -402,7 +391,7 @@ export function Wizard({
               Press 1 or 2 to choose with the keyboard.
             </p>
             {!signedIn && (
-              <p className="flex items-start gap-2 border border-signal-warning/40 bg-signal-warning/10 p-3 text-sm text-ink">
+              <p className="flex items-start gap-2 border-t border-line pt-3 text-sm text-ink">
                 <Clock aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-signal-warning" />
                 <span>
                   Guest boards are deleted {limits.retentionHours} hours after your last change.
@@ -467,8 +456,8 @@ function RadioTile({
   return (
     <label
       htmlFor={id}
-      className={`flex min-h-11 cursor-pointer items-start gap-3 border p-3 transition-colors ${
-        checked ? "border-violet-ink/70 bg-violet/10" : "border-line bg-ground/40 hover:border-line-accent"
+      className={`flex min-h-11 cursor-pointer items-start gap-3 border-2 border-line p-3 hover:bg-wash ${
+        checked ? "bg-wash" : ""
       }`}
     >
       <input
@@ -509,7 +498,7 @@ function BoardSelect({
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1 min-h-11 w-full border border-line bg-ground px-3 text-base text-ink focus:border-violet-ink focus:outline-none sm:text-sm"
+        className="ss-field mt-1"
       >
         {boards.map((b) => (
           <option key={b.id} value={b.id}>
@@ -544,7 +533,7 @@ function SourceFormatPickers({
   const source = sources.find((s) => s.slug === sourceSlug);
   const available = formats.filter((f) => supports(source, f.slug));
   return (
-    <div className="mt-3 space-y-4 border border-violet-ink/30 p-3">
+    <div className="mt-3 space-y-4 border-t border-line pt-3">
       <fieldset>
         <legend className="text-sm font-medium text-ink">Source</legend>
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -587,7 +576,7 @@ function SourceFormatPickers({
           value={formatSlug}
           onChange={(e) => onFormat(e.target.value)}
           disabled={lockedFormat !== null}
-          className="mt-1 min-h-11 w-full border border-line bg-ground px-3 text-base text-ink focus:border-violet-ink focus:outline-none disabled:opacity-60 sm:text-sm"
+          className="ss-field mt-1"
         >
           {available.map((f) => (
             <option key={f.slug} value={f.slug}>
@@ -627,9 +616,9 @@ function SourceRadio({
   return (
     <label
       htmlFor={id}
-      className={`relative flex min-h-11 flex-wrap items-center gap-3 border p-3 ${
-        disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"
-      } ${checked ? "border-violet-ink/70 bg-violet/10" : "border-line bg-ground/40"}`}
+      className={`relative flex min-h-11 flex-wrap items-center gap-3 border-2 border-line p-3 ${
+        disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer hover:bg-wash"
+      } ${checked ? "bg-wash" : ""}`}
     >
       <input
         id={id}
@@ -693,7 +682,7 @@ function ScopePicker({
         ))}
       </div>
       {scope === "overall" && (
-        <div className="border border-line bg-ground/40 p-3">
+        <div className="border-t border-line pt-3">
           <label htmlFor={idpId} className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-medium text-ink">
             <input
               id={idpId}
@@ -750,7 +739,7 @@ function DepthPicker({
         A starting point, not a limit: you can keep going at the end. Players you leave off do not
         count toward it.
       </p>
-      <div className="mt-2 inline-flex flex-wrap gap-1 border border-line bg-ground p-1">
+      <div className="mt-2 inline-flex flex-wrap">
         {options.map((n) => (
           <SegmentRadio key={n} checked={value === n} onChange={() => onValue(n)} label={`Top ${n}`} />
         ))}
@@ -768,9 +757,8 @@ function SegmentRadio({ checked, onChange, label }: { checked: boolean; onChange
   return (
     <label
       htmlFor={id}
-      className={`relative inline-flex min-h-11 cursor-pointer items-center px-3 text-sm font-medium ${
-        checked ? "bg-violet/20 text-ink" : "text-ink-muted hover:text-ink"
-      }`}
+      className="ss-seg relative -ml-0.5 first:ml-0"
+      data-active={checked ? "true" : undefined}
     >
       <input
         id={id}
@@ -780,7 +768,7 @@ function SegmentRadio({ checked, onChange, label }: { checked: boolean; onChange
         onChange={onChange}
         className="peer absolute inset-0 h-full w-full cursor-pointer opacity-0"
       />
-      <span className="peer-focus-visible:outline peer-focus-visible:outline-3 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-focus">
+      <span className="peer-focus-visible:outline peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus">
         {label}
       </span>
     </label>
@@ -818,7 +806,7 @@ function NumberField({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         aria-describedby={hintId}
-        className="mt-1 min-h-11 w-32 border border-line bg-ground px-3 text-base text-ink focus:border-violet-ink focus:outline-none sm:text-sm"
+        className="ss-field mt-1 !w-32"
       />
       <p id={hintId} className="mt-1 text-xs text-ink-subtle">
         {hint}

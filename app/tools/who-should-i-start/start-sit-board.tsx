@@ -59,14 +59,13 @@
 
 import { positionNoun } from "@/lib/site";
 import type { ReactNode } from "react";
-import { Gauge, ListChecks, Sparkles } from "lucide-react";
+import { Gauge, ListChecks } from "lucide-react";
 import { StartSitCard, type StartSitCardMarket } from "./start-sit-card";
 import type { RecentForm } from "./recent-form-chart";
 import { CardRowToggle } from "./card-row-toggle";
 import { WinProbBar } from "@/components/league-schedule/win-prob-bar";
 import { CopyLinkButton } from "@/components/copy-link-button";
 import { CopyImageButton } from "@/components/copy-image-button";
-import { FeatureIconTile } from "@/components/feature-section-header";
 import { START_SIT_CALL_LABEL_TEXT } from "@/lib/start-sit/copy";
 import type { StartSitBoard as StartSitBoardData } from "@/lib/start-sit/load";
 import type { StartSitCandidate, StartSitProjection, StartSitVerdict } from "@/lib/start-sit/types";
@@ -84,8 +83,6 @@ export type StartSitBoardFormMap = Record<string, RecentForm | null>;
  * the page still passes its own TOOL_PATH from page-helpers.ts explicitly.
  */
 const DEFAULT_BASE_PATH = "/tools/who-should-i-start";
-
-const BEACON_HAIRLINE = "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)";
 
 export function StartSitBoard({
   board,
@@ -127,30 +124,21 @@ export function StartSitBoard({
       {missingAlert && (
         <p
           role="alert"
-          className="border border-signal-warning/40 bg-signal-warning/5 px-4 py-3 text-sm text-ink"
+          className="border-t-3 border-line pt-3 text-sm font-medium text-ink"
         >
           {missingAlert}
         </p>
       )}
 
-      <div
-        className="relative overflow-hidden border border-accent/30 px-5 py-5 sm:px-6"
-        style={{ boxShadow: "0 0 90px -50px rgba(34, 211, 238, 0.6)" }}
-      >
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-px"
-          style={{ backgroundImage: BEACON_HAIRLINE }}
-        />
-        <div className="flex items-start gap-4">
-          <FeatureIconTile icon={Sparkles} size="md" />
-          <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">The verdict</p>
-            <p role="status" className="mt-1 text-lg font-semibold leading-snug text-ink sm:text-2xl">
-              {verdict.verdictLine}
-            </p>
-          </div>
-        </div>
+      {/* The answer: set large in the display face on a band. */}
+      <div className="band px-5 py-6 sm:px-8 sm:py-8">
+        <p className="ss-kicker">The verdict</p>
+        <p
+          role="status"
+          className="ss-display mt-2 text-[clamp(34px,5.5vw,72px)] text-ink"
+        >
+          {verdict.verdictLine}
+        </p>
       </div>
 
       {noProjectionsYet && (
@@ -214,15 +202,18 @@ export function StartSitBoard({
         <ConfidenceMeter verdict={verdict} candidateById={candidateById} />
 
         {hasReasons && (
-          <div className="border border-line bg-surface/40 p-4 sm:p-5">
+          <div className="border-t-3 border-line pt-3">
             <div className="mb-3 flex items-center gap-3">
-              <FeatureIconTile icon={ListChecks} tone="purple" size="sm" />
-              <h3 className="text-sm font-bold uppercase tracking-wide text-ink">Why</h3>
+              <ListChecks aria-hidden="true" className="h-5 w-5 text-ink" />
+              <h3 className="ss-display text-[28px] text-ink">Why</h3>
             </div>
-            <ul role="list" className="space-y-2.5">
+            <ul role="list">
               {verdict.reasons.map((reason) => (
-                <li key={reason} className="flex gap-2.5 text-sm leading-relaxed text-ink-muted">
-                  <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 bg-lamp" />
+                <li
+                  key={reason}
+                  className="flex gap-2.5 border-b border-line py-2.5 text-[15px] leading-normal text-ink-muted"
+                >
+                  <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 bg-ink" />
                   <span>{reason}</span>
                 </li>
               ))}
@@ -319,7 +310,7 @@ function CardRow({
       tabIndex={0}
       role="region"
       aria-label="Start/sit player cards"
-      className="overflow-x-auto border border-line bg-surface/20 p-1 focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+      className="ss-scroll overflow-x-auto"
     >
       <p className="sr-only">
         A horizontally scrolling row of {orderedIds.length} player cards, starters first. Use the &quot;Show as a
@@ -372,14 +363,14 @@ function ConfidenceMeter({
   const measured = verdict.confidence != null && lastStarter && firstBench;
 
   return (
-    <div className="border border-line bg-surface/40 p-4 sm:p-5">
+    <div className="border-t-3 border-line pt-3">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <FeatureIconTile icon={Gauge} size="sm" />
-          <h3 className="text-sm font-bold uppercase tracking-wide text-ink">Confidence</h3>
+          <Gauge aria-hidden="true" className="h-5 w-5 text-ink" />
+          <h3 className="ss-display text-[28px] text-ink">Confidence</h3>
         </div>
         {measured && (
-          <span className="border border-line-accent/50 bg-ground px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-ink">
+          <span className="ss-tag ss-tag-ink uppercase">
             {START_SIT_CALL_LABEL_TEXT[verdict.callLabel]}
           </span>
         )}

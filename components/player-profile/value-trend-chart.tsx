@@ -3,13 +3,14 @@
 /**
  * Value trend chart. A hand-rolled, dependency-free SVG line/area chart of a
  * player's market value over the last ~30 days (or whatever history exists for
- * the resolved source + format). The line uses the beacon purple to cyan
- * gradient; hovering or moving a pointer reveals the nearest day's value. The
+ * the resolved source + format). The line is a solid ink stroke with the
+ * 30-day band as a dashed outline; hovering or moving a pointer reveals the
+ * nearest day's value. The
  * chart is exposed to assistive tech as role="img" with a summary plus a
  * visually hidden data table, so no information is vision-only.
  */
 
-import { useId, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { SITE_TIME_ZONE } from "@/lib/datetime";
 import type { ValueBand, ValuePoint } from "@/lib/player-profile";
 
@@ -49,13 +50,12 @@ export function ValueTrendChart({
   /** The window the bands were computed over, for their label. */
   bandWindowDays?: number;
 }) {
-  const gid = useId().replace(/:/g, "");
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [active, setActive] = useState<number | null>(null);
 
   if (points.length < 2) {
     return (
-      <p className="border border-dashed border-line bg-ground/40 px-4 py-6 text-sm text-ink-muted">
+      <p className="border-y border-line py-6 text-sm text-ink-muted">
         Not enough value history yet to chart. Check back as more daily values are captured for{" "}
         {formatDisplay}.
       </p>
@@ -80,7 +80,6 @@ export function ValueTrendChart({
   const y = (v: number) => PAD.t + INNER_H - ((v - min) / (max - min)) * INNER_H;
 
   const linePath = points.map((p, i) => `${i === 0 ? "M" : "L"} ${x(i).toFixed(1)} ${y(p.value).toFixed(1)}`).join(" ");
-  const areaPath = `${linePath} L ${x(n - 1).toFixed(1)} ${(PAD.t + INNER_H).toFixed(1)} L ${x(0).toFixed(1)} ${(PAD.t + INNER_H).toFixed(1)} Z`;
 
   const bandIdx = pointBands.map((b, i) => (b ? i : -1)).filter((i) => i >= 0);
   const bandPath =
@@ -136,24 +135,13 @@ export function ValueTrendChart({
           onPointerDown={(e) => handleMove(e.clientX)}
           onPointerLeave={() => setActive(null)}
         >
-          <defs>
-            <linearGradient id={`stroke-${gid}`} x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="#A855F7" />
-              <stop offset="100%" stopColor="#22D3EE" />
-            </linearGradient>
-            <linearGradient id={`fill-${gid}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#22D3EE" stopOpacity="0.28" />
-              <stop offset="100%" stopColor="#22D3EE" stopOpacity="0" />
-            </linearGradient>
-          </defs>
-
           {/* Baseline + mid gridline for reference. */}
           <line
             x1={PAD.l}
             y1={PAD.t + INNER_H}
             x2={W - PAD.r}
             y2={PAD.t + INNER_H}
-            stroke="#1F1F33"
+            stroke="rgb(var(--c-ink))"
             strokeWidth="1"
           />
           <line
@@ -161,17 +149,26 @@ export function ValueTrendChart({
             y1={PAD.t + INNER_H / 2}
             x2={W - PAD.r}
             y2={PAD.t + INNER_H / 2}
-            stroke="#1F1F33"
+            stroke="rgb(var(--c-ink-subtle))"
             strokeWidth="1"
             strokeDasharray="3 4"
           />
 
-          {bandPath && <path d={bandPath} fill="#A855F7" fillOpacity="0.12" />}
-          <path d={areaPath} fill={`url(#fill-${gid})`} />
+          {/* The band is a dashed outline of the 30-day range, no fill. */}
+          {bandPath && (
+            <path
+              d={bandPath}
+              fill="none"
+              stroke="rgb(var(--c-ink-muted))"
+              strokeWidth="1"
+              strokeDasharray="4 3"
+              vectorEffect="non-scaling-stroke"
+            />
+          )}
           <path
             d={linePath}
             fill="none"
-            stroke={`url(#stroke-${gid})`}
+            stroke="rgb(var(--c-ink))"
             strokeWidth="2.5"
             strokeLinejoin="round"
             strokeLinecap="round"
@@ -179,7 +176,7 @@ export function ValueTrendChart({
           />
 
           {/* Latest-point marker. */}
-          <circle cx={x(n - 1)} cy={y(last.value)} r="3.5" fill="#22D3EE" />
+          <circle cx={x(n - 1)} cy={y(last.value)} r="3.5" fill="rgb(var(--c-ink))" />
 
           {/* Hover guide + dot. */}
           {activePoint && active != null && (
@@ -189,18 +186,17 @@ export function ValueTrendChart({
                 y1={PAD.t}
                 x2={x(active)}
                 y2={PAD.t + INNER_H}
-                stroke="#A855F7"
+                stroke="rgb(var(--c-ink))"
                 strokeWidth="1"
-                strokeOpacity="0.6"
               />
-              <circle cx={x(active)} cy={y(activePoint.value)} r="4" fill="#A855F7" stroke="#07070D" strokeWidth="1.5" />
+              <circle cx={x(active)} cy={y(activePoint.value)} r="4" fill="rgb(var(--c-ink))" stroke="rgb(var(--c-ground))" strokeWidth="1.5" />
             </g>
           )}
         </svg>
 
         {activePoint && (
           <div
-            className="pointer-events-none absolute top-1 -translate-x-1/2 border border-line bg-surface-elevated/95 px-2 py-1 text-center"
+            className="pointer-events-none absolute top-1 -translate-x-1/2 border border-line bg-ground px-2 py-1 text-center"
             style={{ left: `${Math.max(14, Math.min(86, activeLeftPct))}%` }}
           >
             <p className="font-mono text-sm font-bold tabular-nums text-ink">
@@ -214,8 +210,8 @@ export function ValueTrendChart({
       <figcaption className="mt-2 flex items-center justify-between text-xs text-ink-muted">
         <span>{rangeLabel}</span>
         <span
-          className={`font-mono font-semibold tabular-nums ${
-            net > 0 ? "text-signal-success" : net < 0 ? "text-signal-warning" : "text-ink-muted"
+          className={`ss-fig font-semibold ${
+            net > 0 ? "ss-up" : net < 0 ? "ss-down" : "text-ink-muted"
           }`}
         >
           {net >= 0 ? "+" : ""}
@@ -225,7 +221,7 @@ export function ValueTrendChart({
       </figcaption>
       {bandPath && (
         <p className="mt-1 flex items-center gap-1.5 text-[11px] text-ink-subtle">
-          <span aria-hidden="true" className="inline-block h-2.5 w-4 bg-violet/20" />
+          <span aria-hidden="true" className="inline-block w-4 border-t border-dashed border-ink-muted" />
           {bandWindowDays}-day band
         </p>
       )}

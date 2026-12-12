@@ -69,7 +69,7 @@ export function GuideSubmissionsManager({ initial }: { initial: PendingSubmissio
     return (
       <>
         {region}
-        <p className="border border-line bg-surface/60 p-6 text-sm text-ink-muted">
+        <p className="text-sm text-ink-muted border-t-3 border-line pt-4">
           No pending questions right now. When a visitor submits a question from a page's
           guide, it will appear here for review.
         </p>
@@ -84,7 +84,7 @@ export function GuideSubmissionsManager({ initial }: { initial: PendingSubmissio
         {list.map((sub) => (
           <li
             key={sub.id}
-            className="border border-line bg-surface/60 p-4 sm:p-5"
+            className="border-t-3 border-line pt-4"
           >
             <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
               <div className="min-w-0">
@@ -106,12 +106,12 @@ export function GuideSubmissionsManager({ initial }: { initial: PendingSubmissio
                   </span>
                 </p>
               </div>
-              <span className="inline-flex shrink-0 items-center border border-line bg-ground px-2.5 py-1 text-xs font-medium text-ink-muted">
+              <span className="ss-tag shrink-0">
                 Asked on {sub.pageTitle}
               </span>
             </div>
 
-            <p className="mt-3 whitespace-pre-line border border-line bg-ground/60 p-3 text-sm leading-relaxed text-ink">
+            <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-ink border-t-3 border-line pt-4">
               {sub.question}
             </p>
 
@@ -129,7 +129,7 @@ export function GuideSubmissionsManager({ initial }: { initial: PendingSubmissio
                   type="button"
                   disabled={pending}
                   onClick={() => onDelete(sub)}
-                  className="inline-flex min-h-[44px] items-center border border-signal-danger bg-signal-danger/10 px-3 text-sm font-semibold text-ink hover:bg-signal-danger/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
+                  className="ss-btn ss-btn-flare ss-btn-sm"
                 >
                   Yes, delete
                 </button>
@@ -137,7 +137,7 @@ export function GuideSubmissionsManager({ initial }: { initial: PendingSubmissio
                   type="button"
                   disabled={pending}
                   onClick={() => setConfirmingDelete(null)}
-                  className="inline-flex min-h-[44px] items-center border border-line bg-ground px-3 text-sm font-semibold text-ink hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
+                  className="ss-btn ss-btn-outline ss-btn-sm"
                 >
                   Keep
                 </button>
@@ -146,7 +146,7 @@ export function GuideSubmissionsManager({ initial }: { initial: PendingSubmissio
               <div className="mt-4 flex flex-wrap items-center gap-2">
                 <Link
                   href={`/admin/signal-guide/${encodeURIComponent(sub.page_key)}?submission=${sub.id}`}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 border border-accent bg-accent/10 px-4 text-sm font-semibold text-ink hover:bg-accent/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  className="ss-btn ss-btn-outline ss-btn-sm"
                 >
                   <Check aria-hidden="true" className="h-4 w-4" />
                   Accept &amp; answer
@@ -156,7 +156,7 @@ export function GuideSubmissionsManager({ initial }: { initial: PendingSubmissio
                   disabled={pending}
                   onClick={() => onDeny(sub)}
                   aria-label={`Deny the question from ${sub.name}`}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 border border-line bg-ground px-4 text-sm font-semibold text-ink hover:border-signal-warning focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
+                  className="ss-btn ss-btn-outline ss-btn-sm"
                 >
                   <X aria-hidden="true" className="h-4 w-4" />
                   Deny
@@ -166,7 +166,7 @@ export function GuideSubmissionsManager({ initial }: { initial: PendingSubmissio
                   disabled={pending}
                   onClick={() => setConfirmingDelete(sub.id)}
                   aria-label={`Delete the question from ${sub.name} permanently`}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 border border-line bg-ground px-4 text-sm font-semibold text-ink hover:border-signal-danger focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
+                  className="ss-btn ss-btn-flare ss-btn-sm"
                 >
                   <Trash2 aria-hidden="true" className="h-4 w-4" />
                   Delete

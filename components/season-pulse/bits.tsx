@@ -17,19 +17,18 @@ import { PlayerHeadshot } from "@/components/player-headshot";
 import { positionNoun } from "@/lib/site";
 import type { SeasonPosition } from "@/lib/season-pulse/types";
 
-/** Static class names, so Tailwind sees every one of them. */
+/** Static class names, so Tailwind sees every one of them. Positions differ by fill or border as well as letters. */
 export const POSITION_CHIP: Record<SeasonPosition, string> = {
-  QB: "border-position-qb/45 bg-position-qb/10 text-position-qb",
-  RB: "border-position-rb/45 bg-position-rb/10 text-position-rb",
-  WR: "border-position-wr/45 bg-position-wr/10 text-position-wr",
-  TE: "border-position-te/45 bg-position-te/10 text-position-te",
-  K: "border-position-k/45 bg-position-k/10 text-position-k",
-  DEF: "border-position-def/45 bg-position-def/10 text-position-def",
+  QB: "ss-tag-ink",
+  RB: "ss-tag-violet",
+  WR: "",
+  TE: "ss-tag-lamp",
+  K: "ss-tag-dashed",
+  DEF: "ss-tag-dashed",
 };
 
-/** The house link: cyan on hover, a visible focus ring, never color alone in running text. */
-export const PULSE_LINK =
-  "font-medium text-ink underline decoration-ink/25 underline-offset-[3px] transition-colors hover:text-accent hover:decoration-accent/70 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
+/** The house link: underlined ink, so it never reads by color alone in running text. */
+export const PULSE_LINK = "font-medium text-ink underline underline-offset-[3px] hover:bg-wash";
 
 /** One decimal, always: "26.0" lines up under "31.3". */
 export function points(value: number | null | undefined): string {
@@ -66,8 +65,8 @@ export function PositionBadge({
   const hasRank = rank !== null && rank !== undefined;
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center border font-mono font-bold tabular-nums ${
-        size === "sm" ? "min-w-[2.6rem] px-1 py-0.5 text-[10px]" : "min-w-[3.1rem] px-1.5 py-1 text-xs"
+      className={`ss-tag shrink-0 text-center tabular-nums ${
+        size === "sm" ? "min-w-[2.6rem]" : "min-w-[3.1rem]"
       } ${POSITION_CHIP[position]}`}
     >
       {position}
@@ -97,7 +96,7 @@ export function PlayerAvatar({
   if (position === "DEF") {
     return (
       <span
-        className="flex shrink-0 items-center justify-center border border-line bg-ground/60"
+        className="flex shrink-0 items-center justify-center bg-wash"
         style={{ width: size, height: size }}
       >
         <NflTeamLogo team={team} size={Math.round(size * 0.72)} />
@@ -138,12 +137,12 @@ export function TeamTag({ team, size = 16 }: { team: string | null; size?: numbe
   );
 }
 
-/** A figure against a projection: green above, red below, the sign always printed. */
+/** A figure against a projection: the sign is always printed, and a miss reads in flare ink with a minus. */
 export function DiffChip({ value, context = "against the projection" }: { value: number; context?: string }) {
   return (
     <span
-      className={`inline-block px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums ${
-        value >= 0 ? "bg-signal-success/15 text-signal-success" : "bg-[#F87171]/15 text-[#F87171]"
+      className={`inline-block font-mono text-[11px] font-semibold tabular-nums ${
+        value >= 0 ? "text-ink" : "text-flare-ink"
       }`}
     >
       {signed(value)}

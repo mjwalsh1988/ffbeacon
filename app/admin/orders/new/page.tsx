@@ -18,7 +18,7 @@ export default async function NewOrderPage() {
   );
   return (
     <div className="mx-auto max-w-5xl">
-      <h1 className="text-2xl font-semibold tracking-tight text-ink">Create an order for a customer</h1>
+      <h1 className="ss-display text-[clamp(40px,5vw,64px)]">Create an order for a customer</h1>
       <p className="mt-2 max-w-2xl text-sm text-ink-muted">
         A complimentary order: no payment, paid and queued the moment you create it. The customer gets an email and
         can add their questions from the order page.

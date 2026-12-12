@@ -66,31 +66,26 @@ const VARIANT: Record<Variant, { label: string; sub: string; icon: LucideIcon; a
 };
 
 /** Icon + accent per argument lens. The title says the same thing in words. */
-const TONE: Record<RationaleTone, { icon: LucideIcon; border: string; icon_bg: string }> = {
+const TONE: Record<RationaleTone, { icon: LucideIcon; icon_bg: string }> = {
   value: {
     icon: Gem,
-    border: "border-l-violet-ink/70",
-    icon_bg: "border-violet-ink/40 bg-violet/10 text-violet-ink",
+    icon_bg: "text-violet-ink",
   },
   lineup: {
     icon: ListChecks,
-    border: "border-l-accent/70",
-    icon_bg: "border-accent/40 bg-accent/10 text-accent",
+    icon_bg: "text-accent",
   },
   timing: {
     icon: Hourglass,
-    border: "border-l-amber-400/70",
-    icon_bg: "border-amber-400/40 bg-amber-400/10 text-amber-300",
+    icon_bg: "text-ink",
   },
   build: {
     icon: Compass,
-    border: "border-l-sky-400/70",
-    icon_bg: "border-sky-400/40 bg-sky-400/10 text-sky-300",
+    icon_bg: "text-ink",
   },
   track: {
     icon: History,
-    border: "border-l-emerald-400/70",
-    icon_bg: "border-emerald-400/40 bg-emerald-400/10 text-emerald-300",
+    icon_bg: "text-ink",
   },
 };
 
@@ -137,12 +132,6 @@ function Stat({
   missing?: string;
   emphasis?: "plain" | "purple" | "cyan";
 }) {
-  const border =
-    emphasis === "purple"
-      ? "border-violet-ink/40"
-      : emphasis === "cyan"
-        ? "border-accent/40"
-        : "border-line";
   const tone =
     emphasis === "purple"
       ? "text-violet-ink"
@@ -150,8 +139,8 @@ function Stat({
         ? "text-accent"
         : "text-ink";
   return (
-    <div className={`min-w-0 border ${border} bg-ground/50 px-3 py-2`}>
-      <dt className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+    <div className="min-w-0 border-t border-line py-2">
+      <dt className="ss-label font-semibold text-ink-muted">
         {shortLabel ? (
           <>
             <span aria-hidden="true" className="sm:hidden">
@@ -169,17 +158,17 @@ function Stat({
       <dd className="mt-0.5">
         {value === null ? (
           <>
-            <span aria-hidden="true" className="font-mono text-2xl font-bold text-ink-muted">
+            <span aria-hidden="true" className="ss-fig text-2xl font-bold text-ink-muted">
               -
             </span>
             <span className="sr-only">{missing ?? "Not available"}</span>
           </>
         ) : (
-          <span className={`block break-words font-mono text-2xl font-bold leading-tight tabular-nums ${tone}`}>
+          <span className={`ss-fig block break-words text-2xl font-bold leading-tight ${tone}`}>
             {value}
           </span>
         )}
-        {sub && <span className="mt-0.5 block text-[11px] leading-snug text-ink-muted">{sub}</span>}
+        {sub && <span className="mt-0.5 block text-sm leading-snug text-ink-muted">{sub}</span>}
       </dd>
     </div>
   );
@@ -190,18 +179,16 @@ function RationaleCard({ point }: { point: RationalePoint }) {
   const t = TONE[point.tone];
   const Icon = t.icon;
   return (
-    <li
-      className={`flex gap-3 border border-line border-l-2 ${t.border} bg-ground/40 p-3`}
-    >
+    <li className="flex gap-3 border-t border-line py-3">
       <span
         aria-hidden="true"
-        className={`flex h-8 w-8 shrink-0 items-center justify-center border ${t.icon_bg}`}
+        className={`flex h-6 w-6 shrink-0 items-center justify-center ${t.icon_bg}`}
       >
         <Icon className="h-4 w-4" />
       </span>
       <div className="min-w-0">
-        <p className="text-sm font-semibold leading-snug text-ink">{point.title}</p>
-        <p className="mt-1 text-sm leading-relaxed text-ink-muted">{point.body}</p>
+        <p className="text-base font-semibold leading-snug text-ink">{point.title}</p>
+        <p className="mt-1 text-base leading-relaxed text-ink-muted">{point.body}</p>
       </div>
     </li>
   );
@@ -237,22 +224,22 @@ function FinishStrip({
 }) {
   const plural = POSITION_PLURAL[position] ?? "players";
   return (
-    <div className="border border-line bg-ground/50 px-3 py-2.5">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+    <div className="border-t border-line py-2.5">
+      <p className="ss-label font-semibold text-ink-muted">
         Season finishes{scoringLabel ? `, ${scoringLabel} scoring` : ""}
       </p>
-      <ol role="list" className="mt-2 flex flex-wrap gap-2">
+      <ol role="list" className="mt-2 flex flex-wrap gap-x-6 gap-y-2">
         {finishes.map((f) => (
           <li
             key={f.season}
-            className="min-w-0 border border-line bg-surface px-2.5 py-1.5 text-center"
+            className="min-w-0"
           >
-            <span aria-hidden="true" className="block text-[11px] font-semibold text-ink-muted">
+            <span aria-hidden="true" className="ss-label block font-semibold text-ink-muted">
               {f.season}
             </span>
             <span
               aria-hidden="true"
-              className="mt-0.5 block font-mono text-base font-bold tabular-nums text-accent"
+              className="ss-fig mt-0.5 block text-base font-bold text-ink"
             >
               {position}
               {f.finish}
@@ -280,10 +267,8 @@ function StealBadge({ verdict, category }: { verdict: string; category: string }
   const Icon = positive ? Sparkles : TrendingDown;
   return (
     <p
-      className={`inline-flex max-w-full items-start gap-1.5 border px-2.5 py-1.5 text-xs font-semibold leading-snug ${
-        positive
-          ? "border-emerald-400/40 bg-emerald-400/10 text-emerald-300"
-          : "border-amber-500/40 bg-amber-500/10 text-amber-200"
+      className={`ss-tag inline-flex max-w-full items-start gap-1.5 whitespace-normal leading-snug ${
+        positive ? "ss-tag-lamp" : "ss-tag-dashed"
       }`}
     >
       <Icon aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
@@ -321,11 +306,11 @@ export function PlayerSpotlight({
   // is aria-hidden and this is the single announcement.
   const identity = p && (
     <>
-      <h3 className="text-2xl font-bold leading-tight tracking-tight text-ink sm:text-3xl">
+      <h3 className="ss-display text-[clamp(32px,5vw,44px)] text-ink">
         <span className="sr-only">{heading}: </span>
         {p.name}
       </h3>
-      <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-ink-muted">
+      <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-base text-ink-muted">
         <span className="font-semibold text-ink">{p.position}</span>
         {p.team && <span>, {p.team}</span>}
         <span>, Overall #{p.overallRank}</span>
@@ -366,27 +351,14 @@ export function PlayerSpotlight({
   return (
     <article
       aria-label={`${heading}. ${p ? p.name : "No recommendation yet"}`}
-      className="relative overflow-hidden border border-line bg-surface/60 p-5 sm:p-6"
-      style={{
-        boxShadow: "0 0 90px -50px rgba(34, 211, 238, 0.5)",
-        backgroundImage:
-          "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.12) 0%, transparent 55%), radial-gradient(ellipse at 100% 100%, rgba(34, 211, 238, 0.12) 0%, transparent 55%)",
-      }}
+      className="border-t-6 border-line pt-5"
     >
-      <span
-        aria-hidden="true"
-        className="absolute inset-x-0 top-0 h-px"
-        style={{
-          backgroundImage:
-            "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-        }}
-      />
 
-      {/* Label badge (broadcast tag) */}
+      {/* Label kicker (broadcast tag) */}
       <div className="flex items-center gap-2">
         <span
           aria-hidden="true"
-          className="flex h-8 w-8 items-center justify-center border border-line bg-ground text-accent"
+          className="flex h-6 w-6 items-center justify-center text-accent"
         >
           <Icon className="h-4 w-4" />
         </span>
@@ -394,16 +366,16 @@ export function PlayerSpotlight({
           {/* Hidden from AT only when there is a heading below repeating it. */}
           <p
             aria-hidden={p ? "true" : undefined}
-            className={`text-sm font-bold uppercase tracking-wide ${v.accent}`}
+            className={`ss-label font-bold ${v.accent}`}
           >
             {heading}
           </p>
-          <p className="text-[11px] text-ink-muted">{v.sub}</p>
+          <p className="text-sm text-ink-muted">{v.sub}</p>
         </div>
       </div>
 
       {!p ? (
-        <p className="mt-5 text-sm leading-relaxed text-ink-muted">
+        <p className="mt-5 text-base leading-relaxed text-ink-muted">
           We will tailor this the moment we can detect your team or you make your first pick.
         </p>
       ) : (
@@ -413,17 +385,15 @@ export function PlayerSpotlight({
               so the headshot becomes a direct flex child and the name/info move
               into the right column, leaving the desktop layout unchanged. */}
           <div className="flex items-center gap-4 sm:contents">
-            {/* Headshot, framed. The photo fills the rounded square edge to edge:
-                the scoped overrides drop the shared headshot's circular shape and
+            {/* Headshot, square. The scoped overrides drop the shared headshot's
                 inner border so the image (clipped by overflow-hidden) sits flush
-                to the frame's rounded corners. */}
+                to the frame. */}
             {/* Decorative: PlayerHeadshot's alt is the player's name, which is
                 the h3 sitting one node away. Hiding the frame stops "Garrett
                 Wilson, image" landing right before "Garrett Wilson, heading". */}
             <div
               aria-hidden="true"
-              className="relative shrink-0 self-start overflow-hidden border border-line bg-ground [&_img]:border-0 [&_span]:border-0 [&_img]:!size-[5.5rem] [&_span]:!size-[5.5rem] sm:[&_img]:!size-24 sm:[&_span]:!size-24"
-              style={{ boxShadow: "0 0 40px -20px rgba(168, 85, 247, 0.6)" }}
+              className="relative shrink-0 self-start overflow-hidden [&_img]:border-0 [&_span]:border-0 [&_img]:!size-[5.5rem] [&_span]:!size-[5.5rem] sm:[&_img]:!size-24 sm:[&_span]:!size-24"
             >
               <PlayerHeadshot sleeperId={p.sleeperId} name={p.name} position={p.position} size={96} />
             </div>
@@ -438,7 +408,7 @@ export function PlayerSpotlight({
             {/* The stat rail. Two columns on a phone, three from small up, so
                 every number stays on screen at every width rather than any of
                 them being hidden behind a breakpoint. */}
-            <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-3">
               <Stat
                 label="FF Beacon value"
                 shortLabel="FFB Value"
@@ -494,7 +464,7 @@ export function PlayerSpotlight({
 
             <div className="mt-3 flex flex-wrap items-start gap-2">
               {data.filledSlot && (
-                <p className="inline-flex items-center gap-1 border border-accent/40 px-2.5 py-1 text-xs font-semibold text-accent">
+                <p className="ss-tag ss-tag-violet whitespace-normal">
                   Fills your open {data.filledSlot} slot
                 </p>
               )}
@@ -504,8 +474,8 @@ export function PlayerSpotlight({
             </div>
 
             {/* The headline call, then the argument behind it. */}
-            <p className="mt-3 text-sm font-medium leading-relaxed text-ink">{data.reason}</p>
-            {p.shortNote && <p className="mt-1.5 text-xs italic text-ink-muted">{p.shortNote}</p>}
+            <p className="mt-3 text-base font-medium leading-relaxed text-ink">{data.reason}</p>
+            {p.shortNote && <p className="mt-1.5 text-sm italic text-ink-muted">{p.shortNote}</p>}
 
             {/* A plain div, not a labeled <section>. A named section becomes a
                 landmark region, and two spotlights would add two of them inside
@@ -513,11 +483,11 @@ export function PlayerSpotlight({
                 h4 immediately below then repeats in different words. */}
             {rationale.length > 0 && (
               <div className="mt-4">
-                <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-ink-muted">
-                  <Lightbulb aria-hidden="true" className="h-3.5 w-3.5 text-accent" />
+                <h4 className="ss-kicker flex items-center gap-1.5">
+                  <Lightbulb aria-hidden="true" className="h-3.5 w-3.5" />
                   Why we are calling this pick
                 </h4>
-                <ul role="list" className="mt-2 grid gap-2 lg:grid-cols-2">
+                <ul role="list" className="mt-2 grid gap-x-6 lg:grid-cols-2">
                   {rationale.map((point) => (
                     <RationaleCard key={point.id} point={point} />
                   ))}
@@ -539,11 +509,11 @@ export function PlayerSpotlight({
               // times a draft and talk over the alert announcer, which is the
               // one carrying a clock. The history is optional and the card is
               // complete without it.
-              <p className="mt-3 text-xs text-ink-muted">Loading season finishes...</p>
+              <p className="mt-3 text-sm text-ink-muted">Loading season finishes...</p>
             ) : null}
 
             {caveat && (
-              <p className="mt-3 flex items-start gap-2 border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-200">
+              <p className="mt-3 flex items-start gap-2 border-t border-line pt-3 text-sm leading-relaxed text-ink">
                 <AlertTriangle aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 <span>
                   <span className="font-semibold">Worth knowing. </span>

@@ -11,7 +11,7 @@ import { useCallback, useRef, useState, type ReactNode } from "react";
 
 /**
  * A role="switch" toggle whose CLICKABLE area is a full 44x44 CSS px target (the
- * mobile-first minimum), while the visible pill stays compact. The button is the
+ * mobile-first minimum), while the visible track stays compact (a square outlined track, lamp when on). The button is the
  * hit target and carries the focus ring, role, and aria-checked; the pill and
  * knob inside are decorative (aria-hidden), so the accessible name is the passed
  * label and the state is conveyed by aria-checked.
@@ -35,18 +35,14 @@ export function AdminSwitch({
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className="inline-flex h-11 min-w-[44px] shrink-0 items-center justify-center px-1 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60"
+      className="inline-flex h-11 min-w-[44px] shrink-0 items-center justify-center px-1"
     >
       <span
         aria-hidden="true"
-        className={`relative inline-flex h-7 w-12 items-center border transition-colors motion-reduce:transition-none ${
-          checked ? "border-accent bg-accent/30" : "border-line bg-ground"
-        }`}
+        className={`relative inline-flex h-7 w-12 items-center border-2 border-line ${checked ? "bg-lamp" : "bg-ground"}`}
       >
         <span
-          className={`inline-block h-5 w-5 transform bg-ink transition-transform motion-reduce:transition-none ${
-            checked ? "translate-x-6" : "translate-x-1"
-          }`}
+          className={`inline-block h-4 w-4 transform ${checked ? "translate-x-6 bg-on-lamp" : "translate-x-1 bg-ink"}`}
         />
       </span>
     </button>

@@ -31,7 +31,7 @@ export default function BriefFeedLoading() {
       <div
         role="status"
         aria-live="polite"
-        className="flex flex-col items-center gap-5 border border-line bg-surface-elevated px-10 py-12"
+        className="flex flex-col items-center gap-5 border-t-[3px] border-line px-10 py-12"
       >
         <PulseLoader size={96} decorative />
         <div className="flex flex-col items-center gap-1.5 text-center">

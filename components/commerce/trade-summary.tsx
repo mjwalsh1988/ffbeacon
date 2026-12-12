@@ -33,12 +33,12 @@ export function TradeSummary({ trade, compact = false }: { trade: PublicSharePay
           return (
             <div
               key={side}
-              className={`border p-3 ${winner ? "border-accent/50 bg-accent/[0.04]" : "border-line bg-ground/40"}`}
+              className={`pt-3 ${winner ? "border-t-6" : "border-t-3"} border-line`}
             >
               <p className="flex items-center gap-2 text-sm font-semibold text-ink">
                 {tradeSideName(trade, side)}
                 {winner && (
-                  <span className="inline-flex items-center gap-1 bg-accent/15 px-2 py-0.5 text-xs font-medium text-accent">
+                  <span className="ss-tag ss-tag-lamp inline-flex items-center gap-1">
                     <Trophy aria-hidden="true" className="h-3 w-3" />
                     Winner
                   </span>
