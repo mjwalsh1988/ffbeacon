@@ -46,7 +46,7 @@ export function SkipConfirmDialog({ open, pending, onConfirm, onClose }: SkipCon
           The round ends right here. The player is revealed, you bank no points, and your Signal
           Streak resets to zero.
         </p>
-        <div className="mt-4 flex items-start gap-2 rounded-card border border-signal-danger/40 bg-signal-danger/10 px-3 py-2.5 text-sm text-signal-danger">
+        <div className="mt-4 flex items-start gap-2 border border-signal-danger/40 bg-signal-danger/10 px-3 py-2.5 text-sm text-signal-danger">
           <OctagonX aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
           <span>This cannot be undone.</span>
         </div>
@@ -55,7 +55,7 @@ export function SkipConfirmDialog({ open, pending, onConfirm, onClose }: SkipCon
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex min-h-11 flex-1 items-center justify-center rounded-card border border-line bg-surface px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex min-h-11 flex-1 items-center justify-center border border-line bg-surface px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             Keep scouting
           </button>
@@ -64,7 +64,7 @@ export function SkipConfirmDialog({ open, pending, onConfirm, onClose }: SkipCon
             onClick={onConfirm}
             disabled={pending}
             aria-busy={pending}
-            className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-card bg-signal-danger px-5 py-3 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:cursor-wait disabled:opacity-60"
+            className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 bg-signal-danger-deep px-5 py-3 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-wait disabled:opacity-60"
           >
             {pending ? "Skipping..." : "Skip this round"}
           </button>

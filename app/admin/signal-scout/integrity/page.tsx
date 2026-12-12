@@ -241,7 +241,7 @@ export default async function SignalScoutIntegrityPage() {
           {burnoutFailed ? (
             <ErrorBox message="Could not load burnout and late-solve data." />
           ) : burnoutRows.length === 0 ? (
-            <p className="mt-4 rounded-card border border-line bg-surface/40 p-6 text-sm text-ink-muted">
+            <p className="mt-4 border border-line bg-surface/40 p-6 text-sm text-ink-muted">
               No users with 3 or more burned rounds or late solves yet.
             </p>
           ) : (
@@ -249,7 +249,7 @@ export default async function SignalScoutIntegrityPage() {
               tabIndex={0}
               role="region"
               aria-label="Burnout and late solves table, scrollable"
-              className="mt-4 overflow-x-auto rounded-card border border-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="mt-4 overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <table className="w-max min-w-full border-collapse text-sm">
                 <caption className="sr-only">
@@ -317,7 +317,7 @@ export default async function SignalScoutIntegrityPage() {
           {rapidGuessesFailed ? (
             <ErrorBox message="Could not load rapid-guess data." />
           ) : rapidPairs.length === 0 ? (
-            <p className="mt-4 rounded-card border border-line bg-surface/40 p-6 text-sm text-ink-muted">
+            <p className="mt-4 border border-line bg-surface/40 p-6 text-sm text-ink-muted">
               No sub-2-second guess pairs in the most recent 2000 guesses.
             </p>
           ) : (
@@ -325,7 +325,7 @@ export default async function SignalScoutIntegrityPage() {
               tabIndex={0}
               role="region"
               aria-label="Rapid guesses table, scrollable"
-              className="mt-4 overflow-x-auto rounded-card border border-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="mt-4 overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <table className="w-max min-w-full border-collapse text-sm">
                 <caption className="sr-only">
@@ -392,7 +392,7 @@ export default async function SignalScoutIntegrityPage() {
           {searchVolumeFailed ? (
             <ErrorBox message="Could not load search volume data." />
           ) : searchVolumeRows.length === 0 ? (
-            <p className="mt-4 rounded-card border border-line bg-surface/40 p-6 text-sm text-ink-muted">
+            <p className="mt-4 border border-line bg-surface/40 p-6 text-sm text-ink-muted">
               No unusually high search volume in the last 7 days.
             </p>
           ) : (
@@ -400,7 +400,7 @@ export default async function SignalScoutIntegrityPage() {
               tabIndex={0}
               role="region"
               aria-label="Search volume table, scrollable"
-              className="mt-4 overflow-x-auto rounded-card border border-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="mt-4 overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <table className="w-max min-w-full border-collapse text-sm">
                 <caption className="sr-only">
@@ -452,14 +452,14 @@ export default async function SignalScoutIntegrityPage() {
           )}
         </section>
 
-        <div className="rounded-card border border-line bg-surface/40 p-4 text-sm text-ink-muted">
+        <div className="border border-line bg-surface/40 p-4 text-sm text-ink-muted">
           <p>
             <strong className="text-ink">How to act on this:</strong> these tables surface
             signals, not verdicts. A high count here does not by itself mean a scout is cheating;
             confirm before acting. Hiding a scout from leaderboards happens on the{" "}
             <Link
               href="/admin/signal-scout/users"
-              className="text-brand-cyan underline underline-offset-2"
+              className="text-accent underline underline-offset-2"
             >
               Users tab
             </Link>
@@ -473,7 +473,7 @@ export default async function SignalScoutIntegrityPage() {
 
 function ErrorBox({ message }: { message: string }) {
   return (
-    <p className="mt-4 rounded-card border border-signal-danger/40 bg-signal-danger/10 px-3 py-2 text-sm text-signal-danger">
+    <p className="mt-4 border border-signal-danger/40 bg-signal-danger/10 px-3 py-2 text-sm text-signal-danger">
       {message}
     </p>
   );

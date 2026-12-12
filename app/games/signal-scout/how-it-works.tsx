@@ -54,17 +54,17 @@ export interface HowItWorksProps {
 const TIERS = [
   {
     key: "weak" as const,
-    tone: "border-brand-cyan/40 text-brand-cyan",
+    tone: "border-accent/40 text-accent",
     body: "Small nudges: an age range, a jersey number.",
   },
   {
     key: "clear" as const,
-    tone: "border-brand-cyan/70 text-brand-cyan",
+    tone: "border-accent/70 text-accent",
     body: "Sharper facts: college, or an exact age.",
   },
   {
     key: "ping" as const,
-    tone: "border-brand-purple/60 text-brand-purple",
+    tone: "border-violet-ink/60 text-violet-ink",
     body: "Strong signals: the exact position, or a positional finish.",
   },
   {
@@ -90,7 +90,7 @@ export function HowItWorks({
           material: a player who wants the rules opens it, and one who does not
           should not have to scroll six sections of them to reach the boards. */}
       <details
-        className="group relative overflow-hidden rounded-modal border border-brand-purple/25 bg-surface/30"
+        className="group relative overflow-hidden border border-violet-ink/25 bg-surface/30"
         style={{
           backgroundImage:
             "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.10) 0%, transparent 55%), radial-gradient(ellipse at 100% 0%, rgba(34, 211, 238, 0.08) 0%, transparent 60%)",
@@ -115,16 +115,16 @@ export function HowItWorks({
             making this disclosure unreachable by keyboard inside the modal. */}
         <summary
           tabIndex={0}
-          className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 px-4 py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan [&::-webkit-details-marker]:hidden"
+          className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 px-4 py-3 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus [&::-webkit-details-marker]:hidden"
         >
           <span
             aria-hidden="true"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-card border border-brand-cyan/40 bg-base text-brand-cyan"
+            className="flex h-9 w-9 shrink-0 items-center justify-center border border-accent/40 bg-ground text-accent"
           >
             <HelpCircle className="h-4 w-4" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+            <span className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">
               The rules
             </span>
             <span className="block text-sm font-semibold tracking-tight text-ink">
@@ -157,11 +157,11 @@ export function HowItWorks({
               {TIERS.map((tier) => (
                 <li
                   key={tier.key}
-                  className="rounded-card border border-line bg-surface/40 px-2.5 py-2"
+                  className="border border-line bg-surface/40 px-2.5 py-2"
                 >
                   <div className="flex flex-wrap items-center gap-2">
                     <span
-                      className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${tier.tone}`}
+                      className={`border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${tier.tone}`}
                     >
                       {TIER_DISPLAY_NAMES[tier.key]}
                     </span>
@@ -217,11 +217,11 @@ function Rule({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-card border border-line bg-base/40 p-3">
+    <div className="border border-line bg-ground/40 p-3">
       <div className="flex items-center gap-2">
         <span
           aria-hidden="true"
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-card border border-line bg-surface text-brand-cyan"
+          className="flex h-7 w-7 shrink-0 items-center justify-center border border-line bg-surface text-accent"
         >
           <Icon className="h-3.5 w-3.5" />
         </span>
@@ -235,7 +235,7 @@ function Rule({
 /** A live number from admin settings, set apart from the sentence around it. */
 function Figure({ children }: { children: React.ReactNode }) {
   return (
-    <span className="font-mono text-sm font-bold tabular-nums text-brand-cyan">
+    <span className="font-mono text-sm font-bold tabular-nums text-accent">
       {children}
     </span>
   );

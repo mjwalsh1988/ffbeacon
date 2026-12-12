@@ -453,7 +453,7 @@ export function PositionalWarChart({
               type="button"
               aria-pressed={overlayOn}
               onClick={() => setOverlayOn((v) => !v)}
-              className="flex min-h-11 min-w-11 items-center gap-2 rounded-card border border-line bg-base/40 px-3 py-2 text-left text-xs font-medium text-ink transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-purple aria-[pressed=false]:opacity-60"
+              className="flex min-h-11 min-w-11 items-center gap-2 border border-line bg-ground/40 px-3 py-2 text-left text-xs font-medium text-ink transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-violet-ink aria-[pressed=false]:opacity-60"
             >
               {/* pointer-events-none so a hover lands on the BUTTON, not on a
                   decorative graphic that is not in the accessibility tree. A
@@ -483,7 +483,7 @@ export function PositionalWarChart({
         // is pointer-events-none and therefore no longer the touch target: a
         // drag across the chart now lands on this element, and without it the
         // browser pans the page instead of moving the readout.
-        className="mt-3 touch-none rounded-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="mt-3 touch-none focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         // A move only tracks; a press announces. That is the difference between
         // sweeping across the chart and choosing a player on it.
         onPointerMove={(e) => handlePointer(e.clientX, e.clientY, false)}

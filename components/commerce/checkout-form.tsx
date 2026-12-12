@@ -179,7 +179,7 @@ export function CheckoutForm({
                     value={option.value}
                     checked={direction === option.value}
                     onChange={() => setDirection(option.value)}
-                    className="h-4 w-4 shrink-0 accent-brand-cyan"
+                    className="h-4 w-4 shrink-0 accent-accent"
                   />
                   <span className="text-sm font-medium text-ink">{option.label}</span>
                 </label>

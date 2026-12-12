@@ -105,7 +105,7 @@ export function NewOrderForm({ products }: { products: ProductChoice[] }) {
             {matches.map((match) => (
               <label
                 key={match.userId}
-                className="flex min-h-11 cursor-pointer items-center gap-3 rounded-card border border-line bg-surface/60 p-3 has-[:checked]:border-brand-cyan has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-cyan"
+                className="flex min-h-11 cursor-pointer items-center gap-3 border border-line bg-surface/60 p-3 has-[:checked]:border-accent has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus"
               >
                 <input
                   type="radio"
@@ -113,7 +113,7 @@ export function NewOrderForm({ products }: { products: ProductChoice[] }) {
                   value={match.userId}
                   checked={userId === match.userId}
                   onChange={() => setUserId(match.userId)}
-                  className="h-4 w-4 shrink-0 accent-brand-cyan"
+                  className="h-4 w-4 shrink-0 accent-accent"
                 />
                 <span className="min-w-0">
                   <span className="block text-sm font-semibold text-ink">{match.displayName}</span>

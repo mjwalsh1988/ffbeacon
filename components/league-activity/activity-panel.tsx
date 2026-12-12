@@ -128,7 +128,7 @@ export function LeagueActivityPanel({
       {scrollable && cards.length > 0 && skipHref && (
         <a
           href={skipHref}
-          className="sr-only focus:not-sr-only focus:block focus:border-b focus:border-line focus:bg-surface-elevated focus:px-4 focus:py-2 focus:text-[12px] focus:font-semibold focus:text-brand-cyan sm:focus:px-5"
+          className="sr-only focus:not-sr-only focus:block focus:border-b focus:border-line focus:bg-surface-elevated focus:px-4 focus:py-2 focus:text-[12px] focus:font-semibold focus:text-accent sm:focus:px-5"
         >
           Skip past the activity log
         </a>
@@ -159,7 +159,7 @@ export function LeagueActivityPanel({
             : {})}
           className={
             scrollable
-              ? "beacon-scroll max-h-[36rem] overflow-y-auto px-4 py-4 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-cyan sm:px-5"
+              ? "ss-scroll max-h-[36rem] overflow-y-auto px-4 py-4 focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus sm:px-5"
               : "px-4 py-4 sm:px-5"
           }
         >
@@ -175,7 +175,7 @@ export function LeagueActivityPanel({
 
       <footer className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line bg-surface-elevated/40 px-4 py-3 sm:px-5">
         <p className="flex items-center gap-2 text-[11px] leading-relaxed text-ink-subtle">
-          <Radio aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-brand-cyan" />
+          <Radio aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-accent" />
           <span>
             {countPhrase}.{truncated && " Showing the newest of a longer list."}
           </span>
@@ -195,7 +195,7 @@ export function LeagueActivityPanel({
           // different entries.
           <Link
             href={loadMoreHref(filters, narrower)}
-            className="inline-flex min-h-[44px] items-center gap-1.5 text-[12px] font-semibold text-brand-cyan transition-colors hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:min-h-[32px]"
+            className="inline-flex min-h-[44px] items-center gap-1.5 text-[12px] font-semibold text-accent transition-colors hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:min-h-[32px]"
           >
             {`Narrow to the last ${narrower} days`}
             <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -210,7 +210,7 @@ export function LeagueActivityPanel({
         ) : hasOlder && nextDays !== null ? (
           <Link
             href={loadMoreHref(filters, nextDays)}
-            className="inline-flex min-h-[44px] items-center gap-1.5 text-[12px] font-semibold text-brand-cyan transition-colors hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:min-h-[32px]"
+            className="inline-flex min-h-[44px] items-center gap-1.5 text-[12px] font-semibold text-accent transition-colors hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:min-h-[32px]"
           >
             {nextDays === 0 ? "Load everything on record" : `Load the last ${nextDays} days`}
             <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -251,7 +251,7 @@ function TimestampNote() {
           they are the one block on the page documenting what the timestamps
           mean and the only one a reader jumping by heading cannot find. Same
           pattern and same reason as components/manager-ledger/how-it-works.tsx. */}
-      <summary className="inline-flex min-h-[44px] cursor-pointer list-none items-center gap-1.5 text-[11px] font-semibold text-ink-subtle transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:min-h-[32px]">
+      <summary className="inline-flex min-h-[44px] cursor-pointer list-none items-center gap-1.5 text-[11px] font-semibold text-ink-subtle transition-colors hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:min-h-[32px]">
         <span role="heading" aria-level={3}>
           What lands in the log, and when
         </span>

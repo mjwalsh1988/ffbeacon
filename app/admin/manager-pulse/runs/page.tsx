@@ -198,7 +198,7 @@ function statusTone(status: string): string {
   if (status === "complete") return "border-signal-success/40 bg-signal-success/10 text-signal-success";
   if (status === "throttled") return "border-signal-warning/40 bg-signal-warning/10 text-signal-warning";
   if (status === "capturing" || status === "computing")
-    return "border-brand-cyan/40 bg-brand-cyan/10 text-brand-cyan";
+    return "border-accent/40 bg-accent/10 text-accent";
   return "border-line bg-surface text-ink-muted";
 }
 
@@ -206,7 +206,7 @@ function leagueStatusTone(status: string): string {
   if (status === "failed") return "border-signal-danger/40 bg-signal-danger/10 text-signal-danger";
   if (status === "done" || status === "fresh")
     return "border-signal-success/40 bg-signal-success/10 text-signal-success";
-  if (status === "queued") return "border-brand-cyan/40 bg-brand-cyan/10 text-brand-cyan";
+  if (status === "queued") return "border-accent/40 bg-accent/10 text-accent";
   return "border-line bg-surface text-ink-muted";
 }
 
@@ -280,7 +280,7 @@ export default async function ManagerPulseRunsPage({
             every job that finished in the last 24 hours.
           </p>
           {telemetry.capped ? (
-            <p className="mt-2 rounded-card border border-signal-warning/40 bg-signal-warning/10 px-3 py-2 text-xs text-signal-warning">
+            <p className="mt-2 border border-signal-warning/40 bg-signal-warning/10 px-3 py-2 text-xs text-signal-warning">
               This reads at most {TELEMETRY_ROW_CAP} finished jobs, newest first. On a day busier than
               that cap, the figures below reflect a shorter, more recent slice of the 24-hour window
               rather than all of it.
@@ -290,7 +290,7 @@ export default async function ManagerPulseRunsPage({
             tabIndex={0}
             role="region"
             aria-label="Job telemetry table, scrollable"
-            className="mt-3 overflow-x-auto rounded-card border border-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="mt-3 overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <table className="w-full text-sm">
               <caption className="sr-only">
@@ -353,7 +353,7 @@ export default async function ManagerPulseRunsPage({
         </section>
 
         {error ? (
-          <p className="mt-6 rounded-card border border-signal-danger/40 bg-signal-danger/10 px-3 py-2 text-sm text-signal-danger">
+          <p className="mt-6 border border-signal-danger/40 bg-signal-danger/10 px-3 py-2 text-sm text-signal-danger">
             Could not load runs. {error.message}
           </p>
         ) : (
@@ -372,7 +372,7 @@ export default async function ManagerPulseRunsPage({
                   id="run-status"
                   name="status"
                   defaultValue={statusFilter ?? ""}
-                  className="min-h-11 w-56 rounded-card border border-line bg-surface px-3 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                  className="min-h-11 w-56 border border-line bg-surface px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   <option value="">All statuses</option>
                   {RUN_STATUSES.map((s) => (
@@ -384,14 +384,14 @@ export default async function ManagerPulseRunsPage({
               </div>
               <button
                 type="submit"
-                className="inline-flex min-h-11 items-center rounded-card border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="inline-flex min-h-11 items-center border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 Filter
               </button>
               {statusFilter ? (
                 <Link
                   href="/admin/manager-pulse/runs"
-                  className="inline-flex min-h-11 items-center px-1 text-sm text-brand-cyan underline underline-offset-2"
+                  className="inline-flex min-h-11 items-center px-1 text-sm text-accent underline underline-offset-2"
                 >
                   Clear filter
                 </Link>
@@ -404,7 +404,7 @@ export default async function ManagerPulseRunsPage({
             </p>
 
             {leaguesCapped ? (
-              <p className="mt-2 rounded-card border border-signal-warning/40 bg-signal-warning/10 px-3 py-2 text-xs text-signal-warning">
+              <p className="mt-2 border border-signal-warning/40 bg-signal-warning/10 px-3 py-2 text-xs text-signal-warning">
                 This page reads at most {RUN_LEAGUE_ROW_CAP} league-season rows across the runs shown
                 below. Some runs&apos; league lists on this page may be incomplete; narrow the status
                 filter or move to a different page to see the rest.
@@ -412,7 +412,7 @@ export default async function ManagerPulseRunsPage({
             ) : null}
 
             {runs.length === 0 ? (
-              <p className="mt-4 rounded-card border border-line bg-surface/40 p-6 text-sm text-ink-muted">
+              <p className="mt-4 border border-line bg-surface/40 p-6 text-sm text-ink-muted">
                 No runs match that filter.
               </p>
             ) : (
@@ -421,7 +421,7 @@ export default async function ManagerPulseRunsPage({
                   tabIndex={0}
                   role="region"
                   aria-label="Manager Pulse runs table, scrollable"
-                  className="mt-4 overflow-x-auto rounded-card border border-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                  className="mt-4 overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   <table className="w-max min-w-full border-collapse text-sm">
                     <caption className="sr-only">
@@ -470,7 +470,7 @@ export default async function ManagerPulseRunsPage({
                             <td className="px-3 py-2 text-ink-muted">
                               {run.season_from} to {run.season_to}
                               {!run.counts_against_cooldown ? (
-                                <span className="ml-1.5 inline-flex items-center rounded-full border border-brand-cyan/40 bg-brand-cyan/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand-cyan">
+                                <span className="ml-1.5 inline-flex items-center border border-accent/40 bg-accent/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-accent">
                                   Free run
                                   <span className="sr-only">
                                     : this run queued no new work, so it did not use the reader&apos;s
@@ -481,7 +481,7 @@ export default async function ManagerPulseRunsPage({
                             </td>
                             <td className="px-3 py-2">
                               <span
-                                className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${statusTone(run.status)}`}
+                                className={`inline-flex items-center border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${statusTone(run.status)}`}
                               >
                                 {run.status}
                               </span>
@@ -501,7 +501,7 @@ export default async function ManagerPulseRunsPage({
                             </td>
                             <td className="px-3 py-2">
                               <details>
-                                <summary className="min-h-11 cursor-pointer select-none rounded-card px-2 py-2 text-xs font-semibold text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan">
+                                <summary className="min-h-11 cursor-pointer select-none px-2 py-2 text-xs font-semibold text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
                                   {leagues.length} league{leagues.length === 1 ? "" : "s"}
                                 </summary>
                                 {leagues.length === 0 ? (
@@ -513,14 +513,14 @@ export default async function ManagerPulseRunsPage({
                                     {leagues.map((lg) => (
                                       <li
                                         key={`${lg.run_id}-${lg.sleeper_league_id}-${lg.season}`}
-                                        className="rounded-card border border-line/60 bg-surface/40 p-2"
+                                        className="border border-line/60 bg-surface/40 p-2"
                                       >
                                         <p className="text-xs font-medium text-ink">
                                           {lg.league_name ?? "Unnamed league"}{" "}
                                           <span className="text-ink-subtle">{lg.season}</span>
                                         </p>
                                         <span
-                                          className={`mt-1 inline-flex items-center rounded-full border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${leagueStatusTone(lg.status)}`}
+                                          className={`mt-1 inline-flex items-center border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${leagueStatusTone(lg.status)}`}
                                         >
                                           {lg.status}
                                         </span>

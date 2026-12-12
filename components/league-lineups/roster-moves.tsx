@@ -28,9 +28,9 @@ import type { DropOption, WaiverState, WaiverSuggestion } from "@/lib/league-lin
 import type { TeamStatus } from "@/lib/league-team-status";
 
 const FIT_TONE: Record<WaiverSuggestion["fit"], string> = {
-  "start-now": "border-brand-cyan/50 text-brand-cyan",
+  "start-now": "border-accent/50 text-accent",
   depth: "border-line text-ink-muted",
-  upside: "border-brand-purple/50 text-brand-purple",
+  upside: "border-violet-ink/50 text-violet-ink",
 };
 
 export function WaiverPanel({
@@ -84,7 +84,7 @@ export function WaiverPanel({
           {suggestions.map((suggestion) => (
             <li
               key={suggestion.player.sleeperId}
-              className="rounded-card border border-line bg-base/50 px-3 py-3"
+              className="border border-line bg-ground/50 px-3 py-3"
             >
               <div className="flex items-start gap-3">
                 {/* Decorative: the name is right beside it. */}
@@ -114,7 +114,7 @@ export function WaiverPanel({
 
                 {suggestion.pointsAdded > 0 && (
                   <p className="shrink-0 text-right">
-                    <span className="block font-mono text-lg font-extrabold tabular-nums text-brand-cyan">
+                    <span className="block font-mono text-lg font-extrabold tabular-nums text-accent">
                       +{fmtPoints(suggestion.pointsAdded)}
                       <span className="sr-only"> points added to your best lineup</span>
                     </span>
@@ -135,7 +135,7 @@ export function WaiverPanel({
       <p className="mt-3">
         <Link
           href={faabHref}
-          className="inline-flex min-h-11 items-center gap-1.5 text-[12px] font-semibold text-brand-cyan transition-colors hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:min-h-[32px]"
+          className="inline-flex min-h-11 items-center gap-1.5 text-[12px] font-semibold text-accent transition-colors hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:min-h-[32px]"
         >
           <Coins aria-hidden="true" className="h-3.5 w-3.5" />
           Work out what to bid
@@ -178,7 +178,7 @@ export function DropPanel({
           {options.map((option) => (
             <li
               key={option.player.sleeperId}
-              className="flex items-start gap-3 rounded-card border border-line bg-base/50 px-3 py-2.5"
+              className="flex items-start gap-3 border border-line bg-ground/50 px-3 py-2.5"
             >
               <Scissors
                 aria-hidden="true"

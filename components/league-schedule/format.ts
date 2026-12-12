@@ -40,16 +40,16 @@ export const ELEVATED_WASH = {
 } as const;
 
 export const ELEVATED_BORDER =
-  "border-line-accent shadow-[0_0_70px_-45px_rgba(168,85,247,0.9)]";
+  "border-line-accent";
 
 export const FLAT_BORDER = "border-line";
 
 /** The shared chip shell. Paired with a word every time it is used. */
 export const CHIP =
-  "inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-1 text-xs font-medium text-ink-muted";
+  "inline-flex items-center gap-1 border border-line px-2.5 py-1 text-xs font-medium text-ink-muted";
 
 export const EYEBROW =
-  "text-[10px] font-semibold uppercase tracking-[0.18em] text-brand-cyan";
+  "text-[10px] font-semibold uppercase tracking-[0.18em] text-accent";
 
 /**
  * Carry the looked-up Sleeper handle across every link on the page.
@@ -221,6 +221,6 @@ export function stateEdgeClass(state: {
   isCurrent: boolean;
 }): string {
   if (state.isFinal) return "border-l-4 border-l-line-accent";
-  if (state.isCurrent) return "border-l-4 border-l-brand-cyan";
-  return "border-l-4 border-l-brand-purple";
+  if (state.isCurrent) return "border-l-4 border-l-accent";
+  return "border-l-4 border-l-violet-ink";
 }

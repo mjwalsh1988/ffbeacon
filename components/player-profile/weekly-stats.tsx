@@ -108,7 +108,7 @@ export function WeeklyStats({
             id="weekly-season"
             value={season}
             onChange={(e) => setSeason(Number(e.target.value))}
-            className="min-h-[44px] rounded-card border border-line bg-surface px-3 py-1.5 text-sm font-medium text-ink transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="min-h-[44px] border border-line bg-surface px-3 py-1.5 text-sm font-medium text-ink transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             {seasons.map((s) => (
               <option key={s} value={s}>
@@ -122,15 +122,15 @@ export function WeeklyStats({
           type="button"
           onClick={() => setCompare((v) => !v)}
           aria-pressed={compare}
-          className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-card border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
+          className={`inline-flex min-h-[44px] items-center gap-1.5 border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
             compare
-              ? "border-brand-cyan/50 bg-brand-cyan/10 text-brand-cyan"
+              ? "border-accent/50 bg-accent/10 text-accent"
               : "border-line bg-surface text-ink-muted hover:text-ink"
           }`}
         >
           <span
             aria-hidden="true"
-            className={`h-2 w-2 rounded-full ${compare ? "bg-brand-cyan" : "bg-ink-subtle"}`}
+            className={`h-2 w-2 ${compare ? "bg-lamp" : "bg-ink-subtle"}`}
           />
           Vs projection
         </button>
@@ -145,7 +145,7 @@ export function WeeklyStats({
       )}
 
       {hasAccuracy && (
-        <div className="mb-5 rounded-card border border-line bg-base/30 p-3 sm:p-4">
+        <div className="mb-5 border border-line bg-ground/30 p-3 sm:p-4">
           <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-subtle">
             {season} actual vs projection
           </p>

@@ -46,9 +46,9 @@ function supports(source: WizardSource | undefined, formatSlug: string): boolean
 }
 
 const buttonPrimary =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-card bg-beacon px-5 py-2.5 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-60";
+  "inline-flex min-h-11 items-center justify-center gap-2 bg-violet px-5 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60";
 const buttonQuiet =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-card border border-line px-4 py-2.5 text-sm font-medium text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+  "inline-flex min-h-11 items-center justify-center gap-2 border border-line px-4 py-2.5 text-sm font-medium text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 export function Wizard({
   signedIn,
@@ -200,21 +200,21 @@ export function Wizard({
               <li
                 key={s.n}
                 aria-current={active ? "step" : undefined}
-                className={`flex min-w-[8rem] flex-1 items-center gap-2.5 rounded-card border px-3 py-2 ${
+                className={`flex min-w-[8rem] flex-1 items-center gap-2.5 border px-3 py-2 ${
                   active
-                    ? "border-brand-cyan/60 bg-brand-cyan/10"
+                    ? "border-accent/60 bg-accent/10"
                     : done
                       ? "border-line bg-surface/60"
-                      : "border-line bg-base/40"
+                      : "border-line bg-ground/40"
                 }`}
               >
                 <span
                   aria-hidden="true"
-                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-bold ${
+                  className={`flex h-7 w-7 shrink-0 items-center justify-center border text-xs font-bold ${
                     active
-                      ? "border-brand-cyan bg-brand-cyan/20 text-brand-cyan"
+                      ? "border-accent bg-accent/20 text-accent"
                       : done
-                        ? "border-brand-purple/50 bg-brand-purple/15 text-brand-purple"
+                        ? "border-violet-ink/50 bg-violet/15 text-violet-ink"
                         : "border-line text-ink-subtle"
                   }`}
                 >
@@ -235,9 +235,9 @@ export function Wizard({
 
       <section
         aria-labelledby={headingId}
-        className="relative overflow-hidden rounded-modal border border-line bg-surface p-5 sm:p-6"
+        className="relative overflow-hidden border border-line bg-surface p-5 sm:p-6"
       >
-        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-px bg-beacon" />
+        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-px bg-violet" />
         <h2
           id={headingId}
           ref={headingRef}
@@ -275,7 +275,7 @@ export function Wizard({
               </fieldset>
             )}
 
-            <div className="rounded-card border border-line bg-base/40 p-4">
+            <div className="border border-line bg-ground/40 p-4">
               <p className="text-sm text-ink">
                 Starting from{" "}
                 <span className="font-semibold">{source?.displayName ?? "our rankings"}</span>,{" "}
@@ -402,7 +402,7 @@ export function Wizard({
               Press 1 or 2 to choose with the keyboard.
             </p>
             {!signedIn && (
-              <p className="flex items-start gap-2 rounded-card border border-signal-warning/40 bg-signal-warning/10 p-3 text-sm text-ink">
+              <p className="flex items-start gap-2 border border-signal-warning/40 bg-signal-warning/10 p-3 text-sm text-ink">
                 <Clock aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-signal-warning" />
                 <span>
                   Guest boards are deleted {limits.retentionHours} hours after your last change.
@@ -467,8 +467,8 @@ function RadioTile({
   return (
     <label
       htmlFor={id}
-      className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-card border p-3 transition-colors ${
-        checked ? "border-brand-purple/70 bg-brand-purple/10" : "border-line bg-base/40 hover:border-line-accent"
+      className={`flex min-h-11 cursor-pointer items-start gap-3 border p-3 transition-colors ${
+        checked ? "border-violet-ink/70 bg-violet/10" : "border-line bg-ground/40 hover:border-line-accent"
       }`}
     >
       <input
@@ -477,7 +477,7 @@ function RadioTile({
         name={name}
         checked={checked}
         onChange={onChange}
-        className="mt-1 h-4 w-4 shrink-0 accent-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="mt-1 h-4 w-4 shrink-0 accent-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       />
       <span className="min-w-0">
         <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">
@@ -509,7 +509,7 @@ function BoardSelect({
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1 min-h-11 w-full rounded-card border border-line bg-base px-3 text-base text-ink focus:border-brand-purple focus:outline-none sm:text-sm"
+        className="mt-1 min-h-11 w-full border border-line bg-ground px-3 text-base text-ink focus:border-violet-ink focus:outline-none sm:text-sm"
       >
         {boards.map((b) => (
           <option key={b.id} value={b.id}>
@@ -544,7 +544,7 @@ function SourceFormatPickers({
   const source = sources.find((s) => s.slug === sourceSlug);
   const available = formats.filter((f) => supports(source, f.slug));
   return (
-    <div className="mt-3 space-y-4 rounded-card border border-brand-purple/30 p-3 shadow-[0_0_24px_rgba(168,85,247,0.12)]">
+    <div className="mt-3 space-y-4 border border-violet-ink/30 p-3">
       <fieldset>
         <legend className="text-sm font-medium text-ink">Source</legend>
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -587,7 +587,7 @@ function SourceFormatPickers({
           value={formatSlug}
           onChange={(e) => onFormat(e.target.value)}
           disabled={lockedFormat !== null}
-          className="mt-1 min-h-11 w-full rounded-card border border-line bg-base px-3 text-base text-ink focus:border-brand-purple focus:outline-none disabled:opacity-60 sm:text-sm"
+          className="mt-1 min-h-11 w-full border border-line bg-ground px-3 text-base text-ink focus:border-violet-ink focus:outline-none disabled:opacity-60 sm:text-sm"
         >
           {available.map((f) => (
             <option key={f.slug} value={f.slug}>
@@ -627,9 +627,9 @@ function SourceRadio({
   return (
     <label
       htmlFor={id}
-      className={`relative flex min-h-11 flex-wrap items-center gap-3 rounded-card border p-3 ${
+      className={`relative flex min-h-11 flex-wrap items-center gap-3 border p-3 ${
         disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"
-      } ${checked ? "border-brand-purple/70 bg-brand-purple/10" : "border-line bg-base/40"}`}
+      } ${checked ? "border-violet-ink/70 bg-violet/10" : "border-line bg-ground/40"}`}
     >
       <input
         id={id}
@@ -640,7 +640,7 @@ function SourceRadio({
         onChange={onChange}
         aria-label={warning ? `${source.displayName}. ${warning}` : undefined}
         aria-describedby={warning ? tipId : disabledReason ? reasonId : undefined}
-        className="h-4 w-4 shrink-0 accent-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="h-4 w-4 shrink-0 accent-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       />
       <span className="text-sm font-medium text-ink">
         {source.displayName}
@@ -693,7 +693,7 @@ function ScopePicker({
         ))}
       </div>
       {scope === "overall" && (
-        <div className="rounded-card border border-line bg-base/40 p-3">
+        <div className="border border-line bg-ground/40 p-3">
           <label htmlFor={idpId} className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-medium text-ink">
             <input
               id={idpId}
@@ -701,7 +701,7 @@ function ScopePicker({
               checked={includesDefenders}
               onChange={(e) => onDefenders(e.target.checked)}
               aria-describedby={idpHintId}
-              className="h-5 w-5 shrink-0 rounded border-line bg-base accent-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="h-5 w-5 shrink-0 border-line bg-ground accent-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             />
             Include defensive players (IDP)
           </label>
@@ -750,7 +750,7 @@ function DepthPicker({
         A starting point, not a limit: you can keep going at the end. Players you leave off do not
         count toward it.
       </p>
-      <div className="mt-2 inline-flex flex-wrap gap-1 rounded-card border border-line bg-base p-1">
+      <div className="mt-2 inline-flex flex-wrap gap-1 border border-line bg-ground p-1">
         {options.map((n) => (
           <SegmentRadio key={n} checked={value === n} onChange={() => onValue(n)} label={`Top ${n}`} />
         ))}
@@ -768,8 +768,8 @@ function SegmentRadio({ checked, onChange, label }: { checked: boolean; onChange
   return (
     <label
       htmlFor={id}
-      className={`relative inline-flex min-h-11 cursor-pointer items-center rounded-md px-3 text-sm font-medium ${
-        checked ? "bg-brand-purple/20 text-ink" : "text-ink-muted hover:text-ink"
+      className={`relative inline-flex min-h-11 cursor-pointer items-center px-3 text-sm font-medium ${
+        checked ? "bg-violet/20 text-ink" : "text-ink-muted hover:text-ink"
       }`}
     >
       <input
@@ -780,7 +780,7 @@ function SegmentRadio({ checked, onChange, label }: { checked: boolean; onChange
         onChange={onChange}
         className="peer absolute inset-0 h-full w-full cursor-pointer opacity-0"
       />
-      <span className="rounded-sm peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-brand-cyan">
+      <span className="peer-focus-visible:outline peer-focus-visible:outline-3 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-focus">
         {label}
       </span>
     </label>
@@ -818,7 +818,7 @@ function NumberField({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         aria-describedby={hintId}
-        className="mt-1 min-h-11 w-32 rounded-card border border-line bg-base px-3 text-base text-ink focus:border-brand-purple focus:outline-none sm:text-sm"
+        className="mt-1 min-h-11 w-32 border border-line bg-ground px-3 text-base text-ink focus:border-violet-ink focus:outline-none sm:text-sm"
       />
       <p id={hintId} className="mt-1 text-xs text-ink-subtle">
         {hint}

@@ -20,8 +20,8 @@ import Link from "next/link";
 import { ArrowRight, Lightbulb, type LucideIcon } from "lucide-react";
 
 const TONE = {
-  cyan: { hex: "#22D3EE", text: "text-brand-cyan", soft: "bg-brand-cyan/10" },
-  purple: { hex: "#A855F7", text: "text-brand-purple", soft: "bg-brand-purple/15" },
+  cyan: { hex: "#22D3EE", text: "text-accent", soft: "bg-accent/10" },
+  purple: { hex: "#A855F7", text: "text-violet-ink", soft: "bg-violet/15" },
 } as const;
 
 export type Tone = keyof typeof TONE;
@@ -56,7 +56,7 @@ export function LessonCard({
     <section
       id={id}
       aria-labelledby={headingId}
-      className="relative scroll-mt-32 overflow-hidden rounded-3xl border border-line bg-surface/40 p-4 sm:p-7 xl:scroll-mt-28"
+      className="relative scroll-mt-32 overflow-hidden border border-line bg-surface/40 p-4 sm:p-7 xl:scroll-mt-28"
     >
       <span
         aria-hidden="true"
@@ -67,21 +67,21 @@ export function LessonCard({
       />
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full opacity-[0.12] blur-3xl"
+        className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 opacity-[0.12] blur-3xl"
         style={{ background: t.hex }}
       />
 
       <div className="relative flex items-start gap-3 sm:gap-4">
         <span
           aria-hidden="true"
-          className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl sm:h-14 sm:w-14"
+          className="relative flex h-12 w-12 shrink-0 items-center justify-center sm:h-14 sm:w-14"
           style={{
             backgroundImage: `linear-gradient(140deg, ${t.hex}40 0%, ${t.hex}10 100%)`,
             boxShadow: `inset 0 0 0 1px ${t.hex}55`,
           }}
         >
           <Icon className={`h-5 w-5 sm:h-6 sm:w-6 ${t.text}`} />
-          <span className="absolute -bottom-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-base bg-surface-elevated px-1 font-mono text-[10px] font-bold text-ink">
+          <span className="absolute -bottom-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center border-2 border-ground bg-surface-elevated px-1 font-mono text-[10px] font-bold text-ink">
             {number}
           </span>
         </span>
@@ -95,7 +95,7 @@ export function LessonCard({
           >
             {heading}
           </h2>
-          <p className="mt-1.5 inline-flex rounded-full bg-ink/[0.05] px-2.5 py-0.5 text-xs font-medium text-ink-muted">
+          <p className="mt-1.5 inline-flex bg-ink/[0.05] px-2.5 py-0.5 text-xs font-medium text-ink-muted">
             {takeaway}
           </p>
         </div>
@@ -115,18 +115,18 @@ export function Para({ children }: { children: React.ReactNode }) {
 export function KeyIdea({ children }: { children: React.ReactNode }) {
   return (
     <div
-      className="mt-6 rounded-2xl p-px"
+      className="mt-6 p-px"
       style={{ backgroundImage: "linear-gradient(120deg, #A855F7 0%, #22D3EE 100%)" }}
     >
-      <div className="flex gap-3 rounded-[calc(1rem-1px)] bg-[#12121F] p-4 sm:p-5">
+      <div className="flex gap-3 bg-[#12121F] p-4 sm:p-5">
         <span
           aria-hidden="true"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-purple/15 text-brand-purple"
+          className="flex h-9 w-9 shrink-0 items-center justify-center bg-violet/15 text-violet-ink"
         >
           <Lightbulb className="h-4 w-4" />
         </span>
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-purple">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-violet-ink">
             Key idea
           </p>
           <p className="mt-1 text-[15px] font-medium leading-relaxed text-ink sm:text-base">
@@ -149,14 +149,14 @@ export function TryIt({
   children: React.ReactNode;
 }) {
   return (
-    <div className="mt-6 flex flex-col gap-3 rounded-2xl border border-brand-cyan/30 bg-brand-cyan/[0.05] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+    <div className="mt-6 flex flex-col gap-3 border border-accent/30 bg-accent/[0.05] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
       <p className="text-sm leading-relaxed text-ink-muted">
-        <span className="font-semibold text-brand-cyan">Try it. </span>
+        <span className="font-semibold text-accent">Try it. </span>
         {children}
       </p>
       <Link
         href={href}
-        className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-1.5 rounded-xl border border-brand-cyan/50 bg-brand-cyan/10 px-4 py-2 text-sm font-semibold text-brand-cyan transition-colors hover:bg-brand-cyan/20 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:w-auto"
+        className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-1.5 border border-accent/50 bg-accent/10 px-4 py-2 text-sm font-semibold text-accent transition-colors hover:bg-accent/20 hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
       >
         {label}
         <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -173,8 +173,8 @@ export type Tile = {
 };
 
 const TILE_TONE: Record<NonNullable<Tile["tone"]>, string> = {
-  cyan: "bg-brand-cyan/10 text-brand-cyan",
-  purple: "bg-brand-purple/15 text-brand-purple",
+  cyan: "bg-accent/10 text-accent",
+  purple: "bg-violet/15 text-violet-ink",
   success: "bg-signal-success/10 text-signal-success",
   danger: "bg-signal-danger/10 text-signal-danger",
   amber: "bg-position-te/10 text-position-te",
@@ -205,11 +205,11 @@ export function TileGrid({
         return (
           <li
             key={tile.title}
-            className="relative flex min-w-0 gap-3 rounded-2xl border border-line/80 bg-base/50 p-4 transition-colors hover:border-line-accent"
+            className="relative flex min-w-0 gap-3 border border-line/80 bg-ground/50 p-4 transition-colors hover:border-line-accent"
           >
             <span
               aria-hidden="true"
-              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${TILE_TONE[tile.tone ?? "cyan"]}`}
+              className={`flex h-10 w-10 shrink-0 items-center justify-center ${TILE_TONE[tile.tone ?? "cyan"]}`}
             >
               <Icon className="h-5 w-5" />
             </span>

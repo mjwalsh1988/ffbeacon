@@ -41,14 +41,14 @@ export default async function BeaconRunsPage() {
         <section aria-labelledby="runs-h">
           <h3 id="runs-h" className="mb-4 text-lg font-semibold tracking-tight text-ink">Recompute runs</h3>
           {(runs ?? []).length === 0 ? (
-            <p className="rounded-card border border-line bg-surface/40 p-6 text-sm text-ink-muted">No recompute runs recorded yet.</p>
+            <p className="border border-line bg-surface/40 p-6 text-sm text-ink-muted">No recompute runs recorded yet.</p>
           ) : (
             <ul role="list" className="grid gap-3">
               {(runs as RunRow[]).map((r) => {
                 const fresh = Array.isArray(r.source_freshness) ? (r.source_freshness as Array<Record<string, unknown>>) : [];
                 const dropped = fresh.filter((f) => f.droppedForStaleness === true).map((f) => String(f.source));
                 return (
-                  <li key={r.id} className="rounded-card border border-line bg-surface/60 p-4">
+                  <li key={r.id} className="border border-line bg-surface/60 p-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <p className="text-sm font-semibold text-ink" title={formatEastern(r.started_at)}>{formatRelative(r.started_at, nowMs)}</p>
                       <CronStatusBadge status={r.status} />
@@ -61,12 +61,12 @@ export default async function BeaconRunsPage() {
                       <RunField label="AI calls">{r.ai_calls ?? "n/a"}</RunField>
                     </dl>
                     {dropped.length > 0 && (
-                      <p className="mt-2 rounded-card border border-signal-warning/40 bg-signal-warning/10 px-3 py-2 text-xs text-signal-warning">
+                      <p className="mt-2 border border-signal-warning/40 bg-signal-warning/10 px-3 py-2 text-xs text-signal-warning">
                         Sources dropped for staleness: {dropped.join(", ")}
                       </p>
                     )}
                     {Number(r.factor_saturated ?? 0) > 0 && (
-                      <p className="mt-2 rounded-card border border-signal-warning/40 bg-signal-warning/10 px-3 py-2 text-xs text-signal-warning">
+                      <p className="mt-2 border border-signal-warning/40 bg-signal-warning/10 px-3 py-2 text-xs text-signal-warning">
                         {r.factor_saturated} players hit the factor clamp. Weights may be too hot.
                       </p>
                     )}
@@ -80,13 +80,13 @@ export default async function BeaconRunsPage() {
         <section aria-labelledby="cron-h">
           <div className="mb-4 flex items-end justify-between gap-3">
             <h3 id="cron-h" className="text-lg font-semibold tracking-tight text-ink">All cron jobs</h3>
-            <Link href="/admin/crons" className="text-sm font-semibold text-brand-cyan hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan">Full logs →</Link>
+            <Link href="/admin/crons" className="text-sm font-semibold text-accent hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">Full logs →</Link>
           </div>
           <ul role="list" className="grid gap-2">
             {CRON_JOBS.map((j) => {
               const run = latestCronByJob.get(j.name);
               return (
-                <li key={j.name} className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-surface/60 p-3">
+                <li key={j.name} className="flex flex-wrap items-center justify-between gap-3 border border-line bg-surface/60 p-3">
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-ink">{j.label} <span className="font-mono text-xs text-ink-subtle">{j.name}</span></p>
                     <p className="text-xs text-ink-subtle">{describeCronSchedule(j.schedule, nowMs)}{run ? `, last ${formatRelative(run.started_at, nowMs)}` : ", no runs yet"}</p>

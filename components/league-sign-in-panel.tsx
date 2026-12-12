@@ -33,7 +33,7 @@ export function LeagueSignInPanel({
       <Link
         href={`/login?next=${encodeURIComponent(returnTo)}`}
         prefetch={false}
-        className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-card bg-beacon px-5 py-2.5 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="mt-4 inline-flex min-h-11 items-center gap-1.5 bg-violet px-5 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         Sign in or create a free account
       </Link>

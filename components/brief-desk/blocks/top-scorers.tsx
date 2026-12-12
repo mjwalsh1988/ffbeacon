@@ -33,7 +33,7 @@ const SORTS: Array<{ column: string; label: string }> = [
 ];
 
 const SELECT_CLASS =
-  "min-h-11 rounded-card border border-line bg-base px-3 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+  "min-h-11 border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 function one(v: unknown): string {
   const n = toNumber((v ?? null) as string | number | null);
@@ -97,7 +97,7 @@ export function TopScorersTable({
           {sorted.map((g) => (
             <div key={g.label ?? "all"} className="min-w-0">
               {g.label && (
-                <h4 id={`${id}-${g.label}`} className="border-b border-line pb-1.5 pt-3 text-xs font-semibold uppercase tracking-wide text-brand-cyan">
+                <h4 id={`${id}-${g.label}`} className="border-b border-line pb-1.5 pt-3 text-xs font-semibold uppercase tracking-wide text-accent">
                   {g.label}
                 </h4>
               )}

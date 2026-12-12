@@ -47,15 +47,15 @@ export function BoardSoFar({
     return (
       <li
         key={id}
-        className={`flex flex-wrap items-center gap-2 rounded-card border px-2 py-1.5 ${
+        className={`flex flex-wrap items-center gap-2 border px-2 py-1.5 ${
           isClimbing
-            ? "border-brand-purple bg-brand-purple/10"
+            ? "border-violet-ink bg-violet/10"
             : isOpponent
-              ? "border-brand-cyan bg-brand-cyan/10"
-              : "border-line/60 bg-base/40"
+              ? "border-accent bg-accent/10"
+              : "border-line/60 bg-ground/40"
         }`}
       >
-        <span className="flex h-7 min-w-7 shrink-0 items-center justify-center rounded-md border border-line bg-surface px-1 font-mono text-xs font-bold tabular-nums text-ink">
+        <span className="flex h-7 min-w-7 shrink-0 items-center justify-center border border-line bg-surface px-1 font-mono text-xs font-bold tabular-nums text-ink">
           <span className="sr-only">Rank </span>
           {rank}
           {ranges && <span className="sr-only">, tier {tierForRank(clean, rank)}</span>}

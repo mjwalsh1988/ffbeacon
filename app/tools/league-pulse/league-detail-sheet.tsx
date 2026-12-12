@@ -97,7 +97,7 @@ export function LeagueDetailSheet({
             <LeagueLogo avatarId={league.avatar} name={league.name} size={48} />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">
               League details
             </p>
             <h2 className="mt-1 truncate text-lg font-semibold text-ink sm:text-xl">
@@ -105,7 +105,7 @@ export function LeagueDetailSheet({
             </h2>
             <div className="mt-2 inline-flex items-center gap-2">
               <span
-                className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${statusTone}`}
+                className={`inline-flex items-center px-2.5 py-1 text-xs font-semibold ${statusTone}`}
               >
                 {statusDisplay}
               </span>
@@ -119,7 +119,7 @@ export function LeagueDetailSheet({
             type="button"
             onClick={onClose}
             aria-label="Close league details"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-card border border-line text-ink-muted hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line text-ink-muted hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <X aria-hidden="true" className="h-4 w-4" />
           </button>
@@ -127,7 +127,7 @@ export function LeagueDetailSheet({
 
         {/* Scrollable body, stays inside the sheet so the header and
             footer remain visible on small viewports. */}
-        <div className="beacon-scroll min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6 sm:py-6">
+        <div className="ss-scroll min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6 sm:py-6">
           {/* First in the body, above the facts, because it is the only thing
               here you can change. The facts below are read-only. This is also
               the ONLY place these two controls exist on a phone: the desktop
@@ -141,7 +141,7 @@ export function LeagueDetailSheet({
               >
                 On your profile
               </h3>
-              <div className="mt-3 rounded-card border border-line bg-base/60 p-3">
+              <div className="mt-3 border border-line bg-ground/60 p-3">
                 <LeagueProfileToggles
                   variant="list"
                   leagueName={league.name}
@@ -229,7 +229,7 @@ export function LeagueDetailSheet({
                 ? `Open ${league.name} deep view`
                 : `Open ${league.name} deep view, which calculates this league for the first time`
             }
-            className="mt-3 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-card bg-beacon px-4 py-2.5 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="mt-3 flex min-h-11 w-full items-center justify-center gap-1.5 bg-violet px-4 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             Open league
             <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -262,9 +262,9 @@ function FactCard({
   value: string;
 }) {
   return (
-    <div className="rounded-card border border-line bg-base/60 p-3">
+    <div className="border border-line bg-ground/60 p-3">
       <dt className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
-        <Icon aria-hidden="true" className="h-3.5 w-3.5 text-brand-cyan" />
+        <Icon aria-hidden="true" className="h-3.5 w-3.5 text-accent" />
         {label}
       </dt>
       <dd className="mt-1.5 truncate text-base font-semibold text-ink">

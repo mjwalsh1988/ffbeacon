@@ -84,7 +84,7 @@ export function DefenseGrid({ rows, scoringLabel }: { rows: DefenseVsPositionRow
 
   if (rows.length === 0) {
     return (
-      <p className="rounded-card border border-dashed border-line bg-base/40 px-4 py-6 text-sm text-ink-muted">
+      <p className="border border-dashed border-line bg-ground/40 px-4 py-6 text-sm text-ink-muted">
         Points allowed by position are rebuilt after each week&apos;s games and are not available yet this season.
       </p>
     );
@@ -100,7 +100,7 @@ export function DefenseGrid({ rows, scoringLabel }: { rows: DefenseVsPositionRow
         role="region"
         aria-label="Points allowed by position table"
         tabIndex={0}
-        className="beacon-scroll overflow-x-auto rounded-card border border-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="ss-scroll overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         <table className="w-full border-collapse text-left text-sm">
           <caption className="sr-only">
@@ -112,7 +112,7 @@ export function DefenseGrid({ rows, scoringLabel }: { rows: DefenseVsPositionRow
                 <button
                   type="button"
                   onClick={() => choose("team")}
-                  className="flex min-h-11 w-full items-center gap-1 px-2 text-left uppercase tracking-[0.12em] hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-cyan sm:px-3"
+                  className="flex min-h-11 w-full items-center gap-1 px-2 text-left uppercase tracking-[0.12em] hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus sm:px-3"
                 >
                   Defense
                   <SortIcon column="team" sortKey={sortKey} descending={descending} />
@@ -123,7 +123,7 @@ export function DefenseGrid({ rows, scoringLabel }: { rows: DefenseVsPositionRow
                   <button
                     type="button"
                     onClick={() => choose(position)}
-                    className="flex min-h-11 w-full items-center justify-end gap-1 px-2 uppercase tracking-[0.12em] hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-cyan sm:px-3"
+                    className="flex min-h-11 w-full items-center justify-end gap-1 px-2 uppercase tracking-[0.12em] hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus sm:px-3"
                   >
                     {position}
                     <span className="sr-only">{`, ${positionNoun(position, "plural")}`}</span>
@@ -152,7 +152,7 @@ export function DefenseGrid({ rows, scoringLabel }: { rows: DefenseVsPositionRow
                   return (
                     <td key={position} className="p-1 text-right">
                       {cell ? (
-                        <span className={`block rounded-md px-1.5 py-1 ${tint(cell.rank, teams)}`}>
+                        <span className={`block px-1.5 py-1 ${tint(cell.rank, teams)}`}>
                           <span className="block font-mono text-sm font-semibold tabular-nums text-ink">
                             {cell.perGame.toFixed(1)}
                           </span>

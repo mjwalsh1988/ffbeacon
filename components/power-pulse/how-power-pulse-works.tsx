@@ -27,8 +27,8 @@ export function HowPowerPulseWorks({
   chopped?: boolean;
 }) {
   return (
-    <details className="group rounded-card border border-line bg-base/40">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-semibold text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan">
+    <details className="group border border-line bg-ground/40">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-semibold text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
         How Power Pulse works
         <svg
           viewBox="0 0 24 24"
@@ -52,7 +52,7 @@ export function HowPowerPulseWorks({
         </p>
 
         <div>
-          <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-brand-cyan">
+          <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-accent">
             Where the numbers come from
           </h3>
           <ul className="mt-2 space-y-2">
@@ -101,7 +101,7 @@ export function HowPowerPulseWorks({
         </div>
 
         <div>
-          <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-brand-cyan">
+          <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-accent">
             How the score is weighted
           </h3>
           {chopped ? (
@@ -135,7 +135,7 @@ export function HowPowerPulseWorks({
         </div>
 
         <div>
-          <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-brand-purple">
+          <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-violet-ink">
             What it deliberately ignores
           </h3>
           <p className="mt-2">

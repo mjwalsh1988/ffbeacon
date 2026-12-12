@@ -91,7 +91,7 @@ export function ContactPanel({
         <div role="status" className="flex items-start gap-3">
           <span
             aria-hidden="true"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-card border border-brand-cyan/40 bg-base text-brand-cyan"
+            className="flex h-9 w-9 shrink-0 items-center justify-center border border-accent/40 bg-ground text-accent"
           >
             <CheckCircle2 className="h-4 w-4" />
           </span>
@@ -118,7 +118,7 @@ export function ContactPanel({
         {error && (
           <p
             role="alert"
-            className="rounded-card border border-signal-danger bg-signal-danger/10 px-3 py-2 text-sm text-ink"
+            className="border border-signal-danger bg-signal-danger/10 px-3 py-2 text-sm text-ink"
           >
             {error}
           </p>
@@ -138,7 +138,7 @@ export function ContactPanel({
             maxLength={120}
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="min-h-11 rounded-card border border-line bg-base px-3 text-sm text-ink placeholder:text-ink-subtle focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="min-h-11 border border-line bg-ground px-3 text-sm text-ink placeholder:text-ink-subtle focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           />
         </div>
 
@@ -154,7 +154,7 @@ export function ContactPanel({
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             aria-describedby={`${uid}-email-help`}
-            className="min-h-11 rounded-card border border-line bg-base px-3 text-sm text-ink placeholder:text-ink-subtle focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="min-h-11 border border-line bg-ground px-3 text-sm text-ink placeholder:text-ink-subtle focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           />
           <p id={`${uid}-email-help`} className="text-xs leading-relaxed text-ink-muted">
             Leave it out and we will still read the message. Include it and you get a
@@ -176,7 +176,7 @@ export function ContactPanel({
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             placeholder={placeholder}
-            className="min-h-[7rem] rounded-card border border-line bg-base px-3 py-2 text-sm leading-relaxed text-ink placeholder:text-ink-subtle focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="min-h-[7rem] border border-line bg-ground px-3 py-2 text-sm leading-relaxed text-ink placeholder:text-ink-subtle focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           />
         </div>
 
@@ -206,7 +206,7 @@ export function ContactPanel({
         <button
           type="submit"
           disabled={status === "sending"}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-card bg-beacon px-4 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-60"
+          className="inline-flex min-h-11 items-center justify-center gap-2 bg-violet px-4 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60"
         >
           <Send aria-hidden="true" className="h-4 w-4" />
           {status === "sending" ? "Sending" : "Send message"}

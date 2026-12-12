@@ -41,7 +41,7 @@ export default async function SystemSettingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-brand-cyan">
+        <p className="text-xs font-semibold uppercase tracking-wider text-accent">
           Admin
         </p>
         <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
@@ -57,7 +57,7 @@ export default async function SystemSettingsPage() {
           <li key={section.href}>
             <Link
               href={section.href}
-              className="group flex h-full flex-col justify-between gap-3 rounded-card border border-line bg-surface/60 p-5 transition-colors hover:border-brand-cyan/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="group flex h-full flex-col justify-between gap-3 border border-line bg-surface/60 p-5 transition-colors hover:border-accent/40 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <div>
                 <p className="font-semibold text-ink">{section.title}</p>
@@ -65,7 +65,7 @@ export default async function SystemSettingsPage() {
                   {section.description}
                 </p>
               </div>
-              <span className="inline-flex items-center gap-1 text-sm font-semibold text-brand-cyan group-hover:text-brand-purple">
+              <span className="inline-flex items-center gap-1 text-sm font-semibold text-accent group-hover:text-violet-ink">
                 Open
                 <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
               </span>

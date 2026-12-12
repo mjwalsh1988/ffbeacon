@@ -74,8 +74,8 @@ const CALL_STYLE: Record<
   },
   "lean-yes": {
     icon: ThumbsUp,
-    ring: "border-brand-cyan/50",
-    text: "text-brand-cyan",
+    ring: "border-accent/50",
+    text: "text-accent",
     wash: "radial-gradient(ellipse at 0% 0%, rgba(34,211,238,0.16) 0%, transparent 60%), radial-gradient(ellipse at 100% 0%, rgba(168,85,247,0.10) 0%, transparent 64%)",
     glow: "shadow-[0_0_80px_-50px_rgba(34,211,238,0.9)]",
   },
@@ -152,7 +152,7 @@ export function TradeOutcomePanel({
   return (
     <section
       aria-labelledby="trade-outcome-title"
-      className={`relative overflow-hidden rounded-modal border bg-surface ${style.ring} ${style.glow}`}
+      className={`relative overflow-hidden border bg-surface ${style.ring} ${style.glow}`}
     >
       <span
         aria-hidden="true"
@@ -238,7 +238,7 @@ function Headline({
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
       <div className="min-w-0">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">
           The call
         </p>
         <h2
@@ -252,7 +252,7 @@ function Headline({
           {outcome.summary}
         </p>
         {outcome.split && (
-          <p className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-signal-warning/40 bg-signal-warning/10 px-2.5 py-1 text-[11px] font-semibold text-signal-warning">
+          <p className="mt-2 inline-flex items-center gap-1.5 border border-signal-warning/40 bg-signal-warning/10 px-2.5 py-1 text-[11px] font-semibold text-signal-warning">
             Value and wins disagree on this one
           </p>
         )}
@@ -264,7 +264,7 @@ function Headline({
           unit spelled out in the caption under it. */}
       <div className="shrink-0 sm:text-right">
         <p
-          className="bg-clip-text font-mono text-4xl font-black leading-none tabular-nums text-transparent sm:text-5xl"
+          className="font-mono text-4xl font-black leading-none tabular-nums sm:text-5xl"
           style={{
             backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)",
           }}
@@ -339,31 +339,31 @@ function BalanceBar({
   // drawing, and it is hidden because the two shares beside it already say
   // the same split in words.
   return (
-    <div className="rounded-card border border-line bg-base/50 p-4">
+    <div className="border border-line bg-ground/50 p-4">
       <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-subtle">
         Value balance
       </p>
 
       <div className="mt-3">
         <div className="flex items-baseline justify-between gap-2 text-xs">
-          <span className="min-w-0 truncate font-semibold text-brand-cyan">
+          <span className="min-w-0 truncate font-semibold text-accent">
             You get {you}%
           </span>
-          <span className="min-w-0 truncate text-right font-semibold text-brand-purple">
+          <span className="min-w-0 truncate text-right font-semibold text-violet-ink">
             {theirTeamLabel} gets {them}%
           </span>
         </div>
 
         <div
           aria-hidden="true"
-          className="relative mt-1.5 flex h-3.5 overflow-hidden rounded-full border border-line-accent bg-base"
+          className="relative mt-1.5 flex h-3.5 overflow-hidden border border-line-accent bg-ground"
         >
           <span
-            className="h-full bg-brand-cyan/70 transition-[width]"
+            className="h-full bg-accent/70 transition-[width]"
             style={{ width: `${you}%` }}
           />
           <span
-            className="h-full flex-1 bg-brand-purple/70"
+            className="h-full flex-1 bg-violet/70"
           />
           {/* Even, marked. Without it a 54/46 split and a 46/54 split look the
               same at a glance, and they are opposite answers. */}
@@ -383,7 +383,7 @@ function BalanceBar({
       )}
 
       {outcome.lopsided && (
-        <p className="mt-3 rounded-card border border-signal-warning/40 bg-signal-warning/10 px-2.5 py-1.5 text-[11px] leading-relaxed text-signal-warning">
+        <p className="mt-3 border border-signal-warning/40 bg-signal-warning/10 px-2.5 py-1.5 text-[11px] leading-relaxed text-signal-warning">
           A gap this wide is rarely accepted as it stands. Expect to add or ask for
           something.
         </p>
@@ -450,7 +450,7 @@ function SeasonStrip({ outcome, gaps }: { outcome: TradeOutcome; gaps: ImpactGap
         ];
 
   return (
-    <div className="h-full rounded-card border border-line bg-base/50 p-4">
+    <div className="h-full border border-line bg-ground/50 p-4">
       <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-subtle">
         What it does to your season
       </p>
@@ -566,15 +566,15 @@ function AssetColumn({
   return (
     <section
       aria-label={`${heading}, from ${teamLabel}`}
-      className={`rounded-card border p-3 ${
+      className={`border p-3 ${
         incoming
-          ? "border-brand-cyan/30 bg-brand-cyan/[0.04]"
-          : "border-brand-purple/30 bg-brand-purple/[0.04]"
+          ? "border-accent/30 bg-accent/[0.04]"
+          : "border-violet-ink/30 bg-violet/[0.04]"
       }`}
     >
       <h3
         className={`flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] ${
-          incoming ? "text-brand-cyan" : "text-brand-purple"
+          incoming ? "text-accent" : "text-violet-ink"
         }`}
       >
         <Arrow aria-hidden="true" className="h-3.5 w-3.5" />
@@ -585,7 +585,7 @@ function AssetColumn({
       </p>
 
       {ordered.length === 0 ? (
-        <p className="mt-3 rounded-card border border-dashed border-line px-3 py-4 text-sm text-ink-muted">
+        <p className="mt-3 border border-dashed border-line px-3 py-4 text-sm text-ink-muted">
           Nothing on this side.
         </p>
       ) : (
@@ -644,11 +644,11 @@ function AssetCard({
   const centerpiece = verdict.role === "centerpiece";
   return (
     <div
-      className={`rounded-card border p-3 ${
+      className={`border p-3 ${
         centerpiece
           ? incoming
-            ? "border-brand-cyan/45 bg-surface-elevated"
-            : "border-brand-purple/45 bg-surface-elevated"
+            ? "border-accent/45 bg-surface-elevated"
+            : "border-violet-ink/45 bg-surface-elevated"
           : "border-line bg-surface-elevated/60"
       }`}
     >
@@ -663,7 +663,7 @@ function AssetCard({
         ) : (
           <span
             aria-hidden="true"
-            className={`flex h-16 w-16 shrink-0 items-center justify-center border border-brand-cyan/40 bg-brand-cyan/10 text-base font-extrabold text-brand-cyan ${PLAYER_PHOTO_RADIUS}`}
+            className={`flex h-16 w-16 shrink-0 items-center justify-center border border-accent/40 bg-accent/10 text-base font-extrabold text-accent ${PLAYER_PHOTO_RADIUS}`}
           >
             {ordinal(asset.round)}
           </span>
@@ -697,7 +697,7 @@ function AssetCard({
           {verdict.notes.map((note) => (
             <li key={note.label} className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
               <span
-                className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em] ${TONE_CHIP[note.tone]}`}
+                className={`inline-flex shrink-0 items-center border px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em] ${TONE_CHIP[note.tone]}`}
               >
                 {note.label}
               </span>
@@ -740,9 +740,9 @@ function PositionalWarBlock({
   return (
     <div
       data-role="positional-war-block"
-      className="mt-3 rounded-card border border-line bg-base/40 p-2.5"
+      className="mt-3 border border-line bg-ground/40 p-2.5"
     >
-      <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-brand-purple">
+      <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-violet-ink">
         Positional WAR (league-wide)
       </p>
       {/* The heading directly above already names the metric, so the sentence
@@ -765,7 +765,7 @@ function PositionalWarBlock({
         label="What is Positional WAR?"
         ariaLabel="What is Positional WAR? Open the Signal Guide entry for it."
         fallbackAriaLabel="What is Positional WAR? Open the Signal Guide entry for it on the League Overview page."
-        className="mt-1.5 inline-flex min-h-11 min-w-11 items-center rounded-card px-1 text-left text-xs font-semibold text-brand-cyan underline decoration-brand-cyan/40 underline-offset-2 hover:text-brand-cyan/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="mt-1.5 inline-flex min-h-11 min-w-11 items-center px-1 text-left text-xs font-semibold text-accent underline decoration-accent/40 underline-offset-2 hover:text-accent/80 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       />
     </div>
   );

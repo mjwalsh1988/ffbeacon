@@ -30,13 +30,13 @@ export function BidHero({ view, goal }: { view: BidView; goal: GoalKey }) {
     <div className="mt-4">
       <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span
-          className="bg-clip-text font-mono text-3xl font-bold tabular-nums text-transparent forced-colors:text-ink sm:text-4xl"
+          className="font-mono text-3xl font-bold tabular-nums forced-colors:text-ink sm:text-4xl"
           style={{ backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)" }}
         >
           Bid {rungs.bid.dollars} FAAB
         </span>
         {win !== null && (
-          <span className="text-sm font-semibold text-brand-cyan">
+          <span className="text-sm font-semibold text-accent">
             {win}% chance to win
           </span>
         )}
@@ -58,7 +58,7 @@ export function BidHero({ view, goal }: { view: BidView; goal: GoalKey }) {
       )}
 
       {view.ladder.priceAboveWorth && (
-        <p className="mt-3 flex items-start gap-2 rounded-card border border-signal-warning/40 bg-signal-warning/5 px-3 py-2.5 text-sm leading-relaxed text-ink">
+        <p className="mt-3 flex items-start gap-2 border border-signal-warning/40 bg-signal-warning/5 px-3 py-2.5 text-sm leading-relaxed text-ink">
           <Target aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-signal-warning" />
           <span>
             He will likely cost more than he is worth to you. Bid{" "}

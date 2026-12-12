@@ -7,7 +7,7 @@ import { MAX_TIER_BREAKS } from "@/lib/ranking-boards";
 type Named = { name: string };
 
 const smallButton =
-  "inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-card border border-line px-2 text-xs font-medium text-ink-muted hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-30 sm:h-8 sm:min-w-8";
+  "inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1 border border-line px-2 text-xs font-medium text-ink-muted hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-30 sm:h-8 sm:min-w-8";
 
 /** Where a line after `rank` would fall, in words: "between Bijan Robinson
  * (2nd) and Jahmyr Gibbs (3rd)". Null when the rank is not strictly inside
@@ -72,7 +72,7 @@ export function AddTierBreakForm({
           value={value}
           onChange={(event) => setValue(event.target.value)}
           aria-describedby={previewId}
-          className="mt-1 h-11 w-24 rounded-card border border-line bg-base px-3 text-base text-ink focus:border-brand-purple focus:outline-none sm:h-9 sm:text-sm"
+          className="mt-1 h-11 w-24 border border-line bg-ground px-3 text-base text-ink focus:border-violet-ink focus:outline-none sm:h-9 sm:text-sm"
         />
       </div>
       <button type="submit" disabled={!canAdd} className={`${smallButton} px-3`}>
@@ -167,7 +167,7 @@ export function TierBreakLineControls({
           Move to rank
         </summary>
         <form
-          className="absolute right-0 z-20 mt-1 w-72 rounded-card border border-line bg-surface-elevated p-3 shadow-2xl shadow-black/50"
+          className="absolute right-0 z-20 mt-1 w-72 border border-line bg-surface-elevated p-3"
           onSubmit={(event) => {
             event.preventDefault();
             if (!canMove) return;
@@ -191,7 +191,7 @@ export function TierBreakLineControls({
               value={value}
               onChange={(event) => setValue(event.target.value)}
               aria-describedby={previewId}
-              className="h-11 w-24 rounded-card border border-line bg-base px-3 text-base text-ink focus:border-brand-purple focus:outline-none sm:h-9 sm:text-sm"
+              className="h-11 w-24 border border-line bg-ground px-3 text-base text-ink focus:border-violet-ink focus:outline-none sm:h-9 sm:text-sm"
             />
             <button type="submit" disabled={!canMove} className={`${smallButton} px-3`}>
               Move

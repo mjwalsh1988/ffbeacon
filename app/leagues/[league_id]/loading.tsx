@@ -76,7 +76,7 @@ export default function Loading() {
       <div
         role="status"
         aria-live="polite"
-        className="flex flex-col items-center gap-5 rounded-modal border border-line bg-surface-elevated px-10 py-12 shadow-2xl shadow-black/40"
+        className="flex flex-col items-center gap-5 border border-line bg-surface-elevated px-10 py-12"
       >
         <PulseLoader size={96} decorative />
         <p className="text-sm font-medium tracking-wide text-ink-muted">

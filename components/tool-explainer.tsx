@@ -131,24 +131,8 @@ export function ToolExplainer({
     <div className="mt-20 space-y-16 sm:space-y-20">
       <section
         aria-labelledby={headingId}
-        className="relative overflow-hidden rounded-modal border border-line bg-surface/40 p-5 sm:p-8"
-        style={{
-          backgroundImage:
-            "radial-gradient(ellipse at 100% 0%, rgba(168, 85, 247, 0.12) 0%, transparent 50%), radial-gradient(ellipse at 0% 100%, rgba(34, 211, 238, 0.10) 0%, transparent 50%)",
-        }}
       >
-        {/* Beacon hairline across the top. Decorative, and pointer-events-none
-            so a screen reader following the mouse never lands on it. */}
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-px"
-          style={{
-            backgroundImage:
-              "linear-gradient(90deg, transparent 0%, #A855F7 35%, #22D3EE 65%, transparent 100%)",
-          }}
-        />
-
-        <div className="relative">
+        <div>
           <FeatureSectionHeader
             id={headingId}
             icon={icon}
@@ -158,10 +142,10 @@ export function ToolExplainer({
             tone={tone}
           />
 
-          <h3 className="mt-10 text-xs font-semibold uppercase tracking-[0.18em] text-ink-subtle">
+          <h3 className="ss-label mt-10 font-semibold text-ink-muted">
             {stepsHeading}
           </h3>
-          <ol role="list" className="mt-4 grid gap-4 md:grid-cols-2">
+          <ol role="list" className="mt-2 grid gap-x-14 md:grid-cols-2">
             {steps.map((step, index) => (
               <StepCard key={step.title} step={step} index={index} />
             ))}
@@ -169,10 +153,10 @@ export function ToolExplainer({
 
           {notes && notes.length > 0 && (
             <>
-              <h3 className="mt-10 text-xs font-semibold uppercase tracking-[0.18em] text-ink-subtle">
+              <h3 className="ss-label mt-10 font-semibold text-ink-muted">
                 {notesHeading}
               </h3>
-              <ul role="list" className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <ul role="list" className="mt-2 grid gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
                 {notes.map((note) => (
                   <NoteCard key={note.title} note={note} />
                 ))}
@@ -210,11 +194,11 @@ export function ToolExplainer({
         <section aria-labelledby={nextHeadingId}>
           <h2
             id={nextHeadingId}
-            className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-subtle"
+            className="ss-section ss-kicker"
           >
             {nextHeading}
           </h2>
-          <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-2 grid gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
             {next.map((link) => (
               <LinkTile
                 key={link.href}
@@ -236,22 +220,17 @@ export function ToolExplainer({
 
 function StepCard({ step, index }: { step: ExplainerStep; index: number }) {
   return (
-    <li className="relative flex gap-4 rounded-modal border border-line bg-base/60 p-5">
+    <li className="flex gap-4 border-b border-line py-4">
       {/* The step number is real text, not an aria-hidden decoration: a screen
           reader following the pointer must find something when it lands on the
-          tile. The sr-only word turns "1" into "Step 1" in linear reading. */}
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-card bg-beacon font-mono text-sm font-bold text-black">
+          numeral. The sr-only word turns "1" into "Step 1" in linear reading. */}
+      <span className="ss-display min-w-[44px] shrink-0 text-[34px] text-accent">
         <span className="sr-only">Step </span>
         {index + 1}
       </span>
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2.5">
-          <FeatureIconTile icon={step.icon} tone="cyan" size="sm" />
-          <h4 className="text-base font-semibold leading-tight text-ink">{step.title}</h4>
-        </div>
-        <p className="mt-3 text-sm leading-relaxed text-ink-muted sm:text-[15px]">
-          {step.body}
-        </p>
+        <h4 className="text-[19px] font-bold leading-tight text-ink">{step.title}</h4>
+        <p className="mt-1 text-[15px] leading-normal text-ink">{step.body}</p>
       </div>
     </li>
   );
@@ -259,22 +238,13 @@ function StepCard({ step, index }: { step: ExplainerStep; index: number }) {
 
 function NoteCard({ note }: { note: ExplainerNote }) {
   const tone = note.tone ?? "purple";
-  const color = tone === "purple" ? "#A855F7" : tone === "success" ? "#10B981" : "#22D3EE";
   return (
-    <li className="relative overflow-hidden rounded-card border border-line bg-base/60 p-4">
-      {/* Left accent rail. Decorative. */}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 left-0 w-px"
-        style={{
-          backgroundImage: `linear-gradient(180deg, transparent 0%, ${color} 30%, ${color}66 70%, transparent 100%)`,
-        }}
-      />
+    <li className="border-b border-line py-4">
       <div className="flex items-center gap-2.5">
         <FeatureIconTile icon={note.icon} tone={tone} size="sm" />
-        <h4 className="text-sm font-semibold leading-tight text-ink">{note.title}</h4>
+        <h4 className="text-[17px] font-bold leading-tight text-ink">{note.title}</h4>
       </div>
-      <p className="mt-2.5 text-sm leading-relaxed text-ink-muted">{note.body}</p>
+      <p className="mt-2 text-[15px] leading-normal text-ink">{note.body}</p>
     </li>
   );
 }

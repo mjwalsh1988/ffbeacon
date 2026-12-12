@@ -29,9 +29,9 @@ export function ViewTabs({
               <Link
                 href={t.href}
                 aria-current={active ? "page" : undefined}
-                className={`inline-flex min-h-[44px] items-center border-b-[3px] px-4 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-brand-cyan ${
+                className={`inline-flex min-h-[44px] items-center border-b-[3px] px-4 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-[-4px] focus-visible:outline-focus ${
                   active
-                    ? "border-brand-purple text-ink"
+                    ? "border-violet-ink text-ink"
                     : "border-transparent text-ink-muted hover:text-ink"
                 }`}
               >

@@ -107,9 +107,9 @@ export const BIDDERS_TEXT: Record<BidderKey, string> = {
 export const TIER_STYLE: Record<BoardBid["tier"], { icon: LucideIcon; className: string }> = {
   priority: {
     icon: Flame,
-    className: "border-brand-purple/50 bg-brand-purple/15 text-brand-purple-light",
+    className: "border-violet-ink/50 bg-violet/15 text-violet-ink",
   },
-  real: { icon: Zap, className: "border-brand-cyan/50 bg-brand-cyan/10 text-brand-cyan" },
+  real: { icon: Zap, className: "border-accent/50 bg-accent/10 text-accent" },
   cheap: { icon: Coins, className: "border-line-accent bg-ink/[0.05] text-ink-muted" },
   free: { icon: Gift, className: "border-line bg-ink/[0.03] text-ink-subtle" },
 };
@@ -119,7 +119,7 @@ export function TierPill({ bid, className = "" }: { bid: BoardBid; className?: s
   const Icon = style.icon;
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] ${style.className} ${className}`}
+      className={`inline-flex shrink-0 items-center gap-1 border px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] ${style.className} ${className}`}
     >
       <Icon aria-hidden="true" className="h-3 w-3" />
       {bid.tierLabel}
@@ -161,7 +161,7 @@ export function bidSpoken(bid: BoardBid, market: ClaimMarket | null): string {
 
 /** The gradient text every headline bid is drawn in. */
 export const BID_TEXT_CLASS =
-  "bg-clip-text font-mono font-bold tabular-nums text-transparent forced-colors:text-ink";
+  "font-mono font-bold tabular-nums forced-colors:text-ink";
 export const BID_TEXT_STYLE = {
   backgroundImage: "linear-gradient(120deg, #F4F4F8 0%, #22D3EE 45%, #A855F7 100%)",
 } as const;
@@ -185,9 +185,9 @@ export function BidMeter({
   const width = Math.max(2, Math.min(100, bid.highPct) - left);
   const median = market && market.auctions >= 2 ? Math.min(100, Math.max(0, market.p50)) : null;
   return (
-    <span aria-hidden="true" className={`relative block h-1.5 w-full rounded-full bg-ink/10 ${className}`}>
+    <span aria-hidden="true" className={`relative block h-1.5 w-full bg-ink/10 ${className}`}>
       <span
-        className="absolute inset-y-0 rounded-full"
+        className="absolute inset-y-0 "
         style={{
           left: `${left}%`,
           width: `${width}%`,
@@ -197,7 +197,7 @@ export function BidMeter({
       />
       {median != null && (
         <span
-          className="absolute -top-1 h-3.5 w-0.5 rounded-full bg-ink"
+          className="absolute -top-1 h-3.5 w-0.5 bg-ink"
           style={{ left: `calc(${median}% - 1px)` }}
         />
       )}
@@ -207,11 +207,11 @@ export function BidMeter({
 
 const HIGHLIGHT_STYLE: Record<HighlightKind, { icon: LucideIcon; className: string }> = {
   role: { icon: TrendingUp, className: "bg-signal-success/10 text-signal-success" },
-  claimed: { icon: Flame, className: "bg-brand-purple/15 text-brand-purple-light" },
-  available: { icon: Unlock, className: "bg-brand-cyan/10 text-brand-cyan" },
-  upgrade: { icon: Sparkles, className: "bg-brand-cyan/10 text-brand-cyan" },
+  claimed: { icon: Flame, className: "bg-violet/15 text-violet-ink" },
+  available: { icon: Unlock, className: "bg-accent/10 text-accent" },
+  upgrade: { icon: Sparkles, className: "bg-accent/10 text-accent" },
   snaps: { icon: Activity, className: "bg-ink/[0.06] text-ink-muted" },
-  crowded: { icon: Users, className: "bg-brand-purple/15 text-brand-purple-light" },
+  crowded: { icon: Users, className: "bg-violet/15 text-violet-ink" },
 };
 
 /**
@@ -231,7 +231,7 @@ function StatTile({
   sub?: React.ReactNode;
 }) {
   return (
-    <div className="flex min-w-0 items-start justify-between gap-2 rounded-xl border border-line/70 bg-base/60 px-2 py-1.5 [@container(min-width:11.5rem)]:block sm:px-2.5 sm:py-2">
+    <div className="flex min-w-0 items-start justify-between gap-2 border border-line/70 bg-ground/60 px-2 py-1.5 [@container(min-width:11.5rem)]:block sm:px-2.5 sm:py-2">
       <dt className="flex shrink-0 items-center gap-1 pt-0.5 text-[9.5px] font-semibold uppercase tracking-[0.06em] text-ink-subtle [@container(min-width:11.5rem)]:pt-0 sm:text-[10px]">
         <Icon aria-hidden="true" className="h-3 w-3 shrink-0" />
         <span>{label}</span>
@@ -272,28 +272,28 @@ export function WaiverPlayerCard({
     <li className="min-w-0">
       <article
         aria-labelledby={`wire-${row.playerId}`}
-        className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl [container-type:inline-size] border border-line bg-surface/70 p-2.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-line-accent hover:shadow-[0_12px_40px_-20px_rgba(168,85,247,0.55)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:p-3.5"
+        className="group relative flex h-full min-w-0 flex-col overflow-hidden [container-type:inline-size] border border-line bg-surface/70 p-2.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-line-accent motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:p-3.5"
       >
         {/* Position-colored glow in the corner. Decoration only, and
             pointer-events-none so a pointer over it still finds the card. */}
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute -right-12 -top-12 h-32 w-32 rounded-full opacity-25 blur-2xl transition-opacity group-hover:opacity-40"
+          className="pointer-events-none absolute -right-12 -top-12 h-32 w-32 opacity-25 blur-2xl transition-opacity group-hover:opacity-40"
           style={{ background: hue }}
         />
 
         <div className="flex items-start gap-2 sm:gap-3">
           <span aria-hidden="true" className="relative shrink-0">
             <span
-              className="block rounded-full p-[2px]"
+              className="block p-[2px]"
               style={{ backgroundImage: `linear-gradient(140deg, ${hue} 0%, ${hue}33 100%)` }}
             >
-              <span className="block overflow-hidden rounded-full bg-base">
+              <span className="block overflow-hidden bg-ground">
                 <PlayerHeadshot sleeperId={row.sleeperId} name="" size={40} />
               </span>
             </span>
             <span
-              className="absolute -left-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border border-base px-1 font-mono text-[9.5px] font-bold text-[#07070D]"
+              className="absolute -left-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center border border-ground px-1 font-mono text-[9.5px] font-bold text-[#07070D]"
               style={{ background: hue }}
             >
               {index}
@@ -310,7 +310,7 @@ export function WaiverPlayerCard({
               </span>
               <Link
                 href={`/players/${row.slug}`}
-                className="underline-offset-2 after:absolute after:inset-0 after:z-[1] after:rounded-2xl after:content-[''] hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="underline-offset-2 after:absolute after:inset-0 after:z-[1] after:content-[''] hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 {row.name}
               </Link>
@@ -355,11 +355,11 @@ export function WaiverPlayerCard({
               <BidInDollars
                 lowPct={bid.lowPct}
                 highPct={bid.highPct}
-                className="mt-0.5 block font-mono text-xs font-semibold tabular-nums text-brand-cyan"
+                className="mt-0.5 block font-mono text-xs font-semibold tabular-nums text-accent"
               />
             </>
           ) : (
-            <p className="rounded-xl border border-dashed border-line bg-base/40 px-2.5 py-2 text-xs leading-snug text-ink-muted">
+            <p className="border border-dashed border-line bg-ground/40 px-2.5 py-2 text-xs leading-snug text-ink-muted">
               No market read yet, so no bid.
             </p>
           )}
@@ -373,7 +373,7 @@ export function WaiverPlayerCard({
               return (
                 <li
                   key={h.kind}
-                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-semibold leading-tight sm:text-[11px] ${style.className}`}
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 text-[10.5px] font-semibold leading-tight sm:text-[11px] ${style.className}`}
                 >
                   <Icon aria-hidden="true" className="h-3 w-3 shrink-0" />
                   {h.text}
@@ -395,10 +395,10 @@ export function WaiverPlayerCard({
               rosterRate?.pct != null ? (
                 <span
                   aria-hidden="true"
-                  className="mt-1 block h-1 w-full overflow-hidden rounded-full bg-ink/10"
+                  className="mt-1 block h-1 w-full overflow-hidden bg-ink/10"
                 >
                   <span
-                    className="block h-full rounded-full"
+                    className="block h-full "
                     style={{
                       width: `${Math.max(3, Math.min(100, rosterRate.pct))}%`,
                       background: rosterRate.pct < 25 ? "#22D3EE" : "#8A8A9C",
@@ -408,7 +408,7 @@ export function WaiverPlayerCard({
               ) : undefined
             }
           >
-            <span className={rosterRate?.pct != null && rosterRate.pct < 25 ? "text-brand-cyan" : ""}>
+            <span className={rosterRate?.pct != null && rosterRate.pct < 25 ? "text-accent" : ""}>
               {rosterRate?.pct == null ? "No data" : `${whole(rosterRate.pct)}%`}
             </span>
             <span className="sr-only">
@@ -500,14 +500,14 @@ export function WaiverPlayerCard({
                   : "No claim data yet"
             }
           >
-            <span className={market && market.leagues >= 10 ? "text-brand-purple" : ""}>
+            <span className={market && market.leagues >= 10 ? "text-violet-ink" : ""}>
               {market ? market.leagues : "None"}
             </span>
           </StatTile>
         </dl>
 
         <details className="group/why relative z-10 mt-2.5 sm:mt-3">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl border border-line/70 bg-base/40 px-2.5 text-xs font-semibold text-brand-cyan transition-colors hover:border-brand-cyan/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 border border-line/70 bg-ground/40 px-2.5 text-xs font-semibold text-accent transition-colors hover:border-accent/50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus [&::-webkit-details-marker]:hidden">
             Why him
             <ChevronDown
               aria-hidden="true"

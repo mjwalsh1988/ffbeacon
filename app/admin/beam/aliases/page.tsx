@@ -61,7 +61,7 @@ export default async function AdminBeamAliasesPage() {
     <div>
       <Link
         href="/admin/beam"
-        className="inline-flex items-center gap-1 text-sm font-semibold text-brand-cyan hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="inline-flex items-center gap-1 text-sm font-semibold text-accent hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         <ArrowLeft aria-hidden="true" className="h-4 w-4" />
         Back to Ask BEAM

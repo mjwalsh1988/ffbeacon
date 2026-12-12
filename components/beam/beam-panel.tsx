@@ -178,13 +178,13 @@ export function BeamPanel({
       <div
         ref={panelRef}
         style={{ willChange: "transform", contain: "layout paint" }}
-        className={`relative flex h-[88vh] w-full max-w-2xl transform-gpu flex-col overflow-hidden rounded-t-modal border border-line bg-surface-elevated shadow-2xl shadow-black/60 transition-transform duration-300 ease-out motion-reduce:transition-none sm:h-full sm:max-w-3xl sm:rounded-none sm:rounded-l-modal sm:border-y-0 sm:border-r-0 ${panelTransform}`}
+        className={`relative flex h-[88vh] w-full max-w-2xl transform-gpu flex-col overflow-hidden border border-line bg-surface-elevated transition-transform duration-300 ease-out motion-reduce:transition-none sm:h-full sm:max-w-3xl sm:border-y-0 sm:border-r-0 ${panelTransform}`}
       >
         {/* Mobile drag handle (decorative). */}
         <div className="flex justify-center pt-2 sm:hidden">
           <span
             aria-hidden="true"
-            className="h-1.5 w-12 rounded-full bg-beacon opacity-60"
+            className="h-1.5 w-12 bg-violet opacity-60"
           />
         </div>
 
@@ -205,7 +205,7 @@ export function BeamPanel({
             type="button"
             onClick={onClose}
             aria-label="Close Ask BEAM"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-card text-ink-muted transition-colors hover:bg-line/60 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-ink-muted transition-colors hover:bg-line/60 hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <X aria-hidden="true" className="h-5 w-5" />
           </button>

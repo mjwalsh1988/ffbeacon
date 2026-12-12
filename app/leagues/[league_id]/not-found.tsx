@@ -4,7 +4,7 @@ export default function LeagueNotFound() {
   return (
     <main id="main">
       <div className="mx-auto max-w-2xl px-4 py-20 text-center sm:px-6 lg:px-8">
-        <p className="mb-2 text-sm font-medium uppercase tracking-wider text-brand-cyan">
+        <p className="mb-2 text-sm font-medium uppercase tracking-wider text-accent">
           League Pulse
         </p>
         <h1 className="text-3xl font-semibold tracking-tight">League not found</h1>
@@ -14,7 +14,7 @@ export default function LeagueNotFound() {
         </p>
         <Link
           href="/tools/league-pulse"
-          className="mt-6 inline-block min-h-11 rounded-card bg-brand-purple px-5 py-3 text-sm font-semibold text-[#07070D] hover:bg-brand-purple/90"
+          className="mt-6 inline-block min-h-11 bg-violet px-5 py-3 text-sm font-semibold text-[#07070D] hover:bg-violet/90"
         >
           Back to League Pulse
         </Link>

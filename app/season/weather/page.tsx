@@ -386,7 +386,7 @@ export default async function SeasonWeatherPage({
           helper="What the published studies measured. The bands on this page are ours; the numbers behind them are theirs."
         >
           <div className="grid gap-3 md:grid-cols-2">
-            <div className="rounded-2xl border border-line bg-base/40 p-4">
+            <div className="border border-line bg-ground/40 p-4">
               <h3 className="text-sm font-semibold text-ink">Wind is the one that matters</h3>
               <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
                 Across 7,276 games,{" "}
@@ -403,7 +403,7 @@ export default async function SeasonWeatherPage({
                 above, over 5,736 attempts.
               </p>
             </div>
-            <div className="rounded-2xl border border-line bg-base/40 p-4">
+            <div className="border border-line bg-ground/40 p-4">
               <h3 className="text-sm font-semibold text-ink">At 20 miles per hour and above</h3>
               <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
                 <a
@@ -418,7 +418,7 @@ export default async function SeasonWeatherPage({
                 percent in wind of 20 miles per hour and above, with kickers already attempting shorter kicks.
               </p>
             </div>
-            <div className="rounded-2xl border border-line bg-base/40 p-4">
+            <div className="border border-line bg-ground/40 p-4">
               <h3 className="text-sm font-semibold text-ink">Cold alone does almost nothing</h3>
               <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
                 <a
@@ -433,7 +433,7 @@ export default async function SeasonWeatherPage({
                 nflanalytic&apos;s figures agree: 43.4 points at 32 degrees or colder against 43.7 at 50 to 69.
               </p>
             </div>
-            <div className="rounded-2xl border border-line bg-base/40 p-4">
+            <div className="border border-line bg-ground/40 p-4">
               <h3 className="text-sm font-semibold text-ink">A dome only takes the weather away</h3>
               <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
                 Dome games score more in the raw numbers, but better offenses play in domes. A roof means the wind,
@@ -459,7 +459,7 @@ export default async function SeasonWeatherPage({
             role="region"
             aria-label="Stadium roofs table"
             tabIndex={0}
-            className="beacon-scroll overflow-x-auto rounded-card border border-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="ss-scroll overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <table className="w-full border-collapse text-left text-sm">
               <caption className="sr-only">
@@ -499,12 +499,12 @@ export default async function SeasonWeatherPage({
                       </td>
                       <td className="px-2 py-2 sm:px-3">
                         <span
-                          className={`inline-block rounded-full border px-2 py-0.5 text-xs font-semibold ${
+                          className={`inline-block border px-2 py-0.5 text-xs font-semibold ${
                             stadium.roof === "outdoors"
                               ? "border-line text-ink-muted"
                               : stadium.roof === "dome"
-                                ? "border-brand-cyan/40 bg-brand-cyan/10 text-brand-cyan"
-                                : "border-brand-purple/40 bg-brand-purple/10 text-brand-purple-light"
+                                ? "border-accent/40 bg-accent/10 text-accent"
+                                : "border-violet-ink/40 bg-violet/10 text-violet-ink"
                           }`}
                         >
                           {ROOF_LABEL[stadium.roof]}

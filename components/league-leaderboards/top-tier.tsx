@@ -47,7 +47,7 @@ export function TopTier({
         {cutoffs.map((c) => (
           <li
             key={c.position}
-            className="inline-flex items-center gap-1.5 rounded-full border border-line bg-base/50 py-0.5 pl-1 pr-2.5 text-[11px] text-ink-muted"
+            className="inline-flex items-center gap-1.5 border border-line bg-ground/50 py-0.5 pl-1 pr-2.5 text-[11px] text-ink-muted"
           >
             <PosChip position={c.position} />
             <span className="font-semibold text-ink">Top {c.cutoff}</span>
@@ -77,7 +77,7 @@ export function TopTier({
             <li
               key={row.rosterId}
               className={`flex items-center gap-2 px-3 py-2.5 sm:gap-3 sm:px-4 ${
-                mine ? "bg-brand-cyan/[0.06] shadow-[inset_3px_0_0_0_rgba(34,211,238,0.8)]" : ""
+                mine ? "bg-accent/[0.06] " : ""
               }`}
             >
               <RankMark rank={row.rank} />
@@ -86,13 +86,13 @@ export function TopTier({
                 <p className="flex min-w-0 items-center gap-2 text-sm font-semibold text-ink">
                   <span className="min-w-0 break-words">{teamLabel(team)}</span>
                   {mine && (
-                    <span className="shrink-0 rounded-full bg-brand-cyan/20 px-1.5 text-[9px] font-bold uppercase tracking-[0.1em] text-brand-cyan">
+                    <span className="shrink-0 bg-accent/20 px-1.5 text-[9px] font-bold uppercase tracking-[0.1em] text-accent">
                       Your team
                     </span>
                   )}
                 </p>
-                <span aria-hidden="true" className="mt-1 block h-1.5 overflow-hidden rounded-full bg-ink/[0.07]">
-                  <span className="block h-full rounded-full bg-beacon" style={{ width }} />
+                <span aria-hidden="true" className="mt-1 block h-1.5 overflow-hidden bg-ink/[0.07]">
+                  <span className="block h-full bg-violet" style={{ width }} />
                 </span>
                 <ul role="list" className="mt-1.5 flex flex-wrap gap-1">
                   {cutoffs.map((c) => {
@@ -100,7 +100,7 @@ export function TopTier({
                     return (
                       <li
                         key={c.position}
-                        className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums ${
+                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums ${
                           n > 0 ? "bg-ink/[0.07] text-ink" : "text-ink-subtle"
                         }`}
                       >

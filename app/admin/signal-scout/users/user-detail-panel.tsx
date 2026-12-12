@@ -17,7 +17,7 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 const STATUS_BADGE_CLASS: Record<string, string> = {
-  active: "border-brand-cyan/40 bg-brand-cyan/10 text-brand-cyan",
+  active: "border-accent/40 bg-accent/10 text-accent",
   won: "border-emerald-500/40 bg-emerald-500/10 text-emerald-300",
   solved_late: "border-amber-500/40 bg-amber-500/10 text-amber-300",
   failed: "border-red-500/40 bg-red-500/10 text-red-300",
@@ -27,7 +27,7 @@ const STATUS_BADGE_CLASS: Record<string, string> = {
 function StatusBadge({ status }: { status: string }) {
   return (
     <span
-      className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${
+      className={`inline-flex border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${
         STATUS_BADGE_CLASS[status] ?? STATUS_BADGE_CLASS.skipped
       }`}
     >
@@ -132,14 +132,14 @@ export async function UserDetailPanel({ userId }: { userId: string }) {
     return (
       <section
         aria-labelledby="user-detail-heading"
-        className="rounded-card border border-line bg-surface/40 p-6"
+        className="border border-line bg-surface/40 p-6"
       >
         <h2 id="user-detail-heading" className="text-lg font-semibold text-ink">
           User not found
         </h2>
         <p className="mt-2 text-sm text-ink-muted">
           No Signal Scout record matches that user id.{" "}
-          <Link href="/admin/signal-scout/users" className="text-brand-cyan underline underline-offset-2">
+          <Link href="/admin/signal-scout/users" className="text-accent underline underline-offset-2">
             Back to the full list
           </Link>
           .
@@ -185,7 +185,7 @@ export async function UserDetailPanel({ userId }: { userId: string }) {
   return (
     <section
       aria-labelledby="user-detail-heading"
-      className="rounded-card border border-line bg-surface/40 p-6"
+      className="border border-line bg-surface/40 p-6"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -201,14 +201,14 @@ export async function UserDetailPanel({ userId }: { userId: string }) {
         </div>
         <Link
           href="/admin/signal-scout/users"
-          className="inline-flex min-h-11 items-center rounded-card border border-line bg-surface px-3 text-xs font-semibold text-ink hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="inline-flex min-h-11 items-center border border-line bg-surface px-3 text-xs font-semibold text-ink hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           Close detail
         </Link>
       </div>
 
       <h3 className="mt-4 text-sm font-semibold uppercase tracking-wide text-ink-subtle">Stats</h3>
-      <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-3 rounded-card border border-line bg-surface/60 p-3 sm:grid-cols-3">
+      <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-3 border border-line bg-surface/60 p-3 sm:grid-cols-3">
         <StatItem label="Total points" value={fmtCount(stats.total_points)} />
         <StatItem label="Rounds played" value={fmtCount(stats.rounds_played)} />
         <StatItem label="Wins" value={fmtCount(stats.rounds_won)} />
@@ -246,7 +246,7 @@ export async function UserDetailPanel({ userId }: { userId: string }) {
       </dl>
 
       <h3 className="mt-4 text-sm font-semibold uppercase tracking-wide text-ink-subtle">Moderation</h3>
-      <div className="mt-2 rounded-card border border-line bg-surface/60 p-3 text-sm text-ink-muted">
+      <div className="mt-2 border border-line bg-surface/60 p-3 text-sm text-ink-muted">
         <p>
           Hidden:{" "}
           <span className="font-semibold text-ink">{stats.hidden_from_leaderboards ? "Yes" : "No"}</span>
@@ -273,7 +273,7 @@ export async function UserDetailPanel({ userId }: { userId: string }) {
         Recent rounds
       </h3>
       {rounds.length === 0 ? (
-        <p className="mt-2 rounded-card border border-line bg-surface/60 p-3 text-sm text-ink-muted">
+        <p className="mt-2 border border-line bg-surface/60 p-3 text-sm text-ink-muted">
           No rounds played yet.
         </p>
       ) : (
@@ -281,7 +281,7 @@ export async function UserDetailPanel({ userId }: { userId: string }) {
           tabIndex={0}
           role="region"
           aria-label={`Recent rounds for ${displayName}, scrollable`}
-          className="mt-2 overflow-x-auto rounded-card border border-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="mt-2 overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           <table className="w-max min-w-full border-collapse text-sm">
             <caption className="sr-only">

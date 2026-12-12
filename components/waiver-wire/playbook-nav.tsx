@@ -101,12 +101,12 @@ export function PlaybookNav({
     return (
       <nav
         aria-label={label}
-        className="sticky top-[4.5rem] z-20 -mx-4 border-b border-line bg-base/85 px-4 py-2 backdrop-blur-md sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 xl:hidden"
+        className="sticky top-[4.5rem] z-20 -mx-4 border-b border-line bg-ground/85 px-4 py-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 xl:hidden"
       >
         <ul
           ref={barRef}
           role="list"
-          className="beacon-scroll flex gap-1.5 overflow-x-auto pb-1"
+          className="ss-scroll flex gap-1.5 overflow-x-auto pb-1"
         >
           {items.map((item, i) => {
             const current = item.id === active;
@@ -115,9 +115,9 @@ export function PlaybookNav({
                 <a
                   href={`#${item.id}`}
                   aria-current={current ? "location" : undefined}
-                  className={`flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
+                  className={`flex min-h-11 items-center gap-1.5 border px-3 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                     current
-                      ? "border-brand-cyan/60 bg-brand-cyan/15 text-brand-cyan"
+                      ? "border-accent/60 bg-accent/15 text-accent"
                       : "border-line bg-surface/70 text-ink-muted hover:text-ink"
                   }`}
                 >
@@ -144,8 +144,8 @@ export function PlaybookNav({
   }
 
   return (
-    <nav aria-label={label} className="rounded-3xl border border-line bg-surface/50 p-4">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+    <nav aria-label={label} className="border border-line bg-surface/50 p-4">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">
         The playbook
       </p>
       <p className="mt-1 text-xs text-ink-muted">
@@ -153,9 +153,9 @@ export function PlaybookNav({
           ? `Section ${activeIndex + 1} of ${items.length}`
           : `${items.length} sections`}
       </p>
-      <span aria-hidden="true" className="mt-2 block h-1 w-full overflow-hidden rounded-full bg-ink/10">
+      <span aria-hidden="true" className="mt-2 block h-1 w-full overflow-hidden bg-ink/10">
         <span
-          className="block h-full rounded-full transition-[width] duration-300 motion-reduce:transition-none"
+          className="block h-full transition-[width] duration-300 motion-reduce:transition-none"
           style={{
             width: `${Math.max(4, progress * 100)}%`,
             backgroundImage: "linear-gradient(90deg, #A855F7 0%, #22D3EE 100%)",
@@ -171,19 +171,19 @@ export function PlaybookNav({
               <a
                 href={`#${item.id}`}
                 aria-current={current ? "location" : undefined}
-                className={`flex min-h-11 items-center gap-3 rounded-xl px-2.5 py-1.5 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
+                className={`flex min-h-11 items-center gap-3 px-2.5 py-1.5 text-sm transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                   current
-                    ? "bg-brand-cyan/10 font-semibold text-ink"
+                    ? "bg-accent/10 font-semibold text-ink"
                     : "text-ink-muted hover:bg-ink/[0.04] hover:text-ink"
                 }`}
               >
                 <span
                   aria-hidden="true"
-                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-[10px] font-bold ${
+                  className={`flex h-6 w-6 shrink-0 items-center justify-center font-mono text-[10px] font-bold ${
                     current
-                      ? "bg-brand-cyan text-[#07070D]"
+                      ? "bg-lamp text-[#07070D]"
                       : done
-                        ? "bg-brand-purple/25 text-brand-purple-light"
+                        ? "bg-violet/25 text-violet-ink"
                         : "bg-ink/[0.06] text-ink-subtle"
                   }`}
                 >

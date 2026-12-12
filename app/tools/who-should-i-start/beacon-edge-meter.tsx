@@ -22,14 +22,14 @@ import type { BreakdownPlayer, GroupEdge } from "@/lib/beacon-breakdown";
 
 /** Decorative only; every bar's number is also a real text node beside it. */
 const BAR_PALETTE = [
-  "bg-brand-purple",
-  "bg-brand-cyan",
+  "bg-violet",
+  "bg-lamp",
   "bg-signal-success",
-  "bg-signal-warning",
-  "bg-beacon",
+  "bg-lamp",
+  "bg-violet",
   "bg-ink-subtle",
   "bg-line-accent",
-  "bg-brand-purple/60",
+  "bg-violet/60",
 ];
 
 export function BeaconEdgeMeter({
@@ -84,7 +84,7 @@ export function BeaconEdgeMeter({
   return (
     <section
       aria-labelledby={headingId}
-      className="relative overflow-hidden rounded-modal border border-line bg-surface/60 p-5 sm:p-6"
+      className="relative overflow-hidden border border-line bg-surface/60 p-5 sm:p-6"
     >
       <span
         aria-hidden="true"
@@ -95,7 +95,7 @@ export function BeaconEdgeMeter({
         }}
       />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-brand-cyan">
+        <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-accent">
           <Gauge aria-hidden="true" className="h-3.5 w-3.5" />
           Beacon Edge
         </p>
@@ -104,7 +104,7 @@ export function BeaconEdgeMeter({
 
       <h3
         id={headingId}
-        className="mt-2 bg-clip-text text-2xl font-bold tracking-tight text-transparent forced-colors:text-ink sm:text-3xl"
+        className="mt-2 text-2xl font-bold tracking-tight forced-colors:text-ink sm:text-3xl"
         style={{ backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)" }}
       >
         {headline}

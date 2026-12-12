@@ -67,7 +67,7 @@ export function DraftRoomStatus({
     <section
       id={instanceId}
       aria-labelledby={`${instanceId}-heading`}
-      className="relative scroll-mt-40 overflow-hidden rounded-modal border border-brand-cyan/40 bg-surface/60 p-4 sm:p-5"
+      className="relative scroll-mt-40 overflow-hidden border border-accent/40 bg-surface/60 p-4 sm:p-5"
       style={{
         boxShadow: "0 0 80px -48px rgba(34, 211, 238, 0.6)",
         backgroundImage:
@@ -90,15 +90,15 @@ export function DraftRoomStatus({
       <div className="flex items-start gap-3">
         <span
           aria-hidden="true"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-card border border-brand-cyan/50 bg-base text-brand-cyan"
+          className="flex h-10 w-10 shrink-0 items-center justify-center border border-accent/50 bg-ground text-accent"
         >
           <Clock className="h-5 w-5" />
         </span>
         <div className="min-w-0">
-          <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-brand-cyan">
+          <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-accent">
             <span
               aria-hidden="true"
-              className="h-2 w-2 rounded-full bg-brand-cyan animate-pulse motion-reduce:animate-none"
+              className="h-2 w-2 bg-lamp animate-pulse motion-reduce:animate-none"
             />
             On the clock
           </p>
@@ -106,7 +106,7 @@ export function DraftRoomStatus({
             <>
               <p className="mt-0.5 flex items-baseline gap-2">
                 <span
-                  className="bg-clip-text font-mono text-3xl font-bold tabular-nums text-transparent sm:text-4xl"
+                  className="font-mono text-3xl font-bold tabular-nums sm:text-4xl"
                   style={{ backgroundImage: "linear-gradient(135deg, #22D3EE 0%, #A855F7 100%)" }}
                 >
                   {pickLabel}
@@ -115,7 +115,7 @@ export function DraftRoomStatus({
               </p>
               <p className="mt-0.5 text-sm">
                 {isYourTurn ? (
-                  <span className="font-semibold text-brand-cyan">Your pick. You are up.</span>
+                  <span className="font-semibold text-accent">Your pick. You are up.</span>
                 ) : (
                   <span className="text-ink-muted">{onTheClockTeam} is on the clock</span>
                 )}
@@ -130,7 +130,7 @@ export function DraftRoomStatus({
       <dl className="mt-4 space-y-1 border-t border-line/60 pt-3 text-sm">
         <div className="flex items-baseline justify-between gap-3">
           <dt className="font-semibold text-ink">Status</dt>
-          <dd className="text-brand-cyan">{statusWord}</dd>
+          <dd className="text-accent">{statusWord}</dd>
         </div>
         <div className="flex items-baseline justify-between gap-3">
           <dt className="shrink-0 font-semibold text-ink">Last pick</dt>
@@ -198,12 +198,12 @@ export function BestRemainingByPosition({
             }`}
           >
             <span className="flex items-center gap-2">
-              <span className="w-9 shrink-0 rounded-card border border-line bg-base px-1.5 py-0.5 text-center text-[11px] font-bold text-ink-muted">
+              <span className="w-9 shrink-0 border border-line bg-ground px-1.5 py-0.5 text-center text-[11px] font-bold text-ink-muted">
                 {pos}
               </span>
               <span className="truncate text-sm font-medium text-ink">{top!.name}</span>
             </span>
-            <span className="shrink-0 font-mono text-sm font-bold tabular-nums text-brand-purple">
+            <span className="shrink-0 font-mono text-sm font-bold tabular-nums text-violet-ink">
               {top!.value.toLocaleString()}
             </span>
           </li>

@@ -194,7 +194,7 @@ export default async function SignalCheckPage({
             {!settings.enabled || formats.length === 0 ? (
               <p
                 role="status"
-                className="rounded-card border border-line bg-surface/40 p-6 text-sm text-ink-muted"
+                className="border border-line bg-surface/40 p-6 text-sm text-ink-muted"
               >
                 {settings.publicLabel} is not available right now. Please check back soon.
               </p>
@@ -226,7 +226,7 @@ export default async function SignalCheckPage({
         <p className="mt-10 text-sm leading-relaxed text-ink-muted">
           <Link
             href="/guides/how-ff-beacon-works"
-            className="font-medium text-brand-cyan underline underline-offset-2 hover:text-brand-cyan/80"
+            className="font-medium text-accent underline underline-offset-2 hover:text-accent/80"
           >
             How FF Beacon's values and projections are built, site-wide
           </Link>
@@ -283,7 +283,7 @@ function Masthead({
           />
           <Link
             href="/rankings"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-surface px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             Player Rankings
             <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -322,10 +322,10 @@ function Masthead({
 
 function HeroBullet({ icon: Icon, title, body }: { icon: typeof Scale; title: string; body: string }) {
   return (
-    <li className="rounded-card border border-line bg-surface/60 p-2.5 text-center sm:p-4 sm:text-left">
+    <li className="border border-line bg-surface/60 p-2.5 text-center sm:p-4 sm:text-left">
       <span
         aria-hidden="true"
-        className="mx-auto flex h-9 w-9 items-center justify-center rounded-card border border-line bg-base text-brand-cyan sm:mx-0"
+        className="mx-auto flex h-9 w-9 items-center justify-center border border-line bg-ground text-accent sm:mx-0"
       >
         <Icon className="h-4 w-4" />
       </span>

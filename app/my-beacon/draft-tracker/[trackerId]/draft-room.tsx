@@ -499,7 +499,7 @@ export function DraftRoom({
   }
 
   const secondaryButton =
-    "inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-base px-3 text-sm font-semibold text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan aria-disabled:opacity-50";
+    "inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-3 text-sm font-semibold text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:opacity-50";
 
   return (
     <div className="space-y-6">
@@ -513,7 +513,7 @@ export function DraftRoom({
         glow
       >
         {sourceFallback && (
-          <p className="mb-4 rounded-card border border-brand-purple/40 bg-brand-purple/10 px-3 py-2 text-xs leading-relaxed text-ink">
+          <p className="mb-4 border border-violet-ink/40 bg-violet/10 px-3 py-2 text-xs leading-relaxed text-ink">
             {sourceFallback.from} does not publish {tracker.formatLabel}, so this
             board is using {sourceFallback.to}. Your saved source has not been
             changed.

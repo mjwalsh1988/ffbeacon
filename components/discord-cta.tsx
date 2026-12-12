@@ -126,7 +126,7 @@ export function DiscordCta() {
 
   return (
     <div
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-end px-4 pb-[calc(max(1rem,env(safe-area-inset-bottom))+var(--ffb-dock-h,0px))] sm:px-6 sm:pb-[max(1rem,env(safe-area-inset-bottom))]"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-end px-4 pb-[calc(max(1rem,env(safe-area-inset-bottom))+var(--ffb-dock-h,0px)+3.75rem)] sm:px-6 sm:pb-[calc(max(1rem,env(safe-area-inset-bottom))+3.75rem)] lg:pb-[max(1rem,env(safe-area-inset-bottom))]"
       // The outer wrapper is non-interactive so it doesn't block clicks on
       // page content; only the inner pill + dismiss button capture pointer events.
       //
@@ -139,13 +139,13 @@ export function DiscordCta() {
       // braces: docking is mobile-only, so the offset must never reach a wider
       // viewport even if a future publisher sets the var at every width.
     >
-      <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-brand-purple/40 bg-surface/95 p-1 pl-2 shadow-lg backdrop-blur">
+      <div className="pointer-events-auto flex items-center gap-2 border border-violet-ink/40 bg-surface/95 p-1 pl-2">
         <a
           href="/join"
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Join the FF Beacon Discord (opens in new tab)"
-          className="group inline-flex items-center gap-2 rounded-full bg-gradient-to-br from-brand-purple to-brand-cyan px-3 py-2 text-sm font-semibold text-black transition-transform hover:scale-[1.02] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:px-4"
+          className="group inline-flex items-center gap-2 text-violet-ink text-accent px-3 py-2 text-sm font-semibold text-black transition-transform hover:scale-[1.02] sm:px-4"
         >
           <DiscordGlyph className="h-5 w-5" />
           <span>Join the Discord</span>
@@ -154,7 +154,7 @@ export function DiscordCta() {
           type="button"
           onClick={dismiss}
           aria-label="Hide the Discord invite"
-          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-line/60 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="inline-flex h-8 w-8 items-center justify-center text-ink-muted transition-colors hover:bg-line/60 hover:text-ink"
         >
           <CloseGlyph className="h-4 w-4" />
         </button>

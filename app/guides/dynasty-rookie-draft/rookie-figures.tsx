@@ -39,10 +39,10 @@ const HERO = "font-mono text-4xl font-black leading-none tabular-nums text-ink s
 const FIGURE = "font-mono text-2xl font-black leading-none tabular-nums text-ink sm:text-3xl";
 const LABEL = "text-[10px] font-semibold uppercase tracking-wide text-ink-subtle";
 const NOTE = "text-xs leading-relaxed text-ink-muted";
-const LINK = "font-medium text-brand-cyan underline underline-offset-2 hover:text-brand-cyan/80";
+const LINK = "font-medium text-accent underline underline-offset-2 hover:text-accent/80";
 /** A player's name in a ruled row: a 44px target that still truncates. */
 const ROW_LINK =
-  "flex min-h-11 min-w-0 items-center text-sm font-semibold text-ink underline-offset-2 hover:text-brand-cyan hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+  "flex min-h-11 min-w-0 items-center text-sm font-semibold text-ink underline-offset-2 hover:text-accent hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 /** A week key (a UTC Monday) as a calendar date, read at noon so no zone moves it a day. */
 function weekDate(week: string, withYear = false): string {
@@ -127,9 +127,9 @@ function ShareBars({ shares, tone }: { shares: Share[]; tone: "cyan" | "purple" 
       {shares.map((s) => (
         <li key={s.key} className="grid grid-cols-[5.5rem_1fr_4.25rem] items-center gap-2 text-xs">
           <span className="font-medium text-ink">{s.label}</span>
-          <span aria-hidden="true" className="h-3 overflow-hidden rounded-sm bg-ink/[0.06]">
+          <span aria-hidden="true" className="h-3 overflow-hidden bg-ink/[0.06]">
             <span
-              className={`block h-full rounded-sm ${tone === "cyan" ? "bg-brand-cyan" : "bg-brand-purple"} ${
+              className={`block h-full ${tone === "cyan" ? "bg-lamp" : "bg-violet"} ${
                 s.pct === top ? "" : "opacity-45"
               }`}
               style={{ width: `${Math.max(s.pct, s.count > 0 ? 1 : 0)}%` }}
@@ -251,9 +251,9 @@ export function DraftMonthFigure({ facts }: { facts: RookieDraftFacts }) {
               <span className="whitespace-nowrap font-mono text-xs font-bold tabular-nums text-ink sm:text-sm">
                 {s.pct === 0 && s.count > 0 ? "<1%" : `${s.pct}%`}
               </span>
-              <span aria-hidden="true" className="mt-1 flex h-28 w-full items-end rounded-sm bg-ink/[0.04] sm:h-32">
+              <span aria-hidden="true" className="mt-1 flex h-28 w-full items-end bg-ink/[0.04] sm:h-32">
                 <span
-                  className={`block w-full rounded-sm ${s.pct === top ? "bg-brand-cyan" : "bg-brand-purple/60"}`}
+                  className={`block w-full ${s.pct === top ? "bg-lamp" : "bg-violet/60"}`}
                   style={{ height: `${top > 0 ? Math.max(2, (100 * s.pct) / top) : 0}%` }}
                 />
               </span>
@@ -275,7 +275,7 @@ export function DraftMonthFigure({ facts }: { facts: RookieDraftFacts }) {
 
 /* ---------- Lesson 4: the pick ladder ---------- */
 
-const ROUND_TONE = ["bg-brand-cyan", "bg-brand-purple", "bg-brand-purple/60", "bg-ink/40", "bg-ink/30", "bg-ink/25"];
+const ROUND_TONE = ["bg-lamp", "bg-violet", "bg-violet/60", "bg-ink/40", "bg-ink/30", "bg-ink/25"];
 
 export function PickLadderFigure({ market }: { market: PickMarket }) {
   const { ladder, sourceName, format, asOf } = market;
@@ -349,8 +349,8 @@ export function PickLadderFigure({ market }: { market: PickMarket }) {
               .map((s) => (
                 <li key={s.key} className="grid grid-cols-[4.75rem_1fr_2.5rem] items-center gap-2 text-xs sm:grid-cols-[5.5rem_1fr_6.5rem]">
                   <span className="font-medium text-ink">{s.label}</span>
-                  <span aria-hidden="true" className="h-4 overflow-hidden rounded-sm bg-ink/[0.06]">
-                    <span className={`block h-full rounded-sm ${ROUND_TONE[i] ?? "bg-ink/25"}`} style={{ width: `${Math.min(100, s.index)}%` }} />
+                  <span aria-hidden="true" className="h-4 overflow-hidden bg-ink/[0.06]">
+                    <span className={`block h-full ${ROUND_TONE[i] ?? "bg-ink/25"}`} style={{ width: `${Math.min(100, s.index)}%` }} />
                   </span>
                   <span className="text-right font-mono tabular-nums">
                     <span className="text-sm font-bold text-ink">{s.index}</span>
@@ -459,7 +459,7 @@ export function PriceCalendarFigure() {
         {PERIODS.map((p) => (
           <span
             key={p.months}
-            className={`h-3 rounded-sm ${p.move === "Rising" ? "bg-brand-cyan" : "bg-brand-purple/70"}`}
+            className={`h-3 ${p.move === "Rising" ? "bg-lamp" : "bg-violet/70"}`}
             style={{ gridColumn: `span ${p.span} / span ${p.span}` }}
           />
         ))}
@@ -468,8 +468,8 @@ export function PriceCalendarFigure() {
         {PERIODS.map((p) => (
           <li
             key={p.months}
-            className={`rounded-card border p-3 ${
-              p.move === "Rising" ? "border-brand-cyan/50 bg-brand-cyan/5" : "border-brand-purple/50 bg-brand-purple/5"
+            className={`border p-3 ${
+              p.move === "Rising" ? "border-accent/50 bg-accent/5" : "border-violet-ink/50 bg-violet/5"
             }`}
           >
             <span className="block font-mono text-[11px] uppercase tracking-[0.14em] text-ink-subtle">{p.months}</span>
@@ -618,8 +618,8 @@ export function PriceHistoryFigure({ market, history }: { market: PickMarket; hi
 /* ---------- Lesson 8: where the class went ---------- */
 
 const POSITION_CHIP: Record<string, string> = {
-  QB: "border-brand-purple/60 text-brand-purple",
-  RB: "border-brand-cyan/60 text-brand-cyan",
+  QB: "border-violet-ink/60 text-violet-ink",
+  RB: "border-accent/60 text-accent",
   WR: "border-line-accent text-ink",
   TE: "border-line text-ink-muted",
 };
@@ -686,7 +686,7 @@ export function ClassBoardFigure({ board }: { board: ClassBoard }) {
             <li key={p.rank} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 py-1.5 sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)_5.5rem]">
               <span className="flex min-w-0 items-center gap-2">
                 <span className="w-5 shrink-0 font-mono text-[11px] tabular-nums text-ink-subtle">{p.rank}</span>
-                <span className={`shrink-0 rounded-sm border px-1 font-mono text-[10px] font-bold ${POSITION_CHIP[p.position]}`}>
+                <span className={`shrink-0 border px-1 font-mono text-[10px] font-bold ${POSITION_CHIP[p.position]}`}>
                   {p.position}
                 </span>
                 {p.slug ? (
@@ -712,11 +712,11 @@ export function ClassBoardFigure({ board }: { board: ClassBoard }) {
                   style={{ left: at(p.earliest), right: `calc(100% - ${at(Math.min(p.latest, max))})` }}
                 />
                 <span
-                  className="absolute top-1/2 h-2 -translate-y-1/2 rounded-full bg-beacon opacity-80"
+                  className="absolute top-1/2 h-2 -translate-y-1/2 bg-violet opacity-80"
                   style={{ left: at(lo), right: `calc(100% - ${at(hi)})`, minWidth: "4px" }}
                 />
                 <span
-                  className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-base bg-ink"
+                  className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 border-2 border-ground bg-ink"
                   style={{ left: at(p.adp) }}
                 />
               </span>
@@ -782,11 +782,11 @@ export function QbGapFigure({ gap }: { gap: QbGap }) {
             )}
             <span className="flex items-baseline gap-3 text-right sm:order-3">
               <span>
-                <span className="block font-mono text-lg font-black leading-none tabular-nums text-brand-cyan">{pickLabel(r.superflex)}</span>
+                <span className="block font-mono text-lg font-black leading-none tabular-nums text-accent">{pickLabel(r.superflex)}</span>
                 <span className={`mt-0.5 block ${LABEL}`}>Superflex</span>
               </span>
               <span>
-                <span className="block font-mono text-lg font-black leading-none tabular-nums text-brand-purple">{pickLabel(r.oneQb)}</span>
+                <span className="block font-mono text-lg font-black leading-none tabular-nums text-violet-ink">{pickLabel(r.oneQb)}</span>
                 <span className={`mt-0.5 block ${LABEL}`}>One QB</span>
               </span>
             </span>
@@ -796,8 +796,8 @@ export function QbGapFigure({ gap }: { gap: QbGap }) {
                 className="absolute top-1/2 h-0.5 -translate-y-1/2 bg-ink/40"
                 style={{ left: at(Math.min(r.superflex, r.oneQb)), right: `calc(100% - ${at(Math.max(r.superflex, r.oneQb))})` }}
               />
-              <span className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-cyan" style={{ left: at(r.superflex) }} />
-              <span className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 bg-brand-purple" style={{ left: at(r.oneQb) }} />
+              <span className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 bg-lamp" style={{ left: at(r.superflex) }} />
+              <span className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 bg-violet" style={{ left: at(r.oneQb) }} />
             </span>
           </li>
         ))}

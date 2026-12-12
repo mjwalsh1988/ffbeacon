@@ -30,9 +30,9 @@ export default function WouldYouRatherError({
       <div className="mx-auto flex min-h-[60vh] max-w-2xl flex-col items-center justify-center px-4 py-20 sm:px-6 lg:px-8">
         <div
           role="alert"
-          className="w-full rounded-modal border border-line bg-surface-elevated px-8 py-10 text-center shadow-2xl shadow-black/40"
+          className="w-full border border-line bg-surface-elevated px-8 py-10 text-center"
         >
-          <p className="mb-2 text-sm font-medium uppercase tracking-wider text-brand-cyan">
+          <p className="mb-2 text-sm font-medium uppercase tracking-wider text-accent">
             Would You Rather
           </p>
           <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
@@ -46,13 +46,13 @@ export default function WouldYouRatherError({
             <button
               type="button"
               onClick={reset}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-card bg-beacon px-5 py-2.5 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="inline-flex min-h-11 items-center gap-1.5 bg-violet px-5 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               Retry
             </button>
             <Link
               href="/games"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-surface px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               Back to games
             </Link>

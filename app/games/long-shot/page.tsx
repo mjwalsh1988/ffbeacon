@@ -78,11 +78,11 @@ export default async function LongShotPage() {
     body = (
       <div className="space-y-8">
         <LongShotDemo />
-        <div className="mx-auto max-w-3xl rounded-[20px] border border-brand-cyan/40 bg-brand-cyan/5 p-5 text-center sm:p-6">
+        <div className="mx-auto max-w-3xl border border-accent/40 bg-accent/5 p-5 text-center sm:p-6">
           <p className="text-base text-ink">Today&apos;s five are waiting. An account is free.</p>
           <Link
             href="/login?next=/games/long-shot"
-            className="mt-4 inline-flex h-12 items-center justify-center rounded-card bg-brand-cyan px-6 text-base font-bold text-[#07070D] hover:bg-brand-cyan-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="mt-4 inline-flex h-12 items-center justify-center bg-lamp px-6 text-base font-bold text-[#07070D] hover:bg-lamp focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             Sign in to play
           </Link>

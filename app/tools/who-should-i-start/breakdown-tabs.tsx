@@ -67,14 +67,14 @@ export function BreakdownTabs({ tabs }: { tabs: BreakdownTab[] }) {
               tabIndex={selected ? 0 : -1}
               onClick={() => setActive(tab.id)}
               onKeyDown={(e) => onKeyDown(e, i)}
-              className={`relative -mb-px flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap px-1 pb-3 pt-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
+              className={`relative -mb-px flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap px-1 pb-3 pt-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                 selected ? "text-ink" : "text-ink-muted hover:text-ink"
               }`}
             >
               {tab.icon && (
                 <span
                   aria-hidden="true"
-                  className={selected ? "text-brand-cyan" : "text-ink-subtle"}
+                  className={selected ? "text-accent" : "text-ink-subtle"}
                 >
                   {tab.icon}
                 </span>
@@ -83,7 +83,7 @@ export function BreakdownTabs({ tabs }: { tabs: BreakdownTab[] }) {
               {/* Active-tab underline in the beacon gradient. */}
               <span
                 aria-hidden="true"
-                className="absolute inset-x-0 -bottom-px h-0.5 rounded-full"
+                className="absolute inset-x-0 -bottom-px h-0.5 "
                 style={{
                   backgroundImage: selected
                     ? "linear-gradient(90deg, #A855F7 0%, #22D3EE 100%)"
@@ -105,7 +105,7 @@ export function BreakdownTabs({ tabs }: { tabs: BreakdownTab[] }) {
           tabIndex={0}
           // The panel is a Tab stop, so it needs a ring a keyboard reader can
           // see when focus lands on it.
-          className="mt-5 rounded-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-cyan"
+          className="mt-5 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-focus"
         >
           {tab.content}
         </div>

@@ -33,7 +33,7 @@ export default async function BookmarksPage() {
   return (
     <div className="space-y-6">
       <section aria-labelledby="bookmarks-intro-heading">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
           Your bookmarks
         </p>
         <h2

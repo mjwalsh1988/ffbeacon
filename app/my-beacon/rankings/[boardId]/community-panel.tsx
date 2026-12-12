@@ -75,9 +75,9 @@ export function CommunityPanel({
   } else eligibility = "Counts toward the community rankings in its format.";
 
   return (
-    <aside aria-label="Community rankings" className="rounded-card border border-line bg-surface p-4">
+    <aside aria-label="Community rankings" className="border border-line bg-surface p-4">
       <div className="flex items-start gap-3">
-        <Users aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-brand-cyan" />
+        <Users aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
         <div className="min-w-0 flex-1 space-y-3">
           <div className="flex flex-wrap items-center gap-3">
             <button
@@ -88,13 +88,13 @@ export function CommunityPanel({
               aria-describedby={hintId}
               disabled={pending}
               onClick={toggle}
-              className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
-                !optOut ? "border-brand-purple bg-brand-purple/30" : "border-line bg-base"
+              className={`relative inline-flex h-6 w-11 shrink-0 items-center border transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
+                !optOut ? "border-violet-ink bg-violet/30" : "border-line bg-ground"
               }`}
             >
               <span
                 aria-hidden="true"
-                className={`inline-block h-4 w-4 transform rounded-full bg-ink transition-transform ${
+                className={`inline-block h-4 w-4 transform bg-ink transition-transform ${
                   !optOut ? "translate-x-6" : "translate-x-1"
                 }`}
               />
@@ -116,7 +116,7 @@ export function CommunityPanel({
                   id={formatId}
                   value={formatSlug}
                   onChange={(e) => setFormatSlug(e.target.value)}
-                  className="mt-1 min-h-11 rounded-card border border-line bg-base px-3 text-base text-ink focus:border-brand-purple focus:outline-none sm:text-sm"
+                  className="mt-1 min-h-11 border border-line bg-ground px-3 text-base text-ink focus:border-violet-ink focus:outline-none sm:text-sm"
                 >
                   <option value="">Choose a format</option>
                   {formats.map((f) => (
@@ -130,7 +130,7 @@ export function CommunityPanel({
                 type="button"
                 onClick={saveFormat}
                 disabled={!formatSlug || pending}
-                className="inline-flex min-h-11 items-center rounded-card border border-line px-3 text-sm font-medium text-ink hover:border-line-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-50"
+                className="inline-flex min-h-11 items-center border border-line px-3 text-sm font-medium text-ink hover:border-line-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
               >
                 Save format
               </button>

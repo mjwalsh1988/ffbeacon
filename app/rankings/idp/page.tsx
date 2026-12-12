@@ -56,7 +56,7 @@ function sectionId(position: IdpPosition): string {
   return positionNoun(position, "plural").replace(/ /g, "-");
 }
 
-const LINK_CLASS = "font-medium text-brand-cyan underline underline-offset-2 hover:text-brand-cyan/80";
+const LINK_CLASS = "font-medium text-accent underline underline-offset-2 hover:text-accent/80";
 
 const FAQ: FaqAccordionItem[] = [
   {
@@ -122,7 +122,7 @@ function TeamText({ team }: { team: string | null }) {
 function PositionTable({ position, rows }: { position: IdpPosition; rows: IdpRankingRow[] }) {
   const plural = positionHeading(position, "plural");
   return (
-    <div className="overflow-x-auto rounded-card border border-line">
+    <div className="overflow-x-auto border border-line">
       <table className="w-full text-left text-sm">
         <caption className="sr-only">{`${plural}, ranked by projected rest-of-season IDP points`}</caption>
         <thead className="bg-surface text-xs font-semibold uppercase tracking-wide text-ink-subtle">
@@ -156,7 +156,7 @@ function PositionTable({ position, rows }: { position: IdpPosition; rows: IdpRan
               <th scope="row" className="px-3 py-3 text-left font-normal">
                 <Link
                   href={`/players/${row.slug}`}
-                  className="inline-flex min-h-11 items-center font-medium text-ink hover:text-brand-cyan hover:underline"
+                  className="inline-flex min-h-11 items-center font-medium text-ink hover:text-accent hover:underline"
                 >
                   {row.name}
                 </Link>

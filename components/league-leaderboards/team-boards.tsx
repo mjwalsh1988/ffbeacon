@@ -28,7 +28,7 @@ function TeamName({ team, viewerRosterId }: { team: LeaderboardTeam; viewerRoste
       <SleeperAvatar avatarId={team.avatarId} title="" size={28} />
       <span className="min-w-0 break-words text-sm font-semibold text-ink">{teamLabel(team)}</span>
       {mine && (
-        <span className="shrink-0 rounded-full bg-brand-cyan/20 px-1.5 text-[9px] font-bold uppercase tracking-[0.1em] text-brand-cyan">
+        <span className="shrink-0 bg-accent/20 px-1.5 text-[9px] font-bold uppercase tracking-[0.1em] text-accent">
           Your team
         </span>
       )}
@@ -38,7 +38,7 @@ function TeamName({ team, viewerRosterId }: { team: LeaderboardTeam; viewerRoste
 
 function rowClass(mine: boolean) {
   return `flex min-h-14 items-center gap-2 px-3 py-2 sm:gap-3 sm:px-4 ${
-    mine ? "bg-brand-cyan/[0.06] shadow-[inset_3px_0_0_0_rgba(34,211,238,0.8)]" : ""
+    mine ? "bg-accent/[0.06] " : ""
   }`;
 }
 
@@ -170,8 +170,8 @@ export function GameList({
           <li key={`${g.week}-${g.homeId}`}>
             <Link
               href={href}
-              className={`group flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-ink/[0.03] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-cyan sm:px-4 ${
-                mine ? "bg-brand-cyan/[0.06] shadow-[inset_3px_0_0_0_rgba(34,211,238,0.8)]" : ""
+              className={`group flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-ink/[0.03] focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus sm:px-4 ${
+                mine ? "bg-accent/[0.06] " : ""
               }`}
             >
               {/* The figure leads in its own column from sm up. On a phone it
@@ -191,7 +191,7 @@ export function GameList({
                 <span className="sr-only">versus</span>
                 {side(away, g.awayPoints, g.winnerId === g.awayId)}
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="inline-flex items-baseline gap-1 rounded-full bg-ink/[0.07] px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums text-ink sm:hidden">
+                  <span className="inline-flex items-baseline gap-1 bg-ink/[0.07] px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums text-ink sm:hidden">
                     {pts(value)}
                     <span className="text-[9px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
                       {figure === "margin" ? "point margin" : "total"}
@@ -203,7 +203,7 @@ export function GameList({
               </div>
               <ChevronRight
                 aria-hidden="true"
-                className="h-4 w-4 shrink-0 text-ink-subtle transition-colors group-hover:text-brand-cyan"
+                className="h-4 w-4 shrink-0 text-ink-subtle transition-colors group-hover:text-accent"
               />
             </Link>
           </li>

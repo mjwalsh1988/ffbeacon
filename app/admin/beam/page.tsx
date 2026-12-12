@@ -79,7 +79,7 @@ export default async function AdminBeamPage() {
             <li key={page.href}>
               <Link
                 href={page.href}
-                className="flex min-h-[44px] items-center justify-between gap-2 rounded-card border border-line bg-surface px-3 py-2 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="flex min-h-[44px] items-center justify-between gap-2 border border-line bg-surface px-3 py-2 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 {page.label}
                 <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
@@ -105,7 +105,7 @@ export default async function AdminBeamPage() {
 
 function Stat({ label, value, hint }: { label: string; value: string; hint: string }) {
   return (
-    <div className="rounded-card border border-line bg-surface/60 p-4">
+    <div className="border border-line bg-surface/60 p-4">
       <dt className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-muted">
         {label}
       </dt>

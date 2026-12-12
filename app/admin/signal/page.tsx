@@ -26,9 +26,9 @@ export default async function AdminSignalPage() {
         <li>
           <Link
             href="/admin/signal/reports"
-            className="flex h-full flex-col rounded-card border border-line bg-surface p-5 transition-colors hover:border-brand-purple/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="flex h-full flex-col border border-line bg-surface p-5 transition-colors hover:border-violet-ink/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
-            <span className="flex items-center gap-2 text-brand-cyan">
+            <span className="flex items-center gap-2 text-accent">
               <Flag aria-hidden="true" className="h-5 w-5" />
               <span className="text-base font-semibold text-ink">
                 Moderation queue
@@ -37,7 +37,7 @@ export default async function AdminSignalPage() {
             <span className="mt-2 text-sm text-ink-muted">
               Review reported Wall posts and hide or restore them.
             </span>
-            <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-brand-cyan">
+            <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-accent">
               Open queue
               <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
             </span>
@@ -46,9 +46,9 @@ export default async function AdminSignalPage() {
         <li>
           <Link
             href="/admin/signal/reactions"
-            className="flex h-full flex-col rounded-card border border-line bg-surface p-5 transition-colors hover:border-brand-purple/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="flex h-full flex-col border border-line bg-surface p-5 transition-colors hover:border-violet-ink/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
-            <span className="flex items-center gap-2 text-brand-cyan">
+            <span className="flex items-center gap-2 text-accent">
               <Smile aria-hidden="true" className="h-5 w-5" />
               <span className="text-base font-semibold text-ink">
                 Reaction catalog
@@ -57,7 +57,7 @@ export default async function AdminSignalPage() {
             <span className="mt-2 text-sm text-ink-muted">
               Manage the reactions viewers can add to Wall posts and comments.
             </span>
-            <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-brand-cyan">
+            <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-accent">
               Open catalog
               <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
             </span>

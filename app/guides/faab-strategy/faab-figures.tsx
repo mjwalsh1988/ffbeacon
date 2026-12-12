@@ -229,9 +229,9 @@ const RUNGS: Rung[] = [
 ];
 
 const RUNG_TONE: Record<Rung["tone"], string> = {
-  cyan: "border-brand-cyan/60 bg-brand-cyan/10",
-  purple: "border-brand-purple/60 bg-brand-purple/10",
-  muted: "border-line bg-base/60",
+  cyan: "border-accent/60 bg-accent/10",
+  purple: "border-violet-ink/60 bg-violet/10",
+  muted: "border-line bg-ground/60",
 };
 
 export function BidLadderFigure() {
@@ -267,7 +267,7 @@ export function BidLadderFigure() {
         {RUNGS.map((r, i) => (
           <li
             key={r.label}
-            className={`flex flex-col rounded-card border p-3 ${RUNG_TONE[r.tone]}`}
+            className={`flex flex-col border p-3 ${RUNG_TONE[r.tone]}`}
           >
             <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
               <span className="sr-only">Rung {i + 1}: </span>
@@ -283,7 +283,7 @@ export function BidLadderFigure() {
           </li>
         ))}
       </ol>
-      <p className="mt-4 rounded-card border border-brand-cyan/30 bg-brand-cyan/5 px-3 py-2 text-sm text-ink">
+      <p className="mt-4 border border-accent/30 bg-accent/5 px-3 py-2 text-sm text-ink">
         The first two rungs came from the other teams. The third came from you.
         Keeping them apart is the whole skill.
       </p>
@@ -336,8 +336,8 @@ export function PickupWorthFigure() {
       }
     >
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-card border border-brand-cyan/60 bg-base/60 p-3">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-cyan">
+        <div className="border border-accent/60 bg-ground/60 p-3">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
             A team that needs a back
           </p>
           <dl className="mt-2 space-y-1.5 text-sm">
@@ -353,13 +353,13 @@ export function PickupWorthFigure() {
             </div>
             <div className="flex items-baseline justify-between gap-3 border-t border-line pt-1.5">
               <dt className="font-semibold text-ink">Worth to the lineup</dt>
-              <dd className="font-mono font-semibold tabular-nums text-brand-cyan">
+              <dd className="font-mono font-semibold tabular-nums text-accent">
                 about {total} points
               </dd>
             </div>
           </dl>
         </div>
-        <div className="rounded-card border border-line bg-base/60 p-3">
+        <div className="border border-line bg-ground/60 p-3">
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
             A team with three good backs
           </p>
@@ -381,7 +381,7 @@ export function PickupWorthFigure() {
           </dl>
         </div>
       </div>
-      <p className="mt-4 rounded-card border border-brand-cyan/30 bg-brand-cyan/5 px-3 py-2 text-sm text-ink">
+      <p className="mt-4 border border-accent/30 bg-accent/5 px-3 py-2 text-sm text-ink">
         Same player, same Sunday, two bids that should be nothing alike. You
         cannot score points from the bench.
       </p>

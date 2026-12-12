@@ -55,12 +55,12 @@ export interface HintControlsProps {
  * like every other one.
  */
 const TIER_BUTTON_BASE =
-  "relative flex min-h-[5rem] w-full flex-col justify-between gap-2 overflow-hidden rounded-card border-2 px-3 py-3 text-left shadow-lg transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:cursor-not-allowed disabled:opacity-60 motion-safe:transition-transform enabled:motion-safe:hover:-translate-y-0.5";
+  "relative flex min-h-[5rem] w-full flex-col justify-between gap-2 overflow-hidden border-2 px-3 py-3 text-left transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-60 motion-safe:transition-transform enabled:motion-safe:hover:-translate-y-0.5";
 
 function tierButtonClasses(warning: boolean) {
   return warning
-    ? `${TIER_BUTTON_BASE} border-signal-warning/70 bg-signal-warning/15 text-signal-warning shadow-signal-warning/10 hover:border-signal-warning hover:bg-signal-warning/25`
-    : `${TIER_BUTTON_BASE} border-transparent text-black shadow-brand-purple/30 enabled:hover:brightness-110`;
+    ? `${TIER_BUTTON_BASE} border-signal-warning/70 bg-signal-warning/15 text-signal-warning hover:border-signal-warning hover:bg-signal-warning/25`
+    : `${TIER_BUTTON_BASE} border-transparent text-black enabled:hover:brightness-110`;
 }
 
 /** The filled face plus the reversed rim. Omitted on the warning state, which
@@ -91,7 +91,7 @@ export function HintControls({
   return (
     <section
       aria-labelledby="hint-controls-heading"
-      className="relative mt-6 overflow-hidden rounded-modal border border-brand-purple/40 p-4 shadow-[0_0_70px_-38px_rgba(168,85,247,0.95)] sm:p-5"
+      className="relative mt-6 overflow-hidden border border-violet-ink/40 p-4 sm:p-5"
       style={{
         backgroundImage:
           "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.16) 0%, transparent 58%), radial-gradient(ellipse at 100% 0%, rgba(34, 211, 238, 0.08) 0%, transparent 60%)",

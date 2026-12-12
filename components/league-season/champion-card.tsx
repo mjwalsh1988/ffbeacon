@@ -49,7 +49,7 @@ export function ChampionCard({
       glow
     >
       <div
-        className="relative overflow-hidden rounded-card border border-brand-cyan/60 p-4 sm:p-5"
+        className="relative overflow-hidden border border-accent/60 p-4 sm:p-5"
         style={{
           backgroundImage:
             "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.22) 0%, transparent 62%), radial-gradient(ellipse at 100% 100%, rgba(34, 211, 238, 0.20) 0%, transparent 62%)",
@@ -66,7 +66,7 @@ export function ChampionCard({
         <div className="flex flex-wrap items-center gap-3 sm:gap-4">
           <span
             aria-hidden="true"
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-card border border-brand-cyan/50 bg-brand-cyan/10 text-brand-cyan sm:h-14 sm:w-14"
+            className="flex h-12 w-12 shrink-0 items-center justify-center border border-accent/50 bg-accent/10 text-accent sm:h-14 sm:w-14"
           >
             <Trophy className="h-6 w-6 sm:h-7 sm:w-7" />
           </span>
@@ -84,7 +84,7 @@ export function ChampionCard({
               {champion.name}
             </p>
             {champion.ownerLabel && (
-              <p className="truncate text-sm font-semibold text-brand-cyan">
+              <p className="truncate text-sm font-semibold text-accent">
                 {champion.ownerLabel}
               </p>
             )}

@@ -150,7 +150,7 @@ export function DefenderScoringProvider({
   return (
     <ScoringContext.Provider value={{ option }}>
       <fieldset
-        className="rounded-card border border-line bg-surface/60 p-4"
+        className="border border-line bg-surface/60 p-4"
         aria-describedby={`${groupId}-help`}
       >
         <legend className="px-1 text-sm font-semibold text-ink">Score this player as</legend>
@@ -164,10 +164,10 @@ export function DefenderScoringProvider({
             return (
               <label
                 key={o.id}
-                className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-card border px-3 py-2 text-sm transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-cyan ${
+                className={`flex min-h-11 cursor-pointer items-center gap-2 border px-3 py-2 text-sm transition-colors focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus ${
                   checked
-                    ? "border-brand-cyan bg-brand-cyan/10 text-ink"
-                    : "border-line bg-base/60 text-ink-muted hover:border-line-accent"
+                    ? "border-accent bg-accent/10 text-ink"
+                    : "border-line bg-ground/60 text-ink-muted hover:border-line-accent"
                 }`}
               >
                 <input
@@ -176,7 +176,7 @@ export function DefenderScoringProvider({
                   value={o.id}
                   checked={checked}
                   onChange={() => choose(o)}
-                  className="h-4 w-4 accent-brand-cyan"
+                  className="h-4 w-4 accent-accent"
                 />
                 <span className="min-w-0">
                   {o.id.startsWith("league:") ? (
@@ -346,7 +346,7 @@ export function DefenderGameLog({
                 key={w.week}
                 className={`align-top ${
                   w.status === "bye"
-                    ? "bg-black/55 shadow-[inset_0_3px_10px_-2px_rgba(0,0,0,0.9),inset_0_-3px_10px_-2px_rgba(0,0,0,0.9)]"
+                    ? "bg-black/55 "
                     : ""
                 }`}
               >
@@ -493,7 +493,7 @@ export function DefenderThisWeek({
       helper={`${engineDisplay} projection, ${option.label}`}
       headingLevel={headingLevel}
     >
-      <p className="font-mono text-3xl font-bold tabular-nums text-brand-purple">
+      <p className="font-mono text-3xl font-bold tabular-nums text-violet-ink">
         {pts.toFixed(1)}
         <span className="ml-2 font-sans text-sm font-medium text-ink-muted">projected points</span>
       </p>
@@ -516,7 +516,7 @@ export function DefenderThisWeek({
             <li key={link.href}>
               <a
                 href={link.href}
-                className="inline-flex min-h-11 items-center font-semibold text-brand-cyan underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-2 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 Your lineup in {link.name}
               </a>

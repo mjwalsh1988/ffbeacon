@@ -69,7 +69,7 @@ export function FavoritesEditor({
   return (
     <form
       onSubmit={submit}
-      className="space-y-6 rounded-card border border-line bg-surface p-5 sm:p-6"
+      className="space-y-6 border border-line bg-surface p-5 sm:p-6"
       aria-labelledby="signal-favorites-form-heading"
     >
       <h3 id="signal-favorites-form-heading" className="sr-only">
@@ -100,7 +100,7 @@ export function FavoritesEditor({
                 : "Favorite team cleared.",
             );
           }}
-          className="mt-2 h-11 w-full rounded-card border border-line bg-base px-3 text-base text-ink focus:border-brand-purple focus:outline-none sm:text-sm"
+          className="mt-2 h-11 w-full border border-line bg-ground px-3 text-base text-ink focus:border-violet-ink focus:outline-none sm:text-sm"
         >
           <option value="">No favorite team</option>
           {NFL_TEAMS.map((t) => (
@@ -128,7 +128,7 @@ export function FavoritesEditor({
         <button
           type="submit"
           disabled={pending || !dirty}
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-card bg-beacon px-5 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-50"
+          className="inline-flex h-11 items-center justify-center gap-2 bg-violet px-5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
         >
           <Save aria-hidden="true" className="h-4 w-4" />
           {pending ? "Saving..." : "Save favorites"}
@@ -295,7 +295,7 @@ function PlayerTypeahead({
       </label>
 
       {selected ? (
-        <div className="mt-2 flex items-center justify-between gap-3 rounded-card border border-line bg-base p-3">
+        <div className="mt-2 flex items-center justify-between gap-3 border border-line bg-ground p-3">
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-ink">
               {selected.name}
@@ -310,7 +310,7 @@ function PlayerTypeahead({
             onClick={clear}
             disabled={disabled}
             aria-label={`Clear ${selected.name} as your favorite player`}
-            className="inline-flex h-11 items-center gap-1.5 rounded-card border border-line px-3 text-xs font-semibold text-ink-muted hover:border-signal-danger/60 hover:text-signal-danger focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-40 sm:h-9"
+            className="inline-flex h-11 items-center gap-1.5 border border-line px-3 text-xs font-semibold text-ink-muted hover:border-signal-danger/60 hover:text-signal-danger focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40 sm:h-9"
           >
             <X aria-hidden="true" className="h-4 w-4" />
             Clear
@@ -345,7 +345,7 @@ function PlayerTypeahead({
               onFocus={() => setOpen(true)}
               onKeyDown={onKeyDown}
               placeholder="Start typing a player name"
-              className="w-full rounded-card border border-line bg-base px-3 py-2.5 text-base text-ink caret-brand-purple placeholder:text-ink-subtle focus:border-brand-purple focus:outline-none sm:text-sm"
+              className="w-full border border-line bg-ground px-3 py-2.5 text-base text-ink caret-violet-ink placeholder:text-ink-subtle focus:border-violet-ink focus:outline-none sm:text-sm"
             />
           </div>
 
@@ -355,7 +355,7 @@ function PlayerTypeahead({
 
           {showPanel && !showList && (
             // Sighted twin of the live status line; plain text, no listbox.
-            <div className="absolute left-0 right-0 z-30 mt-1 rounded-card border border-line bg-surface-elevated px-3 py-3 text-sm text-ink-subtle shadow-2xl shadow-black/50">
+            <div className="absolute left-0 right-0 z-30 mt-1 border border-line bg-surface-elevated px-3 py-3 text-sm text-ink-subtle">
               {loading ? "Searching..." : "No players match that name."}
             </div>
           )}
@@ -365,7 +365,7 @@ function PlayerTypeahead({
               id={listboxId}
               role="listbox"
               aria-label="Player results"
-              className="absolute left-0 right-0 z-30 mt-1 max-h-72 overflow-y-auto rounded-card border border-line bg-surface-elevated shadow-2xl shadow-black/50"
+              className="absolute left-0 right-0 z-30 mt-1 max-h-72 overflow-y-auto border border-line bg-surface-elevated"
             >
               {results.map((p, i) => {
                   const isActive = i === activeIdx;
@@ -381,7 +381,7 @@ function PlayerTypeahead({
                         commit(p);
                       }}
                       className={`flex cursor-pointer items-center justify-between gap-3 px-3 py-2 text-sm transition-colors ${
-                        isActive ? "bg-brand-purple/15 text-ink" : "text-ink-muted"
+                        isActive ? "bg-violet/15 text-ink" : "text-ink-muted"
                       }`}
                     >
                       <span className="min-w-0 flex-1 truncate text-ink">

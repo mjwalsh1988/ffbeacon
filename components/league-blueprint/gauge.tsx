@@ -35,7 +35,7 @@ export function Gauge({ activity, bands }: { activity: BlueprintActivity; bands:
       </div>
       <div className="min-w-0 pb-1">
         <p className={HERO_LABEL}>Recommended trade activity</p>
-        <p className="mt-1 bg-beacon bg-clip-text font-mono text-3xl font-black leading-none text-transparent sm:text-4xl">
+        <p className="mt-1 font-mono text-3xl font-black leading-none sm:text-4xl">
           {activity.band}
         </p>
         <p className={`mt-1 ${HERO_SUB}`}>{activity.score} of 100</p>

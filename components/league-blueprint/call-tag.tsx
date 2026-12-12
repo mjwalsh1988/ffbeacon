@@ -8,11 +8,11 @@ import { callLabel } from "@/lib/league-blueprint/calls";
 import type { CallStrength, PlayerCall } from "@/lib/league-blueprint/types";
 
 const BASE =
-  "inline-flex shrink-0 items-center rounded-md px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.12em]";
+  "inline-flex shrink-0 items-center px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.12em]";
 
 const TONE: Record<PlayerCall["call"], string> = {
   sell: "bg-signal-warning/15 text-signal-warning",
-  build: "bg-brand-purple/15 text-brand-purple-light",
+  build: "bg-violet/15 text-violet-ink",
   hold: "bg-ink/[0.07] text-ink-muted",
   cut: "bg-signal-danger/15 text-signal-danger",
 };

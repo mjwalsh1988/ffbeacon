@@ -97,7 +97,7 @@ export default function DonatePage() {
                 to put it right. The full wording lives in the{" "}
                 <Link
                   href="/terms"
-                  className="text-brand-cyan underline hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                  className="text-accent underline hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   Terms of Service
                 </Link>
@@ -110,7 +110,7 @@ export default function DonatePage() {
                 store a card number. What each processor collects is set out in the{" "}
                 <Link
                   href="/privacy"
-                  className="text-brand-cyan underline hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                  className="text-accent underline hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   Privacy Policy
                 </Link>
@@ -139,10 +139,10 @@ function CostItem({
   body: string;
 }) {
   return (
-    <li className="flex items-start gap-3 rounded-card border border-line bg-base/40 p-3">
+    <li className="flex items-start gap-3 border border-line bg-ground/40 p-3">
       <span
         aria-hidden="true"
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-card border border-line bg-surface text-brand-cyan"
+        className="flex h-9 w-9 shrink-0 items-center justify-center border border-line bg-surface text-accent"
       >
         <Icon className="h-4 w-4" />
       </span>

@@ -15,7 +15,7 @@ export function BoardName({ row }: { row: Pick<Row, "name" | "profileHref"> }) {
     <Link
       href={row.profileHref}
       aria-label={`${row.name}, open Signal profile`}
-      className="inline-flex min-h-11 min-w-11 items-center font-semibold text-ink underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan"
+      className="inline-flex min-h-11 min-w-11 items-center font-semibold text-ink underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
     >
       {row.name}
     </Link>
@@ -38,7 +38,7 @@ export function BoardRowItem({
   secondaryLabel: string | null;
 }) {
   return (
-    <li className={`flex items-center gap-3 border-b border-line py-2 pl-2 pr-1 ${row.isYou ? "border-l-2 border-l-brand-cyan" : ""}`}>
+    <li className={`flex items-center gap-3 border-b border-line py-2 pl-2 pr-1 ${row.isYou ? "border-l-2 border-l-accent" : ""}`}>
       <span className="w-11 shrink-0 text-xl font-black tabular-nums text-ink-muted">
         {row.rank}
         <span className="sr-only">. </span>
@@ -48,7 +48,7 @@ export function BoardRowItem({
         <span className="flex flex-wrap items-center gap-2">
           <BoardName row={row} />
           {row.isYou && (
-            <span className="rounded-full border border-brand-cyan px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-brand-cyan">
+            <span className="border border-accent px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-accent">
               You
             </span>
           )}

@@ -13,9 +13,9 @@ import { useId, useRef, useState, useTransition } from "react";
 import { setLeagueAccessSuspensionAction } from "./actions";
 
 const inputCls =
-  "mt-1 min-h-11 w-full min-w-40 rounded-card border border-line bg-base px-3 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+  "mt-1 min-h-11 w-full min-w-40 border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 const buttonCls =
-  "inline-flex min-h-11 items-center rounded-card border border-line px-4 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-60";
+  "inline-flex min-h-11 items-center border border-line px-4 text-sm font-semibold text-ink transition-colors hover:border-accent hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60";
 
 export function SuspensionForm({
   userId,

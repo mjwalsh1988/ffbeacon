@@ -14,7 +14,7 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 const STATUS_BADGE_CLASS: Record<string, string> = {
-  active: "border-brand-cyan/40 bg-brand-cyan/10 text-brand-cyan",
+  active: "border-accent/40 bg-accent/10 text-accent",
   won: "border-emerald-500/40 bg-emerald-500/10 text-emerald-300",
   solved_late: "border-amber-500/40 bg-amber-500/10 text-amber-300",
   failed: "border-red-500/40 bg-red-500/10 text-red-300",
@@ -24,7 +24,7 @@ const STATUS_BADGE_CLASS: Record<string, string> = {
 function StatusBadge({ status }: { status: string }) {
   return (
     <span
-      className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${
+      className={`inline-flex border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${
         STATUS_BADGE_CLASS[status] ?? STATUS_BADGE_CLASS.skipped
       }`}
     >
@@ -71,7 +71,7 @@ export async function RecentRoundsTable({ page }: { page: number }) {
 
   if (!rows || rows.length === 0) {
     return (
-      <p className="mt-4 rounded-card border border-line bg-surface/40 p-6 text-sm text-ink-muted">
+      <p className="mt-4 border border-line bg-surface/40 p-6 text-sm text-ink-muted">
         No Signal Scout rounds have been played yet.
       </p>
     );
@@ -94,7 +94,7 @@ export async function RecentRoundsTable({ page }: { page: number }) {
         tabIndex={0}
         role="region"
         aria-label="Recent Signal Scout rounds table, scrollable"
-        className="mt-4 overflow-x-auto rounded-card border border-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="mt-4 overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         <table className="w-max min-w-full border-collapse text-sm">
           <caption className="sr-only">
@@ -184,7 +184,7 @@ export async function RecentRoundsTable({ page }: { page: number }) {
 
 function ErrorBox({ message }: { message: string }) {
   return (
-    <p className="mt-4 rounded-card border border-signal-danger/40 bg-signal-danger/10 px-3 py-2 text-sm text-signal-danger">
+    <p className="mt-4 border border-signal-danger/40 bg-signal-danger/10 px-3 py-2 text-sm text-signal-danger">
       {message}
     </p>
   );

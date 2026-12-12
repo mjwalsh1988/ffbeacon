@@ -61,7 +61,7 @@ export function DeleteTrackerButton({
         }}
         aria-disabled={pending}
         aria-label={`Delete the draft ${trackerName}`}
-        className="inline-flex h-11 w-11 items-center justify-center rounded-card border border-line text-ink-muted transition-colors hover:border-signal-danger/60 hover:text-signal-danger focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan aria-disabled:opacity-50"
+        className="inline-flex h-11 w-11 items-center justify-center border border-line text-ink-muted transition-colors hover:border-signal-danger/60 hover:text-signal-danger focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:opacity-50"
       >
         <Trash2 aria-hidden="true" className="h-4 w-4" />
       </button>

@@ -32,7 +32,7 @@ import type { LineupTeamOption } from "@/lib/league-lineups/types";
 import type { LineupWeekOption } from "@/lib/league-lineups/weeks";
 
 const STEPPER =
-  "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-card border border-line text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:cursor-not-allowed disabled:opacity-40";
+  "inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-40";
 
 const FIRST_NOTE_ID = "lineup-week-first-note";
 const LAST_NOTE_ID = "lineup-week-last-note";
@@ -89,7 +89,7 @@ export function LineupControls({
   };
 
   return (
-    <div className="sticky top-[5.5rem] z-20 overflow-hidden rounded-modal border border-line bg-surface/80 backdrop-blur supports-[backdrop-filter]:bg-surface/60">
+    <div className="sticky top-[5.5rem] z-20 overflow-hidden border border-line bg-surface/80 supports-[backdrop-filter]:bg-surface/60">
       {/* pointer-events-none, like every other copy of this hairline on the
           site. It is absolutely positioned across the full width of the bar,
           so without it a pointer (and a screen reader following one) lands on

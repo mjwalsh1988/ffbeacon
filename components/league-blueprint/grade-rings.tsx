@@ -91,7 +91,7 @@ export function GradeRings({ grades, teamCount, number }: { grades: BlueprintGra
         role="region"
         aria-label="Grade marks by group, scrolls sideways on a narrow screen"
         tabIndex={0}
-        className="mt-6 overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="mt-6 overflow-x-auto focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         <table className="w-full border-collapse">
           <caption className="sr-only">The marks: grade, value rank, projected rank and the reason for each group</caption>

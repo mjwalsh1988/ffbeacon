@@ -23,7 +23,7 @@ export function BeaconPageShell({
     <div className="space-y-8">
       <BeaconSubNav />
       <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
           Values, Rankings, & Sources
         </p>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>

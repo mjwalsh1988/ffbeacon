@@ -65,10 +65,10 @@ export function BeamSettingsManager({
       {message && (
         <p
           role={message.kind === "error" ? "alert" : "status"}
-          className={`rounded-card border px-4 py-3 text-sm ${
+          className={`border px-4 py-3 text-sm ${
             message.kind === "error"
               ? "border-signal-danger bg-signal-danger/10 text-ink"
-              : "border-brand-cyan/50 bg-brand-cyan/10 text-ink"
+              : "border-accent/50 bg-accent/10 text-ink"
           }`}
         >
           {message.text}
@@ -232,12 +232,12 @@ export function BeamSettingsManager({
             const enabled = !settings.capabilities.disabled.includes(capability.id);
             return (
               <li key={capability.id}>
-                <label className="flex min-h-[44px] cursor-pointer items-start gap-3 rounded-card border border-line bg-base px-3 py-2">
+                <label className="flex min-h-[44px] cursor-pointer items-start gap-3 border border-line bg-ground px-3 py-2">
                   <input
                     type="checkbox"
                     checked={enabled}
                     onChange={(e) => toggleCapability(capability.id, e.target.checked)}
-                    className="mt-1 h-4 w-4 shrink-0 accent-[#22D3EE] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                    className="mt-1 h-4 w-4 shrink-0 accent-[#22D3EE] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                   />
                   <span>
                     <span className="block text-sm font-semibold text-ink">
@@ -258,12 +258,12 @@ export function BeamSettingsManager({
         title="Question log"
         blurb="Every question is recorded so the unanswered list has something to count. No raw IPs are stored, and rows are pruned automatically."
       >
-        <label className="flex min-h-[44px] items-center gap-3 rounded-card border border-line bg-base px-3 sm:col-span-2">
+        <label className="flex min-h-[44px] items-center gap-3 border border-line bg-ground px-3 sm:col-span-2">
           <input
             type="checkbox"
             checked={settings.logging.enabled}
             onChange={(e) => patch("logging", { enabled: e.target.checked })}
-            className="h-4 w-4 accent-[#22D3EE] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="h-4 w-4 accent-[#22D3EE] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           />
           <span className="text-sm font-semibold text-ink">Log questions</span>
         </label>
@@ -281,7 +281,7 @@ export function BeamSettingsManager({
       <button
         type="submit"
         disabled={pending}
-        className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-card bg-beacon px-5 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-60"
+        className="inline-flex min-h-[44px] items-center justify-center gap-2 bg-violet px-5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60"
       >
         <Save aria-hidden="true" className="h-4 w-4" />
         {pending ? "Saving..." : "Save settings"}
@@ -301,7 +301,7 @@ function Section({
 }) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className="rounded-card border border-line bg-surface/40 p-4 sm:p-5">
+    <section aria-labelledby={id} className="border border-line bg-surface/40 p-4 sm:p-5">
       <h2 id={id} className="text-base font-semibold text-ink">
         {title}
       </h2>
@@ -348,7 +348,7 @@ function NumberField({
           const next = Number(e.target.value);
           if (Number.isFinite(next)) onChange(next);
         }}
-        className="min-h-[44px] rounded-card border border-line bg-base px-3 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="min-h-[44px] border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       />
       {help && (
         <p id={helpId} className="text-xs leading-relaxed text-ink-muted">

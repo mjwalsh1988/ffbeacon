@@ -148,7 +148,7 @@ export function BudgetConverter() {
     <div
       role="group"
       aria-labelledby={`${inputId}-heading`}
-      className="rounded-2xl border border-line bg-base/50 p-3 [container-type:inline-size] sm:p-3.5"
+      className="border border-line bg-ground/50 p-3 [container-type:inline-size] sm:p-3.5"
     >
       {/* Side by side only when the converter itself has the room, which
           depends on the column it sits in rather than on the screen. */}
@@ -156,7 +156,7 @@ export function BudgetConverter() {
         <div className="flex min-w-0 items-start gap-2.5">
           <span
             aria-hidden="true"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-cyan/10 text-brand-cyan"
+            className="flex h-9 w-9 shrink-0 items-center justify-center bg-accent/10 text-accent"
           >
             <Wallet className="h-4 w-4" />
           </span>
@@ -177,8 +177,8 @@ export function BudgetConverter() {
               Season FAAB budget, in dollars
             </label>
             <div
-              className={`flex items-center rounded-xl border bg-surface focus-within:ring-2 focus-within:ring-brand-cyan ${
-                invalid ? "border-signal-danger" : "border-line focus-within:border-brand-cyan/70"
+              className={`flex items-center border bg-surface focus-within:ring-2 focus-within:ring-focus ${
+                invalid ? "border-signal-danger" : "border-line focus-within:border-accent/70"
               }`}
             >
               <span aria-hidden="true" className="pl-3 font-mono text-sm text-ink-subtle">
@@ -217,9 +217,9 @@ export function BudgetConverter() {
                 aria-pressed={budget === preset}
                 // A toggle: pressing the active budget again turns dollars off.
                 onClick={() => apply(budget === preset ? null : preset)}
-                className={`min-h-11 rounded-xl border px-2.5 font-mono text-sm font-semibold tabular-nums transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
+                className={`min-h-11 border px-2.5 font-mono text-sm font-semibold tabular-nums transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                   budget === preset
-                    ? "border-brand-cyan/60 bg-brand-cyan/15 text-brand-cyan"
+                    ? "border-accent/60 bg-accent/15 text-accent"
                     : "border-line bg-surface text-ink-muted hover:border-line-accent hover:text-ink"
                 }`}
               >
@@ -237,7 +237,7 @@ export function BudgetConverter() {
                 inputRef.current?.focus();
               }}
               aria-disabled={budget == null}
-              className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-line bg-surface px-2.5 text-sm font-medium text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
+              className="inline-flex min-h-11 items-center justify-center gap-1 border border-line bg-surface px-2.5 text-sm font-medium text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
             >
               <X aria-hidden="true" className="h-3.5 w-3.5" />
               Clear

@@ -168,7 +168,7 @@ export function MediaUploader({
   };
 
   return (
-    <div className="rounded-card border border-line bg-surface p-5 sm:p-6">
+    <div className="border border-line bg-surface p-5 sm:p-6">
       <p className="text-sm font-medium text-ink">{label}</p>
       <p className="mt-1 text-xs text-ink-subtle">{hint}</p>
 
@@ -180,12 +180,12 @@ export function MediaUploader({
           <img
             src={previewUrl}
             alt="Your current Signal banner"
-            className="h-28 w-full rounded-card border border-line object-cover"
+            className="h-28 w-full border border-line object-cover"
           />
         ) : (
           <div
             aria-hidden="true"
-            className="h-28 w-full rounded-card border border-dashed border-line bg-base/60"
+            className="h-28 w-full border border-dashed border-line bg-ground/60"
           />
         )}
       </div>
@@ -207,7 +207,7 @@ export function MediaUploader({
           type="button"
           disabled={pending}
           onClick={() => inputRef.current?.click()}
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-card bg-beacon px-4 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-50"
+          className="inline-flex h-11 items-center justify-center gap-2 bg-violet px-4 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
         >
           <Upload aria-hidden="true" className="h-4 w-4" />
           {previewUrl ? `Replace ${label.toLowerCase()}` : `Upload ${label.toLowerCase()}`}
@@ -217,7 +217,7 @@ export function MediaUploader({
             type="button"
             disabled={pending}
             onClick={remove}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-card border border-line bg-base px-4 text-sm font-semibold text-ink transition-colors hover:border-signal-danger/60 hover:text-signal-danger focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-50"
+            className="inline-flex h-11 items-center justify-center gap-2 border border-line bg-ground px-4 text-sm font-semibold text-ink transition-colors hover:border-signal-danger/60 hover:text-signal-danger focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
           >
             <Trash2 aria-hidden="true" className="h-4 w-4" />
             Remove

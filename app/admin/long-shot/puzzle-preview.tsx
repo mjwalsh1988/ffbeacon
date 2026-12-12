@@ -20,7 +20,7 @@ export function PuzzlePreview({ prompts, names }: { prompts: PreviewPrompt[]; na
   return (
     <ol className="space-y-4">
       {prompts.map((p) => (
-        <li key={p.position} className="rounded-card border border-line bg-surface/40 p-4">
+        <li key={p.position} className="border border-line bg-surface/40 p-4">
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-subtle">
             Prompt {p.position}, {TEMPLATE_LABELS[p.templateKey as TemplateKey] ?? p.templateKey}, {p.answers.length} answers
           </p>
@@ -29,7 +29,7 @@ export function PuzzlePreview({ prompts, names }: { prompts: PreviewPrompt[]; na
             {TIERS.map((t) => `${TIER_WORDS[t]} ${p.answers.filter((a) => a.tier === t).length}`).join(", ")}
           </p>
           <details className="mt-2">
-            <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-brand-cyan">
+            <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-accent">
               Show the {p.answers.length} answers
             </summary>
             <ul className="mt-2 grid gap-1 text-xs text-ink-muted sm:grid-cols-2">

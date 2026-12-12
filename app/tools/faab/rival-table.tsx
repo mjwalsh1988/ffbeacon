@@ -38,13 +38,13 @@ export function RivalTable({
   return (
     <section
       aria-labelledby={headingId}
-      className="rounded-card border border-line bg-surface/40 p-4"
+      className="border border-line bg-surface/40 p-4"
     >
       <h4
         id={headingId}
         className="flex items-center gap-2 text-sm font-semibold text-ink"
       >
-        <Users aria-hidden="true" className="h-4 w-4 text-brand-cyan" />
+        <Users aria-hidden="true" className="h-4 w-4 text-accent" />
         Who else wants him
       </h4>
 

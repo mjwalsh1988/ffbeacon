@@ -9,7 +9,7 @@ export function AdminHero() {
   // Rendered inside the admin content container (max-w-7xl, padded), so this
   // component does not re-apply width/horizontal padding.
   return (
-    <header className="relative overflow-hidden rounded-card border border-line bg-surface/40">
+    <header className="relative overflow-hidden border border-line bg-surface/40">
       <div
         aria-hidden="true"
         className="absolute inset-x-0 top-0 h-px"
@@ -27,7 +27,7 @@ export function AdminHero() {
         }}
       />
       <div className="relative px-5 py-10 sm:px-8 sm:py-12">
-        <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+        <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-accent">
           Admin
         </p>
         <h1 className="max-w-3xl text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">

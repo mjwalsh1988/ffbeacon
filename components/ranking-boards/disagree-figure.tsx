@@ -78,8 +78,8 @@ export function DisagreeFigure({
     >
       <DivergingBars
         rows={rows}
-        positiveClass="bg-brand-purple"
-        negativeClass="bg-brand-cyan"
+        positiveClass="bg-violet"
+        negativeClass="bg-lamp"
         labelWidthClass="sm:w-40"
       />
     </ChartFigure>

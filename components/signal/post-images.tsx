@@ -18,7 +18,7 @@ export function PostImages({ images }: { images: WallImage[] }) {
       {images.map((image, index) => (
         <li
           key={index}
-          className="overflow-hidden rounded-card border border-line bg-base"
+          className="overflow-hidden border border-line bg-ground"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img

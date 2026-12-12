@@ -73,7 +73,7 @@ export function LeagueShell({
       />
       <div className="w-full">
         <div className="min-w-0 flex-1">
-          <div className="relative overflow-hidden border-b border-line bg-base/40">
+          <div className="relative overflow-hidden border-b border-line bg-ground/40">
             {/* Beacon-gradient accent bar, decorative. */}
             <span
               aria-hidden="true"

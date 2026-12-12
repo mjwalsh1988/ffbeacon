@@ -44,7 +44,7 @@ export interface FilteredItem {
 type Status = { msg: string; error: boolean } | null;
 
 const btnClass =
-  "min-h-[44px] rounded-card border border-line bg-base px-3 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan disabled:opacity-50";
+  "min-h-[44px] border border-line bg-ground px-3 text-sm font-semibold text-ink transition-colors hover:border-accent disabled:opacity-50";
 
 function reasonLabel(reason: FilteredItem["reason"]): string {
   if (reason === "keyword") return "Blocked keyword";
@@ -113,12 +113,12 @@ export function FilteredManager({ items }: { items: FilteredItem[] }) {
           return (
             <li
               key={item.id}
-              className="rounded-card border border-line bg-surface/60 p-4"
+              className="border border-line bg-surface/60 p-4"
             >
               <PostContext post={item.post} label="Filtered post" />
               <p className="font-medium text-ink">
                 Filtered:{" "}
-                <span className="text-brand-cyan">
+                <span className="text-accent">
                   {reasonLabel(item.reason)}
                 </span>
               </p>

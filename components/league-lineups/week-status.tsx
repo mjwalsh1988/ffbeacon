@@ -34,24 +34,24 @@ type Tone = {
 const TONES: Record<WeekPhase, Tone> = {
   upcoming: {
     icon: <CalendarClock aria-hidden="true" className="h-5 w-5" />,
-    edge: "border-l-4 border-l-brand-purple",
+    edge: "border-l-4 border-l-violet-ink",
     // #C084FC rather than brand-purple for the LABEL. The chip is 11px bold,
     // nowhere near the large-text allowance, and #A855F7 measures about 3.8:1
     // once the banner's own purple glow lightens the ground under it. This is
     // 5.6:1 on the same ground. The border and fill are unchanged.
-    chip: "border-brand-purple/50 bg-brand-purple/10 text-[#C084FC]",
+    chip: "border-violet-ink/50 bg-violet/10 text-[#C084FC]",
     glow: "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.16) 0%, transparent 60%)",
   },
   live: {
     icon: <Radio aria-hidden="true" className="h-5 w-5" />,
-    edge: "border-l-4 border-l-brand-cyan",
-    chip: "border-brand-cyan/50 bg-brand-cyan/10 text-brand-cyan",
+    edge: "border-l-4 border-l-accent",
+    chip: "border-accent/50 bg-accent/10 text-accent",
     glow: "radial-gradient(ellipse at 0% 0%, rgba(34, 211, 238, 0.16) 0%, transparent 60%)",
   },
   final: {
     icon: <CheckCircle2 aria-hidden="true" className="h-5 w-5" />,
     edge: "border-l-4 border-l-line-accent",
-    chip: "border-line-accent bg-base/60 text-ink",
+    chip: "border-line-accent bg-ground/60 text-ink",
     glow: "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.10) 0%, transparent 60%)",
   },
   unsettled: {
@@ -87,11 +87,11 @@ export function WeekStatusBanner({
   return (
     <section
       aria-labelledby={headingId}
-      className={`relative overflow-hidden rounded-modal border border-line bg-surface/70 p-4 sm:p-5 ${tone.edge}`}
+      className={`relative overflow-hidden border border-line bg-surface/70 p-4 sm:p-5 ${tone.edge}`}
       style={{ backgroundImage: tone.glow }}
     >
       <div className="flex items-start gap-3">
-        <span className={`mt-0.5 shrink-0 rounded-full border p-2 ${tone.chip}`}>{tone.icon}</span>
+        <span className={`mt-0.5 shrink-0 border p-2 ${tone.chip}`}>{tone.icon}</span>
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
             {/* A HEADING, not a span. This is the page's orienting statement,
@@ -106,7 +106,7 @@ export function WeekStatusBanner({
               <span className="sr-only">, {season} season</span>
             </h2>
             <span
-              className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.12em] ${tone.chip}`}
+              className={`inline-flex items-center border px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.12em] ${tone.chip}`}
             >
               {status.label}
             </span>

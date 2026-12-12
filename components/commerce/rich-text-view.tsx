@@ -59,7 +59,7 @@ export function RichTextView({
                   href={block.href}
                   rel="noopener noreferrer"
                   target="_blank"
-                  className="inline-flex min-h-11 items-center break-all text-brand-cyan underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                  className="inline-flex min-h-11 items-center break-all text-accent underline underline-offset-2 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   {block.href}
                   <span className="sr-only"> (opens in a new tab)</span>

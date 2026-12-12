@@ -164,7 +164,7 @@ export function SleeperIdentityCard({
   return (
     <section
       aria-labelledby={headingId}
-      className={`rounded-card border border-brand-cyan/30 bg-surface/40 ${
+      className={`border border-accent/30 bg-surface/40 ${
         compact ? "p-3" : "p-4 sm:p-5"
       } ${className}`}
     >
@@ -183,13 +183,13 @@ export function SleeperIdentityCard({
             {acting ? (
               <>
                 Viewing as{" "}
-                <span className="text-brand-cyan">@{acting.username}</span> from
+                <span className="text-accent">@{acting.username}</span> from
                 this link
               </>
             ) : (
               <>
                 Using {toolName} as{" "}
-                <span className="text-brand-cyan">@{handle.username}</span>
+                <span className="text-accent">@{handle.username}</span>
               </>
             )}
           </Heading>
@@ -205,7 +205,7 @@ export function SleeperIdentityCard({
               {clearHref ? (
                 <Link
                   href={clearHref}
-                  className="text-brand-purple underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                  className="text-violet-ink underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   Switch to your saved handle, @{handle.username}
                 </Link>
@@ -221,7 +221,7 @@ export function SleeperIdentityCard({
           {compact && manageHref && (
             <Link
               href={manageHref}
-              className="inline-flex min-h-11 items-center gap-1.5 px-1 text-sm text-ink-subtle underline-offset-4 hover:text-brand-cyan hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="inline-flex min-h-11 items-center gap-1.5 px-1 text-sm text-ink-subtle underline-offset-4 hover:text-accent hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <Settings2 aria-hidden="true" className="h-3.5 w-3.5" />
               Manage
@@ -234,7 +234,7 @@ export function SleeperIdentityCard({
               onClick={() => (open ? close() : openByRequest())}
               aria-expanded={open}
               aria-controls={formId}
-              className="inline-flex h-11 min-h-11 items-center gap-1.5 rounded-card border border-line bg-surface px-4 text-sm font-medium text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="inline-flex h-11 min-h-11 items-center gap-1.5 border border-line bg-surface px-4 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               {open ? "Close" : changeLabel}
             </button>
@@ -272,7 +272,7 @@ export function SleeperIdentityCard({
         <button
           type="button"
           onClick={onRetry}
-          className="mt-1 inline-flex h-11 min-h-11 items-center rounded-card border border-line bg-surface px-4 text-sm font-medium text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="mt-1 inline-flex h-11 min-h-11 items-center border border-line bg-surface px-4 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           Retry
         </button>
@@ -287,7 +287,7 @@ export function SleeperIdentityCard({
         <p className="mt-4 text-sm">
           <Link
             href={manageHref}
-            className="inline-flex items-center gap-1.5 text-ink-subtle underline-offset-4 hover:text-brand-cyan hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex items-center gap-1.5 text-ink-subtle underline-offset-4 hover:text-accent hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <Settings2 aria-hidden="true" className="h-3.5 w-3.5" />
             Manage your Sleeper connection

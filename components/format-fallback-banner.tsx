@@ -21,7 +21,7 @@ export function FormatFallbackBanner({
     <p
       role="status"
       aria-live="polite"
-      className={`${className} rounded-card border border-dashed border-line bg-surface px-4 py-2 text-sm text-ink-muted`}
+      className={`${className} border border-dashed border-line bg-surface px-4 py-2 text-sm text-ink-muted`}
     >
       <span className="font-medium text-ink">Switched to {fallback.toName}</span> because{" "}
       {fallback.sourceName} doesn{"'"}t provide values for {fallback.fromName}.

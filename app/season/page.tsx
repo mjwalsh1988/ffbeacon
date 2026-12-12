@@ -317,7 +317,7 @@ export default async function SeasonPulsePage({
               {hasBoard && (
                 <a
                   href="#leaders"
-                  className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-card bg-beacon px-5 py-3 text-sm font-semibold text-[#07070D] transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:w-auto"
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 bg-violet px-5 py-3 text-sm font-semibold text-[#07070D] transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
                 >
                   <Search aria-hidden="true" className="h-4 w-4" />
                   Find a player&apos;s rank
@@ -325,7 +325,7 @@ export default async function SeasonPulsePage({
               )}
               <Link
                 href="/season/weather"
-                className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-card border border-line bg-surface px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:w-auto"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 border border-line bg-surface px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
               >
                 <CloudSun aria-hidden="true" className="h-4 w-4" />
                 This week&apos;s weather
@@ -415,7 +415,7 @@ export default async function SeasonPulsePage({
             action={
               <Link
                 href={weekPath(spotlightWeek)}
-                className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-brand-cyan hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-accent hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 All of week {spotlightWeek}
                 <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -478,7 +478,7 @@ export default async function SeasonPulsePage({
             action={
               <Link
                 href="/season/weather"
-                className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-brand-cyan hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-accent hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 Full forecasts
                 <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -505,7 +505,7 @@ export default async function SeasonPulsePage({
             action={
               <Link
                 href={weekPath(spotlightWeek)}
-                className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-brand-cyan hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-accent hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 Week {spotlightWeek} in full
                 <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -532,7 +532,7 @@ export default async function SeasonPulsePage({
             action={
               <Link
                 href="/season/stats"
-                className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-brand-cyan hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-accent hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 All stat leaders
                 <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />

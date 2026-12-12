@@ -127,7 +127,7 @@ export function ReactionsManager({ initial }: { initial: ReactionType[] }) {
       {region}
 
       {list.length === 0 ? (
-        <p className="rounded-card border border-line bg-surface/60 p-4 text-sm text-ink-muted">
+        <p className="border border-line bg-surface/60 p-4 text-sm text-ink-muted">
           No reactions yet. Add the first reaction below.
         </p>
       ) : (
@@ -135,7 +135,7 @@ export function ReactionsManager({ initial }: { initial: ReactionType[] }) {
           {list.map((rt, i) => (
             <li
               key={rt.id}
-              className="rounded-card border border-line bg-surface/60 p-4"
+              className="border border-line bg-surface/60 p-4"
             >
               {editing?.mode === "edit" && editing.id === rt.id ? (
                 <ReactionForm
@@ -191,7 +191,7 @@ export function ReactionsManager({ initial }: { initial: ReactionType[] }) {
                         type="button"
                         disabled={pending}
                         onClick={() => onDelete(rt)}
-                        className="inline-flex min-h-[44px] items-center rounded-card border border-signal-danger bg-signal-danger/10 px-3 text-sm font-semibold text-ink hover:bg-signal-danger/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-50"
+                        className="inline-flex min-h-[44px] items-center border border-signal-danger bg-signal-danger/10 px-3 text-sm font-semibold text-ink hover:bg-signal-danger/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
                       >
                         Yes, delete
                       </button>
@@ -199,7 +199,7 @@ export function ReactionsManager({ initial }: { initial: ReactionType[] }) {
                         type="button"
                         disabled={pending}
                         onClick={() => setConfirmingDelete(null)}
-                        className="inline-flex min-h-[44px] items-center rounded-card border border-line bg-base px-3 text-sm font-semibold text-ink hover:border-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-50"
+                        className="inline-flex min-h-[44px] items-center border border-line bg-ground px-3 text-sm font-semibold text-ink hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
                       >
                         Keep
                       </button>
@@ -214,7 +214,7 @@ export function ReactionsManager({ initial }: { initial: ReactionType[] }) {
                           setConfirmingDelete(null);
                           setEditing({ mode: "edit", id: rt.id });
                         }}
-                        className="inline-flex min-h-[44px] items-center rounded-card border border-line bg-base px-3 text-sm font-semibold text-ink hover:border-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-50"
+                        className="inline-flex min-h-[44px] items-center border border-line bg-ground px-3 text-sm font-semibold text-ink hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
                       >
                         Edit
                       </button>
@@ -226,7 +226,7 @@ export function ReactionsManager({ initial }: { initial: ReactionType[] }) {
                         disabled={pending}
                         aria-label={`Delete ${rt.label}`}
                         onClick={() => setConfirmingDelete(rt.id)}
-                        className="inline-flex min-h-[44px] items-center rounded-card border border-line bg-base px-3 text-sm font-semibold text-ink hover:border-signal-danger focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-50"
+                        className="inline-flex min-h-[44px] items-center border border-line bg-ground px-3 text-sm font-semibold text-ink hover:border-signal-danger focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
                       >
                         Delete
                       </button>
@@ -235,7 +235,7 @@ export function ReactionsManager({ initial }: { initial: ReactionType[] }) {
                         disabled={pending || i === 0}
                         aria-label={`Move ${rt.label} up (currently position ${i + 1} of ${list.length})`}
                         onClick={() => onMove(rt, "up")}
-                        className="min-h-[44px] min-w-[44px] rounded-card border border-line bg-base px-3 text-sm font-semibold text-ink hover:border-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-40"
+                        className="min-h-[44px] min-w-[44px] border border-line bg-ground px-3 text-sm font-semibold text-ink hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40"
                       >
                         <span aria-hidden="true">Up</span>
                       </button>
@@ -244,7 +244,7 @@ export function ReactionsManager({ initial }: { initial: ReactionType[] }) {
                         disabled={pending || i === list.length - 1}
                         aria-label={`Move ${rt.label} down (currently position ${i + 1} of ${list.length})`}
                         onClick={() => onMove(rt, "down")}
-                        className="min-h-[44px] min-w-[44px] rounded-card border border-line bg-base px-3 text-sm font-semibold text-ink hover:border-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-40"
+                        className="min-h-[44px] min-w-[44px] border border-line bg-ground px-3 text-sm font-semibold text-ink hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40"
                       >
                         <span aria-hidden="true">Down</span>
                       </button>
@@ -259,7 +259,7 @@ export function ReactionsManager({ initial }: { initial: ReactionType[] }) {
 
       <div className="mt-6">
         {editing?.mode === "create" ? (
-          <div className="rounded-card border border-brand-purple/40 bg-surface p-4">
+          <div className="border border-violet-ink/40 bg-surface p-4">
             <h3 className="text-base font-semibold text-ink">Add a reaction</h3>
             <ReactionForm
               key="create"
@@ -277,7 +277,7 @@ export function ReactionsManager({ initial }: { initial: ReactionType[] }) {
               setConfirmingDelete(null);
               setEditing({ mode: "create" });
             }}
-            className="inline-flex min-h-[44px] items-center rounded-card border border-brand-cyan bg-brand-cyan/10 px-4 text-sm font-semibold text-ink hover:bg-brand-cyan/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-50"
+            className="inline-flex min-h-[44px] items-center border border-accent bg-accent/10 px-4 text-sm font-semibold text-ink hover:bg-accent/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
           >
             Add a reaction
           </button>
@@ -296,7 +296,7 @@ function ReactionPreview({ rt }: { rt: ReactionType }) {
         width={32}
         height={32}
         unoptimized
-        className="h-8 w-8 shrink-0 rounded object-contain"
+        className="h-8 w-8 shrink-0 object-contain"
       />
     );
   }
@@ -408,7 +408,7 @@ function ReactionForm({
       {error && (
         <p
           role="alert"
-          className="rounded-card border border-signal-danger bg-signal-danger/10 px-3 py-2 text-sm text-ink"
+          className="border border-signal-danger bg-signal-danger/10 px-3 py-2 text-sm text-ink"
         >
           {error}
         </p>
@@ -424,7 +424,7 @@ function ReactionForm({
           value={label}
           maxLength={REACTION_LABEL_MAX}
           onChange={(e) => setLabel(e.target.value)}
-          className="min-h-[44px] rounded-card border border-line bg-base px-3 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="min-h-[44px] border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         />
       </div>
 
@@ -439,7 +439,7 @@ function ReactionForm({
           value={slug}
           maxLength={REACTION_SLUG_MAX}
           onChange={(e) => setSlug(e.target.value)}
-          className="min-h-[44px] rounded-card border border-line bg-base px-3 font-mono text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="min-h-[44px] border border-line bg-ground px-3 font-mono text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         />
       </div>
 
@@ -480,7 +480,7 @@ function ReactionForm({
             value={char}
             maxLength={REACTION_CHAR_MAX}
             onChange={(e) => setChar(e.target.value)}
-            className="min-h-[44px] w-24 rounded-card border border-line bg-base px-3 text-lg text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="min-h-[44px] w-24 border border-line bg-ground px-3 text-lg text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           />
         </div>
       ) : (
@@ -498,7 +498,7 @@ function ReactionForm({
               if (f) void onPickImage(f);
             }}
             aria-describedby={`${uid}-image-status`}
-            className="text-sm text-ink file:mr-3 file:min-h-[44px] file:rounded-card file:border file:border-line file:bg-base file:px-3 file:text-sm file:font-semibold file:text-ink"
+            className="text-sm text-ink file:mr-3 file:min-h-[44px] file:border file:border-line file:bg-ground file:px-3 file:text-sm file:font-semibold file:text-ink"
           />
           <p id={`${uid}-image-status`} aria-live="polite" className="text-sm text-ink-muted">
             {uploadStatus}
@@ -510,7 +510,7 @@ function ReactionForm({
               width={48}
               height={48}
               unoptimized
-              className="h-12 w-12 rounded border border-line object-contain"
+              className="h-12 w-12 border border-line object-contain"
             />
           )}
         </div>
@@ -521,7 +521,7 @@ function ReactionForm({
           type="button"
           disabled={busy}
           onClick={onSubmit}
-          className="inline-flex min-h-[44px] items-center rounded-card border border-brand-cyan bg-brand-cyan/10 px-4 text-sm font-semibold text-ink hover:bg-brand-cyan/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-50"
+          className="inline-flex min-h-[44px] items-center border border-accent bg-accent/10 px-4 text-sm font-semibold text-ink hover:bg-accent/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
         >
           {submitLabel}
         </button>
@@ -529,7 +529,7 @@ function ReactionForm({
           type="button"
           disabled={busy}
           onClick={onCancel}
-          className="inline-flex min-h-[44px] items-center rounded-card border border-line bg-base px-4 text-sm font-semibold text-ink hover:border-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-50"
+          className="inline-flex min-h-[44px] items-center border border-line bg-ground px-4 text-sm font-semibold text-ink hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
         >
           Cancel
         </button>

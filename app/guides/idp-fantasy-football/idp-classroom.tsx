@@ -20,12 +20,12 @@ import type { GuidePlayerLine } from "@/lib/guides/idp-seasons";
 import { MIN_GAMES, type StabilityFigure } from "@/lib/guides/idp-stability";
 import { REPEATS_AT, chaseOrIgnore } from "@/lib/guides/idp-scarcity";
 
-const PANEL = "mt-6 rounded-card border border-line bg-surface/50 p-4 sm:p-5";
+const PANEL = "mt-6 border border-line bg-surface/50 p-4 sm:p-5";
 const RADIO = (checked: boolean) =>
-  `flex min-h-11 cursor-pointer items-center gap-2 rounded-card border px-3 py-2 text-sm transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-cyan ${
+  `flex min-h-11 cursor-pointer items-center gap-2 border px-3 py-2 text-sm transition-colors focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus ${
     checked
-      ? "border-brand-cyan bg-brand-cyan/10 text-ink"
-      : "border-line bg-base/60 text-ink-muted hover:border-line-accent"
+      ? "border-accent bg-accent/10 text-ink"
+      : "border-line bg-ground/60 text-ink-muted hover:border-line-accent"
   }`;
 
 /* ---------- Scoring switcher ---------- */
@@ -168,7 +168,7 @@ export function ScoringSwitcher({
                 value={key}
                 checked={choice === key}
                 onChange={() => setChoice(key)}
-                className="h-4 w-4 accent-brand-cyan"
+                className="h-4 w-4 accent-accent"
               />
               <span className="font-medium">{key === "custom" ? "Custom" : IDP_PRESET_LABEL[key]}</span>
             </label>
@@ -201,7 +201,7 @@ export function ScoringSwitcher({
                     onChange={(e) =>
                       setCustom((prev) => ({ ...prev, [stat.key]: Number(e.target.value) }))
                     }
-                    className="mt-1 h-11 w-full accent-brand-cyan"
+                    className="mt-1 h-11 w-full accent-accent"
                   />
                 </div>
               );
@@ -210,7 +210,7 @@ export function ScoringSwitcher({
           <button
             type="button"
             onClick={() => setCustom(defaultCustom())}
-            className="mt-3 min-h-11 rounded-card border border-line px-3 text-sm text-ink-muted hover:border-line-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="mt-3 min-h-11 border border-line px-3 text-sm text-ink-muted hover:border-line-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             Reset to Sleeper default
           </button>
@@ -238,7 +238,7 @@ export function ScoringSwitcher({
                 <td className="py-1.5 pr-3 font-mono tabular-nums text-ink-muted">{i + 1}</td>
                 <th scope="row" className="py-1.5 pr-3 text-left font-medium text-ink">
                   {p.slug ? (
-                    <Link href={`/players/${p.slug}`} className="hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan">
+                    <Link href={`/players/${p.slug}`} className="hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus">
                       {p.name}
                     </Link>
                   ) : (
@@ -316,7 +316,7 @@ export function ReplacementLevel({
                 value={pos}
                 checked={position === pos}
                 onChange={() => setPosition(pos)}
-                className="h-4 w-4 accent-brand-cyan"
+                className="h-4 w-4 accent-accent"
               />
               <span className="font-medium">{positionNoun(pos, "plural")}</span>
             </label>
@@ -337,7 +337,7 @@ export function ReplacementLevel({
           value={taken}
           aria-valuetext={`${taken} ${taken === 1 ? positionNoun(position) : noun}`}
           onChange={(e) => setStarters(Number(e.target.value))}
-          className="mt-1 h-11 w-full accent-brand-cyan"
+          className="mt-1 h-11 w-full accent-accent"
           disabled={!usable}
         />
       </div>
@@ -448,7 +448,7 @@ export function ChaseOrIgnoreQuiz({ figures }: { figures: StabilityFigure[] }) {
                         value={c}
                         checked={picked === c}
                         onChange={() => pick(q, c)}
-                        className="h-4 w-4 accent-brand-cyan"
+                        className="h-4 w-4 accent-accent"
                       />
                       <span className="font-medium">{c === "chase" ? "Chase" : "Ignore"}</span>
                     </label>
@@ -518,7 +518,7 @@ export function StackingCheck() {
                 type="checkbox"
                 checked={opt.checked}
                 onChange={(e) => opt.set(e.target.checked)}
-                className="h-4 w-4 accent-brand-cyan"
+                className="h-4 w-4 accent-accent"
                 aria-describedby={`${id}-verdict`}
               />
               <span className="font-medium">{opt.label}</span>
@@ -558,14 +558,14 @@ export function InSeasonChecklist() {
         <ul role="list" className="space-y-2">
           {CHECKLIST.map((item, i) => (
             <li key={item}>
-              <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-card border border-line bg-base/60 px-3 py-2 text-sm text-ink-muted focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-cyan">
+              <label className="flex min-h-11 cursor-pointer items-start gap-3 border border-line bg-ground/60 px-3 py-2 text-sm text-ink-muted focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus">
                 <input
                   type="checkbox"
                   checked={done[i]}
                   onChange={(e) =>
                     setDone((prev) => prev.map((v, j) => (j === i ? e.target.checked : v)))
                   }
-                  className="mt-0.5 h-4 w-4 shrink-0 accent-brand-cyan"
+                  className="mt-0.5 h-4 w-4 shrink-0 accent-accent"
                 />
                 <span>{item}</span>
               </label>

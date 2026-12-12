@@ -1,5 +1,4 @@
-/* PulseLoader styles. Brand color is sourced from the Tailwind design tokens
-   via theme() so it stays in sync with tailwind.config.ts (no hex here). */
+/* PulseLoader styles. Flat ink strokes from the theme token; no gradient. */
 
 .inline {
   display: inline-flex;
@@ -18,15 +17,7 @@
 
 .icon {
   display: block;
-}
-
-/* Gradient stops pulled from the brand tokens. */
-.stopFrom {
-  stop-color: theme("colors.brand.purple");
-}
-
-.stopTo {
-  stop-color: theme("colors.brand.cyan");
+  color: rgb(var(--c-ink));
 }
 
 /* Pulse-wave arcs. Each one emanates from the arrowhead apex (32,30 in viewBox

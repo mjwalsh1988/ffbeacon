@@ -30,10 +30,10 @@ export function Podium({ rows }: { rows: BoardRow[] }) {
         return (
           <li
             key={row.rank}
-            className={`flex flex-col items-center justify-end gap-2 rounded-[20px] border border-line bg-base/60 px-3 py-4 text-center ${p.order} ${p.height}`}
+            className={`flex flex-col items-center justify-end gap-2 border border-line bg-ground/60 px-3 py-4 text-center ${p.order} ${p.height}`}
           >
             <span
-              className="rounded-full"
+              className=""
               style={{
                 padding: p.metal.ring,
                 background: p.metal.hex,
@@ -43,7 +43,7 @@ export function Podium({ rows }: { rows: BoardRow[] }) {
               <ImageWithFallback src={row.avatarUrl} alt="" size={p.avatar} className="block" />
             </span>
             <span
-              className="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-sm font-bold"
+              className="inline-flex items-center gap-1 border px-2.5 py-0.5 text-sm font-bold"
               style={{ borderColor: p.metal.hex, color: p.metal.hex }}
             >
               <Medal aria-hidden="true" className="h-4 w-4" />
@@ -52,7 +52,7 @@ export function Podium({ rows }: { rows: BoardRow[] }) {
             </span>
             <span className="max-w-full shrink-0 truncate">
               <BoardName row={row} />
-              {row.isYou && <span className="ml-1 text-xs font-bold text-brand-cyan">(You)</span>}
+              {row.isYou && <span className="ml-1 text-xs font-bold text-accent">(You)</span>}
             </span>
             <span className={`${p.figure} font-black leading-none tracking-tight tabular-nums text-ink`}>
               {row.figure}

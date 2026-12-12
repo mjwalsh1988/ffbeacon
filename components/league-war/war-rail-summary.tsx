@@ -190,7 +190,7 @@ export async function WarRailSummary({
           table below, and the table is what a screen reader reads. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none mt-3 rounded-card border border-line bg-base/50 p-1"
+        className="pointer-events-none mt-3 border border-line bg-ground/50 p-1"
       >
         <svg
           viewBox={`0 0 ${RAIL_BOX.width} ${RAIL_BOX.height}`}
@@ -276,10 +276,10 @@ export async function WarRailSummary({
                 <td className="py-1">
                   {/* The bar sits behind the figure rather than beside it, so a
                       340px rail spends its width on the number. */}
-                  <span className="relative flex h-5 items-center justify-end overflow-hidden rounded-[4px] bg-base/60 px-1.5">
+                  <span className="relative flex h-5 items-center justify-end overflow-hidden bg-ground/60 px-1.5">
                     <span
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-y-0 left-0 rounded-[4px]"
+                      className="pointer-events-none absolute inset-y-0 left-0 "
                       style={{
                         width: `${fill}%`,
                         backgroundImage: `linear-gradient(90deg, ${style.color}22 0%, ${style.color}55 100%)`,
@@ -302,14 +302,14 @@ export async function WarRailSummary({
       </p>
 
       {yourBestLine && (
-        <p className="mt-2 rounded-card border border-brand-purple/30 bg-brand-purple/5 px-2.5 py-1.5 text-xs text-ink-muted">
+        <p className="mt-2 border border-violet-ink/30 bg-violet/5 px-2.5 py-1.5 text-xs text-ink-muted">
           {yourBestLine}
         </p>
       )}
 
       <Link
         href={positionalWarHref}
-        className="mt-3 flex min-h-11 items-center gap-1.5 text-xs font-semibold text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="mt-3 flex min-h-11 items-center gap-1.5 text-xs font-semibold text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         Explore Positional WAR
         <ArrowRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />

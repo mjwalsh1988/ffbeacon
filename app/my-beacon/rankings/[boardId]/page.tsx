@@ -125,17 +125,17 @@ export default async function BoardEditorPage({
       <div>
         <Link
           href="/my-beacon/rankings"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           <ArrowLeft aria-hidden="true" className="h-4 w-4" />
           All boards
         </Link>
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center rounded-full border border-line bg-base px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-cyan">
+          <span className="inline-flex items-center border border-line bg-ground px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-accent">
             {scopeLabel(scope, board.includes_defenders)}
           </span>
           {boardFormat && (
-            <span className="inline-flex items-center rounded-full border border-line bg-base px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
+            <span className="inline-flex items-center border border-line bg-ground px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
               {boardFormat.display_name}
             </span>
           )}
@@ -145,7 +145,7 @@ export default async function BoardEditorPage({
             re-checks it two players at a time from the top or a chosen rank. */}
         <Link
           href={`/tools/custom-rankings?board=${board.id}`}
-          className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-card bg-beacon px-4 text-sm font-semibold text-black hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="mt-4 inline-flex min-h-11 items-center gap-2 bg-violet px-4 text-sm font-semibold text-on-violet hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           <GitCompare aria-hidden="true" className="h-4 w-4" />
           Build by comparing

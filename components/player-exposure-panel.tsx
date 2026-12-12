@@ -79,7 +79,7 @@ export function PlayerExposurePanel({
       ) : (
         <>
           {unsyncedLeagues > 0 && (
-            <p className="mb-4 rounded-card border border-line bg-base/50 px-3 py-2 text-xs leading-relaxed text-ink-muted">
+            <p className="mb-4 border border-line bg-ground/50 px-3 py-2 text-xs leading-relaxed text-ink-muted">
               {unsyncedLeagues} of your {totalLeagues + unsyncedLeagues} leagues
               are not synced yet, so they are not counted here. Sync them and
               they join these numbers automatically.
@@ -105,12 +105,12 @@ export function PlayerExposurePanel({
               query, which is a different thing from a query that found nothing
               and must not borrow its wording. */}
           {rows.length === 0 ? (
-            <p className="rounded-card border border-dashed border-line bg-base/40 px-4 py-5 text-sm text-ink-muted">
+            <p className="border border-dashed border-line bg-ground/40 px-4 py-5 text-sm text-ink-muted">
               Your rosters in these leagues are empty, so there is nothing to
               count yet.
             </p>
           ) : matches.length === 0 ? (
-            <p className="rounded-card border border-dashed border-line bg-base/40 px-4 py-5 text-sm text-ink-muted">
+            <p className="border border-dashed border-line bg-ground/40 px-4 py-5 text-sm text-ink-muted">
               Nothing matches &quot;{query}&quot;. Try a surname, a position, or
               part of a league name.
             </p>
@@ -171,7 +171,7 @@ export function PlayerExposurePanel({
                           if (window.getSelection()?.toString()) return;
                           toggle(row.sleeperPlayerId);
                         }}
-                        className="cursor-pointer border-t border-line/70 align-middle transition-colors first:border-t-0 hover:bg-base/50"
+                        className="cursor-pointer border-t border-line/70 align-middle transition-colors first:border-t-0 hover:bg-ground/50"
                       >
                         <td className="py-2.5 text-center">
                           <span className="font-mono text-xs font-semibold tabular-nums text-ink-muted">
@@ -193,7 +193,7 @@ export function PlayerExposurePanel({
                                 // Otherwise following the profile link would
                                 // also expand the row it is leaving.
                                 onClick={(event) => event.stopPropagation()}
-                                className="block truncate font-semibold text-ink hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                                className="block truncate font-semibold text-ink hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                               >
                                 {row.name}
                               </Link>
@@ -223,10 +223,10 @@ export function PlayerExposurePanel({
                           <div className="flex items-center justify-end gap-2">
                             <span
                               aria-hidden="true"
-                              className="hidden h-1.5 min-w-[2rem] flex-1 overflow-hidden rounded-full bg-line sm:block"
+                              className="hidden h-1.5 min-w-[2rem] flex-1 overflow-hidden bg-line sm:block"
                             >
                               <span
-                                className="block h-full rounded-full bg-beacon"
+                                className="block h-full bg-violet"
                                 style={{
                                   width: `${Math.max(row.sharePct, 2)}%`,
                                 }}
@@ -246,7 +246,7 @@ export function PlayerExposurePanel({
                               aria-expanded={isOpen}
                               aria-controls={regionId}
                               aria-label={`Leagues you own ${row.name} in`}
-                              className="-mr-2.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-card text-ink-muted transition-colors hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                              className="-mr-2.5 flex h-11 w-11 shrink-0 items-center justify-center text-ink-muted transition-colors hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                             >
                               <ChevronDown
                                 aria-hidden="true"
@@ -264,7 +264,7 @@ export function PlayerExposurePanel({
                           <td colSpan={4} className="pb-3 pl-9 pr-2 pt-0">
                             <div
                               id={regionId}
-                              className="rounded-card border border-line bg-base/50 px-3 py-2.5"
+                              className="border border-line bg-ground/50 px-3 py-2.5"
                             >
                               <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
                                 Owned in {row.leagueCount} of {totalLeagues}{" "}
@@ -281,7 +281,7 @@ export function PlayerExposurePanel({
                                         text line did not. */}
                                     <Link
                                       href={leagueHref(league, sleeperUsername)}
-                                      className="flex min-h-11 items-center gap-2 rounded-sm py-1 text-xs font-medium text-ink-muted hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                                      className="flex min-h-11 items-center gap-2 py-1 text-xs font-medium text-ink-muted hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                                     >
                                       <LeagueLogo
                                         avatarId={league.avatar}
@@ -324,7 +324,7 @@ function leagueHref(
 
 function EmptyState() {
   return (
-    <div className="rounded-card border border-dashed border-line bg-base/40 p-5">
+    <div className="border border-dashed border-line bg-ground/40 p-5">
       <p className="text-sm font-semibold text-ink">Nothing to count yet.</p>
       <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
         Exposure is built from the rosters we have already synced. Press Sync

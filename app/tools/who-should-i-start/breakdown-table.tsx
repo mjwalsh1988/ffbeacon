@@ -75,7 +75,7 @@ export function BreakdownTable({
         tabIndex={0}
         role="region"
         aria-label={`Category comparison for ${names.join(", ")}, scrollable`}
-        className="hidden overflow-x-auto rounded-card border border-line focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-cyan sm:block"
+        className="hidden overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus sm:block"
       >
         <table className="w-max min-w-full border-collapse text-sm sm:w-full">
           <caption className="sr-only">
@@ -107,7 +107,7 @@ export function BreakdownTable({
                     {metric.help}
                   </p>
                   {weight > 0 ? (
-                    <p className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-brand-cyan/80">
+                    <p className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-accent/80">
                       Counts {Math.round(weight * 100)}%
                       <span className="sr-only"> toward the verdict for this lens</span>
                     </p>
@@ -148,15 +148,15 @@ export function BreakdownTable({
           followed by a 2-up grid of cells (one per player), wrapping to more
           rows as the player count grows past two. Hidden at sm and up so it
           never duplicates the table above in the accessibility tree. */}
-      <div className="divide-y divide-line/60 rounded-card border border-line sm:hidden">
+      <div className="divide-y divide-line/60 border border-line sm:hidden">
         {rows.map(({ metric, cells, weight, hasData, isEven }) => (
           <div key={metric.key} className="p-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-brand-cyan">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-accent">
               {metric.label}
             </p>
             <p className="mt-0.5 text-[11px] leading-snug text-ink-subtle">{metric.help}</p>
             {weight > 0 ? (
-              <p className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-brand-cyan/80">
+              <p className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-accent/80">
                 Counts {Math.round(weight * 100)}%
                 <span className="sr-only"> toward the verdict for this lens</span>
               </p>
@@ -217,13 +217,13 @@ function Cell({
       </span>
       <p
         className={`font-mono text-[15px] font-semibold tabular-nums ${
-          isBest ? "text-brand-cyan" : "text-ink"
+          isBest ? "text-accent" : "text-ink"
         }`}
       >
         {showBeacon ? <BeaconValue show>{display}</BeaconValue> : display}
       </p>
       {isBest && (
-        <span className="inline-flex w-fit items-center gap-1 rounded-full border border-brand-cyan/50 bg-brand-cyan/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand-cyan">
+        <span className="inline-flex w-fit items-center gap-1 border border-accent/50 bg-accent/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-accent">
           <span aria-hidden="true">&#9670;</span> Best
         </span>
       )}
@@ -248,8 +248,8 @@ function MobileCell({
   const showBeacon = valueIsBeacon && display !== "-";
   return (
     <div
-      className={`flex min-h-[3.25rem] flex-col gap-1 rounded-card border px-3 py-2 ${
-        isBest ? "border-brand-cyan/50 bg-brand-cyan/10" : "border-line/60 bg-base/40"
+      className={`flex min-h-[3.25rem] flex-col gap-1 border px-3 py-2 ${
+        isBest ? "border-accent/50 bg-accent/10" : "border-line/60 bg-ground/40"
       }`}
     >
       {/* The player name is real, visible text here (not sr-only): on a
@@ -260,13 +260,13 @@ function MobileCell({
       </p>
       <p
         className={`font-mono text-[15px] font-semibold tabular-nums ${
-          isBest ? "text-brand-cyan" : "text-ink"
+          isBest ? "text-accent" : "text-ink"
         }`}
       >
         {showBeacon ? <BeaconValue show>{display}</BeaconValue> : display}
       </p>
       {isBest && (
-        <span className="inline-flex w-fit items-center gap-1 rounded-full border border-brand-cyan/50 bg-brand-cyan/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand-cyan">
+        <span className="inline-flex w-fit items-center gap-1 border border-accent/50 bg-accent/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-accent">
           <span aria-hidden="true">&#9670;</span> Best
         </span>
       )}

@@ -95,9 +95,9 @@ export function SectionNav({
     return (
       <nav
         aria-label={label}
-        className="sticky top-[4.5rem] z-20 -mx-4 border-b border-line bg-base/85 px-4 py-2 backdrop-blur-md sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 xl:hidden"
+        className="sticky top-[4.5rem] z-20 -mx-4 border-b border-line bg-ground/85 px-4 py-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 xl:hidden"
       >
-        <ul ref={barRef} role="list" className="beacon-scroll flex gap-1.5 overflow-x-auto pb-1">
+        <ul ref={barRef} role="list" className="ss-scroll flex gap-1.5 overflow-x-auto pb-1">
           {items.map((item) => {
             const current = item.id === active;
             return (
@@ -105,9 +105,9 @@ export function SectionNav({
                 <a
                   href={`#${item.id}`}
                   aria-current={current ? "location" : undefined}
-                  className={`flex min-h-11 items-center rounded-full border px-3.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
+                  className={`flex min-h-11 items-center border px-3.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                     current
-                      ? "border-brand-cyan bg-brand-cyan/15 text-brand-cyan underline decoration-2 underline-offset-4"
+                      ? "border-accent bg-accent/15 text-accent underline decoration-2 underline-offset-4"
                       : "border-line bg-surface/70 text-ink-muted hover:text-ink"
                   }`}
                 >
@@ -122,8 +122,8 @@ export function SectionNav({
   }
 
   return (
-    <nav aria-label={label} className="hidden rounded-modal border border-line bg-surface/50 p-4 xl:block">
-      <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-brand-cyan">On this page</p>
+    <nav aria-label={label} className="hidden border border-line bg-surface/50 p-4 xl:block">
+      <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">On this page</p>
       <ol role="list" className="mt-2 space-y-0.5">
         {items.map((item) => {
           const current = item.id === active;
@@ -132,13 +132,13 @@ export function SectionNav({
               <a
                 href={`#${item.id}`}
                 aria-current={current ? "location" : undefined}
-                className={`flex min-h-11 items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
-                  current ? "bg-brand-cyan/10 font-semibold text-ink" : "text-ink-muted hover:bg-ink/[0.04] hover:text-ink"
+                className={`flex min-h-11 items-center gap-2.5 px-2.5 py-1.5 text-sm transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
+                  current ? "bg-accent/10 font-semibold text-ink" : "text-ink-muted hover:bg-ink/[0.04] hover:text-ink"
                 }`}
               >
                 <span
                   aria-hidden="true"
-                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${current ? "bg-brand-cyan" : "bg-ink/20"}`}
+                  className={`h-1.5 w-1.5 shrink-0 ${current ? "bg-lamp" : "bg-ink/20"}`}
                 />
                 <span className="min-w-0">{item.title}</span>
               </a>

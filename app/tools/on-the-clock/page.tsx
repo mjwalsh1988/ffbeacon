@@ -160,7 +160,7 @@ export default async function OnTheClockPage({
         <p className="mt-8 text-sm leading-relaxed text-ink-muted">
           <Link
             href="/guides/how-ff-beacon-works"
-            className="font-medium text-brand-cyan underline underline-offset-2 hover:text-brand-cyan/80"
+            className="font-medium text-accent underline underline-offset-2 hover:text-accent/80"
           >
             The methodology behind every value on this board
           </Link>
@@ -181,10 +181,10 @@ export default async function OnTheClockPage({
 
 function FeatureOffNotice() {
   return (
-    <div className="mx-auto max-w-2xl rounded-modal border border-line bg-surface/50 p-6 text-center sm:p-8">
+    <div className="mx-auto max-w-2xl border border-line bg-surface/50 p-6 text-center sm:p-8">
       <span
         aria-hidden="true"
-        className="mx-auto flex h-12 w-12 items-center justify-center rounded-card border border-line bg-base text-brand-cyan"
+        className="mx-auto flex h-12 w-12 items-center justify-center border border-line bg-ground text-accent"
       >
         <Clock className="h-6 w-6" />
       </span>
@@ -198,7 +198,7 @@ function FeatureOffNotice() {
       </p>
       <Link
         href="/tools/league-pulse"
-        className="mt-5 inline-flex min-h-11 items-center gap-1.5 rounded-card bg-beacon px-4 py-2.5 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="mt-5 inline-flex min-h-11 items-center gap-1.5 bg-violet px-4 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         Open Sleeper League Pulse
       </Link>
@@ -246,7 +246,7 @@ function Masthead({ isMember, season }: { isMember: boolean; season: string }) {
           />
           <Link
             href="/rankings"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-surface px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             Player Rankings
             <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -295,10 +295,10 @@ function HeroBullet({
   body: string;
 }) {
   return (
-    <li className="mr-3 flex w-52 shrink-0 items-center gap-3 rounded-card border border-line bg-surface/60 p-3 sm:w-56">
+    <li className="mr-3 flex w-52 shrink-0 items-center gap-3 border border-line bg-surface/60 p-3 sm:w-56">
       <span
         aria-hidden="true"
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-card border border-line bg-base text-brand-cyan"
+        className="flex h-8 w-8 shrink-0 items-center justify-center border border-line bg-ground text-accent"
       >
         <Icon className="h-4 w-4" />
       </span>

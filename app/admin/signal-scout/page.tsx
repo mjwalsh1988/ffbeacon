@@ -218,9 +218,9 @@ export default async function SignalScoutAdminPage({
           </h2>
           <ul role="list" className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
             {stats.map((stat) => (
-              <li key={stat.label} className="rounded-card border border-line bg-surface/60 p-4">
+              <li key={stat.label} className="border border-line bg-surface/60 p-4">
                 <p
-                  className="bg-clip-text font-mono text-2xl font-bold tabular-nums text-transparent sm:text-3xl"
+                  className="font-mono text-2xl font-bold tabular-nums sm:text-3xl"
                   style={{ backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)" }}
                 >
                   {stat.value}
@@ -259,7 +259,7 @@ export default async function SignalScoutAdminPage({
             tabIndex={0}
             role="region"
             aria-label="Clue usage by tier table, scrollable"
-            className="mt-4 overflow-x-auto rounded-card border border-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="mt-4 overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <table className="w-full min-w-[420px] border-collapse text-sm">
               <caption className="sr-only">

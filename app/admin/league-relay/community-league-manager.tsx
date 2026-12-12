@@ -40,9 +40,9 @@ import {
 } from "./actions";
 
 const inputCls =
-  "min-h-11 w-full rounded-card border border-line bg-base px-3 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+  "min-h-11 w-full border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 const buttonCls =
-  "inline-flex min-h-11 items-center gap-2 rounded-card border border-line bg-base px-3 text-sm font-medium text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-11 items-center gap-2 border border-line bg-ground px-3 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-50";
 
 export interface CommunityLeagueView {
   id: string;
@@ -76,7 +76,7 @@ export function CommunityLeagueManager({ leagues }: { leagues: CommunityLeagueVi
           Community leagues ({leagues.length})
         </h3>
         {leagues.length === 0 ? (
-          <p className="rounded-card border border-line bg-surface/40 p-4 text-sm text-ink-muted">
+          <p className="border border-line bg-surface/40 p-4 text-sm text-ink-muted">
             None yet. Search above to nominate one. A nominated league resyncs every fifteen
             minutes and its activity gets written up.
           </p>
@@ -128,7 +128,7 @@ function AddLeague({
   }
 
   return (
-    <section aria-labelledby="add-league-heading" className="rounded-modal border border-line bg-surface/40 p-5">
+    <section aria-labelledby="add-league-heading" className="border border-line bg-surface/40 p-5">
       <h3 id="add-league-heading" className="text-sm font-semibold text-ink">
         Add a community league
       </h3>
@@ -177,7 +177,7 @@ function AddLeague({
               {hits.map((hit) => (
                 <li
                   key={hit.sleeperLeagueId}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-base p-3"
+                  className="flex flex-wrap items-center justify-between gap-3 border border-line bg-ground p-3"
                 >
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium text-ink">{hit.name}</p>
@@ -249,7 +249,7 @@ function LeagueRow({
     });
 
   return (
-    <div className="rounded-card border border-line bg-surface/40 p-4">
+    <div className="border border-line bg-surface/40 p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-ink">
@@ -357,10 +357,10 @@ function LeagueRow({
               return (
                 <label
                   key={type}
-                  className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-card border px-3 text-xs transition-colors ${
+                  className={`flex min-h-11 cursor-pointer items-center gap-2 border px-3 text-xs transition-colors ${
                     on
-                      ? "border-brand-cyan/60 bg-brand-cyan/10 text-brand-cyan"
-                      : "border-line bg-base text-ink-muted hover:border-line-accent"
+                      ? "border-accent/60 bg-accent/10 text-accent"
+                      : "border-line bg-ground text-ink-muted hover:border-line-accent"
                   }`}
                 >
                   <input
@@ -371,7 +371,7 @@ function LeagueRow({
                         t.includes(type) ? t.filter((x) => x !== type) : [...t, type],
                       )
                     }
-                    className="h-4 w-4 shrink-0 rounded border-line bg-base text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                    className="h-4 w-4 shrink-0 border-line bg-ground text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                   />
                   {RELAY_MESSAGE_LABEL[type]}
                 </label>
@@ -420,13 +420,13 @@ function LeagueRow({
             {preview.map((message, index) => (
               <article
                 key={`${message.type}-${index}`}
-                className="rounded-card border border-line bg-base p-4"
+                className="border border-line bg-ground p-4"
               >
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-brand-cyan">
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-accent">
                   {RELAY_MESSAGE_LABEL[message.type]}
                 </h4>
                 <p className="mt-0.5 text-[11px] text-ink-subtle">{message.note}</p>
-                <pre className="mt-3 max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-card bg-surface/60 p-3 text-xs leading-relaxed text-ink">
+                <pre className="mt-3 max-h-96 overflow-auto whitespace-pre-wrap break-words bg-surface/60 p-3 text-xs leading-relaxed text-ink">
                   {message.text}
                 </pre>
               </article>

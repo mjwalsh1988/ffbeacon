@@ -128,7 +128,7 @@ export default async function WouldYouRatherAdminPage() {
         <Stat label="Votes from Discord" value={discordVotes.toLocaleString()} />
       </dl>
 
-      <p className="mt-4 rounded-card border border-line bg-base/50 px-3.5 py-3 text-xs leading-relaxed text-ink-muted">
+      <p className="mt-4 border border-line bg-ground/50 px-3.5 py-3 text-xs leading-relaxed text-ink-muted">
         <span className="font-medium text-ink">Discord poll: </span>
         {settings.discord.enabled
           ? describeSchedule(settings.discord.post_hours)
@@ -158,7 +158,7 @@ export default async function WouldYouRatherAdminPage() {
         </p>
 
         {(recentlyServed ?? []).length === 0 ? (
-          <p className="mt-4 rounded-card border border-dashed border-line bg-base/40 px-4 py-6 text-center text-sm text-ink-muted">
+          <p className="mt-4 border border-dashed border-line bg-ground/40 px-4 py-6 text-center text-sm text-ink-muted">
             Nothing has been served yet.
           </p>
         ) : (
@@ -195,7 +195,7 @@ export default async function WouldYouRatherAdminPage() {
         </p>
 
         {(polls ?? []).length === 0 ? (
-          <p className="mt-4 rounded-card border border-dashed border-line bg-base/40 px-4 py-6 text-center text-sm text-ink-muted">
+          <p className="mt-4 border border-dashed border-line bg-ground/40 px-4 py-6 text-center text-sm text-ink-muted">
             No poll has been posted yet.
           </p>
         ) : (
@@ -207,7 +207,7 @@ export default async function WouldYouRatherAdminPage() {
             role="region"
             aria-label="Recent Discord polls"
             tabIndex={0}
-            className="beacon-scroll mt-4 overflow-x-auto rounded-card border border-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="ss-scroll mt-4 overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <table className="w-full min-w-[54rem] text-sm">
               <caption className="sr-only">
@@ -277,7 +277,7 @@ export default async function WouldYouRatherAdminPage() {
                     </Td>
                     <Td>
                       <span
-                        className={`rounded-full border px-2 py-0.5 text-xs ${
+                        className={`border px-2 py-0.5 text-xs ${
                           poll.status === "error"
                             ? "border-signal-danger/50 bg-signal-danger/10 text-signal-danger"
                             : poll.status === "ingested"
@@ -310,7 +310,7 @@ export default async function WouldYouRatherAdminPage() {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-card border border-line bg-surface/40 px-3.5 py-3">
+    <div className="border border-line bg-surface/40 px-3.5 py-3">
       <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
         {label}
       </dt>

@@ -29,7 +29,7 @@ export const POSITION_CHIP: Record<SeasonPosition, string> = {
 
 /** The house link: cyan on hover, a visible focus ring, never color alone in running text. */
 export const PULSE_LINK =
-  "font-medium text-ink underline decoration-ink/25 underline-offset-[3px] transition-colors hover:text-brand-cyan hover:decoration-brand-cyan/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+  "font-medium text-ink underline decoration-ink/25 underline-offset-[3px] transition-colors hover:text-accent hover:decoration-accent/70 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 /** One decimal, always: "26.0" lines up under "31.3". */
 export function points(value: number | null | undefined): string {
@@ -66,7 +66,7 @@ export function PositionBadge({
   const hasRank = rank !== null && rank !== undefined;
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center rounded-md border font-mono font-bold tabular-nums ${
+      className={`inline-flex shrink-0 items-center justify-center border font-mono font-bold tabular-nums ${
         size === "sm" ? "min-w-[2.6rem] px-1 py-0.5 text-[10px]" : "min-w-[3.1rem] px-1.5 py-1 text-xs"
       } ${POSITION_CHIP[position]}`}
     >
@@ -97,7 +97,7 @@ export function PlayerAvatar({
   if (position === "DEF") {
     return (
       <span
-        className="flex shrink-0 items-center justify-center rounded-md border border-line bg-base/60"
+        className="flex shrink-0 items-center justify-center border border-line bg-ground/60"
         style={{ width: size, height: size }}
       >
         <NflTeamLogo team={team} size={Math.round(size * 0.72)} />
@@ -142,7 +142,7 @@ export function TeamTag({ team, size = 16 }: { team: string | null; size?: numbe
 export function DiffChip({ value, context = "against the projection" }: { value: number; context?: string }) {
   return (
     <span
-      className={`inline-block rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums ${
+      className={`inline-block px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums ${
         value >= 0 ? "bg-signal-success/15 text-signal-success" : "bg-[#F87171]/15 text-[#F87171]"
       }`}
     >

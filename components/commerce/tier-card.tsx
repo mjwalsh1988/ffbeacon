@@ -52,7 +52,7 @@ function CardBody({ product }: { product: TierCardProduct }) {
         <PriceBlock cents={product.price_cents} />
       </div>
       {product.tagline && <p className="mt-3 text-sm leading-relaxed text-ink-muted">{product.tagline}</p>}
-      <p className="mt-3 text-sm font-medium text-brand-cyan">
+      <p className="mt-3 text-sm font-medium text-accent">
         Delivered {withinDays(product.turnaround_days)} of payment
       </p>
       <ul role="list" className="mt-4 space-y-2">
@@ -67,7 +67,7 @@ function CardBody({ product }: { product: TierCardProduct }) {
   );
 }
 
-const SHELL = "block rounded-card border bg-surface/60 p-5";
+const SHELL = "block border bg-surface/60 p-5";
 
 export function TierChoiceCard({
   product,
@@ -82,7 +82,7 @@ export function TierChoiceCard({
 }) {
   return (
     <label
-      className={`${SHELL} group cursor-pointer border-line transition-colors hover:border-line-accent has-[:checked]:border-brand-cyan has-[:checked]:ring-1 has-[:checked]:ring-brand-cyan has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-cyan`}
+      className={`${SHELL} group cursor-pointer border-line transition-colors hover:border-line-accent has-[:checked]:border-accent has-[:checked]:ring-1 has-[:checked]:ring-focus has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus`}
     >
       <input
         type="radio"
@@ -94,7 +94,7 @@ export function TierChoiceCard({
       />
       <CardBody product={product} />
       {/* The border color is not the only sign of the choice: a word appears with it. */}
-      <span className="mt-4 hidden items-center gap-1.5 text-xs font-bold text-brand-cyan group-has-[:checked]:inline-flex">
+      <span className="mt-4 hidden items-center gap-1.5 text-xs font-bold text-accent group-has-[:checked]:inline-flex">
         <Check aria-hidden="true" className="h-4 w-4" />
         Selected
       </span>
@@ -104,7 +104,7 @@ export function TierChoiceCard({
 
 /** The lit border for the review we point at (the one carrying a badge). */
 const HIGHLIGHT =
-  "border-brand-cyan/60 ring-1 ring-brand-cyan/40 shadow-[0_0_48px_-16px_rgba(34,211,238,0.55)]";
+  "border-accent/60 ring-1 ring-focus/40";
 
 export function TierCardStatic({
   product,
@@ -140,7 +140,7 @@ export function TierOfferCard({
       footer={
         <Link
           href={href as Route}
-          className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-card bg-beacon px-4 py-2.5 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 bg-violet px-4 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           Order the {product.name}
           <ArrowRight aria-hidden="true" className="h-4 w-4" />

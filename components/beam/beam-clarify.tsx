@@ -42,7 +42,7 @@ export function BeamClarify({
   return (
     <fieldset
       aria-disabled={disabled || undefined}
-      className="rounded-card border border-brand-purple/40 bg-gradient-to-br from-brand-purple/10 to-brand-cyan/10 p-4 sm:p-5"
+      className="border border-violet-ink/40 p-4 sm:p-5"
     >
       <legend className="px-1 text-base font-semibold text-ink">
         {clarification.prompt}
@@ -58,7 +58,7 @@ export function BeamClarify({
                 onPick({ value: option.value, label: option.label });
               }}
               aria-label={option.speech}
-              className="flex min-h-[44px] w-full flex-col items-start justify-center gap-0.5 rounded-card border border-line bg-base px-3 py-2 text-left transition-colors hover:border-brand-cyan/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-60"
+              className="flex min-h-[44px] w-full flex-col items-start justify-center gap-0.5 border border-line bg-ground px-3 py-2 text-left transition-colors hover:border-accent/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60"
             >
               <span className="text-sm font-semibold text-ink">{option.label}</span>
               {option.detail && (

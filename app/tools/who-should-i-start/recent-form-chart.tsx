@@ -120,7 +120,7 @@ export function RecentFormChart({ form }: { form: RecentForm | null | undefined 
 
   if (weeks.length === 0) {
     return (
-      <div className="rounded-card border border-line bg-base/30 px-3 py-2.5">
+      <div className="border border-line bg-ground/30 px-3 py-2.5">
         <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">Recent form</p>
         <p className="mt-0.5 text-sm leading-snug text-ink-muted">Not enough graded weeks to chart yet.</p>
       </div>
@@ -140,7 +140,7 @@ export function RecentFormChart({ form }: { form: RecentForm | null | undefined 
   const beat = graded.filter((w) => (w.actual as number) >= (w.projected as number)).length;
 
   return (
-    <div className="rounded-card border border-line bg-base/30 px-3 pb-2.5 pt-2.5">
+    <div className="border border-line bg-ground/30 px-3 pb-2.5 pt-2.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
         <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">Recent form</p>
         <p className="text-[11px] text-ink-muted">{caption}</p>
@@ -220,7 +220,7 @@ export function RecentFormChart({ form }: { form: RecentForm | null | undefined 
           <tr>
             <th scope="row" className="py-0.5 text-left font-semibold text-ink-muted">
               <span className="inline-flex items-center gap-1.5">
-                <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-sm" style={{ backgroundColor: BAR_COLOR }} />
+                <span aria-hidden="true" className="h-2 w-2 shrink-0 " style={{ backgroundColor: BAR_COLOR }} />
                 Scored
               </span>
             </th>
@@ -233,7 +233,7 @@ export function RecentFormChart({ form }: { form: RecentForm | null | undefined 
           <tr>
             <th scope="row" className="py-0.5 text-left font-semibold text-ink-muted">
               <span className="inline-flex items-center gap-1.5">
-                <span aria-hidden="true" className="h-0.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: TICK_COLOR }} />
+                <span aria-hidden="true" className="h-0.5 w-2.5 shrink-0 " style={{ backgroundColor: TICK_COLOR }} />
                 Projected
               </span>
             </th>

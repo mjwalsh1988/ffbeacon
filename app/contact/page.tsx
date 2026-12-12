@@ -216,7 +216,7 @@ const AFTER: Array<{ title: string; body: string }> = [
 ];
 
 const LINK_CLASS =
-  "text-brand-cyan underline hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+  "text-accent underline hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 export default function ContactPage() {
   const contactJsonLd = {
@@ -265,7 +265,7 @@ export default function ContactPage() {
               </p>
               <a
                 href={`mailto:${EMAIL}`}
-                className="mt-2 inline-flex min-h-11 items-center gap-2 break-all text-base font-semibold text-brand-cyan underline hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="mt-2 inline-flex min-h-11 items-center gap-2 break-all text-base font-semibold text-accent underline hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 <Mail aria-hidden="true" className="h-4 w-4 shrink-0" />
                 {EMAIL}
@@ -281,12 +281,12 @@ export default function ContactPage() {
                 {AFTER.map((step, index) => (
                   <li
                     key={step.title}
-                    className="rounded-card border border-line bg-base/40 p-3"
+                    className="border border-line bg-ground/40 p-3"
                   >
                     {/* One real text node for the step number. An aria-hidden
                         digit with an sr-only twin reads fine line by line and
                         goes quiet for a screen reader following the pointer. */}
-                    <span className="block font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-brand-cyan">
+                    <span className="block font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-accent">
                       Step {index + 1}
                     </span>
                     <span className="mt-1 block text-sm font-semibold text-ink">
@@ -364,7 +364,7 @@ export default function ContactPage() {
             {INCLUDE.map((item) => (
               <li
                 key={item.title}
-                className="rounded-card border border-line bg-base/40 p-3"
+                className="border border-line bg-ground/40 p-3"
               >
                 <h3 className="text-sm font-semibold text-ink">{item.title}</h3>
                 <p className="mt-1 text-xs leading-relaxed text-ink-muted">{item.body}</p>
@@ -410,10 +410,10 @@ function RouteCard({ route }: { route: ContactRoute }) {
   const Icon = route.icon;
   const color = route.accent === "purple" ? "#A855F7" : "#22D3EE";
   const actionClass =
-    "mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand-cyan underline hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+    "mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent underline hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
   return (
     <li
-      className="relative flex flex-col overflow-hidden rounded-card border border-line bg-base/50 p-4 sm:p-5"
+      className="relative flex flex-col overflow-hidden border border-line bg-ground/50 p-4 sm:p-5"
       style={{ boxShadow: `0 0 64px -46px ${color}99` }}
     >
       <span
@@ -425,7 +425,7 @@ function RouteCard({ route }: { route: ContactRoute }) {
       />
       <span
         aria-hidden="true"
-        className="flex h-10 w-10 items-center justify-center rounded-card border"
+        className="flex h-10 w-10 items-center justify-center border"
         style={{
           backgroundImage: `linear-gradient(135deg, ${color}26 0%, ${color}0D 100%)`,
           borderColor: `${color}59`,

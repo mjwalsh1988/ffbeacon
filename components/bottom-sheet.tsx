@@ -147,13 +147,13 @@ export function BottomSheet({
         type="button"
         aria-label="Close dialog"
         onClick={onClose}
-        className={`absolute inset-0 bg-black/70 transition-opacity duration-200 motion-reduce:transition-none ${
+        className={`absolute inset-0 bg-ground/80 transition-opacity duration-200 motion-reduce:transition-none ${
           entered ? "opacity-100" : "opacity-0"
         }`}
       />
       <div
         ref={sheetRef}
-        className={`relative flex max-h-[85vh] w-full max-w-2xl flex-col rounded-t-modal border-x border-t border-line bg-surface-elevated shadow-2xl shadow-black/60 transition-transform duration-300 ease-out motion-reduce:transition-none ${
+        className={`relative flex max-h-[85vh] w-full max-w-2xl flex-col border-x-2 border-t-6 border-line bg-ground text-ink transition-transform duration-300 ease-out motion-reduce:transition-none ${
           entered ? "translate-y-0" : "translate-y-full"
         }`}
         style={{
@@ -169,14 +169,14 @@ export function BottomSheet({
           {showClose && <span aria-hidden="true" className="h-11 w-11 shrink-0" />}
           <span
             aria-hidden="true"
-            className={`h-1.5 w-12 rounded-full bg-beacon opacity-60 ${showClose ? "mx-auto" : ""}`}
+            className={`h-1.5 w-12 bg-ink ${showClose ? "mx-auto" : ""}`}
           />
           {showClose && (
             <button
               type="button"
               onClick={onClose}
               aria-label={closeLabel}
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-card border border-line text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center border-2 border-line text-ink hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <X aria-hidden="true" className="h-4 w-4" />
             </button>
@@ -184,7 +184,7 @@ export function BottomSheet({
         </div>
         {/* Scroll the content if it outgrows the sheet so nothing is clipped
             below the viewport. The drag handle above stays pinned. */}
-        <div className="beacon-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div className="ss-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {children}
         </div>
       </div>

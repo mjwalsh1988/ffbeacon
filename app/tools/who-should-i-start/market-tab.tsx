@@ -93,7 +93,7 @@ export function MarketTab({
     <div className="space-y-5">
       <div>
         <h3 className="flex items-center gap-1.5 text-lg font-semibold tracking-tight text-ink sm:text-xl">
-          <LineChart aria-hidden="true" className="h-4 w-4 text-brand-cyan" />
+          <LineChart aria-hidden="true" className="h-4 w-4 text-accent" />
           What the market says
         </h3>
         <p className="mt-1 text-sm text-ink-muted">
@@ -131,7 +131,7 @@ function MarketCard({ side, style }: { side: MarketSide; style: SeriesStyle }) {
   return (
     <section
       aria-label={`${player.name} market read`}
-      className="rounded-card border bg-base/40 p-4"
+      className="border bg-ground/40 p-4"
       style={{ borderColor: `${style.color}66` }}
     >
       <p className="flex items-center gap-1.5 text-sm font-semibold" style={{ color: style.color }}>
@@ -224,7 +224,7 @@ function Stat({
   const toneClass =
     tone === "good" ? "text-signal-success" : tone === "bad" ? "text-signal-danger" : "text-ink";
   return (
-    <div className="rounded-card border border-line/60 bg-surface/40 px-2.5 py-2">
+    <div className="border border-line/60 bg-surface/40 px-2.5 py-2">
       <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
         {label}
       </dt>
@@ -453,10 +453,10 @@ function TradeEvidence({ sides }: { sides: MarketSide[] }) {
           id="trade-evidence-heading"
           className="flex items-center gap-1.5 text-sm font-semibold text-ink"
         >
-          <ArrowLeftRight aria-hidden="true" className="h-4 w-4 text-brand-cyan" />
+          <ArrowLeftRight aria-hidden="true" className="h-4 w-4 text-accent" />
           Real trades
         </h4>
-        <p className="mt-2 rounded-card border border-dashed border-line bg-base/40 px-4 py-4 text-sm text-ink-muted">
+        <p className="mt-2 border border-dashed border-line bg-ground/40 px-4 py-4 text-sm text-ink-muted">
           None of these players have turned up in a trade in any league we have synced. This fills
           in as more leagues run through League Pulse.
         </p>
@@ -471,7 +471,7 @@ function TradeEvidence({ sides }: { sides: MarketSide[] }) {
           id="trade-evidence-heading"
           className="flex items-center gap-1.5 text-sm font-semibold text-ink"
         >
-          <ArrowLeftRight aria-hidden="true" className="h-4 w-4 text-brand-cyan" />
+          <ArrowLeftRight aria-hidden="true" className="h-4 w-4 text-accent" />
           Real trades
         </h4>
         <p className="mt-1 text-xs text-ink-muted">
@@ -486,9 +486,9 @@ function TradeEvidence({ sides }: { sides: MarketSide[] }) {
           return (
             <details
               key={s.player.slug}
-              className="rounded-card border border-line bg-base/40 p-3"
+              className="border border-line bg-ground/40 p-3"
             >
-              <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-semibold text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan">
+              <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-semibold text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
                 <span>{s.player.name}</span>
                 <span className="text-xs font-normal text-ink-subtle">
                   {shown.length} trade{shown.length === 1 ? "" : "s"}
@@ -511,7 +511,7 @@ function TradeRow({ trade }: { trade: PlayerTrade }) {
   const when = trade.createdAtSleeper ? formatEasternDate(trade.createdAtSleeper) : null;
 
   return (
-    <li className="rounded-card border border-line bg-base/40 p-3">
+    <li className="border border-line bg-ground/40 p-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
         {/* The format, not the league. This is a public page about a player,
             so the room it happened in is nobody's business. */}
@@ -533,7 +533,7 @@ function TradeRow({ trade }: { trade: PlayerTrade }) {
                     <Link
                       key={p.sleeperPlayerId}
                       href={`/players/${p.slug}`}
-                      className="underline decoration-line underline-offset-2 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                      className="underline decoration-line underline-offset-2 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                     >
                       {p.name}
                     </Link>
@@ -555,7 +555,7 @@ function TradeRow({ trade }: { trade: PlayerTrade }) {
       {trade.sleeperLeagueId && (
         <Link
           href={`/leagues/${trade.sleeperLeagueId}/transactions`}
-          className="mt-2 inline-flex min-h-11 items-center text-[11px] font-medium text-brand-cyan hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="mt-2 inline-flex min-h-11 items-center text-[11px] font-medium text-accent hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           See this league&apos;s full transaction feed
         </Link>

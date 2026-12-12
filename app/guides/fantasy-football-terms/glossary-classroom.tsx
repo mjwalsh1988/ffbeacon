@@ -65,14 +65,14 @@ export function GlossaryFinder({ entries }: { entries: GlossarySearchEntry[] }) 
 
   return (
     <div
-      className="rounded-card p-px"
+      className="p-px"
       style={{ backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)" }}
     >
       {/* A search landmark, and Enter jumps to the best match. */}
       <form
         role="search"
         aria-label="Glossary"
-        className="rounded-card bg-surface-elevated p-4 sm:p-5"
+        className="bg-surface-elevated p-4 sm:p-5"
         onSubmit={(e) => {
           e.preventDefault();
           if (results[0]) window.location.hash = results[0].id;
@@ -100,7 +100,7 @@ export function GlossaryFinder({ entries }: { entries: GlossarySearchEntry[] }) 
             autoComplete="off"
             spellCheck={false}
             placeholder="OPRK, handcuff, W/R/T..."
-            className="min-h-11 w-full rounded-card border border-line bg-base/80 py-2 pl-9 pr-3 text-base text-ink placeholder:text-ink-subtle focus-visible:border-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:text-sm"
+            className="min-h-11 w-full border border-line bg-ground/80 py-2 pl-9 pr-3 text-base text-ink placeholder:text-ink-subtle focus-visible:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:text-sm"
           />
         </div>
 
@@ -117,7 +117,7 @@ export function GlossaryFinder({ entries }: { entries: GlossarySearchEntry[] }) 
               <li key={r.id}>
                 <a
                   href={`#${r.id}`}
-                  className="group flex min-h-11 items-start gap-3 rounded-card border border-line bg-base/60 px-3 py-2 transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                  className="group flex min-h-11 items-start gap-3 border border-line bg-ground/60 px-3 py-2 transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-semibold text-ink">
@@ -131,7 +131,7 @@ export function GlossaryFinder({ entries }: { entries: GlossarySearchEntry[] }) 
                   </span>
                   <ArrowRight
                     aria-hidden="true"
-                    className="mt-1 h-4 w-4 shrink-0 text-brand-cyan transition-transform motion-safe:group-hover:translate-x-0.5"
+                    className="mt-1 h-4 w-4 shrink-0 text-accent transition-transform motion-safe:group-hover:translate-x-0.5"
                   />
                 </a>
               </li>
@@ -148,7 +148,7 @@ export function GlossaryFinder({ entries }: { entries: GlossarySearchEntry[] }) 
               <li key={link.id}>
                 <a
                   href={`#${link.id}`}
-                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-card border border-line bg-base/60 px-3 font-mono text-sm text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center border border-line bg-ground/60 px-3 font-mono text-sm text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   {link.label}
                 </a>
@@ -240,10 +240,10 @@ export function ScoringSwitcher() {
     .join("; ")}.`;
 
   const radioClass = (checked: boolean) =>
-    `flex min-h-11 cursor-pointer items-center gap-2 rounded-card border px-3 py-2 text-sm transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-cyan ${
+    `flex min-h-11 cursor-pointer items-center gap-2 border px-3 py-2 text-sm transition-colors focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus ${
       checked
-        ? "border-brand-cyan bg-brand-cyan/10 text-ink"
-        : "border-line bg-base/60 text-ink-muted hover:border-line-accent"
+        ? "border-accent bg-accent/10 text-ink"
+        : "border-line bg-ground/60 text-ink-muted hover:border-line-accent"
     }`;
 
   return (
@@ -296,7 +296,7 @@ export function ScoringSwitcher() {
                   className="sr-only"
                 />
                 {checked ? (
-                  <CheckCircle2 aria-hidden="true" className="h-4 w-4 shrink-0 text-brand-cyan" />
+                  <CheckCircle2 aria-hidden="true" className="h-4 w-4 shrink-0 text-accent" />
                 ) : (
                   <Circle aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-subtle" />
                 )}
@@ -309,10 +309,10 @@ export function ScoringSwitcher() {
 
       <ol role="list" className="mt-4 space-y-2">
         {order.map((o, i) => (
-          <li key={o.key} className="rounded-card border border-line bg-surface/60 p-3">
+          <li key={o.key} className="border border-line bg-surface/60 p-3">
             <div className="flex items-baseline justify-between gap-3">
               <span className="min-w-0 text-sm font-semibold text-ink">
-                <span className="mr-2 font-mono text-brand-cyan">{i + 1}.</span>
+                <span className="mr-2 font-mono text-accent">{i + 1}.</span>
                 {o.name}
               </span>
               <span className="shrink-0 font-mono text-base font-semibold tabular-nums text-ink">
@@ -321,9 +321,9 @@ export function ScoringSwitcher() {
               </span>
             </div>
             {/* The bar repeats the number beside it. Decorative. */}
-            <span aria-hidden="true" className="mt-2 block h-2 w-full overflow-hidden rounded-full bg-base">
+            <span aria-hidden="true" className="mt-2 block h-2 w-full overflow-hidden bg-ground">
               <span
-                className="block h-full rounded-full motion-safe:transition-[width] motion-safe:duration-300"
+                className="block h-full motion-safe:transition-[width] motion-safe:duration-300"
                 style={{
                   width: `${(o.pts / MAX_PTS) * 100}%`,
                   backgroundImage: o.isTe
@@ -340,7 +340,7 @@ export function ScoringSwitcher() {
       <p aria-live="polite" aria-atomic="true" className="sr-only">
         {sentence}
       </p>
-      <p className="mt-3 rounded-card border border-brand-cyan/30 bg-brand-cyan/5 px-3 py-2 text-sm text-ink">
+      <p className="mt-3 border border-accent/30 bg-accent/5 px-3 py-2 text-sm text-ink">
         Same players, same Sunday. The only thing that changed is what a catch is worth, and it
         reshuffled the whole list.
       </p>

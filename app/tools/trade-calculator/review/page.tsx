@@ -98,7 +98,7 @@ export default async function TradeReviewPage({
               </p>
               <Link
                 href={`/login?next=${encodeURIComponent(here)}` as Route}
-                className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-card bg-beacon px-5 py-2.5 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:w-auto"
+                className="mt-4 inline-flex min-h-11 w-full items-center justify-center bg-violet px-5 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
               >
                 Sign in to order
               </Link>
@@ -114,7 +114,7 @@ export default async function TradeReviewPage({
                   <img src="/img/ff-beacon-mark-96.png" alt="" width={28} height={28} className="h-7 w-7 shrink-0" />
                   <span className="text-sm font-semibold text-ink">FF Beacon</span>
                   <span aria-hidden="true" className="h-3.5 w-px bg-line-accent" />
-                  <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-brand-cyan">Order form</span>
+                  <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-accent">Order form</span>
                 </p>
                 <h2 id={TITLE_ID} className="mt-5 text-2xl font-extrabold leading-tight tracking-tight text-ink sm:text-3xl">
                   Order a Trade Review

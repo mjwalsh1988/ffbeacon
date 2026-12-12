@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { SlidersHorizontal } from "lucide-react";
 import type { FormatLike } from "@/lib/format-fallback";
 import { FormatToggle, type FormatOption } from "@/components/format-toggle";
 import { SourceToggle, type SourceOption } from "@/components/source-toggle";
@@ -12,15 +11,18 @@ import {
 } from "@/components/info-tooltip";
 
 /**
- * Desktop-only popover that houses the data-source and league-format toggles
- * behind a single icon button, freeing up horizontal space in the header for
- * the primary navigation. Mobile keeps both toggles inline in the slide-out
- * drawer (see components/app-shell/app-mobile-nav.tsx), so this component
- * renders nothing there.
+ * The popover that houses the data-source and league-format toggles. It has two
+ * faces and one panel:
+ *
+ *   - "strip" (the masthead strip, lg and up): "Format: <name>" and
+ *     "Values: <source>" as one underlined accent trigger.
+ *   - "phone" (the compact header, below lg): one ss-label line with the format
+ *     and "<source> values", and a "Change" control.
  *
  * The two controls inside are the exact same SourceToggle / FormatToggle used
  * everywhere else, so selection behavior, the format-fallback warnings, and the
- * screen-reader announcements are unchanged; they're just relocated.
+ * screen-reader announcements are unchanged; they are just relocated. The
+ * navigation drawer carries the same two controls as well.
  */
 export function PreferencesMenu({
   formats,
@@ -29,6 +31,7 @@ export function PreferencesMenu({
   initialSourceSlug,
   allFormats,
   supportedFormatSlugs,
+  variant = "strip",
 }: {
   formats: FormatOption[];
   initialFormatSlug: string | null;
@@ -36,11 +39,22 @@ export function PreferencesMenu({
   initialSourceSlug: string | null;
   allFormats: FormatLike[];
   supportedFormatSlugs: string[] | null;
+  variant?: "strip" | "phone";
 }) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const headingId = useId();
+
+  const formatName =
+    formats.find((f) => f.slug === initialFormatSlug)?.display_name ??
+    formats.find((f) => f.is_default)?.display_name ??
+    formats[0]?.display_name ??
+    "";
+  const sourceName =
+    sources.find((s) => s.slug === initialSourceSlug)?.display_name ??
+    sources[0]?.display_name ??
+    "";
 
   // Close on Escape and on outside pointerdown. The inner toggle menus live
   // inside this panel's DOM subtree, so interacting with them counts as
@@ -72,23 +86,46 @@ export function PreferencesMenu({
     };
   }, [open]);
 
+  const isPhone = variant === "phone";
+  const settingsName = "Data source and league format settings";
+
   return (
-    <div className="relative">
+    <div className={isPhone ? "relative flex items-center justify-between gap-3" : "relative"}>
+      {isPhone && (
+        <span className="ss-label min-w-0 truncate">
+          {formatName} / {sourceName} values
+        </span>
+      )}
       <button
         ref={triggerRef}
         type="button"
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label="Data source and league format settings"
+        aria-label={
+          isPhone
+            ? `Change. ${settingsName}`
+            : `Format: ${formatName}. Values: ${sourceName}. ${settingsName}`
+        }
         title="Source and format settings"
         onClick={() => setOpen((prev) => !prev)}
-        className="inline-flex h-9 items-center gap-1.5 rounded-card border border-line bg-surface px-3 text-sm font-medium text-ink transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className={
+          isPhone
+            ? "ss-label inline-flex min-h-[44px] shrink-0 items-center px-1 font-bold text-accent underline underline-offset-2"
+            : "inline-flex min-h-[44px] items-center gap-4 ss-label"
+        }
       >
-        <SlidersHorizontal aria-hidden="true" className="h-4 w-4 text-ink-muted" />
-        <span>Values</span>
-        <span aria-hidden="true" className="text-ink-subtle">
-          ▾
-        </span>
+        {isPhone ? (
+          "Change"
+        ) : (
+          <>
+            <span>
+              Format: <span className="text-accent underline underline-offset-2">{formatName}</span>
+            </span>
+            <span>
+              Values: <span className="text-accent underline underline-offset-2">{sourceName}</span>
+            </span>
+          </>
+        )}
       </button>
 
       {open && (
@@ -96,21 +133,18 @@ export function PreferencesMenu({
           ref={panelRef}
           role="dialog"
           aria-labelledby={headingId}
-          className="absolute right-0 z-40 mt-2 w-72 rounded-card border border-line bg-surface-elevated p-4 shadow-2xl shadow-black/50"
+          className={`absolute z-50 border-2 border-line bg-ground p-4 text-ink ${
+            isPhone ? "inset-x-0 top-full mt-1" : "left-0 top-full mt-1 w-72"
+          }`}
         >
-          <h2
-            id={headingId}
-            className="mb-3 text-xs font-semibold uppercase tracking-wide text-ink-subtle"
-          >
+          <h2 id={headingId} className="ss-label mb-3 font-semibold text-accent">
             Value settings
           </h2>
 
           <div className="space-y-4">
             <div>
               <div className="mb-1.5 flex items-center gap-1.5">
-                <p className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">
-                  Data source
-                </p>
+                <p className="ss-label font-semibold">Data source</p>
                 <InfoTooltip
                   content={SOURCE_INFO_TOOLTIP}
                   placement="below"
@@ -127,9 +161,7 @@ export function PreferencesMenu({
 
             <div>
               <div className="mb-1.5 flex items-center gap-1.5">
-                <p className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">
-                  League format
-                </p>
+                <p className="ss-label font-semibold">League format</p>
                 <InfoTooltip
                   content={FORMAT_INFO_TOOLTIP}
                   placement="below"

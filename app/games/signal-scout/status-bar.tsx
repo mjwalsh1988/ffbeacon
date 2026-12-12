@@ -58,7 +58,7 @@ export function SignalScoutStatusBar({
 
 function ScoreTile({ score, burned }: { score: number | null; burned: boolean }) {
   return (
-    <div className="rounded-card border border-line bg-base/50 px-3 py-2">
+    <div className="border border-line bg-ground/50 px-3 py-2">
       <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
         {burned ? "Score, burned out" : "Score"}
       </dt>
@@ -68,7 +68,7 @@ function ScoreTile({ score, burned }: { score: number | null; burned: boolean })
         <dd className="mt-0.5 font-mono text-lg font-bold tabular-nums text-ink-muted">--</dd>
       ) : (
         <dd
-          className="mt-0.5 bg-clip-text font-mono text-lg font-bold tabular-nums text-transparent"
+          className="mt-0.5 font-mono text-lg font-bold tabular-nums"
           style={{ backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)" }}
         >
           {score.toLocaleString("en-US")}
@@ -87,7 +87,7 @@ function BadReadsTile({
 }) {
   const pips = Array.from({ length: maxWrongGuesses }, (_, i) => i < wrongGuesses);
   return (
-    <div className="rounded-card border border-line bg-base/50 px-3 py-2">
+    <div className="border border-line bg-ground/50 px-3 py-2">
       <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">Bad Reads</dt>
       <dd className="mt-0.5 flex items-center gap-2">
         <span className="flex items-center gap-1">
@@ -95,7 +95,7 @@ function BadReadsTile({
             <span
               key={i}
               aria-hidden="true"
-              className={`h-2.5 w-2.5 rounded-full ${used ? "bg-signal-danger" : "bg-line"}`}
+              className={`h-2.5 w-2.5 ${used ? "bg-signal-danger-deep" : "bg-line"}`}
             />
           ))}
         </span>

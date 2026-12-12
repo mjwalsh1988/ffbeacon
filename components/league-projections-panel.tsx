@@ -82,10 +82,10 @@ export function LeagueProjectionsPanel({
           </dl>
 
           {summary.anecdote && (
-            <p className="mt-4 flex items-start gap-2.5 rounded-card border border-brand-purple/40 bg-brand-purple/10 px-3 py-2.5 text-xs leading-relaxed text-ink-muted">
+            <p className="mt-4 flex items-start gap-2.5 border border-violet-ink/40 bg-violet/10 px-3 py-2.5 text-xs leading-relaxed text-ink-muted">
               <Sparkles
                 aria-hidden="true"
-                className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-purple"
+                className="mt-0.5 h-3.5 w-3.5 shrink-0 text-violet-ink"
               />
               <span>{summary.anecdote}</span>
             </p>
@@ -112,7 +112,7 @@ export function LeagueProjectionsPanel({
             )}
 
             {visible.length === 0 ? (
-              <p className="rounded-card border border-dashed border-line bg-base/40 px-4 py-5 text-sm text-ink-muted">
+              <p className="border border-dashed border-line bg-ground/40 px-4 py-5 text-sm text-ink-muted">
                 Nothing matches &quot;{query}&quot;. Try part of a league name
                 or one of the status tags.
               </p>
@@ -130,7 +130,7 @@ export function LeagueProjectionsPanel({
           </div>
 
           {unrankedCount > 0 && (
-            <p className="mt-4 rounded-card border border-line bg-base/50 px-3 py-2 text-xs leading-relaxed text-ink-muted">
+            <p className="mt-4 border border-line bg-ground/50 px-3 py-2 text-xs leading-relaxed text-ink-muted">
               {unrankedCount} more{" "}
               {unrankedCount === 1 ? "league has" : "leagues have"} no
               projection yet, usually because nobody has synced{" "}
@@ -150,7 +150,7 @@ const MEDAL_TONE: Record<string, string> = {
   gold: "border-signal-warning/50 bg-signal-warning/10 text-signal-warning",
   silver: "border-ink-muted/50 bg-ink-muted/10 text-ink",
   bronze: "border-[#C77B3A]/60 bg-[#C77B3A]/10 text-[#E09B5A]",
-  plain: "border-line bg-base/60 text-ink-muted",
+  plain: "border-line bg-ground/60 text-ink-muted",
 };
 
 /**
@@ -180,7 +180,7 @@ function Stat({
 }) {
   const Icon = tone === "plain" ? TrendingDown : Trophy;
   return (
-    <div className={`rounded-card border px-3 py-2.5 ${MEDAL_TONE[tone]}`}>
+    <div className={`border px-3 py-2.5 ${MEDAL_TONE[tone]}`}>
       <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] opacity-80">
         {label}
       </dt>
@@ -233,7 +233,7 @@ function LeagueRow({
       <Link
         href={href}
         aria-label={`${ordinal(projectedSeed)} of ${rankedTeamCount} in ${league.leagueName}${league.statusLabel ? `, ${league.statusLabel}` : ""}. Open this league.`}
-        className="flex items-center gap-2.5 rounded-card border border-line bg-base/40 px-3 py-2.5 transition-colors hover:border-line-accent hover:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:gap-3"
+        className="flex items-center gap-2.5 border border-line bg-ground/40 px-3 py-2.5 transition-colors hover:border-line-accent hover:bg-surface focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:gap-3"
       >
         <LeagueLogo
           avatarId={league.avatar}
@@ -242,7 +242,7 @@ function LeagueRow({
         />
         <span
           aria-hidden="true"
-          className={`inline-flex h-9 w-11 shrink-0 items-center justify-center gap-1 rounded-full border font-mono text-xs font-bold tabular-nums ${
+          className={`inline-flex h-9 w-11 shrink-0 items-center justify-center gap-1 border font-mono text-xs font-bold tabular-nums ${
             medal
               ? MEDAL_TONE[medal]
               : "border-line-accent bg-surface text-ink-muted"
@@ -267,7 +267,7 @@ function LeagueRow({
 
 function EmptyState() {
   return (
-    <div className="rounded-card border border-dashed border-line bg-base/40 p-5">
+    <div className="border border-dashed border-line bg-ground/40 p-5">
       <p className="text-sm font-semibold text-ink">No projections yet.</p>
       <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
         A projected finish comes from Power Pulse, which only runs for leagues

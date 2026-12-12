@@ -58,7 +58,7 @@ function MoverList({
             <li key={mover.slug}>
               <Link
                 href={`/players/${mover.slug}`}
-                className="group flex min-h-11 items-center gap-2.5 rounded-card px-2 py-1.5 transition-colors hover:bg-base focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="group flex min-h-11 items-center gap-2.5 px-2 py-1.5 transition-colors hover:bg-ground focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 <PlayerHeadshot
                   sleeperId={mover.sleeper_id}
@@ -67,7 +67,7 @@ function MoverList({
                   size={28}
                 />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium text-ink group-hover:text-brand-cyan">
+                  <span className="block truncate text-sm font-medium text-ink group-hover:text-accent">
                     {mover.name}
                   </span>
                   <span className="block text-[11px] leading-tight text-ink-subtle">
@@ -107,7 +107,7 @@ function WindowColumn({
   return (
     <section
       aria-labelledby={`${idPrefix}-heading`}
-      className="min-w-0 rounded-card border border-line bg-base/40 p-4"
+      className="min-w-0 border border-line bg-ground/40 p-4"
     >
       <h3
         id={`${idPrefix}-heading`}
@@ -152,14 +152,14 @@ export function MarketMovers({
   return (
     <section
       aria-labelledby="market-movers-heading"
-      className="mb-6 overflow-hidden rounded-card border border-line bg-surface p-4 sm:p-5"
+      className="mb-6 overflow-hidden border border-line bg-surface p-4 sm:p-5"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2
           id="market-movers-heading"
           className="flex items-center gap-2 text-base font-semibold tracking-tight text-ink"
         >
-          <TrendingUp aria-hidden="true" className="h-4 w-4 text-brand-cyan" />
+          <TrendingUp aria-hidden="true" className="h-4 w-4 text-accent" />
           Market movers
         </h2>
         <p className="text-xs text-ink-muted">

@@ -41,9 +41,9 @@ import { pct, pts, record, summarySentence, type LedgerWords } from "./format";
  */
 function efficiencyTone(value: number | null): string {
   if (value === null) return "text-ink-subtle";
-  if (value >= 0.9) return "text-brand-cyan";
+  if (value >= 0.9) return "text-accent";
   if (value >= 0.82) return "text-ink";
-  return "text-brand-purple";
+  return "text-violet-ink";
 }
 
 /** The points rank, and how the decisions rank compares, as words. */
@@ -233,7 +233,7 @@ export function LedgerTable({
                         aria-haspopup="dialog"
                         aria-label={`Open the decision ledger for ${team.teamName}`}
                         aria-describedby={summaryId}
-                        className="flex min-h-11 w-full items-center text-left transition-colors hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan md:hidden"
+                        className="flex min-h-11 w-full items-center text-left transition-colors hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus md:hidden"
                       >
                         <TeamIdentity team={team} />
                       </button>
@@ -276,7 +276,7 @@ export function LedgerTable({
                         <td className="hidden px-3 py-2.5 text-center md:table-cell">
                           <span
                             className={`font-mono text-sm font-bold tabular-nums ${
-                              team.winsLeftOnBench > 0 ? "text-brand-purple" : "text-ink-muted"
+                              team.winsLeftOnBench > 0 ? "text-violet-ink" : "text-ink-muted"
                             }`}
                           >
                             {team.winsLeftOnBench}
@@ -305,7 +305,7 @@ export function LedgerTable({
                             : `Show the decision ledger for ${team.teamName}`
                         }
                         aria-describedby={summaryId}
-                        className="hidden h-11 w-11 items-center justify-center rounded-card text-ink-muted transition-colors hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan md:inline-flex"
+                        className="hidden h-11 w-11 items-center justify-center text-ink-muted transition-colors hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus md:inline-flex"
                       >
                         <ChevronDown
                           className={`h-4 w-4 transition-transform ${isOpen ? "rotate-180" : ""}`}

@@ -216,12 +216,12 @@ export function LeagueSyncAll({
       : null;
 
   return (
-    <div className="mb-4 rounded-card border border-line bg-surface/40 px-4 py-3">
+    <div className="mb-4 border border-line bg-surface/40 px-4 py-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <span
             aria-hidden="true"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-card border border-line bg-base text-brand-purple"
+            className="flex h-9 w-9 shrink-0 items-center justify-center border border-line bg-ground text-violet-ink"
           >
             <RefreshCw
               className={`h-4 w-4 ${busy ? "animate-spin motion-reduce:animate-none" : ""}`}
@@ -243,12 +243,12 @@ export function LeagueSyncAll({
           aria-label={ariaLabel}
           aria-describedby={notice ? noticeId : undefined}
           onClick={start}
-          className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-xs font-bold tracking-tight transition-opacity focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
+          className={`inline-flex min-h-11 shrink-0 items-center gap-2 border px-4 py-2 text-xs font-bold tracking-tight transition-opacity focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
             canPress
-              ? "border-transparent bg-beacon text-black shadow-[0_0_20px_-8px_rgba(168,85,247,0.9)] hover:opacity-90"
+              ? "border-transparent bg-violet text-on-violet hover:opacity-90"
               : busy
-                ? "border-transparent bg-beacon text-black opacity-70"
-                : "cursor-not-allowed border-line-accent bg-base/70 text-ink-subtle"
+                ? "border-transparent bg-violet text-on-violet opacity-70"
+                : "cursor-not-allowed border-line-accent bg-ground/70 text-ink-subtle"
           }`}
         >
           <RefreshCw
@@ -276,8 +276,8 @@ export function LeagueSyncAll({
 
 const TONE = {
   info: {
-    box: "border-brand-cyan/40 bg-brand-cyan/10",
-    icon: "text-brand-cyan",
+    box: "border-accent/40 bg-accent/10",
+    icon: "text-accent",
     Icon: Info,
   },
   success: {
@@ -323,7 +323,7 @@ function NoticeBox({
       id={id}
       role="region"
       aria-label={notice.title}
-      className={`mt-3 flex items-start gap-3 rounded-card border px-4 py-3 ${tone.box}`}
+      className={`mt-3 flex items-start gap-3 border px-4 py-3 ${tone.box}`}
     >
       <span aria-hidden="true" className={`mt-0.5 shrink-0 ${tone.icon}`}>
         <Icon className="h-4 w-4" />

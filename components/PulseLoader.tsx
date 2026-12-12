@@ -32,9 +32,8 @@ type PulseLoaderProps = {
  * "pulse wave" arcs above it that fade and scale in one by one, like a
  * beacon emanating a signal. Pure SVG + CSS keyframes (no animation libs).
  *
- * Brand color comes straight from the design tokens: the SVG gradient
- * stops read `colors.brand.purple` and `colors.brand.cyan` from the Tailwind
- * theme inside PulseLoader.module.css (no hex is hardcoded here).
+ * Flat: the strokes are currentColor, set to ink in PulseLoader.module.css. No
+ * gradient and no glow.
  *
  * Honors prefers-reduced-motion by dropping the animation and showing the
  * arcs at graded static opacities instead.
@@ -68,18 +67,11 @@ export function PulseLoader({
         aria-hidden="true"
         focusable="false"
       >
-        <defs>
-          <linearGradient id="pulse-loader-beacon" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" className={styles.stopFrom} />
-            <stop offset="100%" className={styles.stopTo} />
-          </linearGradient>
-        </defs>
-
         {/* Pulse-wave arcs above the chevron. arc1 is innermost (fires first),
             arc3 outermost (fires last), so the signal reads as emanating. */}
         <g
           fill="none"
-          stroke="url(#pulse-loader-beacon)"
+          stroke="currentColor"
           strokeWidth="4"
           strokeLinecap="round"
         >
@@ -93,7 +85,7 @@ export function PulseLoader({
           className={styles.chevron}
           d="M21 41 L32 30 L43 41"
           fill="none"
-          stroke="url(#pulse-loader-beacon)"
+          stroke="currentColor"
           strokeWidth="5"
           strokeLinecap="round"
           strokeLinejoin="round"

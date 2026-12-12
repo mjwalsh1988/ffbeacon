@@ -199,7 +199,7 @@ export function WarScatterChart({
 
   if (geometry.points.length === 0) {
     return (
-      <p className="rounded-card border border-line bg-base/40 p-4 text-sm text-ink-muted">
+      <p className="border border-line bg-ground/40 p-4 text-sm text-ink-muted">
         No current trade values for the players on this chart, so there is nothing to plot against
         wins. Try a different value source.
       </p>
@@ -213,7 +213,7 @@ export function WarScatterChart({
         tabIndex={0}
         role="group"
         aria-label="Trade value against wins over replacement. Click or tap a dot to hear it. Arrow keys move through players from cheapest to most expensive, Home and End jump to the ends, Escape clears the readout."
-        className="touch-none rounded-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="touch-none focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         // A move only tracks; a press announces.
         onPointerMove={(e) => handlePointer(e.clientX, e.clientY, false)}
         onPointerDown={(e) => handlePointer(e.clientX, e.clientY, true)}

@@ -42,7 +42,7 @@ const SIZE_PAD: Record<Size, string> = {
 };
 
 const PRIMARY_BASE =
-  "inline-flex min-h-11 items-center gap-2 rounded-card bg-beacon text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+  "inline-flex min-h-11 items-center gap-2 bg-violet text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 type MemberHeroCtaProps = {
   isMember: boolean;

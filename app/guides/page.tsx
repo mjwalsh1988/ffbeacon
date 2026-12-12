@@ -304,7 +304,7 @@ const GUIDES: Guide[] = [
 function GuidesSection() {
   return (
     <section aria-labelledby="guides-heading" className="mt-10">
-      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
         The guides shelf
       </p>
       <h2
@@ -344,7 +344,7 @@ function GuideCard({ guide }: { guide: Guide }) {
           keyboard focus ring is drawn on the card via focus-within. Removing an
           outline without a replacement is the one thing the a11y rules never allow. */}
       <article
-        className="relative flex w-full flex-col overflow-hidden rounded-card border border-line-accent bg-surface p-6 transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-cyan motion-safe:transition-transform motion-safe:hover:-translate-y-0.5"
+        className="relative flex w-full flex-col overflow-hidden border border-line-accent bg-surface p-6 transition-colors focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus motion-safe:transition-transform motion-safe:hover:-translate-y-0.5"
         style={{
           // Tinted panel plus a real purple glow, the same treatment the closing
           // CTA panels get, so every guide reads as a lit one on the shelf.
@@ -364,14 +364,14 @@ function GuideCard({ guide }: { guide: Guide }) {
         <div className="flex items-start justify-between gap-3">
           <span
             aria-hidden="true"
-            className="flex h-11 w-11 items-center justify-center rounded-card border border-line bg-base text-brand-cyan"
+            className="flex h-11 w-11 items-center justify-center border border-line bg-ground text-accent"
           >
             <Icon className="h-5 w-5" />
           </span>
           {/* Solid beacon-gradient pill on black text, the same weight as a
               primary button, so "free" is unmistakable at a glance. */}
           <span
-            className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-black"
+            className="inline-flex items-center px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-black"
             style={{
               backgroundImage:
                 "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)",
@@ -386,7 +386,7 @@ function GuideCard({ guide }: { guide: Guide }) {
               stop rather than a heading and a duplicate "read more" link. */}
           <Link
             href={guide.href}
-            className="after:absolute after:inset-0 after:content-[''] hover:text-brand-cyan focus-visible:outline-none"
+            className="after:absolute after:inset-0 after:content-[''] hover:text-accent focus-visible:outline-none"
           >
             {guide.title}
           </Link>
@@ -405,7 +405,7 @@ function GuideCard({ guide }: { guide: Guide }) {
             <li key={bullet} className="flex gap-2">
               <Check
                 aria-hidden="true"
-                className="mt-1 h-3.5 w-3.5 shrink-0 text-brand-cyan"
+                className="mt-1 h-3.5 w-3.5 shrink-0 text-accent"
               />
               <span>{bullet}</span>
             </li>
@@ -416,7 +416,7 @@ function GuideCard({ guide }: { guide: Guide }) {
             second link that goes to the same place. */}
         <p
           aria-hidden="true"
-          className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-cyan"
+          className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-accent"
         >
           Read the guide
           <ArrowRight className="h-4 w-4" />

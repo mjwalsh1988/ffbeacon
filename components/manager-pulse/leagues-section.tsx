@@ -45,11 +45,11 @@ const CATEGORY_LABEL: Record<ManagerLeagueCategory, string> = {
  * axis, which is exactly what an elimination league is.
  */
 const CATEGORY_CHIP: Record<ManagerLeagueCategory, string> = {
-  dynasty: "bg-brand-purple/15 text-brand-purple",
-  redraft: "bg-brand-cyan/15 text-brand-cyan",
+  dynasty: "bg-violet/15 text-violet-ink",
+  redraft: "bg-accent/15 text-accent",
   chopped: "bg-signal-warning/15 text-signal-warning",
-  "best-ball-dynasty": "bg-brand-purple/10 text-brand-purple/90",
-  "best-ball-redraft": "bg-brand-cyan/10 text-brand-cyan/90",
+  "best-ball-dynasty": "bg-violet/10 text-violet-ink/90",
+  "best-ball-redraft": "bg-accent/10 text-accent/90",
 };
 
 function recordLabel(row: ManagerLeagueRow): string {
@@ -127,7 +127,7 @@ export function LeaguesSection({
               lands on the list scrolls the list instead of the page, and the
               reader cannot tell which one they are moving. On a phone the list
               simply extends the page. */}
-          <div className="beacon-scroll space-y-4 sm:max-h-[36rem] sm:overflow-y-auto sm:pr-1">
+          <div className="ss-scroll space-y-4 sm:max-h-[36rem] sm:overflow-y-auto sm:pr-1">
             {seasons.map((season) => {
               const inSeason = rows
                 .filter((row) => row.season === season)
@@ -139,7 +139,7 @@ export function LeaguesSection({
                       a reader unable to say which year they are looking at. */}
                   <h3
                     id={`mp-leagues-${season}`}
-                    className="sticky top-0 z-10 -mx-1 flex items-baseline gap-2 bg-surface/95 px-1 py-1.5 text-sm font-bold text-ink backdrop-blur"
+                    className="sticky top-0 z-10 -mx-1 flex items-baseline gap-2 bg-surface/95 px-1 py-1.5 text-sm font-bold text-ink"
                   >
                     {season}
                     <span className="text-[11px] font-medium text-ink-subtle">
@@ -160,11 +160,11 @@ export function LeaguesSection({
           </div>
 
           <details className="group">
-            <summary className="inline-flex min-h-11 cursor-pointer list-none items-center text-xs font-semibold text-brand-cyan transition-colors hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan">
+            <summary className="inline-flex min-h-11 cursor-pointer list-none items-center text-xs font-semibold text-accent transition-colors hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
               <span className="group-open:hidden">View these as a table</span>
               <span className="hidden group-open:inline">Hide the table</span>
             </summary>
-            <div className="beacon-scroll mt-2 max-h-[32rem] overflow-auto">
+            <div className="ss-scroll mt-2 max-h-[32rem] overflow-auto">
               <LeaguesTable rows={rows} isSample={isSample} />
             </div>
           </details>
@@ -185,11 +185,11 @@ function ResultBadge({ row }: { row: ManagerLeagueRow }) {
     ? "border-signal-warning/50 bg-signal-warning/10 text-signal-warning"
     : row.runnerUp
       ? "border-ink-subtle/40 bg-ink-subtle/10 text-ink"
-      : "border-brand-cyan/40 bg-brand-cyan/10 text-brand-cyan";
+      : "border-accent/40 bg-accent/10 text-accent";
 
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold ${tone}`}
+      className={`inline-flex items-center gap-1 border px-2 py-0.5 text-[10px] font-bold ${tone}`}
     >
       <Icon aria-hidden="true" className="h-3 w-3" />
       {label}
@@ -203,7 +203,7 @@ function LeagueCard({ row }: { row: ManagerLeagueRow }) {
   const nameText = row.leagueName;
 
   return (
-    <li className="flex flex-col rounded-card border border-line bg-base/40 px-3 py-2.5 transition-colors hover:border-brand-cyan/40">
+    <li className="flex flex-col border border-line bg-ground/40 px-3 py-2.5 transition-colors hover:border-accent/40">
       <div className="flex items-start justify-between gap-2">
         {/* The logo is decorative and sits beside the name, which is the label.
             It renders at every width; nothing about the card is dropped on a
@@ -214,7 +214,7 @@ function LeagueCard({ row }: { row: ManagerLeagueRow }) {
             {row.hasLeaguePulseLink ? (
               <Link
                 href={`/leagues/${row.sleeperLeagueId}`}
-                className="inline-flex min-h-11 items-center gap-1 text-left text-sm font-semibold text-ink transition-colors hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="inline-flex min-h-11 items-center gap-1 text-left text-sm font-semibold text-ink transition-colors hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 <span className="line-clamp-2">{nameText}</span>
                 <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
@@ -235,10 +235,10 @@ function LeagueCard({ row }: { row: ManagerLeagueRow }) {
       {share !== null && (
         <span
           aria-hidden="true"
-          className="mt-2 block h-1.5 w-full overflow-hidden rounded-full bg-signal-warning/25"
+          className="mt-2 block h-1.5 w-full overflow-hidden bg-signal-warning/25"
         >
           <span
-            className="block h-full rounded-full bg-signal-success"
+            className="block h-full bg-signal-success"
             style={{ width: `${Math.round(share * 100)}%` }}
           />
         </span>
@@ -246,12 +246,12 @@ function LeagueCard({ row }: { row: ManagerLeagueRow }) {
 
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
         <span
-          className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${CATEGORY_CHIP[row.category]}`}
+          className={`px-1.5 py-0.5 text-[10px] font-bold ${CATEGORY_CHIP[row.category]}`}
         >
           {categoryLabel}
         </span>
         {row.finish !== null && (
-          <span className="rounded bg-ink/10 px-1.5 py-0.5 text-[10px] font-semibold text-ink-muted">
+          <span className="bg-ink/10 px-1.5 py-0.5 text-[10px] font-semibold text-ink-muted">
             Finished {row.finish}
           </span>
         )}
@@ -335,7 +335,7 @@ function LeaguesTable({ rows, isSample }: { rows: ManagerLeagueRow[]; isSample?:
                     {row.hasLeaguePulseLink ? (
                       <Link
                         href={`/leagues/${row.sleeperLeagueId}`}
-                        className="inline-flex min-h-11 items-center rounded text-left font-medium text-ink transition-colors hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                        className="inline-flex min-h-11 items-center text-left font-medium text-ink transition-colors hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                       >
                         {nameText}
                       </Link>

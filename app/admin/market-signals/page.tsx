@@ -80,7 +80,7 @@ export default async function MarketSignalsAdminPage() {
 
       <section className="mt-8">
         <h2 className="text-sm font-semibold tracking-tight text-ink">Table sizes</h2>
-        <div className="mt-3 overflow-x-auto rounded-card border border-line">
+        <div className="mt-3 overflow-x-auto border border-line">
           <table className="w-full">
             <caption className="sr-only">Rows held in each Market Signals and Blueprint table</caption>
             <thead className="bg-surface-elevated/50">
@@ -108,7 +108,7 @@ export default async function MarketSignalsAdminPage() {
         {runs.length === 0 ? (
           <p className="mt-2 text-sm text-ink-muted">No runs yet.</p>
         ) : (
-          <div className="mt-3 overflow-x-auto rounded-card border border-line">
+          <div className="mt-3 overflow-x-auto border border-line">
             <table className="w-full min-w-[40rem]">
               <caption className="sr-only">Recent Market Signals partition runs, newest first</caption>
               <thead className="bg-surface-elevated/50">

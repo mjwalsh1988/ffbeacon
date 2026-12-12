@@ -12,23 +12,23 @@ type Variant = {
 const VARIANTS: Record<string, Variant> = {
   success: {
     label: "Success",
-    className: "border-signal-success/40 bg-signal-success/10 text-signal-success",
+    className: "ss-tag-ink",
   },
   error: {
     label: "Error",
-    className: "border-signal-danger/40 bg-signal-danger/10 text-signal-danger",
+    className: "ss-tag-flare",
   },
   running: {
     label: "Running",
-    className: "border-signal-warning/40 bg-signal-warning/10 text-signal-warning",
+    className: "ss-tag-lamp",
   },
   skipped: {
     label: "Skipped",
-    className: "border-brand-cyan/40 bg-brand-cyan/10 text-brand-cyan",
+    className: "ss-tag-violet",
   },
   none: {
     label: "No runs yet",
-    className: "border-line bg-surface text-ink-muted",
+    className: "ss-tag-dashed",
   },
 };
 
@@ -36,10 +36,10 @@ export function CronStatusBadge({ status }: { status: string }) {
   const variant = VARIANTS[status] ?? VARIANTS.none;
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${variant.className}`}
+      className={`ss-tag inline-flex items-center gap-1.5 ${variant.className}`}
       aria-label={`Status: ${variant.label}`}
     >
-      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />
+      <span aria-hidden="true" className="h-1.5 w-1.5 bg-current" />
       {variant.label}
     </span>
   );

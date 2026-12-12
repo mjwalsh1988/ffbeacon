@@ -45,7 +45,7 @@ export function BlockShell({
 }) {
   const headingId = `block-${id}-caption`;
   return (
-    <section aria-labelledby={headingId} className="my-6 rounded-card border border-line bg-base/40 p-4 sm:p-5">
+    <section aria-labelledby={headingId} className="my-6 border border-line bg-ground/40 p-4 sm:p-5">
       <h3 id={headingId} className="text-sm font-semibold text-ink">
         {caption || dataset?.title || "Figure"}
       </h3>
@@ -60,7 +60,7 @@ export function BlockShell({
 export function BlockDataMissing({ id, caption, conclusion }: { id: string; caption: string; conclusion: string }) {
   return (
     <BlockShell id={id} caption={caption} conclusion={conclusion} dataset={null}>
-      <p className="rounded-card border border-dashed border-line px-4 py-4 text-sm text-ink-muted">
+      <p className="border border-dashed border-line px-4 py-4 text-sm text-ink-muted">
         The data behind this figure is not available.
       </p>
     </BlockShell>
@@ -74,4 +74,4 @@ export function BlockDataMissing({ id, caption, conclusion }: { id: string; capt
  * site works, so it needs no underline to say so.
  */
 export const BLOCK_LINK_CLASS =
-  "font-medium text-ink transition-colors hover:text-brand-cyan focus-visible:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+  "font-medium text-ink transition-colors hover:text-accent focus-visible:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";

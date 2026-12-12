@@ -180,7 +180,7 @@ export function AddPlayerCombobox({
         onFocus={() => setOpen(true)}
         onKeyDown={onKeyDown}
         placeholder={`Search active ${who}`}
-        className="mt-2 w-full rounded-card border border-line bg-base px-3 py-2 text-base text-ink placeholder:text-ink-subtle caret-brand-purple focus:border-brand-purple focus:outline-none sm:text-sm"
+        className="mt-2 w-full border border-line bg-ground px-3 py-2 text-base text-ink placeholder:text-ink-subtle caret-violet-ink focus:border-violet-ink focus:outline-none sm:text-sm"
       />
       <p id={helpId} className="mt-1 text-xs text-ink-subtle">
         Type at least two letters. Active {who} only.
@@ -191,7 +191,7 @@ export function AddPlayerCombobox({
 
       {showPanel && !showList && (
         // Sighted twin of the live status line; plain text, no listbox.
-        <div className="absolute left-0 right-0 z-30 mt-1 rounded-card border border-line bg-surface-elevated px-3 py-3 text-sm text-ink-subtle shadow-2xl shadow-black/50">
+        <div className="absolute left-0 right-0 z-30 mt-1 border border-line bg-surface-elevated px-3 py-3 text-sm text-ink-subtle">
           {loading ? "Searching..." : <>No active players match &quot;{trimmedQuery}&quot;.</>}
         </div>
       )}
@@ -201,7 +201,7 @@ export function AddPlayerCombobox({
           id={listboxId}
           role="listbox"
           aria-label="Player search results"
-          className="absolute left-0 right-0 z-30 mt-1 max-h-72 overflow-y-auto rounded-card border border-line bg-surface-elevated shadow-2xl shadow-black/50"
+          className="absolute left-0 right-0 z-30 mt-1 max-h-72 overflow-y-auto border border-line bg-surface-elevated"
         >
           {matches.map((p, i) => {
               const isActive = i === activeIdx;
@@ -217,7 +217,7 @@ export function AddPlayerCombobox({
                     commit(p);
                   }}
                   className={`flex cursor-pointer items-center gap-3 px-3 py-2 text-sm transition-colors ${
-                    isActive ? "bg-brand-purple/15 text-ink" : "text-ink-muted"
+                    isActive ? "bg-violet/15 text-ink" : "text-ink-muted"
                   }`}
                 >
                   <PlayerHeadshot
@@ -233,7 +233,7 @@ export function AddPlayerCombobox({
                       {p.team ? `, ${p.team}` : ""}
                     </span>
                   </span>
-                  <Plus aria-hidden="true" className="h-4 w-4 text-brand-cyan" />
+                  <Plus aria-hidden="true" className="h-4 w-4 text-accent" />
                 </li>
               );
             })}

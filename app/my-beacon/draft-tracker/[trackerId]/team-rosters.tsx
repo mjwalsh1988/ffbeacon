@@ -147,17 +147,17 @@ export const TeamRosters = memo(function TeamRosters({
         return (
           <li
             key={group.key}
-            className={`rounded-card border p-3 ${
+            className={`border p-3 ${
               group.isMine
-                ? "border-brand-purple/50 bg-brand-purple/[0.06]"
-                : "border-line bg-base/40"
+                ? "border-violet-ink/50 bg-violet/[0.06]"
+                : "border-line bg-ground/40"
             }`}
           >
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h3 className="text-sm font-bold text-ink">
                 {group.label}
                 {group.isMine && (
-                  <span className="ml-2 rounded bg-brand-purple/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand-purple">
+                  <span className="ml-2 bg-violet/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-violet-ink">
                     You
                   </span>
                 )}
@@ -199,7 +199,7 @@ export const TeamRosters = memo(function TeamRosters({
                     <p className="flex items-center gap-1.5 border-b border-line/60 pb-1">
                       <span
                         aria-hidden="true"
-                        className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                        className={`px-1.5 py-0.5 text-[10px] font-bold ${
                           section.position
                             ? POSITION_BADGE[section.position]
                             : POSITION_BADGE_FALLBACK
@@ -235,7 +235,7 @@ export const TeamRosters = memo(function TeamRosters({
                               ) : (
                                 <span
                                   aria-hidden="true"
-                                  className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-line bg-base text-ink-subtle"
+                                  className="inline-flex h-7 w-7 items-center justify-center border border-line bg-ground text-ink-subtle"
                                 >
                                   <UserRoundX className="h-4 w-4" />
                                 </span>
@@ -248,7 +248,7 @@ export const TeamRosters = memo(function TeamRosters({
                               <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs leading-tight text-ink-muted">
                                 <span
                                   aria-hidden="true"
-                                  className="rounded bg-surface px-1 font-mono text-[11px] font-semibold tabular-nums text-brand-cyan"
+                                  className="bg-surface px-1 font-mono text-[11px] font-semibold tabular-nums text-accent"
                                 >
                                   {draftSlot}
                                 </span>
@@ -279,7 +279,7 @@ export const TeamRosters = memo(function TeamRosters({
                                   onReassign(entry, group.slot);
                                 }}
                                 aria-label={`Move ${name} to a different team`}
-                                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-card border border-line text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan aria-disabled:opacity-50"
+                                className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:opacity-50"
                               >
                                 <Shuffle aria-hidden="true" className="h-4 w-4" />
                               </button>
@@ -292,7 +292,7 @@ export const TeamRosters = memo(function TeamRosters({
                                 onUndo(playerId, name);
                               }}
                               aria-label={`Put ${name} back on the board, taken at ${draftSlotSpoken}`}
-                              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-card border border-line text-ink-muted transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan aria-disabled:opacity-50"
+                              className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line text-ink-muted transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:opacity-50"
                             >
                               <RotateCcw aria-hidden="true" className="h-4 w-4" />
                             </button>

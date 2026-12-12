@@ -79,7 +79,7 @@ export function FreeAgentFinderPanel({
       <p className="mt-6 text-xs text-ink-subtle">
         <Link
           href="/tools/free-agent-finder"
-          className="font-medium text-brand-cyan underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="font-medium text-accent underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           Open the Free Agent Finder on its own page
         </Link>
@@ -170,11 +170,11 @@ export function FreeAgentFinder({
             className="mt-4"
           >
             {pending ? (
-              <p className="rounded-card border border-line bg-base/50 px-4 py-3 text-sm text-ink-muted">
+              <p className="border border-line bg-ground/50 px-4 py-3 text-sm text-ink-muted">
                 Checking every synced league for {player?.name}...
               </p>
             ) : error ? (
-              <p className="rounded-card border border-signal-danger/40 bg-signal-danger/10 px-4 py-3 text-sm text-signal-danger">
+              <p className="border border-signal-danger/40 bg-signal-danger/10 px-4 py-3 text-sm text-signal-danger">
                 {error}
               </p>
             ) : report && player ? (
@@ -204,7 +204,7 @@ function SyncHint({ placement }: { placement: FinderPlacement }) {
     <>
       <Link
         href="/my-beacon/sleeper-leagues"
-        className="font-medium text-brand-cyan underline underline-offset-2 hover:text-brand-cyan/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="font-medium text-accent underline underline-offset-2 hover:text-accent/80 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         Press Sync all in My Beacon
       </Link>
@@ -236,11 +236,11 @@ function SyncNotice({
   return (
     <div
       role="note"
-      className="mb-5 flex items-start gap-3 rounded-card border border-brand-cyan/35 bg-brand-cyan/5 px-4 py-3.5"
+      className="mb-5 flex items-start gap-3 border border-accent/35 bg-accent/5 px-4 py-3.5"
     >
       <span
         aria-hidden="true"
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-brand-cyan/40 bg-brand-cyan/10 text-brand-cyan"
+        className="flex h-8 w-8 shrink-0 items-center justify-center border border-accent/40 bg-accent/10 text-accent"
       >
         <Info className="h-4 w-4" />
       </span>
@@ -251,15 +251,15 @@ function SyncNotice({
         {/* The bar repeats the "N of M" sentence beside it, so it is decorative. */}
         <div
           aria-hidden="true"
-          className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-line"
+          className="mt-2 h-1.5 w-full overflow-hidden bg-line"
         >
           <div
-            className="h-full rounded-full bg-beacon"
+            className="h-full bg-violet"
             style={{ width: `${share}%` }}
           />
         </div>
         <p className="mt-2 text-xs leading-relaxed text-ink-muted">
-          <span className="font-mono font-semibold tabular-nums text-brand-cyan">
+          <span className="font-mono font-semibold tabular-nums text-accent">
             {synced} of {total}
           </span>{" "}
           {total === 1 ? "league is" : "leagues are"} synced right now.
@@ -458,7 +458,7 @@ function PlayerCombobox({
           onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
           placeholder="Start typing a player name..."
-          className="min-h-11 w-full rounded-card border border-line bg-base py-2 pl-9 pr-3 text-base text-ink caret-brand-purple placeholder:text-ink-subtle focus:border-brand-purple focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:text-sm"
+          className="min-h-11 w-full border border-line bg-ground py-2 pl-9 pr-3 text-base text-ink caret-violet-ink placeholder:text-ink-subtle focus:border-violet-ink focus:outline-none focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:text-sm"
         />
       </div>
       <p id={helpId} className="mt-1.5 text-[11px] text-ink-subtle">
@@ -471,7 +471,7 @@ function PlayerCombobox({
 
       {showPanel && !showList && (
         // Sighted twin of the live status line above; plain text, no listbox.
-        <div className="absolute left-0 right-0 z-30 mt-1 rounded-card border border-line bg-surface px-3 py-3 text-sm text-ink-subtle shadow-2xl shadow-black/50">
+        <div className="absolute left-0 right-0 z-30 mt-1 border border-line bg-surface px-3 py-3 text-sm text-ink-subtle">
           {loading ? "Searching..." : <>No matches for &quot;{trimmed}&quot;.</>}
         </div>
       )}
@@ -481,7 +481,7 @@ function PlayerCombobox({
           id={listboxId}
           role="listbox"
           aria-label="Player search results"
-          className="absolute left-0 right-0 z-30 mt-1 max-h-72 overflow-y-auto rounded-card border border-line bg-surface shadow-2xl shadow-black/50"
+          className="absolute left-0 right-0 z-30 mt-1 max-h-72 overflow-y-auto border border-line bg-surface"
         >
           {results.map((p, i) => {
               const isActive = i === activeIdx;
@@ -497,7 +497,7 @@ function PlayerCombobox({
                     commit(p);
                   }}
                   className={`flex min-h-11 cursor-pointer items-center gap-3 px-3 py-2 text-sm transition-colors ${
-                    isActive ? "bg-brand-purple/15 text-ink" : "text-ink-muted"
+                    isActive ? "bg-violet/15 text-ink" : "text-ink-muted"
                   }`}
                 >
                   <span className="min-w-0 flex-1 truncate">
@@ -527,17 +527,17 @@ function SelectedPlayer({
   onClear: () => void;
 }) {
   return (
-    <div className="mt-3 flex items-center gap-3 rounded-card border border-line-accent bg-surface px-3 py-2.5">
+    <div className="mt-3 flex items-center gap-3 border border-line-accent bg-surface px-3 py-2.5">
       <span
         aria-hidden="true"
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-beacon text-black"
+        className="flex h-9 w-9 shrink-0 items-center justify-center bg-violet text-on-violet"
       >
         <UserRound className="h-4 w-4" />
       </span>
       <span className="min-w-0 flex-1">
         <Link
           href={`/players/${player.slug}`}
-          className="block truncate text-sm font-bold text-ink hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="block truncate text-sm font-bold text-ink hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           {player.name}
         </Link>
@@ -550,7 +550,7 @@ function SelectedPlayer({
         type="button"
         onClick={onClear}
         aria-label={`Clear ${player.name} and search for someone else`}
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-card text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="flex h-11 w-11 shrink-0 items-center justify-center text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         <X aria-hidden="true" className="h-4 w-4" />
       </button>
@@ -572,7 +572,7 @@ function ReportSummary({
 
   if (leagues.length === 0) {
     return (
-      <p className="rounded-card border border-dashed border-line bg-base/40 px-4 py-4 text-sm leading-relaxed text-ink-muted">
+      <p className="border border-dashed border-line bg-ground/40 px-4 py-4 text-sm leading-relaxed text-ink-muted">
         We could not read your rosters just now, so there is no answer to give.
         Close this and open it again, and if it keeps happening the leagues
         probably need a sync.
@@ -616,7 +616,7 @@ export function AvailabilityMeter({
   if (freeCount > 0) freeCells = Math.max(1, freeCells);
   if (rosteredCount > 0) freeCells = Math.min(cells - 1, freeCells);
   return (
-    <div className="rounded-card border border-line-accent bg-surface p-4">
+    <div className="border border-line-accent bg-surface p-4">
       <p className="text-sm leading-relaxed text-ink">
         <span className="font-bold">{playerName}</span> is a free agent in{" "}
         <span className="font-mono text-lg font-bold tabular-nums text-signal-success">
@@ -634,7 +634,7 @@ export function AvailabilityMeter({
           {Array.from({ length: cells }, (_, i) => (
             <span
               key={i}
-              className={`h-2.5 min-w-0 flex-1 rounded-sm ${
+              className={`h-2.5 min-w-0 flex-1 ${
                 i < freeCells
                   ? "bg-signal-success"
                   : "border border-line-accent bg-transparent"
@@ -678,7 +678,7 @@ function ReportList({
       </ul>
 
       {unsyncedCount > 0 && (
-        <p className="mt-4 rounded-card border border-line bg-base/50 px-3 py-2 text-xs leading-relaxed text-ink-muted">
+        <p className="mt-4 border border-line bg-ground/50 px-3 py-2 text-xs leading-relaxed text-ink-muted">
           {unsyncedCount} more {unsyncedCount === 1 ? "league" : "leagues"}{" "}
           could not be searched, because we hold no rosters for{" "}
           {unsyncedCount === 1 ? "it" : "them"} yet. {playerName} may or may not
@@ -729,10 +729,10 @@ function LeagueRow({
       <Link
         href={href}
         aria-label={`${league.leagueName}. ${playerName} is ${league.isFreeAgent ? "a free agent here" : detail.toLowerCase()}. Open this league.`}
-        className={`flex items-center gap-2.5 rounded-card border px-3 py-2.5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:gap-3 ${
+        className={`flex items-center gap-2.5 border px-3 py-2.5 transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:gap-3 ${
           league.isFreeAgent
             ? "border-signal-success/45 bg-signal-success/10 hover:border-signal-success/80"
-            : "border-line bg-base/40 hover:border-line-accent hover:bg-surface"
+            : "border-line bg-ground/40 hover:border-line-accent hover:bg-surface"
         }`}
       >
         <LeagueLogo
@@ -742,7 +742,7 @@ function LeagueRow({
         />
         <span
           aria-hidden="true"
-          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border ${
+          className={`flex h-9 w-9 shrink-0 items-center justify-center border ${
             league.isFreeAgent
               ? "border-signal-success/50 bg-signal-success/15 text-signal-success"
               : "border-line-accent bg-surface text-ink-subtle"
@@ -775,7 +775,7 @@ function LeagueRow({
 
 function EmptyState({ placement }: { placement: FinderPlacement }) {
   return (
-    <div className="rounded-card border border-dashed border-line bg-base/40 p-5">
+    <div className="border border-dashed border-line bg-ground/40 p-5">
       <p className="text-sm font-semibold text-ink">Nothing to search yet.</p>
       <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
         Availability is worked out from the rosters we have already stored, so a

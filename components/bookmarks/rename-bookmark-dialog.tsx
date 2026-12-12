@@ -90,7 +90,7 @@ export function RenameBookmarkDialog({
           autoComplete="off"
           aria-describedby={error ? `${hintId} ${errorId}` : hintId}
           aria-invalid={error ? true : undefined}
-          className="mt-1.5 h-11 w-full rounded-card border border-line bg-base px-3 text-sm text-ink placeholder:text-ink-subtle focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="mt-1.5 h-11 w-full border border-line bg-ground px-3 text-sm text-ink placeholder:text-ink-subtle"
         />
 
         {error && (
@@ -103,7 +103,7 @@ export function RenameBookmarkDialog({
           <button
             type="button"
             onClick={onCancel}
-            className="inline-flex h-11 items-center justify-center rounded-card border border-line bg-base px-4 text-sm font-semibold text-ink hover:border-line-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex h-11 items-center justify-center border border-line bg-ground px-4 text-sm font-semibold text-ink hover:border-line-accent"
           >
             Cancel
           </button>
@@ -114,7 +114,7 @@ export function RenameBookmarkDialog({
             type="submit"
             aria-disabled={busy || value.trim().length === 0 || undefined}
             aria-busy={busy}
-            className="inline-flex h-11 items-center justify-center rounded-card bg-beacon px-4 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan aria-disabled:opacity-60"
+            className="inline-flex h-11 items-center justify-center bg-violet px-4 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 aria-disabled:opacity-60"
           >
             {busy ? "Saving" : "Save name"}
           </button>

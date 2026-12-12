@@ -19,7 +19,7 @@ import { DEFAULT_DRAFT_VALUE_SETTINGS } from "@/lib/draft-value/default-settings
 import { saveDraftValueSettingsAction } from "./actions";
 
 const inputCls =
-  "mt-1 min-h-11 w-full rounded-card border border-line bg-base px-3 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+  "mt-1 min-h-11 w-full border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 function NumberInput({
   id,
@@ -136,16 +136,16 @@ function Toggle({
         aria-checked={checked}
         aria-describedby={hintId}
         onClick={() => onChange(!checked)}
-        className="inline-flex min-h-11 items-center gap-2.5 text-sm font-medium text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="inline-flex min-h-11 items-center gap-2.5 text-sm font-medium text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         <span
           aria-hidden="true"
-          className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
-            checked ? "bg-brand-cyan" : "bg-line-accent"
+          className={`relative inline-flex h-5 w-9 shrink-0 items-center transition-colors ${
+            checked ? "bg-lamp" : "bg-line-accent"
           }`}
         >
           <span
-            className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+            className={`inline-block h-4 w-4 transform bg-white transition-transform ${
               checked ? "translate-x-4" : "translate-x-0.5"
             }`}
           />
@@ -176,7 +176,7 @@ function Section({
   return (
     <section
       aria-labelledby={headingId}
-      className="rounded-modal border border-line bg-surface/40 p-4 sm:p-5"
+      className="border border-line bg-surface/40 p-4 sm:p-5"
     >
       <h2 id={headingId} className="text-sm font-semibold tracking-tight text-ink">
         {title}
@@ -537,7 +537,7 @@ export function DraftValueSettingsManager({
           onClick={save}
           aria-disabled={pending}
           aria-busy={pending}
-          className={`inline-flex min-h-11 items-center rounded-card bg-beacon px-5 py-2.5 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
+          className={`inline-flex min-h-11 items-center bg-violet px-5 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
             pending ? "opacity-60" : ""
           }`}
         >
@@ -549,7 +549,7 @@ export function DraftValueSettingsManager({
             setSettings(DEFAULT_DRAFT_VALUE_SETTINGS);
             setStatus("Reset to code defaults. Not saved yet.");
           }}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line px-4 py-2.5 text-sm font-medium text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="inline-flex min-h-11 items-center gap-1.5 border border-line px-4 py-2.5 text-sm font-medium text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           <RotateCcw aria-hidden="true" className="h-4 w-4" />
           Reset to defaults

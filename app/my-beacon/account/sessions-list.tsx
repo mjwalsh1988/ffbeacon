@@ -56,16 +56,16 @@ export function SessionsList({ sessions }: { sessions: SessionRow[] }) {
           return (
             <li
               key={session.id}
-              className={`flex flex-col gap-3 rounded-card border p-4 sm:flex-row sm:items-center sm:justify-between ${
+              className={`flex flex-col gap-3 border p-4 sm:flex-row sm:items-center sm:justify-between ${
                 session.is_current
-                  ? "border-brand-purple/40 bg-brand-purple/[0.04]"
+                  ? "border-violet-ink/40 bg-violet/[0.04]"
                   : "border-line bg-surface/60"
               }`}
             >
               <div className="flex items-start gap-3">
                 <span
                   aria-hidden="true"
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-card border border-line bg-base text-brand-cyan"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center border border-line bg-ground text-accent"
                 >
                   <parsed.Icon className="h-5 w-5" />
                 </span>
@@ -73,7 +73,7 @@ export function SessionsList({ sessions }: { sessions: SessionRow[] }) {
                   <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">
                     {parsed.label}
                     {session.is_current && (
-                      <span className="inline-flex items-center rounded-full border border-brand-cyan/40 bg-brand-cyan/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-brand-cyan">
+                      <span className="inline-flex items-center border border-accent/40 bg-accent/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-accent">
                         This device
                       </span>
                     )}
@@ -100,7 +100,7 @@ export function SessionsList({ sessions }: { sessions: SessionRow[] }) {
       </ul>
 
       {otherCount > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-surface p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border border-line bg-surface p-4">
           <div>
             <p className="text-sm font-medium text-ink">
               {otherCount === 1
@@ -117,7 +117,7 @@ export function SessionsList({ sessions }: { sessions: SessionRow[] }) {
             disabled={pending}
             aria-describedby={statusId}
             aria-label="Sign out all other sessions besides this device"
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-card border border-line bg-base px-4 text-sm font-medium text-ink transition-colors hover:border-signal-danger/60 hover:text-signal-danger disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex min-h-11 items-center justify-center gap-2 border border-line bg-ground px-4 text-sm font-medium text-ink transition-colors hover:border-signal-danger/60 hover:text-signal-danger disabled:opacity-50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <LogOut aria-hidden="true" className="h-4 w-4" />
             {pending ? "Signing out..." : "Sign out other sessions"}
@@ -134,13 +134,13 @@ export function SessionsList({ sessions }: { sessions: SessionRow[] }) {
         {status.kind === "error" && (
           <p
             role="alert"
-            className="rounded-card border border-signal-danger/40 bg-signal-danger/10 px-3 py-2 text-signal-danger"
+            className="border border-signal-danger/40 bg-signal-danger/10 px-3 py-2 text-signal-danger"
           >
             {status.message}
           </p>
         )}
         {status.kind === "success" && (
-          <p className="rounded-card border border-signal-success/40 bg-signal-success/10 px-3 py-2 text-signal-success">
+          <p className="border border-signal-success/40 bg-signal-success/10 px-3 py-2 text-signal-success">
             {status.message}
           </p>
         )}

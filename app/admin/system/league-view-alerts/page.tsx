@@ -37,7 +37,7 @@ export default async function LeagueViewAlertsPage() {
   return (
     <div className="space-y-8">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-brand-cyan">
+        <p className="text-xs font-semibold uppercase tracking-wider text-accent">
           System Settings
         </p>
         <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
@@ -68,11 +68,11 @@ export default async function LeagueViewAlertsPage() {
           Last alert per cap
         </h2>
         {sendsError ? (
-          <p className="mt-3 rounded-card border border-line bg-surface/40 p-4 text-sm text-ink-muted">
+          <p className="mt-3 border border-line bg-surface/40 p-4 text-sm text-ink-muted">
             The alert history could not be read. The settings above are not affected.
           </p>
         ) : sends.length === 0 ? (
-          <p className="mt-3 rounded-card border border-line bg-surface/40 p-4 text-sm text-ink-muted">
+          <p className="mt-3 border border-line bg-surface/40 p-4 text-sm text-ink-muted">
             No alert has been sent yet.
           </p>
         ) : (
@@ -80,7 +80,7 @@ export default async function LeagueViewAlertsPage() {
             {sends.map((send) => (
               <li
                 key={send.capKey}
-                className="rounded-card border border-line bg-surface/60 p-4 text-sm"
+                className="border border-line bg-surface/60 p-4 text-sm"
               >
                 <p className="font-medium text-ink">{send.label}</p>
                 <p className="mt-0.5 text-ink-muted">Last emailed {formatEastern(send.sentAt)}</p>

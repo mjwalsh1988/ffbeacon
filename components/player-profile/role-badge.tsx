@@ -8,10 +8,10 @@ import { Layers } from "lucide-react";
 
 const ROLE_CLASS: Record<string, string> = {
   Starter: "bg-signal-success/15 text-signal-success",
-  Handcuff: "bg-brand-cyan/15 text-brand-cyan",
+  Handcuff: "bg-accent/15 text-accent",
   Backup: "bg-signal-warning/15 text-signal-warning",
   "Depth Piece": "bg-ink-subtle/15 text-ink-muted",
-  "Dart Throw": "bg-brand-purple/15 text-brand-purple",
+  "Dart Throw": "bg-violet/15 text-violet-ink",
   // Defenders (plan R-24): a third man at a sub-position is a reserve.
   Reserve: "bg-ink-subtle/15 text-ink-muted",
 };
@@ -23,7 +23,7 @@ export function roleBadgeClass(role: string): string {
 export function RoleBadge({ role, className = "" }: { role: string; className?: string }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${roleBadgeClass(
+      className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold ${roleBadgeClass(
         role,
       )} ${className}`}
     >

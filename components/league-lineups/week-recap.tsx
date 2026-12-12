@@ -44,20 +44,20 @@ function resultTone(outcome: WeekRecap["outcome"]): {
     return {
       label: "Won",
       icon: <Trophy aria-hidden="true" className="h-4 w-4" />,
-      chip: "border-brand-cyan/50 bg-brand-cyan/10 text-brand-cyan",
+      chip: "border-accent/50 bg-accent/10 text-accent",
     };
   }
   if (outcome === "loss") {
     return {
       label: "Lost",
       icon: <XCircle aria-hidden="true" className="h-4 w-4" />,
-      chip: "border-brand-purple/50 bg-brand-purple/10 text-brand-purple",
+      chip: "border-violet-ink/50 bg-violet/10 text-violet-ink",
     };
   }
   return {
     label: "Tied",
     icon: <MinusCircle aria-hidden="true" className="h-4 w-4" />,
-    chip: "border-line-accent bg-base/60 text-ink-muted",
+    chip: "border-line-accent bg-ground/60 text-ink-muted",
   };
 }
 
@@ -89,10 +89,10 @@ export function WeekRecapPanel({
           comparison and printing one number would make a reader hunt for the
           other. */}
       {hasResult ? (
-        <div className="rounded-card border border-line bg-base/50 px-4 py-3">
+        <div className="border border-line bg-ground/50 px-4 py-3">
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold uppercase tracking-[0.12em] ${tone.chip}`}
+              className={`inline-flex items-center gap-1.5 border px-3 py-1 text-xs font-bold uppercase tracking-[0.12em] ${tone.chip}`}
             >
               {tone.icon}
               {tone.label}
@@ -125,7 +125,7 @@ export function WeekRecapPanel({
           </p>
         </div>
       ) : (
-        <p className="rounded-card border border-line bg-base/50 px-4 py-3 text-sm leading-relaxed text-ink-muted">
+        <p className="border border-line bg-ground/50 px-4 py-3 text-sm leading-relaxed text-ink-muted">
           {recap.scored === null
             ? "This week has not settled, so there is no final score yet."
             : `You scored ${fmtPoints(recap.scored)}. Sleeper published no opponent for this week, so there is no result to report.`}
@@ -135,13 +135,13 @@ export function WeekRecapPanel({
       {/* THE FINDING, and it only appears when there is one. */}
       {recap.costTheGame && (
         <div
-          className="mt-3 flex items-start gap-3 rounded-card border border-brand-purple/50 px-4 py-3"
+          className="mt-3 flex items-start gap-3 border border-violet-ink/50 px-4 py-3"
           style={{
             backgroundImage:
               "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.18) 0%, transparent 65%)",
           }}
         >
-          <Flame aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-brand-purple" />
+          <Flame aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-violet-ink" />
           <p className="text-sm leading-relaxed text-ink">
             <span className="font-bold">Your bench would have won this game.</span>{" "}
             <span className="text-ink-muted">
@@ -155,7 +155,7 @@ export function WeekRecapPanel({
       )}
 
       {recap.outcome === "loss" && !recap.costTheGame && recap.bestPossible !== null && (
-        <p className="mt-3 rounded-card border border-line bg-base/40 px-4 py-3 text-sm leading-relaxed text-ink-muted">
+        <p className="mt-3 border border-line bg-ground/40 px-4 py-3 text-sm leading-relaxed text-ink-muted">
           Your best possible lineup scored {fmtPoints(recap.bestPossible)}, which still would
           not have caught {opponent?.teamName ?? "your opponent"}. This one was not about the
           lineup.
@@ -184,7 +184,7 @@ export function WeekRecapPanel({
           they were projected for.{" "}
           <a
             href={decisionsHref}
-            className="font-semibold text-brand-cyan underline-offset-2 transition-colors hover:text-brand-purple hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="font-semibold text-accent underline-offset-2 transition-colors hover:text-violet-ink hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             See every manager&apos;s season on the Decisions page
           </a>
@@ -214,7 +214,7 @@ function SwingList({
         className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle"
       >
         {tone === "up" ? (
-          <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5 text-brand-cyan" />
+          <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5 text-accent" />
         ) : (
           <ArrowDownRight aria-hidden="true" className="h-3.5 w-3.5 text-signal-warning" />
         )}
@@ -227,7 +227,7 @@ function SwingList({
           {swings.map((swing) => (
             <li
               key={swing.player.sleeperId}
-              className="flex items-center gap-2.5 rounded-card border border-line bg-base/50 px-3 py-2"
+              className="flex items-center gap-2.5 border border-line bg-ground/50 px-3 py-2"
             >
               <span aria-hidden="true" className="shrink-0">
                 <PlayerHeadshot sleeperId={swing.player.sleeperId} name="" size={28} />
@@ -247,7 +247,7 @@ function SwingList({
               </span>
               <span
                 className={`shrink-0 font-mono text-sm font-extrabold tabular-nums ${
-                  tone === "up" ? "text-brand-cyan" : "text-signal-warning"
+                  tone === "up" ? "text-accent" : "text-signal-warning"
                 }`}
               >
                 {fmtSigned(swing.diff)}

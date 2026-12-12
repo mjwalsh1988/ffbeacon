@@ -89,13 +89,13 @@ export function InjuryStatus({ player, playerName }: { player: PlayerRow; player
   return (
     <section
       aria-labelledby="injury-title"
-      className={`relative overflow-hidden rounded-modal border ${tone.border} bg-surface/60 p-5`}
+      className={`relative overflow-hidden border ${tone.border} bg-surface/60 p-5`}
       style={{ boxShadow: tone.glow }}
     >
       <div className="flex items-start gap-4">
         <span
           aria-hidden="true"
-          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-card border bg-base ${tone.icon}`}
+          className={`flex h-10 w-10 shrink-0 items-center justify-center border bg-ground ${tone.icon}`}
         >
           <HeartPulse className="h-5 w-5" />
         </span>
@@ -109,7 +109,7 @@ export function InjuryStatus({ player, playerName }: { player: PlayerRow; player
               <span className="sr-only"> for {playerName}</span>
             </p>
             <span
-              className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${tone.badge}`}
+              className={`inline-flex items-center px-2.5 py-1 text-xs font-semibold ${tone.badge}`}
             >
               {status}
             </span>
@@ -118,7 +118,7 @@ export function InjuryStatus({ player, playerName }: { player: PlayerRow; player
           {facts.length > 0 && (
             <dl className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
               {facts.map((f) => (
-                <div key={f.label} className="rounded-card border border-line bg-base/50 px-3 py-2">
+                <div key={f.label} className="border border-line bg-ground/50 px-3 py-2">
                   <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
                     {f.label}
                   </dt>

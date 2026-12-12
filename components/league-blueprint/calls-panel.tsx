@@ -79,14 +79,14 @@ function CallList({
  */
 function SplitBar({ a }: { a: BlueprintActivity }) {
   const parts = [
-    { label: "Sells", pct: a.sellsPct, count: a.sellCount, fill: "bg-signal-warning" },
-    { label: "Cuts", pct: a.cutsPct, count: a.cutCount, fill: "bg-signal-danger" },
-    { label: "Builds", pct: a.buildsPct, count: null, fill: "bg-brand-purple" },
+    { label: "Sells", pct: a.sellsPct, count: a.sellCount, fill: "bg-lamp" },
+    { label: "Cuts", pct: a.cutsPct, count: a.cutCount, fill: "bg-signal-danger-deep" },
+    { label: "Builds", pct: a.buildsPct, count: null, fill: "bg-violet" },
     { label: "Holds", pct: a.holdsPct, count: null, fill: "bg-ink/35" },
   ];
   return (
     <div>
-      <div aria-hidden="true" className="flex h-3 w-full gap-0.5 overflow-hidden rounded-full bg-ink/[0.08]">
+      <div aria-hidden="true" className="flex h-3 w-full gap-0.5 overflow-hidden bg-ink/[0.08]">
         {parts.map((p) => (
           <span key={p.label} className={`block h-full ${p.fill}`} style={{ width: `${p.pct}%` }} />
         ))}
@@ -95,7 +95,7 @@ function SplitBar({ a }: { a: BlueprintActivity }) {
         {parts.map((p) => (
           <div key={p.label} className="min-w-0 border-t border-line pt-2">
             <dt className={`flex items-center gap-1.5 ${SECONDARY_LABEL}`}>
-              <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-sm ${p.fill}`} />
+              <span aria-hidden="true" className={`h-2 w-2 shrink-0 ${p.fill}`} />
               {p.label}
             </dt>
             <dd className={SECONDARY_FIGURE}>

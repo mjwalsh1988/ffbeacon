@@ -90,13 +90,13 @@ export function LeagueFormatSelector({
               ? `League format: ${active.display}. Change format.`
               : "League format not set yet. Choose a format."
           }
-          className={`inline-flex min-h-11 max-w-full items-center gap-2 rounded-card border px-3 py-2 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
+          className={`inline-flex min-h-11 max-w-full items-center gap-2 border px-3 py-2 transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
             active
-              ? "border-line bg-surface hover:border-brand-cyan/60"
-              : "border-brand-purple/60 bg-brand-purple/10 hover:border-brand-purple"
+              ? "border-line bg-surface hover:border-accent/60"
+              : "border-violet-ink/60 bg-violet/10 hover:border-violet-ink"
           }`}
         >
-          <SlidersHorizontal aria-hidden="true" className="h-4 w-4 shrink-0 text-brand-cyan" />
+          <SlidersHorizontal aria-hidden="true" className="h-4 w-4 shrink-0 text-accent" />
           <span
             aria-hidden="true"
             className="hidden text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-ink-subtle sm:inline"
@@ -105,11 +105,11 @@ export function LeagueFormatSelector({
           </span>
           <span
             aria-hidden="true"
-            className="min-w-0 truncate rounded-full border border-brand-purple/50 bg-brand-purple/10 px-2 py-0.5 text-xs font-semibold text-ink"
+            className="min-w-0 truncate border border-violet-ink/50 bg-violet/10 px-2 py-0.5 text-xs font-semibold text-ink"
           >
             {chipLabel}
           </span>
-          <span aria-hidden="true" className="text-xs font-medium text-brand-cyan">
+          <span aria-hidden="true" className="text-xs font-medium text-accent">
             Change
           </span>
           <ChevronDown
@@ -134,13 +134,13 @@ export function LeagueFormatSelector({
         >
           <section
             aria-labelledby={headingId}
-            className="mt-3 rounded-modal border border-line bg-surface/40 p-4 sm:p-5"
+            className="mt-3 border border-line bg-surface/40 p-4 sm:p-5"
           >
             <h3 id={headingId} className="text-sm font-semibold text-ink">
               Pick your league format
             </h3>
             <p id={noteId} className="mt-1 flex items-start gap-1.5 text-sm text-ink-muted">
-              <Info aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-brand-cyan" />
+              <Info aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
               <span>
                 League format changes what every player is worth. Make sure this matches your
                 league before you check the trade.
@@ -162,11 +162,11 @@ export function LeagueFormatSelector({
                 return (
                   <label
                     key={f.slug}
-                    className={`group relative flex min-h-[64px] cursor-pointer flex-col justify-center rounded-card border p-3 transition-colors ${
+                    className={`group relative flex min-h-[64px] cursor-pointer flex-col justify-center border p-3 transition-colors ${
                       selected
-                        ? "border-brand-purple bg-brand-purple/10"
-                        : "border-line bg-base hover:border-brand-cyan/50"
-                    } focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-cyan`}
+                        ? "border-violet-ink bg-violet/10"
+                        : "border-line bg-ground hover:border-accent/50"
+                    } focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus`}
                   >
                     <input
                       type="radio"
@@ -180,11 +180,11 @@ export function LeagueFormatSelector({
                       <span className="text-sm font-semibold text-ink">{f.display}</span>
                       <span
                         aria-hidden="true"
-                        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
-                          selected ? "border-brand-purple bg-brand-purple" : "border-line"
+                        className={`flex h-4 w-4 shrink-0 items-center justify-center border ${
+                          selected ? "border-violet-ink bg-violet" : "border-line"
                         }`}
                       >
-                        {selected && <span className="h-1.5 w-1.5 rounded-full bg-black" />}
+                        {selected && <span className="h-1.5 w-1.5 bg-black" />}
                       </span>
                     </span>
                     <span className="mt-1 text-xs text-ink-subtle">

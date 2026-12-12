@@ -167,7 +167,7 @@ function ProductForm({ product, onDone }: { product: Product | null; onDone: () 
                       : d.placements.filter((p) => p !== placement),
                   )
                 }
-                className="h-5 w-5 shrink-0 accent-brand-cyan"
+                className="h-5 w-5 shrink-0 accent-accent"
               />
               {PLACEMENT_LABEL[placement]}
             </label>
@@ -179,7 +179,7 @@ function ProductForm({ product, onDone }: { product: Product | null; onDone: () 
           type="checkbox"
           checked={d.isActive}
           onChange={(event) => set("isActive", event.target.checked)}
-          className="h-5 w-5 shrink-0 accent-brand-cyan"
+          className="h-5 w-5 shrink-0 accent-accent"
         />
         Active
       </label>
@@ -199,7 +199,7 @@ export function ProductsManager({ products }: { products: Product[] }) {
         {products.map((product) => (
           <li key={product.id}>
             <details>
-              <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan">
+              <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 py-3 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-semibold text-ink">{product.name}</span>
                   <span className="block break-all font-mono text-[11px] text-ink-muted">{product.slug}</span>

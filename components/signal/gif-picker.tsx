@@ -148,7 +148,7 @@ export function GifPicker({
   return (
     <section
       aria-label="GIF search"
-      className="mt-3 rounded-card border border-line bg-base p-3"
+      className="mt-3 border border-line bg-ground p-3"
     >
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
@@ -157,7 +157,7 @@ export function GifPicker({
         <button
           type="button"
           onClick={onClose}
-          className="inline-flex h-11 items-center gap-1.5 rounded-card px-2 text-xs font-medium text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="inline-flex h-11 items-center gap-1.5 px-2 text-xs font-medium text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           <X aria-hidden="true" className="h-3.5 w-3.5" />
           Close GIF search
@@ -186,7 +186,7 @@ export function GifPicker({
           <label htmlFor={searchId} className="block text-sm font-medium text-ink">
             Search GIFs
           </label>
-          <div className="mt-1 flex items-center gap-2 rounded-card border border-line bg-surface px-3">
+          <div className="mt-1 flex items-center gap-2 border border-line bg-surface px-3">
             <Search aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-muted" />
             <input
               ref={searchRef}
@@ -196,7 +196,7 @@ export function GifPicker({
               onChange={(e) => setQuery(e.target.value)}
               aria-describedby={regionId}
               placeholder="Search for a GIF"
-              className="h-11 w-full bg-transparent text-base text-ink caret-brand-purple placeholder:text-ink-subtle focus:outline-none"
+              className="h-11 w-full bg-transparent text-base text-ink caret-violet-ink placeholder:text-ink-subtle focus:outline-none"
             />
           </div>
 
@@ -215,7 +215,7 @@ export function GifPicker({
                         ? `Choose GIF: ${gif.alt}`
                         : "Choose GIF (no description provided)"
                     }
-                    className="block w-full overflow-hidden rounded-card border border-line bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                    className="block w-full overflow-hidden border border-line bg-surface focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                   >
                     {/* Decorative here: the button's aria-label carries the text. */}
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -237,7 +237,7 @@ export function GifPicker({
                 type="button"
                 disabled={loading}
                 onClick={() => void runSearch(query.trim(), offset + PAGE_SIZE, true)}
-                className="inline-flex h-11 items-center justify-center rounded-card border border-line px-4 text-sm font-medium text-brand-cyan hover:border-brand-cyan/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-40"
+                className="inline-flex h-11 items-center justify-center border border-line px-4 text-sm font-medium text-accent hover:border-accent/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40"
               >
                 {loading ? "Loading..." : "Show more GIFs"}
               </button>
@@ -256,7 +256,7 @@ export function GifPicker({
               <img
                 src={selected.preview_url}
                 alt=""
-                className="h-24 w-24 shrink-0 rounded-card border border-line object-cover"
+                className="h-24 w-24 shrink-0 border border-line object-cover"
               />
               <div className="min-w-0 flex-1">
                 <label htmlFor={altId} className="block text-sm font-medium text-ink">
@@ -272,7 +272,7 @@ export function GifPicker({
                   aria-describedby={altHelpId}
                   aria-invalid={altEmpty || altTooLong}
                   placeholder="What happens in this GIF?"
-                  className="mt-1 w-full rounded-card border border-line bg-surface px-3 py-2 text-base text-ink caret-brand-purple placeholder:text-ink-subtle focus:border-brand-purple focus:outline-none"
+                  className="mt-1 w-full border border-line bg-surface px-3 py-2 text-base text-ink caret-violet-ink placeholder:text-ink-subtle focus:border-violet-ink focus:outline-none"
                 />
                 <p id={altHelpId} className="mt-1 text-xs text-ink-muted">
                   {altChars} of {GIF_ALT_MAX} characters. This is read aloud to
@@ -286,14 +286,14 @@ export function GifPicker({
                 type="button"
                 disabled={altEmpty || altTooLong}
                 onClick={insert}
-                className="inline-flex h-11 items-center gap-2 rounded-card bg-beacon px-4 text-sm font-semibold text-black hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-50"
+                className="inline-flex h-11 items-center gap-2 bg-violet px-4 text-sm font-semibold text-on-violet hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
               >
                 Insert GIF
               </button>
               <button
                 type="button"
                 onClick={backToSearch}
-                className="inline-flex h-11 items-center gap-2 rounded-card border border-line px-4 text-sm font-medium text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="inline-flex h-11 items-center gap-2 border border-line px-4 text-sm font-medium text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 <ArrowLeft aria-hidden="true" className="h-4 w-4" />
                 Back to results

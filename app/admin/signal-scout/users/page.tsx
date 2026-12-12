@@ -152,7 +152,7 @@ export default async function SignalScoutUsersPage({
         ) : (
           <>
             {selectedUserInvalid ? (
-              <div className="rounded-card border border-line bg-surface/40 p-6">
+              <div className="border border-line bg-surface/40 p-6">
                 <p className="text-sm text-ink-muted">That user id is not valid.</p>
               </div>
             ) : selectedUserId ? (
@@ -165,7 +165,7 @@ export default async function SignalScoutUsersPage({
               </h2>
 
               {rows.length === 0 ? (
-                <p className="rounded-card border border-line bg-surface/40 p-6 text-sm text-ink-muted">
+                <p className="border border-line bg-surface/40 p-6 text-sm text-ink-muted">
                   No Signal Scout users yet.
                 </p>
               ) : (
@@ -174,7 +174,7 @@ export default async function SignalScoutUsersPage({
                     tabIndex={0}
                     role="region"
                     aria-label="Signal Scout users table, scrollable"
-                    className="overflow-x-auto rounded-card border border-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                    className="overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                   >
                     <table className="w-max min-w-full border-collapse text-sm">
                       <caption className="sr-only">
@@ -251,7 +251,7 @@ export default async function SignalScoutUsersPage({
                                 <div className="flex flex-col gap-2">
                                   <Link
                                     href={buildUsersHref({ usersPage: currentPage, user: row.user_id })}
-                                    className="inline-flex min-h-11 items-center rounded-card border border-line bg-surface px-3 text-xs font-semibold text-ink hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                                    className="inline-flex min-h-11 items-center border border-line bg-surface px-3 text-xs font-semibold text-ink hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                                   >
                                     Detail
                                   </Link>
@@ -287,7 +287,7 @@ export default async function SignalScoutUsersPage({
 
 function ErrorBox({ message }: { message: string }) {
   return (
-    <p className="rounded-card border border-signal-danger/40 bg-signal-danger/10 px-3 py-2 text-sm text-signal-danger">
+    <p className="border border-signal-danger/40 bg-signal-danger/10 px-3 py-2 text-sm text-signal-danger">
       {message}
     </p>
   );

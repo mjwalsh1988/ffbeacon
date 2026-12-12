@@ -601,7 +601,7 @@ export function BoardEditor({
 
       <div id={listId}>
         {players.length === 0 ? (
-          <p className="rounded-card border border-dashed border-line bg-base/40 p-6 text-sm text-ink-muted">
+          <p className="border border-dashed border-line bg-ground/40 p-6 text-sm text-ink-muted">
             No players on this board yet. Build it by comparing, import our rankings, or search
             above to add your first one.
           </p>
@@ -688,7 +688,7 @@ function BoardHeader({
       <div className="min-w-0 flex-1">
         <label
           htmlFor={inputId}
-          className="block text-xs font-semibold uppercase tracking-[0.16em] text-brand-cyan"
+          className="block text-xs font-semibold uppercase tracking-[0.16em] text-accent"
         >
           Board name
         </label>
@@ -704,7 +704,7 @@ function BoardHeader({
               event.currentTarget.blur();
             }
           }}
-          className="mt-2 w-full max-w-xl rounded-card border border-transparent bg-transparent px-0 py-1 text-2xl font-semibold tracking-tight text-ink hover:border-line focus:border-brand-purple focus:bg-base focus:px-3 focus:outline-none sm:text-3xl"
+          className="mt-2 w-full max-w-xl border border-transparent bg-transparent px-0 py-1 text-2xl font-semibold tracking-tight text-ink hover:border-line focus:border-violet-ink focus:bg-ground focus:px-3 focus:outline-none sm:text-3xl"
         />
         <p className="mt-1 text-sm text-ink-muted">
           {scopeLabel(scope, includesDefenders)} board, {playerCount} player
@@ -751,7 +751,7 @@ function TierControls({
   const switchId = useId();
   const hintId = useId();
   return (
-    <div className="space-y-4 rounded-card border border-line bg-surface p-4">
+    <div className="space-y-4 border border-line bg-surface p-4">
       <div className="flex flex-wrap items-center gap-4">
         <div className="flex items-center gap-3">
           <button
@@ -761,19 +761,19 @@ function TierControls({
             aria-checked={tiersEnabled}
             aria-describedby={hintId}
             onClick={() => onToggle(!tiersEnabled)}
-            className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
-              tiersEnabled ? "border-brand-purple bg-brand-purple/30" : "border-line bg-base"
+            className={`relative inline-flex h-6 w-11 shrink-0 items-center border transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
+              tiersEnabled ? "border-violet-ink bg-violet/30" : "border-line bg-ground"
             }`}
           >
             <span
               aria-hidden="true"
-              className={`inline-block h-4 w-4 transform rounded-full bg-ink transition-transform ${
+              className={`inline-block h-4 w-4 transform bg-ink transition-transform ${
                 tiersEnabled ? "translate-x-6" : "translate-x-1"
               }`}
             />
           </button>
           <label htmlFor={switchId} className="flex items-center gap-2 text-sm font-medium text-ink">
-            <Layers aria-hidden="true" className="h-4 w-4 text-brand-purple" />
+            <Layers aria-hidden="true" className="h-4 w-4 text-violet-ink" />
             Tiers
           </label>
         </div>
@@ -819,7 +819,7 @@ function TierLabelInput({
         onBlur={(event) => {
           if (event.target.value !== value) onCommit(tier, event.target.value);
         }}
-        className="h-11 w-36 rounded-card border border-transparent bg-transparent px-2 text-base text-ink hover:border-line focus:border-brand-purple focus:bg-base focus:outline-none sm:h-8 sm:text-sm"
+        className="h-11 w-36 border border-transparent bg-transparent px-2 text-base text-ink hover:border-line focus:border-violet-ink focus:bg-ground focus:outline-none sm:h-8 sm:text-sm"
       />
     </>
   );
@@ -852,7 +852,7 @@ type PlayerRowProps = {
 };
 
 const rowButton =
-  "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-card border border-line text-ink-muted hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-30 sm:h-9 sm:w-9";
+  "inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line text-ink-muted hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-30 sm:h-9 sm:w-9";
 
 function PlayerRow({
   player,
@@ -897,11 +897,11 @@ function PlayerRow({
   return (
     <li
       {...dragProps}
-      className={`flex flex-col gap-2 rounded-card border bg-base p-2.5 transition-colors sm:flex-row sm:items-center sm:gap-3 ${
+      className={`flex flex-col gap-2 border bg-ground p-2.5 transition-colors sm:flex-row sm:items-center sm:gap-3 ${
         isDropTarget
-          ? "border-brand-cyan"
+          ? "border-accent"
           : isDragging
-            ? "border-brand-purple/60 opacity-60"
+            ? "border-violet-ink/60 opacity-60"
             : "border-line"
       }`}
     >
@@ -920,7 +920,7 @@ function PlayerRow({
             {tier != null && <span className="sr-only">, tier {tier}</span>}
           </span>
           {positionRank != null && (
-            <span className="rounded-full border border-line bg-surface px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-brand-cyan">
+            <span className="border border-line bg-surface px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-accent">
               <span className="sr-only">, {positionNoun(player.position)} rank </span>
               <span aria-hidden="true">{player.position}</span>
               {positionRank}

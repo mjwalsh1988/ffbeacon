@@ -28,7 +28,7 @@ export function PostBody({ body }: { body: string }) {
                 href={part}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-medium text-brand-cyan underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="font-medium text-accent underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 {part}
               </a>

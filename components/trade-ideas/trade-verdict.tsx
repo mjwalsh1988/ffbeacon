@@ -152,7 +152,7 @@ export function TradeVerdict({
       <div className="relative">
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 rounded-modal"
+          className="pointer-events-none absolute inset-0 "
           style={{
             backgroundImage:
               "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.14) 0%, transparent 58%), radial-gradient(ellipse at 100% 0%, rgba(34, 211, 238, 0.12) 0%, transparent 62%)",
@@ -203,7 +203,7 @@ export function TradeVerdict({
               chevron puts one back. It is the only thing a sighted reader has
               to say this expands; a screen reader is already told, which is why
               the icon is hidden from one and not the other. */}
-          <summary className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan">
+          <summary className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
             <ChevronRight
               aria-hidden="true"
               className="h-3.5 w-3.5 shrink-0 motion-safe:transition-transform group-open:rotate-90"
@@ -395,13 +395,13 @@ function BeforeAfterTile({
   }
   const color =
     accent === "purple"
-      ? "text-brand-purple"
+      ? "text-violet-ink"
       : accent === "cyan"
-        ? "text-brand-cyan"
+        ? "text-accent"
         : "text-ink";
   const delta = after - before;
   return (
-    <div className="rounded-card border border-line bg-base/50 px-3 py-2">
+    <div className="border border-line bg-ground/50 px-3 py-2">
       <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
         {label}
       </dt>
@@ -446,13 +446,13 @@ function OddsTile({
   }
   const color =
     accent === "purple"
-      ? "text-brand-purple"
+      ? "text-violet-ink"
       : accent === "cyan"
-        ? "text-brand-cyan"
+        ? "text-accent"
         : "text-ink";
   const points = Math.round(after * 100) - Math.round(before * 100);
   return (
-    <div className="rounded-card border border-line bg-base/50 px-3 py-2">
+    <div className="border border-line bg-ground/50 px-3 py-2">
       <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
         {label}
       </dt>
@@ -480,7 +480,7 @@ function OddsTile({
 /** A tile that says why it has nothing, rather than showing a zero. */
 function GapTile({ label, reason }: { label: string; reason: string }) {
   return (
-    <div className="rounded-card border border-line bg-base/50 px-3 py-2">
+    <div className="border border-line bg-ground/50 px-3 py-2">
       <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
         {label}
       </dt>
@@ -577,8 +577,8 @@ function ValueBody({ impact }: { impact: TradeImpact }) {
       </p>
 
       {impact.grade ? (
-        <div className="mt-4 rounded-card border border-line-accent bg-base/50 p-3">
-          <h4 className="text-xs font-semibold uppercase tracking-[0.16em] text-brand-purple">
+        <div className="mt-4 border border-line-accent bg-ground/50 p-3">
+          <h4 className="text-xs font-semibold uppercase tracking-[0.16em] text-violet-ink">
             Signal Check says
           </h4>
           <p className="mt-1.5 text-sm font-semibold text-ink">
@@ -602,7 +602,7 @@ function ValueBody({ impact }: { impact: TradeImpact }) {
           </p>
         </div>
       ) : (
-        <p className="mt-4 rounded-card border border-line bg-base/50 p-3 text-sm leading-relaxed text-ink-muted">
+        <p className="mt-4 border border-line bg-ground/50 p-3 text-sm leading-relaxed text-ink-muted">
           Signal Check has no second opinion on this deal, so the values above
           are the only pricing shown.
         </p>
@@ -624,12 +624,12 @@ function PlainTile({
 }) {
   const color =
     accent === "purple"
-      ? "text-brand-purple"
+      ? "text-violet-ink"
       : accent === "cyan"
-        ? "text-brand-cyan"
+        ? "text-accent"
         : "text-ink";
   return (
-    <div className="rounded-card border border-line bg-base/50 px-3 py-2">
+    <div className="border border-line bg-ground/50 px-3 py-2">
       <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
         {label}
       </dt>
@@ -672,15 +672,15 @@ function AssetColumn({
       aria-label={`${title}, ${assets.length} ${
         assets.length === 1 ? "asset" : "assets"
       }, worth ${fmtValue(total)} in total`}
-      className={`rounded-card border p-3 ${
+      className={`border p-3 ${
         incoming
-          ? "border-brand-cyan/30 bg-brand-cyan/[0.04]"
-          : "border-brand-purple/30 bg-brand-purple/[0.04]"
+          ? "border-accent/30 bg-accent/[0.04]"
+          : "border-violet-ink/30 bg-violet/[0.04]"
       }`}
     >
       <h4
         className={`flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.16em] ${
-          incoming ? "text-brand-cyan" : "text-brand-purple"
+          incoming ? "text-accent" : "text-violet-ink"
         }`}
       >
         <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
@@ -718,14 +718,14 @@ function AssetColumn({
  */
 function AssetRow({ asset }: { asset: ResolvedAsset }) {
   const shell =
-    "flex items-center gap-2.5 rounded-card border border-line bg-surface-elevated p-2";
+    "flex items-center gap-2.5 border border-line bg-surface-elevated p-2";
 
   if (asset.kind === "pick") {
     return (
       <div className={shell}>
         <span
           aria-hidden="true"
-          className={`flex h-10 w-10 shrink-0 items-center justify-center border border-brand-cyan/40 bg-brand-cyan/10 text-[11px] font-extrabold text-brand-cyan ${PLAYER_PHOTO_RADIUS}`}
+          className={`flex h-10 w-10 shrink-0 items-center justify-center border border-accent/40 bg-accent/10 text-[11px] font-extrabold text-accent ${PLAYER_PHOTO_RADIUS}`}
         >
           {ordinal(asset.round)}
         </span>
@@ -787,7 +787,7 @@ function TheirSide({ team, gaps }: { team: TeamImpact; gaps: ImpactGaps }) {
   return (
     <div>
       {team.statusLabel && (
-        <p className="mb-3 inline-block rounded-full border border-line px-2.5 py-1 text-xs font-medium text-ink-muted">
+        <p className="mb-3 inline-block border border-line px-2.5 py-1 text-xs font-medium text-ink-muted">
           They read as a {team.statusLabel}
         </p>
       )}
@@ -821,7 +821,7 @@ function TheirSide({ team, gaps }: { team: TeamImpact; gaps: ImpactGaps }) {
         {gaps.simulation ? (
           <GapTile label="Their playoff odds" reason={GAP_COPY.simulation} />
         ) : (
-          <div className="rounded-card border border-line bg-base/50 px-3 py-2">
+          <div className="border border-line bg-ground/50 px-3 py-2">
             <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
               Their playoff odds
             </dt>

@@ -8,8 +8,8 @@ export type PositionFilter = "all" | string;
 
 function filterChipClass(active: boolean): string {
   return active
-    ? "border-brand-purple/70 bg-brand-purple/15 text-ink hover:bg-brand-purple/25"
-    : "border-line bg-surface/60 text-ink-muted hover:border-brand-cyan/50 hover:text-ink";
+    ? "border-violet-ink/70 bg-violet/15 text-ink hover:bg-violet/25"
+    : "border-line bg-surface/60 text-ink-muted hover:border-accent/50 hover:text-ink";
 }
 
 /**
@@ -48,10 +48,10 @@ export function PositionFilterBar({
   const isFiltered = active !== "all";
 
   return (
-    <section aria-labelledby={headingId} className="rounded-card border border-line bg-surface p-4">
+    <section aria-labelledby={headingId} className="border border-line bg-surface p-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <h3 id={headingId} className="flex items-center gap-2 text-sm font-medium text-ink">
-          <ListFilter aria-hidden="true" className="h-4 w-4 text-brand-purple" />
+          <ListFilter aria-hidden="true" className="h-4 w-4 text-violet-ink" />
           View by position
         </h3>
         <div
@@ -66,7 +66,7 @@ export function PositionFilterBar({
             aria-pressed={active === "all"}
             aria-controls={listId}
             aria-label={`Show all positions, ${totalCount} player${totalCount === 1 ? "" : "s"}`}
-            className={`inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:min-h-0 sm:min-w-0 ${filterChipClass(
+            className={`inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 border px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:min-h-0 sm:min-w-0 ${filterChipClass(
               active === "all",
             )}`}
           >
@@ -85,7 +85,7 @@ export function PositionFilterBar({
                 aria-pressed={isOn}
                 aria-controls={listId}
                 aria-label={`Show ${positionNoun(pos, "plural")} only, ${count} player${count === 1 ? "" : "s"}`}
-                className={`inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:min-h-0 sm:min-w-0 ${filterChipClass(
+                className={`inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 border px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:min-h-0 sm:min-w-0 ${filterChipClass(
                   isOn,
                 )}`}
               >

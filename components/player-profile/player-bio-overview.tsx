@@ -125,7 +125,7 @@ export function PlayerBioOverview({ player }: { player: PlayerRow }) {
         {facts.map((f) => {
           const Icon = f.icon;
           return (
-            <div key={f.label} className="rounded-card border border-line bg-base/50 px-3 py-2.5">
+            <div key={f.label} className="border border-line bg-ground/50 px-3 py-2.5">
               <dt className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
                 <Icon aria-hidden="true" className="h-3.5 w-3.5" />
                 {f.label}

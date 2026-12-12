@@ -49,7 +49,7 @@ export function SettingField({
     });
 
   return (
-    <div className={`rounded-card border border-line bg-surface/60 p-4${isLongText ? " sm:col-span-2" : ""}`}>
+    <div className={`border border-line bg-surface/60 p-4${isLongText ? " sm:col-span-2" : ""}`}>
       <label htmlFor={id} className="block text-sm font-semibold text-ink">
         {setting.label}
       </label>
@@ -66,7 +66,7 @@ export function SettingField({
             aria-describedby={setting.description ? `${id}-desc` : undefined}
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            className="w-full rounded-card border border-line bg-base px-3 py-2 font-mono text-sm leading-relaxed text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan"
+            className="w-full border border-line bg-ground px-3 py-2 font-mono text-sm leading-relaxed text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
           />
         ) : setting.value_type === "boolean" ? (
           <select
@@ -74,7 +74,7 @@ export function SettingField({
             aria-describedby={setting.description ? `${id}-desc` : undefined}
             value={value === "true" ? "true" : "false"}
             onChange={(e) => setValue(e.target.value)}
-            className="min-h-[44px] rounded-card border border-line bg-base px-3 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan"
+            className="min-h-[44px] border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
           >
             <option value="true">On</option>
             <option value="false">Off</option>
@@ -85,7 +85,7 @@ export function SettingField({
             aria-describedby={setting.description ? `${id}-desc` : undefined}
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            className="min-h-[44px] rounded-card border border-line bg-base px-3 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan"
+            className="min-h-[44px] border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
           >
             {options.map((o) => (
               <option key={o} value={o}>
@@ -101,7 +101,7 @@ export function SettingField({
             aria-describedby={setting.description ? `${id}-desc` : undefined}
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            className="min-h-[44px] w-40 rounded-card border border-line bg-base px-3 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan"
+            className="min-h-[44px] w-40 border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
           />
         )}
         <div className={isLongText ? "flex items-center gap-2" : "contents"}>
@@ -109,7 +109,7 @@ export function SettingField({
             type="button"
             disabled={pending || !dirty}
             onClick={save}
-            className="min-h-[44px] rounded-card border border-line bg-base px-3 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan disabled:opacity-50"
+            className="min-h-[44px] border border-line bg-ground px-3 text-sm font-semibold text-ink transition-colors hover:border-accent disabled:opacity-50"
           >
             {pending ? "Saving..." : "Save"}
           </button>

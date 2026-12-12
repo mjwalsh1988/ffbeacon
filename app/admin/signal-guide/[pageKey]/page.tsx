@@ -128,7 +128,7 @@ export default async function AdminSignalGuidePageManage({
     <div>
       <Link
         href="/admin/signal-guide"
-        className="inline-flex items-center gap-1 text-sm font-semibold text-brand-cyan hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="inline-flex items-center gap-1 text-sm font-semibold text-accent hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         <ArrowLeft aria-hidden="true" className="h-4 w-4" />
         Back to Signal Guide
@@ -166,7 +166,7 @@ export default async function AdminSignalGuidePageManage({
         <GuideEntriesManager pageKey={page.page_key} kind="term" initial={terms} />
 
         {(globalQuestions.length > 0 || globalTerms.length > 0) && (
-          <div className="space-y-10 rounded-modal border border-brand-purple/30 bg-brand-purple/5 p-4 sm:p-5">
+          <div className="space-y-10 border border-violet-ink/30 bg-violet/5 p-4 sm:p-5">
             <div>
               <h2 className="text-lg font-semibold text-ink">Global guide content</h2>
               <p className="mt-1 max-w-2xl text-sm leading-relaxed text-ink-muted">

@@ -41,14 +41,14 @@ export function IntakeUpdateForm({ orderId }: { orderId: string }) {
           {TEAM_REVIEW_QUESTIONS.direction.options.map((option) => (
             <label
               key={option.value}
-              className="flex min-h-11 cursor-pointer items-center gap-3 rounded-card border border-line bg-surface/60 p-3 has-[:checked]:border-brand-cyan has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-cyan"
+              className="flex min-h-11 cursor-pointer items-center gap-3 border border-line bg-surface/60 p-3 has-[:checked]:border-accent has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus"
             >
               <input
                 type="radio"
                 name={`${ids}-direction`}
                 checked={direction === option.value}
                 onChange={() => setDirection(option.value)}
-                className="h-4 w-4 shrink-0 accent-brand-cyan"
+                className="h-4 w-4 shrink-0 accent-accent"
               />
               <span className="text-sm font-medium text-ink">{option.label}</span>
             </label>
@@ -79,7 +79,7 @@ export function IntakeUpdateForm({ orderId }: { orderId: string }) {
       <button
         type="submit"
         disabled={pending}
-        className="inline-flex min-h-11 w-full items-center justify-center rounded-card bg-beacon px-5 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-60 sm:w-auto"
+        className="inline-flex min-h-11 w-full items-center justify-center bg-violet px-5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60 sm:w-auto"
       >
         {pending ? "Sending..." : "Send us your answers"}
       </button>

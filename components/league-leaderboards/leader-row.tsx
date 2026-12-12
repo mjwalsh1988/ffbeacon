@@ -40,7 +40,7 @@ export function RankMark({ rank }: { rank: number }) {
   return (
     <span
       className={`w-8 shrink-0 text-center font-mono text-lg font-black tabular-nums sm:w-9 sm:text-xl ${
-        top ? "bg-beacon bg-clip-text text-transparent" : "text-ink-subtle"
+        top ? "" : "text-ink-subtle"
       }`}
     >
       <span className="sr-only">Rank </span>
@@ -70,8 +70,8 @@ function RankedAvatar({ rank, player }: { rank: number; player: LeaderboardPlaye
           size={40}
         />
         <span
-          className={`absolute -bottom-1.5 -left-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full border bg-base px-1 font-mono text-[10px] font-black tabular-nums sm:hidden ${
-            top ? "border-brand-cyan/70 text-brand-cyan" : "border-line text-ink-muted"
+          className={`absolute -bottom-1.5 -left-1.5 inline-flex h-5 min-w-5 items-center justify-center border bg-ground px-1 font-mono text-[10px] font-black tabular-nums sm:hidden ${
+            top ? "border-accent/70 text-accent" : "border-line text-ink-muted"
           }`}
         >
           <span className="sr-only">Rank </span>
@@ -110,7 +110,7 @@ function NflTeam({ code }: { code: string | null }) {
 
 function rowTone(highlight: boolean): string {
   return highlight
-    ? "bg-brand-cyan/[0.06] shadow-[inset_3px_0_0_0_rgba(34,211,238,0.8)]"
+    ? "bg-accent/[0.06]"
     : "";
 }
 
@@ -151,8 +151,8 @@ export function LeaderRow({
         </div>
         <div aria-hidden="true" className="hidden min-w-0 flex-1 items-center gap-5 md:flex">
           <OwnershipStrip ownership={leader.ownership} currentRosterId={leader.currentRosterId} size="lg" />
-          <span className="block h-1.5 min-w-16 flex-1 overflow-hidden rounded-full bg-ink/[0.07]">
-            <span className="block h-full rounded-full bg-beacon" style={{ width: `${share * 100}%` }} />
+          <span className="block h-1.5 min-w-16 flex-1 overflow-hidden bg-ink/[0.07]">
+            <span className="block h-full bg-violet" style={{ width: `${share * 100}%` }} />
           </span>
         </div>
       </div>
@@ -227,4 +227,4 @@ export function PlayerWeekRow({
 }
 
 /** The list shell: an ordered list, named by the heading above it. */
-export const LIST_CLASS = "divide-y divide-line/60 overflow-hidden rounded-card border border-line bg-base/40";
+export const LIST_CLASS = "divide-y divide-line/60 overflow-hidden border border-line bg-ground/40";

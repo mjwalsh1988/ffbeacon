@@ -87,15 +87,15 @@ export function BriefPagination({
   const items = paginationItems(currentPage, totalPages);
 
   const arrow =
-    "inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-surface px-3 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:px-4";
+    "inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface px-3 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:px-4";
   const arrowDisabled =
-    "inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-surface/40 px-3 text-sm font-semibold text-ink-subtle opacity-60 sm:px-4";
+    "inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface/40 px-3 text-sm font-semibold text-ink-subtle opacity-60 sm:px-4";
   const numberBase =
-    "inline-flex min-h-11 min-w-11 items-center justify-center rounded-card border px-3 text-sm font-semibold tabular-nums transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+    "inline-flex min-h-11 min-w-11 items-center justify-center border px-3 text-sm font-semibold tabular-nums transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
   const numberIdle =
-    "border-line bg-surface text-ink-muted hover:border-brand-cyan/60 hover:text-brand-cyan";
+    "border-line bg-surface text-ink-muted hover:border-accent/60 hover:text-accent";
   const numberActive =
-    "border-brand-purple/60 bg-brand-purple/15 text-ink shadow-[0_0_24px_-12px_rgba(168,85,247,0.65)]";
+    "border-violet-ink/60 bg-violet/15 text-ink";
 
   return (
     <nav

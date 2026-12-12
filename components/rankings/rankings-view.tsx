@@ -342,7 +342,7 @@ export async function RankingsView({
           <p
             role="status"
             aria-live="polite"
-            className="mb-4 rounded-card border border-dashed border-line bg-surface px-4 py-2 text-sm text-ink-muted"
+            className="mb-4 border border-dashed border-line bg-surface px-4 py-2 text-sm text-ink-muted"
           >
             <span className="font-medium text-ink">
               Switched to {reconciled.fallback.toName}
@@ -354,7 +354,7 @@ export async function RankingsView({
         {rankingsResolution.fellBack && rankingsResolution.source && (
           <p
             role="status"
-            className="mb-4 rounded-card border border-dashed border-line bg-surface px-4 py-2 text-sm text-ink-muted"
+            className="mb-4 border border-dashed border-line bg-surface px-4 py-2 text-sm text-ink-muted"
           >
             <span className="font-medium text-ink">Heads up:</span> No{" "}
             {describeSource(registry, rankingsResolution.requested)} data
@@ -385,7 +385,7 @@ export async function RankingsView({
               />
               <Link
                 href="/tools"
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-surface px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 Free Tools
                 <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -409,7 +409,7 @@ export async function RankingsView({
             />
           )}
           <div className="mb-8">
-            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-accent">
               The board
             </p>
             <h2
@@ -443,7 +443,7 @@ export async function RankingsView({
               icon + label on top, chips wrap below, every chip is 44px tall for
               touch. */}
           <div
-            className="relative mb-5 overflow-hidden rounded-card border border-line bg-surface p-4 sm:p-5"
+            className="relative mb-5 overflow-hidden border border-line bg-surface p-4 sm:p-5"
             style={{ boxShadow: "0 0 48px -40px rgba(168, 85, 247, 0.55)" }}
           >
             <span
@@ -458,7 +458,7 @@ export async function RankingsView({
               <div className="flex items-center gap-3">
                 <span
                   aria-hidden="true"
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-card border border-line bg-base text-brand-cyan"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center border border-line bg-ground text-accent"
                 >
                   <Filter className="h-4 w-4" />
                 </span>
@@ -495,7 +495,7 @@ export async function RankingsView({
               week or where the one real cliff is, and both are in the rows. */}
           <BoardPulsePanel pulse={pulse} />
 
-          <div className="overflow-hidden rounded-card border border-line bg-surface">
+          <div className="overflow-hidden border border-line bg-surface">
             {rows.length === 0 ? (
               <p className="p-6 text-sm text-ink-muted">
                 No ranking data for this format yet. Try a different format.
@@ -527,7 +527,7 @@ export async function RankingsView({
             aria-labelledby="rankings-faq-heading"
             className="mt-12 border-t border-line pt-10"
           >
-            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-accent">
               Questions
             </p>
             <h2
@@ -549,7 +549,7 @@ export async function RankingsView({
           Individual defensive players are not on this board: no value source prices them. The{" "}
           <Link
             href="/guides/idp-fantasy-football"
-            className="font-medium text-brand-cyan underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="font-medium text-accent underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             IDP guide
           </Link>{" "}
@@ -656,7 +656,7 @@ function GlossaryTermsNote({
         <span key={link.id}>
           <Link
             href={`/guides/fantasy-football-terms#${link.id}`}
-            className="text-brand-cyan underline underline-offset-4 hover:text-brand-cyan/80"
+            className="text-accent underline underline-offset-4 hover:text-accent/80"
           >
             {link.anchorText}
           </Link>
@@ -676,7 +676,7 @@ function GlossaryTermsNote({
           Then read{" "}
           <Link
             href="/guides/superflex-strategy"
-            className="text-brand-cyan underline underline-offset-4 hover:text-brand-cyan/80"
+            className="text-accent underline underline-offset-4 hover:text-accent/80"
           >
             the superflex strategy guide
           </Link>{" "}
@@ -689,7 +689,7 @@ function GlossaryTermsNote({
           The{" "}
           <Link
             href="/guides/dynasty-strategy"
-            className="text-brand-cyan underline underline-offset-4 hover:text-brand-cyan/80"
+            className="text-accent underline underline-offset-4 hover:text-accent/80"
           >
             dynasty strategy guide
           </Link>{" "}
@@ -717,10 +717,10 @@ function FilterLink({
       // the scroll so a position click glides down to the board instead.
       scroll={false}
       aria-current={active ? "page" : undefined}
-      className={`inline-flex min-h-11 items-center rounded-card border px-4 text-sm font-medium transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
+      className={`inline-flex min-h-11 items-center border px-4 text-sm font-medium transition-all focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
         active
-          ? "border-brand-purple/60 bg-brand-purple/15 text-ink shadow-[0_0_24px_-12px_rgba(168,85,247,0.65)]"
-          : "border-line bg-base text-ink-muted hover:border-line-accent hover:text-ink"
+          ? "border-violet-ink/60 bg-violet/15 text-ink "
+          : "border-line bg-ground text-ink-muted hover:border-line-accent hover:text-ink"
       }`}
     >
       {label}
@@ -747,12 +747,12 @@ function FilterLink({
 function SwitchFormatHint() {
   return (
     <div
-      className="flex items-start gap-3 rounded-card border border-dashed border-line bg-surface px-4 py-3.5"
+      className="flex items-start gap-3 border border-dashed border-line bg-surface px-4 py-3.5"
       style={{ boxShadow: "0 0 48px -40px rgba(34, 211, 238, 0.55)" }}
     >
       <span
         aria-hidden="true"
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-card border border-line bg-base text-brand-cyan"
+        className="flex h-10 w-10 shrink-0 items-center justify-center border border-line bg-ground text-accent"
       >
         <Info className="h-4 w-4" />
       </span>

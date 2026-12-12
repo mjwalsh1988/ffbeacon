@@ -124,7 +124,7 @@ function NotReceived({ orderId }: { orderId: string }) {
           type="checkbox"
           checked={notify}
           onChange={(event) => setNotify(event.target.checked)}
-          className="h-5 w-5 shrink-0 accent-brand-cyan"
+          className="h-5 w-5 shrink-0 accent-accent"
         />
         Email the customer
       </label>
@@ -166,7 +166,7 @@ function CancelForm({ orderId }: { orderId: string }) {
           type="checkbox"
           checked={notify}
           onChange={(event) => setNotify(event.target.checked)}
-          className="h-5 w-5 shrink-0 accent-brand-cyan"
+          className="h-5 w-5 shrink-0 accent-accent"
         />
         Email the customer
       </label>
@@ -246,7 +246,7 @@ function RefundForm({
           type="checkbox"
           checked={notify}
           onChange={(event) => setNotify(event.target.checked)}
-          className="h-5 w-5 shrink-0 accent-brand-cyan"
+          className="h-5 w-5 shrink-0 accent-accent"
         />
         Email the customer
       </label>

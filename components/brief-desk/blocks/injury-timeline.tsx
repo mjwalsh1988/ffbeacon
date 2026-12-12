@@ -85,18 +85,18 @@ function NoTimelineGrid({ id, rows }: { id: string; rows: TimelineRow[] }) {
     { key: "other", label: "Other", rows: rows.filter((r) => !known.has((r.status ?? "").toLowerCase())) },
   ].filter((g) => g.rows.length > 0);
   return (
-    <div className="mt-4 rounded-card border border-line bg-base/40 p-4">
+    <div className="mt-4 border border-line bg-ground/40 p-4">
       <h4 className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">{`No timeline given, ${rows.length} ${rows.length === 1 ? "player" : "players"}`}</h4>
       {groups.map((g) => (
         <div key={g.key} className="mt-3">
-          <p id={`block-${id}-${g.key}`} className="text-[11px] font-semibold uppercase tracking-wide text-brand-cyan">
+          <p id={`block-${id}-${g.key}`} className="text-[11px] font-semibold uppercase tracking-wide text-accent">
             {`${g.label}, ${g.rows.length}`}
           </p>
           <ul role="list" aria-labelledby={`block-${id}-${g.key}`} className="mt-1.5 grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
             {g.rows
               .sort((a, b) => a.name.localeCompare(b.name))
               .map((r, i) => (
-                <li key={`${r.slug ?? r.name}-${i}`} className="flex min-h-11 items-center justify-between gap-2 rounded-md border border-line/70 bg-surface/50 px-3 py-1.5">
+                <li key={`${r.slug ?? r.name}-${i}`} className="flex min-h-11 items-center justify-between gap-2 border border-line/70 bg-surface/50 px-3 py-1.5">
                   <span className="min-w-0">
                     <span className="block break-words text-sm">{playerCell(r, true)}</span>
                     {(r.position || r.team) && <span className="block text-[11px] text-ink-subtle">{[r.position, r.team].filter(Boolean).join(", ")}</span>}
@@ -104,7 +104,7 @@ function NoTimelineGrid({ id, rows }: { id: string; rows: TimelineRow[] }) {
                   {r.relaySlug && (
                     <Link
                       href={`/brief/relay/${r.relaySlug}`}
-                      className="inline-flex min-h-11 shrink-0 items-center text-xs text-ink-subtle transition-colors hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                      className="inline-flex min-h-11 shrink-0 items-center text-xs text-ink-subtle transition-colors hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                     >
                       Report<span className="sr-only">{` on ${r.name}`}</span>
                     </Link>

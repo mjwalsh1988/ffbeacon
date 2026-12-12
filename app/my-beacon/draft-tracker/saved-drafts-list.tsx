@@ -76,7 +76,7 @@ export function SavedDraftsList({ drafts }: { drafts: SavedDraftRow[] }) {
           Use{" "}
           <Link
             href="/my-beacon/draft-tracker/new"
-            className="font-semibold text-brand-cyan hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="font-semibold text-accent hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             Set up a draft
           </Link>{" "}
@@ -87,13 +87,13 @@ export function SavedDraftsList({ drafts }: { drafts: SavedDraftRow[] }) {
       ) : (
         <ul className="grid gap-3">
           {drafts.map((draft) => (
-            <li key={draft.id} className="rounded-card border border-line bg-base/40 p-4">
+            <li key={draft.id} className="border border-line bg-ground/40 p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <h3 className="text-base font-semibold text-ink">
                     {draft.name}
                     {draft.isComplete && (
-                      <span className="ml-2 rounded-card border border-line bg-surface px-2 py-0.5 align-middle text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                      <span className="ml-2 border border-line bg-surface px-2 py-0.5 align-middle text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
                         Finished
                       </span>
                     )}
@@ -115,7 +115,7 @@ export function SavedDraftsList({ drafts }: { drafts: SavedDraftRow[] }) {
               </div>
               <Link
                 href={`/my-beacon/draft-tracker/${draft.id}`}
-                className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand-cyan transition-colors hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent transition-colors hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 aria-label={`Open the draft ${draft.name}`}
               >
                 Open draft

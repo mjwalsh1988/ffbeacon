@@ -24,11 +24,11 @@ export function Sheet({ children, labelledBy }: { children: ReactNode; labelledB
   return (
     <article
       aria-labelledby={labelledBy}
-      className="relative mt-6 overflow-hidden rounded-modal border border-line-accent bg-surface/60"
+      className="relative mt-6 overflow-hidden border border-line-accent bg-surface/60"
     >
       {/* The letterhead stripe: the one place on the sheet the gradient is a
           surface rather than text. Decorative; the sheet is named by its title. */}
-      <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-beacon" />
+      <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-violet" />
       {children}
     </article>
   );
@@ -64,7 +64,7 @@ export function SheetSection({
     >
       <div className="min-w-0 lg:sticky lg:top-[9.5rem] lg:self-start">
         <h2 id={`${id}-title`} className="flex items-baseline gap-3 text-sm font-bold uppercase tracking-[0.14em] text-ink">
-          <span className="font-mono text-[11px] font-semibold tracking-normal text-brand-cyan">{number}</span>
+          <span className="font-mono text-[11px] font-semibold tracking-normal text-accent">{number}</span>
           <span>{title}</span>
         </h2>
         {helper && <p className="mt-2 text-xs leading-relaxed text-ink-muted">{helper}</p>}
@@ -97,10 +97,10 @@ export const RULED = "divide-y divide-line/70 border-y border-line";
 export function Bar({ fraction, tone = "beacon", className = "" }: { fraction: number; tone?: "beacon" | "muted" | "warning" | "positive"; className?: string }) {
   const width = `${Math.round(Math.min(1, Math.max(0, fraction)) * 1000) / 10}%`;
   const fill =
-    tone === "beacon" ? "bg-beacon" : tone === "warning" ? "bg-signal-warning" : tone === "positive" ? "bg-signal-positive" : "bg-ink/40";
+    tone === "beacon" ? "bg-violet" : tone === "warning" ? "bg-lamp" : tone === "positive" ? "bg-signal-positive" : "bg-ink/40";
   return (
-    <span aria-hidden="true" className={`block h-1 w-full overflow-hidden rounded-full bg-ink/[0.08] ${className}`}>
-      <span className={`block h-full rounded-full ${fill}`} style={{ width }} />
+    <span aria-hidden="true" className={`block h-1 w-full overflow-hidden bg-ink/[0.08] ${className}`}>
+      <span className={`block h-full ${fill}`} style={{ width }} />
     </span>
   );
 }

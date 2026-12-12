@@ -58,7 +58,7 @@ export function LastThreeFinishes({
         return (
           <li
             key={`${f.season}-${f.scoring ?? "idp123"}`}
-            className={`rounded-card border border-line bg-surface/60 text-center ${
+            className={`border border-line bg-surface/60 text-center ${
               compact
                 ? "min-w-0 flex-1 px-2 py-1.5 sm:flex-none sm:px-3 sm:py-2"
                 : "px-3 py-2"
@@ -77,7 +77,7 @@ export function LastThreeFinishes({
               {f.season}
             </p>
             <p
-              className={`mt-0.5 inline-flex rounded-md font-mono font-bold tabular-nums ${posClass(
+              className={`mt-0.5 inline-flex font-mono font-bold tabular-nums ${posClass(
                 position,
               )} ${compact ? "px-1 text-sm sm:px-1.5 sm:text-lg" : "px-1.5 text-lg"}`}
             >
@@ -131,7 +131,7 @@ export function SeasonFinishesRail({
           <li
             key={season}
             aria-label={`${season} positional finishes`}
-            className="rounded-card border border-line bg-surface/60 px-3 py-2.5"
+            className="border border-line bg-surface/60 px-3 py-2.5"
           >
             <p className="mb-2 font-mono text-sm font-semibold tabular-nums text-ink">
               {season}
@@ -142,7 +142,7 @@ export function SeasonFinishesRail({
                 return (
                   <div
                     key={s.key}
-                    className="rounded-md border border-line bg-base/40 px-1.5 py-1.5 text-center"
+                    className="border border-line bg-ground/40 px-1.5 py-1.5 text-center"
                   >
                     <dt className="text-[10px] font-medium uppercase tracking-wide text-ink-subtle">
                       {s.short}
@@ -150,7 +150,7 @@ export function SeasonFinishesRail({
                     <dd className="mt-1">
                       {f ? (
                         <span
-                          className={`inline-flex rounded px-1 font-mono text-sm font-bold tabular-nums ${posClass(
+                          className={`inline-flex px-1 font-mono text-sm font-bold tabular-nums ${posClass(
                             position,
                           )}`}
                         >

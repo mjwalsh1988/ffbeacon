@@ -60,20 +60,20 @@ export function GuestCapDialog({
         <div className="flex flex-wrap gap-3">
           <a
             href={LOGIN_HREF}
-            className="inline-flex min-h-11 items-center rounded-card bg-beacon px-5 text-sm font-semibold text-black hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex min-h-11 items-center bg-violet px-5 text-sm font-semibold text-on-violet hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             Sign up
           </a>
           <a
             href={LOGIN_HREF}
-            className="inline-flex min-h-11 items-center rounded-card border border-line px-5 text-sm font-semibold text-ink hover:border-line-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex min-h-11 items-center border border-line px-5 text-sm font-semibold text-ink hover:border-line-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             Log in
           </a>
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex min-h-11 items-center rounded-card px-4 text-sm font-medium text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex min-h-11 items-center px-4 text-sm font-medium text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             Not now
           </button>

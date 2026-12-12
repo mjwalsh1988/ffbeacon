@@ -64,7 +64,7 @@ type CommunityFormat = RankingFormat & { id: string };
 const POSITION_ORDER: readonly string[] = [...POSITIONS, ...IDP_POSITIONS];
 
 const LINK =
-  "font-semibold text-ink underline underline-offset-2 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+  "font-semibold text-ink underline underline-offset-2 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 function first(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
@@ -210,7 +210,7 @@ export default async function CommunityRankingsPage({ searchParams }: PageProps)
           actions={
             <Link
               href="/tools/custom-rankings"
-              className="inline-flex min-h-11 items-center rounded-full border border-brand-purple/50 bg-brand-purple/10 px-4 text-sm font-semibold text-ink hover:bg-brand-purple/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="inline-flex min-h-11 items-center border border-violet-ink/50 bg-violet/10 px-4 text-sm font-semibold text-ink hover:bg-violet/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               Build your own rankings
             </Link>
@@ -296,9 +296,9 @@ function FormatPicker({
               <Link
                 href={`/rankings/community?format=${f.slug}`}
                 aria-current={current ? "page" : undefined}
-                className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
+                className={`inline-flex min-h-11 items-center border px-4 text-sm transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                   current
-                    ? "border-brand-purple bg-brand-purple/15 font-semibold text-ink"
+                    ? "border-violet-ink bg-violet/15 font-semibold text-ink"
                     : "border-line bg-surface text-ink-muted hover:border-line-accent hover:text-ink"
                 }`}
               >
@@ -325,9 +325,9 @@ function PositionFilter({
   current: string | null;
 }) {
   const pill = (active: boolean) =>
-    `inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border px-4 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
+    `inline-flex min-h-11 min-w-11 items-center justify-center border px-4 text-sm transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
       active
-        ? "border-brand-cyan bg-brand-cyan/10 font-semibold text-ink"
+        ? "border-accent bg-accent/10 font-semibold text-ink"
         : "border-line bg-surface text-ink-muted hover:border-line-accent hover:text-ink"
     }`;
   return (
@@ -381,7 +381,7 @@ function BuildingState({
   return (
     <section
       aria-labelledby="community-building-heading"
-      className="mt-10 max-w-2xl rounded-card border border-line bg-surface p-5"
+      className="mt-10 max-w-2xl border border-line bg-surface p-5"
     >
       <h2 id="community-building-heading" className="text-xl font-semibold tracking-tight">
         Not enough people ranking {phrase} yet
@@ -438,7 +438,7 @@ function GroupTable({
       <h2 id={headingId} className="text-2xl font-semibold tracking-tight">
         {heading}
       </h2>
-      <div className="mt-4 overflow-hidden rounded-card border border-line">
+      <div className="mt-4 overflow-hidden border border-line">
         <table className="w-full text-sm">
           <caption className="sr-only">
             {heading}. Rank, movement since the last rebuild, player, team, how many
@@ -494,7 +494,7 @@ function GroupTable({
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                           <Link
                             href={`/players/${r.slug}`}
-                            className="inline-flex min-h-11 items-center font-medium text-ink hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:min-h-0"
+                            className="inline-flex min-h-11 items-center font-medium text-ink hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:min-h-0"
                           >
                             {r.name}
                           </Link>
@@ -523,10 +523,10 @@ function GroupTable({
                     <div className="flex items-center justify-end gap-2">
                       <span
                         aria-hidden="true"
-                        className="hidden h-2 w-24 overflow-hidden rounded-full bg-base sm:block"
+                        className="hidden h-2 w-24 overflow-hidden bg-ground sm:block"
                       >
                         <span
-                          className="block h-full rounded-full bg-beacon"
+                          className="block h-full bg-violet"
                           style={{ width: `${strengthPercent(r.strength, min, max)}%` }}
                         />
                       </span>
@@ -563,7 +563,7 @@ function MovementText({ previous, current }: { previous: number | null; current:
     );
   }
   return (
-    <span className={m.kind === "new" ? "text-brand-cyan" : "text-ink-muted"}>
+    <span className={m.kind === "new" ? "text-accent" : "text-ink-muted"}>
       {m.words}
       <span className="sr-only">
         {m.kind === "new" ? ", not listed at the last rebuild" : " as the last rebuild"}

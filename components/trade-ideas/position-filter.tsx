@@ -66,7 +66,7 @@ export function PositionFilter({
       <div className="flex items-center justify-between gap-2">
         <p
           className={`flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] ${
-            incoming ? "text-brand-cyan" : "text-brand-purple"
+            incoming ? "text-accent" : "text-violet-ink"
           }`}
         >
           <Icon aria-hidden="true" className="h-3.5 w-3.5" />
@@ -80,7 +80,7 @@ export function PositionFilter({
           <button
             type="button"
             onClick={onClear}
-            className="rounded-card px-1.5 py-0.5 text-[11px] font-semibold text-ink-muted underline-offset-2 transition-colors hover:text-ink hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="px-1.5 py-0.5 text-[11px] font-semibold text-ink-muted underline-offset-2 transition-colors hover:text-ink hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <span className="sr-only">{`Clear ${groupLabel.toLowerCase()}`}</span>
             <span aria-hidden="true">Clear</span>
@@ -101,17 +101,17 @@ export function PositionFilter({
               onClick={() => onToggle(position)}
               // 44px tall so it stays a real tap target on a phone, which is
               // where most of this feature is used.
-              className={`inline-flex min-h-11 items-center gap-1.5 rounded-card border px-2.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
+              className={`inline-flex min-h-11 items-center gap-1.5 border px-2.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                 on
                   ? incoming
-                    ? "border-brand-cyan/70 bg-brand-cyan/10 text-ink"
-                    : "border-brand-purple/70 bg-brand-purple/10 text-ink"
-                  : "border-line bg-base/60 text-ink-muted hover:border-ink-subtle hover:text-ink"
+                    ? "border-accent/70 bg-accent/10 text-ink"
+                    : "border-violet-ink/70 bg-violet/10 text-ink"
+                  : "border-line bg-ground/60 text-ink-muted hover:border-ink-subtle hover:text-ink"
               }`}
             >
               <span
                 aria-hidden="true"
-                className={`rounded-md px-1.5 py-0.5 text-[11px] font-extrabold tracking-[0.1em] ${hue}`}
+                className={`px-1.5 py-0.5 text-[11px] font-extrabold tracking-[0.1em] ${hue}`}
               >
                 {position}
               </span>

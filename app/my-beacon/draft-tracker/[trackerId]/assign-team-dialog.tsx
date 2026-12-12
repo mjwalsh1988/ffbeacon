@@ -101,12 +101,12 @@ export function AssignTeamDialog({
                     type="button"
                     onClick={() => onAssign(slot)}
                     aria-current={current ? "true" : undefined}
-                    className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-card border px-3 py-2.5 text-left text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
+                    className={`flex min-h-11 w-full items-center justify-between gap-2 border px-3 py-2.5 text-left text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                       current
-                        ? "border-brand-cyan/60 bg-brand-cyan/10 text-brand-cyan"
+                        ? "border-accent/60 bg-accent/10 text-accent"
                         : mine
-                          ? "border-brand-purple/50 bg-brand-purple/10 text-ink hover:border-brand-purple"
-                          : "border-line bg-base text-ink hover:border-line-accent"
+                          ? "border-violet-ink/50 bg-violet/10 text-ink hover:border-violet-ink"
+                          : "border-line bg-ground text-ink hover:border-line-accent"
                     }`}
                   >
                     <span className="min-w-0 truncate">{teamLabel(teamNames, slot)}</span>
@@ -125,7 +125,7 @@ export function AssignTeamDialog({
             type="button"
             onClick={() => onAssign(null)}
             aria-current={isMove && currentSlot === null ? "true" : undefined}
-            className="mt-3 inline-flex min-h-11 w-full items-center gap-2 rounded-card border border-dashed border-line px-3 py-2.5 text-sm font-semibold text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="mt-3 inline-flex min-h-11 w-full items-center gap-2 border border-dashed border-line px-3 py-2.5 text-sm font-semibold text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <HelpCircle aria-hidden="true" className="h-4 w-4 shrink-0" />
             Not sure yet, just take him off the board

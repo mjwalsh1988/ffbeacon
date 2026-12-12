@@ -9,7 +9,7 @@ import { formatEastern } from "@/lib/datetime";
 import { saveSignalScoutSettings, resetSignalScoutSettings } from "../actions";
 
 const inputCls =
-  "mt-1 min-h-11 w-full rounded-card border border-line bg-base px-3 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+  "mt-1 min-h-11 w-full border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 const labelCls = "block text-xs font-medium text-ink-subtle";
 
 const ALL_POSITIONS: EligiblePosition[] = ["QB", "RB", "WR", "TE"];
@@ -152,7 +152,7 @@ function SectionCard({
   return (
     <section
       aria-labelledby={headingId}
-      className="rounded-card border border-line bg-surface/40 p-4 sm:p-5"
+      className="border border-line bg-surface/40 p-4 sm:p-5"
     >
       <h2 id={headingId} className="text-lg font-semibold text-ink">
         {title}
@@ -173,8 +173,8 @@ function CollapsibleSection({
   children: React.ReactNode;
 }) {
   return (
-    <details className="group rounded-card border border-line bg-surface/40">
-      <summary className="flex cursor-pointer list-none items-start justify-between gap-3 rounded-card p-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:p-5">
+    <details className="group border border-line bg-surface/40">
+      <summary className="flex cursor-pointer list-none items-start justify-between gap-3 p-4 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:p-5">
         <div className="min-w-0">
           {/* Real heading so screen-reader heading navigation reaches these
               sections; visually identical to the SectionCard h2s. */}
@@ -621,7 +621,7 @@ export function SignalScoutSettingsManager({
 
           <div>
             <p className="text-sm font-semibold text-ink">Current settings (read-only)</p>
-            <pre className="mt-1 max-h-72 overflow-auto rounded-card border border-line bg-base/60 p-3 text-[11px] leading-relaxed text-ink-muted">
+            <pre className="mt-1 max-h-72 overflow-auto border border-line bg-ground/60 p-3 text-[11px] leading-relaxed text-ink-muted">
               {JSON.stringify(settings, null, 2)}
             </pre>
           </div>
@@ -629,12 +629,12 @@ export function SignalScoutSettingsManager({
       </CollapsibleSection>
 
       {/* Actions */}
-      <div className="sticky bottom-0 flex flex-wrap gap-2 border-t border-line bg-base/85 py-4 backdrop-blur">
+      <div className="sticky bottom-0 flex flex-wrap gap-2 border-t border-line bg-ground/85 py-4">
         <button
           type="button"
           onClick={save}
           disabled={isPending}
-          className="inline-flex min-h-11 items-center rounded-card bg-beacon px-5 text-sm font-semibold text-black hover:opacity-90 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="inline-flex min-h-11 items-center bg-violet px-5 text-sm font-semibold text-on-violet hover:opacity-90 disabled:opacity-50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           {isPending ? "Saving..." : "Save settings"}
         </button>
@@ -642,7 +642,7 @@ export function SignalScoutSettingsManager({
           type="button"
           onClick={resetForm}
           disabled={isPending}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-base px-4 text-sm font-semibold text-ink hover:border-brand-cyan disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-4 text-sm font-semibold text-ink hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           <RotateCcw aria-hidden="true" className="h-4 w-4" />
           Reset form to defaults
@@ -651,7 +651,7 @@ export function SignalScoutSettingsManager({
           type="button"
           onClick={resetSaved}
           disabled={isPending}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-base px-4 text-sm font-semibold text-ink-muted hover:border-signal-danger/60 hover:text-signal-danger disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-4 text-sm font-semibold text-ink-muted hover:border-signal-danger/60 hover:text-signal-danger disabled:opacity-50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           <RotateCcw aria-hidden="true" className="h-4 w-4" />
           Reset to defaults and save

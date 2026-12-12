@@ -12,9 +12,9 @@ import { BRIEF_DESK_SUBPAGES } from "@/lib/brief-desk-admin-nav";
 export function BriefDeskSubNav() {
   const pathname = usePathname();
   const chip = (active: boolean) =>
-    `inline-flex min-h-[44px] shrink-0 items-center rounded-full border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
+    `inline-flex min-h-[44px] shrink-0 items-center border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
       active
-        ? "border-brand-purple bg-brand-purple/10 text-ink"
+        ? "border-violet-ink bg-violet/10 text-ink"
         : "border-line bg-surface text-ink-muted hover:text-ink"
     }`;
 

@@ -117,7 +117,7 @@ export default async function RankingsPage({
           actions={
             <Link
               href="/tools/custom-rankings"
-              className="inline-flex min-h-11 items-center rounded-full border border-brand-purple/50 bg-brand-purple/10 px-4 text-sm font-semibold text-ink hover:bg-brand-purple/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="inline-flex min-h-11 items-center border border-violet-ink/50 bg-violet/10 px-4 text-sm font-semibold text-ink hover:bg-violet/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               Disagree with these? Build your own rankings
             </Link>
@@ -133,7 +133,7 @@ export default async function RankingsPage({
             Or see how Beacon Ranker users rank them:{" "}
             <Link
               href="/rankings/community"
-              className="font-semibold text-ink underline underline-offset-2 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="font-semibold text-ink underline underline-offset-2 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               Community fantasy football rankings
             </Link>
@@ -210,12 +210,12 @@ function FormatDirectory({
         <ul
           aria-labelledby="format-group-defenders"
           role="list"
-          className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface"
+          className="divide-y divide-line overflow-hidden border border-line bg-surface"
         >
           <li>
             <Link
               href="/rankings/idp"
-              className="flex min-h-11 items-center justify-between gap-4 px-4 py-3 text-sm text-ink-muted transition-colors hover:bg-base hover:text-ink focus-visible:bg-base focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-cyan"
+              className="flex min-h-11 items-center justify-between gap-4 px-4 py-3 text-sm text-ink-muted transition-colors hover:bg-ground hover:text-ink focus-visible:bg-ground focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus"
             >
               <span>
                 <span className="block font-medium">IDP rankings</span>
@@ -226,7 +226,7 @@ function FormatDirectory({
               </span>
               <ArrowRight
                 aria-hidden="true"
-                className="h-3.5 w-3.5 shrink-0 text-brand-cyan"
+                className="h-3.5 w-3.5 shrink-0 text-accent"
               />
             </Link>
           </li>
@@ -260,26 +260,26 @@ function FormatGroup({
       <ul
         aria-labelledby={headingId}
         role="list"
-        className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface"
+        className="divide-y divide-line overflow-hidden border border-line bg-surface"
       >
         {formats.map((format) => (
           <li key={format.slug}>
             <Link
               href={`/rankings/${format.slug}${linkQuery}`}
               aria-current={format.slug === currentSlug ? "true" : undefined}
-              className="flex min-h-11 items-center justify-between gap-4 px-4 py-3 text-sm text-ink-muted transition-colors hover:bg-base hover:text-ink focus-visible:bg-base focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-cyan"
+              className="flex min-h-11 items-center justify-between gap-4 px-4 py-3 text-sm text-ink-muted transition-colors hover:bg-ground hover:text-ink focus-visible:bg-ground focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus"
             >
               <span className="font-medium">
                 {formatPhrase(format)} rankings
                 {format.slug === currentSlug ? (
-                  <span className="ml-2 text-xs text-brand-cyan">
+                  <span className="ml-2 text-xs text-accent">
                     (your format)
                   </span>
                 ) : null}
               </span>
               <ArrowRight
                 aria-hidden="true"
-                className="h-3.5 w-3.5 shrink-0 text-brand-cyan"
+                className="h-3.5 w-3.5 shrink-0 text-accent"
               />
             </Link>
           </li>
@@ -329,14 +329,14 @@ function ChoosingAFormat() {
           values and ranks are worked out, read{" "}
           <Link
             href="/guides/how-ff-beacon-works"
-            className="font-semibold text-ink underline underline-offset-2 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="font-semibold text-ink underline underline-offset-2 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             how FF Beacon works
           </Link>
           , and for any term you do not know, the{" "}
           <Link
             href="/guides/fantasy-football-terms"
-            className="font-semibold text-ink underline underline-offset-2 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="font-semibold text-ink underline underline-offset-2 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             fantasy football terms guide
           </Link>

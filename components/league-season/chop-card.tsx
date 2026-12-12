@@ -46,7 +46,7 @@ export function ChopCard({
       <div className="flex items-start gap-3 sm:gap-4">
         <span
           aria-hidden="true"
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-card border border-brand-purple/50 bg-brand-purple/10 text-brand-purple sm:h-14 sm:w-14"
+          className="flex h-12 w-12 shrink-0 items-center justify-center border border-violet-ink/50 bg-violet/10 text-violet-ink sm:h-14 sm:w-14"
         >
           <Axe className="h-6 w-6 sm:h-7 sm:w-7" />
         </span>

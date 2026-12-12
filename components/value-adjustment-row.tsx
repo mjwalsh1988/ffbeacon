@@ -45,7 +45,7 @@ export function ValueAdjustmentRow({
     <li className="flex items-center gap-2.5">
       <span
         aria-hidden="true"
-        className={`flex shrink-0 items-center justify-center ${PLAYER_PHOTO_RADIUS} border border-dashed border-brand-cyan/50 bg-brand-cyan/[0.06] text-brand-cyan`}
+        className={`flex shrink-0 items-center justify-center ${PLAYER_PHOTO_RADIUS} border border-dashed border-accent/50 bg-accent/[0.06] text-accent`}
         style={{ width: size, height: size }}
       >
         <Plus className="h-4 w-4" />
@@ -62,7 +62,7 @@ export function ValueAdjustmentRow({
           Consolidation credit, for value concentrated in stronger assets
         </span>
       </span>
-      <span className="shrink-0 text-xs font-semibold tabular-nums text-brand-cyan">{amount}</span>
+      <span className="shrink-0 text-xs font-semibold tabular-nums text-accent">{amount}</span>
     </li>
   );
 }

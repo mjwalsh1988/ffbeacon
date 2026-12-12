@@ -59,7 +59,7 @@ export function PanelFilterField({
       <div className="relative">
         <Search
           aria-hidden="true"
-          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-subtle"
+          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-on-field"
         />
         <input
           id={inputId}
@@ -69,28 +69,28 @@ export function PanelFilterField({
           placeholder={placeholder}
           aria-describedby={hint ? hintId : undefined}
           autoComplete="off"
-          className="w-full rounded-card border border-line bg-base py-2.5 pl-9 pr-11 text-sm text-ink placeholder:text-ink-subtle focus:border-brand-purple focus:outline-none focus:ring-2 focus:ring-brand-purple/30 [&::-webkit-search-cancel-button]:hidden"
+          className="ss-field pl-9 pr-11 [&::-webkit-search-cancel-button]:hidden"
         />
         {value && (
           <button
             type="button"
             onClick={() => onChange("")}
             aria-label={`Clear ${label.toLowerCase()}`}
-            className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-card text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-on-field hover:bg-wash"
           >
             <X aria-hidden="true" className="h-4 w-4" />
           </button>
         )}
       </div>
       {hint && (
-        <p id={hintId} className="mt-1.5 text-[11px] text-ink-subtle">
+        <p id={hintId} className="mt-1.5 text-[11px] text-on-field">
           {hint}
         </p>
       )}
       <p
         role="status"
         aria-live="polite"
-        className="mt-1.5 text-xs text-ink-muted"
+        className="mt-1.5 text-[13px] text-ink-muted"
       >
         {status}
       </p>

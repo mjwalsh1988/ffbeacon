@@ -44,7 +44,7 @@ export function FormatToggle({
 
   return (
     <div>
-      <fieldset className="rounded-card border border-line bg-surface/60 p-3">
+      <fieldset className="border border-line bg-surface/60 p-3">
         <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-ink-subtle">Show values for</legend>
         <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
           {formats.map((f) => (

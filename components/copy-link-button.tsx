@@ -187,10 +187,10 @@ export function CopyLinkButton({
         onFocus={prewarm}
         aria-label={ariaLabel}
         title={iconOnly ? ariaLabel : undefined}
-        className={`inline-flex items-center justify-center gap-1.5 rounded-card border bg-surface transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline-2 focus-visible:outline-brand-cyan ${
+        className={`inline-flex items-center justify-center gap-1.5 border-2 font-bold hover:bg-wash ${
           confirmInPlace
-            ? "border-brand-cyan/70 text-brand-cyan"
-            : "border-line text-ink-muted"
+            ? "border-line bg-ink text-ground"
+            : "border-line text-ink"
         } ${sizeClasses} ${compactClasses}`}
       >
         {confirmInPlace ? (
@@ -239,7 +239,7 @@ export function CopyLinkButton({
             tabIndex={manual ? 0 : -1}
             className={
               manual
-                ? "w-full rounded-card border border-brand-cyan/60 bg-base px-2 py-2 text-xs text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                ? "w-full border border-accent/60 bg-ground px-2 py-2 text-xs text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 : "sr-only"
             }
           />

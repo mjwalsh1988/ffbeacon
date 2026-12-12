@@ -20,10 +20,10 @@ function isActive(
 }
 
 const linkBase =
-  "flex items-center justify-between gap-2 rounded-card px-3 py-2 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan min-h-11 sm:min-h-0";
+  "flex items-center justify-between gap-2 px-3 py-2 text-sm transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus min-h-11 sm:min-h-0";
 const linkIdle = "text-ink-muted hover:bg-surface hover:text-ink";
 const linkActive =
-  "bg-brand-purple/15 text-ink border-l-2 border-l-brand-purple font-medium";
+  "bg-violet/15 text-ink border-l-2 border-l-violet-ink font-medium";
 
 function SectionHeading({
   icon: Icon,
@@ -39,7 +39,7 @@ function SectionHeading({
       id={id}
       className="mb-2 flex items-center gap-2 px-3 text-xs font-semibold uppercase tracking-[0.14em] text-ink-subtle"
     >
-      <Icon aria-hidden="true" className="h-3.5 w-3.5 text-brand-cyan" />
+      <Icon aria-hidden="true" className="h-3.5 w-3.5 text-accent" />
       {children}
     </h2>
   );
@@ -141,10 +141,10 @@ export function BriefSidebar({
                 <Link
                   href={`/brief/tag/${encodeURIComponent(t.tag)}`}
                   aria-current={isActive(active, "tag", t.tag) ? "page" : undefined}
-                  className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
+                  className={`inline-flex items-center border px-2.5 py-1 text-xs transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                     isActive(active, "tag", t.tag)
-                      ? "border-brand-purple bg-brand-purple/15 text-ink"
-                      : "border-line bg-base text-ink-muted hover:border-line-accent hover:text-ink"
+                      ? "border-violet-ink bg-violet/15 text-ink"
+                      : "border-line bg-ground text-ink-muted hover:border-line-accent hover:text-ink"
                   }`}
                 >
                   {t.tag}

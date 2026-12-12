@@ -19,7 +19,7 @@ function StatCard({
   tone?: "danger";
 }) {
   return (
-    <div className="rounded-card border border-line bg-surface/60 p-4">
+    <div className="border border-line bg-surface/60 p-4">
       <p className="text-xs font-medium uppercase tracking-wide text-ink-subtle">
         {label}
       </p>
@@ -185,7 +185,7 @@ export default async function BeaconBriefOverviewPage() {
             Last cron runs
           </h2>
           <dl className="mt-3 grid gap-3 sm:grid-cols-2">
-            <div className="rounded-card border border-line bg-surface/60 p-4">
+            <div className="border border-line bg-surface/60 p-4">
               <dt className="text-sm font-medium text-ink">
                 Curation (every 5 min)
               </dt>
@@ -193,7 +193,7 @@ export default async function BeaconBriefOverviewPage() {
                 {lastRun(curateRun)}
               </dd>
             </div>
-            <div className="rounded-card border border-line bg-surface/60 p-4">
+            <div className="border border-line bg-surface/60 p-4">
               <dt className="text-sm font-medium text-ink">
                 Worker (every minute)
               </dt>
@@ -215,7 +215,7 @@ export default async function BeaconBriefOverviewPage() {
             Source integration
           </h2>
           <div
-            className={`mt-3 rounded-card border p-4 ${
+            className={`mt-3 border p-4 ${
               xHealthDown
                 ? "border-signal-danger/60 bg-signal-danger/10"
                 : "border-line bg-surface/60"
@@ -253,7 +253,7 @@ export default async function BeaconBriefOverviewPage() {
           {logs.length === 0 ? (
             <p className="mt-3 text-sm text-ink-muted">No activity yet.</p>
           ) : (
-            <ul className="mt-3 divide-y divide-line rounded-card border border-line bg-surface/60">
+            <ul className="mt-3 divide-y divide-line border border-line bg-surface/60">
               {logs.map((l) => (
                 <li
                   key={l.id}
@@ -262,7 +262,7 @@ export default async function BeaconBriefOverviewPage() {
                   <span className="font-mono text-xs text-ink-subtle">
                     {formatEastern(l.created_at)}
                   </span>
-                  <span className="rounded-full border border-line px-2 py-0.5 text-xs text-ink-muted">
+                  <span className="border border-line px-2 py-0.5 text-xs text-ink-muted">
                     {l.stage}
                   </span>
                   <span

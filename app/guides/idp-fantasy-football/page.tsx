@@ -102,7 +102,7 @@ const TOC_ITEMS = [
   { id: "faq-heading", label: "Questions, answered" },
 ];
 
-const LINK = "font-medium text-brand-cyan underline underline-offset-2 hover:text-brand-cyan/80";
+const LINK = "font-medium text-accent underline underline-offset-2 hover:text-accent/80";
 
 function Para({ children }: { children: React.ReactNode }) {
   return <p className="mt-4 leading-relaxed text-ink-muted">{children}</p>;
@@ -277,7 +277,7 @@ export default async function IdpFantasyFootballGuide() {
               <Link
                 rel="author"
                 href={SITE.author.bylineHref}
-                className="font-semibold text-ink-muted underline underline-offset-2 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="font-semibold text-ink-muted underline underline-offset-2 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 {SITE.author.name}
               </Link>

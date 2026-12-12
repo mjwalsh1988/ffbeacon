@@ -44,7 +44,7 @@ export function NflTeamLogo({
       src={src}
       alt=""
       size={size}
-      radiusClass="rounded-none"
+      radiusClass=""
       className={`!border-0 !bg-transparent !object-contain ${className}`}
       fallback={<span />}
     />

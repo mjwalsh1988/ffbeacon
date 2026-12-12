@@ -25,12 +25,12 @@ const LINE = "#2A2A47";
 /* ---------- Badge tones, shared with the abbreviations board ---------- */
 
 export const TONE_CLASS: Record<AbbreviationTone, string> = {
-  cyan: "border-brand-cyan/60 bg-brand-cyan/10 text-brand-cyan",
-  purple: "border-brand-purple/60 bg-brand-purple/10 text-[#C084FC]",
+  cyan: "border-accent/60 bg-accent/10 text-accent",
+  purple: "border-violet-ink/60 bg-violet/10 text-[#C084FC]",
   amber: "border-[#FDE047]/60 bg-[#FDE047]/10 text-[#FDE047]",
   orange: "border-[#FB923C]/60 bg-[#FB923C]/10 text-[#FB923C]",
   rose: "border-[#FB7185]/60 bg-[#FB7185]/10 text-[#FB7185]",
-  muted: "border-line bg-base/60 text-ink",
+  muted: "border-line bg-ground/60 text-ink",
 };
 
 /* ---------- League formats: how much of the roster you keep ---------- */
@@ -90,10 +90,10 @@ export function FormatSpectrumFigure() {
     >
       <ol role="list" className="grid gap-2 sm:grid-cols-3">
         {FORMATS.map((f) => (
-          <li key={f.name} className="flex flex-col rounded-card border border-line bg-surface/60 p-3">
+          <li key={f.name} className="flex flex-col border border-line bg-surface/60 p-3">
             <a
               href={f.href}
-              className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-ink underline decoration-line underline-offset-4 hover:text-brand-cyan hover:decoration-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-ink underline decoration-line underline-offset-4 hover:text-accent hover:decoration-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               {f.name}
             </a>
@@ -101,9 +101,9 @@ export function FormatSpectrumFigure() {
               Kept: {f.kept}
             </span>
             {/* The meter repeats the words above it. Decorative. */}
-            <span aria-hidden="true" className="mt-2 block h-2 w-full overflow-hidden rounded-full bg-base">
+            <span aria-hidden="true" className="mt-2 block h-2 w-full overflow-hidden bg-ground">
               <span
-                className="block h-full rounded-full"
+                className="block h-full "
                 style={{
                   width: `${Math.max(f.share * 100, 3)}%`,
                   backgroundImage: `linear-gradient(90deg, ${PURPLE} 0%, ${CYAN} 100%)`,
@@ -147,7 +147,7 @@ const SLOTS: { slot: string; label: string; takes: Pos[]; href: string }[] = [
 
 export function LineupSlotsFigure() {
   return (
-    <figure className="rounded-card border border-line bg-base/40 p-4">
+    <figure className="border border-line bg-ground/40 p-4">
       <figcaption>
         <h3 className="text-sm font-semibold text-ink">Which lineup slot takes which position</h3>
         <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
@@ -162,7 +162,7 @@ export function LineupSlotsFigure() {
         taxi slots hold any position but score nothing.
       </p>
       <div
-        className="mt-3 overflow-x-auto rounded-card border border-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan"
+        className="mt-3 overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
         tabIndex={0}
         role="region"
         aria-label="Lineup slots and the positions each accepts"
@@ -191,7 +191,7 @@ export function LineupSlotsFigure() {
                 <th scope="row" className="px-3 py-2 text-left font-normal">
                   <a
                     href={s.href}
-                    className="inline-flex min-h-11 min-w-11 flex-col justify-center hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                    className="inline-flex min-h-11 min-w-11 flex-col justify-center hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                   >
                     <span className="font-mono font-semibold text-ink">{s.slot}</span>
                     <span className="text-[11px] text-ink-subtle">{s.label}</span>
@@ -203,7 +203,7 @@ export function LineupSlotsFigure() {
                     <td key={p} className="px-2 py-2 text-center">
                       <span
                         aria-hidden="true"
-                        className={`inline-block h-3 w-3 rounded-full ${
+                        className={`inline-block h-3 w-3 ${
                           yes ? "" : "border border-line"
                         }`}
                         style={
@@ -313,7 +313,7 @@ export function SnakeDraftFigure() {
                 return (
                   <span
                     key={team}
-                    className={`flex h-7 items-center justify-center rounded font-mono text-[10px] tabular-nums sm:text-xs ${
+                    className={`flex h-7 items-center justify-center font-mono text-[10px] tabular-nums sm:text-xs ${
                       mine
                         ? "font-bold text-black"
                         : i === 3
@@ -396,7 +396,7 @@ export function SeasonCalendarFigure() {
           below 32rem it keeps its size and scrolls sideways inside this box
           instead. The summary and the table carry the same facts either way. */}
       <div
-        className="overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan"
+        className="overflow-x-auto focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
         tabIndex={0}
         role="region"
         aria-label="The season calendar drawing, scrolls sideways on a small screen"
@@ -532,17 +532,17 @@ export function UsageBenchmarksFigure() {
     >
       <ul role="list" className="grid gap-2 sm:grid-cols-2">
         {BENCHMARKS.map((b) => (
-          <li key={b.metric} className="rounded-card border border-line bg-surface/60 p-3">
+          <li key={b.metric} className="border border-line bg-surface/60 p-3">
             <a
               href={b.href}
-              className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-ink underline decoration-line underline-offset-4 hover:text-brand-cyan hover:decoration-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-ink underline decoration-line underline-offset-4 hover:text-accent hover:decoration-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               {b.metric}
             </a>
             {/* The gradient runs from the first point to the second. Decorative. */}
             <span
               aria-hidden="true"
-              className="mt-2 block h-1.5 w-full rounded-full"
+              className="mt-2 block h-1.5 w-full "
               style={{ backgroundImage: `linear-gradient(90deg, ${PURPLE} 0%, ${CYAN} 100%)` }}
             />
             <dl className="mt-2 space-y-1 text-xs leading-relaxed">
@@ -551,7 +551,7 @@ export function UsageBenchmarksFigure() {
                 <dd className="text-ink-muted">{b.first}</dd>
               </div>
               <div className="flex gap-2">
-                <dt className="w-14 shrink-0 font-semibold text-brand-cyan">{b.secondLabel}</dt>
+                <dt className="w-14 shrink-0 font-semibold text-accent">{b.secondLabel}</dt>
                 <dd className="text-ink-muted">{b.second}</dd>
               </div>
             </dl>

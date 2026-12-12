@@ -50,7 +50,7 @@ const SECTIONS: Array<{ id: string; label: string }> = [
 ];
 
 const LINK =
-  "text-brand-cyan underline hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+  "text-accent underline hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 const OPERATOR = SITE.author.legalName;
 const STATE = SITE.governingState;
 const CONTACT = SITE.legalContactEmail;
@@ -109,7 +109,7 @@ export default function TermsPage() {
               appears in a rotor alongside the headings. */}
           <nav
             aria-labelledby="toc-heading"
-            className="rounded-card border border-line bg-base/40 p-4"
+            className="border border-line bg-ground/40 p-4"
           >
             <h2 id="toc-heading" className="text-sm font-semibold text-ink">
               What is in these Terms
@@ -408,7 +408,7 @@ export default function TermsPage() {
                 is also subject to that processor&apos;s terms. See the{" "}
                 <Link
                   href="/privacy"
-                  className="text-brand-cyan underline hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                  className="text-accent underline hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   Privacy Policy
                 </Link>{" "}
@@ -684,7 +684,7 @@ export default function TermsPage() {
               can also reach us through the contact form on the{" "}
               <Link
                 href="/about"
-                className="text-brand-cyan underline hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="text-accent underline hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 About page
               </Link>

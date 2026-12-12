@@ -6,8 +6,8 @@ import { getBeaconBriefLogPayload } from "@/app/admin/beacon-brief/actions";
 // tabIndex={0} makes the scrollable payload keyboard-reachable so a keyboard-only
 // user can scroll JSON taller than the max-height; the aria-label names it on focus.
 const preClass =
-  "mt-2 max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-card border border-line bg-base p-3 font-mono text-xs text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan";
-const summaryClass = "cursor-pointer text-sm font-medium text-brand-cyan";
+  "mt-2 max-h-80 overflow-auto whitespace-pre-wrap break-words border border-line bg-ground p-3 font-mono text-xs text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus";
+const summaryClass = "cursor-pointer text-sm font-medium text-accent";
 
 /**
  * Lazy disclosures for a Beacon Brief log row's request/response payloads.

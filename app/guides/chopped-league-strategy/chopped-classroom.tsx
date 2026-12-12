@@ -87,10 +87,10 @@ function RadioChips<T extends string | number>({
           return (
             <label
               key={String(opt.value)}
-              className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-card border px-3 py-2 text-sm transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-cyan ${
+              className={`flex min-h-11 cursor-pointer items-center gap-2 border px-3 py-2 text-sm transition-colors focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus ${
                 checked
-                  ? "border-brand-cyan bg-brand-cyan/10 text-ink"
-                  : "border-line bg-base/60 text-ink-muted hover:border-line-accent"
+                  ? "border-accent bg-accent/10 text-ink"
+                  : "border-line bg-ground/60 text-ink-muted hover:border-line-accent"
               }`}
             >
               <input
@@ -102,7 +102,7 @@ function RadioChips<T extends string | number>({
                 className="sr-only"
               />
               {checked ? (
-                <CheckCircle2 aria-hidden="true" className="h-4 w-4 shrink-0 text-brand-cyan" />
+                <CheckCircle2 aria-hidden="true" className="h-4 w-4 shrink-0 text-accent" />
               ) : (
                 <Circle aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-subtle" />
               )}
@@ -209,11 +209,11 @@ export function SurvivalWorksheet() {
 
   return (
     <div
-      className="rounded-card p-px"
+      className="p-px"
       style={{ backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)" }}
     >
-      <div className="rounded-card bg-surface-elevated p-4 sm:p-5">
-        <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-cyan">
+      <div className="bg-surface-elevated p-4 sm:p-5">
+        <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
           Try it: how safe is this roster?
         </h3>
         <p className="mt-1 text-xs leading-relaxed text-ink-subtle">
@@ -249,7 +249,7 @@ export function SurvivalWorksheet() {
           />
         </div>
 
-        <div className="mt-4 rounded-card border-l-4 border-brand-cyan/60 bg-base/60 p-3 sm:p-4">
+        <div className="mt-4 border-l-4 border-accent/60 bg-ground/60 p-3 sm:p-4">
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
             In this invented league
           </p>
@@ -260,15 +260,15 @@ export function SurvivalWorksheet() {
             {pct(result.pWin)} percent of winning the league.
           </p>
           <dl className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
-            <div className="rounded-card border border-line bg-surface/60 px-3 py-2">
+            <div className="border border-line bg-surface/60 px-3 py-2">
               <dt className="text-[11px] uppercase tracking-[0.12em] text-ink-subtle">
                 Chopped this week
               </dt>
-              <dd className="font-mono text-base font-semibold tabular-nums text-brand-cyan">
+              <dd className="font-mono text-base font-semibold tabular-nums text-accent">
                 {pct(result.pChopped)}%
               </dd>
             </div>
-            <div className="rounded-card border border-line bg-surface/60 px-3 py-2">
+            <div className="border border-line bg-surface/60 px-3 py-2">
               <dt className="text-[11px] uppercase tracking-[0.12em] text-ink-subtle">
                 Weeks you last
               </dt>
@@ -279,11 +279,11 @@ export function SurvivalWorksheet() {
                 </span>
               </dd>
             </div>
-            <div className="rounded-card border border-line bg-surface/60 px-3 py-2">
+            <div className="border border-line bg-surface/60 px-3 py-2">
               <dt className="text-[11px] uppercase tracking-[0.12em] text-ink-subtle">
                 Win the league
               </dt>
-              <dd className="font-mono text-base font-semibold tabular-nums text-brand-purple">
+              <dd className="font-mono text-base font-semibold tabular-nums text-violet-ink">
                 {pct(result.pWin)}%
               </dd>
             </div>
@@ -348,8 +348,8 @@ export function SpendOrHold() {
   const complete = answered === CALLS.length;
 
   return (
-    <div className="rounded-card border border-line bg-surface/60 p-4 sm:p-5">
-      <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-purple">
+    <div className="border border-line bg-surface/60 p-4 sm:p-5">
+      <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-violet-ink">
         Try it: spend or hold?
       </h3>
       <p className="mt-1 text-xs text-ink-subtle">
@@ -373,10 +373,10 @@ export function SpendOrHold() {
                     return (
                       <label
                         key={value}
-                        className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-card border px-3 py-2 text-sm transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-cyan ${
+                        className={`flex min-h-11 cursor-pointer items-center gap-2 border px-3 py-2 text-sm transition-colors focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus ${
                           checked
-                            ? "border-brand-cyan bg-brand-cyan/10 text-ink"
-                            : "border-line bg-base/60 text-ink-muted hover:border-line-accent"
+                            ? "border-accent bg-accent/10 text-ink"
+                            : "border-line bg-ground/60 text-ink-muted hover:border-line-accent"
                         }`}
                       >
                         <input
@@ -391,7 +391,7 @@ export function SpendOrHold() {
                           className="sr-only"
                         />
                         {checked ? (
-                          <CheckCircle2 aria-hidden="true" className="h-4 w-4 text-brand-cyan" />
+                          <CheckCircle2 aria-hidden="true" className="h-4 w-4 text-accent" />
                         ) : (
                           <Circle aria-hidden="true" className="h-4 w-4 text-ink-subtle" />
                         )}
@@ -405,11 +405,11 @@ export function SpendOrHold() {
                   speaks a few words rather than the whole reason. The reason
                   follows in reading order for anyone who wants it. */}
               <div
-                className={`mt-2 min-h-[1.5rem] rounded-card text-sm leading-relaxed ${
+                className={`mt-2 min-h-[1.5rem] text-sm leading-relaxed ${
                   choice === null
                     ? ""
-                    : `border-l-4 bg-base/60 px-3 py-2 ${
-                        isRight ? "border-brand-cyan/60" : "border-brand-purple/60"
+                    : `border-l-4 bg-ground/60 px-3 py-2 ${
+                        isRight ? "border-accent/60" : "border-violet-ink/60"
                       }`
                 }`}
               >
@@ -432,7 +432,7 @@ export function SpendOrHold() {
           );
         })}
       </ol>
-      <p className="mt-3 text-xs font-semibold text-brand-cyan">
+      <p className="mt-3 text-xs font-semibold text-accent">
         {answered} of {CALLS.length} answered
         {complete ? `, ${correct} right.` : ""}
       </p>
@@ -459,7 +459,7 @@ export function WeeklyChecklist() {
   const done = checked.filter(Boolean).length;
 
   return (
-    <fieldset className="rounded-card border border-line bg-surface/60 p-4 sm:p-5">
+    <fieldset className="border border-line bg-surface/60 p-4 sm:p-5">
       <legend className="px-1 text-sm font-semibold text-ink">The eight questions</legend>
       <p className="mt-1 text-xs text-ink-subtle">
         Nothing here is saved. Tick through it on the Tuesday a roster gets released, then close
@@ -472,7 +472,7 @@ export function WeeklyChecklist() {
             <li key={item}>
               <label
                 htmlFor={id}
-                className="flex min-h-11 cursor-pointer items-start gap-3 rounded-card px-2 py-2 text-sm leading-relaxed text-ink transition-colors hover:bg-ink/[0.04]"
+                className="flex min-h-11 cursor-pointer items-start gap-3 px-2 py-2 text-sm leading-relaxed text-ink transition-colors hover:bg-ink/[0.04]"
               >
                 <input
                   id={id}
@@ -481,7 +481,7 @@ export function WeeklyChecklist() {
                   onChange={() =>
                     setChecked((prev) => prev.map((v, j) => (j === i ? !v : v)))
                   }
-                  className="mt-1 h-4 w-4 shrink-0 accent-[#22D3EE] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                  className="mt-1 h-4 w-4 shrink-0 accent-[#22D3EE] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 />
                 <span className={checked[i] ? "text-ink-muted line-through" : ""}>{item}</span>
               </label>
@@ -492,7 +492,7 @@ export function WeeklyChecklist() {
       <p
         aria-live="polite"
         aria-atomic="true"
-        className="mt-3 text-xs font-semibold text-brand-cyan"
+        className="mt-3 text-xs font-semibold text-accent"
       >
         {done} of {CHECKLIST.length} checked
         {done === CHECKLIST.length ? ". Put the bid in." : ""}
@@ -539,11 +539,11 @@ export function SeasonLengthPicker() {
 
   return (
     <div
-      className="rounded-card p-px"
+      className="p-px"
       style={{ backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)" }}
     >
-      <div className="rounded-card bg-surface-elevated p-4 sm:p-5">
-        <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-cyan">
+      <div className="bg-surface-elevated p-4 sm:p-5">
+        <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
           Try it: when does my league end?
         </h3>
         <p className="mt-1 text-xs leading-relaxed text-ink-subtle">
@@ -563,7 +563,7 @@ export function SeasonLengthPicker() {
           />
         </div>
 
-        <div className="mt-4 rounded-card border-l-4 border-brand-cyan/60 bg-base/60 p-3 sm:p-4">
+        <div className="mt-4 border-l-4 border-accent/60 bg-ground/60 p-3 sm:p-4">
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
             What that size means
           </p>
@@ -571,15 +571,15 @@ export function SeasonLengthPicker() {
             {verdict}
           </p>
           <dl className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
-            <div className="rounded-card border border-line bg-surface/60 px-3 py-2">
+            <div className="border border-line bg-surface/60 px-3 py-2">
               <dt className="text-[11px] uppercase tracking-[0.12em] text-ink-subtle">
                 Weeks of chopping
               </dt>
-              <dd className="font-mono text-base font-semibold tabular-nums text-brand-cyan">
+              <dd className="font-mono text-base font-semibold tabular-nums text-accent">
                 {out.chopsToOneLeft}
               </dd>
             </div>
-            <div className="rounded-card border border-line bg-surface/60 px-3 py-2">
+            <div className="border border-line bg-surface/60 px-3 py-2">
               <dt className="text-[11px] uppercase tracking-[0.12em] text-ink-subtle">
                 {out.shape === "needs-a-decider" ? "Alive at the end" : "Last chop"}
               </dt>
@@ -589,11 +589,11 @@ export function SeasonLengthPicker() {
                   : `Week ${out.lastChopWeek}`}
               </dd>
             </div>
-            <div className="rounded-card border border-line bg-surface/60 px-3 py-2">
+            <div className="border border-line bg-surface/60 px-3 py-2">
               <dt className="text-[11px] uppercase tracking-[0.12em] text-ink-subtle">
                 NFL weeks unused
               </dt>
-              <dd className="font-mono text-base font-semibold tabular-nums text-brand-purple">
+              <dd className="font-mono text-base font-semibold tabular-nums text-violet-ink">
                 {out.unusedWeeks}
               </dd>
             </div>

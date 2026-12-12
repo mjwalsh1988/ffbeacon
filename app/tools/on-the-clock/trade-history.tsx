@@ -93,7 +93,7 @@ export function TradeHistory({
             id="otc-history-title"
             className="flex items-center gap-2 text-xl font-bold tracking-tight text-ink sm:text-2xl"
           >
-            <ArrowLeftRight aria-hidden="true" className="h-5 w-5 text-brand-cyan" />
+            <ArrowLeftRight aria-hidden="true" className="h-5 w-5 text-accent" />
             Trade History
           </h2>
           <p className="mt-1 text-sm text-ink-muted">
@@ -101,7 +101,7 @@ export function TradeHistory({
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-purple/40 bg-brand-purple/10 px-3 py-1 text-xs font-semibold text-brand-purple">
+          <span className="inline-flex items-center gap-1.5 border border-violet-ink/40 bg-violet/10 px-3 py-1 text-xs font-semibold text-violet-ink">
             <Sparkles aria-hidden="true" className="h-3.5 w-3.5" />
             FF Beacon, {formatLabel}
           </span>
@@ -109,7 +109,7 @@ export function TradeHistory({
             type="button"
             onClick={onRefresh}
             disabled={loading}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-surface/60 px-3 py-1.5 text-sm font-medium text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface/60 px-3 py-1.5 text-sm font-medium text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-40"
           >
             <RefreshCw
               aria-hidden="true"
@@ -136,7 +136,7 @@ export function TradeHistory({
           <button
             type="button"
             onClick={onRefresh}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-base px-3 py-2 text-sm font-semibold text-ink hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-3 py-2 text-sm font-semibold text-ink hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             Try again
           </button>
@@ -167,7 +167,7 @@ export function TradeHistory({
               tabIndex={-1}
               aria-live="polite"
               aria-atomic="true"
-              className="text-xs text-ink-subtle focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="text-xs text-ink-subtle focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               Showing {shown} of {total} {total === 1 ? "trade" : "trades"}
               {truncated ? " (most recent)" : ""}
@@ -176,7 +176,7 @@ export function TradeHistory({
               <button
                 type="button"
                 onClick={showMore}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-card border border-brand-cyan/50 bg-brand-cyan/10 px-4 py-2 text-sm font-semibold text-brand-cyan transition-colors hover:bg-brand-cyan/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="inline-flex min-h-11 items-center gap-1.5 border border-accent/50 bg-accent/10 px-4 py-2 text-sm font-semibold text-accent transition-colors hover:bg-accent/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 <TrendingUp aria-hidden="true" className="h-4 w-4" />
                 Show more trades
@@ -190,9 +190,9 @@ export function TradeHistory({
 }
 
 function verdictAccent(lean: HistoryVerdict["lean"]): string {
-  if (lean === "fair") return "text-brand-cyan";
+  if (lean === "fair") return "text-accent";
   if (lean === "empty") return "text-ink-muted";
-  return "text-brand-purple";
+  return "text-violet-ink";
 }
 
 function TradeCard({ entry }: { entry: HistoryEntry }) {
@@ -206,7 +206,7 @@ function TradeCard({ entry }: { entry: HistoryEntry }) {
   return (
     <article
       aria-labelledby={`${baseId}-label ${baseId}-verdict`}
-      className="relative overflow-hidden rounded-modal border border-line bg-surface/50"
+      className="relative overflow-hidden border border-line bg-surface/50"
     >
       <span
         aria-hidden="true"
@@ -222,7 +222,7 @@ function TradeCard({ entry }: { entry: HistoryEntry }) {
         <div className="min-w-0">
           <p
             id={`${baseId}-label`}
-            className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-brand-cyan"
+            className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-accent"
           >
             <Scale aria-hidden="true" className="h-3 w-3" />
             Trade
@@ -274,8 +274,8 @@ function SideCard({ side }: { side: HistorySide }) {
   // everything the label would have.
   return (
     <div
-      className={`rounded-card border bg-base/50 p-3 ${
-        side.leads ? "border-brand-purple/50" : "border-line"
+      className={`border bg-ground/50 p-3 ${
+        side.leads ? "border-violet-ink/50" : "border-line"
       }`}
     >
       <div className="flex items-start justify-between gap-2">
@@ -283,13 +283,13 @@ function SideCard({ side }: { side: HistorySide }) {
           <p className="flex items-center gap-1.5 truncate text-sm font-bold text-ink">
             <span className="truncate">{side.teamName}</span>
             {side.isYou && (
-              <span className="shrink-0 rounded-full border border-brand-cyan/40 bg-brand-cyan/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand-cyan">
+              <span className="shrink-0 border border-accent/40 bg-accent/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-accent">
                 You
               </span>
             )}
           </p>
           {side.leads && (
-            <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand-purple">
+            <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-violet-ink">
               Most value
             </p>
           )}
@@ -298,14 +298,14 @@ function SideCard({ side }: { side: HistorySide }) {
           <span className="block text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
             Received
           </span>
-          <span className="font-mono text-xl font-bold tabular-nums text-brand-cyan">
+          <span className="font-mono text-xl font-bold tabular-nums text-accent">
             {side.total.toLocaleString()}
           </span>
         </p>
       </div>
 
       {side.assets.length === 0 && side.faabIn === 0 ? (
-        <p className="mt-3 rounded-card border border-dashed border-line bg-base/40 px-3 py-2 text-center text-xs text-ink-muted">
+        <p className="mt-3 border border-dashed border-line bg-ground/40 px-3 py-2 text-center text-xs text-ink-muted">
           Nothing of value received.
         </p>
       ) : (
@@ -313,7 +313,7 @@ function SideCard({ side }: { side: HistorySide }) {
           {side.assets.map((asset) => (
             <li
               key={asset.key}
-              className="flex items-center justify-between gap-3 rounded-card border border-line/70 bg-surface/40 px-2.5 py-1.5"
+              className="flex items-center justify-between gap-3 border border-line/70 bg-surface/40 px-2.5 py-1.5"
             >
               <span className="min-w-0">
                 <span className="block truncate text-sm font-medium text-ink">
@@ -332,14 +332,14 @@ function SideCard({ side }: { side: HistorySide }) {
                 // Words, never "n/a" (plan IDP-126).
                 <span className="shrink-0 text-xs text-ink-subtle">No market value</span>
               ) : (
-                <span className="shrink-0 font-mono text-sm font-bold tabular-nums text-brand-purple">
+                <span className="shrink-0 font-mono text-sm font-bold tabular-nums text-violet-ink">
                   {asset.value.toLocaleString()}
                 </span>
               )}
             </li>
           ))}
           {side.faabIn > 0 && (
-            <li className="flex items-center justify-between gap-3 rounded-card border border-dashed border-line/70 bg-surface/30 px-2.5 py-1.5">
+            <li className="flex items-center justify-between gap-3 border border-dashed border-line/70 bg-surface/30 px-2.5 py-1.5">
               <span className="text-sm font-medium text-ink-muted">FAAB received</span>
               <span className="shrink-0 font-mono text-sm font-bold tabular-nums text-ink-muted">
                 ${side.faabIn}

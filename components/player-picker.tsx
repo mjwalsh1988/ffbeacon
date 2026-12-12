@@ -304,7 +304,7 @@ export const PlayerPicker = memo(function PlayerPicker({
         {label}
       </span>
 
-      <label htmlFor={filterId} className="block text-sm font-semibold text-ink">
+      <label htmlFor={filterId} className="ss-field-label">
         {filterLabel}
       </label>
       {/* Short, because it is read out before the field on every visit and two
@@ -317,7 +317,7 @@ export const PlayerPicker = memo(function PlayerPicker({
       <div className="relative mt-1.5">
         <Search
           aria-hidden="true"
-          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
+          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-on-field"
         />
         <input
           id={filterId}
@@ -367,7 +367,7 @@ export const PlayerPicker = memo(function PlayerPicker({
             selectRef.current?.focus();
           }}
           placeholder="Filter by name or team"
-          className="min-h-11 w-full rounded-card border border-ink-subtle bg-base py-2 pl-9 pr-11 text-sm text-ink placeholder:text-ink-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="ss-field py-2 pl-9 pr-11"
         />
         {query.length > 0 && (
           <button
@@ -378,7 +378,7 @@ export const PlayerPicker = memo(function PlayerPicker({
               document.getElementById(filterId)?.focus();
             }}
             aria-label={`Clear filter: ${filterLabel}`}
-            className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center rounded-card text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center text-on-field hover:bg-wash"
           >
             <X aria-hidden="true" className="h-4 w-4" />
           </button>
@@ -434,7 +434,7 @@ export const PlayerPicker = memo(function PlayerPicker({
             // the page not move and the closed select still saying "Add a
             // player you want. The screen reader user was told and they were
             // not.
-            <p className="rounded-card border border-dashed border-line bg-base/40 px-3 py-2.5 text-sm text-ink-muted">
+            <p className="border-2 border-dashed border-line px-3 py-2.5 text-[15px] text-ink-muted">
               No players match that. Try a surname, or a team.
             </p>
           ) : (
@@ -445,7 +445,7 @@ export const PlayerPicker = memo(function PlayerPicker({
               // buttons that happen to be near each other.
               role="list"
               aria-label={`Matches for ${filterLabel}`}
-              className="divide-y divide-line overflow-hidden rounded-card border border-line bg-base/40"
+              className="divide-y divide-line overflow-hidden border-y border-line"
             >
               {shownResults.map((option) => {
                 const isCurrent = selected?.playerId === option.playerId;
@@ -473,7 +473,7 @@ export const PlayerPicker = memo(function PlayerPicker({
                           document.getElementById(filterId)?.focus();
                         }
                       }}
-                      className="flex min-h-11 w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm text-ink transition-colors hover:bg-surface-elevated/60 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-cyan"
+                      className="flex min-h-11 w-full items-center justify-between gap-3 px-3 py-2 text-left text-[15px] text-ink hover:bg-wash focus-visible:-outline-offset-2"
                     >
                       {/* The accessible name is built from CONTENT rather than
                           from an aria-label, so the visible words are inside the
@@ -510,7 +510,7 @@ export const PlayerPicker = memo(function PlayerPicker({
         </div>
       )}
 
-      <label htmlFor={selectId} className="mt-3 block text-sm font-semibold text-ink">
+      <label htmlFor={selectId} className="ss-field-label mt-3">
         {label}
       </label>
       <p id={hintId} className="mt-0.5 text-xs text-ink-muted">
@@ -525,7 +525,7 @@ export const PlayerPicker = memo(function PlayerPicker({
           onChange(e.target.value);
           if (clearFilterOnChange && e.target.value) setQuery("");
         }}
-        className="mt-1.5 min-h-11 w-full rounded-card border border-ink-subtle bg-base px-3 py-2 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="ss-field mt-1.5"
       >
         <option value="">{anyLabel}</option>
         {grouped}

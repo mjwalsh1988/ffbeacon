@@ -35,13 +35,13 @@ export function TradeReviewOffer({
   return (
     <section
       aria-labelledby="trade-review-offer-heading"
-      className={`relative overflow-hidden rounded-card border border-brand-purple/40 px-4 py-5 shadow-[0_0_64px_-24px_rgba(168,85,247,0.55)] sm:px-6 sm:py-6 ${OFFER_SURFACE}`}
+      className={`relative overflow-hidden border border-violet-ink/40 px-4 py-5 sm:px-6 sm:py-6 ${OFFER_SURFACE}`}
     >
-      <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-beacon" />
+      <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-violet" />
       {!booked && <OfferView placement="trade-calculator" />}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-8">
         <div className="min-w-0">
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-brand-cyan">{product.name}</p>
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-accent">{product.name}</p>
           <h2 id="trade-review-offer-heading" className="mt-1 text-xl font-extrabold leading-tight tracking-tight text-ink sm:text-2xl">
             {booked ? "Trade Reviews are fully booked right now" : "Want a person to read this trade?"}
           </h2>
@@ -52,7 +52,7 @@ export function TradeReviewOffer({
           </p>
           {/* The product's own tagline carries how fast it usually comes back, so the admin can change it. */}
           {!booked && product.tagline && (
-            <p className="mt-2 max-w-2xl text-sm font-medium leading-relaxed text-brand-cyan">{product.tagline}</p>
+            <p className="mt-2 max-w-2xl text-sm font-medium leading-relaxed text-accent">{product.tagline}</p>
           )}
           {!booked && (
             <ul role="list" className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5">
@@ -62,7 +62,7 @@ export function TradeReviewOffer({
                 ways ? `Pay by ${ways}` : "One-time payment",
               ].map((point) => (
                 <li key={point} className="flex items-center gap-1.5 text-xs text-ink-muted">
-                  <Check aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-brand-cyan" />
+                  <Check aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-accent" />
                   {point}
                 </li>
               ))}
@@ -83,7 +83,7 @@ export function TradeReviewOffer({
               type="button"
               onClick={onOrder}
               aria-disabled={pending}
-              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-card bg-beacon px-5 py-2.5 text-sm font-bold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan aria-disabled:opacity-60 sm:w-auto sm:min-w-[16rem]"
+              className="inline-flex min-h-12 w-full items-center justify-center gap-2 bg-violet px-5 py-2.5 text-sm font-bold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:opacity-60 sm:w-auto sm:min-w-[16rem]"
             >
               {pending ? (
                 <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />

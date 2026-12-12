@@ -379,7 +379,7 @@ export function SteepVsFlatFigure() {
         role="list"
         className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-medium"
       >
-        <li className="flex items-center gap-1.5 text-brand-cyan">
+        <li className="flex items-center gap-1.5 text-accent">
           <svg aria-hidden="true" width="18" height="8" viewBox="0 0 18 8">
             <line
               x1="0"
@@ -394,7 +394,7 @@ export function SteepVsFlatFigure() {
           </svg>
           Running back (steep)
         </li>
-        <li className="flex items-center gap-1.5 text-brand-purple">
+        <li className="flex items-center gap-1.5 text-violet-ink">
           <svg aria-hidden="true" width="18" height="8" viewBox="0 0 18 8">
             <line
               x1="0"
@@ -645,10 +645,10 @@ function BoardCard({
   win: number;
   tone: "muted" | "cyan";
 }) {
-  const border = tone === "cyan" ? "border-brand-cyan/60" : "border-line";
-  const winColor = tone === "cyan" ? "text-brand-cyan" : "text-ink-muted";
+  const border = tone === "cyan" ? "border-accent/60" : "border-line";
+  const winColor = tone === "cyan" ? "text-accent" : "text-ink-muted";
   return (
-    <div className={`rounded-card border ${border} bg-base/60 p-3`}>
+    <div className={`border ${border} bg-ground/60 p-3`}>
       <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
         {label}
       </p>
@@ -738,9 +738,9 @@ export function PointsToWinsFigure() {
           tone="cyan"
         />
       </div>
-      <p className="mt-4 rounded-card border border-brand-cyan/30 bg-brand-cyan/5 px-3 py-2 text-sm text-ink">
+      <p className="mt-4 border border-accent/30 bg-accent/5 px-3 py-2 text-sm text-ink">
         This week he is worth{" "}
-        <span className="font-mono font-semibold tabular-nums text-brand-cyan">
+        <span className="font-mono font-semibold tabular-nums text-accent">
           +{delta.toFixed(2)}
         </span>{" "}
         of a win. Add up every week left in the season and that sum is his

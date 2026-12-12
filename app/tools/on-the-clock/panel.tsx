@@ -43,7 +43,7 @@ export function Panel({
     <section
       id={id}
       aria-labelledby={titleId}
-      className={`relative overflow-hidden rounded-modal border border-line bg-surface/50 ${className}`}
+      className={`relative overflow-hidden border border-line bg-surface/50 ${className}`}
       style={glow ? { boxShadow: "0 0 80px -48px rgba(168, 85, 247, 0.55)" } : undefined}
     >
       {/* Top-edge beacon hairline, decorative. */}
@@ -58,7 +58,7 @@ export function Panel({
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line/70 px-4 py-3 sm:px-5">
         <div className="min-w-0">
           {eyebrow && (
-            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">
               {eyebrow}
             </p>
           )}
@@ -85,9 +85,9 @@ export function StatReadout({
   accent?: "cyan" | "purple" | "ink";
 }) {
   const color =
-    accent === "purple" ? "text-brand-purple" : accent === "ink" ? "text-ink" : "text-brand-cyan";
+    accent === "purple" ? "text-violet-ink" : accent === "ink" ? "text-ink" : "text-accent";
   return (
-    <div className="rounded-card border border-line bg-base/50 px-3 py-2">
+    <div className="border border-line bg-ground/50 px-3 py-2">
       <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">{label}</dt>
       <dd className={`mt-0.5 font-mono text-lg font-bold tabular-nums ${color}`}>{value}</dd>
     </div>

@@ -30,16 +30,16 @@ export function OwnershipStrip({
     <span aria-hidden="true" className={`flex items-end ${size === "lg" ? "h-9 gap-1" : "h-5 gap-[3px]"}`}>
       {ownership.map((w) => {
         if (w.points === null) {
-          return <span key={w.week} className={`h-1 rounded-full bg-ink/15 ${bar}`} />;
+          return <span key={w.week} className={`h-1 bg-ink/15 ${bar}`} />;
         }
         const height = `${Math.max(14, Math.min(100, (Math.max(0, w.points) / max) * 100))}%`;
         const tone =
           w.rosterId === null
             ? "border border-dashed border-ink/45 bg-transparent"
             : w.rosterId === currentRosterId
-              ? "bg-brand-purple"
-              : "bg-brand-cyan";
-        return <span key={w.week} className={`rounded-sm ${bar} ${tone}`} style={{ height }} />;
+              ? "bg-violet"
+              : "bg-lamp";
+        return <span key={w.week} className={`${bar} ${tone}`} style={{ height }} />;
       })}
     </span>
   );
@@ -50,19 +50,19 @@ export function OwnershipLegend() {
   return (
     <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-ink-subtle">
       <span className="inline-flex items-center gap-1.5">
-        <span aria-hidden="true" className="h-3 w-1.5 rounded-sm bg-brand-purple" />
+        <span aria-hidden="true" className="h-3 w-1.5 bg-violet" />
         Weeks on today&apos;s team
       </span>
       <span className="inline-flex items-center gap-1.5">
-        <span aria-hidden="true" className="h-3 w-1.5 rounded-sm bg-brand-cyan" />
+        <span aria-hidden="true" className="h-3 w-1.5 bg-lamp" />
         Weeks on another team
       </span>
       <span className="inline-flex items-center gap-1.5">
-        <span aria-hidden="true" className="h-3 w-1.5 rounded-sm border border-dashed border-ink/45" />
+        <span aria-hidden="true" className="h-3 w-1.5 border border-dashed border-ink/45" />
         Free agent weeks
       </span>
       <span className="inline-flex items-center gap-1.5">
-        <span aria-hidden="true" className="h-1 w-1.5 rounded-full bg-ink/30" />
+        <span aria-hidden="true" className="h-1 w-1.5 bg-ink/30" />
         Did not play
       </span>
     </p>

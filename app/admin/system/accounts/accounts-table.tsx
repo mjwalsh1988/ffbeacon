@@ -44,8 +44,8 @@ import { SuspensionForm } from "./suspension-form";
 const HIGH_SCORE = 4;
 
 const chip =
-  "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium";
-const quietChip = `${chip} border-line bg-base/60 text-ink-muted`;
+  "inline-flex items-center gap-1.5 border px-2.5 py-1 text-xs font-medium";
+const quietChip = `${chip} border-line bg-ground/60 text-ink-muted`;
 
 function Verdict({ score, suspended }: { score: number; suspended: boolean }) {
   if (suspended) {
@@ -100,7 +100,7 @@ function Stat({
   alert?: boolean;
 }) {
   return (
-    <div className="rounded-card border border-line bg-base/50 px-3 py-2">
+    <div className="border border-line bg-ground/50 px-3 py-2">
       <dt className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-ink-subtle">
         <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
         {label}
@@ -154,7 +154,7 @@ export function AccountsTable({
           <li key={record.user_id}>
             <article
               aria-labelledby={titleId}
-              className={`rounded-modal border bg-surface p-4 sm:p-5 ${
+              className={`border bg-surface p-4 sm:p-5 ${
                 flagged ? "border-signal-danger/40" : "border-line"
               }`}
             >
@@ -247,11 +247,11 @@ export function AccountsTable({
 
               {/* Everything else, and the one action, behind a disclosure. */}
               <details className="group mt-3">
-                <summary className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-card px-1 text-sm font-medium text-brand-cyan hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan">
+                <summary className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 px-1 text-sm font-medium text-accent hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
                   {suspended ? "Details and lift suspension" : "Details and suspend"}
                   <span className="sr-only">{` for ${accountName}`}</span>
                 </summary>
-                <div className="mt-2 grid gap-4 rounded-card border border-line bg-base/40 p-3 sm:grid-cols-2">
+                <div className="mt-2 grid gap-4 border border-line bg-ground/40 p-3 sm:grid-cols-2">
                   <dl className="space-y-2">
                     <When label="Email domain">{record.email_domain ?? "Not recorded"}</When>
                     <When label="Network number">

@@ -227,7 +227,7 @@ export default async function LeaguePulsePage({
               {pageError && (
                 <p
                   role="alert"
-                  className="mt-3 rounded-card border border-signal-danger/40 bg-signal-danger/10 p-4 text-sm text-signal-danger"
+                  className="mt-3 border border-signal-danger/40 bg-signal-danger/10 p-4 text-sm text-signal-danger"
                 >
                   {pageError}
                 </p>
@@ -241,7 +241,7 @@ export default async function LeaguePulsePage({
                exactly as it was. */
             <div className="mx-auto max-w-3xl">
               <div
-                className="relative overflow-hidden rounded-modal border border-brand-purple/25 bg-surface/30 p-5 sm:p-8"
+                className="relative overflow-hidden border border-violet-ink/25 bg-surface/30 p-5 sm:p-8"
                 style={{
                   backgroundImage:
                     "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.10) 0%, transparent 55%), radial-gradient(ellipse at 100% 0%, rgba(34, 211, 238, 0.08) 0%, transparent 60%)",
@@ -259,12 +259,12 @@ export default async function LeaguePulsePage({
                 <div className="flex items-center gap-3">
                   <span
                     aria-hidden="true"
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-card border border-brand-cyan/40 bg-base text-brand-cyan"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center border border-accent/40 bg-ground text-accent"
                   >
                     <Activity className="h-5 w-5" />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
                       League lookup
                     </p>
                     {/* Only ever rendered for a reader with no handle on file,
@@ -303,7 +303,7 @@ export default async function LeaguePulsePage({
                 {pageError && (
                   <p
                     role="alert"
-                    className="mt-5 rounded-card border border-signal-danger/40 bg-signal-danger/10 p-4 text-sm text-signal-danger"
+                    className="mt-5 border border-signal-danger/40 bg-signal-danger/10 p-4 text-sm text-signal-danger"
                   >
                     {pageError}
                   </p>
@@ -342,7 +342,7 @@ export default async function LeaguePulsePage({
                   >
                     {leagues.length}{" "}
                     {leagues.length === 1 ? "league" : "leagues"} for{" "}
-                    <span className="text-brand-cyan">{viewerLabel}</span>
+                    <span className="text-accent">{viewerLabel}</span>
                   </h2>
                   <p className="mt-2 text-sm text-ink-muted">
                     {season} season. Sourced live from Sleeper.
@@ -351,10 +351,10 @@ export default async function LeaguePulsePage({
               </div>
 
               {leagues.length === 0 ? (
-                <div className="mt-6 flex items-start gap-4 rounded-card border border-dashed border-line bg-base/40 p-6">
+                <div className="mt-6 flex items-start gap-4 border border-dashed border-line bg-ground/40 p-6">
                   <span
                     aria-hidden="true"
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-card border border-line bg-surface text-brand-cyan"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center border border-line bg-surface text-accent"
                   >
                     <Workflow className="h-5 w-5" />
                   </span>
@@ -388,7 +388,7 @@ export default async function LeaguePulsePage({
           run on the same engine.{" "}
           <Link
             href="/guides/how-ff-beacon-works"
-            className="font-medium text-brand-cyan underline underline-offset-2 hover:text-brand-cyan/80"
+            className="font-medium text-accent underline underline-offset-2 hover:text-accent/80"
           >
             See how FF Beacon's numbers are put together
           </Link>
@@ -432,7 +432,7 @@ function Masthead({
               {" "}
               <Link
                 href="/my-beacon/sleeper-leagues"
-                className="text-brand-purple underline-offset-4 hover:underline"
+                className="text-violet-ink underline-offset-4 hover:underline"
               >
                 Sign in to save your username
               </Link>{" "}
@@ -457,7 +457,7 @@ function Masthead({
           />
           <Link
             href="/rankings"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-surface px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             Player Rankings
             <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -505,10 +505,10 @@ function HeroBullet({
   body: string;
 }) {
   return (
-    <li className="rounded-card border border-line bg-surface/60 p-2.5 text-center sm:p-4 sm:text-left">
+    <li className="border border-line bg-surface/60 p-2.5 text-center sm:p-4 sm:text-left">
       <span
         aria-hidden="true"
-        className="mx-auto flex h-9 w-9 items-center justify-center rounded-card border border-line bg-base text-brand-cyan sm:mx-0"
+        className="mx-auto flex h-9 w-9 items-center justify-center border border-line bg-ground text-accent sm:mx-0"
       >
         <Icon className="h-4 w-4" />
       </span>
@@ -532,7 +532,7 @@ function CtaSection() {
     <section aria-labelledby="cta-heading">
       <div className="pt-12 sm:pt-16">
         <div
-          className="relative overflow-hidden rounded-modal border border-line bg-surface p-6 sm:p-8"
+          className="relative overflow-hidden border border-line bg-surface p-6 sm:p-8"
           style={{
             backgroundImage:
               "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.10) 0%, transparent 55%), radial-gradient(ellipse at 100% 100%, rgba(34, 211, 238, 0.10) 0%, transparent 55%)",
@@ -552,14 +552,14 @@ function CtaSection() {
           <div className="mt-5 flex flex-wrap gap-3">
             <Link
               href="/my-beacon/sleeper-leagues"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-card bg-beacon px-4 py-2.5 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="inline-flex min-h-11 items-center gap-1.5 bg-violet px-4 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               Open My Beacon
               <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
             </Link>
             <Link
               href="/login"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-base px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               Sign in or create account
             </Link>
@@ -574,7 +574,7 @@ function CtaSection() {
 
 function SectionEyebrow({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
       {children}
     </p>
   );

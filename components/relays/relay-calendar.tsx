@@ -28,7 +28,7 @@ import { RELAY_KIND_LABELS } from "@/lib/relays/types";
 const PREVIEW_PER_DAY = 5;
 
 const navLink =
-  "inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-base px-3 text-sm font-semibold text-ink-muted transition-colors hover:border-brand-cyan/60 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+  "inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-3 text-sm font-semibold text-ink-muted transition-colors hover:border-accent/60 hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 export function RelayCalendar({
   year,
@@ -81,7 +81,7 @@ export function RelayCalendar({
       </div>
 
       <div
-        className="overflow-x-auto rounded-card border border-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan"
+        className="overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
         tabIndex={0}
         role="region"
         aria-label={`${label}, calendar of reports`}
@@ -108,7 +108,7 @@ export function RelayCalendar({
                   const rest = dayItems.slice(PREVIEW_PER_DAY);
                   const isToday = cell.key === todayKey;
                   const headlineClass =
-                    "block truncate text-xs leading-snug text-ink-muted hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+                    "block truncate text-xs leading-snug text-ink-muted hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
                   const headlineLink = (item: RelayCalendarItem) => (
                     <li key={item.id} className="min-w-0">
                       <Link href={`/brief/relay/${item.slug}`} className={headlineClass} title={item.headline}>
@@ -120,7 +120,7 @@ export function RelayCalendar({
                   return (
                     <td
                       key={cell.key}
-                      className={`h-32 border-b border-r border-line p-2 align-top last:border-r-0 ${cell.inMonth ? "" : "bg-base/40 text-ink-subtle"}`}
+                      className={`h-32 border-b border-r border-line p-2 align-top last:border-r-0 ${cell.inMonth ? "" : "bg-ground/40 text-ink-subtle"}`}
                     >
                       <p className="flex items-center justify-between gap-2">
                         {/* The day number is the link to the day's full reports
@@ -128,7 +128,7 @@ export function RelayCalendar({
                         {dayItems.length > 0 ? (
                           <Link
                             href={dayHref(cell.key)}
-                            className={`inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-2 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${isToday ? "text-brand-cyan" : "text-ink"}`}
+                            className={`inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-2 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${isToday ? "text-accent" : "text-ink"}`}
                           >
                             {cell.day}
                             <span className="sr-only">
@@ -136,13 +136,13 @@ export function RelayCalendar({
                             </span>
                           </Link>
                         ) : (
-                          <span className={`inline-flex min-h-11 items-center text-sm font-semibold ${isToday ? "text-brand-cyan" : cell.inMonth ? "text-ink" : ""}`}>
+                          <span className={`inline-flex min-h-11 items-center text-sm font-semibold ${isToday ? "text-accent" : cell.inMonth ? "text-ink" : ""}`}>
                             {cell.day}
                             {isToday && <span className="sr-only">, today</span>}
                           </span>
                         )}
                         {dayItems.length > 0 && (
-                          <span className="inline-flex items-center rounded-full border border-brand-cyan/40 bg-brand-cyan/10 px-2 py-0.5 text-[11px] font-semibold text-brand-cyan">
+                          <span className="inline-flex items-center border border-accent/40 bg-accent/10 px-2 py-0.5 text-[11px] font-semibold text-accent">
                             {dayItems.length}
                             <span className="sr-only"> {dayItems.length === 1 ? "report" : "reports"}</span>
                           </span>
@@ -158,7 +158,7 @@ export function RelayCalendar({
                         // place with no script: the summary reads "3 more" and
                         // the platform supplies the expanded state.
                         <details className="group mt-1">
-                          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center text-xs font-semibold text-brand-cyan underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan [&::-webkit-details-marker]:hidden">
+                          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center text-xs font-semibold text-accent underline underline-offset-2 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus [&::-webkit-details-marker]:hidden">
                             <span className="group-open:hidden">{rest.length} more</span>
                             <span className="hidden group-open:inline">Show fewer</span>
                           </summary>

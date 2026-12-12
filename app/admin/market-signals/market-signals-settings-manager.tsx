@@ -166,7 +166,7 @@ export function MarketSignalsSettingsManager({
         saveLabel="Save settings"
       />
 
-      <section className="rounded-modal border border-line bg-surface/40 p-4 sm:p-5">
+      <section className="border border-line bg-surface/40 p-4 sm:p-5">
         <h2 className="text-sm font-semibold tracking-tight text-ink">Run one partition now</h2>
         <p className="mt-1 text-xs leading-relaxed text-ink-muted">
           Runs the nightly computation for one source and format with the saved settings. It
@@ -194,7 +194,7 @@ export function MarketSignalsSettingsManager({
             type="button"
             onClick={runNow}
             disabled={running || !runKey}
-            className="inline-flex min-h-11 items-center rounded-card border border-line px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-60"
+            className="inline-flex min-h-11 items-center border border-line px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60"
           >
             {running ? "Running..." : "Run now"}
           </button>

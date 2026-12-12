@@ -62,7 +62,7 @@ export function BuildModeSelector({
         role="group"
         aria-label="How you are building this team"
         aria-describedby="otc-build-mode-hint"
-        className="inline-flex overflow-hidden rounded-card border border-line"
+        className="inline-flex overflow-hidden border border-line"
       >
         {OPTIONS.map((option) => {
           const Icon = option.icon;
@@ -74,8 +74,8 @@ export function BuildModeSelector({
               aria-pressed={isActive}
               disabled={disabled}
               onClick={() => onChange(option.id)}
-              className={`inline-flex min-h-11 items-center gap-1.5 px-3 py-1.5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-cyan disabled:cursor-not-allowed disabled:opacity-50 ${
-                isActive ? "bg-beacon text-black" : "bg-base text-ink-muted hover:text-ink"
+              className={`inline-flex min-h-11 items-center gap-1.5 px-3 py-1.5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-50 ${
+                isActive ? "bg-violet text-on-violet" : "bg-ground text-ink-muted hover:text-on-violet"
               }`}
             >
               <Icon aria-hidden="true" className="h-3.5 w-3.5" />

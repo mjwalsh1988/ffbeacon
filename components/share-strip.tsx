@@ -71,7 +71,7 @@ export function ShareStrip({
   return (
     <section
       aria-labelledby={id}
-      className={`relative overflow-hidden rounded-modal border border-line-accent bg-surface/50 px-4 py-4 sm:px-5 ${className}`}
+      className={`relative overflow-hidden border border-line-accent bg-surface/50 px-4 py-4 sm:px-5 ${className}`}
     >
       {/* Top-edge beacon hairline, decorative. pointer-events-none so nothing
           the mouse finds here hit-tests to an unnamed element (see the same
@@ -90,7 +90,7 @@ export function ShareStrip({
       >
         <span
           aria-hidden="true"
-          className="pointer-events-none h-4 w-1 shrink-0 rounded-full bg-beacon"
+          className="pointer-events-none h-4 w-1 shrink-0 bg-violet"
         />
         {heading}
       </Heading>

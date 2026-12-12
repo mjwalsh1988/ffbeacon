@@ -312,7 +312,7 @@ export function LineupBoard({
     <>
       {canSimulate && (
         <p className="mb-2 flex items-start gap-2 px-1 text-[11px] leading-relaxed text-ink-muted">
-          <Repeat2 aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-cyan" />
+          <Repeat2 aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />
           <span>
             The slot button beside each starter opens a what-if: swap him for anyone on your
             bench and see what it does to your points, your chance of winning and the gap to
@@ -328,7 +328,7 @@ export function LineupBoard({
         tabIndex={0}
         role="region"
         aria-label={`Week ${week} roster table. Scroll horizontally to see every column.`}
-        className="overflow-x-auto rounded-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="overflow-x-auto focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         <table className="w-full text-sm">
           <caption className="sr-only">
@@ -384,7 +384,7 @@ export function LineupBoard({
                 <th
                   scope="colgroup"
                   colSpan={7}
-                  className="px-2 py-2.5 text-left text-[11px] font-bold uppercase tracking-[0.16em] text-brand-cyan"
+                  className="px-2 py-2.5 text-left text-[11px] font-bold uppercase tracking-[0.16em] text-accent"
                 >
                   {group.label}
                   <span className="ml-2 font-normal normal-case tracking-normal text-ink-subtle">
@@ -485,7 +485,7 @@ export function LineupBoard({
             Defensive players score under this league&apos;s own IDP rules.{" "}
             <Link
               href="/guides/idp-fantasy-football"
-              className="font-semibold text-brand-cyan underline underline-offset-2 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="font-semibold text-accent underline underline-offset-2 hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               What is IDP scoring?
             </Link>
@@ -664,7 +664,7 @@ function PlayerRow({
           onClick={onSwap}
           aria-haspopup="dialog"
           aria-label={`${shortSlotLabel(slotLabel)}, ${slotDescription}, try a different player`}
-          className="inline-flex min-h-11 w-full items-center justify-center rounded-card border border-brand-cyan/50 bg-base/70 px-1 py-1 text-[11px] font-bold uppercase tracking-wide text-brand-cyan transition-colors hover:border-brand-cyan hover:bg-brand-cyan/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="inline-flex min-h-11 w-full items-center justify-center border border-accent/50 bg-ground/70 px-1 py-1 text-[11px] font-bold uppercase tracking-wide text-accent transition-colors hover:border-accent hover:bg-accent/10 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           <span aria-hidden="true">{shortSlotLabel(slotLabel)}</span>
         </button>
@@ -707,7 +707,7 @@ function PlayerRow({
   const implied = player.environment?.impliedTotal ?? null;
 
   return (
-    <tr className={muted ? "bg-base/20" : ""}>
+    <tr className={muted ? "bg-ground/20" : ""}>
       {slotCell}
 
       <td headers={`${ids.nameColId} ${rowId}`} className="px-1 py-2 sm:px-2">
@@ -718,7 +718,7 @@ function PlayerRow({
           onClick={() => onOpen(player)}
           aria-haspopup="dialog"
           aria-label={spokenPlayer(player, showResult)}
-          className="flex min-h-11 w-full items-start gap-2 rounded-card px-1 py-1 text-left transition-colors hover:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="flex min-h-11 w-full items-start gap-2 px-1 py-1 text-left transition-colors hover:bg-surface focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           <span className="shrink-0">
             <PlayerHeadshot sleeperId={player.sleeperId} name="" size={28} />
@@ -840,7 +840,7 @@ function PlayerRow({
             <span
               className={
                 swing > 0.05
-                  ? "text-brand-cyan"
+                  ? "text-accent"
                   : swing < -0.05
                     ? "text-signal-warning"
                     : "text-ink-subtle"

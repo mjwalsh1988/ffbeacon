@@ -19,9 +19,9 @@ export interface CategoryView {
 }
 
 const inputClass =
-  "min-h-[44px] w-full rounded-card border border-line bg-base px-3 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan";
+  "min-h-[44px] w-full border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus";
 const btnClass =
-  "min-h-[44px] rounded-card border border-line bg-base px-3 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan disabled:opacity-50";
+  "min-h-[44px] border border-line bg-ground px-3 text-sm font-semibold text-ink transition-colors hover:border-accent disabled:opacity-50";
 
 const toList = (s: string): string[] =>
   s
@@ -63,7 +63,7 @@ export function CategoriesManager({
       </p>
 
       <form
-        className="rounded-card border border-line bg-surface/60 p-4"
+        className="border border-line bg-surface/60 p-4"
         onSubmit={(e) => {
           e.preventDefault();
           run(async () => {
@@ -143,7 +143,7 @@ export function CategoriesManager({
             {categories.map((c) => (
               <li
                 key={c.id}
-                className="rounded-card border border-line bg-surface/60 p-4"
+                className="border border-line bg-surface/60 p-4"
               >
                 {editId === c.id ? (
                   <div className="space-y-3">
@@ -226,7 +226,7 @@ export function CategoriesManager({
                         <span className="ml-2 font-mono text-xs text-ink-subtle">
                           {c.slug}
                         </span>
-                        <span className="ml-2 rounded-full border border-line px-2 py-0.5 text-xs text-ink-muted">
+                        <span className="ml-2 border border-line px-2 py-0.5 text-xs text-ink-muted">
                           {c.is_active ? "Active" : "Inactive"}
                         </span>
                       </p>

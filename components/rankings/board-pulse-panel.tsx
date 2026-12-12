@@ -33,7 +33,7 @@ function Tile({
   detail?: string;
 }) {
   return (
-    <div className="rounded-card border border-line bg-base/50 px-3.5 py-3">
+    <div className="border border-line bg-ground/50 px-3.5 py-3">
       <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
         {label}
       </dt>
@@ -93,7 +93,7 @@ export function BoardPulsePanel({ pulse }: { pulse: BoardPulse }) {
         >
           <Link
             href={`/players/${pulse.biggestRiser.slug}`}
-            className="hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             {pulse.biggestRiser.name}
           </Link>{" "}
@@ -121,7 +121,7 @@ export function BoardPulsePanel({ pulse }: { pulse: BoardPulse }) {
           detail={`Tier ${pulse.cliff.tier} down to tier ${pulse.cliff.tier + 1}`}
         >
           <span className="inline-flex items-center gap-1.5">
-            <MoveDown aria-hidden="true" className="h-4 w-4 text-brand-cyan" />
+            <MoveDown aria-hidden="true" className="h-4 w-4 text-accent" />
             <span>{pulse.cliff.position}</span>
             <span className="font-mono text-xs tabular-nums text-ink-muted">
               -{Math.round(pulse.cliff.drop).toLocaleString("en-US")}

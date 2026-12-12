@@ -49,9 +49,9 @@ export function VerdictPanel({
           is the first thing anyone wants after a vote, and because a color on
           the card would not say it at all. */}
       <p
-        className={`rounded-card border px-3.5 py-3 text-sm font-medium leading-relaxed ${
+        className={`border px-3.5 py-3 text-sm font-medium leading-relaxed ${
           view.isNeutral
-            ? "border-line bg-base/40 text-ink-muted"
+            ? "border-line bg-ground/40 text-ink-muted"
             : gotItRight
               ? "border-signal-success/40 bg-signal-success/10 text-ink"
               : "border-signal-warning/40 bg-signal-warning/10 text-ink"
@@ -66,7 +66,7 @@ export function VerdictPanel({
 
       {/* Verdict hero. */}
       <div>
-        <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+        <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">
           <Scale aria-hidden="true" className="h-3.5 w-3.5" />
           {view.resultLabel}
         </p>
@@ -76,7 +76,7 @@ export function VerdictPanel({
           </h3>
           <div className="shrink-0 sm:text-right">
             <p
-              className="bg-clip-text font-mono text-3xl font-bold tabular-nums text-transparent sm:text-4xl"
+              className="font-mono text-3xl font-bold tabular-nums sm:text-4xl"
               style={{ backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)" }}
             >
               {view.marginPct}%
@@ -108,8 +108,8 @@ export function VerdictPanel({
             <section
               key={key}
               aria-labelledby={`wyr-verdict-side-${key}`}
-              className={`rounded-card border p-4 ${
-                isWinner ? "border-brand-cyan/50 bg-brand-cyan/[0.05]" : "border-line bg-base/40"
+              className={`border p-4 ${
+                isWinner ? "border-accent/50 bg-accent/[0.05]" : "border-line bg-ground/40"
               }`}
             >
               <div className="flex items-baseline justify-between gap-2">
@@ -119,7 +119,7 @@ export function VerdictPanel({
                 >
                   <span className="truncate">{side.teamLabel || SIDE_LABEL[key]}</span>
                   {isWinner && (
-                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-cyan/15 px-2 py-0.5 text-[11px] font-medium text-brand-cyan">
+                    <span className="inline-flex shrink-0 items-center gap-1 bg-accent/15 px-2 py-0.5 text-[11px] font-medium text-accent">
                       <Trophy aria-hidden="true" className="h-3 w-3" />
                       Wins
                     </span>
@@ -222,7 +222,7 @@ function AssetGlyph({ asset, name }: { asset: WyrAsset | null; name: string }) {
     return (
       <span
         aria-hidden="true"
-        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-brand-purple/40 bg-brand-purple/10 text-brand-cyan"
+        className="inline-flex h-8 w-8 shrink-0 items-center justify-center border border-violet-ink/40 bg-violet/10 text-accent"
       >
         <span className="text-[10px] font-semibold leading-none tracking-tight">
           {asset?.round ? (ORDINALS[asset.round] ?? `R${asset.round}`) : "PICK"}
@@ -239,7 +239,7 @@ function AssetGlyph({ asset, name }: { asset: WyrAsset | null; name: string }) {
 
 function Chip({ label, value }: { label: string; value: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-base px-3 py-1 text-xs">
+    <span className="inline-flex items-center gap-1.5 border border-line bg-ground px-3 py-1 text-xs">
       <span className="text-ink-subtle">{label}:</span>
       <span className="font-medium text-ink">{value}</span>
     </span>
@@ -252,18 +252,18 @@ function ConfidenceChip({ label, level }: { label: string; level: string }) {
     level === "high"
       ? "bg-signal-success"
       : level === "medium"
-        ? "bg-brand-cyan"
-        : "bg-signal-warning";
+        ? "bg-lamp"
+        : "bg-lamp";
   return (
     // No aria-label: ARIA does not guarantee a name on a generic element is
     // exposed, and where it is, the children can be pruned in its favor. The
     // visible children already say "Confidence: Medium confidence".
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-base px-3 py-1 text-xs">
+    <span className="inline-flex items-center gap-1.5 border border-line bg-ground px-3 py-1 text-xs">
       <span className="text-ink-subtle">Confidence:</span>
       <span className="font-medium text-ink">{label}</span>
       <span aria-hidden="true" className="flex items-center gap-0.5">
         {[0, 1, 2].map((i) => (
-          <span key={i} className={`h-2.5 w-1 rounded-full ${i < filled ? color : "bg-line"}`} />
+          <span key={i} className={`h-2.5 w-1 ${i < filled ? color : "bg-line"}`} />
         ))}
       </span>
     </span>
@@ -280,9 +280,9 @@ function ExplainerCard({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-card border border-line bg-surface/40 p-4">
+    <div className="border border-line bg-surface/40 p-4">
       <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-        <Icon aria-hidden="true" className="h-4 w-4 text-brand-cyan" />
+        <Icon aria-hidden="true" className="h-4 w-4 text-accent" />
         {title}
       </p>
       <p className="mt-2 text-sm leading-relaxed text-ink-muted">{children}</p>
@@ -332,7 +332,7 @@ function ValueBalance({ view }: { view: BuilderView }) {
           <span>{SIDE_LABEL.a}</span>
           <span>{SIDE_LABEL.b}</span>
         </div>
-        <div className="mt-1.5 flex h-3 overflow-hidden rounded-full bg-base">
+        <div className="mt-1.5 flex h-3 overflow-hidden bg-ground">
           <div
             style={{ width: `${roundedA}%`, backgroundColor: "#A855F7" }}
             className="h-full"

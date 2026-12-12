@@ -499,7 +499,7 @@ async function MatchupBody({
               <p>
                 <Link
                   href={scheduleHref}
-                  className="rounded-sm font-semibold text-brand-cyan underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                  className="font-semibold text-accent underline underline-offset-2 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   Back to the week {week} matchups
                 </Link>
@@ -526,9 +526,9 @@ async function MatchupBody({
         <nav aria-label="Back to the matchups" className="flex flex-wrap gap-2">
           <Link
             href={scheduleHref}
-            className="inline-flex min-h-11 items-center gap-2 rounded-card border border-line-accent bg-surface px-3 py-2 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex min-h-11 items-center gap-2 border border-line-accent bg-surface px-3 py-2 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
-            <ArrowLeft aria-hidden="true" className="h-4 w-4 text-brand-cyan" />
+            <ArrowLeft aria-hidden="true" className="h-4 w-4 text-accent" />
             All week {week} matchups
           </Link>
           <Link
@@ -536,7 +536,7 @@ async function MatchupBody({
               `/leagues/${sleeperLeagueId}/matchups?view=team&roster=${view.home.sleeperRosterId}`,
               linkUsername,
             )}
-            className="inline-flex min-h-11 items-center gap-2 rounded-card border border-line bg-surface/60 px-3 py-2 text-sm font-semibold text-ink-muted transition-colors hover:border-brand-cyan/60 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex min-h-11 items-center gap-2 border border-line bg-surface/60 px-3 py-2 text-sm font-semibold text-ink-muted transition-colors hover:border-accent/60 hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <CalendarDays aria-hidden="true" className="h-4 w-4" />
             {view.home.teamName} season
@@ -547,7 +547,7 @@ async function MatchupBody({
                 `/leagues/${sleeperLeagueId}/matchups?view=team&roster=${view.away.sleeperRosterId}`,
                 linkUsername,
               )}
-              className="inline-flex min-h-11 items-center gap-2 rounded-card border border-line bg-surface/60 px-3 py-2 text-sm font-semibold text-ink-muted transition-colors hover:border-brand-cyan/60 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="inline-flex min-h-11 items-center gap-2 border border-line bg-surface/60 px-3 py-2 text-sm font-semibold text-ink-muted transition-colors hover:border-accent/60 hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <CalendarDays aria-hidden="true" className="h-4 w-4" />
               {view.away.teamName} season
@@ -729,7 +729,7 @@ function MatchupHeader({
   return (
     <section
       aria-labelledby="matchup-header"
-      className="relative overflow-hidden rounded-modal border border-line-accent p-5 sm:p-6"
+      className="relative overflow-hidden border border-line-accent p-5 sm:p-6"
       style={{
         backgroundImage:
           "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.13) 0%, transparent 55%), radial-gradient(ellipse at 100% 0%, rgba(34, 211, 238, 0.10) 0%, transparent 60%)",
@@ -743,7 +743,7 @@ function MatchupHeader({
             "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
         }}
       />
-      <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-brand-cyan">
+      <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-accent">
         Week {week}, {state.toLowerCase()}
       </p>
       <h2
@@ -779,7 +779,7 @@ function MatchupHeader({
             leading={!chopped && leadingSide(homeTotal, awayTotal) === "away"}
           />
         ) : (
-          <div className="rounded-card border border-line bg-base/40 px-3 py-3">
+          <div className="border border-line bg-ground/40 px-3 py-3">
             <p className="text-sm font-semibold text-ink">
               {isPlayoffWeek ? "No playoff game" : "No opponent"}
             </p>
@@ -793,8 +793,8 @@ function MatchupHeader({
       </div>
 
       {away && homeProb !== null && !isFinal && (
-        <div className="mt-4 rounded-card border border-line bg-base/40 p-3 sm:p-4">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+        <div className="mt-4 border border-line bg-ground/40 p-3 sm:p-4">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">
             Win chance
           </p>
           <div className="mt-2">
@@ -896,17 +896,17 @@ function SideSummary({
   leading: boolean;
 }) {
   const isHome = tone === "home";
-  const accent = isHome ? "text-brand-cyan" : "text-brand-purple";
+  const accent = isHome ? "text-accent" : "text-violet-ink";
   const frame = isHome
-    ? "border-brand-cyan/30 bg-brand-cyan/[0.05]"
-    : "border-brand-purple/30 bg-brand-purple/[0.05]";
+    ? "border-accent/30 bg-accent/[0.05]"
+    : "border-violet-ink/30 bg-violet/[0.05]";
   const leadChip = isHome
-    ? "border-brand-cyan/60 bg-brand-cyan/15 text-brand-cyan"
-    : "border-brand-purple/60 bg-brand-purple/15 text-brand-purple";
+    ? "border-accent/60 bg-accent/15 text-accent"
+    : "border-violet-ink/60 bg-violet/15 text-violet-ink";
 
   return (
     <div
-      className={`relative flex h-full flex-col overflow-hidden rounded-card border p-3.5 sm:p-4 ${frame}`}
+      className={`relative flex h-full flex-col overflow-hidden border p-3.5 sm:p-4 ${frame}`}
     >
       <div className="flex items-start gap-3">
         <SleeperAvatar
@@ -926,7 +926,7 @@ function SideSummary({
         </div>
         {leading && (
           <span
-            className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${leadChip}`}
+            className={`shrink-0 border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${leadChip}`}
           >
             {isFinal ? "Won" : "Ahead"}
           </span>
@@ -1060,12 +1060,12 @@ function SeasonSeriesPanel({
               return (
                 <li
                   key={m.week}
-                  className="rounded-card border border-line bg-base/40 px-3 py-2"
+                  className="border border-line bg-ground/40 px-3 py-2"
                 >
                   <p className="text-xs font-semibold text-ink">
                     <Link
                       href={href}
-                      className="rounded-sm hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                      className="hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                     >
                       Week {m.week}
                       {m.week === view.week ? " (this one)" : ""}
@@ -1266,12 +1266,12 @@ function MatchupSkeleton({ week }: { week: number }) {
     <div
       role="status"
       aria-live="polite"
-      className="rounded-modal border border-line bg-surface/50 p-6"
+      className="border border-line bg-surface/50 p-6"
     >
       <p className="text-sm text-ink-muted">Loading the week {week} matchup</p>
       <div aria-hidden="true" className="mt-4 space-y-2">
         {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
-          <div key={i} className="h-9 animate-pulse motion-reduce:animate-none rounded-card bg-base/60" />
+          <div key={i} className="h-9 animate-pulse motion-reduce:animate-none bg-ground/60" />
         ))}
       </div>
     </div>

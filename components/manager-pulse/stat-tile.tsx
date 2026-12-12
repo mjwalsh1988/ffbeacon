@@ -50,22 +50,22 @@ export function StatTile({
 
   const toneClass =
     tone === "good"
-      ? "text-brand-cyan"
+      ? "text-accent"
       : tone === "warn"
         ? "text-signal-warning"
         : "text-ink";
 
   return (
     <div
-      className={`rounded-card border px-4 py-3 ${
+      className={`border px-4 py-3 ${
         hero
-          ? "border-brand-cyan/40 bg-gradient-to-br from-brand-purple/[0.12] via-transparent to-brand-cyan/[0.10]"
-          : "border-line bg-base/40"
+          ? "border-accent/40 "
+          : "border-line bg-ground/40"
       }`}
     >
       <p
         className={`font-semibold uppercase tracking-wide ${
-          hero ? "text-[11px] text-brand-cyan" : "text-[10px] text-ink-subtle"
+          hero ? "text-[11px] text-accent" : "text-[10px] text-ink-subtle"
         }`}
       >
         {label}
@@ -73,7 +73,7 @@ export function StatTile({
       <p
         className={`mt-1 font-mono font-extrabold tabular-nums ${
           hero ? "text-4xl leading-none sm:text-5xl" : "text-3xl sm:text-4xl"
-        } ${value === null ? "text-ink-subtle" : hero ? "text-brand-cyan" : toneClass}`}
+        } ${value === null ? "text-ink-subtle" : hero ? "text-accent" : toneClass}`}
       >
         {value === null ? (
           <>

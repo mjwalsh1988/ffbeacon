@@ -15,7 +15,7 @@ export type WeightRow = {
 /** Per-signal / per-source weight, confidence cap, and enable toggle editor. */
 export function SignalWeightsTable({ weights }: { weights: WeightRow[] }) {
   return (
-    <div className="overflow-x-auto rounded-card border border-line">
+    <div className="overflow-x-auto border border-line">
       <table className="w-full text-sm">
         <caption className="sr-only">FF Beacon signal weights, confidence caps, and enable toggles</caption>
         <thead>
@@ -55,7 +55,7 @@ function WeightTableRow({ row }: { row: WeightRow }) {
           aria-label={`Weight for ${label}`}
           type="number" step="any" value={weight}
           onChange={(e) => setWeight(e.target.value)}
-          className="min-h-[40px] w-20 rounded-card border border-line bg-base px-2 text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan"
+          className="min-h-[40px] w-20 border border-line bg-ground px-2 text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
         />
       </td>
       <td className="px-3 py-2">
@@ -63,7 +63,7 @@ function WeightTableRow({ row }: { row: WeightRow }) {
           aria-label={`Confidence cap for ${label}`}
           type="number" step="0.05" min="0" max="1" value={cap}
           onChange={(e) => setCap(e.target.value)}
-          className="min-h-[40px] w-20 rounded-card border border-line bg-base px-2 text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan"
+          className="min-h-[40px] w-20 border border-line bg-ground px-2 text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
         />
       </td>
       <td className="px-3 py-2">
@@ -71,7 +71,7 @@ function WeightTableRow({ row }: { row: WeightRow }) {
           aria-label={`Enable ${label}`}
           type="checkbox" checked={enabled}
           onChange={(e) => setEnabled(e.target.checked)}
-          className="h-5 w-5 accent-brand-purple"
+          className="h-5 w-5 accent-violet-ink"
         />
       </td>
       <td className="px-3 py-2">
@@ -89,7 +89,7 @@ function WeightTableRow({ row }: { row: WeightRow }) {
               setStatus(res.ok ? "Saved" : res.error);
             })
           }
-          className="min-h-[40px] rounded-card border border-line bg-base px-3 text-xs font-semibold text-ink hover:border-brand-cyan disabled:opacity-50"
+          className="min-h-[40px] border border-line bg-ground px-3 text-xs font-semibold text-ink hover:border-accent disabled:opacity-50"
         >
           {pending ? "..." : "Save"}
         </button>

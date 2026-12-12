@@ -55,11 +55,11 @@ export function PostSeasonNotice({
       <p className="text-sm leading-relaxed text-ink-muted">{explanation}</p>
 
       {champion && (
-        <p className="mt-4 flex items-center gap-2 rounded-card border border-line bg-base/50 px-3 py-2.5 text-sm text-ink">
+        <p className="mt-4 flex items-center gap-2 border border-line bg-ground/50 px-3 py-2.5 text-sm text-ink">
           {/* Decorative: the word "won" beside it is the meaning. */}
           <Trophy
             aria-hidden="true"
-            className="h-4 w-4 shrink-0 text-brand-cyan"
+            className="h-4 w-4 shrink-0 text-accent"
           />
           <span className="min-w-0">
             <span className="font-semibold">{champion.name}</span>
@@ -78,7 +78,7 @@ export function PostSeasonNotice({
               <li key={link.href}>
                 <Link
                   href={link.href}
-                  className="flex min-h-11 items-center justify-between gap-3 rounded-card border border-line bg-base/50 px-3 py-2.5 text-sm transition-colors hover:border-brand-cyan/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                  className="flex min-h-11 items-center justify-between gap-3 border border-line bg-ground/50 px-3 py-2.5 text-sm transition-colors hover:border-accent/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   <span className="min-w-0">
                     <span className="block font-medium text-ink">

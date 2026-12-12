@@ -75,7 +75,7 @@ export function ProjectionActualChart({
 
   if (drawable.length < 2) {
     return (
-      <p className="rounded-card border border-dashed border-line bg-base/40 px-4 py-5 text-sm text-ink-muted">
+      <p className="border border-dashed border-line bg-ground/40 px-4 py-5 text-sm text-ink-muted">
         Not enough projection data yet to chart {season}.
       </p>
     );
@@ -225,7 +225,7 @@ export function ProjectionActualChart({
 
         {activePoint && (activePoint.projected != null || activePoint.actual != null) && (
           <div
-            className="pointer-events-none absolute top-0 -translate-x-1/2 rounded-card border border-line bg-surface-elevated/95 px-2 py-1 text-center shadow-xl backdrop-blur"
+            className="pointer-events-none absolute top-0 -translate-x-1/2 border border-line bg-surface-elevated/95 px-2 py-1 text-center"
             style={{ left: `${Math.max(16, Math.min(84, activeLeftPct))}%` }}
           >
             <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
@@ -233,7 +233,7 @@ export function ProjectionActualChart({
               {activePoint.opponent ? ` vs ${activePoint.opponent}` : ""}
             </p>
             {activePoint.actual != null ? (
-              <p className="font-mono text-sm font-bold tabular-nums text-brand-cyan">
+              <p className="font-mono text-sm font-bold tabular-nums text-accent">
                 {activePoint.actual.toFixed(1)}
                 <span className="ml-1 text-[11px] font-normal text-ink-muted">act</span>
               </p>
@@ -275,7 +275,7 @@ export function ProjectionActualChart({
         <span className="flex items-center gap-3">
           {hasActual && (
             <span className="flex items-center gap-1.5">
-              <span aria-hidden="true" className="inline-block h-0.5 w-4 rounded" style={{ backgroundColor: COLOR.actual }} />
+              <span aria-hidden="true" className="inline-block h-0.5 w-4" style={{ backgroundColor: COLOR.actual }} />
               Actual
             </span>
           )}
@@ -289,7 +289,7 @@ export function ProjectionActualChart({
           </span>
           {hasPrior && (
             <span className="flex items-center gap-1.5">
-              <span aria-hidden="true" className="inline-block h-0.5 w-4 rounded opacity-70" style={{ backgroundColor: COLOR.prior }} />
+              <span aria-hidden="true" className="inline-block h-0.5 w-4 opacity-70" style={{ backgroundColor: COLOR.prior }} />
               {priorSeason}
             </span>
           )}

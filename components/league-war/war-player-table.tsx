@@ -50,11 +50,11 @@ const PAGE_SIZE = 25;
  * is plain text a screen reader reads verbatim.
  */
 const TIER_CLASS: Record<WarTier, string> = {
-  "league-breaker": "border-brand-purple/60 bg-brand-purple/15 text-brand-purple",
-  elite: "border-brand-cyan/60 bg-brand-cyan/10 text-brand-cyan",
+  "league-breaker": "border-violet-ink/60 bg-violet/15 text-violet-ink",
+  elite: "border-accent/60 bg-accent/10 text-accent",
   strong: "border-signal-good/50 bg-signal-good/10 text-signal-good",
   starter: "border-line-accent bg-surface text-ink",
-  replacement: "border-line bg-base text-ink-muted",
+  replacement: "border-line bg-ground text-ink-muted",
   below: "border-signal-danger/40 bg-signal-danger/10 text-signal-danger",
 };
 
@@ -262,7 +262,7 @@ export function WarPlayerTable({
   // The padding belongs to the BUTTON, not the cell, or the target is only as
   // tall as the text. min-h-11 is the project's 44px floor.
   const headerBtn =
-    "inline-flex min-h-11 w-full items-center gap-1 px-3 py-2 text-left font-semibold text-ink hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+    "inline-flex min-h-11 w-full items-center gap-1 px-3 py-2 text-left font-semibold text-ink hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
   return (
     <div>
@@ -281,13 +281,13 @@ export function WarPlayerTable({
               noteInteraction();
             }}
             placeholder="Type a name"
-            className="min-h-11 w-full rounded-card border border-line bg-base px-3 py-2 text-sm placeholder:text-ink-subtle focus:border-brand-purple focus:outline-none focus:ring-2 focus:ring-brand-purple/30"
+            className="min-h-11 w-full border border-line bg-ground px-3 py-2 text-sm placeholder:text-ink-subtle focus:border-violet-ink focus:outline-none focus:ring-2 focus:ring-violet-ink/30"
           />
         </div>
         <button
           type="button"
           onClick={download}
-          className="flex min-h-11 items-center gap-2 rounded-card border border-line bg-base/40 px-3 py-2 text-xs font-semibold text-ink transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="flex min-h-11 items-center gap-2 border border-line bg-ground/40 px-3 py-2 text-xs font-semibold text-ink transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           <Download aria-hidden="true" className="h-4 w-4 shrink-0" />
           Download {filtered.length} {isDefense ? "defensive " : ""}rows as CSV
@@ -329,7 +329,7 @@ export function WarPlayerTable({
             ? "Defensive player wins over replacement table, scrollable"
             : "Player wins over replacement table, scrollable"
         }
-        className="mt-2 overflow-x-auto rounded-card border border-line focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-cyan"
+        className="mt-2 overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus"
       >
         {/* On a narrow screen the table keeps its natural width and the wrapper
             scrolls, so every column stays readable and reachable instead of
@@ -398,13 +398,13 @@ export function WarPlayerTable({
             {shown.map((row) => (
               <tr
                 key={row.playerId}
-                className={row.isYours ? "bg-brand-purple/5" : undefined}
+                className={row.isYours ? "bg-violet/5" : undefined}
               >
                 <th scope="row" className="px-3 py-2 text-left font-medium text-ink">
                   <span className="flex flex-wrap items-baseline gap-x-2">
                     <span>{row.name}</span>
                     {row.isYours && (
-                      <span className="rounded-full border border-brand-purple/60 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand-purple">
+                      <span className="border border-violet-ink/60 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-violet-ink">
                         Yours
                       </span>
                     )}
@@ -433,7 +433,7 @@ export function WarPlayerTable({
                 <td className="px-3 py-2 text-left">
                   <span
                     title={WAR_TIER_MEANING[row.tier]}
-                    className={`inline-block whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-semibold ${TIER_CLASS[row.tier]}`}
+                    className={`inline-block whitespace-nowrap border px-2 py-0.5 text-[11px] font-semibold ${TIER_CLASS[row.tier]}`}
                   >
                     {WAR_TIER_LABEL[row.tier]}
                   </span>
@@ -485,7 +485,7 @@ export function WarPlayerTable({
             setVisibleCount((n) => n + PAGE_SIZE);
             noteInteraction();
           }}
-          className="mt-3 min-h-11 rounded-card border border-line bg-base/40 px-4 py-2 text-xs font-semibold text-ink transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="mt-3 min-h-11 border border-line bg-ground/40 px-4 py-2 text-xs font-semibold text-ink transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           Show {Math.min(PAGE_SIZE, filtered.length - shown.length)} more
         </button>

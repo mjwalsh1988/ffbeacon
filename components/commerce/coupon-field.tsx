@@ -13,7 +13,7 @@ import { formatMoney } from "@/lib/commerce/constants";
 export type AppliedCoupon = { code: string; discountCents: number; amountCents: number };
 
 const BUTTON =
-  "inline-flex min-h-11 items-center justify-center rounded-card border border-line bg-base px-4 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-60";
+  "inline-flex min-h-11 items-center justify-center border border-line bg-ground px-4 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60";
 
 export function CouponField({
   productSlug,
@@ -56,7 +56,7 @@ export function CouponField({
 
   return (
     <details className="border-t border-line px-5 py-4 sm:px-8">
-      <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan">
+      <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
         Have a code?
       </summary>
       <div className="mt-2 max-w-md">
@@ -72,7 +72,7 @@ export function CouponField({
             autoCapitalize="characters"
             autoComplete="off"
             onChange={(event) => setCode(event.target.value)}
-            className="min-h-11 min-w-0 flex-1 rounded-card border border-line bg-base px-3 font-mono text-sm uppercase text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="min-h-11 min-w-0 flex-1 border border-line bg-ground px-3 font-mono text-sm uppercase text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           />
           <button
             type="button"

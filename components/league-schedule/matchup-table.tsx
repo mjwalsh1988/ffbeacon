@@ -111,7 +111,7 @@ function pairSlots(home: MatchupSide, away: MatchupSide | null): PairedRow[] {
  * accessible name, and the tint is applied to a `td` with no role of its own, so
  * nothing announces it and nothing is lost without it.
  */
-const WINNING_HALF = "bg-brand-cyan/[0.055]";
+const WINNING_HALF = "bg-accent/[0.055]";
 
 /**
  * Which half of a paired row is ahead, or neither.
@@ -268,11 +268,11 @@ export function MatchupTable({
 
           {rows.map(({ group, rows: groupRowsList }) => (
             <tbody key={group} className="divide-y divide-line border-t border-line">
-              <tr className="bg-base/60">
+              <tr className="bg-ground/60">
                 <th
                   scope="colgroup"
                   colSpan={colCount}
-                  className="px-2 py-1.5 text-left text-[11px] font-bold uppercase tracking-[0.16em] text-brand-cyan"
+                  className="px-2 py-1.5 text-left text-[11px] font-bold uppercase tracking-[0.16em] text-accent"
                 >
                   {SLOT_GROUP_LABEL[group]}
                 </th>
@@ -491,7 +491,7 @@ function PlayerCell({
       onClick={() => onOpen(player)}
       aria-haspopup="dialog"
       aria-label={spokenPlayer(player, showsResults)}
-      className={`flex min-h-11 w-full items-start gap-2 rounded-card px-1 py-1.5 text-left transition-colors hover:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
+      className={`flex min-h-11 w-full items-start gap-2 px-1 py-1.5 text-left transition-colors hover:bg-surface focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
         align === "end" ? "flex-row-reverse text-right" : ""
       }`}
     >
@@ -650,7 +650,7 @@ function TotalRow({
     ? "text-xl font-extrabold text-ink sm:text-2xl"
     : "text-xs font-semibold text-ink-subtle";
   const rowTone = emphasis
-    ? "bg-brand-cyan/[0.06]"
+    ? "bg-accent/[0.06]"
     : secondary
       ? "border-t border-line/60"
       : "";
@@ -680,7 +680,7 @@ function TotalRow({
         scope="row"
         className={`w-14 px-1 text-center font-bold uppercase tracking-wide ${
           emphasis
-            ? "py-2.5 text-[11px] text-brand-cyan"
+            ? "py-2.5 text-[11px] text-accent"
             : "py-1.5 text-[10px] text-ink-subtle"
         }`}
       >

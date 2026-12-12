@@ -1,5 +1,5 @@
 /**
- * Player masthead. Same card as PageMasthead (rounded-modal, line-accent
+ * Player masthead. Same card as PageMasthead (, line-accent
  * border, beacon radial wash, top hairline, .beacon-page-title h1), with one
  * addition the shared props cannot express: a large headshot floating on a glow
  * to the left of the identity column. Beside it sit the position, team, status,
@@ -69,7 +69,7 @@ export function PlayerHero({
   // Last-3-finishes block, rendered in the identity column beside the photo.
   const finishesBlock = (
     <div>
-      <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+      <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">
         Last 3 finishes
         <span className="ml-1.5 font-medium normal-case tracking-normal text-ink-subtle">
           ({scoringLabel})
@@ -125,7 +125,7 @@ export function PlayerHero({
       />
 
       <div className="relative p-5 sm:p-6 lg:p-7">
-        <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-brand-cyan">
+        <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-accent">
           Players
         </p>
 
@@ -139,13 +139,13 @@ export function PlayerHero({
             sleeperId={sleeperId}
             name=""
             accentColor={teamColor}
-            className="shrink-0 drop-shadow-[0_16px_34px_rgba(0,0,0,0.5)]"
+            className="shrink-0"
           />
 
           <div className="min-w-0 flex-1 text-left">
             <div className="mb-2 flex flex-wrap items-center justify-start gap-2">
               <span
-                className="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-bold uppercase tracking-[0.16em]"
+                className="inline-flex items-center px-2 py-0.5 text-xs font-bold uppercase tracking-[0.16em]"
                 style={{ backgroundColor: `${accent}22`, color: accent }}
               >
                 {variant === "defender" ? (
@@ -165,7 +165,7 @@ export function PlayerHero({
                    so the badge row picks up the team's brand rather than
                    sitting in neutral gray. */
                 <span
-                  className="inline-flex items-center gap-1.5 rounded-md border border-line/70 bg-base px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-ink-muted"
+                  className="inline-flex items-center gap-1.5 border border-line/70 bg-ground px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-ink-muted"
                   style={
                     team
                       ? {
@@ -180,7 +180,7 @@ export function PlayerHero({
                 </span>
               )}
               {player.status && player.status !== "active" && (
-                <span className="inline-flex items-center rounded-md bg-signal-warning/15 px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-signal-warning">
+                <span className="inline-flex items-center bg-signal-warning/15 px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-signal-warning">
                   {player.status.replace(/_/g, " ")}
                 </span>
               )}

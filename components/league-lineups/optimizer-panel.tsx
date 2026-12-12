@@ -73,8 +73,8 @@ export function OptimizerPanel({
           week.
         </p>
       ) : moves.length === 0 ? (
-        <div className="flex items-start gap-3 rounded-card border border-brand-cyan/40 bg-brand-cyan/5 px-4 py-3">
-          <CheckCircle2 aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-brand-cyan" />
+        <div className="flex items-start gap-3 border border-accent/40 bg-accent/5 px-4 py-3">
+          <CheckCircle2 aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
           <p className="text-sm leading-relaxed text-ink">
             {onlyTinyMoves ? (
               <>
@@ -107,7 +107,7 @@ export function OptimizerPanel({
               Sleeper wants the total first; the moves are how to collect it. */}
           {pointsLeftOnBench !== null && (
             <p className="mb-4 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-              <span className="font-mono text-4xl font-black leading-none tabular-nums text-brand-purple sm:text-5xl">
+              <span className="font-mono text-4xl font-black leading-none tabular-nums text-violet-ink sm:text-5xl">
                 +{fmtPoints(pointsLeftOnBench)}
                 <span className="sr-only"> more points left on the bench</span>
               </span>
@@ -125,12 +125,12 @@ export function OptimizerPanel({
             {moves.map((move, index) => (
               <li
                 key={`${move.inPlayer.sleeperId}-${move.slotLabel}-${index}`}
-                className="rounded-card border border-line bg-base/50 px-3 py-3"
+                className="border border-line bg-ground/50 px-3 py-3"
               >
                 <div className="flex items-start gap-3">
                   <span
                     aria-hidden="true"
-                    className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line-accent bg-surface text-[11px] font-bold text-brand-cyan"
+                    className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center border border-line-accent bg-surface text-[11px] font-bold text-accent"
                   >
                     {index + 1}
                   </span>
@@ -151,7 +151,7 @@ export function OptimizerPanel({
                         aria-hidden="true"
                         className="inline h-3.5 w-3.5 align-middle text-ink-subtle"
                       />{" "}
-                      <span className="font-semibold text-brand-cyan">{move.slotLabel}</span>
+                      <span className="font-semibold text-accent">{move.slotLabel}</span>
                       <span className="sr-only"> ({move.slotDescription})</span>
                       {move.outPlayer ? (
                         <span className="text-ink-muted">, over {move.outPlayer.name}</span>
@@ -172,7 +172,7 @@ export function OptimizerPanel({
                       figure and a hidden sentence. Pointing at "+4.2" says
                       "plus 4.2 points, what this change is worth". */}
                   <p className="shrink-0 text-right">
-                    <span className="block font-mono text-lg font-extrabold tabular-nums text-brand-purple sm:text-xl">
+                    <span className="block font-mono text-lg font-extrabold tabular-nums text-violet-ink sm:text-xl">
                       +{fmtPoints(move.pointsGained)}
                       <span className="sr-only"> more points from this change</span>
                     </span>

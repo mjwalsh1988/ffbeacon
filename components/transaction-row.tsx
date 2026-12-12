@@ -70,43 +70,30 @@ export function TransactionRow({
     tradeSource ? `?source=${encodeURIComponent(tradeSource)}` : ""
   }`;
 
-  // Type-colored top edge + a lifted surface. In a stacked feed the eye needs
-  // an unambiguous "this is where the next one starts", and a plain hairline
-  // border between two same-colored blocks does not provide one. This mirrors
-  // the beacon edge on the graded trade card so the two read as siblings.
-  const edge =
-    data.type === "trade"
-      ? "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)"
-      : data.type === "waiver"
-        ? "linear-gradient(90deg, transparent 0%, #22D3EE 50%, transparent 100%)"
-        : "linear-gradient(90deg, transparent 0%, rgba(148,163,184,0.6) 50%, transparent 100%)";
+  // A 3 px ink rule opens each entry in the stacked feed, so the eye has an
+  // unambiguous place where the next one starts. The type is written in words.
 
   return (
     <article
-      className="relative overflow-hidden rounded-modal border border-line bg-surface p-4 shadow-lg shadow-black/20 sm:p-5"
+      className="border-t-3 border-line py-4 sm:py-5"
       aria-label={typeLabel}
     >
-      <span
-        aria-hidden="true"
-        className="absolute inset-x-0 top-0 h-0.5"
-        style={{ backgroundImage: edge }}
-      />
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <TypePill type={data.type} label={typeLabel} />
           {data.week != null && (
-            <span className="rounded-full border border-line px-2 py-0.5 text-xs text-ink-muted">
+            <span className="border border-line px-2 py-0.5 text-xs text-ink-muted">
               {data.week === 0 ? "Preseason" : `Week ${data.week}`}
             </span>
           )}
           {data.season != null && (
-            <span className="rounded-full border border-line px-2 py-0.5 text-xs text-ink-muted">
+            <span className="border border-line px-2 py-0.5 text-xs text-ink-muted">
               {data.season}
             </span>
           )}
           {!isComplete && data.status && (
             <span
-              className="rounded-full border border-signal-warning/50 bg-signal-warning/10 px-2 py-0.5 text-xs text-signal-warning"
+              className="border border-signal-warning/50 bg-signal-warning/10 px-2 py-0.5 text-xs text-signal-warning"
               aria-label={`Status: ${data.status}`}
             >
               {data.status}
@@ -163,13 +150,13 @@ export function TransactionRow({
 function TypePill({ type, label }: { type: string; label: string }) {
   const tone =
     type === "trade"
-      ? "border-brand-purple/40 bg-brand-purple/10 text-brand-purple"
+      ? "border-violet-ink/40 bg-violet/10 text-violet-ink"
       : type === "waiver"
-        ? "border-brand-cyan/40 bg-brand-cyan/10 text-brand-cyan"
-        : "border-line bg-surface-elevated text-ink";
+        ? "border-accent/40 bg-accent/10 text-accent"
+        : "border-line text-ink";
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider ${tone}`}
+      className={`inline-flex items-center gap-1 border px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider ${tone}`}
     >
       {label}
     </span>
@@ -199,7 +186,7 @@ function TradeAnalyzerBody({ analysis }: { analysis: TradeAnalysis }) {
         ))}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-line bg-base/40 p-3 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2 border border-line bg-ground/40 p-3 text-sm">
         <p className="font-semibold text-ink">
           <span className="text-ink-muted">Verdict: </span>
           {verdictLabel}
@@ -246,8 +233,8 @@ function TradeSideCard({
   return (
     <section
       aria-labelledby={`side-${side.rosterId}-name`}
-      className={`rounded-card border p-4 ${
-        isWinner ? "border-brand-cyan/60 bg-brand-cyan/5" : "border-line bg-base/30"
+      className={`border p-4 ${
+        isWinner ? "border-accent/60 bg-accent/5" : "border-line bg-ground/30"
       }`}
     >
       <header className="flex items-baseline justify-between gap-2">
@@ -381,7 +368,7 @@ function TradeSideCard({
                     {p.startup && (
                       <span
                         aria-hidden="true"
-                        className="shrink-0 rounded-full border border-brand-cyan/50 bg-brand-cyan/10 px-1.5 py-px text-[10px] font-medium text-brand-cyan"
+                        className="shrink-0 border border-accent/50 bg-accent/10 px-1.5 py-px text-[10px] font-medium text-accent"
                       >
                         Startup
                       </span>
@@ -493,7 +480,7 @@ function MovesBody({
       {waiverBudget.length > 0 && (
         <section
           aria-labelledby="faab-heading"
-          className="rounded-card border border-line bg-base/30 p-3 sm:p-4"
+          className="border border-line bg-ground/30 p-3 sm:p-4"
         >
           <h3
             id="faab-heading"
@@ -512,7 +499,7 @@ function MovesBody({
                 <ArrowRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-ink-subtle" />
                 <span className="sr-only">sent FAAB to</span>
                 <span className="text-ink">{labelFor(b.receiver, rosterIdentities)}</span>
-                <span className="ml-0.5 rounded-full border border-signal-positive/30 bg-signal-positive/10 px-2 py-0.5 font-mono text-xs font-semibold text-signal-positive">
+                <span className="ml-0.5 border border-signal-positive/30 bg-signal-positive/10 px-2 py-0.5 font-mono text-xs font-semibold text-signal-positive">
                   ${b.amount}
                 </span>
               </li>
@@ -524,13 +511,13 @@ function MovesBody({
       {draftPicks.length > 0 && (
         <section
           aria-labelledby="picks-heading"
-          className="rounded-card border border-line bg-base/30 p-3 sm:p-4"
+          className="border border-line bg-ground/30 p-3 sm:p-4"
         >
           <h3
             id="picks-heading"
             className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-ink-muted"
           >
-            <Layers aria-hidden="true" className="h-3.5 w-3.5 text-brand-purple" />
+            <Layers aria-hidden="true" className="h-3.5 w-3.5 text-violet-ink" />
             Draft picks moved
           </h3>
           <ul className="mt-2 flex flex-wrap gap-1.5" role="list">
@@ -545,7 +532,7 @@ function MovesBody({
               return (
                 <li
                   key={`pick-${i}`}
-                  className="rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs font-medium text-ink"
+                  className="ss-tag"
                 >
                   {label ? `${season} R${label}` : `${season} ${ordinal(round)} round`}
                 </li>
@@ -576,7 +563,7 @@ function RosterMoveCard({
   return (
     <section
       aria-label={`Roster move for ${teamName}`}
-      className="rounded-card border border-line bg-base/30 p-3 sm:p-4"
+      className="border border-line bg-ground/30 p-3 sm:p-4"
     >
       <header className="flex items-center gap-2 border-b border-line pb-2.5">
         <SleeperAvatar
@@ -624,7 +611,7 @@ function MoveGroup({
     <div>
       <h4
         className={`text-[11px] font-semibold uppercase tracking-wider ${
-          isAdd ? "text-brand-cyan" : "text-signal-warning"
+          isAdd ? "text-accent" : "text-signal-warning"
         }`}
       >
         {isAdd ? "Added" : "Dropped"}{" "}
@@ -663,9 +650,9 @@ function MovePlayerLine({
     <li className="flex items-center gap-2 text-sm">
       <span
         aria-hidden="true"
-        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
+        className={`flex h-5 w-5 shrink-0 items-center justify-center ${
           isAdd
-            ? "bg-brand-cyan/15 text-brand-cyan"
+            ? "bg-accent/15 text-accent"
             : "bg-signal-warning/15 text-signal-warning"
         }`}
       >
@@ -698,10 +685,10 @@ function PlayerMetaTag({
 }) {
   if (!position && !team) return null;
   return (
-    <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line bg-surface px-1.5 py-0.5 text-[10px] font-medium leading-none">
+    <span className="inline-flex shrink-0 items-center gap-1 ss-tag">
       {position && <span className="uppercase text-ink-muted">{position}</span>}
       {position && team && (
-        <span aria-hidden="true" className="h-0.5 w-0.5 rounded-full bg-ink-subtle" />
+        <span aria-hidden="true" className="h-0.5 w-0.5 bg-ink-subtle" />
       )}
       {team && <span className="text-ink-subtle">{team}</span>}
     </span>
@@ -717,7 +704,7 @@ function PickToken() {
   return (
     <span
       aria-hidden="true"
-      className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-line bg-base text-brand-purple"
+      className="flex h-5 w-5 shrink-0 items-center justify-center border border-line bg-ground text-violet-ink"
     >
       <Layers className="h-3 w-3" />
     </span>

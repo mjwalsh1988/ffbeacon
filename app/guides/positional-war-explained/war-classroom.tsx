@@ -79,10 +79,10 @@ function RadioChips<T extends string | number>({
           return (
             <label
               key={String(opt.value)}
-              className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-card border px-3 py-2 text-sm transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-cyan ${
+              className={`flex min-h-11 cursor-pointer items-center gap-2 border px-3 py-2 text-sm transition-colors focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus ${
                 checked
-                  ? "border-brand-cyan bg-brand-cyan/10 text-ink"
-                  : "border-line bg-base/60 text-ink-muted hover:border-line-accent"
+                  ? "border-accent bg-accent/10 text-ink"
+                  : "border-line bg-ground/60 text-ink-muted hover:border-line-accent"
               }`}
             >
               <input
@@ -96,7 +96,7 @@ function RadioChips<T extends string | number>({
               {checked ? (
                 <CheckCircle2
                   aria-hidden="true"
-                  className="h-4 w-4 text-brand-cyan"
+                  className="h-4 w-4 text-accent"
                 />
               ) : (
                 <Circle
@@ -130,13 +130,13 @@ export function MoveTheLine() {
 
   return (
     <div
-      className="rounded-card p-px"
+      className="p-px"
       style={{
         backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)",
       }}
     >
-      <div className="rounded-card bg-surface-elevated p-4 sm:p-5">
-        <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-cyan">
+      <div className="bg-surface-elevated p-4 sm:p-5">
+        <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
           Try it: move the line
         </h3>
         <p className="mt-1 text-xs text-ink-subtle">
@@ -181,13 +181,13 @@ export function MoveTheLine() {
         <div
           aria-live="polite"
           aria-atomic="true"
-          className="mt-4 rounded-card border-l-4 border-brand-cyan/60 bg-base/60 p-3 sm:p-4"
+          className="mt-4 border-l-4 border-accent/60 bg-ground/60 p-3 sm:p-4"
         >
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
             Where the line lands
           </p>
           <dl className="mt-2 grid gap-3 sm:grid-cols-2">
-            <div className="rounded-card border border-line bg-base/60 px-3 py-2">
+            <div className="border border-line bg-ground/60 px-3 py-2">
               <dt className="text-sm font-semibold text-ink">Quarterback</dt>
               <dd className="mt-1 text-sm leading-relaxed text-ink-muted">
                 The league starts {teams * qb} quarterbacks, so the replacement
@@ -200,13 +200,13 @@ export function MoveTheLine() {
                   {qbBest.toFixed(1)}
                 </span>
                 , a gap of{" "}
-                <span className="font-mono font-semibold tabular-nums text-brand-purple">
+                <span className="font-mono font-semibold tabular-nums text-violet-ink">
                   {qbGap.toFixed(1)}
                 </span>
                 .
               </dd>
             </div>
-            <div className="rounded-card border border-line bg-base/60 px-3 py-2">
+            <div className="border border-line bg-ground/60 px-3 py-2">
               <dt className="text-sm font-semibold text-ink">Running back</dt>
               <dd className="mt-1 text-sm leading-relaxed text-ink-muted">
                 Counting a share of the flex, the replacement is about RB
@@ -219,7 +219,7 @@ export function MoveTheLine() {
                   {rbBest.toFixed(1)}
                 </span>
                 , a gap of{" "}
-                <span className="font-mono font-semibold tabular-nums text-brand-cyan">
+                <span className="font-mono font-semibold tabular-nums text-accent">
                   {rbGap.toFixed(1)}
                 </span>
                 .
@@ -283,8 +283,8 @@ export function WhichQuestion() {
   const correct = picked.filter((p, i) => p === QUIZ[i].answer).length;
 
   return (
-    <div className="rounded-card border border-line bg-surface/60 p-4 sm:p-5">
-      <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-purple">
+    <div className="border border-line bg-surface/60 p-4 sm:p-5">
+      <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-violet-ink">
         Try it: which question am I asking?
       </h3>
       <p className="mt-1 text-xs text-ink-subtle">
@@ -309,10 +309,10 @@ export function WhichQuestion() {
                     return (
                       <label
                         key={value}
-                        className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-card border px-3 py-2 text-sm transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-cyan ${
+                        className={`flex min-h-11 cursor-pointer items-center gap-2 border px-3 py-2 text-sm transition-colors focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus ${
                           checked
-                            ? "border-brand-cyan bg-brand-cyan/10 text-ink"
-                            : "border-line bg-base/60 text-ink-muted hover:border-line-accent"
+                            ? "border-accent bg-accent/10 text-ink"
+                            : "border-line bg-ground/60 text-ink-muted hover:border-line-accent"
                         }`}
                       >
                         <input
@@ -330,7 +330,7 @@ export function WhichQuestion() {
                         {checked ? (
                           <CheckCircle2
                             aria-hidden="true"
-                            className="h-4 w-4 text-brand-cyan"
+                            className="h-4 w-4 text-accent"
                           />
                         ) : (
                           <Circle
@@ -351,10 +351,10 @@ export function WhichQuestion() {
               >
                 {choice !== null && (
                   <p
-                    className={`rounded-card border-l-4 bg-base/60 px-3 py-2 ${
+                    className={`border-l-4 bg-ground/60 px-3 py-2 ${
                       isRight
-                        ? "border-brand-cyan/60"
-                        : "border-brand-purple/60"
+                        ? "border-accent/60"
+                        : "border-violet-ink/60"
                     }`}
                   >
                     <span className="font-semibold text-ink">
@@ -375,7 +375,7 @@ export function WhichQuestion() {
       <p
         aria-live={answered === QUIZ.length ? "polite" : "off"}
         aria-atomic="true"
-        className="mt-3 text-xs font-semibold text-brand-cyan"
+        className="mt-3 text-xs font-semibold text-accent"
       >
         {answered} of {QUIZ.length} answered
         {answered === QUIZ.length

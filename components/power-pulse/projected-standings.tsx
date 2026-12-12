@@ -137,14 +137,14 @@ export function ProjectedStandings({
             return (
               <tr
                 key={team.rosterRowId}
-                className={`hover:bg-surface ${isCutLine ? "border-b-2 border-b-brand-cyan/50" : ""}`}
+                className={`hover:bg-surface ${isCutLine ? "border-b-2 border-b-accent/50" : ""}`}
               >
                 <td className="w-px whitespace-nowrap px-3 py-2 text-center">
                   <span
-                    className={`inline-flex h-6 w-6 items-center justify-center rounded-full font-mono text-[11px] font-bold tabular-nums ${
+                    className={`inline-flex h-6 w-6 items-center justify-center font-mono text-[11px] font-bold tabular-nums ${
                       inPlayoffs
-                        ? "bg-brand-cyan/15 text-brand-cyan"
-                        : "bg-base text-ink-subtle"
+                        ? "bg-accent/15 text-accent"
+                        : "bg-ground text-ink-subtle"
                     }`}
                   >
                     {seed}
@@ -206,7 +206,7 @@ export function ProjectedStandings({
                   {chopped ? pctOdds(team.surviveAllOdds) : playoffFigure(team, phase)}
                 </td>
                 {!chopped && (
-                  <td className="px-3 py-2 text-center font-mono text-xs font-semibold tabular-nums text-brand-cyan">
+                  <td className="px-3 py-2 text-center font-mono text-xs font-semibold tabular-nums text-accent">
                     {titleFigure(team, phase)}
                   </td>
                 )}
@@ -225,7 +225,7 @@ export function ProjectedStandings({
             week, and the order above is the chance of being the one left.{" "}
             <Link
               href="/guides/chopped-league-strategy"
-              className="font-medium text-brand-cyan underline underline-offset-2 hover:text-brand-cyan/80"
+              className="font-medium text-accent underline underline-offset-2 hover:text-accent/80"
             >
               How to play a chopped league
             </Link>
@@ -240,7 +240,7 @@ export function ProjectedStandings({
                 : "The title game is played. Place comes from the bracket."}{" "}
             <Link
               href="/guides/fantasy-football-playoffs#odds-heading"
-              className="font-medium text-brand-cyan underline underline-offset-2 hover:text-brand-cyan/80"
+              className="font-medium text-accent underline underline-offset-2 hover:text-accent/80"
             >
               What playoff odds mean, and why 60 percent is not safe
             </Link>

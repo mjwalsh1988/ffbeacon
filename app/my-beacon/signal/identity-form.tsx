@@ -49,7 +49,7 @@ export function IdentityForm({
   };
 
   return (
-    <form onSubmit={submit} className="space-y-6 rounded-card border border-line bg-surface p-5 sm:p-6">
+    <form onSubmit={submit} className="space-y-6 border border-line bg-surface p-5 sm:p-6">
       <div>
         <label htmlFor={nameId} className="block text-sm font-medium text-ink">
           Display name
@@ -60,7 +60,7 @@ export function IdentityForm({
           maxLength={DISPLAY_NAME_MAX}
           autoComplete="nickname"
           onChange={(e) => setDisplayName(e.target.value)}
-          className="mt-2 w-full rounded-card border border-line bg-base px-3 py-2.5 text-base text-ink caret-brand-purple placeholder:text-ink-subtle focus:border-brand-purple focus:outline-none sm:text-sm"
+          className="mt-2 w-full border border-line bg-ground px-3 py-2.5 text-base text-ink caret-violet-ink placeholder:text-ink-subtle focus:border-violet-ink focus:outline-none sm:text-sm"
         />
       </div>
 
@@ -74,7 +74,7 @@ export function IdentityForm({
           maxLength={HEADLINE_MAX}
           onChange={(e) => setHeadline(e.target.value)}
           placeholder="Dynasty rebuilder. Best ball degenerate. Stats first."
-          className="mt-2 w-full rounded-card border border-line bg-base px-3 py-2.5 text-base text-ink caret-brand-purple placeholder:text-ink-subtle focus:border-brand-purple focus:outline-none sm:text-sm"
+          className="mt-2 w-full border border-line bg-ground px-3 py-2.5 text-base text-ink caret-violet-ink placeholder:text-ink-subtle focus:border-violet-ink focus:outline-none sm:text-sm"
         />
       </div>
 
@@ -90,7 +90,7 @@ export function IdentityForm({
           aria-describedby={bioHintId}
           onChange={(e) => setBio(e.target.value)}
           placeholder="A few sentences about you and how you play."
-          className="mt-2 w-full resize-y rounded-card border border-line bg-base px-3 py-2.5 text-base text-ink caret-brand-purple placeholder:text-ink-subtle focus:border-brand-purple focus:outline-none sm:text-sm"
+          className="mt-2 w-full resize-y border border-line bg-ground px-3 py-2.5 text-base text-ink caret-violet-ink placeholder:text-ink-subtle focus:border-violet-ink focus:outline-none sm:text-sm"
         />
         <p id={bioHintId} className="mt-1 text-xs text-ink-subtle">
           {bio.trim().length}/{BIO_MAX} characters.
@@ -101,7 +101,7 @@ export function IdentityForm({
         <button
           type="submit"
           disabled={pending}
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-card bg-beacon px-5 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-50"
+          className="inline-flex h-11 items-center justify-center gap-2 bg-violet px-5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
         >
           <Save aria-hidden="true" className="h-4 w-4" />
           {pending ? "Saving..." : "Save details"}

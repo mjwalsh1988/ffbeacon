@@ -44,11 +44,11 @@ export type RosterBadgeKind = "top" | "drop";
 const TONE: Record<RosterBadgeKind, string> = {
   // Cyan reads as strength across the draft room and the league views. The
   // star is filled so it is a shape at 14px rather than a smudge.
-  top: "text-brand-cyan hover:text-brand-cyan/80",
+  top: "text-accent",
   // Amber reads as caution, which is the right weight: a cut candidate is a
   // suggestion to look, not a verdict. Never the only channel, the icon shape
   // differs and the whole sentence is the button's accessible name.
-  drop: "text-signal-warning hover:text-signal-warning/80",
+  drop: "text-flare-ink",
 };
 
 const BUBBLE_WIDTH = 240;
@@ -123,7 +123,7 @@ export function RosterBadge({
       }}
       onFocus={place}
       onBlur={() => setOpen(false)}
-      className={`relative z-10 inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded transition-colors after:absolute after:left-1/2 after:top-1/2 after:h-11 after:w-11 after:-translate-x-1/2 after:-translate-y-1/2 after:content-[''] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-cyan ${TONE[kind]}`}
+      className={`relative z-10 inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center transition-colors after:absolute after:left-1/2 after:top-1/2 after:h-11 after:w-11 after:-translate-x-1/2 after:-translate-y-1/2 after:content-[''] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-focus ${TONE[kind]}`}
     >
       <Icon
         aria-hidden="true"
@@ -140,7 +140,7 @@ export function RosterBadge({
             width: bubble.width,
             transform: bubble.above ? "translateY(-100%)" : undefined,
           }}
-          className="pointer-events-none fixed z-50 rounded-card border border-line bg-surface-elevated/95 px-3 py-2 text-left text-xs font-normal normal-case leading-relaxed tracking-normal text-ink shadow-2xl backdrop-blur"
+          className="pointer-events-none fixed z-50 border-2 border-line bg-ground px-3 py-2 text-left text-xs font-normal normal-case leading-relaxed tracking-normal text-ink"
         >
           {content}
         </span>

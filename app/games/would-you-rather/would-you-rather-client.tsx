@@ -262,7 +262,7 @@ export function WouldYouRatherClient({
           </p>
           <Link
             href="/games"
-            className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-card border border-line bg-base px-4 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="mt-4 inline-flex min-h-11 items-center gap-2 border border-line bg-ground px-4 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <PowerOff aria-hidden="true" className="h-4 w-4" />
             See the other games
@@ -333,7 +333,7 @@ export function WouldYouRatherClient({
               type="button"
               onClick={loadNext}
               disabled={loadingNext}
-              className="inline-flex min-h-11 items-center gap-2 rounded-card border border-line bg-base px-4 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex min-h-11 items-center gap-2 border border-line bg-ground px-4 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loadingNext ? (
                 <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
@@ -344,7 +344,7 @@ export function WouldYouRatherClient({
             </button>
             <Link
               href="/games"
-              className="inline-flex min-h-11 items-center gap-2 rounded-card border border-line bg-base px-4 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="inline-flex min-h-11 items-center gap-2 border border-line bg-ground px-4 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <ArrowRight aria-hidden="true" className="h-4 w-4" />
               The other games
@@ -415,7 +415,7 @@ export function WouldYouRatherClient({
               type="button"
               onClick={loadNext}
               disabled={loadingNext}
-              className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-card bg-beacon px-6 text-base font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+              className="inline-flex min-h-14 w-full items-center justify-center gap-2 bg-violet px-6 text-base font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
             >
               {loadingNext ? (
                 <>
@@ -448,7 +448,7 @@ export function WouldYouRatherClient({
           Playing as a guest.{" "}
           <Link
             href="/login?next=%2Fgames%2Fwould-you-rather"
-            className="font-medium text-brand-cyan underline underline-offset-2 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="font-medium text-accent underline underline-offset-2 hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             Sign in
           </Link>{" "}
@@ -517,8 +517,8 @@ function outcomeSentence(review: WyrReview): string {
 /** How many free rounds a guest has left. Shown from the first round, not sprung. */
 function GuestAllowance({ remaining }: { remaining: number }) {
   return (
-    <p className="flex flex-wrap items-center gap-2 rounded-card border border-line bg-base/40 px-3.5 py-2.5 text-xs text-ink-muted">
-      <Gauge aria-hidden="true" className="h-4 w-4 shrink-0 text-brand-cyan" />
+    <p className="flex flex-wrap items-center gap-2 border border-line bg-ground/40 px-3.5 py-2.5 text-xs text-ink-muted">
+      <Gauge aria-hidden="true" className="h-4 w-4 shrink-0 text-accent" />
       <span>
         {remaining === 0
           ? "You have used your free votes."
@@ -526,7 +526,7 @@ function GuestAllowance({ remaining }: { remaining: number }) {
       </span>
       <Link
         href="/login?next=%2Fgames%2Fwould-you-rather"
-        className="font-medium text-brand-cyan underline underline-offset-2 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="font-medium text-accent underline underline-offset-2 hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         Sign in
       </Link>
@@ -545,7 +545,7 @@ function FailureNote({ onRetry, retrying }: { onRetry: () => void; retrying: boo
   return (
     <div
       role="alert"
-      className="rounded-card border border-signal-warning/40 bg-signal-warning/10 p-4"
+      className="border border-signal-warning/40 bg-signal-warning/10 p-4"
     >
       <p className="flex items-start gap-2 text-sm leading-relaxed text-ink">
         <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-signal-warning" />
@@ -558,7 +558,7 @@ function FailureNote({ onRetry, retrying }: { onRetry: () => void; retrying: boo
         type="button"
         onClick={onRetry}
         disabled={retrying}
-        className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-card border border-line bg-base px-4 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:cursor-not-allowed disabled:opacity-60"
+        className="mt-3 inline-flex min-h-11 items-center gap-2 border border-line bg-ground px-4 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-60"
       >
         {retrying ? (
           <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />

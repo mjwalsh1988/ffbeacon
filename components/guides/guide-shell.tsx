@@ -44,7 +44,7 @@ export function GuideShell({
           aria-label="Guide contents"
           // Focusable so the scroll inside it is reachable from the keyboard.
           tabIndex={0}
-          className="beacon-scroll min-w-0 space-y-6 xl:order-2 xl:sticky xl:top-[5.5rem] xl:max-h-[calc(100dvh-7rem)] xl:self-start xl:overflow-y-auto xl:pr-1"
+          className="ss-scroll min-w-0 space-y-6 xl:order-2 xl:sticky xl:top-[5.5rem] xl:max-h-[calc(100dvh-7rem)] xl:self-start xl:overflow-y-auto xl:pr-1"
         >
           {toc}
         </aside>

@@ -95,10 +95,10 @@ export function MyDraft({
         {POSITION_ORDER.map((pos) => (
           <li
             key={pos}
-            className="inline-flex items-center gap-1.5 rounded-full border border-line px-2 py-1 text-xs font-medium"
+            className="inline-flex items-center gap-1.5 border border-line px-2 py-1 text-xs font-medium"
           >
             <span
-              className={`rounded px-1.5 py-0.5 text-[10px] font-bold tracking-[0.12em] ${POSITION_BADGE[pos]}`}
+              className={`px-1.5 py-0.5 text-[10px] font-bold tracking-[0.12em] ${POSITION_BADGE[pos]}`}
             >
               {pos}
             </span>
@@ -119,7 +119,7 @@ export function MyDraft({
             <div key={pos}>
               <h4 className="flex items-center gap-1.5 text-xs font-semibold text-ink-subtle">
                 <span
-                  className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] ${badgeCls}`}
+                  className={`px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] ${badgeCls}`}
                 >
                   {pos}
                 </span>
@@ -127,7 +127,7 @@ export function MyDraft({
               </h4>
               <ul
                 role="list"
-                className="mt-1 divide-y divide-line/60 rounded-card border border-line"
+                className="mt-1 divide-y divide-line/60 border border-line"
               >
                 {items.map((p) => {
                   // Name, then team and position as subtle inline text, all on one line

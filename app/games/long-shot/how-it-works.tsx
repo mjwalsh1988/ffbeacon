@@ -8,7 +8,7 @@ import { TIERS, type LongShotSettings } from "@/lib/long-shot/types";
 
 export function HowItWorks({ settings, headingId = "ls-how-it-works" }: { settings: LongShotSettings; headingId?: string }) {
   return (
-    <section aria-labelledby={headingId} className="rounded-[20px] border border-line bg-surface p-5 sm:p-6">
+    <section aria-labelledby={headingId} className="border border-line bg-surface p-5 sm:p-6">
       <h2 id={headingId} className="text-lg font-bold text-ink">
         How it works
       </h2>
@@ -41,7 +41,7 @@ export function HowItWorks({ settings, headingId = "ls-how-it-works" }: { settin
         Historical rosters, draft and stat data from{" "}
         <a
           href="https://github.com/nflverse/nflverse-data"
-          className="underline underline-offset-2 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="underline underline-offset-2 hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           nflverse
         </a>

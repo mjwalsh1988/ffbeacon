@@ -6,7 +6,7 @@ import { ImageWithFallback } from "@/components/image-with-fallback";
  * Signal profiles) so the two read as different kinds of thing at a glance.
  * Change this one constant to restyle every headshot at once.
  */
-export const PLAYER_PHOTO_RADIUS = "rounded-md";
+export const PLAYER_PHOTO_RADIUS = "";
 
 type PlayerHeadshotProps = {
   /** Sleeper player id (numeric string). Drives the CDN URL. When null /
@@ -36,7 +36,7 @@ const PLAYER_IMAGE_BASE = "https://sleepercdn.com/content/nfl/players";
  * The shape is fixed at PLAYER_PHOTO_RADIUS and is not a per-call-site choice.
  * The rare frame that needs no radius of its own (a transparent cutout standing
  * on the page rather than sitting in a photo frame) overrides it with
- * `!rounded-none` on className.
+ * `!` on className.
  */
 export function PlayerHeadshot({
   sleeperId,

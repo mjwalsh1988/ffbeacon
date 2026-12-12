@@ -41,10 +41,10 @@ export async function BeaconBriefTab({
             ))}
           </ul>
         ) : (
-          <div className="flex items-start gap-3 rounded-card border border-dashed border-line bg-base/40 p-6">
+          <div className="flex items-start gap-3 border border-dashed border-line bg-ground/40 p-6">
             <span
               aria-hidden="true"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-card border border-line bg-surface text-brand-cyan"
+              className="flex h-11 w-11 shrink-0 items-center justify-center border border-line bg-surface text-accent"
             >
               <Newspaper className="h-5 w-5" />
             </span>

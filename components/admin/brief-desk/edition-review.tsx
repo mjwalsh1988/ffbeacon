@@ -40,10 +40,10 @@ type Status = { msg: string; error: boolean } | null;
 type RunFn = (fn: () => Promise<{ ok: boolean; error?: string }>, okMsg: string) => void;
 
 const btnClass =
-  "min-h-[44px] rounded-card border border-line bg-base px-4 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-50";
+  "min-h-[44px] border border-line bg-ground px-4 text-sm font-semibold text-ink transition-colors hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50";
 const areaClass =
-  "w-full rounded-card border border-line bg-base px-3 py-2 text-sm leading-relaxed text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan";
-const checkClass = "h-5 w-5 shrink-0 accent-brand-cyan";
+  "w-full border border-line bg-ground px-3 py-2 text-sm leading-relaxed text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus";
+const checkClass = "h-5 w-5 shrink-0 accent-accent";
 const h2Class = "text-lg font-semibold tracking-tight text-ink";
 
 const ROUTINES_URL = "https://claude.ai/code/routines";
@@ -121,8 +121,8 @@ function RelayDisclosure({ relayId, relay }: { relayId: string; relay: CitedRela
   }
   return (
     <li>
-      <details className="rounded-card border border-line bg-base/60">
-        <summary className="min-h-[44px] cursor-pointer px-3 py-2 text-sm font-medium text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan">
+      <details className="border border-line bg-ground/60">
+        <summary className="min-h-[44px] cursor-pointer px-3 py-2 text-sm font-medium text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus">
           {relay.headline}
           {relay.status !== "published" ? ` (${relay.status})` : ""}
         </summary>
@@ -147,7 +147,7 @@ function RelayDisclosure({ relayId, relay }: { relayId: string; relay: CitedRela
           <p className="mt-2">
             <a
               href={`/brief/relay/${relay.slug}`}
-              className="font-semibold text-brand-cyan underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan"
+              className="font-semibold text-accent underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
             >
               Permalink: {relay.headline}
             </a>
@@ -176,7 +176,7 @@ function BlockCard({
   const [conclusion, setConclusion] = useState(block.conclusion);
   const dirty = caption !== block.caption || conclusion !== block.conclusion;
   return (
-    <li className="rounded-card border border-line bg-base/60 p-3">
+    <li className="border border-line bg-ground/60 p-3">
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
         <dt className="text-ink-subtle">Block</dt>
         <dd className="font-mono text-ink">{block.id}</dd>
@@ -239,8 +239,8 @@ function SectionView({
   const [body, setBody] = useState(section.body_md);
   const dirty = body !== section.body_md;
   return (
-    <section aria-labelledby={`${id}-h`} className="rounded-card border border-line bg-surface/60 p-4">
-      {section.eyebrow ? <p className="text-xs font-semibold uppercase tracking-wider text-brand-cyan">{section.eyebrow}</p> : null}
+    <section aria-labelledby={`${id}-h`} className="border border-line bg-surface/60 p-4">
+      {section.eyebrow ? <p className="text-xs font-semibold uppercase tracking-wider text-accent">{section.eyebrow}</p> : null}
       <h3 id={`${id}-h`} className="mt-1 text-xl font-semibold tracking-tight text-ink">
         {section.heading}
       </h3>
@@ -273,7 +273,7 @@ function SectionView({
                   href={c.url}
                   target="_blank"
                   rel="nofollow noopener noreferrer"
-                  className="font-semibold text-brand-cyan underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan"
+                  className="font-semibold text-accent underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
                 >
                   {c.url}
                   <span className="sr-only"> (opens in a new tab)</span>
@@ -337,7 +337,7 @@ function HeadEditor({
   const dirty = title !== draft.title || meta !== draft.meta_description || tlDr !== draft.tl_dr;
   return (
     <form
-      className="space-y-2 rounded-card border border-line bg-surface/60 p-4"
+      className="space-y-2 border border-line bg-surface/60 p-4"
       onSubmit={(e) => {
         e.preventDefault();
         run(
@@ -387,7 +387,7 @@ function EditorTakeEditor({
   const dirty = take !== (draft.editor_take ?? "");
   return (
     <form
-      className="space-y-2 rounded-card border border-brand-purple/50 bg-brand-purple/10 p-4"
+      className="space-y-2 border border-violet-ink/50 bg-violet/10 p-4"
       onSubmit={(e) => {
         e.preventDefault();
         run(() => saveEditionText(editionId, { editor_take: take }), take.trim() ? "Saved your take." : "Removed your take.");
@@ -431,7 +431,7 @@ function GameRecapEditor({
   return (
     <form
       aria-labelledby={`${id}-game`}
-      className="space-y-2 rounded-card border border-line bg-surface/60 p-4"
+      className="space-y-2 border border-line bg-surface/60 p-4"
       onSubmit={(e) => {
         e.preventDefault();
         run(
@@ -549,7 +549,7 @@ export function EditionReview({
         tabIndex={-1}
         role="status"
         aria-live="polite"
-        className={`min-h-[1.25rem] text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan ${result?.error ? "text-signal-danger" : "text-ink-muted"}`}
+        className={`min-h-[1.25rem] text-sm focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus ${result?.error ? "text-signal-danger" : "text-ink-muted"}`}
       >
         {result ? result.msg : ""}
       </p>
@@ -559,7 +559,7 @@ export function EditionReview({
           href={`/brief/preview/${editionId}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-[44px] items-center font-semibold text-brand-cyan underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="inline-flex min-h-[44px] items-center font-semibold text-accent underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           Preview this edition as readers will see it
           <span className="sr-only"> (opens in a new tab)</span>
@@ -569,7 +569,7 @@ export function EditionReview({
       {isBackfill ? (
         <p className="text-sm text-ink-muted">
           This is a redo of the live edition at{" "}
-          <a href={`/brief/${backfillOf?.slug}`} className="font-semibold text-brand-cyan underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan">
+          <a href={`/brief/${backfillOf?.slug}`} className="font-semibold text-accent underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
             /brief/{backfillOf?.slug}
           </a>{" "}
           in the game-by-game format. It is private until you apply it below. Applying replaces the live page in place and posts nothing to Discord.
@@ -579,7 +579,7 @@ export function EditionReview({
       {status === "published" ? (
         <p className="text-sm text-ink-muted">
           This edition is live at{" "}
-          <a href={`/brief/${slug}`} className="font-semibold text-brand-cyan underline">
+          <a href={`/brief/${slug}`} className="font-semibold text-accent underline">
             /brief/{slug}
           </a>
           . Edits below save straight to the published page.
@@ -587,7 +587,7 @@ export function EditionReview({
       ) : null}
 
       {reviewerNotes.length > 0 ? (
-        <section aria-labelledby={`${ids}-notes`} className="rounded-card border border-line bg-surface/60 p-4">
+        <section aria-labelledby={`${ids}-notes`} className="border border-line bg-surface/60 p-4">
           <h2 id={`${ids}-notes`} className={h2Class}>
             Reviewer notes on record
           </h2>
@@ -600,7 +600,7 @@ export function EditionReview({
       ) : null}
 
       {/* 1. The validation report */}
-      <section aria-labelledby={`${ids}-val`} className="rounded-card border border-line bg-surface/60 p-4">
+      <section aria-labelledby={`${ids}-val`} className="border border-line bg-surface/60 p-4">
         <h2 id={`${ids}-val`} className={h2Class}>
           Validation report
         </h2>
@@ -633,7 +633,7 @@ export function EditionReview({
       </section>
 
       {/* 2. The research log */}
-      <section aria-labelledby={`${ids}-log`} className="rounded-card border border-line bg-surface/60 p-4">
+      <section aria-labelledby={`${ids}-log`} className="border border-line bg-surface/60 p-4">
         <h2 id={`${ids}-log`} className={h2Class}>
           Research log ({researchLog.length})
         </h2>
@@ -661,7 +661,7 @@ export function EditionReview({
                       href={r.url}
                       target="_blank"
                       rel="nofollow noopener noreferrer"
-                      className="mt-1 inline-block break-all text-xs font-semibold text-brand-cyan underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan"
+                      className="mt-1 inline-block break-all text-xs font-semibold text-accent underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
                     >
                       {r.url}
                       <span className="sr-only"> (opens in a new tab)</span>
@@ -682,15 +682,15 @@ export function EditionReview({
           <h2 id={`${ids}-draft`} className={h2Class}>
             The draft
           </h2>
-          <div className="rounded-card border border-line bg-surface/60 p-4">
-            <p className="text-xs font-semibold uppercase tracking-wider text-brand-cyan">Title</p>
+          <div className="border border-line bg-surface/60 p-4">
+            <p className="text-xs font-semibold uppercase tracking-wider text-accent">Title</p>
             <p className="mt-1 text-2xl font-bold tracking-tight text-ink">{draft.title}</p>
             <p className="mt-1 font-mono text-xs text-ink-subtle">/brief/{draft.slug}</p>
-            <p className="mt-3 text-xs font-semibold uppercase tracking-wider text-brand-cyan">Meta description</p>
+            <p className="mt-3 text-xs font-semibold uppercase tracking-wider text-accent">Meta description</p>
             <p className="mt-1 text-sm text-ink-muted">{draft.meta_description}</p>
-            <p className="mt-3 text-xs font-semibold uppercase tracking-wider text-brand-cyan">Summary</p>
+            <p className="mt-3 text-xs font-semibold uppercase tracking-wider text-accent">Summary</p>
             <p className="mt-1 text-sm text-ink">{draft.tl_dr}</p>
-            <p className="mt-3 text-xs font-semibold uppercase tracking-wider text-brand-cyan">Format note</p>
+            <p className="mt-3 text-xs font-semibold uppercase tracking-wider text-accent">Format note</p>
             <p className="mt-1 text-sm text-ink-muted">{draft.format_note}</p>
           </div>
           {editable ? <HeadEditor draft={draft} pending={pending} run={run} editionId={editionId} /> : null}
@@ -717,7 +717,7 @@ export function EditionReview({
               ) : (
                 <ul role="list" className="space-y-3">
                   {draft.games.map((g) => (
-                    <li key={g.game_key} className="rounded-card border border-line bg-surface/60 p-4">
+                    <li key={g.game_key} className="border border-line bg-surface/60 p-4">
                       <p className="font-semibold text-ink">{`${g.game_key.replace("-", " at ")}: ${g.headline}`}</p>
                       <ArticleMarkdown content={g.recap_md} />
                     </li>
@@ -728,7 +728,7 @@ export function EditionReview({
           ) : null}
 
           {unreferencedBlocks.length > 0 ? (
-            <div className="rounded-card border border-line bg-surface/60 p-4">
+            <div className="border border-line bg-surface/60 p-4">
               <h3 className="text-sm font-semibold text-ink">Blocks no section references ({unreferencedBlocks.length})</h3>
               <ul role="list" className="mt-2 space-y-2">
                 {unreferencedBlocks.map((b) => (
@@ -739,7 +739,7 @@ export function EditionReview({
           ) : null}
 
           {draft.faq.length > 0 ? (
-            <div className="rounded-card border border-line bg-surface/60 p-4">
+            <div className="border border-line bg-surface/60 p-4">
               <h3 className="text-xl font-semibold tracking-tight text-ink">Questions people ask</h3>
               <dl className="mt-2 space-y-3">
                 {draft.faq.map((f, i) => (
@@ -755,7 +755,7 @@ export function EditionReview({
           ) : null}
         </section>
       ) : (
-        <section aria-labelledby={`${ids}-broken`} className="rounded-card border border-signal-danger/60 bg-signal-danger/10 p-4">
+        <section aria-labelledby={`${ids}-broken`} className="border border-signal-danger/60 bg-signal-danger/10 p-4">
           <h2 id={`${ids}-broken`} className={h2Class}>
             The stored draft does not parse
           </h2>
@@ -772,7 +772,7 @@ export function EditionReview({
 
         {inReview && draft ? (
           <form
-            className="space-y-3 rounded-card border border-line bg-surface/60 p-4"
+            className="space-y-3 border border-line bg-surface/60 p-4"
             onSubmit={(e) => {
               e.preventDefault();
               if (needsTitle && titleChoice === null) {
@@ -841,7 +841,7 @@ export function EditionReview({
 
         {inReview ? (
           <form
-            className="space-y-3 rounded-card border border-line bg-surface/60 p-4"
+            className="space-y-3 border border-line bg-surface/60 p-4"
             onSubmit={(e) => {
               e.preventDefault();
               if (!rejectNotes.trim()) {
@@ -888,7 +888,7 @@ export function EditionReview({
                 href={ROUTINES_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] items-center text-sm font-semibold text-brand-cyan underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="inline-flex min-h-[44px] items-center text-sm font-semibold text-accent underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 Run the routine now
                 <span className="sr-only"> (opens claude.ai in a new tab)</span>
@@ -898,7 +898,7 @@ export function EditionReview({
         ) : null}
 
         {status === "rejected" ? (
-          <div className="space-y-3 rounded-card border border-line bg-surface/60 p-4">
+          <div className="space-y-3 border border-line bg-surface/60 p-4">
             <h3 className="text-sm font-semibold text-ink">Archive</h3>
             <p className="text-sm text-ink-muted">This edition was rejected. Archiving takes it out of the list; the period stays open for the next draft either way.</p>
             <button
@@ -913,7 +913,7 @@ export function EditionReview({
         ) : null}
 
         {isBackfill && draft ? (
-          <div className="space-y-3 rounded-card border border-line bg-surface/60 p-4">
+          <div className="space-y-3 border border-line bg-surface/60 p-4">
             <h3 className="text-sm font-semibold text-ink">Apply this redo to the live edition</h3>
             <p className="text-sm text-ink-muted">
               Replaces the words, the blocks and the game cards on /brief/{backfillOf?.slug} in place. The address, the publish date and the Discord history stay as they are. Nothing is posted to Discord and no email is sent. A revision of the old text is kept.

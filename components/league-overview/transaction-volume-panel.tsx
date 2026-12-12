@@ -66,7 +66,7 @@ function summarize(teams: TransactionVolumeTeam[], leagueTotal: number): string 
  */
 function LeagueStat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="min-w-0 rounded-card border border-line bg-base/50 px-2.5 py-2">
+    <div className="min-w-0 border border-line bg-ground/50 px-2.5 py-2">
       <dt className="truncate text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
         {label}
       </dt>
@@ -116,7 +116,7 @@ export function TransactionVolumePanel({
       action={
         <Link
           href={transactionsHref}
-          className="relative inline-flex items-center gap-1 rounded-card border border-brand-cyan/45 bg-brand-cyan/10 px-2 py-1 text-[11px] font-semibold text-brand-cyan transition-colors after:absolute after:inset-x-0 after:-inset-y-3 after:content-[''] hover:bg-brand-cyan/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:px-3 sm:py-1.5 sm:text-xs sm:after:hidden"
+          className="relative inline-flex items-center gap-1 border border-accent/45 bg-accent/10 px-2 py-1 text-[11px] font-semibold text-accent transition-colors after:absolute after:inset-x-0 after:-inset-y-3 after:content-[''] hover:bg-accent/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:px-3 sm:py-1.5 sm:text-xs sm:after:hidden"
         >
           Full feed
           <span aria-hidden="true">&rarr;</span>
@@ -160,7 +160,7 @@ export function TransactionVolumePanel({
           const inside = pct > labelInsideAbove(team.total);
           const isViewer =
             viewerRosterId !== null && team.sleeperRosterId === viewerRosterId;
-          const fill = isViewer ? "bg-brand-purple" : "bg-brand-cyan";
+          const fill = isViewer ? "bg-violet" : "bg-lamp";
           const label = team.ownerLine
             ? `${team.teamName} ${team.ownerLine}`
             : team.teamName;
@@ -189,7 +189,7 @@ export function TransactionVolumePanel({
                   {team.teamName}
                 </span>
                 {isViewer && (
-                  <span className="shrink-0 rounded-card border border-brand-purple/50 bg-brand-purple/10 px-1 text-[9px] font-bold uppercase tracking-wide text-brand-purple">
+                  <span className="shrink-0 border border-violet-ink/50 bg-violet/10 px-1 text-[9px] font-bold uppercase tracking-wide text-violet-ink">
                     You
                   </span>
                 )}
@@ -200,11 +200,11 @@ export function TransactionVolumePanel({
                     made no moves as a visible row rather than a blank line. */}
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 top-1 h-4 rounded-r-[4px] bg-line/60"
+                  className="pointer-events-none absolute inset-x-0 top-1 h-4 bg-line/60"
                 />
                 <span
                   aria-hidden="true"
-                  className={`pointer-events-none absolute left-0 top-1 h-4 rounded-r-[4px] ${fill}`}
+                  className={`pointer-events-none absolute left-0 top-1 h-4 ${fill}`}
                   style={{ width: `${pct}%` }}
                 />
                 {inside ? (
@@ -235,7 +235,7 @@ export function TransactionVolumePanel({
           stacked segments in a column this narrow would be unreadable, and the
           question the chart answers is who moves the most, not what kind. */}
       <details className="mt-3">
-        <summary className="inline-flex min-h-11 cursor-pointer items-center text-xs font-medium text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan">
+        <summary className="inline-flex min-h-11 cursor-pointer items-center text-xs font-medium text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
           View the numbers behind this chart
         </summary>
         <div className="mt-2 overflow-x-auto">

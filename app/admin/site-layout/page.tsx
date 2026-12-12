@@ -39,7 +39,7 @@ export default async function SiteLayoutAdminPage() {
       {stored.status === "error" ? (
         <p
           role="alert"
-          className="mt-6 rounded-card border border-signal-danger/40 bg-signal-danger/10 px-4 py-3 text-sm text-signal-danger"
+          className="mt-6 border border-signal-danger/40 bg-signal-danger/10 px-4 py-3 text-sm text-signal-danger"
         >
           The saved layout could not be read just now, so the form is not shown. A form drawn
           without it would start from the shipped layout, and saving it would replace

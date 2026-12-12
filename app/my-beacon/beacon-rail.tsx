@@ -107,7 +107,7 @@ export function BeaconRail({
 
         <Link
           href="/my-beacon/sleeper-leagues"
-          className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand-cyan transition-colors hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent transition-colors hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           {facts.sleeperUsername ? "Manage your leagues" : "Connect your Sleeper account"}
           <ArrowRight aria-hidden="true" className="h-4 w-4" />
@@ -121,7 +121,7 @@ export function BeaconRail({
           </p>
           <Link
             href="/admin"
-            className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-card bg-beacon px-4 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="mt-3 inline-flex min-h-11 items-center gap-1.5 bg-violet px-4 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <ShieldCheck aria-hidden="true" className="h-4 w-4" />
             Open the admin panel
@@ -156,12 +156,12 @@ function RailFact({
 }) {
   const color =
     accent === "purple"
-      ? "text-brand-purple"
+      ? "text-violet-ink"
       : accent === "muted"
         ? "text-ink"
-        : "text-brand-cyan";
+        : "text-accent";
   return (
-    <div className="rounded-card border border-line bg-base/50 px-3 py-2">
+    <div className="border border-line bg-ground/50 px-3 py-2">
       <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
         {label}
       </dt>

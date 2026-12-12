@@ -93,7 +93,7 @@ export function ImportFromRankings({
     // No source ranks a defender, so there is nothing to import. Said, not
     // hidden, so the reader knows why the control is missing.
     return (
-      <p className="rounded-card border border-line bg-surface p-4 text-sm text-ink-muted">
+      <p className="border border-line bg-surface p-4 text-sm text-ink-muted">
         No rankings source ranks defensive players yet, so there is nothing to import for this
         board. Build it by comparing, or add players by hand.
       </p>
@@ -163,11 +163,11 @@ export function ImportFromRankings({
   if (sources.length === 0 || formats.length === 0) return null;
 
   return (
-    <section aria-labelledby={headingId} className="rounded-card border border-line bg-surface p-4 sm:p-5">
+    <section aria-labelledby={headingId} className="border border-line bg-surface p-4 sm:p-5">
       <div className="flex items-start gap-3">
         <span
           aria-hidden="true"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-card border border-line bg-base text-brand-cyan"
+          className="flex h-10 w-10 shrink-0 items-center justify-center border border-line bg-ground text-accent"
         >
           <Download className="h-5 w-5" />
         </span>
@@ -192,7 +192,7 @@ export function ImportFromRankings({
             id={sourceId}
             value={sourceSlug}
             onChange={(event) => setSourceSlug(event.target.value)}
-            className="mt-2 w-full rounded-card border border-line bg-base px-3 py-2.5 text-base text-ink focus:border-brand-purple focus:outline-none sm:py-2 sm:text-sm"
+            className="mt-2 w-full border border-line bg-ground px-3 py-2.5 text-base text-ink focus:border-violet-ink focus:outline-none sm:py-2 sm:text-sm"
           >
             {sources.map((s) => (
               <option key={s.slug} value={s.slug}>
@@ -210,7 +210,7 @@ export function ImportFromRankings({
             value={formatSlug}
             onChange={(event) => setFormatSlug(event.target.value)}
             disabled={supportedFormats.length === 0}
-            className="mt-2 w-full rounded-card border border-line bg-base px-3 py-2.5 text-base text-ink focus:border-brand-purple focus:outline-none disabled:opacity-50 sm:py-2 sm:text-sm"
+            className="mt-2 w-full border border-line bg-ground px-3 py-2.5 text-base text-ink focus:border-violet-ink focus:outline-none disabled:opacity-50 sm:py-2 sm:text-sm"
           >
             {supportedFormats.length === 0 ? (
               <option value="">No formats for this source</option>
@@ -227,7 +227,7 @@ export function ImportFromRankings({
           type="button"
           onClick={handleImportClick}
           disabled={importing || !sourceSlug || !formatSlug}
-          className="inline-flex h-11 items-center justify-center gap-1.5 rounded-card border border-line bg-surface-elevated px-4 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-50 sm:h-10"
+          className="inline-flex h-11 items-center justify-center gap-1.5 border border-line bg-surface-elevated px-4 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50 sm:h-10"
         >
           <Download aria-hidden="true" className="h-4 w-4" />
           {importing ? "Importing..." : "Import rankings"}

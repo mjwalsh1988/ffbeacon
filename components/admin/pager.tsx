@@ -59,9 +59,9 @@ export function Pager({
   const PageLink = hash ? Link : ScrollTopLink;
 
   const btn =
-    "inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+    "inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
   const disabled =
-    "inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-surface/40 px-4 text-sm font-semibold text-ink-subtle opacity-60";
+    "inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface/40 px-4 text-sm font-semibold text-ink-subtle opacity-60";
 
   return (
     <nav

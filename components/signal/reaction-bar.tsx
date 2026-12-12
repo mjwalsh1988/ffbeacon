@@ -175,10 +175,10 @@ export function ReactionBar({
                   aria-busy={pending}
                   onFocus={() => setFocusIndex(i)}
                   onClick={() => toggle(type)}
-                  className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full border px-3 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
+                  className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 border px-3 text-sm transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                     pressed
-                      ? "border-brand-purple bg-brand-purple/15 text-ink"
-                      : "border-line bg-base text-ink-muted hover:border-brand-cyan/60 hover:text-ink"
+                      ? "border-violet-ink bg-violet/15 text-ink"
+                      : "border-line bg-ground text-ink-muted hover:border-accent/60 hover:text-ink"
                   }`}
                 >
                   <ReactionGlyph type={type} />
@@ -200,7 +200,7 @@ export function ReactionBar({
         {(interactive ? disabledCounts : data.counts).map(({ type, count }) => (
           <span
             key={type.id}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-base px-3 text-sm text-ink-muted"
+            className="inline-flex h-9 items-center gap-1.5 border border-line bg-ground px-3 text-sm text-ink-muted"
           >
             <ReactionGlyph type={type} />
             <span>{type.label}</span>
@@ -211,7 +211,7 @@ export function ReactionBar({
         {canReact && viewerUserId === null && (
           <Link
             href="/login"
-            className="inline-flex h-9 items-center rounded-full px-2 text-sm font-medium text-brand-cyan underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex h-9 items-center px-2 text-sm font-medium text-accent underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             Sign in to react
           </Link>

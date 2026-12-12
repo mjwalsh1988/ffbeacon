@@ -1,8 +1,7 @@
 /**
- * Dashboard Panel: the shared paneled container that gives the League Pulse deep
- * view its command-center look, mirroring the On The Clock cockpit `Panel`. A
- * bordered surface with a top beacon-gradient hairline, a structured header
- * (eyebrow + heading + helper + optional action), and an optional soft glow.
+ * Dashboard Panel: a SECTION, not a card. A 3 px ink rule opens it, then a
+ * header (kicker eyebrow, display-face heading, helper line, optional action at
+ * the right) and the body below with no border, background or side padding.
  * Headings are real <h2>/<h3>/<h4> elements so the dashboard keeps a correct,
  * navigable outline.
  *
@@ -15,13 +14,19 @@ import type { ReactNode } from "react";
 
 type HeadingLevel = 2 | 3 | 4;
 
+const HEADING_SIZE: Record<HeadingLevel, string> = {
+  2: "text-[32px] sm:text-[40px]",
+  3: "text-[26px] sm:text-[30px]",
+  4: "text-[22px] sm:text-[24px]",
+};
+
 export function Panel({
   id,
   eyebrow,
   title,
   helper,
   action,
-  glow = false,
+  glow: _glow = false,
   headingLevel = 2,
   className = "",
   bodyClassName = "",
@@ -34,6 +39,7 @@ export function Panel({
   title: string;
   helper?: string;
   action?: ReactNode;
+  /** Accepted for old callers; the Signal Sheet has no glow, so it does nothing. */
   glow?: boolean;
   headingLevel?: HeadingLevel;
   className?: string;
@@ -65,65 +71,33 @@ export function Panel({
     <Container
       id={id}
       aria-labelledby={as === "section" ? titleId : undefined}
-      className={`relative overflow-hidden rounded-modal border border-line bg-surface/50 ${className}`}
-      style={glow ? { boxShadow: "0 0 80px -48px rgba(168, 85, 247, 0.55)" } : undefined}
+      className={`ss-section ${className}`}
     >
-      {/* Top-edge beacon hairline, decorative.
-
-          pointer-events-none is not cosmetic. This span is absolutely
-          positioned across the full width of the panel, so it sits OVER the
-          top edge of the header, and anything the mouse finds there hit-tests
-          to a decorative element that carries no accessible name. A screen
-          reader following the mouse (NVDA mouse tracking, ZoomText) then
-          announces nothing at all for a control the reader is pointing
-          straight at. Every decorative overlay in this file carries it for the
-          same reason. */}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px"
-        style={{
-          backgroundImage:
-            "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-        }}
-      />
-      {/* THE HEADER IS A BAND, NOT A LINE OF TEXT.
-          A dozen of these stack down a page, and with the header sharing the
-          body's background the only thing separating one section from the next
-          was a one pixel rule the eye has to go looking for. A tinted band, a
-          full-weight border under it, and a short beacon bar beside the eyebrow
-          give every section a visible start. Nothing here carries meaning on
-          its own: the eyebrow and the heading are the labels, and the bar is
-          aria-hidden. */}
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line bg-surface-elevated/50 px-4 py-3.5 sm:px-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          {eyebrow && (
-            <p className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-brand-cyan">
-              <span
-                aria-hidden="true"
-                className="pointer-events-none h-3 w-1 shrink-0 rounded-full bg-beacon"
-              />
-              {eyebrow}
-            </p>
-          )}
+          {eyebrow && <p className="ss-kicker">{eyebrow}</p>}
           <Heading
             id={titleId}
             tabIndex={headingFocusable ? -1 : undefined}
-            className="mt-1 text-[17px] font-bold leading-tight tracking-tight text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className={`ss-display ${eyebrow ? "mt-2" : ""} ${HEADING_SIZE[headingLevel]} text-ink`}
           >
             {title}
           </Heading>
-          {helper && <p className="mt-1 text-xs leading-relaxed text-ink-muted">{helper}</p>}
+          {helper && (
+            <p className="mt-2 max-w-[70ch] text-[15px] leading-normal text-ink-muted">
+              {helper}
+            </p>
+          )}
         </div>
         {action && <div className="shrink-0">{action}</div>}
       </div>
-      {/* A supplied bodyClassName REPLACES the default padding, so callers can
-          render a full-bleed table (bodyClassName="p-0") inside the panel. */}
-      <div className={bodyClassName || "px-4 py-4 sm:px-5"}>{children}</div>
+      {/* A supplied bodyClassName REPLACES the default spacing. */}
+      <div className={bodyClassName || "pt-4"}>{children}</div>
     </Container>
   );
 }
 
-/** A small labeled metric for the sidebar status panels: big accent number. */
+/** A small labeled metric for the sidebar status panels: a display figure over a label. */
 export function StatReadout({
   label,
   value,
@@ -135,16 +109,14 @@ export function StatReadout({
 }) {
   const color =
     accent === "purple"
-      ? "text-brand-purple"
+      ? "text-violet-ink"
       : accent === "ink"
         ? "text-ink"
-        : "text-brand-cyan";
+        : "text-accent";
   return (
-    <div className="rounded-card border border-line bg-base/50 px-3 py-2">
-      <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
-        {label}
-      </dt>
-      <dd className={`mt-0.5 font-mono text-lg font-bold tabular-nums ${color}`}>{value}</dd>
+    <div className="flex flex-col">
+      <dt className="ss-label order-2 mt-1 text-ink-muted">{label}</dt>
+      <dd className={`ss-display text-[32px] ${color}`}>{value}</dd>
     </div>
   );
 }

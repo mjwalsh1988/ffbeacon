@@ -45,7 +45,7 @@ export function BackfillForm() {
       <button
         type="submit"
         disabled={pending}
-        className="inline-flex min-h-11 items-center rounded-card border border-line px-4 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-60"
+        className="inline-flex min-h-11 items-center border border-line px-4 text-sm font-semibold text-ink transition-colors hover:border-accent hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60"
       >
         {pending ? "Working..." : "Create missing records"}
       </button>

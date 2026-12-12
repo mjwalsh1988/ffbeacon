@@ -178,7 +178,7 @@ export default async function MyBeaconDashboardPage() {
           {COMING_SOON.map((item) => (
             <li
               key={item.title}
-              className="rounded-card border border-dashed border-line bg-base/40 p-4"
+              className="border border-dashed border-line bg-ground/40 p-4"
             >
               <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
                 Coming soon
@@ -212,12 +212,12 @@ export default async function MyBeaconDashboardPage() {
         <h2 id="signout-heading" className="sr-only">
           Sign out
         </h2>
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-card border border-line bg-surface/50 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 border border-line bg-surface/50 p-4">
           <p className="text-sm text-ink-muted">Done for the day? End your session.</p>
           <form action="/auth/signout" method="post">
             <button
               type="submit"
-              className="inline-flex min-h-11 items-center rounded-card border border-line bg-base px-4 text-sm font-medium text-ink transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="inline-flex min-h-11 items-center border border-line bg-ground px-4 text-sm font-medium text-ink transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               Sign out
             </button>

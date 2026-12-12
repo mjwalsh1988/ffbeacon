@@ -50,8 +50,8 @@ export function PreDraftNotice({
     <div
       className={
         variant === "full"
-          ? "relative overflow-hidden rounded-modal border border-line-accent p-5 sm:p-6"
-          : "rounded-card border border-signal-warning/35 bg-signal-warning/5 p-4"
+          ? "relative overflow-hidden border border-line-accent p-5 sm:p-6"
+          : "border border-signal-warning/35 bg-signal-warning/5 p-4"
       }
       style={
         variant === "full"
@@ -65,7 +65,7 @@ export function PreDraftNotice({
       <div className="flex items-start gap-3">
         <span
           aria-hidden="true"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-card border border-brand-cyan/40 bg-base text-brand-cyan"
+          className="flex h-10 w-10 shrink-0 items-center justify-center border border-accent/40 bg-ground text-accent"
         >
           <CalendarClock className="h-5 w-5" />
         </span>
@@ -100,7 +100,7 @@ export function PreDraftNotice({
             {teams.map((team) => (
               <li
                 key={team.rosterRowId}
-                className="flex items-center gap-2.5 rounded-card border border-line bg-base/60 px-3 py-2.5"
+                className="flex items-center gap-2.5 border border-line bg-ground/60 px-3 py-2.5"
               >
                 <SleeperAvatar
                   avatarId={team.ownerAvatarId}

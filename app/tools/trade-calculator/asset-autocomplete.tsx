@@ -190,7 +190,7 @@ export function AssetAutocomplete({
         onFocus={() => setOpen(true)}
         onKeyDown={onKeyDown}
         placeholder="Search players, or a year like 2027 for picks"
-        className="mt-2 min-h-11 w-full rounded-card border border-line bg-base px-3 py-2 text-base text-ink placeholder:text-ink-subtle caret-brand-purple focus:border-brand-purple focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:text-sm"
+        className="mt-2 min-h-11 w-full border border-line bg-ground px-3 py-2 text-base text-ink placeholder:text-ink-subtle caret-violet-ink focus:border-violet-ink focus:outline-none focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:text-sm"
       />
       <p id={helpId} className="mt-1 text-xs text-ink-subtle">
         Type at least {minLength} characters. Players, plus draft picks in dynasty formats.
@@ -203,9 +203,9 @@ export function AssetAutocomplete({
         <div
           role="note"
           aria-live="polite"
-          className="mt-2 flex items-start gap-2 rounded-card border border-brand-cyan/30 bg-brand-cyan/5 px-3 py-2 text-xs leading-relaxed text-ink-muted"
+          className="mt-2 flex items-start gap-2 border border-accent/30 bg-accent/5 px-3 py-2 text-xs leading-relaxed text-ink-muted"
         >
-          <Info aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-brand-cyan" />
+          <Info aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
           <span>
             Draft picks are only available in dynasty formats. Choose a dynasty league format above
             to add picks to this trade.
@@ -216,7 +216,7 @@ export function AssetAutocomplete({
       {showPanel && !showList && (
         // The sighted twin of the live status line above. Plain text, outside
         // any listbox; the status line is what a screen reader hears.
-        <div className="absolute left-0 right-0 z-30 mt-1 rounded-card border border-line bg-surface px-3 py-3 text-sm text-ink-subtle shadow-2xl shadow-black/50">
+        <div className="absolute left-0 right-0 z-30 mt-1 border border-line bg-surface px-3 py-3 text-sm text-ink-subtle">
           {loading ? "Searching..." : <>No matches for &quot;{trimmed}&quot;.</>}
         </div>
       )}
@@ -226,7 +226,7 @@ export function AssetAutocomplete({
           id={listboxId}
           role="listbox"
           aria-label={`Asset search results for ${sideLabel}`}
-          className="absolute left-0 right-0 z-30 mt-1 max-h-72 overflow-y-auto rounded-card border border-line bg-surface shadow-2xl shadow-black/50"
+          className="absolute left-0 right-0 z-30 mt-1 max-h-72 overflow-y-auto border border-line bg-surface"
         >
           {results.map((r, i) => {
               const isActive = i === activeIdx;
@@ -242,14 +242,14 @@ export function AssetAutocomplete({
                     commit(r);
                   }}
                   className={`flex min-h-11 cursor-pointer items-center gap-3 px-3 py-2 text-sm transition-colors ${
-                    isActive ? "bg-brand-purple/15 text-ink" : "text-ink-muted"
+                    isActive ? "bg-violet/15 text-ink" : "text-ink-muted"
                   }`}
                 >
                   <span className="min-w-0 flex-1 truncate">
                     <span className="text-ink">{resultName(r)}</span>
                     <span className="ml-2 text-xs text-ink-subtle">{resultDetail(r)}</span>
                   </span>
-                  <Plus aria-hidden="true" className="h-4 w-4 shrink-0 text-brand-cyan" />
+                  <Plus aria-hidden="true" className="h-4 w-4 shrink-0 text-accent" />
                 </li>
               );
             })}

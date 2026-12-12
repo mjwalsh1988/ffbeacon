@@ -51,7 +51,7 @@ function MiniTable({
         {title}
       </h3>
       {rows.length === 0 ? (
-        <p className="mt-2 rounded-card border border-line bg-surface/40 p-3 text-xs text-ink-muted">
+        <p className="mt-2 border border-line bg-surface/40 p-3 text-xs text-ink-muted">
           {emptyText}
         </p>
       ) : (
@@ -59,7 +59,7 @@ function MiniTable({
           tabIndex={0}
           role="region"
           aria-labelledby={id}
-          className="mt-2 overflow-x-auto rounded-card border border-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="mt-2 overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           <table className="w-full min-w-[280px] border-collapse text-sm">
             <caption className="sr-only">{caption}</caption>

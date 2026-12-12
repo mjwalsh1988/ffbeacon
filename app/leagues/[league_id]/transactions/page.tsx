@@ -274,7 +274,7 @@ export default async function LeagueTransactionsPage({
               The rankings on the overview are frozen at the end of the season;
               these grades are not, because pricing a trade as of the day it was
               made needs a dated value lookup this page does not do yet. */}
-          <p className="rounded-card border border-dashed border-line bg-base/40 px-3 py-2.5 text-xs leading-relaxed text-ink-muted">
+          <p className="border border-dashed border-line bg-ground/40 px-3 py-2.5 text-xs leading-relaxed text-ink-muted">
             {seasonComplete ? (
               <span className="font-medium text-ink">This season is finished. </span>
             ) : null}
@@ -487,19 +487,19 @@ async function TransactionsFeed({
                     ? `${countLabel}, values via ${sourceDisplay} in ${formatDisplay}.`
                     : `${countLabel}.`
               }
-              bodyClassName="bg-base/30 p-4 sm:p-5"
+              bodyClassName="bg-ground/30 p-4 sm:p-5"
             >
               {tradeAnalysis?.formatNotice && (
                 <p
                   role="status"
-                  className="mb-4 rounded-card border border-brand-cyan/30 bg-brand-cyan/5 p-3 text-xs leading-relaxed text-ink-muted"
+                  className="mb-4 border border-accent/30 bg-accent/5 p-3 text-xs leading-relaxed text-ink-muted"
                 >
                   {tradeAnalysis.formatNotice}
                 </p>
               )}
 
               {rows.length === 0 ? (
-                <div className="rounded-card border border-line bg-base/40 p-8 text-center">
+                <div className="border border-line bg-ground/40 p-8 text-center">
                   <p className="text-sm text-ink-muted">
                     {showingOnlyTrades
                       ? "No trades in this league yet. Uncheck Trade in the filters to see waivers and free agent moves."
@@ -585,14 +585,14 @@ async function TransactionsFeed({
 function FeedSkeleton() {
   return (
     <div role="status" aria-live="polite" className="space-y-6">
-      <div className="rounded-modal border border-line bg-surface/50 px-4 py-3 sm:px-5">
+      <div className="border border-line bg-surface/50 px-4 py-3 sm:px-5">
         <p className="text-sm text-ink-muted">Loading filters</p>
       </div>
-      <div className="rounded-modal border border-line bg-surface/50 p-4 sm:p-5">
+      <div className="border border-line bg-surface/50 p-4 sm:p-5">
         <p className="text-sm text-ink-muted">Loading transactions</p>
         <div aria-hidden="true" className="mt-4 space-y-7">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="h-40 animate-pulse motion-reduce:animate-none rounded-modal bg-base/60" />
+            <div key={i} className="h-40 animate-pulse motion-reduce:animate-none bg-ground/60" />
           ))}
         </div>
       </div>
@@ -614,11 +614,11 @@ function ExploreLink({
   return (
     <Link
       href={href}
-      className="group flex min-h-11 items-center gap-3 rounded-card border border-line bg-base/50 px-3 py-2.5 transition-colors hover:border-brand-cyan/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+      className="group flex min-h-11 items-center gap-3 border border-line bg-ground/50 px-3 py-2.5 transition-colors hover:border-accent/50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
     >
       <span
         aria-hidden="true"
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-card border border-line bg-surface text-brand-cyan"
+        className="flex h-8 w-8 shrink-0 items-center justify-center border border-line bg-surface text-accent"
       >
         <Icon className="h-4 w-4" />
       </span>
@@ -628,7 +628,7 @@ function ExploreLink({
       </span>
       <ArrowRight
         aria-hidden="true"
-        className="h-4 w-4 shrink-0 text-ink-subtle transition-colors group-hover:text-brand-cyan"
+        className="h-4 w-4 shrink-0 text-ink-subtle transition-colors group-hover:text-accent"
       />
     </Link>
   );
@@ -658,7 +658,7 @@ function PaginationLink({
   if (disabled) {
     return (
       <span
-        className="inline-flex min-h-11 items-center rounded-card border border-line px-4 py-2 text-sm text-ink-subtle"
+        className="inline-flex min-h-11 items-center border border-line px-4 py-2 text-sm text-ink-subtle"
         aria-disabled="true"
       >
         {label}
@@ -668,7 +668,7 @@ function PaginationLink({
   return (
     <Link
       href={href}
-      className="inline-flex min-h-11 items-center rounded-card border border-line bg-surface px-4 py-2 text-sm text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline-2 focus-visible:outline-brand-cyan"
+      className="inline-flex min-h-11 items-center border border-line bg-surface px-4 py-2 text-sm text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline-3 focus-visible:outline-focus"
     >
       {label}
     </Link>

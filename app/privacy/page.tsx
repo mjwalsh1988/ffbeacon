@@ -65,7 +65,7 @@ const CONTACT = SITE.legalContactEmail;
  */
 
 const LINK_CLASS =
-  "text-brand-cyan underline hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+  "text-accent underline hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 /** An external link that says so to a screen reader. */
 function ExternalLink({ href, children }: { href: string; children: ReactNode }) {
@@ -690,7 +690,7 @@ export default function PrivacyPage() {
               through the contact form on the{" "}
               <Link
                 href="/about"
-                className="text-brand-cyan underline hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="text-accent underline hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 About page
               </Link>

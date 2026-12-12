@@ -65,8 +65,8 @@ export function PositionRail({
   total: number;
 }) {
   const rowBase =
-    "flex min-h-11 items-center justify-between gap-3 rounded-card border px-3 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
-  const on = "border-brand-cyan/60 bg-brand-cyan/10 text-brand-cyan";
+    "flex min-h-11 items-center justify-between gap-3 border px-3 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  const on = "border-accent/60 bg-accent/10 text-accent";
   const off =
     "border-transparent text-ink-muted hover:border-line-accent hover:bg-ink/[0.04] hover:text-ink";
 
@@ -147,18 +147,18 @@ export function WeekRail({
             const phase = weekPhase(w, currentWeek);
             const active = w === week;
             const tone = active
-              ? "border-brand-cyan/60 bg-brand-cyan/10 text-brand-cyan"
+              ? "border-accent/60 bg-accent/10 text-accent"
               : phase === "past"
-                ? "border-line bg-base/50 text-ink-subtle hover:border-line-accent hover:text-ink-muted"
+                ? "border-line bg-ground/50 text-ink-subtle hover:border-line-accent hover:text-ink-muted"
                 : phase === "current"
-                  ? "border-brand-purple/40 bg-brand-purple/10 text-brand-purple hover:border-brand-purple/70"
+                  ? "border-violet-ink/40 bg-violet/10 text-violet-ink hover:border-violet-ink/70"
                   : "border-line bg-surface/60 text-ink-muted hover:border-line-accent hover:text-ink";
             return (
               <li key={w}>
                 <Link
                   href={weekPath(w)}
                   aria-current={active ? "page" : undefined}
-                  className={`flex h-11 items-center justify-center rounded-card border font-mono text-sm font-semibold tabular-nums transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${tone}`}
+                  className={`flex h-11 items-center justify-center border font-mono text-sm font-semibold tabular-nums transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${tone}`}
                 >
                   {w}
                   <span className="sr-only">
@@ -184,11 +184,11 @@ export function WeekRail({
 export function CalculatorRail() {
   return (
     <div
-      className="rounded-modal p-px"
+      className="p-px"
       style={{ backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)" }}
     >
-      <div className="rounded-modal p-4" style={{ background: "#16162A" }}>
-        <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-brand-cyan">
+      <div className="p-4" style={{ background: "#16162A" }}>
+        <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-accent">
           <Wallet aria-hidden="true" className="h-3.5 w-3.5" />
           Your league, not a standard one
         </p>
@@ -202,7 +202,7 @@ export function CalculatorRail() {
         </p>
         <Link
           href="/tools/faab"
-          className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-card bg-beacon px-4 py-2.5 text-sm font-semibold text-[#07070D] transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-1.5 bg-violet px-4 py-2.5 text-sm font-semibold text-[#07070D] transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           Open the FAAB calculator
         </Link>
@@ -232,7 +232,7 @@ export function MethodRail({ board }: { board: WaiverBoard }) {
     >
       <dl className="space-y-3 text-sm leading-relaxed">
         <div>
-          <dt className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-brand-purple">
+          <dt className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-violet-ink">
             <Wallet aria-hidden="true" className="h-3 w-3" />
             The bids
           </dt>
@@ -249,7 +249,7 @@ export function MethodRail({ board }: { board: WaiverBoard }) {
           </dd>
         </div>
         <div>
-          <dt className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-brand-purple">
+          <dt className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-violet-ink">
             <Info aria-hidden="true" className="h-3 w-3" />
             The points
           </dt>
@@ -260,7 +260,7 @@ export function MethodRail({ board }: { board: WaiverBoard }) {
           </dd>
         </div>
         <div>
-          <dt className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-brand-purple">
+          <dt className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-violet-ink">
             <CalendarDays aria-hidden="true" className="h-3 w-3" />
             The availability
           </dt>
@@ -289,7 +289,7 @@ export function NextRail({ links }: { links: { href: string; title: string; body
           <li key={link.href}>
             <Link
               href={link.href}
-              className="flex min-h-11 flex-col justify-center rounded-card border border-transparent px-3 py-2 transition-colors hover:border-line-accent hover:bg-ink/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="flex min-h-11 flex-col justify-center border border-transparent px-3 py-2 transition-colors hover:border-line-accent hover:bg-ink/[0.04] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <span className="text-sm font-semibold text-ink">{link.title}</span>
               <span className="mt-0.5 text-xs leading-relaxed text-ink-muted">{link.body}</span>

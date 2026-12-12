@@ -42,10 +42,10 @@ export function ReviewRail({
   return (
     <section
       aria-labelledby="review-rail-heading"
-      className={`relative overflow-hidden rounded-card border border-brand-purple/40 p-5 shadow-[0_0_64px_-24px_rgba(168,85,247,0.6)] ${OFFER_SURFACE}`}
+      className={`relative overflow-hidden border border-violet-ink/40 p-5 ${OFFER_SURFACE}`}
     >
-      <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-beacon" />
-      <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-brand-cyan">Personal Team Review</p>
+      <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-violet" />
+      <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-accent">Personal Team Review</p>
       <h2 id="review-rail-heading" className="mt-1.5 text-xl font-extrabold leading-tight tracking-tight text-ink">
         {booked ? "Reviews are fully booked" : `Get the plan for ${teamName} written out, by hand`}
       </h2>
@@ -64,10 +64,10 @@ export function ReviewRail({
                 <li key={product.slug}>
                   <Link
                     href={reviewHref({ sleeperLeagueId, rosterId, tier: tierOf(product), linkUsername }) as Route}
-                    className={`flex min-h-14 items-center justify-between gap-3 rounded-card border px-4 py-3 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
+                    className={`flex min-h-14 items-center justify-between gap-3 border px-4 py-3 transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                       lead
-                        ? "border-brand-cyan/60 bg-base/60 ring-1 ring-brand-cyan/40 hover:border-brand-cyan"
-                        : "border-line bg-base/60 hover:border-brand-cyan/60"
+                        ? "border-accent/60 bg-ground/60 ring-1 ring-focus/40 hover:border-accent"
+                        : "border-line bg-ground/60 hover:border-accent/60"
                     }`}
                   >
                     <span className="min-w-0">
@@ -81,7 +81,7 @@ export function ReviewRail({
                       <span className="font-mono text-lg font-black tabular-nums text-ink">
                         {formatMoney(product.price_cents)}
                       </span>
-                      <ArrowRight aria-hidden="true" className="h-4 w-4 text-brand-cyan" />
+                      <ArrowRight aria-hidden="true" className="h-4 w-4 text-accent" />
                     </span>
                   </Link>
                 </li>
@@ -90,7 +90,7 @@ export function ReviewRail({
           </ul>
           <a
             href={`#${REVIEW_SECTION_ID}`}
-            className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-brand-cyan underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-accent underline underline-offset-2 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             See everything that is included
           </a>

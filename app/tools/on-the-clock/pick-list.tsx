@@ -70,7 +70,7 @@ export function PickList({
     (pick.draftSlot ? `Team ${pick.draftSlot}` : "Unknown team");
 
   return (
-    <div className="overflow-x-auto rounded-card border border-line">
+    <div className="overflow-x-auto border border-line">
       {/* On mobile the table keeps its natural width (min 100%) and the wrapper
           scrolls horizontally, so columns stay readable instead of squishing.
           On desktop it fills the container as before. */}
@@ -128,8 +128,8 @@ export function PickList({
               <tr key={p.pickNo}>
                 <th
                   scope="row"
-                  className={`w-px whitespace-nowrap rounded-l-md border-y border-l border-line-accent px-3 py-2 text-right align-middle font-normal ${rowTint} ${
-                    yours ? "shadow-[inset_3px_0_0_0_#A855F7]" : ""
+                  className={`w-px whitespace-nowrap border-y border-l border-line-accent px-3 py-2 text-right align-middle font-normal ${rowTint} ${
+                    yours ? "" : ""
                   }`}
                 >
                   <span className="font-mono text-sm font-semibold tabular-nums text-ink">
@@ -152,16 +152,16 @@ export function PickList({
                 <td className={`border-y border-line-accent px-3 py-2 text-ink-muted ${rowTint}`}>
                   {teamName(p)}
                   {yours && (
-                    <span className="ml-1 text-xs font-semibold text-brand-cyan">(You)</span>
+                    <span className="ml-1 text-xs font-semibold text-accent">(You)</span>
                   )}
                   {p.isKeeper && (
-                    <span className="ml-1 rounded-full border border-line px-1.5 py-0.5 text-[10px] text-ink-subtle">
+                    <span className="ml-1 border border-line px-1.5 py-0.5 text-[10px] text-ink-subtle">
                       Keeper
                     </span>
                   )}
                 </td>
                 <td
-                  className={`rounded-r-md border-y border-r border-line-accent px-3 py-2 text-xs ${rowTint}`}
+                  className={`border-y border-r border-line-accent px-3 py-2 text-xs ${rowTint}`}
                 >
                   <span className={`block ${verdictClass}`}>{verdictText}</span>
                   {adp !== null && (

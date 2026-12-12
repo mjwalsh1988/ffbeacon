@@ -204,7 +204,7 @@ export function ProfileBoardsManager({
           </div>
 
           {featuredCount === 0 ? (
-            <p className="mt-3 rounded-card border border-dashed border-line bg-base/40 p-5 text-sm text-ink-muted">
+            <p className="mt-3 border border-dashed border-line bg-ground/40 p-5 text-sm text-ink-muted">
               No boards on your profile yet. Turn on a board below to feature it.
             </p>
           ) : (
@@ -291,15 +291,15 @@ function FeaturedRow({
     : SECONDARY_TOP_N_DEFAULT;
   return (
     <li
-      className={`flex flex-col gap-3 rounded-card border bg-base p-3 sm:flex-row sm:items-center sm:gap-3 ${
-        isPrimary ? "border-brand-purple/50" : "border-line"
+      className={`flex flex-col gap-3 border bg-ground p-3 sm:flex-row sm:items-center sm:gap-3 ${
+        isPrimary ? "border-violet-ink/50" : "border-line"
       }`}
     >
       {/* Rank / primary marker + identity */}
       <div className="flex min-w-0 flex-1 items-center gap-3">
         {isPrimary ? (
           <span
-            className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full border border-brand-purple/50 bg-brand-purple/15 px-2.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-brand-purple"
+            className="inline-flex h-7 shrink-0 items-center gap-1 border border-violet-ink/50 bg-violet/15 px-2.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-violet-ink"
           >
             <Star aria-hidden="true" className="h-3.5 w-3.5 fill-current" />
             Primary
@@ -339,7 +339,7 @@ function FeaturedRow({
               )
             }
             aria-label={`How many players to show for ${board.name}`}
-            className="h-11 rounded-card border border-line bg-surface px-2 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-40 sm:h-9"
+            className="h-11 border border-line bg-surface px-2 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40 sm:h-9"
           >
             <option value="">Default ({effectiveDefault})</option>
             {TOP_N_CHOICES.map((n) => (
@@ -357,7 +357,7 @@ function FeaturedRow({
               onClick={() => onMove(board, "up")}
               disabled={busy || isFirst}
               aria-label={`Move ${board.name} up in your profile order`}
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-card border border-line text-ink-muted hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-30 sm:h-9 sm:w-9"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line text-ink-muted hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-30 sm:h-9 sm:w-9"
             >
               <ChevronUp aria-hidden="true" className="h-4 w-4" />
             </button>
@@ -366,7 +366,7 @@ function FeaturedRow({
               onClick={() => onMove(board, "down")}
               disabled={busy || isLast}
               aria-label={`Move ${board.name} down in your profile order`}
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-card border border-line text-ink-muted hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-30 sm:h-9 sm:w-9"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line text-ink-muted hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-30 sm:h-9 sm:w-9"
             >
               <ChevronDown aria-hidden="true" className="h-4 w-4" />
             </button>
@@ -379,7 +379,7 @@ function FeaturedRow({
             onClick={() => onMakePrimary(board)}
             disabled={busy}
             aria-label={`Make ${board.name} your primary profile board`}
-            className="inline-flex h-11 items-center gap-1.5 rounded-card border border-line px-3 text-xs font-semibold text-ink-muted hover:border-brand-purple/60 hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-40 sm:h-9"
+            className="inline-flex h-11 items-center gap-1.5 border border-line px-3 text-xs font-semibold text-ink-muted hover:border-violet-ink/60 hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40 sm:h-9"
           >
             <Star aria-hidden="true" className="h-4 w-4" />
             <span className="hidden sm:inline">Make primary</span>
@@ -392,7 +392,7 @@ function FeaturedRow({
           onClick={() => onUnfeature(board)}
           disabled={busy}
           aria-label={`Remove ${board.name} from your profile`}
-          className="inline-flex h-11 items-center rounded-card border border-line px-3 text-xs font-semibold text-ink-muted hover:border-signal-danger/60 hover:text-signal-danger focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-40 sm:h-9"
+          className="inline-flex h-11 items-center border border-line px-3 text-xs font-semibold text-ink-muted hover:border-signal-danger/60 hover:text-signal-danger focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40 sm:h-9"
         >
           Remove
         </button>
@@ -413,7 +413,7 @@ function HiddenRow({
   onFeature: (board: ProfileBoard) => void;
 }) {
   return (
-    <li className="flex flex-col gap-3 rounded-card border border-line bg-base/60 p-3 sm:flex-row sm:items-center sm:gap-3">
+    <li className="flex flex-col gap-3 border border-line bg-ground/60 p-3 sm:flex-row sm:items-center sm:gap-3">
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold text-ink">{board.name}</p>
         <p className="truncate text-xs text-ink-subtle">
@@ -427,7 +427,7 @@ function HiddenRow({
           onClick={() => onFeature(board)}
           disabled={busy}
           aria-label={`Show ${board.name} on your profile`}
-          className="inline-flex h-11 items-center gap-1.5 rounded-card border border-line px-3 text-sm font-semibold text-brand-cyan hover:border-brand-cyan/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-40 sm:h-9"
+          className="inline-flex h-11 items-center gap-1.5 border border-line px-3 text-sm font-semibold text-accent hover:border-accent/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40 sm:h-9"
         >
           <Eye aria-hidden="true" className="h-4 w-4" />
           Show on profile
@@ -439,7 +439,7 @@ function HiddenRow({
 
 function SectionEyebrow({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
       {children}
     </p>
   );

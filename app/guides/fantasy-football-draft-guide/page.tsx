@@ -259,7 +259,7 @@ export default async function DraftGuidePage({
               <Link
                 rel="author"
                 href={SITE.author.bylineHref}
-                className="font-semibold text-ink-muted underline underline-offset-2 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="font-semibold text-ink-muted underline underline-offset-2 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 {SITE.author.name}
               </Link>
@@ -350,10 +350,10 @@ function TheShortVersion({ market, format }: { market: string; format: string })
     <section
       aria-labelledby="short-version"
       // No top margin: the shell's own padding is the gap under the masthead.
-      className="rounded-card p-px"
+      className="p-px"
       style={{ backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)" }}
     >
-      <div className="rounded-card p-4 sm:p-5" style={{ background: "#16162A" }}>
+      <div className="p-4 sm:p-5" style={{ background: "#16162A" }}>
         <h2
           id="short-version"
           className="text-[11px] font-semibold uppercase tracking-[0.14em]"
@@ -390,7 +390,7 @@ function FormatSwitcher({
   return (
     <nav
       aria-labelledby="format-switcher-heading"
-      className="rounded-card border border-line bg-surface/60 p-3 sm:p-4"
+      className="border border-line bg-surface/60 p-3 sm:p-4"
     >
       <h2
         id="format-switcher-heading"
@@ -414,8 +414,8 @@ function FormatSwitcher({
                 aria-current={isActive ? "page" : undefined}
                 className={
                   isActive
-                    ? "inline-flex min-h-[44px] items-center rounded-full border border-brand-cyan bg-brand-cyan/15 px-4 py-2 text-sm font-semibold text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
-                    : "inline-flex min-h-[44px] items-center rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-ink-muted hover:border-brand-cyan/50 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                    ? "inline-flex min-h-[44px] items-center border border-accent bg-accent/15 px-4 py-2 text-sm font-semibold text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                    : "inline-flex min-h-[44px] items-center border border-white/15 px-4 py-2 text-sm font-medium text-ink-muted hover:border-accent/50 hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 }
               >
                 {format.display}
@@ -489,7 +489,7 @@ function BoardSection({
       <p className="mt-3 leading-relaxed text-ink-muted">{blurb}</p>
 
       {entries.length === 0 ? (
-        <p className="mt-6 rounded-lg border border-white/10 bg-white/[0.02] p-4 text-sm text-ink-muted">
+        <p className="mt-6 border border-white/10 bg-white/[0.02] p-4 text-sm text-ink-muted">
           {emptyText}
         </p>
       ) : (
@@ -621,14 +621,14 @@ function Tiers() {
         If you want the tiers themselves rather than the ends of the list,{" "}
         <Link
           href="/rankings"
-          className="font-semibold text-brand-cyan underline underline-offset-2 hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="font-semibold text-accent underline underline-offset-2 hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           the rankings board
         </Link>{" "}
         carries a tier on every player, and{" "}
         <Link
           href="/tools/on-the-clock"
-          className="font-semibold text-brand-cyan underline underline-offset-2 hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="font-semibold text-accent underline underline-offset-2 hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           On The Clock
         </Link>{" "}
@@ -639,7 +639,7 @@ function Tiers() {
         And if you would rather draw the cliffs yourself, you can{" "}
         <Link
           href="/tools/custom-rankings"
-          className="font-semibold text-brand-cyan underline underline-offset-2 hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="font-semibold text-accent underline underline-offset-2 hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           build your own rankings
         </Link>{" "}
@@ -713,7 +713,7 @@ function Strategy() {
  */
 function FaqAnswer({ index }: { index: number }) {
   const toolLinkClassName =
-    "font-semibold text-brand-cyan underline underline-offset-2 hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+    "font-semibold text-accent underline underline-offset-2 hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
   if (index === 1) {
     return (
@@ -780,14 +780,14 @@ function Closing() {
         Everything here is free.{" "}
         <Link
           href="/rankings"
-          className="font-semibold text-brand-cyan underline underline-offset-2 hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="font-semibold text-accent underline underline-offset-2 hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           The full rankings board
         </Link>{" "}
         shows every player rather than the ends of the list, and{" "}
         <Link
           href="/tools/on-the-clock"
-          className="font-semibold text-brand-cyan underline underline-offset-2 hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="font-semibold text-accent underline underline-offset-2 hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           On The Clock
         </Link>{" "}

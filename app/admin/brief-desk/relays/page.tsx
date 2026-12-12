@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 const PAGE_SIZE = 50;
 const selectClass =
-  "min-h-[44px] rounded-card border border-line bg-base px-3 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan";
+  "min-h-[44px] border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus";
 
 type Params = { q?: string; status?: string; kind?: string; week?: string; team?: string; page?: string };
 
@@ -185,7 +185,7 @@ export default async function BriefDeskRelaysPage({ searchParams }: { searchPara
           </label>
           <button
             type="submit"
-            className="min-h-[44px] rounded-card border border-line bg-base px-4 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan"
+            className="min-h-[44px] border border-line bg-ground px-4 text-sm font-semibold text-ink transition-colors hover:border-accent"
           >
             Apply
           </button>
@@ -203,12 +203,12 @@ export default async function BriefDeskRelaysPage({ searchParams }: { searchPara
         {pageCount > 1 ? (
           <nav aria-label="Relay pages" className="flex flex-wrap gap-3">
             {pageNum > 1 ? (
-              <Link href={pageHref(params, pageNum - 1)} className="inline-flex min-h-[44px] items-center rounded-card border border-line bg-base px-4 text-sm font-semibold text-ink hover:border-brand-cyan">
+              <Link href={pageHref(params, pageNum - 1)} className="inline-flex min-h-[44px] items-center border border-line bg-ground px-4 text-sm font-semibold text-ink hover:border-accent">
                 Previous page
               </Link>
             ) : null}
             {pageNum < pageCount ? (
-              <Link href={pageHref(params, pageNum + 1)} className="inline-flex min-h-[44px] items-center rounded-card border border-line bg-base px-4 text-sm font-semibold text-ink hover:border-brand-cyan">
+              <Link href={pageHref(params, pageNum + 1)} className="inline-flex min-h-[44px] items-center border border-line bg-ground px-4 text-sm font-semibold text-ink hover:border-accent">
                 Next page
               </Link>
             ) : null}

@@ -20,8 +20,8 @@ export function ManagerPulseSubnav() {
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`inline-flex min-h-11 items-center border-b-[3px] px-4 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-brand-cyan ${
-                  active ? "border-brand-purple text-ink" : "border-transparent text-ink-muted hover:text-ink"
+                className={`inline-flex min-h-11 items-center border-b-[3px] px-4 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-[-4px] focus-visible:outline-focus ${
+                  active ? "border-violet-ink text-ink" : "border-transparent text-ink-muted hover:text-ink"
                 }`}
               >
                 {item.label}

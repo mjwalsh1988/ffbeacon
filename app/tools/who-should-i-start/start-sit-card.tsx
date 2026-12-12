@@ -163,7 +163,7 @@ const ENVIRONMENT_TONE: Record<EnvironmentTier, PillTone> = {
 };
 
 const START_SHELL =
-  "border-signal-success/70 bg-gradient-to-b from-signal-success/[0.13] via-surface/70 to-surface/50";
+  "border-signal-success/70";
 const SIT_SHELL = "border-line bg-surface/40";
 const START_GLOW: CSSProperties = {
   boxShadow: "0 0 0 1px rgba(16, 185, 129, 0.35), 0 28px 64px -34px rgba(16, 185, 129, 0.75)",
@@ -177,10 +177,10 @@ function pts(value: number): string {
 /** A labeled row with an icon tile: the matchup, the game environment, the small-sample sentence. */
 function MetricRow({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: ReactNode }) {
   return (
-    <div className="flex items-start gap-3 rounded-card border border-line bg-base/30 px-3 py-2.5">
+    <div className="flex items-start gap-3 border border-line bg-ground/30 px-3 py-2.5">
       <span
         aria-hidden="true"
-        className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line-accent bg-surface-elevated text-brand-cyan"
+        className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center border border-line-accent bg-surface-elevated text-accent"
       >
         <Icon className="h-4 w-4" />
       </span>
@@ -195,9 +195,9 @@ function MetricRow({ icon: Icon, label, children }: { icon: LucideIcon; label: s
 /** A small figure tile with an icon: beat rate, availability, value, rank. */
 function MiniStat({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: ReactNode }) {
   return (
-    <div className="rounded-card border border-line bg-base/30 px-3 py-2.5">
+    <div className="border border-line bg-ground/30 px-3 py-2.5">
       <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
-        <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-brand-cyan" />
+        <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-accent" />
         {label}
       </p>
       <p className="mt-1 font-mono text-xl font-bold tabular-nums text-ink">{children}</p>
@@ -208,7 +208,7 @@ function MiniStat({ icon: Icon, label, children }: { icon: LucideIcon; label: st
 function TonePill({ tone, children }: { tone: PillTone; children: ReactNode }) {
   return (
     <span
-      className={`mr-1.5 inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-bold ${PILL_TONE[tone]}`}
+      className={`mr-1.5 inline-flex items-center border px-2 py-0.5 text-[11px] font-bold ${PILL_TONE[tone]}`}
     >
       {children}
     </span>
@@ -238,14 +238,14 @@ function CallBanner({
     const showRank = rank != null && total != null && total > 1;
     return (
       <p
-        className={`flex items-center justify-between gap-2 bg-gradient-to-r from-signal-success to-emerald-400 px-4 py-2.5 text-[#07070D] ${className}`}
+        className={`flex items-center justify-between gap-2 px-4 py-2.5 text-[#07070D] ${className}`}
       >
         <span className="flex items-center gap-2 text-sm font-extrabold uppercase tracking-[0.12em]">
           <CircleCheck aria-hidden="true" className="h-5 w-5 shrink-0" strokeWidth={2.5} />
           Start this player
         </span>
         {showRank && (
-          <span className="shrink-0 rounded-full bg-[#07070D]/15 px-2.5 py-0.5 text-[11px] font-bold">
+          <span className="shrink-0 bg-[#07070D]/15 px-2.5 py-0.5 text-[11px] font-bold">
             <span className="sr-only">, </span>
             Starter {rank} of {total}
           </span>
@@ -262,7 +262,7 @@ function CallBanner({
         Sit this player
       </span>
       {reason && (
-        <span className="shrink-0 rounded-full border border-line-accent bg-base px-2.5 py-0.5 text-[11px] font-semibold">
+        <span className="shrink-0 border border-line-accent bg-ground px-2.5 py-0.5 text-[11px] font-semibold">
           <span className="sr-only">, </span>
           {reason}
         </span>
@@ -273,11 +273,11 @@ function CallBanner({
 
 /** The headshot, or the team logo for a defense, in a frame that says which call it got. Decorative. */
 function Portrait({ candidate, isStart }: { candidate: StartSitCandidate; isStart: boolean }) {
-  const frame = isStart ? "bg-beacon p-[2px]" : "bg-line-accent p-px";
+  const frame = isStart ? "bg-violet p-[2px]" : "bg-line-accent p-px";
   return (
-    <span aria-hidden="true" className={`block rounded-lg ${frame}`}>
+    <span aria-hidden="true" className={`block ${frame}`}>
       {candidate.position === "DEF" ? (
-        <span className="flex h-16 w-16 items-center justify-center rounded-md bg-base">
+        <span className="flex h-16 w-16 items-center justify-center bg-ground">
           <NflTeamLogo team={candidate.team ?? candidate.sleeperId} size={48} />
         </span>
       ) : (
@@ -345,7 +345,7 @@ export function StartSitCard({
   return (
     <article id={cardId} aria-labelledby={headingId} className="h-full">
       <div
-        className={`relative flex h-full flex-col overflow-hidden rounded-modal border ${isStart ? START_SHELL : SIT_SHELL}`}
+        className={`relative flex h-full flex-col overflow-hidden border ${isStart ? START_SHELL : SIT_SHELL}`}
         style={isStart ? START_GLOW : undefined}
       >
         {/* Explicit grid rows: the banner is row 1 on screen and second in
@@ -369,7 +369,7 @@ export function StartSitCard({
           </div>
           <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 pr-4 text-xs [grid-column:2] [grid-row:3]">
             <span
-              className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide ${positionClass}`}
+              className={`inline-flex items-center px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide ${positionClass}`}
             >
               {candidate.position}
               {/* The code stays visible; the spelled-out noun is the missing
@@ -393,21 +393,21 @@ export function StartSitCard({
         <div className="flex flex-1 flex-col gap-3 px-4 pb-4 pt-4">
           {/* Projected points and their range, or the bye line in their place. */}
           {projection.onBye ? (
-            <p className="rounded-card border border-line bg-base/40 px-4 py-4 text-base font-semibold text-ink-muted">
+            <p className="border border-line bg-ground/40 px-4 py-4 text-base font-semibold text-ink-muted">
               On bye
             </p>
           ) : (
             <>
               <div
-                className={`rounded-card border px-4 py-3.5 ${
-                  isStart ? "border-signal-success/40 bg-base/60" : "border-line bg-base/40"
+                className={`border px-4 py-3.5 ${
+                  isStart ? "border-signal-success/40 bg-ground/60" : "border-line bg-ground/40"
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">
                     Projected points
                   </p>
-                  <span className="rounded-full border border-line-accent bg-surface px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ink-muted">
+                  <span className="border border-line-accent bg-surface px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ink-muted">
                     {formatLabel}
                   </span>
                 </div>
@@ -505,7 +505,7 @@ export function StartSitCard({
           {/* Injury status, one line, only when present. */}
           {candidate.injuryStatus && (
             <p
-              className={`inline-flex items-center gap-1.5 self-start rounded-full border px-2.5 py-1 text-xs font-semibold ${INJURY_PILL_TONE[injuryTone(candidate.injuryStatus)]}`}
+              className={`inline-flex items-center gap-1.5 self-start border px-2.5 py-1 text-xs font-semibold ${INJURY_PILL_TONE[injuryTone(candidate.injuryStatus)]}`}
             >
               <HeartPulse aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
               {candidate.injuryStatus}

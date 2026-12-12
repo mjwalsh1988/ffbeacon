@@ -46,7 +46,7 @@ export function AssetAvatar({
         aria-label={decorative ? undefined : name}
         title={name}
         style={{ width: size, height: size }}
-        className={`inline-flex flex-shrink-0 items-center justify-center border border-brand-purple/40 bg-brand-purple/10 text-brand-cyan ${PLAYER_PHOTO_RADIUS}`}
+        className={`inline-flex flex-shrink-0 items-center justify-center border border-violet-ink/40 bg-violet/10 text-accent ${PLAYER_PHOTO_RADIUS}`}
       >
         <span className="text-[11px] font-semibold leading-none tracking-tight">
           {round ? (ORDINALS[round] ?? `R${round}`) : "PICK"}

@@ -149,7 +149,7 @@ export default async function DonateThanksPage({
             <div className="flex items-start gap-3">
               <span
                 aria-hidden="true"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-card border"
+                className="flex h-10 w-10 shrink-0 items-center justify-center border"
                 style={{
                   borderColor: `${accent}59`,
                   backgroundImage: `linear-gradient(135deg, ${accent}26 0%, ${accent}0D 100%)`,
@@ -194,7 +194,7 @@ export default async function DonateThanksPage({
                     the{" "}
                     <Link
                       href="/donate"
-                      className="text-brand-cyan underline hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                      className="text-accent underline hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                     >
                       donation page
                     </Link>{" "}
@@ -223,10 +223,10 @@ function ThanksLink({ href, label }: { href: string; label: string }) {
   return (
     <Link
       href={href}
-      className="inline-flex min-h-12 items-center justify-between gap-2 rounded-card border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+      className="inline-flex min-h-12 items-center justify-between gap-2 border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
     >
       {label}
-      <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 text-brand-cyan" />
+      <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 text-accent" />
     </Link>
   );
 }

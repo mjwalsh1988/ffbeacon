@@ -35,15 +35,15 @@ const MIN_VISIBLE = 0.002;
 
 /** Decorative only; every segment's share is also a real text node beside it. */
 const CATEGORY_PALETTE = [
-  "bg-brand-purple",
-  "bg-brand-cyan",
+  "bg-violet",
+  "bg-lamp",
   "bg-signal-success",
-  "bg-signal-warning",
-  "bg-beacon",
+  "bg-lamp",
+  "bg-violet",
   "bg-ink-subtle",
   "bg-line-accent",
-  "bg-brand-purple/60",
-  "bg-brand-cyan/60",
+  "bg-violet/60",
+  "bg-accent/60",
   "bg-signal-success/60",
 ];
 
@@ -133,8 +133,8 @@ function PairChart({ sides, edge }: { sides: BreakdownPlayer[]; edge: GroupEdge 
         aria-hidden="true"
         className="grid grid-cols-2 gap-2 border-b border-line pb-2 text-[11px] font-semibold uppercase tracking-wide"
       >
-        <span className="text-right text-brand-purple">&#9664; {a.name}</span>
-        <span className="text-brand-cyan">{b.name} &#9654;</span>
+        <span className="text-right text-violet-ink">&#9664; {a.name}</span>
+        <span className="text-accent">{b.name} &#9654;</span>
       </div>
 
       <ul role="list" className="mt-2 divide-y divide-line/60">
@@ -161,7 +161,7 @@ function PairChart({ sides, edge }: { sides: BreakdownPlayer[]; edge: GroupEdge 
                 <div className="flex h-4 flex-1 justify-end">
                   {favorsA && (
                     <div
-                      className="h-full rounded-l-sm"
+                      className="h-full "
                       style={{
                         width: `${width}%`,
                         backgroundImage:
@@ -174,7 +174,7 @@ function PairChart({ sides, edge }: { sides: BreakdownPlayer[]; edge: GroupEdge 
                 <div className="flex h-4 flex-1 justify-start">
                   {!favorsA && (
                     <div
-                      className="h-full rounded-r-sm"
+                      className="h-full "
                       style={{
                         width: `${width}%`,
                         backgroundImage:
@@ -188,7 +188,7 @@ function PairChart({ sides, edge }: { sides: BreakdownPlayer[]; edge: GroupEdge 
               <p
                 aria-hidden="true"
                 className={`mt-1 text-[11px] font-semibold tabular-nums ${
-                  favorsA ? "text-right text-brand-purple" : "text-brand-cyan"
+                  favorsA ? "text-right text-violet-ink" : "text-accent"
                 }`}
               >
                 {points(c.contribution)} pts to {name}
@@ -228,7 +228,7 @@ function GroupChart({ sides, edge }: { sides: BreakdownPlayer[]; edge: GroupEdge
         id={headingId}
         className="flex items-center gap-1.5 text-lg font-semibold tracking-tight text-ink sm:text-xl"
       >
-        <Scale aria-hidden="true" className="h-4 w-4 text-brand-cyan" />
+        <Scale aria-hidden="true" className="h-4 w-4 text-accent" />
         Where each player&apos;s composite comes from
       </h3>
       <p className="mt-1 text-sm text-ink-muted">

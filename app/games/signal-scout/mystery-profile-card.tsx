@@ -36,15 +36,15 @@ export function MysteryProfileCard({
   return (
     <section
       aria-labelledby={headingId}
-      className={`relative overflow-hidden rounded-modal border-2 border-brand-cyan/35 bg-base/60 shadow-[0_0_80px_-46px_rgba(34,211,238,0.9)] ${className ?? ""}`}
+      className={`relative overflow-hidden border-2 border-accent/35 bg-ground/60 ${className ?? ""}`}
     >
       {/* Header strip: what this document is, and that it is sealed. */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-brand-cyan/25 bg-surface/60 px-4 py-2.5">
-        <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.2em] text-brand-cyan">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-accent/25 bg-surface/60 px-4 py-2.5">
+        <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.2em] text-accent">
           <Lock aria-hidden="true" className="h-3.5 w-3.5" />
           Scouting file
         </p>
-        <span className="rounded-full border border-signal-warning/60 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-signal-warning">
+        <span className="border border-signal-warning/60 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-signal-warning">
           Classified
         </span>
       </div>
@@ -52,7 +52,7 @@ export function MysteryProfileCard({
       <div className="flex flex-col items-start gap-4 p-4 sm:flex-row sm:items-center sm:gap-6 sm:p-5">
         <div
           aria-hidden="true"
-          className="scout-scanline relative flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-card border border-brand-cyan/30 bg-surface sm:h-28 sm:w-28"
+          className="scout-scanline relative flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden border border-accent/30 bg-surface sm:h-28 sm:w-28"
         >
           <UserRound className="h-14 w-14 text-ink-subtle sm:h-16 sm:w-16" />
         </div>
@@ -69,7 +69,7 @@ export function MysteryProfileCard({
                   {field.label}
                 </dt>
                 <dd
-                  className={`h-4 rounded-sm bg-line/90 ${field.width}`}
+                  className={`h-4 bg-line/90 ${field.width}`}
                   style={{
                     backgroundImage:
                       "repeating-linear-gradient(135deg, rgba(244,244,248,0.06) 0px, rgba(244,244,248,0.06) 6px, transparent 6px, transparent 12px)",

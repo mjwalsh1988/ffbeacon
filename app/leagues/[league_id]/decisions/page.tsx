@@ -271,7 +271,7 @@ export default async function DecisionsPage({
       <div className="mt-6 space-y-6">
         <section
           aria-labelledby="ledger-intro"
-          className="relative overflow-hidden rounded-modal border border-line-accent p-5 sm:p-6"
+          className="relative overflow-hidden border border-line-accent p-5 sm:p-6"
           style={{
             backgroundImage:
               "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.13) 0%, transparent 55%), radial-gradient(ellipse at 100% 0%, rgba(34, 211, 238, 0.10) 0%, transparent 60%)",
@@ -285,7 +285,7 @@ export default async function DecisionsPage({
                 "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
             }}
           />
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-cyan">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
             Good, lucky, or carried
           </p>
           {/* Deliberately NOT "Manager decisions", which is what the
@@ -621,7 +621,7 @@ function YourLedger({
         <YourFigure
           label={words.winsLeftLabel}
           value={String(team.winsLeftOnBench)}
-          accent="text-brand-purple"
+          accent="text-violet-ink"
           line={words.winsLeftHint}
         />
       </dl>
@@ -635,10 +635,10 @@ function LedgerSkeleton() {
     <div
       role="status"
       aria-live="polite"
-      className="rounded-modal border border-line bg-surface/50 p-6"
+      className="border border-line bg-surface/50 p-6"
     >
       <p className="text-sm text-ink-muted">Grading this league</p>
-      <div aria-hidden="true" className="mt-4 h-72 animate-pulse motion-reduce:animate-none rounded-card bg-base/60" />
+      <div aria-hidden="true" className="mt-4 h-72 animate-pulse motion-reduce:animate-none bg-ground/60" />
     </div>
   );
 }

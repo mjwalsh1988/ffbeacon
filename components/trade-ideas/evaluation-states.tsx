@@ -95,13 +95,13 @@ export function EvaluationState({
         {...(copy.live ? { role: "status" as const } : {})}
         className="flex items-start gap-2 text-sm leading-relaxed text-ink-muted"
       >
-        <Icon aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-brand-cyan" />
+        <Icon aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
         <span>{message ?? copy.body}</span>
       </p>
       {retryHref && (
         <Link
           href={retryHref}
-          className="mt-3 inline-flex min-h-11 items-center rounded-card border border-line px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="mt-3 inline-flex min-h-11 items-center border border-line px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-accent/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           {linkLabel}
         </Link>

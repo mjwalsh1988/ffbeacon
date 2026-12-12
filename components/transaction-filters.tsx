@@ -131,22 +131,13 @@ export function TransactionFilters({
 
   return (
     <div
-      className="relative overflow-hidden rounded-modal border border-line bg-surface/50 px-4 py-3 sm:px-5"
+      className="border-t-3 border-line py-3"
       aria-busy={pending}
     >
-      {/* Top-edge beacon hairline, decorative, matches the dashboard panels. */}
-      <span
-        aria-hidden="true"
-        className="absolute inset-x-0 top-0 h-px"
-        style={{
-          backgroundImage:
-            "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-        }}
-      />
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <div className="flex min-w-0 items-center gap-2.5">
           <div className="min-w-0">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+            <p className="ss-kicker">
               Refine
             </p>
             <h2 className="mt-0.5 text-base font-semibold tracking-tight text-ink">
@@ -154,7 +145,7 @@ export function TransactionFilters({
             </h2>
           </div>
           {hasAnyFilter && (
-            <span className="inline-flex items-center rounded-full border border-brand-cyan/40 bg-brand-cyan/10 px-2 py-0.5 text-[11px] font-semibold text-brand-cyan">
+            <span className="inline-flex items-center border border-accent/40 bg-accent/10 px-2 py-0.5 text-[11px] font-semibold text-accent">
               {activeCount} active {activeCount === 1 ? "filter" : "filters"}
             </span>
           )}
@@ -164,7 +155,7 @@ export function TransactionFilters({
             <button
               type="button"
               onClick={clearAll}
-              className="inline-flex min-h-11 items-center px-2 text-xs font-medium text-brand-cyan underline-offset-2 hover:underline focus-visible:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="inline-flex min-h-11 items-center px-2 text-xs font-medium text-accent underline-offset-2 hover:underline focus-visible:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               Reset filters
             </button>
@@ -174,7 +165,7 @@ export function TransactionFilters({
             onClick={() => setCollapsed((v) => !v)}
             aria-expanded={!collapsed}
             aria-controls={bodyId}
-            className="inline-flex min-h-11 items-center gap-1 rounded-card border border-line bg-base px-2.5 py-1 text-xs font-medium text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex min-h-11 items-center gap-1 border border-line bg-ground px-2.5 py-1 text-xs font-medium text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             {collapsed ? (
               <ChevronDown aria-hidden="true" className="h-3.5 w-3.5" />
@@ -207,10 +198,10 @@ export function TransactionFilters({
               return (
                 <label
                   key={t.value}
-                  className={`inline-flex min-h-11 cursor-pointer items-center rounded-full border px-2.5 py-0.5 text-xs leading-tight transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-cyan ${
+                  className={`inline-flex min-h-11 cursor-pointer items-center border px-2.5 py-0.5 text-xs leading-tight transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus ${
                     checked
-                      ? "border-brand-purple bg-brand-purple/10 text-brand-purple"
-                      : "border-line bg-base text-ink-muted hover:border-line-accent hover:text-ink"
+                      ? "text-violet-ink bg-violet/10 text-violet-ink"
+                      : "border-line bg-ground text-ink-muted hover:border-line-accent hover:text-ink"
                   }`}
                 >
                   <input
@@ -250,7 +241,7 @@ export function TransactionFilters({
               value={selectedWeek ?? ""}
               onChange={(e) => setParam("week", e.target.value || null)}
               aria-label="Filter by week"
-              className="min-h-11 rounded-card border border-line bg-base px-2.5 py-1 text-xs text-ink focus-visible:outline-2 focus-visible:outline-brand-cyan"
+              className="min-h-11 border border-line bg-ground px-2.5 py-1 text-xs text-ink focus-visible:outline-3 focus-visible:outline-focus"
             >
               <option value="">All weeks</option>
               {weeks.map((w) => (
@@ -287,10 +278,10 @@ export function TransactionFilters({
                 return (
                   <li key={team.rosterId}>
                     <label
-                      className={`inline-flex min-h-11 cursor-pointer items-center rounded-full border px-2.5 py-0.5 text-xs transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-cyan ${
+                      className={`inline-flex min-h-11 cursor-pointer items-center border px-2.5 py-0.5 text-xs transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus ${
                         checked
-                          ? "border-brand-cyan bg-brand-cyan/10 text-brand-cyan"
-                          : "border-line bg-base text-ink-muted hover:border-line-accent hover:text-ink"
+                          ? "text-accent bg-accent/10 text-accent"
+                          : "border-line bg-ground text-ink-muted hover:border-line-accent hover:text-ink"
                       }`}
                     >
                       <input

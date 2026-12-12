@@ -40,7 +40,7 @@ export function BlueprintCta({
   return (
     <section
       aria-labelledby="blueprint-cta-heading"
-      className="relative overflow-hidden rounded-card border border-line-accent bg-surface/60 px-4 py-4 sm:px-5"
+      className="relative overflow-hidden border border-line-accent bg-surface/60 px-4 py-4 sm:px-5"
     >
       <span
         aria-hidden="true"
@@ -51,7 +51,7 @@ export function BlueprintCta({
       />
       <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
         <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">
             {now < NEW_UNTIL ? "New: Team Blueprint" : "Team Blueprint"}
           </p>
           <h2 id="blueprint-cta-heading" className="mt-1 text-[17px] font-bold leading-tight tracking-tight text-ink">
@@ -75,7 +75,7 @@ export function BlueprintCta({
           )}
           <Link
             href={href as Route}
-            className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-1.5 rounded-card border border-line bg-base px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:w-auto"
+            className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-1.5 border border-line bg-ground px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
           >
             {viewerRosterId != null ? "Open my blueprint" : "Pick a team"}
             <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />

@@ -102,7 +102,7 @@ export function SourcesManager({ sources }: { sources: ManagedSource[] }) {
         {list.map((s, i) => (
           <li
             key={s.slug}
-            className="rounded-card border border-line bg-surface/60 p-4"
+            className="border border-line bg-surface/60 p-4"
           >
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="min-w-0">
@@ -117,7 +117,7 @@ export function SourcesManager({ sources }: { sources: ManagedSource[] }) {
                   ) : (
                     <span className="text-ink-subtle">Inactive.</span>
                   )}
-                  {s.is_default && <span className="text-brand-cyan"> Default source.</span>}
+                  {s.is_default && <span className="text-accent"> Default source.</span>}
                 </p>
               </div>
 
@@ -134,7 +134,7 @@ export function SourcesManager({ sources }: { sources: ManagedSource[] }) {
               {/* Default source: a static badge for the current default, a
                   promote button for the rest (only when active). */}
               {s.is_default ? (
-                <span className="inline-flex min-h-[44px] items-center rounded-card border border-brand-cyan bg-brand-cyan/10 px-3 text-sm font-semibold text-ink">
+                <span className="inline-flex min-h-[44px] items-center border border-accent bg-accent/10 px-3 text-sm font-semibold text-ink">
                   Default source
                 </span>
               ) : (
@@ -147,7 +147,7 @@ export function SourcesManager({ sources }: { sources: ManagedSource[] }) {
                       : `${s.display_name} must be active before it can be the default source`
                   }
                   onClick={() => onSetDefault(s.slug)}
-                  className="inline-flex min-h-[44px] items-center rounded-card border border-line bg-base px-3 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-50"
+                  className="inline-flex min-h-[44px] items-center border border-line bg-ground px-3 text-sm font-semibold text-ink transition-colors hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
                 >
                   Set as default
                 </button>
@@ -159,7 +159,7 @@ export function SourcesManager({ sources }: { sources: ManagedSource[] }) {
                 disabled={pending || i === 0}
                 aria-label={`Move ${s.display_name} up (currently position ${i + 1} of ${list.length})`}
                 onClick={() => onMove(s.slug, "up")}
-                className="min-h-[44px] min-w-[44px] rounded-card border border-line bg-base px-3 text-sm font-semibold text-ink hover:border-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-40"
+                className="min-h-[44px] min-w-[44px] border border-line bg-ground px-3 text-sm font-semibold text-ink hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40"
               >
                 <span aria-hidden="true">Up</span>
               </button>
@@ -168,7 +168,7 @@ export function SourcesManager({ sources }: { sources: ManagedSource[] }) {
                 disabled={pending || i === list.length - 1}
                 aria-label={`Move ${s.display_name} down (currently position ${i + 1} of ${list.length})`}
                 onClick={() => onMove(s.slug, "down")}
-                className="min-h-[44px] min-w-[44px] rounded-card border border-line bg-base px-3 text-sm font-semibold text-ink hover:border-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-40"
+                className="min-h-[44px] min-w-[44px] border border-line bg-ground px-3 text-sm font-semibold text-ink hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40"
               >
                 <span aria-hidden="true">Down</span>
               </button>

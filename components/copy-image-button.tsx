@@ -263,12 +263,12 @@ export function CopyImageButton({
         onFocus={prewarm}
         aria-label={ariaLabel}
         aria-busy={status === "working"}
-        className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-card border bg-surface font-semibold transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
+        className={`inline-flex min-h-11 items-center justify-center gap-1.5 border-2 font-semibold hover:bg-wash ${
           size === "sm" ? "px-2 py-2 text-xs" : "px-3 py-2 text-sm"
         } ${
           confirmed
-            ? "border-brand-cyan/70 text-brand-cyan"
-            : "border-line text-ink-muted"
+            ? "border-line bg-ink text-ground"
+            : "border-line text-ink"
         }`}
       >
         {confirmed ? <CheckIcon /> : <ImageIcon />}
@@ -306,7 +306,7 @@ export function CopyImageButton({
             tabIndex={manual ? 0 : -1}
             className={
               manual
-                ? "w-full rounded-card border border-brand-cyan/60 bg-base px-2 py-2 text-xs text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                ? "ss-field w-full"
                 : "sr-only"
             }
           />

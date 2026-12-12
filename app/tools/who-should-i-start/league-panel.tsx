@@ -313,13 +313,13 @@ export function LeaguePanel({
     return (
       <section
         aria-label="Connected league"
-        className="rounded-modal border border-brand-cyan/40 bg-brand-cyan/5 p-4"
+        className="border border-accent/40 bg-accent/5 p-4"
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 items-start gap-3">
             <LeagueLogo avatarId={active.avatar} name={active.name} size={40} />
             <div className="min-w-0">
-              <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-brand-cyan">
+              <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-accent">
                 <Users aria-hidden="true" className="h-3.5 w-3.5" />
                 Comparing for your team
               </p>
@@ -339,7 +339,7 @@ export function LeaguePanel({
           <button
             type="button"
             onClick={() => startTransition(() => router.push(clearHref))}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-surface px-3 py-2 text-xs font-medium text-ink-muted transition-colors hover:border-brand-cyan/50 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface px-3 py-2 text-xs font-medium text-ink-muted transition-colors hover:border-accent/50 hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             {pending ? (
               <Loader2
@@ -402,7 +402,7 @@ export function LeaguePanel({
           onChange={(e) => setUsername(e.target.value)}
           autoComplete="username"
           required
-          className="mt-1 block h-11 w-full rounded-card border border-line bg-base px-3 text-sm text-ink placeholder:text-ink-subtle focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="mt-1 block h-11 w-full border border-line bg-ground px-3 text-sm text-ink placeholder:text-ink-subtle focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           placeholder="your Sleeper handle"
         />
       </div>
@@ -421,13 +421,13 @@ export function LeaguePanel({
           inputMode="numeric"
           pattern="\d{4}"
           required
-          className="mt-1 block h-11 w-full rounded-card border border-line bg-base px-3 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="mt-1 block h-11 w-full border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         />
       </div>
       <button
         type="submit"
         disabled={connecting}
-        className="inline-flex min-h-11 items-center gap-1.5 rounded-card border border-brand-cyan/50 bg-brand-cyan/10 px-4 py-2 text-sm font-semibold text-brand-cyan transition-colors hover:bg-brand-cyan/20 disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="inline-flex min-h-11 items-center gap-1.5 border border-accent/50 bg-accent/10 px-4 py-2 text-sm font-semibold text-accent transition-colors hover:bg-accent/20 disabled:opacity-60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         {connecting && (
           <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />
@@ -448,7 +448,7 @@ export function LeaguePanel({
             type="checkbox"
             checked={saveHandle}
             onChange={(e) => setSaveHandle(e.target.checked)}
-            className="h-4 w-4 rounded border-line bg-base text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="h-4 w-4 border-line bg-ground text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           />
           Save this as my Sleeper username
         </label>
@@ -461,7 +461,7 @@ export function LeaguePanel({
       {pickError && (
         <p
           role="alert"
-          className={`${resultsGap} rounded-card border border-signal-warning/40 bg-signal-warning/5 px-3 py-2 text-sm text-ink`}
+          className={`${resultsGap} border border-signal-warning/40 bg-signal-warning/5 px-3 py-2 text-sm text-ink`}
         >
           {pickError}
         </p>
@@ -490,7 +490,7 @@ export function LeaguePanel({
             onClick={() => {
               if (pickedLeague) void applyLeague(pickedLeague);
             }}
-            className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-card border border-brand-cyan/50 bg-brand-cyan/10 px-4 py-2 text-sm font-semibold text-brand-cyan transition-colors hover:bg-brand-cyan/20 disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="mt-3 inline-flex min-h-11 items-center gap-1.5 border border-accent/50 bg-accent/10 px-4 py-2 text-sm font-semibold text-accent transition-colors hover:bg-accent/20 disabled:opacity-60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             {syncingLeagueId !== null && (
               <Loader2
@@ -556,7 +556,7 @@ export function LeaguePanel({
   return (
     <section
       aria-labelledby={`${baseId}-heading`}
-      className="rounded-modal border border-dashed border-line bg-surface/40 p-4"
+      className="border border-dashed border-line bg-surface/40 p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
@@ -564,7 +564,7 @@ export function LeaguePanel({
             id={`${baseId}-heading`}
             className="flex items-center gap-1.5 text-sm font-semibold text-ink"
           >
-            <Users aria-hidden="true" className="h-4 w-4 text-brand-cyan" />
+            <Users aria-hidden="true" className="h-4 w-4 text-accent" />
             Answer this for your actual team
           </h3>
           <p className="mt-1 text-xs leading-relaxed text-ink-muted">
@@ -579,7 +579,7 @@ export function LeaguePanel({
             onClick={() => setOpen(true)}
             aria-expanded={false}
             aria-controls={`${baseId}-form`}
-            className="inline-flex min-h-11 items-center rounded-card border border-line bg-base px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan/50 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex min-h-11 items-center border border-line bg-ground px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-accent/50 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             Connect a league
           </button>
@@ -614,7 +614,7 @@ export function LeaguePanel({
             {connectError && (
               <p
                 role="alert"
-                className="mt-3 rounded-card border border-signal-warning/40 bg-signal-warning/5 px-3 py-2 text-sm text-ink"
+                className="mt-3 border border-signal-warning/40 bg-signal-warning/5 px-3 py-2 text-sm text-ink"
               >
                 {connectError}
               </p>

@@ -308,7 +308,7 @@ export default async function LeagueLineupsPage({
             so the section heading is an h2. */}
         <section
           aria-labelledby="lineups-intro"
-          className="relative overflow-hidden rounded-modal border border-line-accent p-5 sm:p-6"
+          className="relative overflow-hidden border border-line-accent p-5 sm:p-6"
           style={{
             backgroundImage:
               "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.13) 0%, transparent 55%), radial-gradient(ellipse at 100% 0%, rgba(34, 211, 238, 0.10) 0%, transparent 60%)",
@@ -322,7 +322,7 @@ export default async function LeagueLineupsPage({
                 "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
             }}
           />
-          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-brand-cyan">
+          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-accent">
             Start the right nine
           </p>
           <h2
@@ -592,7 +592,7 @@ async function LineupBody({
 
           {/* BEST BALL sets the lineup itself, so there is no start or sit call to make. */}
           {view.bestBall && (
-            <p className="rounded-card border border-line bg-base/40 px-4 py-3 text-sm text-ink-muted">
+            <p className="border border-line bg-ground/40 px-4 py-3 text-sm text-ink-muted">
               This is a best ball league: Sleeper sets your lineup itself, picking your top scorers each week.
             </p>
           )}
@@ -761,7 +761,7 @@ function SeasonSkeleton() {
   return (
     <div
       role="status"
-      className="h-64 animate-pulse motion-reduce:animate-none rounded-modal border border-line bg-surface/40"
+      className="h-64 animate-pulse motion-reduce:animate-none border border-line bg-surface/40"
     >
       <span className="sr-only">Loading your season</span>
     </div>
@@ -845,7 +845,7 @@ function LineupSkeleton() {
   return (
     <div
       role="status"
-      className="mt-6 h-96 animate-pulse motion-reduce:animate-none rounded-modal border border-line bg-surface/40"
+      className="mt-6 h-96 animate-pulse motion-reduce:animate-none border border-line bg-surface/40"
     >
       <span className="sr-only">Loading your lineup</span>
     </div>
@@ -1005,7 +1005,7 @@ function StartSitBenchLink({
       For a single call between bench players,{" "}
       <Link
         href={`/tools/who-should-i-start?${params.toString()}`}
-        className="inline-flex min-h-11 items-center font-medium text-brand-cyan underline underline-offset-2 hover:text-brand-cyan/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="inline-flex min-h-11 items-center font-medium text-accent underline underline-offset-2 hover:text-accent/80 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         compare just these players
       </Link>{" "}

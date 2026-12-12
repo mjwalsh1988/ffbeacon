@@ -92,7 +92,7 @@ export function BeamLauncher({ starters }: { starters: string[] }) {
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label="Ask BEAM a fantasy football question"
-        className="inline-flex h-9 w-9 items-center justify-center rounded-card border border-brand-purple/50 bg-brand-purple/10 text-ink transition-colors hover:border-brand-purple hover:bg-brand-purple/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="inline-flex h-9 w-9 items-center justify-center border border-violet-ink/50 bg-violet/10 text-ink transition-colors hover:border-violet-ink hover:bg-violet/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         <BeamMark className="h-5 w-5" />
       </button>

@@ -106,12 +106,12 @@ export function AttachmentUploader({
           const file = event.target.files?.[0];
           if (file) upload(file, retryFor);
         }}
-        className="mt-1 block min-h-11 w-full text-sm text-ink-muted file:mr-3 file:min-h-11 file:rounded-card file:border file:border-line file:bg-base file:px-4 file:text-sm file:font-semibold file:text-ink"
+        className="mt-1 block min-h-11 w-full text-sm text-ink-muted file:mr-3 file:min-h-11 file:border file:border-line file:bg-ground file:px-4 file:text-sm file:font-semibold file:text-ink"
       />
       {pendingRows.length > 0 && (
         <ul role="list" className="mt-2 space-y-2">
           {pendingRows.map((row) => (
-            <li key={row.id} className="rounded-card border border-signal-warning/40 bg-signal-warning/10 p-3">
+            <li key={row.id} className="border border-signal-warning/40 bg-signal-warning/10 p-3">
               <p className="break-all text-sm text-ink">
                 {row.file_name}: Upload did not finish
               </p>

@@ -84,17 +84,17 @@ export function BidResult({
   return (
     <div className="space-y-4">
       <div
-        className={`relative overflow-hidden rounded-modal border p-5 ${
+        className={`relative overflow-hidden border p-5 ${
           view.isDumpCandidate
-            ? "border-brand-purple/40 bg-brand-purple/5"
+            ? "border-violet-ink/40 bg-violet/5"
             : benchOnly
-              ? "border-line bg-base/40"
-              : "border-brand-cyan/30 bg-brand-cyan/5"
+              ? "border-line bg-ground/40"
+              : "border-accent/30 bg-accent/5"
         }`}
       >
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute -right-16 -top-16 h-44 w-44 rounded-full"
+          className="pointer-events-none absolute -right-16 -top-16 h-44 w-44 "
           style={{
             background: view.isDumpCandidate
               ? "radial-gradient(circle, rgba(168,85,247,0.20) 0%, rgba(34,211,238,0.06) 50%, transparent 75%)"
@@ -102,10 +102,10 @@ export function BidResult({
           }}
         />
         <div className="relative">
-          <p className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-brand-cyan">
+          <p className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-accent">
             <Target className="h-3.5 w-3.5" aria-hidden="true" />
             {view.headline}
-            <span className="rounded-full border border-line px-2 py-0.5 text-[10px] font-medium normal-case tracking-normal text-ink-subtle">
+            <span className="border border-line px-2 py-0.5 text-[10px] font-medium normal-case tracking-normal text-ink-subtle">
               {CONFIDENCE_LABEL[view.confidence]}
             </span>
           </p>
@@ -155,9 +155,9 @@ export function BidResult({
         view.notices.length > 0) && (
         <details
           ref={detailsRef}
-          className="rounded-card border border-line bg-surface/40 p-4"
+          className="border border-line bg-surface/40 p-4"
         >
-          <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan">
+          <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
             More detail
           </summary>
           <div className="mt-3 space-y-4">
@@ -168,7 +168,7 @@ export function BidResult({
             {view.notices.map((note) => (
               <p
                 key={note}
-                className="rounded-card border border-dashed border-line bg-base/40 px-4 py-3 text-sm leading-relaxed text-ink-muted"
+                className="border border-dashed border-line bg-ground/40 px-4 py-3 text-sm leading-relaxed text-ink-muted"
               >
                 {note}
               </p>

@@ -14,9 +14,11 @@ const ARROW_BY_DIRECTION = {
   stable: "→",
 } as const;
 
+// Rising is ink with a filled triangle, falling is red with a hollow one, flat
+// is muted. The words and signs are always written; the triangle is decoration.
 const TONE_CLASS_BY_DIRECTION = {
-  up: "text-signal-positive",
-  down: "text-signal-warning",
+  up: "ss-up text-ink",
+  down: "ss-down text-flare-ink",
   stable: "text-ink-muted",
 } as const;
 

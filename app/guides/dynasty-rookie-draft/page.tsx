@@ -126,7 +126,7 @@ const TOC_ITEMS = [
   { id: "faq-heading", label: "Questions, answered" },
 ];
 
-const LINK = "font-medium text-brand-cyan underline underline-offset-2 hover:text-brand-cyan/80";
+const LINK = "font-medium text-accent underline underline-offset-2 hover:text-accent/80";
 
 function Para({ children }: { children: React.ReactNode }) {
   return <p className="mt-4 leading-relaxed text-ink-muted">{children}</p>;
@@ -135,8 +135,8 @@ function Para({ children }: { children: React.ReactNode }) {
 /** The one sentence a lesson should leave behind, set apart from the prose. */
 function KeyIdea({ children }: { children: React.ReactNode }) {
   return (
-    <p className="mt-6 rounded-card border-l-4 border-brand-purple/70 bg-surface/60 px-4 py-3 text-sm leading-relaxed text-ink">
-      <span className="block text-[10px] font-semibold uppercase tracking-wide text-brand-purple">Key idea</span>
+    <p className="mt-6 border-l-4 border-violet-ink/70 bg-surface/60 px-4 py-3 text-sm leading-relaxed text-ink">
+      <span className="block text-[10px] font-semibold uppercase tracking-wide text-violet-ink">Key idea</span>
       <span className="mt-1 block">{children}</span>
     </p>
   );
@@ -210,7 +210,7 @@ function OffseasonTimeline() {
         <li key={s.when} className="grid gap-x-6 gap-y-1 py-3.5 sm:grid-cols-[11rem_minmax(0,1fr)]">
           <p>
             <span className="block font-mono text-lg font-black leading-tight text-ink">{s.when}</span>
-            <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-wide text-brand-cyan">
+            <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-wide text-accent">
               {s.what}
             </span>
           </p>
@@ -364,7 +364,7 @@ export default async function DynastyRookieDraftGuide({
               <Link
                 rel="author"
                 href={SITE.author.bylineHref}
-                className="font-semibold text-ink-muted underline underline-offset-2 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="font-semibold text-ink-muted underline underline-offset-2 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 {SITE.author.name}
               </Link>
@@ -878,7 +878,7 @@ export default async function DynastyRookieDraftGuide({
             </p>
             <ul role="list" className="mt-4 space-y-3">
               {SOURCES.map((s) => (
-                <li key={s.href} className="rounded-card border border-line bg-surface/40 p-3 text-sm leading-relaxed">
+                <li key={s.href} className="border border-line bg-surface/40 p-3 text-sm leading-relaxed">
                   <a href={s.href} className={LINK}>
                     {s.name}
                   </a>

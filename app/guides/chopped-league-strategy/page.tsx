@@ -307,7 +307,7 @@ export default async function ChoppedLeagueStrategyGuide() {
               <Link
                 rel="author"
                 href={SITE.author.bylineHref}
-                className="font-semibold text-ink-muted underline underline-offset-2 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="font-semibold text-ink-muted underline underline-offset-2 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 {SITE.author.name}
               </Link>
@@ -354,7 +354,7 @@ export default async function ChoppedLeagueStrategyGuide() {
 /* ---------- Shared bits ---------- */
 
 const LINK_CLASS =
-  "font-medium text-brand-cyan underline underline-offset-2 hover:text-brand-cyan/80";
+  "font-medium text-accent underline underline-offset-2 hover:text-accent/80";
 
 function Para({ children }: { children: React.ReactNode }) {
   return <p className="mt-4 leading-relaxed text-ink-muted">{children}</p>;
@@ -373,8 +373,8 @@ function BulletList({ items }: { items: React.ReactNode[] }) {
 /** The one sentence a lesson exists to leave behind. */
 function KeyIdea({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mt-6 rounded-card border-l-4 border-brand-purple bg-surface p-4 sm:p-5">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-purple">
+    <div className="mt-6 border-l-4 border-violet-ink bg-surface p-4 sm:p-5">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-violet-ink">
         Key idea
       </p>
       <p className="mt-1 text-base font-medium leading-relaxed text-ink">{children}</p>
@@ -393,14 +393,14 @@ function TryIt({
   children: React.ReactNode;
 }) {
   return (
-    <div className="mt-6 flex flex-col gap-3 rounded-card border border-brand-cyan/40 bg-brand-cyan/5 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+    <div className="mt-6 flex flex-col gap-3 border border-accent/40 bg-accent/5 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
       <p className="text-sm leading-relaxed text-ink-muted">
-        <span className="font-semibold text-brand-cyan">Try it. </span>
+        <span className="font-semibold text-accent">Try it. </span>
         {children}
       </p>
       <Link
         href={href}
-        className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-card border border-brand-cyan/50 bg-brand-cyan/10 px-4 py-2 text-sm font-semibold text-brand-cyan transition-colors hover:bg-brand-cyan/20 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="inline-flex min-h-11 shrink-0 items-center justify-center border border-accent/50 bg-accent/10 px-4 py-2 text-sm font-semibold text-accent transition-colors hover:bg-accent/20 hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         {label}
       </Link>
@@ -424,7 +424,7 @@ function GuideTable({
 }) {
   return (
     <div
-      className="mt-5 overflow-x-auto rounded-card border border-line bg-surface/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan"
+      className="mt-5 overflow-x-auto border border-line bg-surface/40 focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
       tabIndex={0}
       role="region"
       aria-label={caption}
@@ -472,10 +472,10 @@ function TheShortVersion() {
   return (
     <section
       aria-labelledby="short-version"
-      className="rounded-card p-px"
+      className="p-px"
       style={{ backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)" }}
     >
-      <div className="rounded-card p-4 sm:p-5" style={{ background: "#16162A" }}>
+      <div className="p-4 sm:p-5" style={{ background: "#16162A" }}>
         <h2
           id="short-version"
           className="text-[11px] font-semibold uppercase tracking-[0.14em]"
@@ -495,7 +495,7 @@ function TheShortVersion() {
           different names. The{" "}
           <Link
             href="/guides/faab-strategy"
-            className="font-semibold text-brand-cyan underline underline-offset-2 hover:text-brand-cyan/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="font-semibold text-accent underline underline-offset-2 hover:text-accent/80 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             FAAB strategy
           </Link>{" "}
@@ -585,11 +585,11 @@ function Syllabus() {
           <li key={l.href}>
             <a
               href={l.href}
-              className="flex min-h-11 items-start gap-3 rounded-card border border-line bg-surface/60 p-3 transition-colors hover:border-line-accent hover:bg-ink/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="flex min-h-11 items-start gap-3 border border-line bg-surface/60 p-3 transition-colors hover:border-line-accent hover:bg-ink/[0.04] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <span
                 aria-hidden="true"
-                className="font-mono text-sm font-semibold tabular-nums text-brand-cyan"
+                className="font-mono text-sm font-semibold tabular-nums text-accent"
               >
                 {String(i + 1).padStart(2, "0")}
               </span>
@@ -737,7 +737,7 @@ function WhatSection() {
           <li key={s.href}>
             <a
               href={s.href}
-              className="flex min-h-11 items-center rounded-card border border-line bg-surface/40 px-3 py-2 text-sm leading-snug text-brand-cyan underline underline-offset-2 hover:text-brand-cyan/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="flex min-h-11 items-center border border-line bg-surface/40 px-3 py-2 text-sm leading-snug text-accent underline underline-offset-2 hover:text-accent/80 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               {s.name}
             </a>
@@ -1233,7 +1233,7 @@ function MoneySection({ market }: { market: ChoppedMarket }) {
 const FIELD_LABEL =
   "block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-subtle";
 const FIELD_INPUT =
-  "mt-2 min-h-11 w-full rounded-card border border-line bg-base px-3 py-2.5 text-base text-ink focus:border-brand-purple focus:outline-none focus:ring-2 focus:ring-brand-purple/30 sm:text-sm";
+  "mt-2 min-h-11 w-full border border-line bg-ground px-3 py-2.5 text-base text-ink focus:border-violet-ink focus:outline-none focus:ring-2 focus:ring-violet-ink/30 sm:text-sm";
 
 /**
  * The danger check (task FB-G04).
@@ -1256,9 +1256,9 @@ function DangerCheck() {
       action="/tools/faab/guillotine"
       method="get"
       aria-labelledby="danger-check-heading"
-      className="mt-6 rounded-card border border-brand-cyan/40 bg-brand-cyan/5 p-4 sm:p-5"
+      className="mt-6 border border-accent/40 bg-accent/5 p-4 sm:p-5"
     >
-      <h4 id="danger-check-heading" className="text-sm font-semibold text-brand-cyan">
+      <h4 id="danger-check-heading" className="text-sm font-semibold text-accent">
         Check where you stand
       </h4>
       <p className="mt-1 text-sm leading-relaxed text-ink-muted">
@@ -1313,7 +1313,7 @@ function DangerCheck() {
       </div>
       <button
         type="submit"
-        className="mt-4 inline-flex min-h-11 items-center justify-center rounded-card border border-brand-cyan/50 bg-brand-cyan/10 px-4 py-2 text-sm font-semibold text-brand-cyan transition-colors hover:bg-brand-cyan/20 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="mt-4 inline-flex min-h-11 items-center justify-center border border-accent/50 bg-accent/10 px-4 py-2 text-sm font-semibold text-accent transition-colors hover:bg-accent/20 hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         Open the chopped FAAB calculator with these numbers
       </button>

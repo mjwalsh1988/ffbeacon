@@ -53,7 +53,7 @@ export function AccentPicker({ initialAccent }: { initialAccent: SignalAccent })
   const preview = resolveAccent(selected);
 
   return (
-    <div className="rounded-card border border-line bg-surface p-5 sm:p-6">
+    <div className="border border-line bg-surface p-5 sm:p-6">
       <fieldset disabled={pending}>
         <legend
           id={legendId}
@@ -76,7 +76,7 @@ export function AccentPicker({ initialAccent }: { initialAccent: SignalAccent })
             return (
               <label
                 key={slug}
-                className="group flex cursor-pointer items-center gap-2 rounded-card border border-line bg-base p-2 has-[:checked]:border-line-accent has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-cyan"
+                className="group flex cursor-pointer items-center gap-2 border border-line bg-ground p-2 has-[:checked]:border-line-accent has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus"
               >
                 <input
                   type="radio"
@@ -91,7 +91,7 @@ export function AccentPicker({ initialAccent }: { initialAccent: SignalAccent })
                 <span
                   aria-hidden="true"
                   style={accentFillStyle(slug)}
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center text-xs font-bold"
                 >
                   {isChecked ? "✓" : "Aa"}
                 </span>
@@ -105,14 +105,14 @@ export function AccentPicker({ initialAccent }: { initialAccent: SignalAccent })
       </fieldset>
 
       {/* Live preview of both accent uses. */}
-      <div className="mt-5 rounded-card border border-line bg-base/60 p-4">
+      <div className="mt-5 border border-line bg-ground/60 p-4">
         <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
           Preview
         </p>
         <div className="mt-2 flex flex-wrap items-center gap-3">
           <span
             style={accentFillStyle(selected)}
-            className="inline-flex h-9 items-center rounded-full px-4 text-sm font-semibold"
+            className="inline-flex h-9 items-center px-4 text-sm font-semibold"
           >
             Filled chip
           </span>
@@ -124,7 +124,7 @@ export function AccentPicker({ initialAccent }: { initialAccent: SignalAccent })
           </span>
           <span
             style={{ borderColor: accentInkColor(selected) }}
-            className="inline-flex h-9 items-center rounded-full border px-4 text-sm font-semibold text-ink"
+            className="inline-flex h-9 items-center border px-4 text-sm font-semibold text-ink"
           >
             {preview.label} outline
           </span>

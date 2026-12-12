@@ -69,13 +69,13 @@ export function MarketCard({ view, market }: { view: BidView; market: MarketRead
   return (
     <section
       aria-labelledby={headingId}
-      className="rounded-card border border-line bg-surface/40 p-4"
+      className="border border-line bg-surface/40 p-4"
     >
       <h4
         id={headingId}
         className="flex items-center gap-2 text-sm font-semibold text-ink"
       >
-        <CircleDollarSign aria-hidden="true" className="h-4 w-4 text-brand-cyan" />
+        <CircleDollarSign aria-hidden="true" className="h-4 w-4 text-accent" />
         The money in the room
       </h4>
       <ul role="list" className="mt-2 space-y-1.5">

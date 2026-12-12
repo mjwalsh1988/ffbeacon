@@ -20,7 +20,7 @@ type Status =
   | { kind: "done"; email: string | null; othersSignedOut: boolean };
 
 const LINK_CLASS =
-  "mt-4 inline-flex min-h-11 items-center justify-center rounded-card bg-beacon px-5 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+  "mt-4 inline-flex min-h-11 items-center justify-center bg-violet px-5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 /**
  * The new password form on /reset-password. It sends only the new password:
@@ -247,7 +247,7 @@ export function ResetPasswordForm({ canReset }: { canReset: boolean }) {
       <button
         type="submit"
         aria-disabled={pending ? true : undefined}
-        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-card bg-beacon px-5 text-sm font-semibold text-black transition-opacity hover:opacity-90 aria-disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="inline-flex min-h-11 items-center justify-center gap-2 bg-violet px-5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 aria-disabled:opacity-50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         <KeyRound aria-hidden="true" className="h-4 w-4" />
         {pending ? "Saving..." : "Save new password"}
@@ -257,7 +257,7 @@ export function ResetPasswordForm({ canReset }: { canReset: boolean }) {
         {status.kind === "error" && (
           <p
             role="alert"
-            className="rounded-card border border-signal-danger/40 bg-signal-danger/10 px-3 py-2 text-signal-danger"
+            className="border border-signal-danger/40 bg-signal-danger/10 px-3 py-2 text-signal-danger"
           >
             {status.message}
           </p>

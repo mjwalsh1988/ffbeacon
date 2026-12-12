@@ -34,7 +34,7 @@ export const TIER_STYLE: Record<Tier, TierStyle> = {
   field: {
     word: TIER_WORDS.field,
     hex: "#C084FC",
-    text: "text-brand-purple-light",
+    text: "text-violet-ink",
     border: "border-[#C084FC]",
     tint: "bg-[#C084FC]/15",
     onMarker: "#07070D",
@@ -42,7 +42,7 @@ export const TIER_STYLE: Record<Tier, TierStyle> = {
   deep: {
     word: TIER_WORDS.deep,
     hex: "#A855F7",
-    text: "text-brand-purple",
+    text: "text-violet-ink",
     border: "border-[#A855F7]",
     tint: "bg-[#A855F7]/15",
     onMarker: "#07070D",
@@ -50,7 +50,7 @@ export const TIER_STYLE: Record<Tier, TierStyle> = {
   sleeper: {
     word: TIER_WORDS.sleeper,
     hex: "#22D3EE",
-    text: "text-brand-cyan",
+    text: "text-accent",
     border: "border-[#22D3EE]",
     tint: "bg-[#22D3EE]/15",
     onMarker: "#07070D",
@@ -58,7 +58,7 @@ export const TIER_STYLE: Record<Tier, TierStyle> = {
   long_shot: {
     word: TIER_WORDS.long_shot,
     hex: "#22D3EE",
-    text: "bg-beacon bg-clip-text text-transparent",
+    text: "",
     border: "border-[#22D3EE]",
     tint: "bg-[#22D3EE]/15",
     onMarker: "#07070D",

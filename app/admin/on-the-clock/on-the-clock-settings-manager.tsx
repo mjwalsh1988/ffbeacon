@@ -21,7 +21,7 @@ import { saveOnTheClockSettings, resetOnTheClockSettings } from "./actions";
 import type { AwardId } from "@/lib/on-the-clock/awards";
 
 const inputCls =
-  "mt-1 min-h-11 w-full rounded-card border border-line bg-base px-3 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+  "mt-1 min-h-11 w-full border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 const labelCls = "block text-xs font-medium text-ink-subtle";
 
 /* Controlled number input with a local text buffer (lets decimals be typed without
@@ -187,7 +187,7 @@ function Toggle({
           checked={checked}
           aria-describedby={hint ? hintId : undefined}
           onChange={(e) => onChange(e.target.checked)}
-          className="h-5 w-5 shrink-0 cursor-pointer accent-brand-purple"
+          className="h-5 w-5 shrink-0 cursor-pointer accent-violet-ink"
         />
         {label}
       </label>
@@ -213,7 +213,7 @@ function SectionCard({
   return (
     <section
       aria-labelledby={headingId}
-      className="rounded-card border border-line bg-surface/40 p-4 sm:p-5"
+      className="border border-line bg-surface/40 p-4 sm:p-5"
     >
       <h2 id={headingId} className="text-lg font-semibold text-ink">
         {title}
@@ -234,14 +234,14 @@ function CollapsibleSection({
   children: React.ReactNode;
 }) {
   return (
-    <details className="group rounded-card border border-line bg-surface/40">
+    <details className="group border border-line bg-surface/40">
       {/* The h2 is the summary's ONLY child, which is the one shape HTML's
           content model blesses (summary takes phrasing content OR a single
           heading) and the one browsers reliably expose as a heading. Wrapping it
           in a span alongside the blurb claimed neither, and it also made the
           disclosure's accessible name the title plus three sentences of blurb.
           The blurb moved into the body, where it is read once, on open. */}
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-card p-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:p-5">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 p-4 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:p-5">
         <h2 className="min-w-0 text-lg font-semibold text-ink">{title}</h2>
         <ChevronDown
           aria-hidden="true"
@@ -260,7 +260,7 @@ function CollapsibleSection({
    this phase (FF Beacon source lock, DST/K always in the room). */
 function LockedNote({ children }: { children: React.ReactNode }) {
   return (
-    <p className="flex items-start gap-2 rounded-card border border-line bg-base/50 px-3 py-2 text-sm text-ink-muted">
+    <p className="flex items-start gap-2 border border-line bg-ground/50 px-3 py-2 text-sm text-ink-muted">
       <Lock
         aria-hidden="true"
         className="mt-0.5 h-4 w-4 shrink-0 text-ink-subtle"
@@ -854,7 +854,7 @@ export function OnTheClockSettingsManager({
               />
             </Field>
           </div>
-          <fieldset className="rounded-card border border-line p-3">
+          <fieldset className="border border-line p-3">
             <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-ink-subtle">
               Awards on or off
             </legend>
@@ -901,7 +901,7 @@ export function OnTheClockSettingsManager({
               />
             </Field>
           </div>
-          <fieldset className="rounded-card border border-line p-3">
+          <fieldset className="border border-line p-3">
             <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-ink-subtle">
               Component weights
             </legend>
@@ -1292,7 +1292,7 @@ export function OnTheClockSettingsManager({
             <p className="text-sm font-semibold text-ink">
               Current settings (read-only)
             </p>
-            <pre className="mt-1 max-h-72 overflow-auto rounded-card border border-line bg-base/60 p-3 text-[11px] leading-relaxed text-ink-muted">
+            <pre className="mt-1 max-h-72 overflow-auto border border-line bg-ground/60 p-3 text-[11px] leading-relaxed text-ink-muted">
               {JSON.stringify(settings, null, 2)}
             </pre>
           </div>
@@ -1300,12 +1300,12 @@ export function OnTheClockSettingsManager({
       </CollapsibleSection>
 
       {/* Actions */}
-      <div className="sticky bottom-0 flex flex-wrap gap-2 border-t border-line bg-base/85 py-4 backdrop-blur">
+      <div className="sticky bottom-0 flex flex-wrap gap-2 border-t border-line bg-ground/85 py-4">
         <button
           type="button"
           onClick={save}
           disabled={isPending}
-          className="inline-flex min-h-11 items-center rounded-card bg-beacon px-5 text-sm font-semibold text-black hover:opacity-90 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="inline-flex min-h-11 items-center bg-violet px-5 text-sm font-semibold text-on-violet hover:opacity-90 disabled:opacity-50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           {isPending ? "Saving..." : "Save settings"}
         </button>
@@ -1313,7 +1313,7 @@ export function OnTheClockSettingsManager({
           type="button"
           onClick={resetForm}
           disabled={isPending}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-base px-4 text-sm font-semibold text-ink hover:border-brand-cyan disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-4 text-sm font-semibold text-ink hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           <RotateCcw aria-hidden="true" className="h-4 w-4" />
           Reset form to defaults
@@ -1322,7 +1322,7 @@ export function OnTheClockSettingsManager({
           type="button"
           onClick={resetSaved}
           disabled={isPending}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-base px-4 text-sm font-semibold text-ink-muted hover:border-signal-danger/60 hover:text-signal-danger disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-4 text-sm font-semibold text-ink-muted hover:border-signal-danger/60 hover:text-signal-danger disabled:opacity-50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           <RotateCcw aria-hidden="true" className="h-4 w-4" />
           Reset to defaults and save

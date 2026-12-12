@@ -57,7 +57,7 @@ export const ENVIRONMENT_TIER_SUFFIX: Record<EnvironmentTier, string> = {
 };
 
 export const ENVIRONMENT_TIER_CLASS: Record<EnvironmentTier, string> = {
-  high: "border-brand-cyan/50 text-brand-cyan",
+  high: "border-accent/50 text-accent",
   neutral: "border-line text-ink-muted",
   low: "border-signal-warning/40 text-signal-warning",
 };
@@ -72,10 +72,10 @@ export const ENVIRONMENT_TIER_CLASS: Record<EnvironmentTier, string> = {
  * the 3:1 non-text threshold.
  */
 export const STATUS_TONE: Record<TeamStatusKey, string> = {
-  competitor: "border-brand-cyan/50 bg-brand-cyan/10 text-brand-cyan",
+  competitor: "border-accent/50 bg-accent/10 text-accent",
   loaded: "border-signal-success/50 bg-signal-success/10 text-signal-success",
-  middle: "border-line-accent bg-base/60 text-ink-muted",
-  rebuilder: "border-brand-purple/50 bg-brand-purple/10 text-purple-400",
+  middle: "border-line-accent bg-ground/60 text-ink-muted",
+  rebuilder: "border-violet-ink/50 bg-violet/10 text-purple-400",
 };
 
 /**
@@ -138,7 +138,7 @@ export function matchupTone(multiplier: number | null): string {
   const percent = Math.round(Math.abs(multiplier - 1) * 100);
   if (percent < 2) return "border-line text-ink-muted";
   return multiplier > 1
-    ? "border-brand-cyan/50 text-brand-cyan"
+    ? "border-accent/50 text-accent"
     : "border-signal-warning/40 text-signal-warning";
 }
 

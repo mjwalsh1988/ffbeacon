@@ -291,7 +291,7 @@ export default async function LeaguePowerPulsePage({
             the masthead above owns this page's h1 (the league name). */}
         <section
           aria-labelledby="pp-intro"
-          className="relative overflow-hidden rounded-modal border border-line-accent p-5 sm:p-6"
+          className="relative overflow-hidden border border-line-accent p-5 sm:p-6"
           style={{
             backgroundImage:
               "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.13) 0%, transparent 55%), radial-gradient(ellipse at 100% 0%, rgba(34, 211, 238, 0.10) 0%, transparent 60%)",
@@ -307,7 +307,7 @@ export default async function LeaguePowerPulsePage({
           />
           {/* The masthead above already says League Pulse, so this eyebrow
               names what the section measures instead of repeating the brand. */}
-          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-brand-cyan">
+          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-accent">
             Expected performance
           </p>
           <h2
@@ -737,12 +737,12 @@ function PulseBodySkeleton() {
     <div
       role="status"
       aria-live="polite"
-      className="mt-6 rounded-modal border border-line bg-surface/50 p-6"
+      className="mt-6 border border-line bg-surface/50 p-6"
     >
       <p className="text-sm text-ink-muted">Loading Power Pulse</p>
       <div aria-hidden="true" className="mt-4 space-y-2">
         {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
-          <div key={i} className="h-9 animate-pulse motion-reduce:animate-none rounded-card bg-base/60" />
+          <div key={i} className="h-9 animate-pulse motion-reduce:animate-none bg-ground/60" />
         ))}
       </div>
     </div>
@@ -846,9 +846,9 @@ function PowerPulseEmptyState({
 function Chip({ label, accent = false }: { label: string; accent?: boolean }) {
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium ${
+      className={`inline-flex items-center border px-2.5 py-1 text-xs font-medium ${
         accent
-          ? "border-brand-cyan/40 text-brand-cyan"
+          ? "border-accent/40 text-accent"
           : "border-line text-ink-muted"
       }`}
     >
@@ -918,12 +918,12 @@ function WarSkeleton() {
     <div
       role="status"
       aria-live="polite"
-      className="rounded-modal border border-line bg-surface/50 p-6"
+      className="border border-line bg-surface/50 p-6"
     >
       <p className="text-sm text-ink-muted">Loading Positional WAR</p>
       <div
         aria-hidden="true"
-        className="mt-4 h-56 animate-pulse motion-reduce:animate-none rounded-card bg-base/60"
+        className="mt-4 h-56 animate-pulse motion-reduce:animate-none bg-ground/60"
       />
     </div>
   );

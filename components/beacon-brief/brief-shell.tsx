@@ -105,7 +105,7 @@ export function BriefShell({
           aria-label="Beacon Brief filters"
           // Focusable so the scroll inside it is reachable from the keyboard.
           tabIndex={0}
-          className="beacon-scroll hidden xl:sticky xl:top-[5.5rem] xl:block xl:max-h-[calc(100dvh-7rem)] xl:self-start xl:overflow-y-auto xl:pr-1"
+          className="ss-scroll hidden xl:sticky xl:top-[5.5rem] xl:block xl:max-h-[calc(100dvh-7rem)] xl:self-start xl:overflow-y-auto xl:pr-1"
         >
           {sidebar}
         </aside>

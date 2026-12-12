@@ -39,7 +39,7 @@ export function LeagueSignInNotice({
       : `Sign in to see ${page.label}`;
 
   const secondary =
-    "inline-flex min-h-11 items-center gap-1.5 rounded-card border border-ink-subtle bg-surface px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:border-brand-cyan hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+    "inline-flex min-h-11 items-center gap-1.5 border border-ink-subtle bg-surface px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
   return (
     <main id="main" className="w-full">
@@ -54,9 +54,9 @@ export function LeagueSignInNotice({
       <div className="mx-auto flex min-h-[60vh] max-w-2xl flex-col items-center justify-center px-4 py-16 sm:px-6 lg:px-8">
         <section
           aria-labelledby="league-sign-in-title"
-          className="w-full rounded-modal border border-line-accent bg-surface-elevated px-6 py-9 text-center shadow-2xl shadow-black/40 sm:px-8"
+          className="w-full border border-line-accent bg-surface-elevated px-6 py-9 text-center sm:px-8"
         >
-          <p className="mb-2 text-sm font-medium uppercase tracking-wider text-brand-cyan">
+          <p className="mb-2 text-sm font-medium uppercase tracking-wider text-accent">
             {leagueName ?? "League Pulse"}
           </p>
           <h1
@@ -81,14 +81,14 @@ export function LeagueSignInNotice({
               width={1200}
               height={630}
               unoptimized
-              className="mx-auto mt-6 h-auto w-full rounded-card border border-line"
+              className="mx-auto mt-6 h-auto w-full border border-line"
             />
           ) : null}
           <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
             <Link
               href={`/login?next=${encodeURIComponent(returnTo)}`}
               prefetch={false}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-card bg-beacon px-5 py-2.5 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="inline-flex min-h-11 items-center gap-1.5 bg-violet px-5 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               Sign in or create a free account
             </Link>

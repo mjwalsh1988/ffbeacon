@@ -535,7 +535,7 @@ export function StatScroll({ caption, children }: { caption: string; children: R
       role="region"
       aria-label={`${caption}. Scroll horizontally to see every column.`}
       tabIndex={0}
-      className="beacon-scroll overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+      className="ss-scroll overflow-x-auto focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
     >
       {children}
     </div>

@@ -222,7 +222,7 @@ async function ManagerReportBoundary({
     </p>
   ) : null;
   const coverageNote = coverage.sentence ? (
-    <p className="rounded-card border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-sm text-ink">
+    <p className="border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-sm text-ink">
       <span className="font-semibold">Partial report. </span>
       {coverage.sentence}
     </p>
@@ -239,7 +239,7 @@ async function ManagerReportBoundary({
           window={report.window}
           controls={
             <Suspense
-              fallback={<div className="h-11 w-64 rounded-card bg-surface/60" aria-hidden="true" />}
+              fallback={<div className="h-11 w-64 bg-surface/60" aria-hidden="true" />}
             >
               <LensSwitch
                 lens={requestedLens}
@@ -357,7 +357,7 @@ function ThrottledState({
     >
       <Link
         href="/tools/manager-pulse"
-        className="mt-6 inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-base px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="mt-6 inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         Back to Manager Pulse
       </Link>
@@ -376,7 +376,7 @@ function EmptyState({ handle, reason }: { handle: string; reason: "no_leagues" |
     <StatePage icon={Users} eyebrow="Manager Pulse" title="Nothing to report yet." body={body}>
       <Link
         href="/tools/manager-pulse"
-        className="mt-6 inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-base px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="mt-6 inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         Look up someone else
       </Link>
@@ -398,13 +398,13 @@ function ErrorState({ handle }: { handle: string }) {
       <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
         <Link
           href={`/tools/manager-pulse/${encodeURIComponent(handle)}`}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-card bg-beacon px-5 py-2.5 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="inline-flex min-h-11 items-center gap-1.5 bg-violet px-5 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           Retry
         </Link>
         <Link
           href="/tools/manager-pulse"
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-surface px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           Back to Manager Pulse
         </Link>
@@ -453,14 +453,14 @@ function StatePage({
   return (
     <main id="main">
       <div className="mx-auto flex min-h-[60vh] max-w-2xl flex-col items-center justify-center px-4 py-20 text-center sm:px-6 lg:px-8">
-        <div className="w-full rounded-modal border border-line bg-surface-elevated px-8 py-10 shadow-2xl shadow-black/40">
+        <div className="w-full border border-line bg-surface-elevated px-8 py-10">
           <span
             aria-hidden="true"
-            className="mx-auto flex h-12 w-12 items-center justify-center rounded-card border border-brand-cyan/40 bg-base text-brand-cyan"
+            className="mx-auto flex h-12 w-12 items-center justify-center border border-accent/40 bg-ground text-accent"
           >
             <Icon className="h-6 w-6" />
           </span>
-          <p className="mt-4 text-sm font-medium uppercase tracking-wider text-brand-cyan">
+          <p className="mt-4 text-sm font-medium uppercase tracking-wider text-accent">
             {eyebrow}
           </p>
           <h1 className="mt-2 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">

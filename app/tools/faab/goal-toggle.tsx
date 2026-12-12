@@ -65,10 +65,10 @@ export function GoalToggle({
                 className="peer sr-only"
               />
               <span
-                className={`flex h-11 min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-card border px-4 text-sm font-semibold motion-safe:transition-all peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-cyan ${
+                className={`flex h-11 min-h-11 min-w-11 items-center justify-center gap-1.5 border px-4 text-sm font-semibold motion-safe:transition-all peer-focus-visible:outline peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus ${
                   selected
                     ? "border-transparent text-ink"
-                    : "border-line bg-base text-ink-muted hover:border-line-accent hover:text-ink"
+                    : "border-line bg-ground text-ink-muted hover:border-line-accent hover:text-ink"
                 }`}
                 style={
                   selected
@@ -81,7 +81,7 @@ export function GoalToggle({
                 }
               >
                 {selected && (
-                  <Check aria-hidden="true" className="h-3.5 w-3.5 text-brand-cyan" />
+                  <Check aria-hidden="true" className="h-3.5 w-3.5 text-accent" />
                 )}
                 {GOAL_LABEL[option]}
               </span>

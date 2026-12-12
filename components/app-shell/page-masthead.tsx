@@ -1,19 +1,18 @@
 /**
- * PageMasthead: the header card that opens every page, so a tool, a ranking
- * board, an article index, and a league all announce themselves the same way.
+ * PageMasthead: the block that opens every page, so a tool, a ranking board, an
+ * article index, and a league all announce themselves the same way.
  *
- * It is the League Pulse masthead generalized. Same anatomy: a small cyan
- * eyebrow naming the area, the page title set large and uppercase against the
- * beacon gradient, a plain sentence saying what the page is for, a row of
- * chips, and an optional strip of stat readouts on the right.
+ * Anatomy: a kicker naming the area, the page title in the display face, a
+ * plain sentence saying what the page is for, a row of square tags, optional
+ * actions, and an optional row of summary figures (a big number over a small
+ * label, no tiles, no borders).
  *
  * The title is the page's h1. A page that renders this must not render a second
  * one; sub-sections step down to h2.
  *
- * Presentational server component. Every colored element is paired with text,
- * so nothing here is color-only, and the stat strip keeps every readout at
- * every width (two columns on a phone, four from sm up) rather than dropping
- * any of them on the small layout.
+ * Presentational server component. Every tag carries words, so nothing here is
+ * color-only, and the stat row keeps every readout at every width (it wraps
+ * rather than dropping any of them on the small layout).
  */
 
 import type { LucideIcon } from "lucide-react";
@@ -53,7 +52,7 @@ export function PageMasthead({
   stats?: MastheadStat[];
   /** Buttons or links pinned to the masthead, under the description. */
   actions?: ReactNode;
-  /** Anything extra that belongs inside the card, below everything else. */
+  /** Anything extra that belongs inside the block, below everything else. */
   children?: ReactNode;
   titleId?: string;
   /** Drop to h2 only where the page's h1 is genuinely somewhere else. */
@@ -63,59 +62,55 @@ export function PageMasthead({
 
   return (
     <MastheadCard labelledBy={titleId}>
-      <div className="p-5 sm:p-6 lg:p-7">
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-8">
-          <div className="min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-brand-cyan">
-              {eyebrow}
-            </p>
-            <Heading
-              id={titleId}
-              className={`beacon-page-title mt-2 ${MASTHEAD_TITLE_SIZE}`}
-            >
-              {title}
-            </Heading>
-            {chips.length > 0 && (
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                {chips.map((chip) => (
-                  <Chip key={chip.label} {...chip} />
-                ))}
-              </div>
-            )}
-            {description && (
-              <div className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-muted sm:text-base">
-                {description}
-              </div>
-            )}
-            {actions && <div className="mt-5 flex flex-wrap gap-3">{actions}</div>}
-          </div>
-
-          {stats.length > 0 && (
-            <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:w-auto">
-              {stats.map((stat) => (
-                <StatTile key={stat.label} {...stat} />
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-10">
+        <div className="min-w-0">
+          <p className="ss-kicker">{eyebrow}</p>
+          <Heading
+            id={titleId}
+            className={`beacon-page-title mt-3 ${MASTHEAD_TITLE_SIZE}`}
+          >
+            {title}
+          </Heading>
+          {chips.length > 0 && (
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              {chips.map((chip) => (
+                <Chip key={chip.label} {...chip} />
               ))}
-            </dl>
+            </div>
           )}
+          {description && (
+            <div className="mt-4 max-w-[70ch] text-[17px] leading-normal text-ink">
+              {description}
+            </div>
+          )}
+          {actions && <div className="mt-5 flex flex-wrap gap-3">{actions}</div>}
         </div>
-        {children && <div className="mt-5">{children}</div>}
+
+        {stats.length > 0 && (
+          <dl className="flex flex-wrap gap-x-10 gap-y-4 lg:justify-end">
+            {stats.map((stat) => (
+              <Stat key={stat.label} {...stat} />
+            ))}
+          </dl>
+        )}
       </div>
+      {children && <div className="mt-5">{children}</div>}
     </MastheadCard>
   );
 }
 
 const CHIP_TONES: Record<NonNullable<MastheadChip["tone"]>, string> = {
-  plain: "border-line text-ink-muted",
-  cyan: "border-brand-cyan/40 bg-brand-cyan/10 text-brand-cyan",
-  purple: "border-brand-purple/40 bg-brand-purple/10 text-brand-purple",
-  success: "border-signal-success/40 bg-signal-success/10 text-signal-success",
-  warning: "border-signal-warning/40 bg-signal-warning/10 text-signal-warning",
+  plain: "",
+  cyan: "ss-tag-ink",
+  purple: "ss-tag-violet",
+  success: "",
+  warning: "ss-tag-lamp",
 };
 
 function Chip({ label, icon: Icon, tone = "plain" }: MastheadChip) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border bg-base/50 px-2.5 py-1 text-xs font-semibold ${CHIP_TONES[tone]}`}
+      className={`ss-tag inline-flex items-center gap-1.5 ${CHIP_TONES[tone]}`}
     >
       {Icon && <Icon aria-hidden="true" className="h-3.5 w-3.5" />}
       {label}
@@ -124,23 +119,21 @@ function Chip({ label, icon: Icon, tone = "plain" }: MastheadChip) {
 }
 
 const STAT_ACCENTS: Record<NonNullable<MastheadStat["accent"]>, string> = {
-  cyan: "text-brand-cyan",
-  purple: "text-brand-purple",
+  cyan: "text-accent",
+  purple: "text-violet-ink",
   plain: "text-ink",
 };
 
-function StatTile({ label, value, detail, accent = "plain" }: MastheadStat) {
+function Stat({ label, value, detail, accent = "plain" }: MastheadStat) {
   return (
-    <div className="min-w-[6.5rem] rounded-card border border-line bg-base/60 px-3 py-2.5">
-      <dt className="text-[10px] font-bold uppercase tracking-[0.16em] text-ink-subtle">
-        {label}
-      </dt>
+    <div className="flex min-w-[5rem] flex-col">
+      <dt className="ss-label order-2 mt-1 text-ink-muted">{label}</dt>
       <dd
-        className={`mt-1 font-mono text-xl font-bold tabular-nums ${STAT_ACCENTS[accent]}`}
+        className={`ss-display text-[44px] sm:text-[52px] ${STAT_ACCENTS[accent]}`}
       >
         {value}
       </dd>
-      {detail && <p className="mt-0.5 text-[11px] leading-tight text-ink-subtle">{detail}</p>}
+      {detail && <p className="mt-0.5 text-[13px] leading-tight text-ink-muted">{detail}</p>}
     </div>
   );
 }

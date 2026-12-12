@@ -89,8 +89,8 @@ const SORTS: { key: Sort; label: string }[] = [
 ];
 
 const CONTROL =
-  "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border px-3.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
-const CONTROL_ON = "border-brand-cyan/60 bg-brand-cyan/15 text-brand-cyan";
+  "inline-flex min-h-11 min-w-11 items-center justify-center border px-3.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
+const CONTROL_ON = "border-accent/60 bg-accent/15 text-accent";
 const CONTROL_OFF = "border-line bg-surface/70 text-ink-muted hover:border-line-accent hover:text-ink";
 
 function fold(text: string): string {
@@ -119,7 +119,7 @@ function WeekBars({ weeks, max }: { weeks: (number | null)[]; max: number }) {
       {weeks.map((value, i) => (
         <span
           key={i}
-          className={`w-1.5 rounded-sm ${value === null ? "bg-ink/10" : "bg-beacon"}`}
+          className={`w-1.5 ${value === null ? "bg-ink/10" : "bg-violet"}`}
           style={{ height: value === null ? 2 : `${Math.max(12, Math.min(100, (value / max) * 100))}%` }}
         />
       ))}
@@ -261,7 +261,7 @@ export function LeadersBoard({
               }}
               placeholder="Type a player name"
               autoComplete="off"
-              className="min-h-11 w-full rounded-card border border-line bg-base/70 pl-9 pr-3 text-sm text-ink placeholder:text-ink-subtle focus-visible:border-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="min-h-11 w-full border border-line bg-ground/70 pl-9 pr-3 text-sm text-ink placeholder:text-ink-subtle focus-visible:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               aria-describedby={`${searchId}-hint`}
             />
           </div>
@@ -333,7 +333,7 @@ export function LeadersBoard({
       </p>
 
       {visible.length === 0 ? (
-        <p className="mt-3 rounded-card border border-dashed border-line bg-base/40 px-4 py-6 text-sm text-ink-muted">
+        <p className="mt-3 border border-dashed border-line bg-ground/40 px-4 py-6 text-sm text-ink-muted">
           {searching
             ? "Nobody on this board matches that name. Check the spelling, or try a last name on its own."
             : "Nobody has played at this position yet this season."}
@@ -344,7 +344,7 @@ export function LeadersBoard({
           role="region"
           aria-label={view === "season" ? "Season leaders table" : "Week by week table"}
           tabIndex={0}
-          className="beacon-scroll mt-3 overflow-x-auto rounded-card border border-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="ss-scroll mt-3 overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           {view === "season" ? (
             <table className="w-full border-collapse text-left text-sm">
@@ -485,7 +485,7 @@ export function LeadersBoard({
                               <span className="sr-only">{week === liveWeek ? ", no game played yet" : ", did not play"}</span>
                             </span>
                           ) : (
-                            <span className={`block rounded-md px-1.5 py-1 ${finishTint(r.position, finish)}`}>
+                            <span className={`block px-1.5 py-1 ${finishTint(r.position, finish)}`}>
                               <span className="block font-mono text-sm font-semibold tabular-nums text-ink">
                                 {points(value)}
                               </span>
@@ -541,7 +541,7 @@ export function LeadersBoard({
         {fullBoardHref && (
           <Link
             href={fullBoardHref as Route}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full border border-brand-cyan/50 bg-brand-cyan/10 px-4 text-sm font-semibold text-brand-cyan transition-colors hover:bg-brand-cyan/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:w-auto"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 border border-accent/50 bg-accent/10 px-4 text-sm font-semibold text-accent transition-colors hover:bg-accent/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
           >
             Open the full leaders board
             <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />

@@ -44,7 +44,7 @@ const DOCK_HEIGHT_VAR = "--ffb-dock-h";
 const DOCK_MEDIA_QUERY = "(max-width: 639px)";
 
 /** The meter at rest: the card this has always been, on every breakpoint. */
-const INLINE_CLASS = "rounded-card border border-line bg-base/40 p-4";
+const INLINE_CLASS = "border border-line bg-ground/40 p-4";
 
 /**
  * The meter docked to the viewport bottom. z-20 is deliberate. It has to sit
@@ -53,7 +53,7 @@ const INLINE_CLASS = "rounded-card border border-line bg-base/40 p-4";
  * and below the leaderboard sheet (z-50).
  */
 const DOCKED_CLASS =
-  "fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur";
+  "fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]";
 
 export interface ScoreMeterProps {
   score: number;
@@ -195,18 +195,18 @@ export function ScoreMeter({ score, startingScore, burned }: ScoreMeterProps) {
 
         <div
           aria-hidden="true"
-          className={`relative mt-3 h-3.5 w-full overflow-hidden rounded-full bg-line/60 ${
+          className={`relative mt-3 h-3.5 w-full overflow-hidden bg-line/60 ${
             burned ? "border border-signal-danger/40" : ""
           }`}
         >
           <span
             aria-hidden="true"
-            className="absolute inset-y-0 left-0 z-10 w-0.5 bg-signal-danger"
+            className="absolute inset-y-0 left-0 z-10 w-0.5 bg-signal-danger-deep"
           />
           {/* overflow-hidden so the current layers clip to the fill's own pill
             shape instead of squaring off its leading edge. */}
           <span
-            className={`absolute inset-y-0 left-0 overflow-hidden rounded-full transition-[width] duration-500 motion-reduce:transition-none ${
+            className={`absolute inset-y-0 left-0 overflow-hidden transition-[width] duration-500 motion-reduce:transition-none ${
               live ? "scout-current" : ""
             }`}
             style={{

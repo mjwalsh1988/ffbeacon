@@ -24,7 +24,7 @@ function Tile({ tier }: { tier: Tier | null }) {
   const style = tier ? TIER_STYLE[tier] : null;
   return (
     <li
-      className={`flex h-14 w-14 items-center justify-center rounded-xl border-2 text-2xl font-black ${
+      className={`flex h-14 w-14 items-center justify-center border-2 text-2xl font-black ${
         style ? `${style.border} ${style.tint}` : MISS_STYLE.border
       }`}
     >
@@ -72,20 +72,20 @@ export const CompletionPanel = forwardRef<
         id="ls-your-day"
         ref={headingRef}
         tabIndex={-1}
-        className="mt-1 text-2xl font-bold text-ink focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-cyan"
+        className="mt-1 text-2xl font-bold text-ink focus:outline-none focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-focus"
       >
         Your day
       </h2>
       <p
         className={`mt-4 text-7xl font-black leading-none tracking-tight tabular-nums sm:text-8xl ${
-          anyLongShot ? "bg-beacon bg-clip-text text-transparent" : "text-ink"
+          anyLongShot ? "" : "text-ink"
         }`}
       >
         {a.basePoints}
         <span className="sr-only"> points</span>
       </p>
       {a.settled && a.bonusPoints > 0 && (
-        <p className="mt-3 inline-flex items-center gap-2 text-base font-semibold text-brand-cyan">
+        <p className="mt-3 inline-flex items-center gap-2 text-base font-semibold text-accent">
           <RadioTower aria-hidden="true" className="h-5 w-5" />+{a.bonusPoints} Lone Signal
         </p>
       )}
@@ -133,7 +133,7 @@ export const CompletionPanel = forwardRef<
           onCopied={() => trackEvent("long_shot_share", { method: "copy_link" })}
         />
       </div>
-      <pre className="mt-3 whitespace-pre-wrap rounded-card border border-line bg-base/60 p-3 font-mono text-xs text-ink-muted">
+      <pre className="mt-3 whitespace-pre-wrap border border-line bg-ground/60 p-3 font-mono text-xs text-ink-muted">
         {share}
       </pre>
 
@@ -143,7 +143,7 @@ export const CompletionPanel = forwardRef<
             type="button"
             disabled={busy}
             onClick={onFilmRoom}
-            className="inline-flex h-12 items-center justify-center rounded-card border-2 border-brand-purple px-5 text-sm font-bold text-ink hover:bg-brand-purple/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-purple disabled:opacity-60"
+            className="inline-flex h-12 items-center justify-center border-2 border-violet-ink px-5 text-sm font-bold text-ink hover:bg-violet/10 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-violet-ink disabled:opacity-60"
           >
             Replay today in Film Room
           </button>
@@ -154,7 +154,7 @@ export const CompletionPanel = forwardRef<
               type="button"
               disabled={busy}
               onClick={onBack}
-              className="inline-flex h-12 items-center justify-center rounded-card border border-line px-5 text-sm font-semibold text-ink hover:border-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="inline-flex h-12 items-center justify-center border border-line px-5 text-sm font-semibold text-ink hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               Back
             </button>
@@ -163,7 +163,7 @@ export const CompletionPanel = forwardRef<
                 type="button"
                 disabled={busy}
                 onClick={onFilmRoom}
-                className="inline-flex h-12 items-center justify-center rounded-card border-2 border-brand-purple px-5 text-sm font-bold text-ink hover:bg-brand-purple/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-purple disabled:opacity-60"
+                className="inline-flex h-12 items-center justify-center border-2 border-violet-ink px-5 text-sm font-bold text-ink hover:bg-violet/10 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-violet-ink disabled:opacity-60"
               >
                 Play again in Film Room
               </button>

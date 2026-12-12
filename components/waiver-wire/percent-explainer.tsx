@@ -53,11 +53,11 @@ export function PercentExplainer({
       className={
         bare
           ? "relative"
-          : "relative overflow-hidden rounded-3xl border border-line bg-surface/40 p-4 sm:p-7"
+          : "relative overflow-hidden border border-line bg-surface/40 p-4 sm:p-7"
       }
     >
       {eyebrow && (
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-cyan">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
           {eyebrow}
         </p>
       )}
@@ -103,9 +103,9 @@ export function PercentExplainer({
                         <span className="sr-only"> of synced leagues</span>
                       </span>
                     </div>
-                    <span aria-hidden="true" className="mt-1 block h-2 w-full rounded-full bg-line/70">
+                    <span aria-hidden="true" className="mt-1 block h-2 w-full bg-line/70">
                       <span
-                        className="block h-full rounded-full"
+                        className="block h-full "
                         style={{
                           width: `${Math.max(1.5, pct)}%`,
                           backgroundImage: "linear-gradient(90deg, #22D3EE 0%, #A855F7 100%)",
@@ -137,9 +137,9 @@ export function PercentExplainer({
             {examples.map((budget) => (
               <li
                 key={budget}
-                className="rounded-2xl border border-line bg-base/50 px-2 py-3 text-center"
+                className="border border-line bg-ground/50 px-2 py-3 text-center"
               >
-                <span className="block font-mono text-lg font-bold tabular-nums text-brand-cyan sm:text-xl">
+                <span className="block font-mono text-lg font-bold tabular-nums text-accent sm:text-xl">
                   {money((EXAMPLE_PCT / 100) * budget)}
                 </span>
                 <span className="mt-0.5 block text-[11px] text-ink-subtle">

@@ -89,7 +89,7 @@ export function BookmarksLauncher({
         // and the `before` pseudo-element takes the actual target to 44 by 44.
         // Same trick, for the same rule, as the My Beacon shortcut and the
         // donate launcher on either side of it.
-        className={`relative inline-flex h-9 w-9 items-center justify-center rounded-card border border-brand-cyan/50 bg-brand-cyan/10 text-ink transition-colors before:absolute before:left-1/2 before:top-1/2 before:h-11 before:w-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-[''] hover:border-brand-cyan hover:bg-brand-cyan/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
+        className={`relative inline-flex h-9 w-9 items-center justify-center border border-accent/50 bg-accent/10 text-ink transition-colors before:absolute before:left-1/2 before:top-1/2 before:h-11 before:w-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-[''] hover:text-accent hover:bg-accent/20 ${
           alwaysVisible ? "" : "lg:hidden"
         }`}
       >
@@ -189,9 +189,9 @@ function SheetBody({
                 aria-busy={busy || undefined}
                 // Color is never the only channel: the current row also carries
                 // a solid left edge and a heavier label than its neighbors.
-                className={`flex items-stretch gap-1 rounded-card border bg-base/50 ${
+                className={`flex items-stretch gap-1 border border-ground/50 ${
                   isCurrent
-                    ? "border-brand-cyan/50 border-l-4 border-l-brand-cyan"
+                    ? "border-accent/50 border-l-4 text-accent"
                     : "border-line"
                 }`}
               >
@@ -201,11 +201,11 @@ function SheetBody({
                   data-row-link
                   onClick={onNavigate}
                   aria-current={isCurrent ? "page" : undefined}
-                  className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-l-card px-3 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-cyan"
+                  className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 px-3 py-2 focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus focus-visible:outline-offset-[-2px]"
                 >
                   <span
                     className={`flex shrink-0 items-center ${
-                      isCurrent ? "text-brand-cyan" : "text-ink-subtle"
+                      isCurrent ? "text-accent" : "text-ink-subtle"
                     }`}
                   >
                     <BookmarkIcon bookmark={bookmark} size={20} />
@@ -214,7 +214,7 @@ function SheetBody({
                     <span
                       className={`block truncate text-sm ${
                         isCurrent
-                          ? "font-semibold text-brand-cyan"
+                          ? "font-semibold text-accent"
                           : "font-medium text-ink"
                       }`}
                     >
@@ -263,7 +263,7 @@ function SheetBody({
         ref={manageRef}
         href="/my-beacon/bookmarks"
         onClick={onNavigate}
-        className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-card border border-line px-3 text-sm font-semibold text-brand-cyan transition-colors hover:border-line-accent hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="mt-5 inline-flex min-h-11 items-center gap-2 border border-line px-3 text-sm font-semibold text-accent transition-colors hover:border-line-accent hover:text-violet-ink"
       >
         <Settings aria-hidden="true" className="h-4 w-4" />
         Manage bookmarks
@@ -342,7 +342,7 @@ function RowButton({
       }}
       aria-disabled={disabled || busy || undefined}
       aria-label={label}
-      className={`inline-flex h-11 w-11 shrink-0 items-center justify-center self-center rounded-card transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-cyan aria-disabled:opacity-30 ${
+      className={`inline-flex h-11 w-11 shrink-0 items-center justify-center self-center transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus focus-visible:outline-offset-[-2px] aria-disabled:opacity-30 ${
         danger
           ? "text-signal-danger hover:bg-signal-danger/10 hover:text-rose-300"
           : "text-ink-muted hover:bg-surface hover:text-ink"

@@ -80,7 +80,7 @@ function SectionForm({
           onDone,
         );
       }}
-      className="space-y-3 rounded-card border border-line-accent bg-base/30 p-3"
+      className="space-y-3 border border-line-accent bg-ground/30 p-3"
     >
       <div>
         <label htmlFor={`section-title-${key}`} className={ADMIN_LABEL}>
@@ -267,7 +267,7 @@ export function DeliverableEditor({
               <li key={file.id} className="flex flex-wrap items-center gap-2 py-2">
                 <a
                   href={`/api/orders/${orderId}/files/${file.id}`}
-                  className="inline-flex min-h-11 min-w-0 flex-1 items-center break-all text-sm font-semibold text-brand-cyan underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                  className="inline-flex min-h-11 min-w-0 flex-1 items-center break-all text-sm font-semibold text-accent underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   {file.file_name ?? file.title}
                 </a>
@@ -295,10 +295,10 @@ export function DeliverableEditor({
 
       {sections.length > 0 && (
         <details>
-          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan">
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
             Preview what the customer sees
           </summary>
-          <div className="mt-2 space-y-6 rounded-card border border-line bg-base/30 p-4">
+          <div className="mt-2 space-y-6 border border-line bg-ground/30 p-4">
             {sections.map((section) => (
               <div key={section.id}>
                 <h3 className="text-base font-bold text-ink">{section.title}</h3>
@@ -318,7 +318,7 @@ export function DeliverableEditor({
               type="checkbox"
               checked={acknowledged}
               onChange={(event) => setAcknowledged(event.target.checked)}
-              className="h-5 w-5 shrink-0 accent-brand-cyan"
+              className="h-5 w-5 shrink-0 accent-accent"
             />
             I understand a chargeback is open on this order
           </label>
@@ -329,7 +329,7 @@ export function DeliverableEditor({
               type="checkbox"
               checked={notify}
               onChange={(event) => setNotify(event.target.checked)}
-              className="h-5 w-5 shrink-0 accent-brand-cyan"
+              className="h-5 w-5 shrink-0 accent-accent"
             />
             Email the customer about this update
           </label>

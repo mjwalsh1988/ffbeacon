@@ -179,7 +179,7 @@ export default async function BeaconBriefModerationPage() {
           {relayReviewCount === 0
             ? "No Relays are waiting for grounding review. "
             : `${relayReviewCount} ${relayReviewCount === 1 ? "Relay is" : "Relays are"} waiting for grounding review. `}
-          <Link href="/admin/brief-desk/relays" className="inline-flex min-h-[44px] items-center font-semibold text-brand-cyan underline">
+          <Link href="/admin/brief-desk/relays" className="inline-flex min-h-[44px] items-center font-semibold text-accent underline">
             Open the Relays review
           </Link>
         </p>

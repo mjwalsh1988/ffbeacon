@@ -81,9 +81,9 @@ function HeroStat({
   accent?: "ink" | "cyan" | "purple";
 }) {
   const tone =
-    accent === "cyan" ? "text-brand-cyan" : accent === "purple" ? "text-brand-purple" : "text-ink";
+    accent === "cyan" ? "text-accent" : accent === "purple" ? "text-violet-ink" : "text-ink";
   return (
-    <div className="min-w-0 rounded-2xl border border-line/80 bg-base/60 px-3 py-2.5 backdrop-blur-sm">
+    <div className="min-w-0 border border-line/80 bg-ground/60 px-3 py-2.5">
       <dt className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
         <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
         <span className="min-w-0 leading-tight">{label}</span>
@@ -116,11 +116,11 @@ export function TopPickup({
   return (
     <section
       aria-labelledby="top-pickup-heading"
-      className="relative rounded-3xl p-px"
+      className="relative p-px"
       style={{ backgroundImage: `linear-gradient(135deg, ${hue} 0%, #A855F7 45%, #22D3EE 100%)` }}
     >
       <div
-        className="relative overflow-hidden rounded-[calc(1.5rem-1px)] p-4 sm:p-6"
+        className="relative overflow-hidden p-4 sm:p-6"
         style={{
           background: "radial-gradient(120% 140% at 0% 0%, #1B1B33 0%, #12121F 45%, #0B0B14 100%)",
         }}
@@ -129,12 +129,12 @@ export function TopPickup({
             the mouse never lands on an unnamed element. */}
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute -left-20 -top-20 h-64 w-64 rounded-full opacity-30 blur-3xl"
+          className="pointer-events-none absolute -left-20 -top-20 h-64 w-64 opacity-30 blur-3xl"
           style={{ background: hue }}
         />
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 right-0 h-64 w-64 rounded-full opacity-20 blur-3xl"
+          className="pointer-events-none absolute -bottom-24 right-0 h-64 w-64 opacity-20 blur-3xl"
           style={{ background: "#22D3EE" }}
         />
         <Trophy
@@ -143,7 +143,7 @@ export function TopPickup({
         />
 
         <div className="relative flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-cyan/50 bg-brand-cyan/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-brand-cyan">
+          <span className="inline-flex items-center gap-1.5 border border-accent/50 bg-accent/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-accent">
             <Crown aria-hidden="true" className="h-3 w-3" />
             Top pickup
           </span>
@@ -159,13 +159,13 @@ export function TopPickup({
           <div className="flex min-w-0 items-start gap-4">
             <span aria-hidden="true" className="relative shrink-0">
               <span
-                className="block rounded-full p-[3px] shadow-[0_0_40px_-8px_var(--hue)]"
+                className="block p-[3px]"
                 style={{
                   backgroundImage: `linear-gradient(140deg, ${hue} 0%, #A855F7 100%)`,
                   ["--hue" as string]: hue,
                 }}
               >
-                <span className="block overflow-hidden rounded-full bg-base">
+                <span className="block overflow-hidden bg-ground">
                   <PlayerHeadshot sleeperId={row.sleeperId} name="" size={84} />
                 </span>
               </span>
@@ -175,14 +175,14 @@ export function TopPickup({
               <h3 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
                 <Link
                   href={`/players/${row.slug}`}
-                  className="underline-offset-4 hover:text-brand-cyan hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                  className="underline-offset-4 hover:text-accent hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   {row.name}
                 </Link>
               </h3>
               <p className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-ink-muted">
                 <span
-                  className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-bold"
+                  className="inline-flex items-center px-2 py-0.5 text-xs font-bold"
                   style={{ background: `${hue}26`, color: hue }}
                 >
                   {row.position}
@@ -205,9 +205,9 @@ export function TopPickup({
           </div>
 
           {bid && (
-            <div className="relative rounded-2xl border border-brand-cyan/30 bg-base/70 p-4 shadow-[0_20px_60px_-30px_rgba(34,211,238,0.6)] backdrop-blur-sm">
+            <div className="relative border border-accent/30 bg-ground/70 p-4">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-brand-cyan">
+                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-accent">
                   Suggested bid
                 </p>
                 <TierPill bid={bid} />
@@ -226,7 +226,7 @@ export function TopPickup({
               <BidInDollars
                 lowPct={bid.lowPct}
                 highPct={bid.highPct}
-                className="mt-1 block font-mono text-sm font-semibold tabular-nums text-brand-cyan"
+                className="mt-1 block font-mono text-sm font-semibold tabular-nums text-accent"
               />
             </div>
           )}
@@ -311,14 +311,14 @@ export function TopPickup({
         <div className="relative mt-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
           <Link
             href="/tools/faab"
-            className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-beacon px-5 py-2.5 text-sm font-semibold text-[#07070D] shadow-[0_10px_30px_-12px_rgba(168,85,247,0.8)] transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:w-auto"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 bg-violet px-5 py-2.5 text-sm font-semibold text-[#07070D] transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
           >
             <TrendingUp aria-hidden="true" className="h-4 w-4" />
             Price this claim for your league
           </Link>
           <Link
             href={`/players/${row.slug}`}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-line bg-base/40 px-5 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan/50 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:w-auto"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 border border-line bg-ground/40 px-5 text-sm font-semibold text-ink transition-colors hover:border-accent/50 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
           >
             Full profile
             <span className="sr-only"> for {row.name}</span>

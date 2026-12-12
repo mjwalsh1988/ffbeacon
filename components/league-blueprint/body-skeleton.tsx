@@ -7,7 +7,7 @@
  * sentence; the pulse stops under reduced motion.
  */
 
-const PULSE = "animate-pulse rounded bg-ink/[0.07] motion-reduce:animate-none";
+const PULSE = "animate-pulse bg-ink/[0.07] motion-reduce:animate-none";
 
 const SECTIONS: Array<[string, string]> = [
   ["120px", "Standing"],
@@ -39,10 +39,10 @@ export function SheetSkeleton({
 }) {
   return (
     <div
-      className="relative mt-6 overflow-hidden rounded-modal border border-line-accent bg-surface/60"
+      className="relative mt-6 overflow-hidden border border-line-accent bg-surface/60"
       aria-busy="true"
     >
-      <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-beacon" />
+      <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-violet" />
       <div className="px-5 pb-6 pt-7 sm:px-8 sm:pt-8">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="flex items-center gap-2.5">
@@ -50,7 +50,7 @@ export function SheetSkeleton({
             <img src="/img/ff-beacon-mark-96.png" alt="" width={28} height={28} className="h-7 w-7 shrink-0" />
             <span className="text-sm font-semibold text-ink">FF Beacon</span>
             <span aria-hidden="true" className="h-3.5 w-px bg-line-accent" />
-            <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-brand-cyan">Team Blueprint</span>
+            <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-accent">Team Blueprint</span>
           </p>
           <p className="font-mono text-[11px] uppercase tracking-wide text-ink-subtle">{season} season report</p>
         </div>
@@ -67,7 +67,7 @@ export function SheetSkeleton({
               ))}
             </div>
           </div>
-          <div className={`h-40 w-full rounded-card border-2 border-line-accent sm:w-48 ${PULSE}`} />
+          <div className={`h-40 w-full border-2 border-line-accent sm:w-48 ${PULSE}`} />
         </div>
       </div>
       {(showCapital ? [...SECTIONS, CAPITAL_SECTION] : SECTIONS).map(([h, title]) => (

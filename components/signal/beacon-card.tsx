@@ -26,7 +26,7 @@ export function BeaconCard({
   const hex = accentInkColor(accent);
   return (
     <div
-      className="relative overflow-hidden rounded-card border border-line bg-surface px-5 sm:px-6"
+      className="relative overflow-hidden border border-line bg-surface px-5 sm:px-6"
       // Soft, static accent glow. Negative spread keeps it a gentle halo rather
       // than a hard ring; the 8-digit alpha suffix keeps it subtle on dark.
       style={{ boxShadow: `0 0 36px -16px ${hex}99` }}

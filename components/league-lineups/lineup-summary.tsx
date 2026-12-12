@@ -86,7 +86,7 @@ export function LineupSummary({ view }: { view: LineupView }) {
   return (
     <section
       aria-labelledby="lineup-summary-title"
-      className={`relative overflow-hidden rounded-modal border p-5 sm:p-6 ${ELEVATED_BORDER}`}
+      className={`relative overflow-hidden border p-5 sm:p-6 ${ELEVATED_BORDER}`}
       style={ELEVATED_WASH}
     >
       <span
@@ -103,7 +103,7 @@ export function LineupSummary({ view }: { view: LineupView }) {
             <SleeperAvatar avatarId={view.ownerAvatarId} title="" size={40} />
           </span>
           <div className="min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-brand-cyan">
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-accent">
               Week {view.week}, {view.weekStatus.label.toLowerCase()}
             </p>
             <h2
@@ -129,7 +129,7 @@ export function LineupSummary({ view }: { view: LineupView }) {
             which touch and most screen readers never surface. */}
         {view.status && (
           <p
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold ${STATUS_TONE[view.status.key]}`}
+            className={`inline-flex shrink-0 items-center gap-1.5 border px-3 py-1.5 text-xs font-semibold ${STATUS_TONE[view.status.key]}`}
           >
             <Target aria-hidden="true" className="h-3.5 w-3.5" />
             {view.status.label}
@@ -186,7 +186,7 @@ export function LineupSummary({ view }: { view: LineupView }) {
       )}
 
       {view.usedRosterFallback && (
-        <p className="mt-3 rounded-card border border-line bg-base/50 px-3 py-2 text-[12px] leading-relaxed text-ink-muted">
+        <p className="mt-3 border border-line bg-ground/50 px-3 py-2 text-[12px] leading-relaxed text-ink-muted">
           Sleeper has not published a matchup for week {view.week} yet, so this is the
           lineup your roster is set to right now.
         </p>
@@ -213,21 +213,21 @@ function Figure({
 }) {
   const figureTone =
     tone === "good"
-      ? "text-brand-cyan"
+      ? "text-accent"
       : tone === "warn"
-        ? "text-brand-purple"
+        ? "text-violet-ink"
         : emphasis
           ? "text-ink"
           : "text-ink";
 
   return (
     <div
-      className={`rounded-card border px-4 py-3 ${
-        emphasis ? "border-line-accent bg-base/60" : "border-line bg-base/40"
+      className={`border px-4 py-3 ${
+        emphasis ? "border-line-accent bg-ground/60" : "border-line bg-ground/40"
       }`}
     >
       <dt className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
-        <span className="text-brand-cyan">{icon}</span>
+        <span className="text-accent">{icon}</span>
         {term}
       </dt>
       <dd className="mt-1">

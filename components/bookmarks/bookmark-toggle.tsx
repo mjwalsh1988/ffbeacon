@@ -125,10 +125,10 @@ export function BookmarkToggle({
         aria-disabled={busy || undefined}
         aria-busy={busy}
         aria-label={tooltip}
-        className={`-my-2 inline-flex h-11 w-11 items-center justify-center rounded-card border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan aria-disabled:opacity-60 ${
+        className={`-my-2 inline-flex h-11 w-11 items-center justify-center border transition-colors aria-disabled:opacity-60 ${
           saved
-            ? "border-brand-cyan/50 bg-brand-cyan/10 text-brand-cyan hover:border-brand-cyan"
-            : "border-line bg-base/60 text-ink-muted hover:border-line-accent hover:text-ink"
+            ? "border-accent/50 bg-accent/10 text-accent hover:text-accent"
+            : "border-line bg-ground/60 text-ink-muted hover:border-line-accent hover:text-ink"
         }`}
       >
         <Icon aria-hidden="true" className="h-4 w-4" />
@@ -138,7 +138,7 @@ export function BookmarkToggle({
         <span
           aria-hidden="true"
           role="presentation"
-          className="pointer-events-none absolute right-0 top-full z-50 mt-2 w-56 rounded-card border border-line bg-surface-elevated/95 px-3 py-2 text-left text-xs font-normal leading-relaxed text-ink shadow-2xl backdrop-blur"
+          className="pointer-events-none absolute right-0 top-full z-50 mt-2 w-56 border border-line bg-surface-elevated/95 px-3 py-2 text-left text-xs font-normal leading-relaxed text-ink"
         >
           {tooltip}
         </span>

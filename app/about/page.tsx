@@ -467,7 +467,7 @@ export default async function AboutPage() {
           <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
             <Link
               href="/donate"
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-card bg-beacon px-5 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="inline-flex min-h-12 items-center justify-center gap-2 bg-violet px-5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <HeartHandshake aria-hidden="true" className="h-4 w-4" />
               Make a donation
@@ -484,16 +484,16 @@ export default async function AboutPage() {
             <Link
               href="/author/michael"
               aria-label="Read Michael's full story on the author page"
-              className="shrink-0 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-cyan"
+              className="shrink-0 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-focus"
             >
               <span
                 aria-hidden="true"
-                className="block rounded-full p-[2px]"
+                className="block p-[2px]"
                 style={{
                   backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)",
                 }}
               >
-                <span className="block rounded-full bg-surface p-1">
+                <span className="block bg-surface p-1">
                   <AuthorPortrait size={112} />
                 </span>
               </span>
@@ -511,7 +511,7 @@ export default async function AboutPage() {
               </p>
               <Link
                 href="/author/michael"
-                className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand-cyan transition-colors hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent transition-colors hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 Read the full story
                 <ArrowRight aria-hidden="true" className="h-4 w-4" />
@@ -555,7 +555,7 @@ function GapCard({
   const color = accent === "purple" ? "#A855F7" : "#22D3EE";
   return (
     <article
-      className="relative overflow-hidden rounded-card border border-line bg-base/50 p-4 sm:p-5"
+      className="relative overflow-hidden border border-line bg-ground/50 p-4 sm:p-5"
       style={{ boxShadow: `0 0 64px -46px ${color}99` }}
     >
       <span
@@ -567,7 +567,7 @@ function GapCard({
       />
       <span
         aria-hidden="true"
-        className="flex h-10 w-10 items-center justify-center rounded-card border"
+        className="flex h-10 w-10 items-center justify-center border"
         style={{
           backgroundImage: `linear-gradient(135deg, ${color}26 0%, ${color}0D 100%)`,
           borderColor: `${color}59`,
@@ -593,10 +593,10 @@ function PracticeItem({
   body: string;
 }) {
   return (
-    <li className="flex items-start gap-3 rounded-card border border-line bg-base/40 p-3">
+    <li className="flex items-start gap-3 border border-line bg-ground/40 p-3">
       <span
         aria-hidden="true"
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-card border border-line bg-surface text-brand-cyan"
+        className="flex h-9 w-9 shrink-0 items-center justify-center border border-line bg-surface text-accent"
       >
         <Icon className="h-4 w-4" />
       </span>

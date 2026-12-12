@@ -185,7 +185,7 @@ function CheckChip({ pass, detail }: { pass: boolean; detail: string }) {
   return (
     <span
       title={detail}
-      className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${
+      className={`inline-flex items-center border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${
         pass
           ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
           : "border-signal-danger/40 bg-signal-danger/10 text-signal-danger"
@@ -307,7 +307,7 @@ export default async function SignalScoutPlayersPage({
         ) : (
           <>
             {selectedPlayerInvalid ? (
-              <div className="rounded-card border border-line bg-surface/40 p-6">
+              <div className="border border-line bg-surface/40 p-6">
                 <p className="text-sm text-ink-muted">That player id is not valid.</p>
               </div>
             ) : selectedPlayerId ? (
@@ -334,19 +334,19 @@ export default async function SignalScoutPlayersPage({
                     type="text"
                     name="q"
                     defaultValue={q}
-                    className="min-h-11 w-64 rounded-card border border-line bg-surface px-3 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                    className="min-h-11 w-64 border border-line bg-surface px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                   />
                 </div>
                 <button
                   type="submit"
-                  className="inline-flex min-h-11 items-center rounded-card border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                  className="inline-flex min-h-11 items-center border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   Search
                 </button>
                 {q ? (
                   <Link
                     href="/admin/signal-scout/players"
-                    className="text-sm text-brand-cyan underline underline-offset-2"
+                    className="text-sm text-accent underline underline-offset-2"
                   >
                     Clear search
                   </Link>
@@ -359,7 +359,7 @@ export default async function SignalScoutPlayersPage({
               </p>
 
               {sorted.length === 0 ? (
-                <p className="mt-4 rounded-card border border-line bg-surface/40 p-6 text-sm text-ink-muted">
+                <p className="mt-4 border border-line bg-surface/40 p-6 text-sm text-ink-muted">
                   No players match that search.
                 </p>
               ) : (
@@ -368,7 +368,7 @@ export default async function SignalScoutPlayersPage({
                     tabIndex={0}
                     role="region"
                     aria-label="Signal Scout player pool table, scrollable"
-                    className="mt-4 overflow-x-auto rounded-card border border-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                    className="mt-4 overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                   >
                     <table className="w-max min-w-full border-collapse text-sm">
                       <caption className="sr-only">
@@ -432,7 +432,7 @@ export default async function SignalScoutPlayersPage({
                                 <div className="flex flex-col gap-2">
                                   <Link
                                     href={buildPlayersHref({ q, playersPage: currentPage, player: p.id })}
-                                    className="inline-flex min-h-11 items-center rounded-card border border-line bg-surface px-3 text-xs font-semibold text-ink hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                                    className="inline-flex min-h-11 items-center border border-line bg-surface px-3 text-xs font-semibold text-ink hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                                   >
                                     Detail
                                   </Link>
@@ -465,7 +465,7 @@ export default async function SignalScoutPlayersPage({
 
 function ErrorBox({ message }: { message: string }) {
   return (
-    <p className="rounded-card border border-signal-danger/40 bg-signal-danger/10 px-3 py-2 text-sm text-signal-danger">
+    <p className="border border-signal-danger/40 bg-signal-danger/10 px-3 py-2 text-sm text-signal-danger">
       {message}
     </p>
   );

@@ -38,7 +38,7 @@ export function PasswordField({
 }) {
   return (
     <div>
-      <label htmlFor={id} className="block text-sm font-medium text-ink">
+      <label htmlFor={id} className="ss-field-label">
         {label}
       </label>
       {/* Wrapping div is positioned so the eye toggle can overlay the
@@ -56,7 +56,7 @@ export function PasswordField({
           onChange={(event) => onChange(event.target.value)}
           aria-describedby={describedBy}
           aria-invalid={invalid ? true : undefined}
-          className="w-full rounded-card border border-line bg-base py-3 pl-3 pr-12 text-sm placeholder:text-ink-subtle focus:border-brand-purple focus:outline-none focus:ring-2 focus:ring-brand-purple/30"
+          className="ss-field pr-12"
         />
         <button
           type="button"
@@ -68,7 +68,7 @@ export function PasswordField({
               : `Show ${label.toLowerCase()}`
           }
           aria-controls={id}
-          className="absolute inset-y-0 right-0 inline-flex h-full w-11 items-center justify-center rounded-r-card text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-cyan"
+          className="absolute inset-y-0 right-0 inline-flex h-full w-11 items-center justify-center text-on-field hover:bg-wash focus-visible:outline-offset-[-2px]"
         >
           {visible ? (
             <EyeOff aria-hidden="true" className="h-5 w-5" />

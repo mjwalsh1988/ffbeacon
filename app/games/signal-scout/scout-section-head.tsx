@@ -16,12 +16,12 @@ import type { LucideIcon } from "lucide-react";
 
 const TONES = {
   cyan: {
-    chip: "border-brand-cyan/40 text-brand-cyan",
-    eyebrow: "text-brand-cyan",
+    chip: "border-accent/40 text-accent",
+    eyebrow: "text-accent",
   },
   purple: {
-    chip: "border-brand-purple/50 text-brand-purple",
-    eyebrow: "text-brand-purple",
+    chip: "border-violet-ink/50 text-violet-ink",
+    eyebrow: "text-violet-ink",
   },
   danger: {
     chip: "border-signal-danger/50 text-signal-danger",
@@ -51,7 +51,7 @@ export function ScoutSectionHead({
     <div className="flex items-center gap-2.5">
       <span
         aria-hidden="true"
-        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-card border bg-base ${t.chip}`}
+        className={`flex h-9 w-9 shrink-0 items-center justify-center border bg-ground ${t.chip}`}
       >
         <Icon className="h-4 w-4" />
       </span>

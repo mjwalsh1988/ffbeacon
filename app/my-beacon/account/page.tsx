@@ -151,7 +151,7 @@ export default async function AccountSettingsPage() {
         {sessions.length > 0 ? (
           <SessionsList sessions={sessions} />
         ) : (
-          <p className="rounded-card border border-dashed border-line bg-base/40 p-6 text-sm text-ink-muted">
+          <p className="border border-dashed border-line bg-ground/40 p-6 text-sm text-ink-muted">
             No active sessions visible. (You may need to sign in again on this
             device.)
           </p>
@@ -242,7 +242,7 @@ function AccountOverviewSection({
         {cards.map((card) => (
           <li
             key={card.label}
-            className="rounded-card border border-line bg-surface/60 p-4"
+            className="border border-line bg-surface/60 p-4"
           >
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
               {card.label}
@@ -298,7 +298,7 @@ function Section({
         </div>
         <div
           id={bodyId}
-          className="rounded-card border border-line bg-surface p-5 sm:p-6"
+          className="border border-line bg-surface p-5 sm:p-6"
         >
           {children}
         </div>
@@ -309,7 +309,7 @@ function Section({
 
 function SectionEyebrow({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
       {children}
     </p>
   );

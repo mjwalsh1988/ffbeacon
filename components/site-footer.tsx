@@ -24,7 +24,7 @@ export async function SiteFooterWithLayout() {
  * order for a moment.
  */
 export function SiteFooterFallback() {
-  return <div aria-hidden="true" className="mt-24 min-h-[20rem] border-t border-line bg-surface/50" />;
+  return <div aria-hidden="true" className="mt-24 min-h-[20rem] border-t-3 border-line" />;
 }
 
 /**
@@ -52,8 +52,8 @@ function columnLinks(
 export function SiteFooter({ toolOrder }: { toolOrder?: readonly string[] } = {}) {
   const year = new Date().getFullYear();
   return (
-    <footer className="mt-24 border-t border-line bg-surface/50">
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+    <footer className="mt-24 border-t-3 border-line">
+      <div className="px-[clamp(16px,4vw,56px)] py-12">
         {/* Top grid: About column (wider) on the left, the navigational
             columns on the right. Mobile stacks them linearly, sm pairs
             them 2-up, md fits three across, lg lays out the full row. */}
@@ -66,7 +66,7 @@ export function SiteFooter({ toolOrder }: { toolOrder?: readonly string[] } = {}
             >
               <h2
                 id={`footer-${column.heading.toLowerCase()}`}
-                className="mb-3 text-xs font-semibold uppercase tracking-wide text-ink-subtle"
+                className="ss-label mb-3 font-semibold text-accent"
               >
                 {column.heading}
               </h2>
@@ -77,7 +77,7 @@ export function SiteFooter({ toolOrder }: { toolOrder?: readonly string[] } = {}
                   <li key={`${column.heading}-${link.label}`}>
                     {link.disabled ? (
                       <span
-                        className="cursor-default text-ink-subtle/70"
+                        className="cursor-default text-ink-subtle"
                         aria-disabled="true"
                       >
                         {link.label}
@@ -97,7 +97,7 @@ export function SiteFooter({ toolOrder }: { toolOrder?: readonly string[] } = {}
           ))}
         </div>
 
-        <div className="mt-12 border-t border-line pt-6 text-sm text-ink-muted">
+        <div className="ss-label mt-12 border-t border-line pt-6 text-ink-muted">
           <p>
             © {year} {SITE.name}
           </p>
@@ -112,7 +112,7 @@ function AboutColumn() {
     <div className="max-w-sm">
       <Link
         href="/"
-        className="inline-flex items-center text-base focus-visible:outline-2 focus-visible:outline-brand-cyan"
+        className="inline-flex items-center text-base"
         aria-label={`${SITE.name} home`}
       >
         <BeaconMark logoSize={32} />
@@ -125,7 +125,7 @@ function AboutColumn() {
               <span
                 aria-disabled="true"
                 aria-label={`${SITE.name} on ${link.label} (no link)`}
-                className="inline-flex h-9 w-9 cursor-default items-center justify-center rounded-full border border-line bg-surface text-ink-subtle/70"
+                className="inline-flex h-11 w-11 cursor-default items-center justify-center border-2 border-line text-ink-subtle"
               >
                 <SocialIcon name={link.label} className="h-4 w-4" />
               </span>
@@ -136,7 +136,7 @@ function AboutColumn() {
                   ? { target: "_blank", rel: "noopener noreferrer" }
                   : {})}
                 aria-label={`${SITE.name} on ${link.label}${link.external ? " (opens in new tab)" : ""}`}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-line bg-surface text-ink-muted transition-colors hover:border-brand-purple/60 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="inline-flex h-11 w-11 items-center justify-center border-2 border-line text-ink hover:bg-wash"
               >
                 <SocialIcon name={link.label} className="h-4 w-4" />
               </a>

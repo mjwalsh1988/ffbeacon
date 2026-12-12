@@ -88,9 +88,9 @@ const EMPTY_COPY: Record<BoardEmptyReason, { heading: string; body: string }> = 
 function EmptyBoard({ reason }: { reason: BoardEmptyReason }) {
   const copy = EMPTY_COPY[reason];
   return (
-    <div className="rounded-2xl border border-dashed border-line-accent bg-surface/40 p-6 sm:p-8">
+    <div className="border border-dashed border-line-accent bg-surface/40 p-6 sm:p-8">
       <div className="flex items-start gap-3">
-        <CircleAlert aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-brand-cyan" />
+        <CircleAlert aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
         <div className="min-w-0">
           <h3 className="text-base font-semibold text-ink">{copy.heading}</h3>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">{copy.body}</p>
@@ -98,7 +98,7 @@ function EmptyBoard({ reason }: { reason: BoardEmptyReason }) {
             The{" "}
             <Link
               href="/tools/faab"
-              className="font-medium text-brand-cyan underline underline-offset-2 hover:text-brand-cyan/80"
+              className="font-medium text-accent underline underline-offset-2 hover:text-accent/80"
             >
               FAAB calculator
             </Link>{" "}
@@ -209,7 +209,7 @@ export function WaiverBoardPanel({
   return (
     <section
       aria-labelledby={headingId}
-      className="relative overflow-hidden rounded-3xl border border-line bg-surface/40 p-2.5 sm:p-5"
+      className="relative overflow-hidden border border-line bg-surface/40 p-2.5 sm:p-5"
     >
       <span
         aria-hidden="true"
@@ -221,17 +221,17 @@ export function WaiverBoardPanel({
       />
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute -left-24 -top-24 h-64 w-64 rounded-full opacity-20 blur-3xl"
+        className="pointer-events-none absolute -left-24 -top-24 h-64 w-64 opacity-20 blur-3xl"
         style={{ background: "#A855F7" }}
       />
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute -right-24 top-24 h-64 w-64 rounded-full opacity-10 blur-3xl"
+        className="pointer-events-none absolute -right-24 top-24 h-64 w-64 opacity-10 blur-3xl"
         style={{ background: "#22D3EE" }}
       />
 
       <div className="relative px-1.5 pt-1.5 sm:px-0 sm:pt-0">
-        <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+        <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">
           <LayoutGrid aria-hidden="true" className="h-3.5 w-3.5" />
           Week {board.week} board
         </p>

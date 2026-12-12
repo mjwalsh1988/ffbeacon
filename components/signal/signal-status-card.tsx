@@ -107,7 +107,7 @@ function CardFrame({
     // a complementary reads as two of the same thing in a landmark list.
     <section
       aria-label={ariaLabel}
-      className="relative overflow-hidden rounded-modal border border-line bg-surface/70 p-5 shadow-lg shadow-black/30 backdrop-blur sm:p-6"
+      className="relative overflow-hidden border border-line bg-surface/70 p-5 sm:p-6"
     >
       {/* Beacon-gradient hairline pinned to the top edge, plus a faint corner
           glow, so the card reads as part of the branded hero surface. */}
@@ -121,7 +121,7 @@ function CardFrame({
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full"
+        className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 "
         style={{
           background:
             "radial-gradient(circle, rgba(168, 85, 247, 0.14) 0%, transparent 70%)",
@@ -153,7 +153,7 @@ function Emblem({
         src={avatarUrl}
         alt=""
         size={px}
-        className="shadow-md shadow-brand-purple/30"
+        className="shadow-md shadow-violet-ink/30"
       />
     );
   }
@@ -162,7 +162,7 @@ function Emblem({
   return (
     <span
       aria-hidden="true"
-      className={`flex shrink-0 items-center justify-center rounded-full bg-beacon text-black shadow-md shadow-brand-purple/30 ${dim}`}
+      className={`flex shrink-0 items-center justify-center bg-violet text-on-violet ${dim}`}
     >
       <Radio className={icon} />
     </span>
@@ -171,7 +171,7 @@ function Emblem({
 
 function Eyebrow() {
   return (
-    <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+    <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-accent">
       <Radio aria-hidden="true" className="h-3.5 w-3.5" />
       My Signal
     </p>
@@ -218,7 +218,7 @@ function PitchBody({ onClaimClick }: { onClaimClick?: () => void }) {
           body={
             <>
               Claim your @handle and{" "}
-              <span className="font-semibold text-brand-purple">
+              <span className="font-semibold text-violet-ink">
                 boost your signal
               </span>{" "}
               to a growing community!
@@ -235,7 +235,7 @@ function PitchBody({ onClaimClick }: { onClaimClick?: () => void }) {
       <Link
         href="/my-beacon/signal#claim-handle"
         onClick={handleClaim}
-        className="mt-5 inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-card bg-beacon px-4 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="mt-5 inline-flex h-11 w-full items-center justify-center gap-1.5 bg-violet px-4 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         Claim your handle
         <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -257,7 +257,7 @@ function PitchRow({
     <li className="flex items-start gap-3">
       <span
         aria-hidden="true"
-        className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-card border border-line bg-base text-brand-cyan"
+        className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center border border-line bg-ground text-accent"
       >
         <Icon className="h-4 w-4" />
       </span>
@@ -284,7 +284,7 @@ function statusOf(signal: NonNullable<SignalStatus>) {
       }
     : {
         label: "Draft",
-        pill: "text-ink-muted border-line bg-base",
+        pill: "text-ink-muted border-line bg-ground",
         dot: "bg-ink-subtle",
       };
 }
@@ -307,7 +307,7 @@ function Stat({
     <div className="flex items-center gap-2.5">
       <span
         aria-hidden="true"
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-card border border-line bg-base text-brand-cyan"
+        className="flex h-9 w-9 shrink-0 items-center justify-center border border-line bg-ground text-accent"
       >
         <Icon className="h-4 w-4" />
       </span>
@@ -334,9 +334,9 @@ function ClaimedBody({ signal }: { signal: NonNullable<SignalStatus> }) {
       <div className="flex items-center justify-between gap-3">
         <Eyebrow />
         <span
-          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${state.pill}`}
+          className={`inline-flex items-center gap-1.5 border px-2.5 py-1 text-[11px] font-semibold ${state.pill}`}
         >
-          <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${state.dot}`} />
+          <span aria-hidden="true" className={`h-1.5 w-1.5 ${state.dot}`} />
           <span className="sr-only">Status: </span>
           {state.label}
         </span>
@@ -370,7 +370,7 @@ function ClaimedBody({ signal }: { signal: NonNullable<SignalStatus> }) {
       <div className="flex flex-wrap items-center gap-2">
         <Link
           href={publicPath}
-          className="inline-flex h-9 items-center justify-center gap-1 rounded-card bg-beacon px-2.5 text-xs font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="inline-flex h-9 items-center justify-center gap-1 bg-violet px-2.5 text-xs font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           aria-label={
             isLive
               ? `View your public profile at ${publicUrlLabel}`
@@ -388,7 +388,7 @@ function ClaimedBody({ signal }: { signal: NonNullable<SignalStatus> }) {
         />
         <Link
           href="/my-beacon/signal"
-          className="ml-auto inline-flex h-9 items-center gap-1 rounded-card px-1.5 text-xs font-semibold text-brand-cyan hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="ml-auto inline-flex h-9 items-center gap-1 px-1.5 text-xs font-semibold text-accent hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           aria-label="Manage your Signal profile"
         >
           Manage
@@ -418,7 +418,7 @@ function CompactCard({ signal }: { signal: SignalStatus }) {
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={triggerAria}
-        className="relative flex w-full items-center gap-3 overflow-hidden rounded-modal border border-line bg-surface/70 p-3 text-left shadow-lg shadow-black/30 backdrop-blur transition-colors hover:border-brand-cyan/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="relative flex w-full items-center gap-3 overflow-hidden border border-line bg-surface/70 p-3 text-left transition-colors hover:border-accent/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         <div
           aria-hidden="true"
@@ -430,7 +430,7 @@ function CompactCard({ signal }: { signal: SignalStatus }) {
         />
         <Emblem size="sm" avatarUrl={claimed ? signal.avatarUrl : null} />
         <span className="min-w-0 flex-1">
-          <span className="block text-xs font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+          <span className="block text-xs font-semibold uppercase tracking-[0.18em] text-accent">
             My Signal
           </span>
           <span className="mt-0.5 block truncate text-sm font-semibold text-ink">
@@ -439,9 +439,9 @@ function CompactCard({ signal }: { signal: SignalStatus }) {
         </span>
         {claimed && state ? (
           <span
-            className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${state.pill}`}
+            className={`inline-flex shrink-0 items-center gap-1 border px-2 py-0.5 text-[10px] font-semibold ${state.pill}`}
           >
-            <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${state.dot}`} />
+            <span aria-hidden="true" className={`h-1.5 w-1.5 ${state.dot}`} />
             {state.label}
           </span>
         ) : null}

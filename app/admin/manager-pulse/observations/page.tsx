@@ -105,7 +105,7 @@ export default async function ManagerPulseObservationsPage() {
         </p>
 
         {totalPicks === 0 ? (
-          <div className="mt-8 rounded-card border border-line bg-surface/40 p-6">
+          <div className="mt-8 border border-line bg-surface/40 p-6">
             <p className="text-sm text-ink">Nothing observed yet.</p>
             <p className="mt-2 text-sm text-ink-muted">
               Per-pick timing accumulates from the first live draft the On The Clock poller watches.
@@ -115,7 +115,7 @@ export default async function ManagerPulseObservationsPage() {
         ) : (
           <>
             {rowsCapped ? (
-              <p className="mt-4 rounded-card border border-signal-warning/40 bg-signal-warning/10 px-3 py-2 text-xs text-signal-warning">
+              <p className="mt-4 border border-signal-warning/40 bg-signal-warning/10 px-3 py-2 text-xs text-signal-warning">
                 Distinct drafts, the season breakdown and the median gap below are computed from the{" "}
                 {MAX_OBSERVATION_ROWS} most recent observations, not the full history. The counts above
                 the fold (total picks, null gaps, autopick coverage) are exact for every observation
@@ -173,7 +173,7 @@ export default async function ManagerPulseObservationsPage() {
 
 function StatCard({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-card border border-line bg-surface/60 p-4">
+    <div className="border border-line bg-surface/60 p-4">
       <p className="text-xs font-medium uppercase tracking-wide text-ink-subtle">{label}</p>
       <p className="mt-1 text-2xl font-bold text-ink">{value}</p>
     </div>
@@ -206,7 +206,7 @@ function SeasonBreakdown({ rows, rowsCapped }: { rows: ObservationRow[]; rowsCap
       <p className="mt-1 text-sm text-ink-muted">
         Newest season first{rowsCapped ? ", from the most recent observations" : ""}.
       </p>
-      <div className="mt-3 overflow-x-auto rounded-card border border-line">
+      <div className="mt-3 overflow-x-auto border border-line">
         <table className="w-full text-sm">
           <caption className="sr-only">Draft pick observation coverage by season, newest first</caption>
           <thead className="bg-surface/60 text-xs uppercase tracking-wide text-ink-subtle">

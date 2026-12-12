@@ -169,17 +169,17 @@ export function NavLevels({
   // rows never shift sideways as the current row moves. It is a border rather
   // than a bar laid over the row, so it follows the corner radius.
   const rowBase = isRail
-    ? "group relative flex min-h-11 w-full items-center gap-3 rounded-card border border-l-2 px-2.5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
-    : "group relative flex min-h-[3.25rem] w-full items-center gap-3 rounded-card border border-l-2 px-3 py-2 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+    ? "group relative flex min-h-11 w-full items-center gap-3 border border-l-2 px-2.5 text-sm font-semibold transition-colors"
+    : "group relative flex min-h-[3.25rem] w-full items-center gap-3 border border-l-2 px-3 py-2 text-left transition-colors";
 
   // Current and hovered rows both lift off the background by a few percent of
   // white. The purple edge is what says which one you are on.
   const activeRow = isRail
-    ? "border-transparent border-l-brand-purple bg-ink/[0.07] text-ink"
-    : "border-line border-l-brand-purple bg-ink/[0.07] text-ink";
+    ? "border-transparent text-violet-ink bg-ink/[0.07] text-ink"
+    : "border-line text-violet-ink bg-ink/[0.07] text-ink";
   const idleRow = isRail
     ? "border-transparent text-ink-muted hover:bg-ink/[0.05] hover:text-ink"
-    : "border-line bg-base/60 text-ink hover:border-line-accent hover:bg-ink/[0.05]";
+    : "border-line bg-ground/60 text-ink hover:border-line-accent hover:bg-ink/[0.05]";
 
   /** `page` only for the page you are actually on; `true` for its ancestors. */
   const current = (exact: boolean, ancestor = false) =>
@@ -210,7 +210,7 @@ export function NavLevels({
         // of the accessibility tree while it is off screen.
         inert={Boolean(openSection)}
         aria-hidden={openSection ? true : undefined}
-        className="app-nav-level absolute inset-0 overflow-y-auto beacon-scroll"
+        className="app-nav-level absolute inset-0 overflow-y-auto ss-scroll"
       >
         <ul className={isRail ? "space-y-1 p-2" : "space-y-2 p-3"}>
           {tree.map((section) => {
@@ -281,7 +281,7 @@ export function NavLevels({
         // A group, so the heading below can name it. A bare div takes no name.
         role="group"
         aria-labelledby={openSection ? levelTwoTitleId : undefined}
-        className="app-nav-level absolute inset-0 overflow-y-auto beacon-scroll"
+        className="app-nav-level absolute inset-0 overflow-y-auto ss-scroll"
       >
         {openSection && (
           <div className={isRail ? "p-2" : "p-3"}>
@@ -290,11 +290,11 @@ export function NavLevels({
               ref={backRef}
               onClick={closeLevelTwo}
               title="Back to main menu"
-              className={`${rowBase} border-line bg-base/60 text-ink hover:border-line-accent`}
+              className={`${rowBase} border-line bg-ground/60 text-ink hover:border-line-accent`}
             >
               <ChevronLeft
                 aria-hidden="true"
-                className="h-[18px] w-[18px] shrink-0 text-brand-cyan"
+                className="h-[18px] w-[18px] shrink-0 text-accent"
               />
               {/* The visible label is short; the accessible name says which
                   section you are in, because this is what takes focus when a
@@ -309,7 +309,7 @@ export function NavLevels({
                 in the accessibility tree, because it is what names the group. */}
             <h2
               id={levelTwoTitleId}
-              className={`mt-3 px-2 text-[10px] font-bold uppercase tracking-[0.18em] text-brand-cyan ${
+              className={`mt-3 px-2 text-[10px] font-bold uppercase tracking-[0.18em] text-accent ${
                 isRail ? "app-rail-heading" : ""
               }`}
             >
@@ -453,8 +453,8 @@ function RowIcon({
   return (
     <span
       aria-hidden="true"
-      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-card border ${
-        active ? "border-brand-purple/40 text-brand-purple" : "border-line text-ink-muted"
+      className={`flex h-9 w-9 shrink-0 items-center justify-center border ${
+        active ? "border-violet-ink/40 text-violet-ink" : "border-line text-ink-muted"
       }`}
     >
       <Icon className="h-[18px] w-[18px]" />

@@ -196,10 +196,10 @@ export const AvailablePlayers = memo(function AvailablePlayers({
   );
 
   const headerButton =
-    "inline-flex min-h-11 w-full items-center gap-1 px-3 py-2 text-left font-semibold text-ink transition-colors hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+    "inline-flex min-h-11 w-full items-center gap-1 px-3 py-2 text-left font-semibold text-ink transition-colors hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
   const inputClass =
-    "h-11 w-full rounded-card border border-line bg-base px-3 text-base text-ink placeholder:text-ink-subtle focus:border-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:text-sm";
+    "h-11 w-full border border-line bg-ground px-3 text-base text-ink placeholder:text-ink-subtle focus:border-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:text-sm";
 
   return (
     <div>
@@ -236,10 +236,10 @@ export const AvailablePlayers = memo(function AvailablePlayers({
                   setVisible(PAGE_SIZE);
                   noteInteraction();
                 }}
-                className={`min-h-11 min-w-11 rounded-card border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
+                className={`min-h-11 min-w-11 border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                   active
-                    ? "border-brand-cyan/60 bg-brand-cyan/10 text-brand-cyan"
-                    : "border-line bg-base text-ink-muted hover:text-ink"
+                    ? "border-accent/60 bg-accent/10 text-accent"
+                    : "border-line bg-ground text-ink-muted hover:text-ink"
                 }`}
               >
                 {p === "ALL" ? "All" : p}
@@ -256,7 +256,7 @@ export const AvailablePlayers = memo(function AvailablePlayers({
         {announced}
       </p>
 
-      <div className="mt-2 overflow-hidden rounded-card border border-line">
+      <div className="mt-2 overflow-hidden border border-line">
         <table className="w-full border-collapse text-sm">
           <caption className="sr-only">
             Players still available, ordered by {orderPhrase(orderBy, sourceLabel)}.{" "}
@@ -350,7 +350,7 @@ export const AvailablePlayers = memo(function AvailablePlayers({
                           </span>
                           <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs leading-tight text-ink-muted">
                             <span
-                              className={`rounded px-1.5 py-0.5 font-semibold ${POSITION_BADGE[player.position]}`}
+                              className={`px-1.5 py-0.5 font-semibold ${POSITION_BADGE[player.position]}`}
                             >
                               <span aria-hidden="true">
                                 {player.position}
@@ -415,7 +415,7 @@ export const AvailablePlayers = memo(function AvailablePlayers({
                           aria-disabled={busy}
                           onClick={() => takePlayer(player, index, onDraftToMe)}
                           aria-label={`Draft ${player.name} to your team`}
-                          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-card bg-beacon px-3 text-xs font-bold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan aria-disabled:opacity-50"
+                          className="inline-flex min-h-11 items-center justify-center gap-1.5 bg-violet px-3 text-xs font-bold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:opacity-50"
                         >
                           <Check aria-hidden="true" className="h-4 w-4" />
                           <span aria-hidden="true">Mine</span>
@@ -429,7 +429,7 @@ export const AvailablePlayers = memo(function AvailablePlayers({
                               ? `Mark ${player.name} taken, then choose which team took him`
                               : `Mark ${player.name} taken by someone else`
                           }
-                          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-card border border-line bg-base px-3 text-xs font-semibold text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan aria-disabled:opacity-50"
+                          className="inline-flex min-h-11 items-center justify-center gap-1.5 border border-line bg-ground px-3 text-xs font-semibold text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:opacity-50"
                         >
                           <UserMinus aria-hidden="true" className="h-4 w-4" />
                           <span aria-hidden="true">Gone</span>
@@ -452,7 +452,7 @@ export const AvailablePlayers = memo(function AvailablePlayers({
               setVisible((v) => v + PAGE_SIZE);
               noteInteraction();
             }}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-base px-4 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-4 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             Show more ({filtered.length - visible} still to come)
           </button>

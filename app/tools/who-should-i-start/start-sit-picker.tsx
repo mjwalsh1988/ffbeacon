@@ -163,7 +163,7 @@ export function StartSitPicker({
     <form
       method="get"
       action={basePath}
-      className="rounded-modal border border-line bg-surface p-5 sm:p-7"
+      className="border border-line bg-surface p-5 sm:p-7"
     >
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <ContextChip label="Format" value={formatDisplay} tone="purple" />
@@ -215,7 +215,7 @@ export function StartSitPicker({
               onClick={() => setStart((prev) => clampStartCount(prev - 1, players.length))}
               disabled={start <= 1}
               aria-label="Start one fewer"
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-card border border-line bg-base text-ink-muted transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line bg-ground text-ink-muted transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-40"
             >
               <Minus aria-hidden="true" className="h-4 w-4" />
             </button>
@@ -231,14 +231,14 @@ export function StartSitPicker({
                 const next = Number(event.target.value);
                 setStart(clampStartCount(Number.isFinite(next) ? next : 1, players.length));
               }}
-              className="h-11 w-16 rounded-card border border-line bg-base text-center text-sm text-ink focus:outline-none focus:ring-2 focus:ring-brand-cyan/30 sm:text-sm"
+              className="h-11 w-16 border border-line bg-ground text-center text-sm text-ink focus:outline-none focus:ring-2 focus:ring-focus/30 sm:text-sm"
             />
             <button
               type="button"
               onClick={() => setStart((prev) => clampStartCount(prev + 1, players.length))}
               disabled={start >= maxStart}
               aria-label="Start one more"
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-card border border-line bg-base text-ink-muted transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line bg-ground text-ink-muted transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-40"
             >
               <Plus aria-hidden="true" className="h-4 w-4" />
             </button>
@@ -249,7 +249,7 @@ export function StartSitPicker({
           type="button"
           onClick={run}
           disabled={!canRun || isPending}
-          className="inline-flex min-h-11 items-center gap-2 rounded-card bg-beacon px-5 py-2.5 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex min-h-11 items-center gap-2 bg-violet px-5 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-40"
         >
           {isPending ? (
             <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
@@ -279,11 +279,11 @@ export function StartSitPicker({
             name="p"
             defaultValue={initialPlayers.map((p) => p.slug).join(", ")}
             placeholder="bijan robinson, josh jacobs"
-            className="w-full rounded-card border border-line bg-base px-3 py-2.5 text-[16px] text-ink placeholder:text-ink-subtle sm:text-sm"
+            className="w-full border border-line bg-ground px-3 py-2.5 text-[16px] text-ink placeholder:text-ink-subtle sm:text-sm"
           />
           <button
             type="submit"
-            className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-card bg-beacon px-5 py-2.5 text-sm font-semibold text-black hover:opacity-90"
+            className="mt-3 inline-flex min-h-11 items-center gap-2 bg-violet px-5 py-2.5 text-sm font-semibold text-on-violet hover:opacity-90"
           >
             Who should I start?
           </button>
@@ -308,7 +308,7 @@ function ContextChip({
       : { bg: "rgba(168, 85, 247, 0.08)", border: "rgba(168, 85, 247, 0.30)" };
   return (
     <span
-      className="inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-xs"
+      className="inline-flex items-center gap-2 border px-2.5 py-1 text-xs"
       style={{ backgroundColor: palette.bg, borderColor: palette.border }}
     >
       <span className="font-semibold uppercase tracking-[0.14em] text-ink-subtle">{label}</span>
@@ -329,7 +329,7 @@ function PlayerChip({
       type="button"
       onClick={onRemove}
       aria-label={`Remove ${player.name}${player.position ? `, ${positionNoun(player.position)},` : ""} from the comparison`}
-      className="group flex min-h-11 items-center gap-2 rounded-full border border-line bg-base/60 py-1 pl-1 pr-3 text-sm text-ink transition-colors hover:border-signal-warning/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+      className="group flex min-h-11 items-center gap-2 border border-line bg-ground/60 py-1 pl-1 pr-3 text-sm text-ink transition-colors hover:border-signal-warning/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
     >
       <PlayerHeadshot sleeperId={player.sleeperId} name="" size={28} />
       <span className="max-w-[10rem] truncate">
@@ -508,7 +508,7 @@ function AddPlayerCombobox({
           onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
           placeholder="Search a player"
-          className="w-full rounded-card border border-line bg-base py-2.5 pl-9 pr-3 text-[16px] text-ink placeholder:text-ink-subtle focus:border-brand-purple focus:outline-none focus:ring-2 focus:ring-brand-purple/30 disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm"
+          className="w-full border border-line bg-ground py-2.5 pl-9 pr-3 text-[16px] text-ink placeholder:text-ink-subtle focus:border-violet-ink focus:outline-none focus:ring-2 focus:ring-violet-ink/30 disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm"
         />
       </div>
 
@@ -524,7 +524,7 @@ function AddPlayerCombobox({
 
       {showPanel && !showList && (
         // Sighted twin of the live status line above; plain text, no listbox.
-        <div className="absolute left-0 right-0 z-30 mt-1 flex items-center gap-2 rounded-card border border-line bg-surface-elevated px-3 py-3 text-sm text-ink-subtle shadow-2xl shadow-black/50">
+        <div className="absolute left-0 right-0 z-30 mt-1 flex items-center gap-2 border border-line bg-surface-elevated px-3 py-3 text-sm text-ink-subtle">
           {loading ? (
             <>
               <Loader2 aria-hidden="true" className="h-4 w-4 motion-safe:animate-spin" />
@@ -541,7 +541,7 @@ function AddPlayerCombobox({
           id={listboxId}
           role="listbox"
           aria-label="Player suggestions"
-          className="absolute left-0 right-0 z-30 mt-1 max-h-72 overflow-y-auto rounded-card border border-line bg-surface-elevated shadow-2xl shadow-black/50"
+          className="absolute left-0 right-0 z-30 mt-1 max-h-72 overflow-y-auto border border-line bg-surface-elevated"
         >
           {results.map((r, i) => {
               const isActive = i === activeIdx;
@@ -562,7 +562,7 @@ function AddPlayerCombobox({
                     isPicked
                       ? "cursor-not-allowed opacity-40"
                       : isActive
-                        ? "cursor-pointer bg-brand-purple/15 text-ink"
+                        ? "cursor-pointer bg-violet/15 text-ink"
                         : "cursor-pointer text-ink-muted"
                   }`}
                 >

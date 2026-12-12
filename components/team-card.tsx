@@ -234,7 +234,7 @@ export function TeamCard({
   // room left that team names and owner handles both truncated to three
   // characters.
   const statStrip =
-    "flex w-full items-stretch divide-x divide-line/70 overflow-hidden rounded-card border border-line-accent bg-base/70 shadow-[0_0_22px_-10px_rgba(168,85,247,0.6)] lg:inline-flex lg:w-auto";
+    "flex w-full items-stretch divide-x divide-line/70 overflow-hidden border border-line-accent bg-ground/70 lg:inline-flex lg:w-auto";
 
   const HeaderInner = (
     <div className="relative flex w-full items-center gap-3 text-left">
@@ -248,19 +248,19 @@ export function TeamCard({
           }`}
         >
           {displayOverallRank != null && (
-            <div className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-card border border-brand-purple/40 bg-brand-purple/10 shadow-[0_0_18px_-8px_rgba(168,85,247,0.7)]">
+            <div className="flex h-11 w-11 shrink-0 flex-col items-center justify-center border border-violet-ink/40 bg-violet/10">
               <span className="sr-only">
                 Power ranking {displayOverallRank}
               </span>
               <span
                 aria-hidden="true"
-                className="text-[7px] font-bold uppercase tracking-[0.14em] text-brand-purple/70"
+                className="text-[7px] font-bold uppercase tracking-[0.14em] border-violet-ink/70"
               >
                 Rank
               </span>
               <span
                 aria-hidden="true"
-                className="font-mono text-lg font-extrabold leading-none text-brand-purple"
+                className="font-mono text-lg font-extrabold leading-none text-violet-ink"
               >
                 {displayOverallRank}
               </span>
@@ -364,7 +364,7 @@ export function TeamCard({
         // aren't shortened by it; back in the flow (centered) from lg.
         <span
           aria-hidden="true"
-          className={`absolute right-0 top-0 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line bg-base text-ink-muted transition-transform lg:static ${
+          className={`absolute right-0 top-0 inline-flex h-8 w-8 shrink-0 items-center justify-center border border-line bg-ground text-ink-muted transition-transform lg:static ${
             expanded ? "rotate-180" : ""
           }`}
         >
@@ -378,7 +378,7 @@ export function TeamCard({
     <article
       aria-labelledby={headingId}
       id={`team-${sleeperRosterId}`}
-      className="rounded-card border border-line bg-surface"
+      className="border-t-3 border-line"
     >
       {/* Header. The identity block becomes an expand/collapse button when the
           parent supplies onToggleExpand; the share control sits outside it
@@ -395,7 +395,7 @@ export function TeamCard({
             aria-expanded={expanded}
             aria-controls={regionId}
             aria-label={`${expanded ? "Collapse" : "Expand"} ${teamName} roster`}
-            className="w-full min-w-0 px-4 pb-3 pt-4 text-left text-ink focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-cyan sm:px-5 sm:pt-5 lg:w-auto lg:flex-1 lg:pb-5"
+            className="w-full min-w-0 px-4 pb-3 pt-4 text-left text-ink focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus sm:px-5 sm:pt-5 lg:w-auto lg:flex-1 lg:pb-5"
           >
             {HeaderInner}
           </button>
@@ -410,7 +410,7 @@ export function TeamCard({
             card's full width instead of stopping short of the buttons. From lg
             the strip sits inline at the header's right edge, where the identity
             column has room to spare. */}
-        <div className="flex w-full shrink-0 items-center justify-between gap-2 border-t border-line/60 bg-base/40 px-4 py-2 sm:px-5 lg:w-auto lg:justify-end lg:border-t-0 lg:bg-transparent lg:px-5 lg:py-5 lg:pl-0">
+        <div className="flex w-full shrink-0 items-center justify-between gap-2 border-t border-line/60 bg-ground/40 px-4 py-2 sm:px-5 lg:w-auto lg:justify-end lg:border-t-0 lg:bg-transparent lg:px-5 lg:py-5 lg:pl-0">
           <span
             aria-hidden="true"
             className="text-[10px] font-bold uppercase tracking-wider text-ink-subtle"
@@ -453,7 +453,7 @@ export function TeamCard({
                   ? `/leagues/${sleeperLeagueId}/blueprint?roster=${sleeperRosterId}&username=${encodeURIComponent(linkUsername)}`
                   : `/leagues/${sleeperLeagueId}/blueprint?roster=${sleeperRosterId}`
               }
-              className="inline-flex min-h-11 items-center rounded-card border border-line bg-base px-2 text-xs font-semibold text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="inline-flex min-h-11 items-center border border-line bg-ground px-2 text-xs font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               Open blueprint<span className="sr-only"> for {teamName}</span>
             </Link>
@@ -527,7 +527,7 @@ export function TeamCard({
                     ? `/leagues/${sleeperLeagueId}/teams/${sleeperRosterId}?username=${encodeURIComponent(linkUsername)}`
                     : `/leagues/${sleeperLeagueId}/teams/${sleeperRosterId}`
                 }
-                className="inline-flex min-h-11 items-center gap-2 rounded-card border border-line bg-base px-4 py-2 text-sm font-medium text-ink hover:border-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="inline-flex min-h-11 items-center gap-2 border border-line bg-ground px-4 py-2 text-sm font-medium text-ink hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 aria-label={`Open dedicated page for ${teamName}`}
               >
                 View team page
@@ -577,12 +577,12 @@ function PositionColumn({
   return (
     <section
       aria-label={headerAria}
-      className={`flex min-w-0 flex-col overflow-hidden rounded-card border border-line bg-base ${POSITION_ACCENT[position]}`}
+      className={`flex min-w-0 flex-col overflow-hidden border border-line bg-ground ${POSITION_ACCENT[position]}`}
     >
       <header className="flex items-baseline justify-between gap-2 border-b border-line px-3 py-2">
         <h3 className="flex items-baseline gap-2 text-xs font-semibold uppercase tracking-wider">
           <span
-            className={`rounded-md px-1.5 py-0.5 text-[11px] font-bold tracking-[0.16em] ${POSITION_BADGE[position]}`}
+            className={`px-1.5 py-0.5 text-[11px] font-bold tracking-[0.16em] ${POSITION_BADGE[position]}`}
           >
             {position}
           </span>
@@ -657,7 +657,7 @@ function PositionColumn({
                   {p.team ? null : <span className="sr-only normal-case"> (free agent)</span>}
                 </span>
                 {starter && (
-                  <span className="ml-auto flex-shrink-0 inline-flex items-center rounded-full bg-brand-cyan/20 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-brand-cyan">
+                  <span className="ml-auto flex-shrink-0 inline-flex items-center bg-accent/20 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-accent">
                     ST<span className="sr-only normal-case"> (starter)</span>
                   </span>
                 )}
@@ -685,7 +685,7 @@ function DefenseColumn({
   return (
     <section
       aria-label={`Defense: ${defenders.length} defensive ${defenders.length === 1 ? "player" : "players"}, no market value`}
-      className="flex min-w-0 flex-col overflow-hidden rounded-card border border-t-2 border-line border-t-position-lb/70 bg-base"
+      className="flex min-w-0 flex-col overflow-hidden border border-t-2 border-line border-t-position-lb/70 bg-ground"
     >
       <header className="flex items-baseline justify-between gap-2 border-b border-line px-3 py-2">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-ink">Defense</h3>
@@ -724,7 +724,7 @@ function DefenseColumn({
                 )}
               </span>
               {starter && (
-                <span className="ml-auto flex-shrink-0 inline-flex items-center rounded-full bg-brand-cyan/20 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-brand-cyan">
+                <span className="ml-auto flex-shrink-0 inline-flex items-center bg-accent/20 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-accent">
                   ST<span className="sr-only normal-case"> (starter)</span>
                 </span>
               )}
@@ -761,11 +761,11 @@ function PicksColumn({
   return (
     <section
       aria-label="Draft picks"
-      className="flex min-w-0 flex-col rounded-card border border-line bg-base"
+      className="flex min-w-0 flex-col border border-line bg-ground"
     >
       <header className="flex items-baseline justify-between gap-2 border-b border-line px-3 py-2">
         <h3 className="flex items-baseline gap-2 text-xs font-semibold uppercase tracking-wider">
-          <span className="rounded-md bg-ink/10 px-1.5 py-0.5 text-[11px] font-bold tracking-[0.16em] text-ink">
+          <span className="bg-ink/10 px-1.5 py-0.5 text-[11px] font-bold tracking-[0.16em] text-ink">
             PICKS
           </span>
         </h3>
@@ -823,7 +823,7 @@ function PicksColumn({
               onClick={() => setExpanded((v) => !v)}
               aria-expanded={expanded}
               aria-controls={listId}
-              className="flex min-h-11 items-center justify-center gap-1 border-t border-line px-3 py-2 text-xs font-semibold text-brand-cyan transition-colors hover:bg-brand-cyan/5 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-cyan"
+              className="flex min-h-11 items-center justify-center gap-1 border-t border-line px-3 py-2 text-xs font-semibold text-accent transition-colors hover:bg-accent/5 focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus"
             >
               {expanded ? (
                 <>
@@ -879,16 +879,16 @@ function RankTile({
   // wash; mid cells stay on the strip's own background.
   const cellStyle =
     tier === "top"
-      ? { backgroundColor: "rgba(34, 211, 238, 0.10)" }
+      ? { backgroundColor: "transparent" }
       : tier === "bottom"
-        ? { backgroundColor: "rgba(168, 85, 247, 0.10)" }
+        ? { backgroundColor: "transparent" }
         : undefined;
   const numberStyle =
     tier === "top"
-      ? { color: "#22D3EE" }
+      ? { color: "rgb(var(--c-accent))" }
       : tier === "bottom"
-        ? { color: "#A855F7" }
-        : { color: "#F4F4F8" };
+        ? { color: "rgb(var(--c-flare-ink))" }
+        : { color: "rgb(var(--c-ink))" };
   const ariaTier =
     tier === "top"
       ? " (top three in league)"

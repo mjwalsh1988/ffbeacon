@@ -186,7 +186,7 @@ export function InfoTooltip({
         onBlur={() => setOpen(false)}
         // The icon stays 28px so it sits in a line of text; the invisible
         // ::before reaches 8px past every edge, making the target 44px.
-        className="relative inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-ink-muted transition-colors before:absolute before:-inset-2 before:content-[''] hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="relative inline-flex h-7 w-7 shrink-0 items-center justify-center text-ink-muted transition-colors before:absolute before:-inset-2 before:content-[''] hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         <Info aria-hidden="true" className="h-4 w-4" />
       </button>
@@ -196,7 +196,7 @@ export function InfoTooltip({
           aria-hidden="true"
           role="presentation"
           style={bubbleStyle}
-          className={`absolute z-50 w-64 max-w-[calc(100vw-1rem)] rounded-card border border-line bg-surface-elevated/95 px-3 py-2 text-xs leading-relaxed text-ink shadow-2xl backdrop-blur ${bridgeClass(placement, "2")} ${alignClass} ${placementClass}`}
+          className={`absolute z-50 w-64 max-w-[calc(100vw-1rem)] border-2 border-line bg-ground px-3 py-2 text-xs leading-relaxed text-ink ${bridgeClass(placement, "2")} ${alignClass} ${placementClass}`}
         >
           {content}
         </span>
@@ -280,7 +280,7 @@ export function ValueTooltip({
         onClick={() => setOpen((p) => !p)}
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
-        className={`inline-flex items-center rounded font-mono text-xs font-semibold leading-tight tabular-nums underline decoration-dotted decoration-from-font underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-cyan ${
+        className={`inline-flex items-center font-mono text-xs font-semibold leading-tight tabular-nums underline decoration-dotted decoration-from-font underline-offset-2 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-focus ${
           compact ? "" : "min-h-11"
         } ${className}`}
       >
@@ -292,7 +292,7 @@ export function ValueTooltip({
           aria-hidden="true"
           role="presentation"
           style={bubbleStyle}
-          className={`absolute z-50 w-56 max-w-[calc(100vw-1rem)] rounded-card border border-line bg-surface-elevated/95 px-3 py-2 text-left text-xs font-normal normal-case leading-relaxed tracking-normal text-ink shadow-2xl backdrop-blur ${bridgeClass(placement, "1.5")} ${alignClass} ${placementClass}`}
+          className={`absolute z-50 w-56 max-w-[calc(100vw-1rem)] border-2 border-line bg-ground px-3 py-2 text-left text-xs font-normal normal-case leading-relaxed tracking-normal text-ink ${bridgeClass(placement, "1.5")} ${alignClass} ${placementClass}`}
         >
           {content}
         </span>

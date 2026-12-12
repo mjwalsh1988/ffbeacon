@@ -45,7 +45,7 @@ export function WallManager({ posts }: { posts: WallPost[] }) {
         <p aria-live="polite" role="status" className="sr-only">
           {announcement}
         </p>
-        <p className="rounded-card border border-dashed border-line bg-base/40 p-5 text-sm text-ink-muted">
+        <p className="border border-dashed border-line bg-ground/40 p-5 text-sm text-ink-muted">
           You have not posted yet. Your posts appear here and on your public
           profile.
         </p>
@@ -122,16 +122,16 @@ function PostRow({
   const created = new Date(post.createdAt);
 
   return (
-    <li className="rounded-card border border-line bg-surface p-4 sm:p-5">
+    <li className="border border-line bg-surface p-4 sm:p-5">
       <div className="flex flex-wrap items-center gap-2 text-xs text-ink-subtle">
         {post.pinned && (
-          <span className="inline-flex items-center gap-1 rounded-full border border-line bg-base px-2 py-0.5 font-semibold text-brand-cyan">
+          <span className="inline-flex items-center gap-1 border border-line bg-ground px-2 py-0.5 font-semibold text-accent">
             <Pin aria-hidden="true" className="h-3 w-3" />
             Pinned
           </span>
         )}
         {post.hidden && (
-          <span className="inline-flex items-center gap-1 rounded-full border border-signal-danger/50 bg-base px-2 py-0.5 font-semibold text-signal-danger">
+          <span className="inline-flex items-center gap-1 border border-signal-danger/50 bg-ground px-2 py-0.5 font-semibold text-signal-danger">
             Hidden by a moderator
           </span>
         )}
@@ -154,7 +154,7 @@ function PostRow({
             onChange={(e) => setDraft(e.target.value)}
             aria-invalid={overLength || overLinks}
             rows={4}
-            className="w-full resize-y rounded-card border border-line bg-base px-3 py-2.5 text-base text-ink caret-brand-purple focus:border-brand-purple focus:outline-none"
+            className="w-full resize-y border border-line bg-ground px-3 py-2.5 text-base text-ink caret-violet-ink focus:border-violet-ink focus:outline-none"
           />
           <div className="mt-1 flex flex-wrap items-center justify-between gap-x-4 text-xs">
             <span className={overLength ? "font-semibold text-signal-danger" : "text-ink-subtle"}>
@@ -174,7 +174,7 @@ function PostRow({
                   setEditing(false),
                 )
               }
-              className="inline-flex h-11 items-center gap-2 rounded-card bg-beacon px-4 text-sm font-semibold text-black hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-50"
+              className="inline-flex h-11 items-center gap-2 bg-violet px-4 text-sm font-semibold text-on-violet hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
             >
               <Check aria-hidden="true" className="h-4 w-4" />
               Save changes
@@ -186,7 +186,7 @@ function PostRow({
                 setDraft(post.body);
                 setEditing(false);
               }}
-              className="inline-flex h-11 items-center gap-2 rounded-card border border-line px-4 text-sm font-semibold text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="inline-flex h-11 items-center gap-2 border border-line px-4 text-sm font-semibold text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <X aria-hidden="true" className="h-4 w-4" />
               Cancel
@@ -214,7 +214,7 @@ function PostRow({
                     post.pinned ? "Post unpinned." : "Post pinned.",
                   )
                 }
-                className="inline-flex h-11 items-center gap-2 rounded-card border border-line px-4 text-sm font-medium text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-40"
+                className="inline-flex h-11 items-center gap-2 border border-line px-4 text-sm font-medium text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40"
               >
                 {post.pinned ? (
                   <PinOff aria-hidden="true" className="h-4 w-4" />
@@ -230,7 +230,7 @@ function PostRow({
                   setDraft(post.body);
                   setEditing(true);
                 }}
-                className="inline-flex h-11 items-center gap-2 rounded-card border border-line px-4 text-sm font-medium text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-40"
+                className="inline-flex h-11 items-center gap-2 border border-line px-4 text-sm font-medium text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40"
               >
                 <Pencil aria-hidden="true" className="h-4 w-4" />
                 Edit
@@ -246,7 +246,7 @@ function PostRow({
                 onClick={() =>
                   run(() => deletePost(post.id), "Post deleted.")
                 }
-                className="inline-flex h-11 items-center gap-2 rounded-card border border-signal-danger/60 px-4 text-sm font-semibold text-signal-danger hover:bg-signal-danger/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-40"
+                className="inline-flex h-11 items-center gap-2 border border-signal-danger/60 px-4 text-sm font-semibold text-signal-danger hover:bg-signal-danger/10 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40"
               >
                 Yes, delete
               </button>
@@ -254,7 +254,7 @@ function PostRow({
                 type="button"
                 disabled={pending}
                 onClick={() => setConfirmingDelete(false)}
-                className="inline-flex h-11 items-center rounded-card border border-line px-4 text-sm font-medium text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="inline-flex h-11 items-center border border-line px-4 text-sm font-medium text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 Keep
               </button>
@@ -264,7 +264,7 @@ function PostRow({
               type="button"
               disabled={pending}
               onClick={() => setConfirmingDelete(true)}
-              className="inline-flex h-11 items-center gap-2 rounded-card border border-line px-4 text-sm font-medium text-ink-muted hover:border-signal-danger/60 hover:text-signal-danger focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-40"
+              className="inline-flex h-11 items-center gap-2 border border-line px-4 text-sm font-medium text-ink-muted hover:border-signal-danger/60 hover:text-signal-danger focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40"
             >
               <Trash2 aria-hidden="true" className="h-4 w-4" />
               Delete

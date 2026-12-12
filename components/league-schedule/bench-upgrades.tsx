@@ -134,7 +134,7 @@ export function BenchUpgrades({
             {upgrades.map((upgrade, index) => (
               <li
                 key={`${upgrade.inPlayer.sleeperId}-${upgrade.outPlayer.sleeperId}-${index}`}
-                className="rounded-card border border-line bg-base/50 p-2.5 sm:p-3"
+                className="border border-line bg-ground/50 p-2.5 sm:p-3"
               >
                 {/* For the ear. Identical facts, sentence shape. */}
                 <p className="sr-only">{spokenUpgrade(upgrade, isFinal, isViewer)}</p>
@@ -145,7 +145,7 @@ export function BenchUpgrades({
                     <span className={`${CHIP} font-bold uppercase tracking-wide`}>
                       {upgrade.slotLabel}
                     </span>
-                    <span className="rounded-full border border-signal-success/50 bg-signal-success/10 px-2.5 py-1 font-mono text-xs font-bold tabular-nums text-signal-success">
+                    <span className="border border-signal-success/50 bg-signal-success/10 px-2.5 py-1 font-mono text-xs font-bold tabular-nums text-signal-success">
                       {fmtSigned(upgrade.gain)} pts
                     </span>
                   </div>
@@ -239,14 +239,14 @@ function PlayerLine({
 
   return (
     <div
-      className={`flex items-center gap-2.5 rounded-card border px-2.5 py-2 ${
+      className={`flex items-center gap-2.5 border px-2.5 py-2 ${
         incoming
           ? "border-signal-success/35 bg-signal-success/[0.06]"
           : "border-line bg-surface/60"
       }`}
     >
       {empty ? (
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-dashed border-line-accent text-[10px] font-bold text-ink-subtle">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center border border-dashed border-line-accent text-[10px] font-bold text-ink-subtle">
           --
         </span>
       ) : (
@@ -256,7 +256,7 @@ function PlayerLine({
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1.5">
           <span
-            className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wide ${
+            className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wide ${
               incoming
                 ? "bg-signal-success/20 text-signal-success"
                 : "bg-line-accent text-ink-subtle"

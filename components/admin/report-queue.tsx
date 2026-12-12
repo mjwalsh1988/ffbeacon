@@ -92,7 +92,7 @@ export function ReportQueue({ groups }: { groups: ReportGroup[] }) {
       </div>
 
       {groups.length === 0 ? (
-        <p className="rounded-card border border-dashed border-line bg-base/40 p-6 text-sm text-ink-muted">
+        <p className="border border-dashed border-line bg-ground/40 p-6 text-sm text-ink-muted">
           No open reports. New reports appear here for review.
         </p>
       ) : (
@@ -153,9 +153,9 @@ function GroupCard({
   const kindLabel = group.kind === "post" ? "post" : "comment";
 
   return (
-    <li className="rounded-card border border-line bg-surface p-4 sm:p-5">
+    <li className="border border-line bg-surface p-4 sm:p-5">
       <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
-        <span className="rounded-full border border-line bg-base px-2 py-0.5 font-semibold uppercase tracking-wide text-brand-cyan">
+        <span className="border border-line bg-ground px-2 py-0.5 font-semibold uppercase tracking-wide text-accent">
           {kindLabel}
         </span>
         {group.kind === "post" ? (
@@ -176,14 +176,14 @@ function GroupCard({
           {group.reports.length === 1 ? "" : "s"}
         </span>
         {group.hidden && (
-          <span className="inline-flex items-center gap-1 rounded-full border border-signal-danger/50 bg-base px-2 py-0.5 font-semibold text-signal-danger">
+          <span className="inline-flex items-center gap-1 border border-signal-danger/50 bg-ground px-2 py-0.5 font-semibold text-signal-danger">
             Hidden
           </span>
         )}
       </div>
 
       {group.kind === "comment" && (
-        <div className="mt-3 rounded-card border border-dashed border-line bg-base/40 p-3">
+        <div className="mt-3 border border-dashed border-line bg-ground/40 p-3">
           <p className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">
             On post
           </p>
@@ -193,7 +193,7 @@ function GroupCard({
         </div>
       )}
 
-      <div className="mt-3 rounded-card border border-line bg-base p-3">
+      <div className="mt-3 border border-line bg-ground p-3">
         <PostBody body={group.body} />
       </div>
 
@@ -201,7 +201,7 @@ function GroupCard({
         {group.reports.map((report) => (
           <li
             key={report.id}
-            className="rounded-card border border-line/60 bg-base/50 p-3 text-sm"
+            className="border border-line/60 bg-ground/50 p-3 text-sm"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-medium text-ink">
@@ -227,7 +227,7 @@ function GroupCard({
                     "Report marked reviewed.",
                   )
                 }
-                className="inline-flex h-9 items-center rounded-card border border-line px-3 text-xs font-medium text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-40"
+                className="inline-flex h-9 items-center border border-line px-3 text-xs font-medium text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40"
               >
                 Mark reviewed
               </button>
@@ -240,7 +240,7 @@ function GroupCard({
                     "Report dismissed.",
                   )
                 }
-                className="inline-flex h-9 items-center rounded-card border border-line px-3 text-xs font-medium text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-40"
+                className="inline-flex h-9 items-center border border-line px-3 text-xs font-medium text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40"
               >
                 Dismiss
               </button>
@@ -255,7 +255,7 @@ function GroupCard({
             type="button"
             disabled={pending}
             onClick={restore}
-            className="inline-flex h-11 items-center gap-2 rounded-card border border-line px-4 text-sm font-semibold text-ink hover:border-brand-cyan/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-50"
+            className="inline-flex h-11 items-center gap-2 border border-line px-4 text-sm font-semibold text-ink hover:border-accent/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
           >
             <Eye aria-hidden="true" className="h-4 w-4" />
             Restore {kindLabel}
@@ -269,14 +269,14 @@ function GroupCard({
                 value={reason}
                 maxLength={300}
                 onChange={(e) => setReason(e.target.value)}
-                className="mt-1 block w-full min-w-[16rem] rounded-card border border-line bg-base px-3 py-2 text-sm text-ink caret-brand-purple focus:border-brand-purple focus:outline-none"
+                className="mt-1 block w-full min-w-[16rem] border border-line bg-ground px-3 py-2 text-sm text-ink caret-violet-ink focus:border-violet-ink focus:outline-none"
               />
             </label>
             <button
               type="button"
               disabled={pending}
               onClick={hide}
-              className="inline-flex h-11 items-center gap-2 rounded-card border border-signal-danger/60 px-4 text-sm font-semibold text-signal-danger hover:bg-signal-danger/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-50"
+              className="inline-flex h-11 items-center gap-2 border border-signal-danger/60 px-4 text-sm font-semibold text-signal-danger hover:bg-signal-danger/10 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
             >
               <EyeOff aria-hidden="true" className="h-4 w-4" />
               Hide {kindLabel}

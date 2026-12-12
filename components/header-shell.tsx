@@ -1,43 +1,47 @@
-"use client";
+import Link from "next/link";
 
 /**
- * The outer chrome of the site header. The server component renders the logo,
- * the controls, and the nav trigger and passes them in as `children`, so no
- * functionality moves to the client.
+ * The outer chrome of the site header: the masthead. It is not sticky. It
+ * scrolls away with the page, so nothing on the site is positioned against a
+ * header height any more (a sticky row uses top-0, or the bookmark bar's height
+ * where that bar is docked).
  *
- * The header is now one edge-to-edge bar on every page, sticky at the top, 72px
- * tall, always painted. It used to be transparent while the page was scrolled
- * to the top and condense into a floating pill on scroll. That made sense when
- * it was the only chrome; it does not now that a navigation rail runs down the
- * left of every page and the header's left cell is the top of that rail. A pill
- * cannot sit on top of a rail.
- *
- * Height is fixed at 72px, which the rail, the breadcrumb bar, and every
- * sticky row on the site are positioned against.
+ * The server component renders the strip, the main row, the sub navigation row
+ * and the compact phone header and passes them in as `children`.
  */
-
-import { useEffect, useState } from "react";
-
 export function HeaderShell({ children }: { children: React.ReactNode }) {
-  const [scrolled, setScrolled] = useState(false);
+  return <header className="relative z-40">{children}</header>;
+}
 
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
+/**
+ * The logo link: the mark plus "FF Beacon" in the display face. The visible
+ * wordmark is hidden from assistive tech because the link's own name,
+ * "FF Beacon home", already says it. `compact` is the phone size (28 px mark,
+ * 26 px wordmark); the default is the desktop size (40 px mark, 36 px wordmark).
+ */
+export function HeaderBrand({ compact = false }: { compact?: boolean }) {
+  const size = compact ? 28 : 40;
   return (
-    <header
-      data-header-state={scrolled ? "condensed" : "docked"}
-      className={`sticky top-0 z-40 h-[4.5rem] border-b bg-surface-elevated/95 transition-shadow duration-300 motion-reduce:transition-none ${
-        scrolled
-          ? "border-line-accent shadow-lg shadow-black/50"
-          : "border-line shadow-none"
-      }`}
+    <Link
+      href="/"
+      aria-label="FF Beacon home"
+      className="inline-flex min-h-[44px] shrink-0 items-center gap-2.5 no-underline"
     >
-      <div className="flex h-full items-center">{children}</div>
-    </header>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/img/ff-beacon-mark-96.png"
+        alt=""
+        width={size}
+        height={size}
+        style={{ width: size, height: size }}
+        className="shrink-0"
+      />
+      <span
+        aria-hidden="true"
+        className={`ss-display ${compact ? "text-[26px]" : "text-[36px]"}`}
+      >
+        FF Beacon
+      </span>
+    </Link>
   );
 }

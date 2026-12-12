@@ -11,9 +11,9 @@ export function LoadingCard({ label = "Loading draft..." }: { label?: string }) 
   return (
     <div
       role="status"
-      className="flex items-center gap-3 rounded-card border border-line bg-surface/60 p-6 text-sm text-ink-muted"
+      className="flex items-center gap-3 border border-line bg-surface/60 p-6 text-sm text-ink-muted"
     >
-      <Loader2 aria-hidden="true" className="h-5 w-5 animate-spin text-brand-cyan" />
+      <Loader2 aria-hidden="true" className="h-5 w-5 animate-spin text-accent" />
       <span>{label}</span>
     </div>
   );
@@ -23,7 +23,7 @@ export function ErrorCard({ message }: { message: string }) {
   return (
     <div
       role="alert"
-      className="flex items-start gap-3 rounded-card border border-signal-danger/40 bg-signal-danger/10 p-4 text-sm text-signal-danger"
+      className="flex items-start gap-3 border border-signal-danger/40 bg-signal-danger/10 p-4 text-sm text-signal-danger"
     >
       <AlertTriangle aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0" />
       <p>{message}</p>
@@ -53,10 +53,10 @@ export function EmptyCard({
 }) {
   const Heading = (`h${headingLevel}` as const) as "h2" | "h3" | "h4";
   return (
-    <div className="flex items-start gap-4 rounded-card border border-dashed border-line bg-base/40 p-6">
+    <div className="flex items-start gap-4 border border-dashed border-line bg-ground/40 p-6">
       <span
         aria-hidden="true"
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-card border border-line bg-surface text-brand-cyan"
+        className="flex h-11 w-11 shrink-0 items-center justify-center border border-line bg-surface text-accent"
       >
         <Inbox className="h-5 w-5" />
       </span>
@@ -102,7 +102,7 @@ export function NotStartedCard({
   const Heading = (`h${headingLevel}` as const) as "h2" | "h3" | "h4";
   return (
     <div
-      className="relative overflow-hidden rounded-modal border border-brand-purple/25 bg-surface/40 p-6 sm:p-8"
+      className="relative overflow-hidden border border-violet-ink/25 bg-surface/40 p-6 sm:p-8"
       style={{
         backgroundImage:
           "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.10) 0%, transparent 55%), radial-gradient(ellipse at 100% 0%, rgba(34, 211, 238, 0.08) 0%, transparent 60%)",
@@ -120,12 +120,12 @@ export function NotStartedCard({
       <div className="flex items-start gap-4">
         <span
           aria-hidden="true"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-card border border-brand-cyan/40 bg-base text-brand-cyan"
+          className="flex h-11 w-11 shrink-0 items-center justify-center border border-accent/40 bg-ground text-accent"
         >
           <Icon className="h-5 w-5" />
         </span>
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
             {eyebrow}
           </p>
           <Heading className="mt-1 text-lg font-semibold tracking-tight text-ink sm:text-xl">
@@ -136,7 +136,7 @@ export function NotStartedCard({
             <ul role="list" className="mt-4 space-y-1.5">
               {points.map((point) => (
                 <li key={point} className="flex items-start gap-2 text-sm text-ink-muted">
-                  <span aria-hidden="true" className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-brand-cyan" />
+                  <span aria-hidden="true" className="mt-1.5 h-1 w-1 shrink-0 bg-lamp" />
                   <span>{point}</span>
                 </li>
               ))}

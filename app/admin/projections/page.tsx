@@ -36,7 +36,7 @@ export default async function ProjectionsPage({
   return (
     <div className="space-y-8">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-brand-cyan">
+        <p className="text-xs font-semibold uppercase tracking-wider text-accent">
           Values, Rankings, and Sources
         </p>
         <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
@@ -57,7 +57,7 @@ export default async function ProjectionsPage({
 
       <section
         aria-labelledby="scoreboard-how-to-read"
-        className="rounded-card border border-line bg-surface/60 p-5"
+        className="border border-line bg-surface/60 p-5"
       >
         <h2
           id="scoreboard-how-to-read"
@@ -133,10 +133,10 @@ export default async function ProjectionsPage({
               key={basis}
               href={`/admin/projections?scoring=${basis}`}
               aria-current={active ? "page" : undefined}
-              className={`inline-flex min-h-[44px] items-center rounded-full border px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
+              className={`inline-flex min-h-[44px] items-center border px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                 active
-                  ? "border-brand-cyan/50 bg-brand-cyan/10 text-brand-cyan"
-                  : "border-line bg-surface/60 text-ink-muted hover:border-brand-cyan/30 hover:text-ink"
+                  ? "border-accent/50 bg-accent/10 text-accent"
+                  : "border-line bg-surface/60 text-ink-muted hover:border-accent/30 hover:text-ink"
               }`}
             >
               {SCOREBOARD_SCORING_LABELS[basis]}
@@ -146,7 +146,7 @@ export default async function ProjectionsPage({
       </nav>
 
       {scoreboard.sources.length === 0 ? (
-        <p className="rounded-card border border-line bg-surface/40 p-6 text-sm text-ink-muted">
+        <p className="border border-line bg-surface/40 p-6 text-sm text-ink-muted">
           No graded projections yet. This fills in once{" "}
           <code>player_weekly_projections</code> has rows for a season that
           has started playing games.
@@ -191,7 +191,7 @@ function SourceSection({
       <h2 id={headingId} className="text-lg font-semibold tracking-tight text-ink">
         {sourceDisplayName(source)}
       </h2>
-      <div className="mt-3 overflow-x-auto rounded-card border border-line">
+      <div className="mt-3 overflow-x-auto border border-line">
         <table className="w-full text-sm">
           <caption className="sr-only">
             {sourceDisplayName(source)} projection accuracy, {scoringLabel} scoring, pooled
@@ -257,7 +257,7 @@ function ScoreboardRow({
       <td className="px-3 py-2 text-right tabular-nums text-ink-muted">
         {row.weeksGraded.toLocaleString("en-US")}
         {thin ? (
-          <span className="ml-1.5 inline-flex items-center rounded-full border border-signal-warning/40 bg-signal-warning/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-signal-warning">
+          <span className="ml-1.5 inline-flex items-center border border-signal-warning/40 bg-signal-warning/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-signal-warning">
             Thin sample
           </span>
         ) : null}

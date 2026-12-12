@@ -186,7 +186,7 @@ export default async function LeagueLeaderboardsPage({
             an h2. */}
         <section
           aria-labelledby="leaderboards-intro"
-          className="relative overflow-hidden rounded-modal border border-line-accent p-5 sm:p-6"
+          className="relative overflow-hidden border border-line-accent p-5 sm:p-6"
           style={{
             backgroundImage:
               "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.16) 0%, transparent 55%), radial-gradient(ellipse at 100% 0%, rgba(34, 211, 238, 0.12) 0%, transparent 60%)",
@@ -200,7 +200,7 @@ export default async function LeagueLeaderboardsPage({
                 "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
             }}
           />
-          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-brand-cyan">Bragging rights</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-accent">Bragging rights</p>
           <h2 id="leaderboards-intro" className="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
             Leaderboards
           </h2>
@@ -563,9 +563,9 @@ function BodySkeleton() {
       <p role="status" className="text-sm text-ink-muted">
         Loading the leaderboards
       </p>
-      <div className="h-11 animate-pulse rounded-full bg-surface/60 motion-reduce:animate-none" />
-      <div className="h-64 animate-pulse rounded-modal bg-surface/60 motion-reduce:animate-none" />
-      <div className="h-96 animate-pulse rounded-modal bg-surface/60 motion-reduce:animate-none" />
+      <div className="h-11 animate-pulse bg-surface/60 motion-reduce:animate-none" />
+      <div className="h-64 animate-pulse bg-surface/60 motion-reduce:animate-none" />
+      <div className="h-96 animate-pulse bg-surface/60 motion-reduce:animate-none" />
     </div>
   );
 }

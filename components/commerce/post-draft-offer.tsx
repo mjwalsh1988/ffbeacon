@@ -50,10 +50,10 @@ function TierRow({
 }) {
   return (
     <li
-      className={`flex flex-col gap-4 rounded-card border p-4 sm:p-5 ${
+      className={`flex flex-col gap-4 border p-4 sm:p-5 ${
         lead
-          ? "border-brand-cyan/60 bg-base/70 ring-1 ring-brand-cyan/40 shadow-[0_0_48px_-16px_rgba(34,211,238,0.55)]"
-          : "border-line-accent bg-base/60"
+          ? "border-accent/60 bg-ground/70 ring-1 ring-focus/40 "
+          : "border-line-accent bg-ground/60"
       }`}
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -61,16 +61,16 @@ function TierRow({
         {product.badge && <StatusChip chip={{ word: product.badge, tone: "purple" }} />}
       </div>
       <Price cents={product.price_cents} />
-      <p className="text-sm font-medium text-brand-cyan">
+      <p className="text-sm font-medium text-accent">
         In your My Beacon portal {withinDays(product.turnaround_days)} of payment
       </p>
       {product.tagline && <p className="text-sm leading-relaxed text-ink-muted">{product.tagline}</p>}
       <Link
         href={href as Route}
-        className={`mt-auto inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-card px-5 py-2.5 text-sm font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
+        className={`mt-auto inline-flex min-h-12 w-full items-center justify-center gap-2 px-5 py-2.5 text-sm font-bold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
           lead
-            ? "bg-beacon text-black hover:opacity-90"
-            : "border border-line-accent bg-surface text-ink hover:border-brand-cyan/60 hover:text-brand-cyan"
+            ? "bg-violet text-on-violet hover:opacity-90"
+            : "border border-line-accent bg-surface text-on-violet hover:border-accent/60 hover:text-accent"
         }`}
       >
         Order the {product.name}
@@ -102,7 +102,7 @@ export function PostDraftOffer({
   return (
     <section
       aria-labelledby="otc-post-draft-offer-title"
-      className={`relative overflow-hidden rounded-modal border border-brand-purple/40 p-5 shadow-[0_0_110px_-50px_rgba(168,85,247,0.75)] sm:p-7 ${OFFER_SURFACE}`}
+      className={`relative overflow-hidden border border-violet-ink/40 p-5 sm:p-7 ${OFFER_SURFACE}`}
     >
       <span
         aria-hidden="true"
@@ -112,10 +112,10 @@ export function PostDraftOffer({
       {!booked && <OfferView placement="on-the-clock" />}
 
       <div className="relative">
-        <p className="flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+        <p className="flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">
           <span
             aria-hidden="true"
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-card border border-brand-cyan/40 bg-base text-brand-cyan"
+            className="flex h-7 w-7 shrink-0 items-center justify-center border border-accent/40 bg-ground text-accent"
           >
             <PenLine className="h-3.5 w-3.5" />
           </span>
@@ -152,7 +152,7 @@ export function PostDraftOffer({
                 ways ? `Pay by ${ways}, one time` : "One-time payment, no subscription",
               ].map((point) => (
                 <li key={point} className="flex items-start gap-2 text-sm leading-snug text-ink-muted">
-                  <Check aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-brand-cyan" />
+                  <Check aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
                   <span className="min-w-0">{point}</span>
                 </li>
               ))}

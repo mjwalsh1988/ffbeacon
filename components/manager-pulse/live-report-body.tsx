@@ -71,7 +71,7 @@ export function LiveReportBody({
         headingLevel={headingLevel}
         controls={
           <Suspense
-            fallback={<div className="h-11 w-64 rounded-card bg-surface/60" aria-hidden="true" />}
+            fallback={<div className="h-11 w-64 bg-surface/60" aria-hidden="true" />}
           >
             <LensSwitch lens={lens} counts={counts} />
           </Suspense>

@@ -14,8 +14,8 @@ const TONES: Record<FigureTone, string> = {
   positive: "text-signal-positive",
   warning: "text-signal-warning",
   danger: "text-signal-danger",
-  cyan: "text-brand-cyan",
-  purple: "text-brand-purple-light",
+  cyan: "text-accent",
+  purple: "text-violet-ink",
   ink: "text-ink",
 };
 

@@ -104,10 +104,10 @@ export function LeagueKey({
 
   return (
     <div
-      className={`overflow-hidden rounded-card border border-line bg-surface/40 ${className}`}
+      className={`overflow-hidden border border-line bg-surface/40 ${className}`}
     >
       <div className="border-b border-line bg-surface/60 px-4 py-3">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">
           Key
         </p>
         <h3 id={headingId} className="mt-0.5 text-sm font-semibold text-ink">
@@ -150,7 +150,7 @@ export function LeagueKey({
             {FIGURE_ENTRIES.map((entry) => (
               <div
                 key={entry.term}
-                className="rounded-card border border-line bg-base/40 px-3 py-2"
+                className="border border-line bg-ground/40 px-3 py-2"
               >
                 <dt className="text-[11px] font-semibold text-ink">
                   {entry.term}
@@ -199,7 +199,7 @@ function Section({
  */
 function KeyCard({ badge, blurb }: { badge: React.ReactNode; blurb: string }) {
   return (
-    <div className="rounded-card border border-line bg-base/40 px-3 py-2">
+    <div className="border border-line bg-ground/40 px-3 py-2">
       <dt>{badge}</dt>
       <dd className="mt-1.5 text-xs leading-relaxed text-ink-muted">{blurb}</dd>
     </div>

@@ -47,7 +47,7 @@ import {
 } from "./actions";
 
 const inputCls =
-  "mt-1 min-h-11 w-full rounded-card border border-line bg-base px-3 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+  "mt-1 min-h-11 w-full border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 export interface WebhookOption {
   id: string;
@@ -218,7 +218,7 @@ export function WouldYouRatherSettingsManager({
           onChange={(id) => patch({ discord: { ...settings.discord, webhook_id: id } })}
         />
 
-        <fieldset className="rounded-card border border-line bg-base/40 p-4">
+        <fieldset className="border border-line bg-ground/40 p-4">
           <legend className="px-1 text-xs font-medium text-ink">
             A channel per league type
           </legend>
@@ -275,7 +275,7 @@ export function WouldYouRatherSettingsManager({
           onChange={(ids) => patch({ discord: { ...settings.discord, mention_role_ids: ids } })}
         />
 
-        <p className="rounded-card border border-line bg-base/50 px-3 py-2.5 text-xs leading-relaxed text-ink-muted">
+        <p className="border border-line bg-ground/50 px-3 py-2.5 text-xs leading-relaxed text-ink-muted">
           <span className="font-medium text-ink">Current schedule: </span>
           {settings.discord.enabled
             ? describeSchedule(settings.discord.post_hours)
@@ -309,7 +309,7 @@ export function WouldYouRatherSettingsManager({
             save();
           }}
           disabled={saving}
-          className="inline-flex min-h-11 items-center gap-2 rounded-card bg-beacon px-5 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex min-h-11 items-center gap-2 bg-violet px-5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Check aria-hidden="true" className="h-4 w-4" />
           {saving ? "Saving" : dirty ? "Save changes" : "Saved"}
@@ -320,7 +320,7 @@ export function WouldYouRatherSettingsManager({
             setSettings(DEFAULT_WOULD_YOU_RATHER_SETTINGS);
             setStatus(null);
           }}
-          className="inline-flex min-h-11 items-center gap-2 rounded-card border border-line bg-base px-4 text-sm font-medium text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="inline-flex min-h-11 items-center gap-2 border border-line bg-ground px-4 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           <RotateCcw aria-hidden="true" className="h-4 w-4" />
           Reset the form to defaults
@@ -334,7 +334,7 @@ export function WouldYouRatherSettingsManager({
 
       {status && (
         <p
-          className={`flex items-start gap-2 rounded-card border px-3.5 py-3 text-sm leading-relaxed ${
+          className={`flex items-start gap-2 border px-3.5 py-3 text-sm leading-relaxed ${
             status.tone === "ok"
               ? "border-signal-success/40 bg-signal-success/10 text-ink"
               : "border-signal-danger/40 bg-signal-danger/10 text-ink"
@@ -380,7 +380,7 @@ export function WouldYouRatherSettingsManager({
                 );
               })
             }
-            className="inline-flex min-h-11 items-center gap-2 rounded-card border border-line bg-base px-4 text-sm font-medium text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-11 items-center gap-2 border border-line bg-ground px-4 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Sprout aria-hidden="true" className="h-4 w-4" />
             {running ? "Working" : "Add trades to the pool"}
@@ -401,7 +401,7 @@ export function WouldYouRatherSettingsManager({
                 );
               })
             }
-            className="inline-flex min-h-11 items-center gap-2 rounded-card border border-line bg-base px-4 text-sm font-medium text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-11 items-center gap-2 border border-line bg-ground px-4 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Send aria-hidden="true" className="h-4 w-4" />
             {running ? "Working" : "Post a poll to Discord now"}
@@ -430,7 +430,7 @@ function Group({
   children: React.ReactNode;
 }) {
   return (
-    <fieldset className="rounded-modal border border-line bg-surface/40 p-5">
+    <fieldset className="border border-line bg-surface/40 p-5">
       <legend className="px-1 text-sm font-semibold text-ink">{legend}</legend>
       {note && <p className="mb-4 max-w-2xl text-xs leading-relaxed text-ink-muted">{note}</p>}
       <div className="space-y-4">{children}</div>
@@ -460,7 +460,7 @@ function Toggle({
           checked={checked}
           aria-describedby={hint ? hintId : undefined}
           onChange={(e) => onChange(e.target.checked)}
-          className="h-5 w-5 shrink-0 rounded border-line bg-base text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="h-5 w-5 shrink-0 border-line bg-ground text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         />
         <span className="text-sm text-ink">{label}</span>
       </label>
@@ -627,10 +627,10 @@ function PostHours({
           return (
             <label
               key={hour}
-              className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-card border px-2.5 text-xs transition-colors ${
+              className={`flex min-h-11 cursor-pointer items-center gap-2 border px-2.5 text-xs transition-colors ${
                 on
-                  ? "border-brand-cyan/60 bg-brand-cyan/10 text-brand-cyan"
-                  : "border-line bg-base text-ink-muted hover:border-line-accent"
+                  ? "border-accent/60 bg-accent/10 text-accent"
+                  : "border-line bg-ground text-ink-muted hover:border-line-accent"
               }`}
             >
               <input
@@ -638,7 +638,7 @@ function PostHours({
                 checked={on}
                 onChange={() => toggle(hour)}
                 aria-describedby={`${groupId}-hint`}
-                className="h-4 w-4 shrink-0 rounded border-line bg-base text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="h-4 w-4 shrink-0 border-line bg-ground text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               />
               <span className="tabular-nums">{describePostHour(hour)}</span>
             </label>

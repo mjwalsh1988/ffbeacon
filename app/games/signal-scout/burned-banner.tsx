@@ -12,7 +12,7 @@ export function BurnedBanner() {
   return (
     <div
       role="alert"
-      className="mt-4 flex items-start gap-2 rounded-card border border-signal-danger/40 bg-signal-danger/10 px-4 py-3"
+      className="mt-4 flex items-start gap-2 border border-signal-danger/40 bg-signal-danger/10 px-4 py-3"
     >
       <Flame aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-signal-danger" />
       <p className="text-sm">

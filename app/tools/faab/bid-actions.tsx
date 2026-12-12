@@ -69,7 +69,7 @@ export function BidActions({
   const imageHref = shareImageHref(view, goal);
 
   return (
-    <div className="rounded-card border border-line bg-surface/40 p-4">
+    <div className="border border-line bg-surface/40 p-4">
       <div className="flex flex-wrap gap-3">
         <button
           type="button"
@@ -80,10 +80,10 @@ export function BidActions({
               "Copied the bid to your clipboard.",
             )
           }
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-card border border-line bg-base px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="inline-flex min-h-11 items-center justify-center gap-2 border border-line bg-ground px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           {copied === "bid" ? (
-            <Check aria-hidden="true" className="h-4 w-4 text-brand-cyan" />
+            <Check aria-hidden="true" className="h-4 w-4 text-accent" />
           ) : (
             <Copy aria-hidden="true" className="h-4 w-4" />
           )}
@@ -102,10 +102,10 @@ export function BidActions({
                 "Copied a link to the share image.",
               )
             }
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-card border border-line bg-base px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex min-h-11 items-center justify-center gap-2 border border-line bg-ground px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             {copied === "image" ? (
-              <Check aria-hidden="true" className="h-4 w-4 text-brand-cyan" />
+              <Check aria-hidden="true" className="h-4 w-4 text-accent" />
             ) : (
               <ImageDown aria-hidden="true" className="h-4 w-4" />
             )}
@@ -129,7 +129,7 @@ export function BidActions({
             readOnly
             value={manualText}
             onFocus={(event) => event.currentTarget.select()}
-            className="mt-2 min-h-11 w-full rounded-card border border-line bg-base px-3 py-2.5 text-sm text-ink focus:border-brand-purple focus:outline-none focus:ring-2 focus:ring-brand-purple/30"
+            className="mt-2 min-h-11 w-full border border-line bg-ground px-3 py-2.5 text-sm text-ink focus:border-violet-ink focus:outline-none focus:ring-2 focus:ring-violet-ink/30"
           />
         </div>
       )}

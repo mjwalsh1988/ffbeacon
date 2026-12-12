@@ -41,7 +41,7 @@ export function TeamAnthem({ team }: { team: NflTeamRow }) {
     <section
       aria-label={`${team.name} team chant: ${team.chant}`}
       style={colorStyle}
-      className="team-anthem relative isolate overflow-hidden rounded-modal border border-line"
+      className="team-anthem relative isolate overflow-hidden border border-line"
     >
       {/* 1. Base flowing team-color gradient. */}
       <div aria-hidden="true" className="team-anthem-sweep absolute inset-0" />
@@ -82,7 +82,7 @@ export function TeamAnthem({ team }: { team: NflTeamRow }) {
 
       <div className="relative flex items-center justify-between gap-4 px-5 py-4">
         {/* Localized faded-black plate keeps the chant legible over any color. */}
-        <div className="min-w-0 max-w-full rounded-xl bg-black/45 px-4 py-2.5 shadow-lg ring-1 ring-white/10 backdrop-blur-[2px]">
+        <div className="min-w-0 max-w-full bg-black/45 px-4 py-2.5 ring-1 ring-white/10">
           <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/75">
             <Megaphone aria-hidden="true" className="h-3.5 w-3.5" />
             Team chant
@@ -102,7 +102,7 @@ export function TeamAnthem({ team }: { team: NflTeamRow }) {
           {swatches.map((s) => (
             <li
               key={s.label}
-              className="h-4 w-9 rounded-full shadow-sm ring-1 ring-inset ring-white/50"
+              className="h-4 w-9 ring-1 ring-inset ring-white/50"
               style={{ backgroundColor: s.color }}
             />
           ))}

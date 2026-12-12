@@ -126,9 +126,9 @@ export default async function SignalCheckSharePage({
               />
             )}
 
-            <div className="mt-6 rounded-card border border-line bg-surface/40 p-4 sm:p-5">
+            <div className="mt-6 border border-line bg-surface/40 p-4 sm:p-5">
               <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-                <ScrollText aria-hidden="true" className="h-4 w-4 text-brand-cyan" />
+                <ScrollText aria-hidden="true" className="h-4 w-4 text-accent" />
                 What this means
               </p>
               <p className="mt-2 text-base leading-relaxed text-ink-muted">{payload.explanation}</p>
@@ -140,15 +140,15 @@ export default async function SignalCheckSharePage({
                 return (
                   <div
                     key={s.side}
-                    className={`rounded-card border p-4 ${
-                      isWinner ? "border-brand-cyan/50 bg-brand-cyan/[0.04]" : "border-line bg-surface/40"
+                    className={`border p-4 ${
+                      isWinner ? "border-accent/50 bg-accent/[0.04]" : "border-line bg-surface/40"
                     }`}
                   >
                     <div className="flex items-baseline justify-between gap-2">
                       <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
                         {sideName(s)}
                         {isWinner && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-brand-cyan/15 px-2 py-0.5 text-xs font-medium text-brand-cyan">
+                          <span className="inline-flex items-center gap-1 bg-accent/15 px-2 py-0.5 text-xs font-medium text-accent">
                             <Trophy aria-hidden="true" className="h-3 w-3" />
                             Winner
                           </span>
@@ -212,7 +212,7 @@ export default async function SignalCheckSharePage({
             <div className="mt-8">
               <Link
                 href="/tools/trade-calculator"
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-card bg-beacon px-4 py-2.5 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="inline-flex min-h-11 items-center gap-1.5 bg-violet px-4 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 Analyze your own trade in the Signal Check Trade Calculator
                 <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />

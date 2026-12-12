@@ -35,7 +35,7 @@ export function ServedTradeRow({
   const [pending, startTransition] = useTransition();
 
   return (
-    <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-card border border-line bg-base/40 px-3.5 py-3">
+    <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border border-line bg-ground/40 px-3.5 py-3">
       <div className="min-w-0">
         <p className="truncate text-sm font-medium text-ink">{label}</p>
         <p className="text-xs text-ink-subtle">
@@ -64,7 +64,7 @@ export function ServedTradeRow({
                 setConfirming(false);
               })
             }
-            className="inline-flex min-h-11 items-center gap-2 rounded-card border border-signal-danger/50 bg-signal-danger/10 px-3.5 text-sm font-semibold text-signal-danger transition-colors hover:bg-signal-danger/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex min-h-11 items-center gap-2 border border-signal-danger/50 bg-signal-danger/10 px-3.5 text-sm font-semibold text-signal-danger transition-colors hover:bg-signal-danger/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-60"
           >
             {pending && <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />}
             Confirm retire
@@ -72,7 +72,7 @@ export function ServedTradeRow({
           <button
             type="button"
             onClick={() => setConfirming(false)}
-            className="inline-flex min-h-11 items-center rounded-card border border-line bg-base px-3.5 text-sm font-medium text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex min-h-11 items-center border border-line bg-ground px-3.5 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             Cancel
           </button>
@@ -84,7 +84,7 @@ export function ServedTradeRow({
           // Names the trade, so a reader tabbing a list of ten of these hears
           // which one each button belongs to rather than "Retire" ten times.
           aria-label={`Retire ${label}`}
-          className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-card border border-line bg-base px-3.5 text-sm font-medium text-ink transition-colors hover:border-signal-danger/60 hover:text-signal-danger focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="inline-flex min-h-11 shrink-0 items-center gap-2 border border-line bg-ground px-3.5 text-sm font-medium text-ink transition-colors hover:border-signal-danger/60 hover:text-signal-danger focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           <Archive aria-hidden="true" className="h-4 w-4" />
           Retire

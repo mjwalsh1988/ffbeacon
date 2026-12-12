@@ -23,7 +23,7 @@ import { BLOCK_LINK_CLASS } from "./block-shell";
 const WEEKS = Array.from({ length: 18 }, (_, i) => i + 1);
 
 const SELECT_CLASS =
-  "min-h-11 rounded-card border border-line bg-base px-3 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+  "min-h-11 border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 function playerCell(r: TimelineRow) {
   // On its own in a card, so it takes the house 44px tap target.
@@ -60,7 +60,7 @@ export function ReturnPlanner({
 
   return (
     <div>
-      <div className="flex flex-wrap items-end gap-3 rounded-card border border-line bg-surface/60 p-3">
+      <div className="flex flex-wrap items-end gap-3 border border-line bg-surface/60 p-3">
         <label className="flex flex-col gap-1 text-xs font-semibold uppercase tracking-wide text-ink-subtle">
           From week
           <select id={`${id}-from`} value={from} onChange={(e) => setFrom(Number(e.target.value))} className={SELECT_CLASS}>
@@ -92,8 +92,8 @@ export function ReturnPlanner({
         {back.length > 0 && (
           <ul role="list" className="mt-2 grid gap-1.5 sm:grid-cols-2">
             {back.map((r, i) => (
-              <li key={`${r.slug ?? r.name}-${i}`} className="flex min-h-11 items-center gap-3 rounded-md border border-line/70 bg-surface/50 px-3 py-1.5">
-                <span className="shrink-0 rounded-full bg-brand-cyan/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-brand-cyan">{`Week ${r.returnWeek}`}</span>
+              <li key={`${r.slug ?? r.name}-${i}`} className="flex min-h-11 items-center gap-3 border border-line/70 bg-surface/50 px-3 py-1.5">
+                <span className="shrink-0 bg-accent/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-accent">{`Week ${r.returnWeek}`}</span>
                 <span className="min-w-0">
                   <span className="block break-words text-sm">{playerCell(r)}</span>
                   <span className="block text-[11px] text-ink-subtle">

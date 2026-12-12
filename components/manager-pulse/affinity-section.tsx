@@ -117,7 +117,7 @@ function PlayerTile({
   const theirShare = maxSeasons > 0 ? player.leagueSeasonsRostered / maxSeasons : 0;
 
   return (
-    <li className="rounded-card border border-line bg-base/40 px-3 py-2.5 transition-colors hover:border-brand-cyan/40">
+    <li className="border border-line bg-ground/40 px-3 py-2.5 transition-colors hover:border-accent/40">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           {/* WRAPPED, NEVER TRUNCATED. "TreVeyon Hen..." is not a player a
@@ -127,7 +127,7 @@ function PlayerTile({
           </p>
           <p className="mt-1">
             <span
-              className={`inline-block rounded px-1.5 py-0.5 text-[10px] font-bold ${badgeClass}`}
+              className={`inline-block px-1.5 py-0.5 text-[10px] font-bold ${badgeClass}`}
             >
               {player.position ?? (
                 <>
@@ -141,7 +141,7 @@ function PlayerTile({
         <div className="shrink-0 text-right">
           <p
             className={`font-mono text-3xl font-extrabold leading-none tabular-nums ${
-              variant === "favorite" ? "text-brand-cyan" : "text-ink"
+              variant === "favorite" ? "text-accent" : "text-ink"
             }`}
           >
             {leadValue}
@@ -153,10 +153,10 @@ function PlayerTile({
       {variant === "favorite" && (
         <span
           aria-hidden="true"
-          className="mt-2 block h-1.5 w-full overflow-hidden rounded-full bg-line/50"
+          className="mt-2 block h-1.5 w-full overflow-hidden bg-line/50"
         >
           <span
-            className="block h-full rounded-full bg-beacon"
+            className="block h-full bg-violet"
             style={{ width: `${Math.max(4, Math.round(theirShare * 100))}%` }}
           />
         </span>
@@ -194,7 +194,7 @@ function PlayerFigure({
 
   if (players.length === 0) {
     return (
-      <div className="rounded-card border border-line bg-base/40 p-4">
+      <div className="border border-line bg-ground/40 p-4">
         <h3 className="text-sm font-semibold text-ink">{title}</h3>
         <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">{description}</p>
         <p className="mt-2 text-sm text-ink-muted">{emptyReason}</p>
@@ -286,7 +286,7 @@ function RepeatDrafts({
 
   if (entries.length === 0) {
     return (
-      <div className="rounded-card border border-line bg-base/40 p-4">
+      <div className="border border-line bg-ground/40 p-4">
         <h3 className="text-sm font-semibold text-ink">Drafted more than once</h3>
         <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
           The same player taken in separate drafts, the loudest affinity signal there is.
@@ -302,7 +302,7 @@ function RepeatDrafts({
     value: entry.timesDrafted,
     display: `${entry.timesDrafted}`,
     lead: index === 0,
-    barClass: index === 0 ? "bg-beacon" : "bg-brand-purple/60",
+    barClass: index === 0 ? "bg-violet" : "bg-violet/60",
   });
 
   const shown = entries.slice(0, REPEATS_SHOWN).map(toRow);
@@ -342,7 +342,7 @@ function RepeatDrafts({
       <RankedBars rows={shown} labelWidthClass="sm:w-44" />
       {rest.length > 0 && (
         <details className="group mt-2">
-          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center text-xs font-semibold text-brand-cyan transition-colors hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan">
+          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center text-xs font-semibold text-accent transition-colors hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
             <span className="group-open:hidden">Show the other {rest.length}</span>
             <span className="hidden group-open:inline">Show fewer</span>
           </summary>

@@ -53,11 +53,11 @@ type Announce = (message: string) => void;
 type Direction = "up" | "down";
 
 const focusRing =
-  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+  "focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
-const selectCls = `mt-1 min-h-11 w-full rounded-card border border-line bg-base px-3 text-sm text-ink ${focusRing}`;
+const selectCls = `mt-1 min-h-11 w-full border border-line bg-ground px-3 text-sm text-ink ${focusRing}`;
 
-const buttonCls = `inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-card border border-line bg-base px-3 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan aria-disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:hover:border-line ${focusRing}`;
+const buttonCls = `inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 border border-line bg-ground px-3 text-sm font-semibold text-ink transition-colors hover:border-accent aria-disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:hover:border-line ${focusRing}`;
 
 function domId(...parts: string[]): string {
   return parts
@@ -182,7 +182,7 @@ function OrderList<T extends string>({
       {items.map((item, i) => (
         <li
           key={item}
-          className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-surface/60 px-4 py-2"
+          className="flex flex-wrap items-center justify-between gap-3 border border-line bg-surface/60 px-4 py-2"
         >
           <span className="text-sm text-ink">
             <span className="font-mono text-ink-muted">{i + 1}.</span> {nameOf(item)}
@@ -215,7 +215,7 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} className="rounded-modal border border-line bg-surface/40 p-5">
+    <section aria-labelledby={id} className="border border-line bg-surface/40 p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <h2 id={id} className="text-lg font-semibold text-ink">
           {title}
@@ -262,7 +262,7 @@ function CardRow({
   }
 
   return (
-    <li className={`rounded-card border p-4 shadow-lg ${CARD_ACCENT_CLASSES[card.highlight ?? "none"]}`}>
+    <li className={`border p-4 ${CARD_ACCENT_CLASSES[card.highlight ?? "none"]}`}>
       <fieldset>
         <legend className="text-sm font-semibold text-ink">
           <span className="font-mono text-ink-muted">{index + 1}.</span> {title}
@@ -432,7 +432,7 @@ function GridPreview({
                   <div
                     key={card.href}
                     style={{ gridColumn: `span ${span}` }}
-                    className={`rounded-card border px-3 py-2 text-xs text-ink ${CARD_ACCENT_CLASSES[card.highlight ?? "none"]}`}
+                    className={`border px-3 py-2 text-xs text-ink ${CARD_ACCENT_CLASSES[card.highlight ?? "none"]}`}
                   >
                     <span className="block font-medium">{TOOL_TITLES[card.href]}</span>
                     {/* Visible words, not only a border color, so the preview
@@ -447,7 +447,7 @@ function GridPreview({
               {row.empty > 0 && (
                 <div
                   style={{ gridColumn: `span ${row.empty}` }}
-                  className="rounded-card border border-dashed border-line px-3 py-2 text-xs text-ink-muted"
+                  className="border border-dashed border-line px-3 py-2 text-xs text-ink-muted"
                 >
                   <span className="sr-only">then </span>
                   {describeEmpty(row.empty, columns)}
@@ -631,7 +631,7 @@ export function SiteLayoutManager({
         />
       </Section>
 
-      <section aria-labelledby="layout-blueprint-strip" className="rounded-modal border border-line bg-surface/40 p-4 sm:p-5">
+      <section aria-labelledby="layout-blueprint-strip" className="border border-line bg-surface/40 p-4 sm:p-5">
         <h2 id="layout-blueprint-strip" className="text-sm font-semibold tracking-tight text-ink">
           Homepage Team Blueprint strip
         </h2>
@@ -646,7 +646,7 @@ export function SiteLayoutManager({
             onChange={(e) =>
               patch((s) => ({ ...s, homepage: { ...s.homepage, blueprintStrip: { enabled: e.target.checked } } }))
             }
-            className="h-5 w-5 shrink-0 rounded border-line bg-base text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="h-5 w-5 shrink-0 border-line bg-ground text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           />
           Show the strip
         </label>
@@ -678,13 +678,13 @@ export function SiteLayoutManager({
           ))}
         </ol>
 
-        <div className="mt-6 grid gap-6 rounded-card border border-line bg-base/60 p-4 lg:grid-cols-2">
+        <div className="mt-6 grid gap-6 border border-line bg-ground/60 p-4 lg:grid-cols-2">
           <GridPreview cards={cards} columns={3} heading="Preview on a wide screen, three columns" />
           <GridPreview cards={cards} columns={2} heading="Preview on a tablet, two columns" />
         </div>
       </Section>
 
-      <section aria-labelledby="layout-save" className="rounded-modal border border-line bg-surface/40 p-5">
+      <section aria-labelledby="layout-save" className="border border-line bg-surface/40 p-5">
         <h2 id="layout-save" className="text-lg font-semibold text-ink">
           Save layout
         </h2>
@@ -693,7 +693,7 @@ export function SiteLayoutManager({
         </p>
         {status && (
           <p
-            className={`mt-3 rounded-card border px-3 py-2 text-sm ${
+            className={`mt-3 border px-3 py-2 text-sm ${
               status.tone === "ok"
                 ? "border-signal-success/40 bg-signal-success/10 text-signal-success"
                 : "border-signal-danger/40 bg-signal-danger/10 text-signal-danger"
@@ -707,7 +707,7 @@ export function SiteLayoutManager({
             type="button"
             onClick={save}
             aria-disabled={saving || undefined}
-            className={`inline-flex min-h-11 items-center gap-2 rounded-card bg-beacon px-4 py-2.5 text-sm font-semibold text-black transition-opacity hover:opacity-90 aria-disabled:opacity-60 ${focusRing}`}
+            className={`inline-flex min-h-11 items-center gap-2 bg-violet px-4 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 aria-disabled:opacity-60 ${focusRing}`}
           >
             <Check aria-hidden="true" className="h-4 w-4" />
             {saving ? "Saving..." : "Save layout"}

@@ -20,7 +20,7 @@ import type { PassedOn } from "@/lib/on-the-clock/draft-recap";
 export function PassedOnPanel({ entries }: { entries: PassedOn[] }) {
   if (entries.length === 0) {
     return (
-      <p className="rounded-card border border-dashed border-line bg-surface/40 px-3 py-2 text-sm text-ink-muted">
+      <p className="border border-dashed border-line bg-surface/40 px-3 py-2 text-sm text-ink-muted">
         At every one of your picks you took the most valuable player on the board. That is rarer
         than it sounds.
       </p>
@@ -31,7 +31,7 @@ export function PassedOnPanel({ entries }: { entries: PassedOn[] }) {
       tabIndex={0}
       role="region"
       aria-label="What your picks cost you, scrollable"
-      className="overflow-x-auto rounded-card border border-line focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-cyan"
+      className="overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus"
     >
       <table className="w-max min-w-full border-collapse text-sm sm:w-full">
         <caption className="sr-only">
@@ -107,7 +107,7 @@ export function RecapBox({ text }: { text: string }) {
         <button
           type="button"
           onClick={() => void copy()}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-base px-3 py-2 text-sm font-semibold text-ink hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-3 py-2 text-sm font-semibold text-ink hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           {copied ? (
             <Check aria-hidden="true" className="h-4 w-4 text-emerald-300" />
@@ -128,7 +128,7 @@ export function RecapBox({ text }: { text: string }) {
         readOnly
         value={text}
         rows={Math.min(16, text.split("\n").length + 1)}
-        className="w-full rounded-card border border-line bg-base p-3 font-mono text-xs text-ink"
+        className="w-full border border-line bg-ground p-3 font-mono text-xs text-ink"
       />
     </div>
   );
@@ -174,7 +174,7 @@ export function RoomSummary({ build }: { build: () => string }) {
           setText("");
           window.setTimeout(() => setText(buildRef.current()), 60);
         }}
-        className="inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-base px-3 py-1.5 text-xs font-semibold text-ink-muted hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-3 py-1.5 text-xs font-semibold text-ink-muted hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         <Volume2 aria-hidden="true" className="h-3.5 w-3.5" />
         Read the room

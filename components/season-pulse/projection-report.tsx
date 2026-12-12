@@ -34,9 +34,9 @@ function positionLabel(position: PositionGrade["position"]): string {
 function RateBar({ rate }: { rate: number | null }) {
   const width = rate === null ? 0 : Math.round(rate * 100);
   return (
-    <span aria-hidden="true" className="relative block h-2.5 w-full overflow-hidden rounded-full bg-ink/10">
+    <span aria-hidden="true" className="relative block h-2.5 w-full overflow-hidden bg-ink/10">
       <span
-        className="block h-full rounded-full"
+        className="block h-full "
         style={{ width: `${width}%`, backgroundImage: "linear-gradient(90deg, #A855F7 0%, #22D3EE 100%)" }}
       />
       {/* The halfway mark: a projection that is right on average is beaten half the time. */}
@@ -59,7 +59,7 @@ function ReliabilityList({
   empty: string;
 }) {
   return (
-    <section aria-labelledby={id} className="min-w-0 rounded-2xl border border-line bg-base/40 p-4">
+    <section aria-labelledby={id} className="min-w-0 border border-line bg-ground/40 p-4">
       <h3 id={id} className="text-sm font-semibold text-ink">
         {title}
       </h3>
@@ -134,7 +134,7 @@ export function ProjectionReportPanel({
           role="region"
           aria-label={`${report.sourceName} projection accuracy by position`}
           tabIndex={0}
-          className="beacon-scroll overflow-x-auto rounded-2xl border border-line bg-base/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="ss-scroll overflow-x-auto border border-line bg-ground/40 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           <table className="w-full min-w-[26rem] border-collapse text-left text-sm">
             <caption className="sr-only">
@@ -188,7 +188,7 @@ export function ProjectionReportPanel({
           </table>
         </div>
 
-        <section aria-labelledby={`${idPrefix}-weeks`} className="rounded-2xl border border-line bg-base/40 p-4">
+        <section aria-labelledby={`${idPrefix}-weeks`} className="border border-line bg-ground/40 p-4">
           <h3 id={`${idPrefix}-weeks`} className="text-sm font-semibold text-ink">
             Beat rate by week
           </h3>
@@ -201,9 +201,9 @@ export function ProjectionReportPanel({
             {report.byWeek.map((w) => (
               <li key={w.week} className="flex min-w-0 flex-1 flex-col items-center gap-1">
                 <span className="font-mono text-xs font-semibold tabular-nums text-ink">{percent(w.beatRate)}</span>
-                <span aria-hidden="true" className="flex h-24 w-full max-w-[2.75rem] items-end rounded-md bg-ink/[0.06]">
+                <span aria-hidden="true" className="flex h-24 w-full max-w-[2.75rem] items-end bg-ink/[0.06]">
                   <span
-                    className="block w-full rounded-md bg-beacon"
+                    className="block w-full bg-violet"
                     style={{ height: `${Math.max(4, Math.round((w.beatRate ?? 0) * 100))}%` }}
                   />
                 </span>

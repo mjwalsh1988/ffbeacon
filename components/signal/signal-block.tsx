@@ -48,7 +48,7 @@ export function SignalBlock({
   return (
     <section aria-labelledby={headingId} className="py-8">
       {eyebrow && (
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
           {eyebrow}
         </p>
       )}
@@ -113,8 +113,8 @@ export async function FeaturedBoardBlock({
       title={board.name}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-base px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-brand-cyan">
-          <ListOrdered aria-hidden="true" className="h-3.5 w-3.5 text-brand-purple" />
+        <span className="inline-flex items-center gap-1.5 border border-line bg-ground px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-accent">
+          <ListOrdered aria-hidden="true" className="h-3.5 w-3.5 text-violet-ink" />
           {scopeLabel(board.scope, board.includesDefenders)}
         </span>
         {board.playerCount > players.length && (
@@ -128,14 +128,14 @@ export async function FeaturedBoardBlock({
         {players.map((p) => (
           <li
             key={p.playerId}
-            className="flex items-center gap-3 rounded-card border border-line/60 bg-base/50 px-3 py-2"
+            className="flex items-center gap-3 border border-line/60 bg-ground/50 px-3 py-2"
           >
             <span className="w-6 shrink-0 text-center font-mono text-sm tabular-nums text-ink-muted">
               {p.rank}
             </span>
             <Link
               href={`/players/${p.slug}`}
-              className="min-w-0 flex-1 truncate text-sm font-medium text-ink hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="min-w-0 flex-1 truncate text-sm font-medium text-ink hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               {p.name}
             </Link>
@@ -150,7 +150,7 @@ export async function FeaturedBoardBlock({
       {board.playerCount > players.length && (
         <Link
           href={`/${handle}/rankings/${board.id}`}
-          className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-brand-cyan hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-accent hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           aria-label={`View the full ${board.name} board`}
         >
           View full board
@@ -174,7 +174,7 @@ export function FeaturedLeagueBlock({
       eyebrow="League Pulse"
       title={league.name}
     >
-      <div className="rounded-card border border-line bg-surface p-4 sm:p-5">
+      <div className="border border-line bg-surface p-4 sm:p-5">
         {/* The league's own logo, where a generic trophy used to sit. It is
             decorative: the league name is the block's heading directly above,
             and a league with no logo gets a same-sized placeholder so the card
@@ -202,7 +202,7 @@ export function FeaturedLeagueBlock({
         </dl>
         <Link
           href={`/leagues/${league.sleeperLeagueId}`}
-          className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-brand-cyan hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-accent hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           aria-label={`Open the ${league.name} league`}
         >
           Open league
@@ -234,7 +234,7 @@ export function LinksBlock({
               href={link.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center justify-between gap-3 rounded-card border border-line bg-surface px-4 py-3 text-sm font-medium text-ink transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="flex items-center justify-between gap-3 border border-line bg-surface px-4 py-3 text-sm font-medium text-ink transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <span className="min-w-0 truncate">{link.label}</span>
               <ExternalLink
@@ -278,7 +278,7 @@ export function FavoritesBlock({
             <dd className="mt-1.5">
               <span
                 style={fill}
-                className="inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold"
+                className="inline-flex h-8 items-center gap-1.5 px-3.5 text-sm font-semibold"
               >
                 <Shield aria-hidden="true" className="h-4 w-4" />
                 {team.name}
@@ -295,12 +295,12 @@ export function FavoritesBlock({
             <dd className="mt-1.5">
               <Link
                 href={`/players/${player.slug}`}
-                className="inline-flex rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="inline-flex focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 aria-label={favoritePlayerLabel(player)}
               >
                 <span
                   style={fill}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold"
+                  className="inline-flex h-8 items-center gap-1.5 px-3.5 text-sm font-semibold"
                 >
                   <Star aria-hidden="true" className="h-4 w-4" />
                   {player.name}

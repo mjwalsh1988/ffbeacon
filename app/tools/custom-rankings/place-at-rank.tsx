@@ -61,13 +61,13 @@ export function PlaceAtRank({
           // "Put him at", so focus follows their own request.
           // eslint-disable-next-line jsx-a11y/no-autofocus
           autoFocus={focusOnMount}
-          className="mt-1 min-h-11 w-28 rounded-card border border-line bg-base px-3 text-base text-ink focus:border-brand-purple focus:outline-none sm:text-sm"
+          className="mt-1 min-h-11 w-28 border border-line bg-ground px-3 text-base text-ink focus:border-violet-ink focus:outline-none sm:text-sm"
         />
       </div>
       <button
         type="submit"
         disabled={!valid}
-        className="inline-flex min-h-11 items-center rounded-card bg-beacon px-4 text-sm font-semibold text-black hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-50"
+        className="inline-flex min-h-11 items-center bg-violet px-4 text-sm font-semibold text-on-violet hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
       >
         Place him
       </button>

@@ -87,7 +87,7 @@ export function DeepRead({
             id="wyr-players-heading"
             className="flex items-center gap-1.5 text-sm font-semibold text-ink"
           >
-            <LineChart aria-hidden="true" className="h-4 w-4 text-brand-cyan" />
+            <LineChart aria-hidden="true" className="h-4 w-4 text-accent" />
             Every player in the deal, in this league
           </h3>
           <p className="mt-1 text-xs leading-relaxed text-ink-subtle">
@@ -97,7 +97,7 @@ export function DeepRead({
             team that already starts somebody better.
           </p>
           {warBlockShown && !leagueHasWar && (
-            <p className="mt-2 rounded-card border border-line bg-base/40 px-3 py-2.5 text-xs leading-relaxed text-ink-muted">
+            <p className="mt-2 border border-line bg-ground/40 px-3 py-2.5 text-xs leading-relaxed text-ink-muted">
               This league has no Positional WAR curves yet, so there is no
               wins-over-replacement figure for anybody in this trade. They are
               built the first time somebody opens the league in League Pulse, and
@@ -125,7 +125,7 @@ export function DeepRead({
             id="wyr-teams-heading"
             className="flex items-center gap-1.5 text-sm font-semibold text-ink"
           >
-            <Users2 aria-hidden="true" className="h-4 w-4 text-brand-cyan" />
+            <Users2 aria-hidden="true" className="h-4 w-4 text-accent" />
             Where the two teams stand now
           </h3>
           <p className="mt-1 text-xs leading-relaxed text-ink-subtle">
@@ -162,7 +162,7 @@ function PlayerRow({
   leagueHasWar: boolean;
 }) {
   return (
-    <li className="rounded-card border border-line bg-base/40 p-3">
+    <li className="border border-line bg-ground/40 p-3">
       <div className="flex items-start gap-3">
         <span aria-hidden="true" className="inline-flex shrink-0">
           <PlayerHeadshot sleeperId={asset.sleeperId} name="" size={40} />
@@ -172,7 +172,7 @@ function PlayerRow({
             <span className="text-sm font-semibold text-ink">{asset.name}</span>
             <span className="text-xs text-ink-subtle">to {SIDE_LABEL[side]}</span>
             {war?.injuryStatus && (
-              <span className="rounded-full border border-signal-warning/50 bg-signal-warning/10 px-2 py-0.5 text-[11px] font-medium text-signal-warning">
+              <span className="border border-signal-warning/50 bg-signal-warning/10 px-2 py-0.5 text-[11px] font-medium text-signal-warning">
                 {war.injuryStatus}
               </span>
             )}
@@ -287,8 +287,8 @@ function TeamCard({ team, isYours }: { team: WyrTeamNote; isYours: boolean }) {
   return (
     <section
       aria-labelledby={`wyr-team-${team.side}`}
-      className={`rounded-card border p-4 ${
-        isYours ? "border-brand-cyan/50 bg-brand-cyan/[0.05]" : "border-line bg-base/40"
+      className={`border p-4 ${
+        isYours ? "border-accent/50 bg-accent/[0.05]" : "border-line bg-ground/40"
       }`}
     >
       <h4
@@ -297,12 +297,12 @@ function TeamCard({ team, isYours }: { team: WyrTeamNote; isYours: boolean }) {
       >
         {label}
         {isYours && (
-          <span className="rounded-full bg-brand-cyan/15 px-2 py-0.5 text-[11px] font-semibold text-brand-cyan">
+          <span className="bg-accent/15 px-2 py-0.5 text-[11px] font-semibold text-accent">
             your pick
           </span>
         )}
         {team.statusLabel && (
-          <span className="rounded-full border border-line px-2 py-0.5 text-[11px] font-medium text-ink-muted">
+          <span className="border border-line px-2 py-0.5 text-[11px] font-medium text-ink-muted">
             {team.statusLabel}
           </span>
         )}
@@ -311,7 +311,7 @@ function TeamCard({ team, isYours }: { team: WyrTeamNote; isYours: boolean }) {
       {record && <p className="mt-1 text-xs text-ink-subtle">Record {record}</p>}
 
       <div className="mt-3 flex items-baseline gap-2">
-        <Activity aria-hidden="true" className="h-4 w-4 shrink-0 text-brand-purple" />
+        <Activity aria-hidden="true" className="h-4 w-4 shrink-0 text-violet-ink" />
         <p className="font-mono text-2xl font-bold tabular-nums text-ink">
           {team.powerPulse ?? "N/A"}
         </p>

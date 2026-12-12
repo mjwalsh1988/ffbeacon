@@ -14,7 +14,7 @@ import { recordLabel } from "@/components/league-schedule/format";
 import type { LineupTeamOption } from "@/lib/league-lineups/types";
 
 export const CONTROL =
-  "min-h-11 w-full rounded-card border border-line bg-base px-3 py-2 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+  "min-h-11 w-full border border-line bg-ground px-3 py-2 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 export function RosterSelect({
   id,

@@ -45,17 +45,17 @@ export function LatestBriefPanel({
   return (
     <section
       aria-labelledby="latest-brief-heading"
-      className="mb-6 rounded-modal border border-brand-purple/40 bg-surface/60 p-5 sm:p-6"
+      className="mb-6 border border-violet-ink/40 bg-surface/60 p-5 sm:p-6"
       style={{ boxShadow: "0 0 80px -52px rgba(168, 85, 247, 0.55)" }}
     >
-      <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-purple">
+      <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-violet-ink">
         <BookOpen aria-hidden="true" className="h-3.5 w-3.5" />
         Latest Brief
       </p>
       <Heading id="latest-brief-heading" className="mt-2 text-xl font-semibold leading-snug tracking-tight text-ink sm:text-2xl">
         <Link
           href={`/brief/${brief.slug}`}
-          className="hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           {brief.title}
         </Link>
@@ -71,7 +71,7 @@ export function LatestBriefPanel({
       {brief.tlDr && <p className="mt-3 text-sm leading-relaxed text-ink-muted sm:text-base">{brief.tlDr}</p>}
       <Link
         href={`/brief/${brief.slug}`}
-        className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-card bg-beacon px-4 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="mt-4 inline-flex min-h-11 items-center gap-1.5 bg-violet px-4 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         Read the Brief
         <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />

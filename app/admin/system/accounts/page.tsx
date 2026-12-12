@@ -44,7 +44,7 @@ function viewHref(view: View, older: boolean): string {
   return query ? `${PAGE}?${query}` : PAGE;
 }
 
-const emptyBox = "mt-4 rounded-card border border-line bg-surface/40 p-6 text-sm text-ink-muted";
+const emptyBox = "mt-4 border border-line bg-surface/40 p-6 text-sm text-ink-muted";
 
 export default async function AccountsPage({
   searchParams,
@@ -94,7 +94,7 @@ export default async function AccountsPage({
   return (
     <div className="space-y-8">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-brand-cyan">
+        <p className="text-xs font-semibold uppercase tracking-wider text-accent">
           System Settings
         </p>
         <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-3xl">Accounts</h1>
@@ -135,10 +135,10 @@ export default async function AccountsPage({
                   <Link
                     href={viewHref(v.id, older)}
                     aria-current={current ? "page" : undefined}
-                    className={`inline-flex min-h-11 items-center rounded-card border px-4 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
+                    className={`inline-flex min-h-11 items-center border px-4 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                       current
-                        ? "border-brand-cyan text-brand-cyan"
-                        : "border-line text-ink-muted hover:border-brand-cyan/60 hover:text-ink"
+                        ? "border-accent text-accent"
+                        : "border-line text-ink-muted hover:border-accent/60 hover:text-ink"
                     }`}
                   >
                     {v.label}
@@ -152,7 +152,7 @@ export default async function AccountsPage({
         {failed || !result ? (
           <p
             role="alert"
-            className="mt-4 rounded-card border border-signal-danger/40 bg-signal-danger/10 px-3 py-2 text-sm text-signal-danger"
+            className="mt-4 border border-signal-danger/40 bg-signal-danger/10 px-3 py-2 text-sm text-signal-danger"
           >
             The account records could not be read. Reload the page to try again.
           </p>
@@ -179,7 +179,7 @@ export default async function AccountsPage({
               <p className="mt-2 text-sm">
                 <Link
                   href={viewHref(view, !older)}
-                  className="inline-flex min-h-11 items-center font-semibold text-brand-cyan underline underline-offset-2 hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                  className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-2 hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   {older
                     ? `Show only accounts signed up since ${trackingStarted}`

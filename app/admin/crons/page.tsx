@@ -52,7 +52,7 @@ export default async function AdminCronLogsPage({
   return (
     <div className="space-y-8">
       <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
           Operations
         </p>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
@@ -68,7 +68,7 @@ export default async function AdminCronLogsPage({
       <JobFilter activeJob={activeJob} />
 
       {!runs || runs.length === 0 ? (
-        <p className="rounded-card border border-line bg-surface/40 p-6 text-sm text-ink-muted">
+        <p className="border border-line bg-surface/40 p-6 text-sm text-ink-muted">
           {activeJob
             ? "No runs recorded for this job yet. Runs appear here the first time the cron fires after this logging was added."
             : "No cron runs recorded yet. Runs appear here the first time a cron fires after this logging was added."}
@@ -86,9 +86,9 @@ export default async function AdminCronLogsPage({
 
 function JobFilter({ activeJob }: { activeJob: CronJobName | null }) {
   const chip = (active: boolean) =>
-    `inline-flex min-h-[44px] items-center rounded-full border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
+    `inline-flex min-h-[44px] items-center border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
       active
-        ? "border-brand-purple bg-brand-purple/10 text-ink"
+        ? "border-violet-ink bg-violet/10 text-ink"
         : "border-line bg-surface text-ink-muted hover:text-ink"
     }`;
   return (
@@ -123,7 +123,7 @@ function RunCard({ run, nowMs }: { run: RunRow; nowMs: number }) {
     Object.keys(run.result as object).length > 0;
 
   return (
-    <li className="rounded-card border border-line bg-surface/60 p-4 sm:p-5">
+    <li className="border border-line bg-surface/60 p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
           <p className="font-semibold text-ink">{label}</p>
@@ -152,17 +152,17 @@ function RunCard({ run, nowMs }: { run: RunRow; nowMs: number }) {
       </dl>
 
       {run.error && (
-        <p className="mt-3 rounded-card border border-signal-danger/30 bg-signal-danger/10 px-3 py-2 text-sm text-signal-danger">
+        <p className="mt-3 border border-signal-danger/30 bg-signal-danger/10 px-3 py-2 text-sm text-signal-danger">
           {run.error}
         </p>
       )}
 
       {hasRawResult && (
         <details className="mt-3 group">
-          <summary className="cursor-pointer text-xs font-semibold text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan">
+          <summary className="cursor-pointer text-xs font-semibold text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
             Raw result
           </summary>
-          <pre className="mt-2 max-h-80 overflow-auto rounded-card border border-line bg-base p-3 font-mono text-xs leading-relaxed text-ink-muted">
+          <pre className="mt-2 max-h-80 overflow-auto border border-line bg-ground p-3 font-mono text-xs leading-relaxed text-ink-muted">
             {JSON.stringify(run.result, null, 2)}
           </pre>
         </details>

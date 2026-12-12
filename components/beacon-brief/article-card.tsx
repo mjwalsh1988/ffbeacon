@@ -23,10 +23,10 @@ export function ArticleCard({ article }: { article: FeedArticle }) {
   return (
     <Link
       href={`/brief/${article.slug}`}
-      className="group flex h-full flex-col rounded-card border border-line bg-surface-elevated p-5 shadow-lg shadow-black/20 transition-all duration-200 hover:-translate-y-1 hover:border-brand-purple/60 hover:shadow-xl hover:shadow-brand-purple/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+      className="group flex h-full flex-col border border-line bg-surface-elevated p-5 transition-all duration-200 hover:-translate-y-1 hover:border-violet-ink/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus motion-reduce:transition-none motion-reduce:hover:translate-y-0"
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="inline-flex items-center rounded-full border border-brand-cyan/40 bg-brand-cyan/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-cyan">
+        <span className="inline-flex items-center border border-accent/40 bg-accent/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-accent">
           {label}
         </span>
         {dateIso && (
@@ -44,7 +44,7 @@ export function ArticleCard({ article }: { article: FeedArticle }) {
         </p>
       )}
 
-      <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-cyan">
+      <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-accent">
         Read article
         <ArrowRight
           aria-hidden="true"

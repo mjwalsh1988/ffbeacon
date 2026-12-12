@@ -45,7 +45,7 @@ export function BookmarkIcon({
         size={size}
         // Square-cornered, like every league logo on the site. Circles are
         // reserved for people.
-        radiusClass="rounded-sm"
+        radiusClass=""
         fallback={
           <Glyph
             aria-hidden="true"

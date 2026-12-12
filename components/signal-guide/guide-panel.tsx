@@ -215,17 +215,17 @@ export function GuidePanel({
         type="button"
         aria-label="Close the Signal Guide by tapping outside it"
         onClick={onClose}
-        className={`absolute inset-0 bg-black/70 backdrop-blur-sm transition-opacity duration-200 motion-reduce:transition-none ${
+        className={`absolute inset-0 bg-black/70 transition-opacity duration-200 motion-reduce:transition-none ${
           entered ? "opacity-100" : "opacity-0"
         }`}
       />
       <div
         ref={panelRef}
-        className={`relative flex h-[85vh] w-full max-w-2xl flex-col rounded-t-modal border border-line bg-surface-elevated shadow-2xl shadow-black/60 transition-transform duration-300 ease-out motion-reduce:transition-none sm:h-full sm:max-w-md sm:rounded-none sm:rounded-l-modal sm:border-y-0 sm:border-r-0 ${panelTransform}`}
+        className={`relative flex h-[85vh] w-full max-w-2xl flex-col border border-line bg-surface-elevated transition-transform duration-300 ease-out motion-reduce:transition-none sm:h-full sm:max-w-md sm:border-y-0 sm:border-r-0 ${panelTransform}`}
       >
         {/* Mobile drag handle (decorative). */}
         <div className="flex justify-center pt-2 sm:hidden">
-          <span aria-hidden="true" className="h-1.5 w-12 rounded-full bg-beacon opacity-60" />
+          <span aria-hidden="true" className="h-1.5 w-12 bg-violet opacity-60" />
         </div>
 
         {/* Header */}
@@ -235,7 +235,7 @@ export function GuidePanel({
               id={labelId}
               className="flex items-center gap-2 text-base font-semibold text-ink"
             >
-              <HelpCircle aria-hidden="true" className="h-5 w-5 text-brand-cyan" />
+              <HelpCircle aria-hidden="true" className="h-5 w-5 text-accent" />
               Signal Guide
             </p>
             <p id={descId} className="mt-1 text-sm text-ink-muted">
@@ -246,7 +246,7 @@ export function GuidePanel({
             type="button"
             onClick={onClose}
             aria-label="Close the Signal Guide"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-card text-ink-muted transition-colors hover:bg-line/60 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-ink-muted transition-colors hover:bg-line/60 hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <X aria-hidden="true" className="h-5 w-5" />
           </button>
@@ -285,7 +285,7 @@ export function GuidePanel({
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="Search questions and terms"
-                    className="min-h-[44px] w-full rounded-card border border-line bg-base pl-9 pr-3 text-sm text-ink placeholder:text-ink-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                    className="min-h-[44px] w-full border border-line bg-ground pl-9 pr-3 text-sm text-ink placeholder:text-ink-muted focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                   />
                 </div>
                 <p aria-live="polite" className="sr-only">
@@ -294,9 +294,9 @@ export function GuidePanel({
               </div>
 
               {/* Scrollable content */}
-              <div className="beacon-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">
+              <div className="ss-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">
                 {resultCount === 0 ? (
-                  <p className="rounded-card border border-line bg-surface/60 p-4 text-sm text-ink-muted">
+                  <p className="border border-line bg-surface/60 p-4 text-sm text-ink-muted">
                     No matches for {`"${query.trim()}"`}. Try a different word.
                   </p>
                 ) : (
@@ -319,11 +319,11 @@ export function GuidePanel({
                 )}
 
                 {/* "Didn't find it?" CTA */}
-                <div className="mt-7 rounded-card border border-brand-purple/30 bg-gradient-to-br from-brand-purple/10 to-brand-cyan/10 p-4">
+                <div className="mt-7 border border-violet-ink/30 p-4">
                   <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
                     <MessageCirclePlus
                       aria-hidden="true"
-                      className="h-4 w-4 text-brand-cyan"
+                      className="h-4 w-4 text-accent"
                     />
                     Not finding what you&apos;re looking for?
                   </h2>
@@ -335,7 +335,7 @@ export function GuidePanel({
                     ref={ctaRef}
                     type="button"
                     onClick={goToSubmit}
-                    className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-card border border-brand-cyan bg-brand-cyan/10 px-4 text-sm font-semibold text-ink transition-colors hover:bg-brand-cyan/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                    className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 border border-accent bg-accent/10 px-4 text-sm font-semibold text-ink transition-colors hover:bg-accent/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                   >
                     <MessageCirclePlus aria-hidden="true" className="h-4 w-4" />
                     Submit a question
@@ -386,7 +386,7 @@ function GuideSection({
     <section aria-labelledby={headingId}>
       <h2
         id={headingId}
-        className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-brand-cyan"
+        className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-accent"
       >
         <Icon aria-hidden="true" className="h-4 w-4" />
         {title}
@@ -437,7 +437,7 @@ function GuideDisclosure({
   }, [isTarget, targetNonce]);
 
   return (
-    <div className="rounded-card border border-line bg-surface/60">
+    <div className="border border-line bg-surface/60">
       <h3 className="m-0">
         <button
           ref={buttonRef}
@@ -445,7 +445,7 @@ function GuideDisclosure({
           aria-expanded={open}
           aria-controls={bodyId}
           onClick={() => setOpen((p) => !p)}
-          className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-sm font-semibold text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-sm font-semibold text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           style={{ minHeight: 44 }}
         >
           <span>{entry.heading}</span>

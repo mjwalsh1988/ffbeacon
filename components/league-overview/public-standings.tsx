@@ -75,7 +75,7 @@ export async function PublicStandings({
                   <Link
                     href={`/leagues/${sleeperLeagueId}/teams/${team.sleeperRosterId}${carry}`}
                     prefetch={false}
-                    className="inline-flex min-h-11 flex-col justify-center rounded-sm font-medium text-ink underline-offset-2 hover:text-brand-cyan hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                    className="inline-flex min-h-11 flex-col justify-center font-medium text-ink underline-offset-2 hover:text-accent hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                   >
                     <span className="break-words">{team.teamName}</span>
                     {team.ownerHandle ? (

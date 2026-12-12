@@ -16,7 +16,7 @@ import type { CardPlayer } from "@/lib/ranking-boards/card-text";
 import { LOGIN_HREF } from "./guest-cap-dialog";
 
 const cta =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-card border border-line px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-50";
+  "inline-flex min-h-11 items-center justify-center gap-2 border border-line px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50";
 
 /**
  * The finished run (plan section 13.6): what was built, how it compares with
@@ -178,7 +178,7 @@ export function TierPass({
         <button
           type="button"
           onClick={() => onAnswer(true)}
-          className="inline-flex min-h-11 items-center rounded-card bg-beacon px-5 text-sm font-semibold text-black hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="inline-flex min-h-11 items-center bg-violet px-5 text-sm font-semibold text-on-violet hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           Yes, draw a line
         </button>

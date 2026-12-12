@@ -100,7 +100,7 @@ export function PowerRankingsRow({
 
   return (
     <>
-      <tr className="hover:bg-surface">
+      <tr className="hover:bg-wash">
         <td className="w-px whitespace-nowrap px-2 py-2 text-center font-mono tabular-nums text-ink-muted">
           {data.overallRank ?? "-"}
         </td>
@@ -112,7 +112,7 @@ export function PowerRankingsRow({
             aria-haspopup="dialog"
             aria-expanded={sheetOpen}
             aria-label={`Open details for ${data.teamName}`}
-            className="flex w-full min-h-11 items-center gap-3 text-left transition-colors hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan md:hidden"
+            className="flex w-full min-h-11 items-center gap-3 text-left transition-colors hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus md:hidden"
           >
             <TeamIdentity data={data} />
             <ChevronRight className="ml-auto h-4 w-4 text-ink-subtle" />
@@ -120,7 +120,7 @@ export function PowerRankingsRow({
           <Link
             href={teamHref}
             aria-label={`Open ${data.teamName} on the Teams tab. Chip filter will show only this team.`}
-            className="hidden items-center gap-3 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan md:flex"
+            className="hidden items-center gap-3 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus md:flex"
           >
             <TeamIdentity data={data} />
           </Link>
@@ -138,7 +138,7 @@ export function PowerRankingsRow({
             <span className="block font-mono text-[11px] tabular-nums leading-snug text-ink-muted">
               <span className="block whitespace-nowrap">
                 {data.odds.primary.label}{" "}
-                <span className="text-sm font-extrabold text-brand-cyan">
+                <span className="text-sm font-extrabold text-accent">
                   {data.odds.primary.text}
                 </span>
               </span>
@@ -248,14 +248,14 @@ function PulseCell({
   }
   const tone =
     powerPulse >= 70
-      ? { color: "#22D3EE", border: "rgba(34, 211, 238, 0.5)" }
+      ? { color: "rgb(var(--c-accent))", border: "rgb(var(--c-accent))" }
       : powerPulse >= 45
-        ? { color: "#F4F4F8", border: "#1F1F33" }
-        : { color: "#A855F7", border: "rgba(168, 85, 247, 0.5)" };
+        ? { color: "rgb(var(--c-ink))", border: "rgb(var(--c-ink-subtle))" }
+        : { color: "rgb(var(--c-flare-ink))", border: "rgb(var(--c-flare-ink))" };
   return (
     <td className="px-2 py-2 text-center">
       <span
-        className="inline-flex h-9 w-9 items-center justify-center rounded-card border font-mono text-sm font-extrabold tabular-nums"
+        className="inline-flex h-9 w-9 items-center justify-center border font-mono text-sm font-extrabold tabular-nums"
         style={{ color: tone.color, borderColor: tone.border }}
       >
         {powerPulse}
@@ -279,10 +279,10 @@ function PositionRankCell({
   const tier = rankTier(rank, teamCount);
   const style =
     tier === "top"
-      ? { color: "#22D3EE" }
+      ? { color: "rgb(var(--c-accent))" }
       : tier === "bottom"
-        ? { color: "#A855F7" }
-        : { color: "#F4F4F8" };
+        ? { color: "rgb(var(--c-flare-ink))" }
+        : { color: "rgb(var(--c-ink))" };
   const srTier =
     tier === "top" ? ", top three" : tier === "bottom" ? ", bottom three" : "";
   return (
@@ -397,7 +397,7 @@ function TeamRankSheet({
       />
       <div
         ref={sheetRef}
-        className={`relative w-full max-w-2xl rounded-t-modal border-x border-t border-line bg-surface-elevated shadow-2xl shadow-black/60 transition-transform duration-300 ease-out motion-reduce:transition-none ${
+        className={`relative w-full max-w-2xl border-x-2 border-t-6 border-line bg-ground text-ink transition-transform duration-300 ease-out motion-reduce:transition-none ${
           entered ? "translate-y-0" : "translate-y-full"
         }`}
         style={{
@@ -405,11 +405,11 @@ function TeamRankSheet({
           paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))",
         }}
       >
-        {/* Beacon gradient indicator / drag handle. */}
+        {/* Drag handle: a flat ink bar. */}
         <div className="flex justify-center pt-2">
           <span
             aria-hidden="true"
-            className="h-1.5 w-12 rounded-full bg-beacon opacity-60"
+            className="h-1.5 w-12 bg-ink"
           />
         </div>
 
@@ -449,7 +449,7 @@ function TeamRankSheet({
             type="button"
             onClick={onClose}
             aria-label="Close team details"
-            className="-mr-1 inline-flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-card border border-line text-ink-muted hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="-mr-1 inline-flex h-11 w-11 flex-shrink-0 items-center justify-center border border-line text-ink-muted hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <span aria-hidden="true">✕</span>
           </button>
@@ -458,7 +458,7 @@ function TeamRankSheet({
         {/* Outlook, which the desktop table shows in its own column. Full
             label and the reasoning, since there is room here. */}
         {data.status && (
-          <div className="mx-5 mt-4 rounded-card border border-line bg-base px-4 py-3">
+          <div className="mx-5 mt-4 border border-line bg-ground px-4 py-3">
             <span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-ink-subtle">
               Outlook
             </span>
@@ -477,12 +477,12 @@ function TeamRankSheet({
           {/* Real text throughout: an aria-label on a plain div is dropped by
               most screen readers, and the rank lines used to be hidden. A
               missing figure says so in words a sighted reader sees too. */}
-          <div className="rounded-card border border-brand-cyan/40 bg-brand-cyan/5 px-4 py-3">
+          <div className="border border-accent/40 bg-accent/5 px-4 py-3">
             <span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-ink-subtle">
               Power Pulse
             </span>
             {data.powerPulse != null ? (
-              <span className="mt-0.5 block font-mono text-xl font-extrabold tabular-nums text-brand-cyan">
+              <span className="mt-0.5 block font-mono text-xl font-extrabold tabular-nums text-accent">
                 {data.powerPulse}
               </span>
             ) : (
@@ -495,7 +495,7 @@ function TeamRankSheet({
               </span>
             )}
           </div>
-          <div className="rounded-card border border-line bg-base px-4 py-3">
+          <div className="border border-line bg-ground px-4 py-3">
             <span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-ink-subtle">
               Total value
             </span>
@@ -541,7 +541,7 @@ function TeamRankSheet({
         <div className="mt-5 flex flex-col gap-2 px-5">
           <Link
             href={teamHref}
-            className="inline-flex min-h-11 items-center justify-center rounded-card bg-beacon px-4 py-3 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex min-h-11 items-center justify-center bg-violet px-4 py-3 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             onClick={onClose}
           >
             View team →
@@ -549,7 +549,7 @@ function TeamRankSheet({
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex min-h-11 items-center justify-center rounded-card border border-line bg-surface px-4 py-3 text-sm font-medium text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex min-h-11 items-center justify-center ss-btn ss-btn-outline"
           >
             Close
           </button>
@@ -575,10 +575,10 @@ function RankTile({
   const tier = rankTier(rank, teamCount);
   const accent =
     tier === "top"
-      ? { color: "#22D3EE", border: "rgba(34, 211, 238, 0.55)", glow: "rgba(34, 211, 238, 0.10)" }
+      ? { color: "rgb(var(--c-accent))", border: "rgb(var(--c-accent))", glow: "transparent" }
       : tier === "bottom"
-        ? { color: "#A855F7", border: "rgba(168, 85, 247, 0.55)", glow: "rgba(168, 85, 247, 0.10)" }
-        : { color: "#F4F4F8", border: "#1F1F33", glow: "transparent" };
+        ? { color: "rgb(var(--c-flare-ink))", border: "rgb(var(--c-flare-ink))", glow: "transparent" }
+        : { color: "rgb(var(--c-ink))", border: "rgb(var(--c-ink-subtle))", glow: "transparent" };
   const srTier =
     tier === "top"
       ? ", top three in league"
@@ -589,8 +589,8 @@ function RankTile({
   // The aria-label this used to carry sat on a plain div and was dropped.
   return (
     <div
-      className={`flex flex-col items-center gap-0.5 rounded-card border px-2 py-3 text-center ${
-        emphasize ? "shadow-[0_0_24px_-12px_rgba(34,211,238,0.6)]" : ""
+      className={`flex flex-col items-center gap-0.5 border px-2 py-3 text-center ${
+        emphasize ? "" : ""
       }`}
       style={{ borderColor: accent.border, backgroundColor: accent.glow }}
     >

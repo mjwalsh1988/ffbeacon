@@ -67,10 +67,10 @@ export function ModeTabs({
               <Link
                 href={href(mode)}
                 aria-current={isActive ? "page" : undefined}
-                className={`flex min-h-11 flex-col justify-center rounded-card border px-3 py-2 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:px-4 ${
+                className={`flex min-h-11 flex-col justify-center border px-3 py-2 transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:px-4 ${
                   isActive
                     ? "border-line-accent bg-surface-elevated"
-                    : "border-line bg-surface/40 hover:border-brand-cyan/50"
+                    : "border-line bg-surface/40 hover:border-accent/50"
                 }`}
               >
                 <span
@@ -81,7 +81,7 @@ export function ModeTabs({
                   <Icon
                     aria-hidden="true"
                     className={`h-4 w-4 shrink-0 ${
-                      isActive ? "text-brand-cyan" : "text-ink-subtle"
+                      isActive ? "text-accent" : "text-ink-subtle"
                     }`}
                   />
                   {label}

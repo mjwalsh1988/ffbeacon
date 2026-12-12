@@ -41,7 +41,7 @@ export function AiModelField({ setting }: { setting: SettingRow }) {
     });
 
   return (
-    <div className="rounded-card border border-line bg-surface/60 p-4">
+    <div className="border border-line bg-surface/60 p-4">
       <label htmlFor={id} className="block text-sm font-semibold text-ink">
         {setting.label}
       </label>
@@ -57,7 +57,7 @@ export function AiModelField({ setting }: { setting: SettingRow }) {
           aria-describedby={setting.description ? `${id}-desc` : undefined}
           value={choice}
           onChange={(e) => setChoice(e.target.value)}
-          className="min-h-[44px] rounded-card border border-line bg-base px-3 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan"
+          className="min-h-[44px] border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
         >
           {MODEL_PRESETS.map((m) => (
             <option key={m.value} value={m.value}>
@@ -80,7 +80,7 @@ export function AiModelField({ setting }: { setting: SettingRow }) {
               placeholder="e.g. claude-opus-4-8 or a future version id"
               value={custom}
               onChange={(e) => setCustom(e.target.value)}
-              className="min-h-[44px] rounded-card border border-line bg-base px-3 font-mono text-sm text-ink placeholder:text-ink-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan"
+              className="min-h-[44px] border border-line bg-ground px-3 font-mono text-sm text-ink placeholder:text-ink-muted focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
             />
             <p className="text-xs leading-relaxed text-ink-muted">
               Enter the exact Anthropic model id. It is saved as-is and sent
@@ -94,7 +94,7 @@ export function AiModelField({ setting }: { setting: SettingRow }) {
             type="button"
             disabled={pending || !dirty}
             onClick={save}
-            className="min-h-[44px] rounded-card border border-line bg-base px-3 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan disabled:opacity-50"
+            className="min-h-[44px] border border-line bg-ground px-3 text-sm font-semibold text-ink transition-colors hover:border-accent disabled:opacity-50"
           >
             {pending ? "Saving..." : "Save"}
           </button>

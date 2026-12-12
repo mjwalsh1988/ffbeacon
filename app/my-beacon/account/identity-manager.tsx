@@ -153,11 +153,11 @@ export function IdentityManager({
             disconnecting the email identity would orphan password resets
             and magic links; users manage the email address itself and
             password separately in the sections below. */}
-        <li className="flex flex-col gap-3 rounded-card border border-line bg-surface/60 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <li className="flex flex-col gap-3 border border-line bg-surface/60 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
             <span
               aria-hidden="true"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-card border border-line bg-base text-ink"
+              className="flex h-10 w-10 shrink-0 items-center justify-center border border-line bg-ground text-ink"
             >
               <Mail className="h-5 w-5" />
             </span>
@@ -203,12 +203,12 @@ export function IdentityManager({
           return (
             <li
               key={provider}
-              className="flex flex-col gap-3 rounded-card border border-line bg-surface/60 p-4 sm:flex-row sm:items-center sm:justify-between"
+              className="flex flex-col gap-3 border border-line bg-surface/60 p-4 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="flex items-start gap-3">
                 <span
                   aria-hidden="true"
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-card border border-line bg-base text-ink"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center border border-line bg-ground text-ink"
                 >
                   <Icon className="h-5 w-5" />
                 </span>
@@ -239,7 +239,7 @@ export function IdentityManager({
                   disabled={pending}
                   aria-label={`Disconnect ${label} from your account`}
                   aria-describedby={statusId}
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-card border border-line bg-base px-4 text-sm font-medium text-ink-muted transition-colors hover:border-signal-danger/60 hover:text-signal-danger disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                  className="inline-flex min-h-11 items-center justify-center gap-2 border border-line bg-ground px-4 text-sm font-medium text-ink-muted transition-colors hover:border-signal-danger/60 hover:text-signal-danger disabled:opacity-50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   <Link2Off aria-hidden="true" className="h-4 w-4" />
                   {status.kind === "unlinking" && status.provider === provider
@@ -253,7 +253,7 @@ export function IdentityManager({
                   disabled={pending}
                   aria-label={`Connect ${label} to your account`}
                   aria-describedby={statusId}
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-card border border-line bg-base px-4 text-sm font-medium text-ink transition-colors hover:border-line-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                  className="inline-flex min-h-11 items-center justify-center gap-2 border border-line bg-ground px-4 text-sm font-medium text-ink transition-colors hover:border-line-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   <Link2 aria-hidden="true" className="h-4 w-4" />
                   {status.kind === "linking" && status.provider === provider
@@ -275,13 +275,13 @@ export function IdentityManager({
         {status.kind === "error" && (
           <p
             role="alert"
-            className="rounded-card border border-signal-danger/40 bg-signal-danger/10 px-3 py-2 text-signal-danger"
+            className="border border-signal-danger/40 bg-signal-danger/10 px-3 py-2 text-signal-danger"
           >
             {status.message}
           </p>
         )}
         {status.kind === "success" && (
-          <p className="rounded-card border border-signal-success/40 bg-signal-success/10 px-3 py-2 text-signal-success">
+          <p className="border border-signal-success/40 bg-signal-success/10 px-3 py-2 text-signal-success">
             {status.message}
           </p>
         )}

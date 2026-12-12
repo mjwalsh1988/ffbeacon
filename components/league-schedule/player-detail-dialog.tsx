@@ -224,7 +224,7 @@ export function PlayerDetailDialog({
  */
 export function Row({ term, value }: { term: string; value: string }) {
   return (
-    <div className="rounded-card border border-line bg-base/50 px-3 py-2.5">
+    <div className="border border-line bg-ground/50 px-3 py-2.5">
       <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
         {term}
       </dt>

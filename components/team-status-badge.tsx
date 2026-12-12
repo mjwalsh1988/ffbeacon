@@ -82,18 +82,18 @@ const ICON: Record<TeamStatusVariant, Record<TeamStatusKey, LucideIcon>> = {
  */
 const TONE: Record<TeamStatusKey, string> = {
   competitor:
-    "border-brand-cyan/60 bg-brand-cyan/15 text-brand-cyan shadow-[0_0_18px_-7px_rgba(34,211,238,0.9)]",
+    "ss-tag-lamp",
   loaded:
-    "border-signal-success/60 bg-signal-success/15 text-signal-success shadow-[0_0_18px_-7px_rgba(16,185,129,0.9)]",
+    "ss-tag-ink",
   middle:
-    "border-ink-subtle/50 bg-ink-subtle/15 text-ink shadow-[0_0_18px_-9px_rgba(244,244,248,0.5)]",
+    "",
   rebuilder:
-    "border-brand-purple/60 bg-brand-purple/15 text-purple-400 shadow-[0_0_18px_-7px_rgba(168,85,247,0.9)]",
+    "ss-tag-violet",
 };
 
 const SIZE = {
-  sm: { pill: "gap-1 px-2 py-0.5 text-[10px]", icon: "h-3 w-3" },
-  md: { pill: "gap-1.5 px-2.5 py-1 text-[11px]", icon: "h-3.5 w-3.5" },
+  sm: { pill: "gap-1", icon: "h-3 w-3" },
+  md: { pill: "gap-1.5", icon: "h-3.5 w-3.5" },
 } as const;
 
 export function TeamStatusBadge({
@@ -120,7 +120,7 @@ export function TeamStatusBadge({
     <span
       title={reason || undefined}
       aria-label={reason ? `${status.label}. ${reason}` : status.label}
-      className={`inline-flex items-center whitespace-nowrap rounded-full border font-bold tracking-tight ${TONE[status.key]} ${dims.pill} ${className}`}
+      className={`ss-tag inline-flex items-center whitespace-nowrap uppercase ${TONE[status.key]} ${dims.pill} ${className}`}
     >
       <Icon aria-hidden="true" className={`${dims.icon} shrink-0`} />
       {compact ? status.short : status.label}
@@ -148,7 +148,7 @@ export function TeamStatusPending({
   const dims = SIZE[size];
   return (
     <span
-      className={`inline-flex items-center whitespace-nowrap rounded-full border border-dashed border-line-accent font-semibold text-ink-subtle ${dims.pill} ${className}`}
+      className={`inline-flex items-center whitespace-nowrap ss-tag ss-tag-dashed uppercase text-ink-muted ${dims.pill} ${className}`}
     >
       <CircleDashed aria-hidden="true" className={`${dims.icon} shrink-0`} />
       Not yet synced

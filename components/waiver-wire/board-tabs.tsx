@@ -103,7 +103,7 @@ export function BoardTabs({
       <div
         role="tablist"
         aria-label={label}
-        className="beacon-scroll grid auto-cols-[minmax(2.75rem,1fr)] grid-flow-col gap-1 overflow-x-auto rounded-2xl border border-line bg-base/60 p-1"
+        className="ss-scroll grid auto-cols-[minmax(2.75rem,1fr)] grid-flow-col gap-1 overflow-x-auto border border-line bg-ground/60 p-1"
       >
         {tabs.map((tab) => {
           const selected = tab.key === active;
@@ -122,16 +122,16 @@ export function BoardTabs({
               tabIndex={selected ? 0 : -1}
               onClick={() => select(tab.key, false)}
               onKeyDown={onKeyDown}
-              className={`relative flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:min-h-14 sm:px-2 sm:text-[13px] ${
+              className={`relative flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:min-h-14 sm:px-2 sm:text-[13px] ${
                 selected
-                  ? "bg-surface-elevated text-ink shadow-[0_6px_24px_-12px_rgba(34,211,238,0.6)]"
+                  ? "bg-surface-elevated text-ink "
                   : "text-ink-muted hover:bg-ink/[0.04] hover:text-ink"
               }`}
             >
               <span className="flex items-center gap-1.5 text-center leading-tight">
                 <span
                   aria-hidden="true"
-                  className="h-1.5 w-1.5 rounded-full"
+                  className="h-1.5 w-1.5 "
                   style={{ background: tab.hue, opacity: selected ? 1 : 0.55 }}
                 />
                 {/* The visible text is the start of the accessible name, so a
@@ -143,8 +143,8 @@ export function BoardTabs({
                 <span className="max-sm:hidden">{tab.label}</span>
               </span>
               <span
-                className={`rounded-full px-1.5 font-mono text-[10px] tabular-nums sm:text-[11px] ${
-                  selected ? "bg-brand-cyan/15 text-brand-cyan" : "bg-ink/[0.06] text-ink-subtle"
+                className={`px-1.5 font-mono text-[10px] tabular-nums sm:text-[11px] ${
+                  selected ? "bg-accent/15 text-accent" : "bg-ink/[0.06] text-ink-subtle"
                 }`}
               >
                 {tab.count}
@@ -153,7 +153,7 @@ export function BoardTabs({
               {selected && (
                 <span
                   aria-hidden="true"
-                  className="absolute inset-x-3 -bottom-px h-0.5 rounded-full"
+                  className="absolute inset-x-3 -bottom-px h-0.5 "
                   style={{ background: tab.hue }}
                 />
               )}
@@ -171,7 +171,7 @@ export function BoardTabs({
           hidden={tab.key !== active}
           data-noscript-show=""
           tabIndex={0}
-          className="mt-4 rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-cyan"
+          className="mt-4 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-focus"
         >
           {tab.content}
         </div>
@@ -240,7 +240,7 @@ export function RevealGrid({
             setOpen(true);
             setFocusFirstNew(true);
           }}
-          className="mt-3 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-line bg-base/50 px-4 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan/50 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="mt-3 flex min-h-11 w-full items-center justify-center gap-1.5 border border-line bg-ground/50 px-4 text-sm font-semibold text-ink transition-colors hover:border-accent/50 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           Show {restCount} more {moreLabel}
           <ChevronDown aria-hidden="true" className="h-4 w-4" />

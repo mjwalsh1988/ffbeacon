@@ -123,12 +123,12 @@ export function ProgressBar({
       aria-valuetext={valueText ?? state.text}
       aria-label={ariaLabelledBy ? undefined : ariaLabel}
       aria-labelledby={ariaLabelledBy}
-      className={`relative h-2.5 w-full overflow-hidden rounded-full border border-line bg-surface ${className ?? ""}`}
+      className={`relative h-2.5 w-full overflow-hidden border border-line bg-surface ${className ?? ""}`}
     >
       {state.kind === "determinate" ? (
         <>
           <div
-            className="h-full rounded-full bg-beacon transition-[width] duration-300 motion-reduce:transition-none"
+            className="h-full bg-violet transition-[width] duration-300 motion-reduce:transition-none"
             style={{ width: `${state.fraction * 100}%` }}
           />
           {/* The striped segment showing leagues currently being read, ahead

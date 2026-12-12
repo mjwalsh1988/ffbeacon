@@ -32,9 +32,9 @@ import { describePick, type PickLike } from "@/lib/trade-ideas/pick-label";
  */
 
 const POOL_TONE: Record<string, string> = {
-  Early: "border-brand-cyan/60 bg-brand-cyan/15 text-brand-cyan",
+  Early: "border-accent/60 bg-accent/15 text-accent",
   Mid: "border-ink-subtle/50 bg-ink-subtle/15 text-ink",
-  Late: "border-brand-purple/60 bg-brand-purple/15 text-brand-purple",
+  Late: "border-violet-ink/60 bg-violet/15 text-violet-ink",
 };
 
 export function PickTag({
@@ -59,7 +59,7 @@ export function PickTag({
       {parts.pool && (
         <span
           aria-hidden="true"
-          className={`inline-flex items-center rounded-full border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] ${
+          className={`inline-flex items-center border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] ${
             POOL_TONE[parts.pool] ?? POOL_TONE.Mid
           }`}
         >

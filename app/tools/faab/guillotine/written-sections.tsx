@@ -35,7 +35,7 @@ const CHOPPED_GUIDE = "/guides/chopped-league-strategy";
 export const PLATFORM_TABLE_ID = "chopped-platforms";
 
 const LINK_CLASS =
-  "font-medium text-brand-cyan underline underline-offset-2 hover:text-brand-cyan/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+  "font-medium text-accent underline underline-offset-2 hover:text-accent/80 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 /**
  * Six questions, the ones section 3.5 of the plan names. ToolExplainer builds

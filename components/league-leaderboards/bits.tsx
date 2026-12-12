@@ -42,7 +42,7 @@ export function PosChip({ position }: { position: LeaderboardPosition }) {
     `border-transparent ${key ? POSITION_BADGE[key] : POSITION_BADGE_FALLBACK}`;
   return (
     <span
-      className={`inline-flex shrink-0 items-center rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-bold ${tone}`}
+      className={`inline-flex shrink-0 items-center border px-1.5 py-0.5 font-mono text-[10px] font-bold ${tone}`}
     >
       {position}
       <span className="sr-only">{`, ${positionNoun(position)}`}</span>
@@ -56,7 +56,7 @@ export function PosChip({ position }: { position: LeaderboardPosition }) {
  */
 export function WeekTag({ week }: { week: number }) {
   return (
-    <span className="inline-flex shrink-0 items-center rounded-full border border-line px-2 py-0.5 font-mono text-[10px] font-semibold text-ink-muted">
+    <span className="inline-flex shrink-0 items-center border border-line px-2 py-0.5 font-mono text-[10px] font-semibold text-ink-muted">
       <span aria-hidden="true">Wk</span>
       <span className="sr-only">Week</span> {week}
     </span>
@@ -66,7 +66,7 @@ export function WeekTag({ week }: { week: number }) {
 /** Marks a playoff week. Only ever drawn in a league that has a bracket. */
 export function PlayoffTag() {
   return (
-    <span className="inline-flex shrink-0 items-center rounded-full border border-brand-purple/50 bg-brand-purple/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-brand-purple-light">
+    <span className="inline-flex shrink-0 items-center border border-violet-ink/50 bg-violet/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-violet-ink">
       Playoffs
     </span>
   );
@@ -88,7 +88,7 @@ export function OwnerTag({
 }) {
   if (!team) {
     return (
-      <span className="inline-flex max-w-full shrink-0 items-center rounded-full border border-dashed border-ink/35 px-2 py-0.5 text-[11px] font-semibold text-ink-muted">
+      <span className="inline-flex max-w-full shrink-0 items-center border border-dashed border-ink/35 px-2 py-0.5 text-[11px] font-semibold text-ink-muted">
         <span className="sr-only">, </span>
         Free agent
       </span>
@@ -97,8 +97,8 @@ export function OwnerTag({
   const mine = viewerRosterId !== null && team.sleeperRosterId === viewerRosterId;
   return (
     <span
-      className={`inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-xl border py-0.5 pl-0.5 pr-2 text-[11px] font-semibold ${
-        mine ? "border-brand-cyan/60 bg-brand-cyan/10 text-brand-cyan" : "border-line bg-surface/70 text-ink"
+      className={`inline-flex min-w-0 max-w-full items-center gap-1.5 border py-0.5 pl-0.5 pr-2 text-[11px] font-semibold ${
+        mine ? "border-accent/60 bg-accent/10 text-accent" : "border-line bg-surface/70 text-ink"
       }`}
     >
       <SleeperAvatar avatarId={team.avatarId} title="" size={18} />
@@ -109,7 +109,7 @@ export function OwnerTag({
           it appears nowhere else in full on a phone. */}
       <span className="min-w-0 break-words">{teamLabel(team)}</span>
       {mine && (
-        <span className="shrink-0 rounded-full bg-brand-cyan/20 px-1.5 text-[9px] font-bold uppercase tracking-[0.1em]">
+        <span className="shrink-0 bg-accent/20 px-1.5 text-[9px] font-bold uppercase tracking-[0.1em]">
           Your team
         </span>
       )}

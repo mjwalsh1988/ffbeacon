@@ -296,7 +296,7 @@ export default async function SeasonLeadersPage({
           <Panel eyebrow="At a glance" title="How deep each position runs" headingLevel={2}>
             <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
               {OFFENSE_POSITIONS.map((position) => (
-                <div key={position} className="rounded-card border border-line bg-base/50 px-3 py-2.5">
+                <div key={position} className="border border-line bg-ground/50 px-3 py-2.5">
                   <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
                     {positionNoun(position, "plural")}
                   </dt>

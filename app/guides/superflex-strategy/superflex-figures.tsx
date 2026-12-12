@@ -212,18 +212,18 @@ export function ReplacementLineFigure() {
         role="list"
         className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-medium"
       >
-        <li className="flex items-center gap-1.5 text-brand-purple">
+        <li className="flex items-center gap-1.5 text-violet-ink">
           <span
             aria-hidden="true"
-            className="inline-block h-2.5 w-2.5 rounded-sm"
+            className="inline-block h-2.5 w-2.5 "
             style={{ background: PURPLE }}
           />
           Starters in a one-QB league
         </li>
-        <li className="flex items-center gap-1.5 text-brand-cyan">
+        <li className="flex items-center gap-1.5 text-accent">
           <span
             aria-hidden="true"
-            className="inline-block h-2.5 w-2.5 rounded-sm"
+            className="inline-block h-2.5 w-2.5 "
             style={{ background: CYAN }}
           />
           The extra twelve starters superflex adds
@@ -231,7 +231,7 @@ export function ReplacementLineFigure() {
         <li className="flex items-center gap-1.5 text-ink-muted">
           <span
             aria-hidden="true"
-            className="inline-block h-2.5 w-2.5 rounded-sm"
+            className="inline-block h-2.5 w-2.5 "
             style={{ background: LINE }}
           />
           Left on the wire
@@ -250,7 +250,7 @@ function valueText(v: number | null): string {
 export function PricePairsFigure({ pairs }: { pairs: SuperflexPricePairs }) {
   if (pairs.status !== "ok") {
     return (
-      <figure className="mt-6 rounded-card border border-line bg-base/40 p-4">
+      <figure className="mt-6 border border-line bg-ground/40 p-4">
         <figcaption>
           <h3 className="text-sm font-semibold text-ink">
             The same quarterbacks, priced both ways
@@ -274,7 +274,7 @@ export function PricePairsFigure({ pairs }: { pairs: SuperflexPricePairs }) {
       : 0;
 
   return (
-    <figure className="mt-6 rounded-card border border-brand-cyan/30 bg-base/40 p-4">
+    <figure className="mt-6 border border-accent/30 bg-ground/40 p-4">
       <figcaption>
         <h3 className="text-sm font-semibold text-ink">
           The same quarterbacks, priced both ways
@@ -332,7 +332,7 @@ export function PricePairsFigure({ pairs }: { pairs: SuperflexPricePairs }) {
                   <th scope="row" className="py-2 pr-3 font-medium text-ink">
                     <Link
                       href={`/players/${r.slug}`}
-                      className="inline-flex min-h-11 items-center underline-offset-2 hover:text-brand-cyan hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                      className="inline-flex min-h-11 items-center underline-offset-2 hover:text-accent hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                     >
                       {r.name}
                     </Link>
@@ -342,13 +342,13 @@ export function PricePairsFigure({ pairs }: { pairs: SuperflexPricePairs }) {
                       </span>
                     ) : null}
                   </th>
-                  <td className="py-2 pr-3 text-right font-mono tabular-nums text-brand-cyan">
+                  <td className="py-2 pr-3 text-right font-mono tabular-nums text-accent">
                     {r.superflexRank}
                   </td>
                   <td className="py-2 pr-3 text-right font-mono tabular-nums text-ink-muted">
                     {valueText(r.superflexValue)}
                   </td>
-                  <td className="py-2 pr-3 text-right font-mono tabular-nums text-brand-purple">
+                  <td className="py-2 pr-3 text-right font-mono tabular-nums text-violet-ink">
                     {r.oneQbRank ?? "unranked"}
                   </td>
                   <td className="py-2 pr-3 text-right font-mono tabular-nums text-ink-muted">
@@ -369,14 +369,14 @@ export function PricePairsFigure({ pairs }: { pairs: SuperflexPricePairs }) {
         quarterbacks. Full boards:{" "}
         <Link
           href={`/rankings/${superflex.slug}`}
-          className="text-brand-cyan underline underline-offset-2 hover:text-brand-cyan/80"
+          className="text-accent underline underline-offset-2 hover:text-accent/80"
         >
           {superflex.displayName}
         </Link>{" "}
         and{" "}
         <Link
           href={`/rankings/${oneQb.slug}`}
-          className="text-brand-cyan underline underline-offset-2 hover:text-brand-cyan/80"
+          className="text-accent underline underline-offset-2 hover:text-accent/80"
         >
           {oneQb.displayName}
         </Link>
@@ -445,10 +445,10 @@ const SUPERFLEX_ROUNDS: Pos[] = [
 ];
 
 const POS_CHIP: Record<Pos, string> = {
-  QB: "border-brand-purple/70 bg-brand-purple/15 text-ink",
-  RB: "border-brand-cyan/50 bg-brand-cyan/10 text-ink",
-  WR: "border-line bg-base/60 text-ink-muted",
-  TE: "border-line bg-base/60 text-ink-muted",
+  QB: "border-violet-ink/70 bg-violet/15 text-ink",
+  RB: "border-accent/50 bg-accent/10 text-ink",
+  WR: "border-line bg-ground/60 text-ink-muted",
+  TE: "border-line bg-ground/60 text-ink-muted",
 };
 
 function countBy(picks: Pos[]): Record<Pos, number> {
@@ -467,7 +467,7 @@ function DraftStrip({ label, picks }: { label: string; picks: Pos[] }) {
         {picks.map((p, i) => (
           <li
             key={i}
-            className={`flex min-h-9 items-center justify-center rounded-md border text-xs font-semibold ${POS_CHIP[p]}`}
+            className={`flex min-h-9 items-center justify-center border text-xs font-semibold ${POS_CHIP[p]}`}
           >
             <span className="sr-only">Pick {i + 1}: </span>
             {p}
@@ -520,7 +520,7 @@ export function EarlyRoundsFigure() {
           picks={SUPERFLEX_ROUNDS}
         />
       </div>
-      <p className="mt-4 rounded-card border border-brand-purple/30 bg-brand-purple/5 px-3 py-2 text-sm text-ink">
+      <p className="mt-4 border border-violet-ink/30 bg-violet/5 px-3 py-2 text-sm text-ink">
         {superflex.QB} quarterbacks in two rounds instead of {oneQb.QB}. Every
         one of them is a running back or receiver somebody else did not take,
         and that player is still on the board in round three.
@@ -581,7 +581,7 @@ export function AgeCurveFigure() {
         role="list"
         className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-medium"
       >
-        <li className="flex items-center gap-1.5 text-brand-purple">
+        <li className="flex items-center gap-1.5 text-violet-ink">
           <svg aria-hidden="true" width="18" height="8" viewBox="0 0 18 8">
             <line
               x1="0"
@@ -598,7 +598,7 @@ export function AgeCurveFigure() {
           </svg>
           Quarterback
         </li>
-        <li className="flex items-center gap-1.5 text-brand-cyan">
+        <li className="flex items-center gap-1.5 text-accent">
           <svg aria-hidden="true" width="18" height="8" viewBox="0 0 18 8">
             <line
               x1="0"
@@ -923,10 +923,10 @@ export function ByeGridFigure() {
                 {BYE_WEEKS.map((w) => (
                   <td
                     key={w}
-                    className={`rounded-md border text-center text-[11px] font-semibold ${
+                    className={`border text-center text-[11px] font-semibold ${
                       q.bye === w
-                        ? "border-brand-purple/70 bg-brand-purple/15 text-ink"
-                        : "border-line bg-base/60 text-ink-muted"
+                        ? "border-violet-ink/70 bg-violet/15 text-ink"
+                        : "border-line bg-ground/60 text-ink-muted"
                     }`}
                   >
                     <span className="flex min-h-8 items-center justify-center">
@@ -943,10 +943,10 @@ export function ByeGridFigure() {
               {BYE_WEEKS.map((w, i) => (
                 <td
                   key={w}
-                  className={`rounded-md border text-center font-mono text-[11px] font-semibold ${
+                  className={`border text-center font-mono text-[11px] font-semibold ${
                     startsByWeek[i] < 2
-                      ? "border-brand-cyan bg-brand-cyan/15 text-ink"
-                      : "border-line bg-base/40 text-ink-muted"
+                      ? "border-accent bg-accent/15 text-ink"
+                      : "border-line bg-ground/40 text-ink-muted"
                   }`}
                 >
                   <span className="flex min-h-8 items-center justify-center">
@@ -958,7 +958,7 @@ export function ByeGridFigure() {
           </tbody>
         </table>
       </div>
-      <p className="mt-4 rounded-card border border-brand-cyan/30 bg-brand-cyan/5 px-3 py-2 text-sm text-ink">
+      <p className="mt-4 border border-accent/30 bg-accent/5 px-3 py-2 text-sm text-ink">
         Week {BYE_ROSTER[0].bye}: one quarterback can start. The third
         quarterback was supposed to cover exactly this, and he cannot, because
         the two byes he needed to cover are the same week.

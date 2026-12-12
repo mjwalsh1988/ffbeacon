@@ -47,7 +47,7 @@ function emptyCase(): RegressionCaseView {
 }
 
 const inputCls =
-  "mt-1 min-h-11 w-full rounded-card border border-line bg-base px-3 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan";
+  "mt-1 min-h-11 w-full border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus";
 const labelCls = "block text-xs font-medium text-ink-subtle";
 
 export function RegressionManager({
@@ -131,7 +131,7 @@ export function RegressionManager({
             type="button"
             onClick={run}
             disabled={isPending || cases.length === 0}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-card bg-beacon px-4 text-sm font-semibold text-black hover:opacity-90 disabled:opacity-50"
+            className="inline-flex min-h-11 items-center gap-1.5 bg-violet px-4 text-sm font-semibold text-on-violet hover:opacity-90 disabled:opacity-50"
           >
             <Play aria-hidden="true" className="h-4 w-4" />
             Run {cases.length} case(s)
@@ -156,7 +156,7 @@ export function RegressionManager({
                   <tr key={r.id} className="border-b border-line/60">
                     <td className="py-2 pr-4 text-ink">{r.label}</td>
                     <td className="py-2 pr-4">
-                      <span className={r.ok ? "text-brand-cyan" : "text-signal-danger"}>
+                      <span className={r.ok ? "text-accent" : "text-signal-danger"}>
                         {r.ok ? "Pass" : "Flagged"}
                       </span>
                     </td>
@@ -188,12 +188,12 @@ export function RegressionManager({
         </h2>
         <ul role="list" className="mt-3 space-y-2">
           {cases.length === 0 ? (
-            <li className="rounded-card border border-dashed border-line px-3 py-4 text-sm text-ink-subtle">
+            <li className="border border-dashed border-line px-3 py-4 text-sm text-ink-subtle">
               No cases yet.
             </li>
           ) : (
             cases.map((c) => (
-              <li key={c.id} className="flex items-center justify-between gap-3 rounded-card border border-line bg-surface/40 px-3 py-2">
+              <li key={c.id} className="flex items-center justify-between gap-3 border border-line bg-surface/40 px-3 py-2">
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-medium text-ink">{c.label}</span>
                   <span className="block text-xs text-ink-subtle">
@@ -206,7 +206,7 @@ export function RegressionManager({
                     type="button"
                     onClick={() => setForm({ ...c })}
                     aria-label={`Edit case ${c.label}`}
-                    className="flex h-11 w-11 items-center justify-center rounded-card border border-line text-ink-muted hover:border-brand-cyan hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan"
+                    className="flex h-11 w-11 items-center justify-center border border-line text-ink-muted hover:border-accent hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
                   >
                     <Pencil aria-hidden="true" className="h-4 w-4" />
                   </button>
@@ -214,7 +214,7 @@ export function RegressionManager({
                     type="button"
                     onClick={() => setDeleteTarget(c)}
                     aria-label={`Delete case ${c.label}`}
-                    className="flex h-11 w-11 items-center justify-center rounded-card border border-line text-ink-muted hover:border-signal-danger/60 hover:text-signal-danger focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan"
+                    className="flex h-11 w-11 items-center justify-center border border-line text-ink-muted hover:border-signal-danger/60 hover:text-signal-danger focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
                   >
                     <Trash2 aria-hidden="true" className="h-4 w-4" />
                   </button>
@@ -230,7 +230,7 @@ export function RegressionManager({
               e.preventDefault();
               save();
             }}
-            className="mt-4 rounded-card border border-line bg-surface/60 p-4"
+            className="mt-4 border border-line bg-surface/60 p-4"
           >
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="sm:col-span-2">
@@ -246,7 +246,7 @@ export function RegressionManager({
                   rows={8}
                   value={form.inputJson}
                   onChange={(e) => set("inputJson", e.target.value)}
-                  className="mt-1 w-full rounded-card border border-line bg-base px-3 py-2 font-mono text-xs leading-relaxed text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan"
+                  className="mt-1 w-full border border-line bg-ground px-3 py-2 font-mono text-xs leading-relaxed text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
                 />
               </div>
               <div>
@@ -285,10 +285,10 @@ export function RegressionManager({
               </div>
             </div>
             <div className="mt-4 flex gap-2">
-              <button type="submit" disabled={isPending} className="inline-flex min-h-11 items-center rounded-card bg-beacon px-4 text-sm font-semibold text-black hover:opacity-90 disabled:opacity-50">
+              <button type="submit" disabled={isPending} className="inline-flex min-h-11 items-center bg-violet px-4 text-sm font-semibold text-on-violet hover:opacity-90 disabled:opacity-50">
                 {form.id ? "Save case" : "Add case"}
               </button>
-              <button type="button" onClick={() => setForm(null)} className="inline-flex min-h-11 items-center rounded-card border border-line bg-base px-4 text-sm font-semibold text-ink hover:border-brand-cyan">
+              <button type="button" onClick={() => setForm(null)} className="inline-flex min-h-11 items-center border border-line bg-ground px-4 text-sm font-semibold text-ink hover:border-accent">
                 Cancel
               </button>
             </div>
@@ -297,7 +297,7 @@ export function RegressionManager({
           <button
             type="button"
             onClick={() => setForm(emptyCase())}
-            className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-base px-4 text-sm font-semibold text-ink hover:border-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan"
+            className="mt-4 inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-4 text-sm font-semibold text-ink hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
           >
             <Plus aria-hidden="true" className="h-4 w-4" />
             Add a case

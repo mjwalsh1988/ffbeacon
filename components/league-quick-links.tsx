@@ -68,7 +68,7 @@ export function LeagueQuickLinks({
   return (
     <section aria-labelledby="quick-links-heading" className="mb-6">
       <div
-        className="relative overflow-hidden rounded-modal border border-line-accent bg-surface/70 p-4 shadow-[0_0_70px_-50px_rgba(168,85,247,0.7)] sm:p-5"
+        className="relative overflow-hidden border border-line-accent bg-surface/70 p-4 sm:p-5"
         style={{
           backgroundImage:
             "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.10) 0%, transparent 55%), radial-gradient(ellipse at 100% 0%, rgba(34, 211, 238, 0.08) 0%, transparent 60%)",
@@ -85,10 +85,10 @@ export function LeagueQuickLinks({
         />
 
         <div className="flex items-center gap-2">
-          <Zap aria-hidden="true" className="h-3.5 w-3.5 text-brand-purple" />
+          <Zap aria-hidden="true" className="h-3.5 w-3.5 text-violet-ink" />
           <h2
             id="quick-links-heading"
-            className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-cyan"
+            className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent"
           >
             Quick links
           </h2>
@@ -246,11 +246,11 @@ function QuickLinkButton({
       onClick={onClick}
       aria-haspopup="dialog"
       aria-label={ariaLabel}
-      className="group flex min-h-16 items-center gap-3 rounded-card border border-brand-cyan/30 bg-surface-elevated px-4 py-3.5 text-left shadow-[0_0_24px_-14px_rgba(34,211,238,0.85)] transition-all hover:-translate-y-0.5 hover:border-brand-cyan/70 hover:bg-surface-elevated hover:shadow-[0_0_30px_-10px_rgba(34,211,238,0.95)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan active:translate-y-0 active:shadow-[0_0_18px_-14px_rgba(34,211,238,0.85)] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+      className="group flex min-h-16 items-center gap-3 border border-accent/30 bg-surface-elevated px-4 py-3.5 text-left transition-all hover:-translate-y-0.5 hover:border-accent/70 hover:bg-surface-elevated focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus active:translate-y-0 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
     >
       <span
         aria-hidden="true"
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-beacon text-black shadow-[0_0_20px_-6px_rgba(168,85,247,0.9)]"
+        className="flex h-10 w-10 shrink-0 items-center justify-center bg-violet text-on-violet"
       >
         {icon}
       </span>
@@ -266,7 +266,7 @@ function QuickLinkButton({
           so exposing this chip as well would say it twice. */}
       <span
         aria-hidden="true"
-        className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-brand-cyan/50 bg-brand-cyan/10 py-1 pl-2.5 pr-1.5 text-[11px] font-bold text-brand-cyan transition-colors group-hover:border-brand-cyan group-hover:bg-brand-cyan/20"
+        className="inline-flex shrink-0 items-center gap-0.5 border border-accent/50 bg-accent/10 py-1 pl-2.5 pr-1.5 text-[11px] font-bold text-accent transition-colors group-hover:border-accent group-hover:bg-accent/20"
       >
         Open
         <ChevronRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />

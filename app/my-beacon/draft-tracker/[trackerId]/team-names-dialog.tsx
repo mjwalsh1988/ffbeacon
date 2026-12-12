@@ -110,7 +110,7 @@ export function TeamNamesDialog({
                     return next;
                   })
                 }
-                className="mt-1 h-11 w-full rounded-card border border-line bg-base px-3 text-base text-ink focus:border-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:text-sm"
+                className="mt-1 h-11 w-full border border-line bg-ground px-3 text-base text-ink focus:border-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:text-sm"
               />
             </li>
           ))}
@@ -125,7 +125,7 @@ export function TeamNamesDialog({
               {error}
             </p>
           )}
-          <p role="status" className="mt-2 text-sm text-brand-cyan">
+          <p role="status" className="mt-2 text-sm text-accent">
             {saved}
           </p>
         </div>
@@ -134,7 +134,7 @@ export function TeamNamesDialog({
           <button
             type="submit"
             aria-disabled={pending}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-card bg-beacon px-4 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan aria-disabled:opacity-50"
+            className="inline-flex min-h-11 items-center gap-1.5 bg-violet px-4 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:opacity-50"
           >
             <Save aria-hidden="true" className="h-4 w-4" />
             {pending ? "Saving..." : "Save names"}
@@ -142,7 +142,7 @@ export function TeamNamesDialog({
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex min-h-11 items-center rounded-card border border-line px-4 text-sm font-semibold text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex min-h-11 items-center border border-line px-4 text-sm font-semibold text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             Cancel
           </button>

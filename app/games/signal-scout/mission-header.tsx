@@ -34,7 +34,7 @@ export function MissionHeader({ variant }: { variant: keyof typeof VARIANTS }) {
   const Icon = v.icon;
   return (
     <header
-      className="relative overflow-hidden rounded-modal border border-line-accent bg-surface/40 p-4 sm:p-5"
+      className="relative overflow-hidden border border-line-accent bg-surface/40 p-4 sm:p-5"
       style={{
         backgroundImage: `radial-gradient(ellipse at 0% 0%, ${v.accent}22 0%, transparent 58%), radial-gradient(ellipse at 100% 0%, rgba(168, 85, 247, 0.12) 0%, transparent 60%)`,
       }}
@@ -51,7 +51,7 @@ export function MissionHeader({ variant }: { variant: keyof typeof VARIANTS }) {
       <div className="relative flex items-start gap-3 sm:items-center sm:gap-4">
         <span
           aria-hidden="true"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-card border bg-base sm:h-12 sm:w-12"
+          className="flex h-11 w-11 shrink-0 items-center justify-center border bg-ground sm:h-12 sm:w-12"
           style={{ borderColor: `${v.accent}66`, color: v.accent }}
         >
           <Icon className="h-5 w-5" />

@@ -80,15 +80,15 @@ export default async function BriefDeskEditionsPage() {
       ) : (
         <ul role="list" className="space-y-3">
           {editions.map((e) => (
-            <li key={e.id} className="rounded-card border border-line bg-surface/60 p-4">
+            <li key={e.id} className="border border-line bg-surface/60 p-4">
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <span className="text-xs font-medium uppercase tracking-wide text-ink-subtle">{e.period}</span>
                 <span
-                  className={`rounded-full border px-2 py-0.5 text-xs ${
+                  className={`border px-2 py-0.5 text-xs ${
                     e.status === "in_review"
                       ? "border-signal-warning text-signal-warning"
                       : e.status === "published"
-                        ? "border-brand-cyan text-brand-cyan"
+                        ? "border-accent text-accent"
                         : "border-line text-ink-muted"
                   }`}
                 >
@@ -121,14 +121,14 @@ export default async function BriefDeskEditionsPage() {
               <div className="mt-3 flex flex-wrap gap-3">
                 <Link
                   href={`/admin/brief-desk/editions/${e.id}`}
-                  className="inline-flex min-h-[44px] items-center rounded-card border border-line bg-base px-4 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                  className="inline-flex min-h-[44px] items-center border border-line bg-ground px-4 text-sm font-semibold text-ink transition-colors hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   Review {e.title}
                 </Link>
                 {e.status === "published" && e.slug ? (
                   <Link
                     href={`/brief/${e.slug}`}
-                    className="inline-flex min-h-[44px] items-center text-sm font-semibold text-brand-cyan underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                    className="inline-flex min-h-[44px] items-center text-sm font-semibold text-accent underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                   >
                     View the published page
                   </Link>

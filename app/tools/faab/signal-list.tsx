@@ -18,13 +18,13 @@ export function SignalList({ signals }: { signals: FaabSignal[] }) {
   return (
     <section
       aria-labelledby={headingId}
-      className="rounded-card border border-line bg-surface/40 p-4"
+      className="border border-line bg-surface/40 p-4"
     >
       <h4
         id={headingId}
         className="flex items-center gap-2 text-sm font-semibold text-ink"
       >
-        <Info aria-hidden="true" className="h-4 w-4 text-brand-cyan" />
+        <Info aria-hidden="true" className="h-4 w-4 text-accent" />
         What moved it
       </h4>
       <ul role="list" className="mt-3 space-y-3">

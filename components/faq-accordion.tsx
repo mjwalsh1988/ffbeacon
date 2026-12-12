@@ -8,9 +8,9 @@
  * reader navigating by heading, and matches the FAQPage JSON-LD built from
  * the same strings.
  *
- * The number tile and the plus sign are decorative (aria-hidden). The plus
- * turns into a cross when the item is open, and the open item takes a cyan
- * border, so the state reads without color as well as with it.
+ * Rows are separated by 1 px ink rules, with a 3 px rule above the list. The
+ * number and the plus sign are decorative (aria-hidden). The plus turns into a
+ * cross when the item is open, so the state reads without color.
  *
  * Presentational server component.
  */
@@ -24,37 +24,34 @@ export type FaqAccordionItem = {
 
 export function FaqAccordion({ items }: { items: FaqAccordionItem[] }) {
   return (
-    <div className="space-y-3">
+    <div className="border-t-3 border-line">
       {items.map((item, index) => (
-        <details
-          key={item.question}
-          className="group rounded-card border border-line bg-surface/40 transition-colors hover:border-line-accent open:border-brand-cyan/40 open:bg-surface/70"
-        >
-          <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-card px-4 py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan [&::-webkit-details-marker]:hidden">
+        <details key={item.question} className="group border-b border-line">
+          <summary className="flex min-h-14 cursor-pointer list-none items-center gap-4 py-3 hover:bg-wash [&::-webkit-details-marker]:hidden">
             <span
               aria-hidden="true"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line-accent bg-base font-mono text-[11px] font-bold text-ink-subtle transition-colors group-open:border-brand-cyan/50 group-open:text-brand-cyan"
+              className="ss-display min-w-[44px] text-[34px] text-accent"
             >
               {String(index + 1).padStart(2, "0")}
             </span>
-            <h3 className="min-w-0 flex-1 text-sm font-semibold leading-snug text-ink sm:text-base">
+            <h3 className="min-w-0 flex-1 text-[17px] font-bold leading-snug text-ink">
               {item.question}
             </h3>
             <span
               aria-hidden="true"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line bg-base text-ink-subtle transition-transform group-open:rotate-45 group-open:border-brand-cyan/50 group-open:text-brand-cyan motion-reduce:transition-none"
+              className="flex h-8 w-8 shrink-0 items-center justify-center text-ink transition-transform group-open:rotate-45 motion-reduce:transition-none"
             >
-              <Plus className="h-4 w-4" />
+              <Plus className="h-5 w-5" />
             </span>
           </summary>
-          <div className="px-4 pb-4 sm:pl-[3.75rem]">
+          <div className="pb-5 sm:pl-[60px]">
             {/* The MEASURE is capped, not the block. An answer sits in the
                 flexible column of its parent grid, so on a wide tool page it
                 would otherwise run to about 180 characters a line, which is
                 roughly twice a comfortable measure. Capping the block instead
                 would pull its left edge away from everything above it, which is
                 the thing that made these pages look like several pages. */}
-            <p className="max-w-3xl leading-relaxed text-ink-muted">
+            <p className="max-w-[70ch] text-[17px] leading-normal text-ink">
               {item.answer}
             </p>
           </div>

@@ -376,7 +376,7 @@ function HeadCell({
       }`}
     >
       <span className="flex items-center gap-1.5">
-        <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-brand-cyan" />
+        <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-accent" />
         {label}
       </span>
     </th>
@@ -395,7 +395,7 @@ function StatTile({
   Icon: LucideIcon;
 }) {
   return (
-    <div className="rounded-card border border-line bg-base/50 px-3 py-2.5">
+    <div className="border border-line bg-ground/50 px-3 py-2.5">
       <dt className={`${EYEBROW} flex items-center gap-1.5`}>
         <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
         {label}
@@ -495,7 +495,7 @@ function SeasonTableRow({
           <th
             scope="colgroup"
             colSpan={5}
-            className="px-2.5 py-2 text-left text-[11px] font-bold uppercase tracking-[0.16em] text-brand-purple"
+            className="px-2.5 py-2 text-left text-[11px] font-bold uppercase tracking-[0.16em] text-violet-ink"
           >
             <span className="flex items-center gap-1.5">
               <Trophy aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
@@ -520,7 +520,7 @@ function SeasonTableRow({
           // directly underneath and carries the bottom corner, so the two make
           // one rounded left edge for the week. From sm up the week is a single
           // row and takes both corners itself.
-          className={`relative ${CELL_PAD} ${BODY_ROW_RULE} ${COL_RULE} rounded-tl-md text-left font-medium text-ink sm:rounded-bl-md ${stateEdgeClass(
+          className={`relative ${CELL_PAD} ${BODY_ROW_RULE} ${COL_RULE} text-left font-medium text-ink ${stateEdgeClass(
             {
               isFinal: row.isFinal,
               isCurrent: row.isCurrent,
@@ -541,7 +541,7 @@ function SeasonTableRow({
             {opponent !== null && (
               <ChevronRight
                 aria-hidden="true"
-                className="h-3.5 w-3.5 shrink-0 text-brand-cyan opacity-70 transition-all motion-safe:group-hover/row:translate-x-0.5 group-hover/row:opacity-100"
+                className="h-3.5 w-3.5 shrink-0 text-accent opacity-70 transition-all motion-safe:group-hover/row:translate-x-0.5 group-hover/row:opacity-100"
               />
             )}
           </span>
@@ -572,7 +572,7 @@ function SeasonTableRow({
             <>
               <Link
                 href={href}
-                className="block font-medium text-ink after:absolute after:inset-0 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="block font-medium text-ink after:absolute after:inset-0 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 <span className="sr-only">
                   Week {row.week}, open the matchup against{" "}
@@ -636,7 +636,7 @@ function SeasonTableRow({
       <tr className="sm:hidden">
         <td
           colSpan={5}
-          className={`relative rounded-bl-md border-t border-line/60 ${ROW_RULE} px-2.5 pb-4 pt-2.5 ${stateEdgeClass(
+          className={`relative border-t border-line/60 ${ROW_RULE} px-2.5 pb-4 pt-2.5 ${stateEdgeClass(
             {
               isFinal: row.isFinal,
               isCurrent: row.isCurrent,
@@ -754,8 +754,8 @@ function WinChance({
     );
   }
 
-  const tone = winProb >= 0.5 ? "text-signal-success" : "text-brand-purple";
-  const fill = winProb >= 0.5 ? "bg-signal-success" : "bg-brand-purple";
+  const tone = winProb >= 0.5 ? "text-signal-success" : "text-violet-ink";
+  const fill = winProb >= 0.5 ? "bg-signal-success" : "bg-violet";
 
   return (
     <>
@@ -773,7 +773,7 @@ function WinChance({
       </span>
       <span
         aria-hidden="true"
-        className="relative mt-1 block h-2 w-full overflow-hidden rounded-full border border-line bg-base"
+        className="relative mt-1 block h-2 w-full overflow-hidden border border-line bg-ground"
       >
         <span
           className={`block h-full ${fill}`}

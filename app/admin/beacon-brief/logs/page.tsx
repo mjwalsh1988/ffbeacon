@@ -26,7 +26,7 @@ const STAGES = [
 const LEVELS = ["info", "warn", "error"];
 
 const selectClass =
-  "min-h-[44px] rounded-card border border-line bg-base px-3 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan";
+  "min-h-[44px] border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus";
 
 export default async function BeaconBriefLogsPage({
   searchParams,
@@ -109,7 +109,7 @@ export default async function BeaconBriefLogsPage({
           </label>
           <button
             type="submit"
-            className="min-h-[44px] rounded-card border border-line bg-base px-4 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan"
+            className="min-h-[44px] border border-line bg-ground px-4 text-sm font-semibold text-ink transition-colors hover:border-accent"
           >
             Apply filters
           </button>
@@ -123,13 +123,13 @@ export default async function BeaconBriefLogsPage({
               return (
                 <li
                   key={l.id}
-                  className="rounded-card border border-line bg-surface/60 p-4"
+                  className="border border-line bg-surface/60 p-4"
                 >
                   <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                     <span className="font-mono text-xs text-ink-subtle">
                       {formatEastern(l.created_at)}
                     </span>
-                    <span className="rounded-full border border-line px-2 py-0.5 text-xs text-ink-muted">
+                    <span className="border border-line px-2 py-0.5 text-xs text-ink-muted">
                       {l.stage}
                     </span>
                     <span
@@ -172,7 +172,7 @@ export default async function BeaconBriefLogsPage({
           To edit the prompts the AI receives, go to the{" "}
           <Link
             href="/admin/beacon-brief/settings"
-            className="font-semibold text-brand-cyan underline"
+            className="font-semibold text-accent underline"
           >
             Settings
           </Link>{" "}

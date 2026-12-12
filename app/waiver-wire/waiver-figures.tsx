@@ -284,7 +284,7 @@ export function PriorityVsFaabFigure() {
       }
     >
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-card border border-line bg-base/50 p-4">
+        <div className="border border-line bg-ground/50 p-4">
           <h4 className="text-sm font-semibold text-ink">Waiver priority</h4>
           <p className="mt-1 text-xs leading-relaxed text-ink-subtle">
             A queue. Also called rolling waivers or the waiver order.
@@ -292,7 +292,7 @@ export function PriorityVsFaabFigure() {
           <ul role="list" className="mt-3 space-y-2.5">
             {COMPARISON.map((row) => (
               <li key={row.question} className="text-sm leading-relaxed">
-                <span className="block text-xs font-semibold uppercase tracking-[0.1em] text-brand-purple">
+                <span className="block text-xs font-semibold uppercase tracking-[0.1em] text-violet-ink">
                   {row.question}
                 </span>
                 <span className="text-ink-muted">{row.priority}</span>
@@ -300,7 +300,7 @@ export function PriorityVsFaabFigure() {
             ))}
           </ul>
         </div>
-        <div className="rounded-card border border-brand-cyan/30 bg-brand-cyan/[0.04] p-4">
+        <div className="border border-accent/30 bg-accent/[0.04] p-4">
           <h4 className="text-sm font-semibold text-ink">FAAB</h4>
           <p className="mt-1 text-xs leading-relaxed text-ink-subtle">
             A blind auction. Free agent acquisition budget.
@@ -308,7 +308,7 @@ export function PriorityVsFaabFigure() {
           <ul role="list" className="mt-3 space-y-2.5">
             {COMPARISON.map((row) => (
               <li key={row.question} className="text-sm leading-relaxed">
-                <span className="block text-xs font-semibold uppercase tracking-[0.1em] text-brand-cyan">
+                <span className="block text-xs font-semibold uppercase tracking-[0.1em] text-accent">
                   {row.question}
                 </span>
                 <span className="text-ink-muted">{row.faab}</span>
@@ -404,10 +404,10 @@ export function ProcessingFigure({ rows = PROCESSING_ROWS }: { rows?: Processing
     >
       <ul role="list" className="grid gap-3 sm:grid-cols-2">
         {rows.map((row) => (
-          <li key={row.platform} className="rounded-card border border-line bg-base/50 p-4">
+          <li key={row.platform} className="border border-line bg-ground/50 p-4">
             <div className="flex items-baseline justify-between gap-3">
               <h4 className="text-sm font-semibold text-ink">{row.platform}</h4>
-              <span className="text-xs font-medium text-brand-cyan">{row.day}</span>
+              <span className="text-xs font-medium text-accent">{row.day}</span>
             </div>
             <p className="mt-1.5 text-xs font-medium text-ink-muted">{row.defaultSystem}</p>
             <p className="mt-2 text-xs leading-relaxed text-ink-subtle">{row.note}</p>
@@ -415,7 +415,7 @@ export function ProcessingFigure({ rows = PROCESSING_ROWS }: { rows?: Processing
               href={row.href}
               rel="nofollow noopener"
               target="_blank"
-              className="mt-2.5 inline-flex min-h-11 items-center text-xs font-medium text-brand-cyan underline underline-offset-2 hover:text-brand-cyan/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="mt-2.5 inline-flex min-h-11 items-center text-xs font-medium text-accent underline underline-offset-2 hover:text-accent/80 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               {row.platform}&apos;s own waiver rules
               <span className="sr-only">, opens in a new tab</span>
@@ -494,10 +494,10 @@ export function FreeClaimFigure({
         <div>
           <div
             aria-hidden="true"
-            className="h-6 w-full overflow-hidden rounded-full border border-line bg-base"
+            className="h-6 w-full overflow-hidden border border-line bg-ground"
           >
             <div
-              className="h-full rounded-full"
+              className="h-full "
               style={{
                 width: `${Math.round(free * 100)}%`,
                 backgroundImage: `linear-gradient(90deg, ${CYAN} 0%, ${PURPLE} 100%)`,
@@ -505,7 +505,7 @@ export function FreeClaimFigure({
             />
           </div>
           <p className="mt-2 flex flex-wrap items-baseline gap-x-2 text-sm">
-            <span className="font-mono text-xl font-bold tabular-nums text-brand-cyan">
+            <span className="font-mono text-xl font-bold tabular-nums text-accent">
               {shareText(free)}%
             </span>
             <span className="text-ink-muted">of winning claims cleared for nothing</span>

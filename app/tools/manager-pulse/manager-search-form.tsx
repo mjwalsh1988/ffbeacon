@@ -56,7 +56,7 @@ export function ManagerSearchForm({ defaultHandle = "" }: { defaultHandle?: stri
     <form
       onSubmit={submit}
       noValidate
-      className="relative overflow-hidden rounded-modal border border-brand-purple/30 bg-surface p-5 sm:p-6"
+      className="relative overflow-hidden border border-violet-ink/30 bg-surface p-5 sm:p-6"
       style={{
         boxShadow: "0 0 90px -36px rgba(168, 85, 247, 0.55)",
         backgroundImage:
@@ -90,7 +90,7 @@ export function ManagerSearchForm({ defaultHandle = "" }: { defaultHandle?: stri
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? `${errorId} ${helpId}` : helpId}
             placeholder="their-sleeper-handle"
-            className={`mt-2 min-h-11 w-full rounded-card border bg-base px-3 py-2.5 text-sm placeholder:text-ink-subtle focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
+            className={`mt-2 min-h-11 w-full border bg-ground px-3 py-2.5 text-sm placeholder:text-ink-subtle focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
               error ? "border-signal-danger" : "border-line"
             }`}
           />
@@ -99,7 +99,7 @@ export function ManagerSearchForm({ defaultHandle = "" }: { defaultHandle?: stri
           <button
             type="submit"
             disabled={pending}
-            className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-card bg-beacon px-5 text-sm font-semibold text-black transition-opacity hover:opacity-90 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:w-auto"
+            className="inline-flex h-11 w-full items-center justify-center gap-1.5 bg-violet px-5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 disabled:opacity-50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
           >
             <Search aria-hidden="true" className="h-3.5 w-3.5" />
             {pending ? "Looking up..." : "Look up manager"}

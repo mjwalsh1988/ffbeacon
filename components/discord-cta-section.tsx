@@ -62,13 +62,9 @@ export function DiscordCtaSection({
     <section aria-labelledby={headingId} className={className}>
       <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
         <div
-          className="relative overflow-hidden rounded-modal border border-line bg-surface p-8 sm:p-10"
-          style={{
-            backgroundImage:
-              "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.12) 0%, transparent 55%), radial-gradient(ellipse at 100% 100%, rgba(34, 211, 238, 0.12) 0%, transparent 55%)",
-          }}
+          className="band p-8 sm:p-10"
         >
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
             {isMember ? memberEyebrow : eyebrow}
           </p>
           <h2
@@ -84,7 +80,7 @@ export function DiscordCtaSection({
             {isMember ? (
               <Link
                 href={memberCtaHref}
-                className="inline-flex min-h-11 items-center gap-2 rounded-card bg-beacon px-4 py-2.5 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="inline-flex min-h-11 items-center gap-2 bg-violet px-4 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90"
               >
                 <MemberIcon aria-hidden="true" className="h-4 w-4" />
                 {memberCtaLabel}
@@ -95,7 +91,7 @@ export function DiscordCtaSection({
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Join our Discord (opens in new tab)"
-                className="inline-flex min-h-11 items-center gap-2 rounded-card bg-beacon px-4 py-2.5 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="inline-flex min-h-11 items-center gap-2 bg-violet px-4 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90"
               >
                 <DiscordGlyph className="h-4 w-4" />
                 Join our Discord
@@ -103,7 +99,7 @@ export function DiscordCtaSection({
             )}
             <Link
               href={secondaryHref}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-base px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent"
             >
               {secondaryLabel}
               <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />

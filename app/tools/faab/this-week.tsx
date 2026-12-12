@@ -151,7 +151,7 @@ export async function ThisWeekWire({
   return (
     <section aria-labelledby={headingId} className="mt-12">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-purple/50 bg-brand-purple/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-brand-purple-light">
+        <span className="inline-flex items-center gap-1.5 border border-violet-ink/50 bg-violet/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-violet-ink">
           <Flame aria-hidden="true" className="h-3 w-3" />
           Waiver wire
         </span>
@@ -180,7 +180,7 @@ export async function ThisWeekWire({
       <p className="mt-5">
         <Link
           href={weekPath(week)}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-surface px-5 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan/50 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface px-5 text-sm font-semibold text-ink transition-colors hover:border-accent/50 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           Every name on the full week {week} waiver wire
           <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -215,7 +215,7 @@ function Stat({
 }) {
   return (
     <div
-      className={`min-w-0 rounded-xl border border-line/70 bg-base/60 backdrop-blur-sm ${
+      className={`min-w-0 border border-line/70 bg-ground/60 ${
         row ? "flex items-start justify-between gap-2 px-2.5 py-1.5" : "px-2.5 py-2"
       }`}
     >
@@ -229,7 +229,7 @@ function Stat({
       </dt>
       <dd
         className={`min-w-0 font-mono font-bold leading-tight tabular-nums ${
-          accent ? "text-brand-cyan" : "text-ink"
+          accent ? "text-accent" : "text-ink"
         } ${row ? "text-right text-[15px]" : "mt-0.5 text-base sm:text-lg"}`}
       >
         {value}
@@ -253,18 +253,18 @@ function BudgetPanel({ row, featured }: { row: BoardRow; featured: boolean }) {
   const { bid, market } = row;
   if (!bid) {
     return (
-      <div className="rounded-2xl border border-dashed border-line bg-base/40 px-4 py-3 text-sm leading-snug text-ink-muted">
+      <div className="border border-dashed border-line bg-ground/40 px-4 py-3 text-sm leading-snug text-ink-muted">
         No market read yet, so no bid estimate.
       </div>
     );
   }
   const claimed = market && market.auctions >= 2;
   return (
-    <div className="relative rounded-2xl border border-brand-cyan/30 bg-base/70 p-3.5 shadow-[0_20px_60px_-30px_rgba(34,211,238,0.6)] backdrop-blur-sm sm:p-4">
+    <div className="relative border border-accent/30 bg-ground/70 p-3.5 sm:p-4">
       {/* flex-wrap, so a narrow card drops the pill under the label rather
           than breaking "Suggested bid" across two lines. */}
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-        <p className="whitespace-nowrap text-[10px] font-bold uppercase tracking-[0.16em] text-brand-cyan">
+        <p className="whitespace-nowrap text-[10px] font-bold uppercase tracking-[0.16em] text-accent">
           Suggested bid
         </p>
         <TierPill bid={bid} />
@@ -313,20 +313,20 @@ function WireCard({
     <li className={featured ? "col-span-full min-w-0" : "min-w-0"}>
       <article
         aria-labelledby={headingId}
-        className="group relative h-full rounded-3xl p-px transition-transform duration-200 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+        className="group relative h-full p-px transition-transform duration-200 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
         style={{
           backgroundImage: `linear-gradient(135deg, ${hue} 0%, rgba(168,85,247,0.55) 50%, rgba(34,211,238,0.55) 100%)`,
         }}
       >
         <div
-          className="relative h-full overflow-hidden rounded-[calc(1.5rem-1px)] p-4 sm:p-5"
+          className="relative h-full overflow-hidden p-4 sm:p-5"
           style={{ background: CARD_SURFACE }}
         >
           {/* Position-colored light in the corner. Decoration only, and
               pointer-events-none so a pointer over it still finds the card. */}
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full opacity-25 blur-3xl transition-opacity group-hover:opacity-40"
+            className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 opacity-25 blur-3xl transition-opacity group-hover:opacity-40"
             style={{ background: hue }}
           />
 
@@ -345,13 +345,13 @@ function WireCard({
                 {/* The photo is decorative: the name is the heading beside it. */}
                 <span
                   aria-hidden="true"
-                  className="block rounded-xl p-[3px] shadow-[0_0_32px_-8px_var(--hue)]"
+                  className="block p-[3px]"
                   style={{
                     backgroundImage: `linear-gradient(140deg, ${hue} 0%, #A855F7 100%)`,
                     ["--hue" as string]: hue,
                   }}
                 >
-                  <span className="block overflow-hidden rounded-[9px] bg-base">
+                  <span className="block overflow-hidden bg-ground">
                     <PlayerHeadshot sleeperId={row.sleeperId} name="" size={photo} />
                   </span>
                 </span>
@@ -359,7 +359,7 @@ function WireCard({
                     inside the same element: a pointer landing on it hears
                     "Number 2 on the board" rather than silence. */}
                 <span
-                  className="absolute -left-1.5 -top-1.5 flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-[#12121F] px-1.5 font-mono text-[11px] font-bold text-[#07070D]"
+                  className="absolute -left-1.5 -top-1.5 flex h-6 min-w-6 items-center justify-center border-2 border-[#12121F] px-1.5 font-mono text-[11px] font-bold text-[#07070D]"
                   style={{ background: hue }}
                 >
                   <span className="sr-only">Number </span>
@@ -377,7 +377,7 @@ function WireCard({
                 >
                   <Link
                     href={`/players/${row.slug}`}
-                    className="underline-offset-4 after:absolute after:inset-0 after:z-[1] after:rounded-[calc(1.5rem-1px)] after:content-[''] hover:text-brand-cyan hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                    className="underline-offset-4 after:absolute after:inset-0 after:z-[1] after:content-[''] hover:text-accent hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                   >
                     {row.name}
                   </Link>
@@ -390,7 +390,7 @@ function WireCard({
                   }`}
                 >
                   <span
-                    className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-bold"
+                    className="inline-flex items-center px-2 py-0.5 text-xs font-bold"
                     style={{ background: `${hue}26`, color: hue }}
                   >
                     {row.position}

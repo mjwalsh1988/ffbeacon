@@ -332,11 +332,11 @@ function PlayerChip({
     tone === "out"
       ? "border-line"
       : tone === "in"
-        ? "border-brand-purple/60"
-        : "border-brand-cyan/60";
+        ? "border-violet-ink/60"
+        : "border-accent/60";
   return (
     <li
-      className={`flex items-center justify-between gap-3 rounded-card border ${border} bg-base/60 px-3 py-2.5`}
+      className={`flex items-center justify-between gap-3 border ${border} bg-ground/60 px-3 py-2.5`}
     >
       <span className="text-sm text-ink">
         {player.label}
@@ -421,7 +421,7 @@ export function TwoForOneFigure() {
           </p>
         </div>
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-purple">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-violet-ink">
             You receive
           </p>
           <ul role="list" className="mt-2 space-y-2">
@@ -431,7 +431,7 @@ export function TwoForOneFigure() {
           </ul>
         </div>
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-cyan">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
             The empty spot
           </p>
           <ul role="list" className="mt-2 space-y-2">
@@ -448,9 +448,9 @@ export function TwoForOneFigure() {
           </p>
         </div>
       </div>
-      <p className="mt-4 rounded-card border border-brand-cyan/30 bg-brand-cyan/5 px-3 py-2 text-sm text-ink">
+      <p className="mt-4 border border-accent/30 bg-accent/5 px-3 py-2 text-sm text-ink">
         Your lineup gains{" "}
-        <span className="font-mono font-semibold tabular-nums text-brand-cyan">
+        <span className="font-mono font-semibold tabular-nums text-accent">
           +{gain.toFixed(1)}
         </span>{" "}
         points a week, and the whole gain depends on what that free agent is
@@ -514,7 +514,7 @@ export function PriceVsRoleFigure() {
         role="list"
         className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-medium"
       >
-        <li className="flex items-center gap-1.5 text-brand-purple">
+        <li className="flex items-center gap-1.5 text-violet-ink">
           <svg aria-hidden="true" width="18" height="8" viewBox="0 0 18 8">
             <line
               x1="0"
@@ -528,7 +528,7 @@ export function PriceVsRoleFigure() {
           </svg>
           Market price
         </li>
-        <li className="flex items-center gap-1.5 text-brand-cyan">
+        <li className="flex items-center gap-1.5 text-accent">
           <svg aria-hidden="true" width="18" height="8" viewBox="0 0 18 8">
             <line
               x1="0"
@@ -835,9 +835,9 @@ const PHASES: Phase[] = [
 ];
 
 const PHASE_TONE: Record<Phase["tone"], string> = {
-  purple: "border-brand-purple/60 bg-brand-purple/10",
-  cyan: "border-brand-cyan/60 bg-brand-cyan/10",
-  muted: "border-line bg-base/60",
+  purple: "border-violet-ink/60 bg-violet/10",
+  cyan: "border-accent/60 bg-accent/10",
+  muted: "border-line bg-ground/60",
 };
 
 export function TradeCalendarFigure() {
@@ -873,7 +873,7 @@ export function TradeCalendarFigure() {
         {PHASES.map((p, i) => (
           <li
             key={p.name}
-            className={`flex flex-col rounded-card border p-3 ${PHASE_TONE[p.tone]}`}
+            className={`flex flex-col border p-3 ${PHASE_TONE[p.tone]}`}
           >
             <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-subtle">
               <span className="sr-only">Stretch {i + 1}: </span>

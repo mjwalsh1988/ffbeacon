@@ -38,7 +38,7 @@ export function BlueprintControls({
   };
 
   return (
-    <div className="sticky top-[5.5rem] z-20 overflow-hidden rounded-modal border border-line bg-surface/80 backdrop-blur supports-[backdrop-filter]:bg-surface/60">
+    <div className="sticky top-[5.5rem] z-20 overflow-hidden border border-line bg-surface/80 supports-[backdrop-filter]:bg-surface/60">
       <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-px" style={HAIRLINE_STYLE} />
       <div className="px-3 py-2 sm:px-4">
         <div className="sm:max-w-md">

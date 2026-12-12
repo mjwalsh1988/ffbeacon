@@ -50,7 +50,7 @@ export type RankedBarRow = {
  */
 export function RankedBars({
   rows,
-  barClass = "bg-brand-cyan",
+  barClass = "bg-lamp",
   labelWidthClass = "sm:w-40",
 }: {
   rows: RankedBarRow[];
@@ -72,10 +72,10 @@ export function RankedBars({
           >
             {row.label}
           </span>
-          <span className="hidden h-2.5 flex-1 overflow-hidden rounded-full bg-line/50 sm:block">
+          <span className="hidden h-2.5 flex-1 overflow-hidden bg-line/50 sm:block">
             <span
               aria-hidden="true"
-              className={`block h-full rounded-full ${row.barClass ?? barClass}`}
+              className={`block h-full ${row.barClass ?? barClass}`}
               style={{
                 width: `${widest > 0 ? Math.max(2, Math.round((Math.abs(row.value) / widest) * 100)) : 0}%`,
               }}
@@ -83,7 +83,7 @@ export function RankedBars({
           </span>
           <span
             className={`shrink-0 whitespace-nowrap text-right font-mono tabular-nums ${
-              row.lead ? "font-bold text-brand-cyan" : "text-ink-muted"
+              row.lead ? "font-bold text-accent" : "text-ink-muted"
             }`}
           >
             {row.display}
@@ -120,7 +120,7 @@ export type DivergingRow = {
 export function DivergingBars({
   rows,
   positiveClass = "bg-signal-success",
-  negativeClass = "bg-signal-warning",
+  negativeClass = "bg-lamp",
   labelWidthClass = "sm:w-28",
 }: {
   rows: DivergingRow[];
@@ -143,13 +143,13 @@ export function DivergingBars({
             </span>
             <span
               aria-hidden="true"
-              className="relative hidden h-2.5 flex-1 rounded-full bg-line/50 sm:block"
+              className="relative hidden h-2.5 flex-1 bg-line/50 sm:block"
             >
               {/* The center line, so a reader can see which side a bar is on
                   without measuring it against its neighbors. */}
               <span className="absolute inset-y-[-2px] left-1/2 w-px -translate-x-1/2 bg-line-accent" />
               <span
-                className={`absolute top-0 h-full rounded-full ${
+                className={`absolute top-0 h-full ${
                   row.value >= 0 ? positiveClass : negativeClass
                 }`}
                 style={
@@ -200,7 +200,7 @@ export function StackedShareBar({ segments }: { segments: ShareSegment[] }) {
     <div>
       <div
         aria-hidden="true"
-        className="flex h-3 w-full overflow-hidden rounded-full bg-line/50"
+        className="flex h-3 w-full overflow-hidden bg-line/50"
       >
         {rows.map((row) => (
           <span
@@ -215,7 +215,7 @@ export function StackedShareBar({ segments }: { segments: ShareSegment[] }) {
           <li key={row.key} className="flex items-center gap-2 text-xs">
             <span
               aria-hidden="true"
-              className={`h-2 w-2 shrink-0 rounded-full ${row.barClass}`}
+              className={`h-2 w-2 shrink-0 ${row.barClass}`}
             />
             <span className="min-w-0 flex-1 truncate text-ink">{row.labelText}</span>
             <span className="shrink-0 whitespace-nowrap font-mono tabular-nums text-ink-muted">

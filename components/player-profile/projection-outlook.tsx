@@ -38,7 +38,7 @@ export function ProjectionOutlook({
   return (
     <div className="space-y-3">
       {ng && (
-        <div className="rounded-card border border-line bg-base/50 px-3 py-2.5">
+        <div className="border border-line bg-ground/50 px-3 py-2.5">
           <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
             Next game
             <span className="ml-1 normal-case tracking-normal text-ink-muted">
@@ -46,7 +46,7 @@ export function ProjectionOutlook({
               {ng.opponent ? ` vs ${ng.opponent}` : ""}
             </span>
           </p>
-          <p className="mt-0.5 font-mono text-3xl font-bold tabular-nums text-brand-cyan">
+          <p className="mt-0.5 font-mono text-3xl font-bold tabular-nums text-accent">
             {fmtPts(summary.nextGamePoints)}
           </p>
           <p className="text-[11px] text-ink-subtle">

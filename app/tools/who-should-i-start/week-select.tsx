@@ -28,10 +28,10 @@ import { useTransition } from "react";
 const SELECT_ID = "start-sit-week-select";
 
 const CONTROL =
-  "min-h-11 min-w-[9.5rem] rounded-card border border-line bg-base px-3 py-2 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+  "min-h-11 min-w-[9.5rem] border border-line bg-ground px-3 py-2 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 const SUBMIT =
-  "inline-flex min-h-11 min-w-11 items-center justify-center rounded-card border border-line bg-surface px-3 text-sm font-semibold text-ink hover:border-line-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+  "inline-flex min-h-11 min-w-11 items-center justify-center border border-line bg-surface px-3 text-sm font-semibold text-ink hover:border-line-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 /** "Week 3 (this week)" for the live week, "Week 4" for every other one. */
 function weekOptionLabel(week: number, currentWeek: number): string {

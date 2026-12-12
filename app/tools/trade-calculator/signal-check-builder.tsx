@@ -31,18 +31,18 @@ const SIDE_ACCENT: Record<SideKey, {
   dashed: string;
 }> = {
   a: {
-    border: "border-brand-purple/40",
-    edge: "border-l-brand-purple",
-    tint: "bg-brand-purple/[0.07]",
-    badge: "border-brand-purple/50 bg-brand-purple/20 text-brand-purple",
-    dashed: "border-brand-purple/30",
+    border: "border-violet-ink/40",
+    edge: "border-l-violet-ink",
+    tint: "bg-violet/[0.07]",
+    badge: "border-violet-ink/50 bg-violet/20 text-violet-ink",
+    dashed: "border-violet-ink/30",
   },
   b: {
-    border: "border-brand-cyan/40",
-    edge: "border-l-brand-cyan",
-    tint: "bg-brand-cyan/[0.07]",
-    badge: "border-brand-cyan/50 bg-brand-cyan/20 text-brand-cyan",
-    dashed: "border-brand-cyan/30",
+    border: "border-accent/40",
+    edge: "border-l-accent",
+    tint: "bg-accent/[0.07]",
+    badge: "border-accent/50 bg-accent/20 text-accent",
+    dashed: "border-accent/30",
   },
 };
 
@@ -354,7 +354,7 @@ export function SignalCheckBuilder({
             <button
               type="button"
               onClick={clearAll}
-              className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-card px-3 py-1 text-xs font-medium text-ink-muted transition-colors hover:text-signal-danger focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="ml-auto inline-flex min-h-11 items-center gap-1.5 px-3 py-1 text-xs font-medium text-ink-muted transition-colors hover:text-signal-danger focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
               Clear all
@@ -369,7 +369,7 @@ export function SignalCheckBuilder({
               <section
                 key={side}
                 aria-labelledby={`side-${side}-heading`}
-                className={`rounded-card border border-l-4 p-4 sm:p-5 ${accent.border} ${accent.edge} ${accent.tint}`}
+                className={`border border-l-4 p-4 sm:p-5 ${accent.border} ${accent.edge} ${accent.tint}`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <h3
@@ -378,14 +378,14 @@ export function SignalCheckBuilder({
                   >
                     <span
                       aria-hidden="true"
-                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-card border text-sm font-bold ${accent.badge}`}
+                      className={`flex h-7 w-7 shrink-0 items-center justify-center border text-sm font-bold ${accent.badge}`}
                     >
                       {side.toUpperCase()}
                     </span>
                     Side {side.toUpperCase()}
                   </h3>
                   <span
-                    className={`shrink-0 rounded-full border bg-base px-2 py-0.5 text-xs text-ink-subtle ${accent.border}`}
+                    className={`shrink-0 border bg-ground px-2 py-0.5 text-xs text-ink-subtle ${accent.border}`}
                   >
                     {sides[side].length} {sides[side].length === 1 ? "asset" : "assets"}
                   </span>
@@ -403,7 +403,7 @@ export function SignalCheckBuilder({
                 <ul role="list" aria-label={`Assets on Side ${side.toUpperCase()}`} className="mt-4 space-y-2">
                   {sides[side].length === 0 ? (
                     <li
-                      className={`flex items-center gap-2 rounded-card border border-dashed px-3 py-4 text-sm text-ink-subtle ${accent.dashed}`}
+                      className={`flex items-center gap-2 border border-dashed px-3 py-4 text-sm text-ink-subtle ${accent.dashed}`}
                     >
                       {allowsPicks
                         ? "Add players or draft picks to this side."
@@ -413,7 +413,7 @@ export function SignalCheckBuilder({
                     sides[side].map((a) => (
                       <li
                         key={a.id}
-                        className="flex items-center gap-3 rounded-card border border-line bg-base px-3 py-2"
+                        className="flex items-center gap-3 border border-line bg-ground px-3 py-2"
                       >
                         <AssetAvatar
                           kind={a.kind}
@@ -433,7 +433,7 @@ export function SignalCheckBuilder({
                           type="button"
                           onClick={() => removeAsset(side, a.id)}
                           aria-label={`Remove ${a.name} from Side ${side.toUpperCase()}`}
-                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-card border border-line text-ink-muted transition-colors hover:border-signal-danger/60 hover:text-signal-danger focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                          className="flex h-11 w-11 shrink-0 items-center justify-center border border-line text-ink-muted transition-colors hover:border-signal-danger/60 hover:text-signal-danger focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                         >
                           <Trash2 aria-hidden="true" className="h-4 w-4" />
                         </button>
@@ -452,7 +452,7 @@ export function SignalCheckBuilder({
           the buttons on the left on desktop and the hint on the right. The
           hint is also the button's description, so it is announced with the
           button either way and the swap costs a screen-reader user nothing. */}
-      <div className="flex flex-col gap-3 rounded-card border border-line bg-surface/40 p-4 sm:flex-row-reverse sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 border border-line bg-surface/40 p-4 sm:flex-row-reverse sm:items-center sm:justify-between">
         <p id="run-bar-hint" className="text-sm text-ink-muted sm:text-right">
           {canRun
             ? "Ready to check. We weigh both sides with FF Beacon Values for your format."
@@ -466,7 +466,7 @@ export function SignalCheckBuilder({
             onClick={() => analyze(false)}
             disabled={isPending || !canRun}
             aria-describedby="run-bar-hint"
-            className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-card bg-beacon px-5 py-2.5 text-sm font-semibold text-black transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:w-auto"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 bg-violet px-5 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
           >
             {isPending ? (
               <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
@@ -480,7 +480,7 @@ export function SignalCheckBuilder({
               type="button"
               onClick={() => analyze(true)}
               disabled={isPending}
-              className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-card border border-line bg-base px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:w-auto"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 border border-line bg-ground px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
             >
               Create share link
             </button>
@@ -489,7 +489,7 @@ export function SignalCheckBuilder({
       </div>
 
       {error && (
-        <p role="alert" className="rounded-card border border-signal-danger/40 bg-signal-danger/10 p-4 text-sm text-signal-danger">
+        <p role="alert" className="border border-signal-danger/40 bg-signal-danger/10 p-4 text-sm text-signal-danger">
           {error}
         </p>
       )}
@@ -548,10 +548,10 @@ export function SignalCheckBuilder({
 
 function ResultEmpty({ canRun }: { canRun: boolean }) {
   return (
-    <div className="rounded-modal border border-dashed border-line bg-surface/30 p-8 text-center">
+    <div className="border border-dashed border-line bg-surface/30 p-8 text-center">
       <span
         aria-hidden="true"
-        className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-line bg-base text-brand-cyan"
+        className="mx-auto flex h-12 w-12 items-center justify-center border border-line bg-ground text-accent"
       >
         <Scale className="h-5 w-5" />
       </span>
@@ -569,20 +569,20 @@ function ResultEmpty({ canRun }: { canRun: boolean }) {
 
 function ResultLoading() {
   return (
-    <div className="rounded-modal border border-line bg-surface p-6" aria-busy="true">
-      <p className="flex items-center gap-2 text-sm font-medium text-brand-cyan">
+    <div className="border border-line bg-surface p-6" aria-busy="true">
+      <p className="flex items-center gap-2 text-sm font-medium text-accent">
         <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
         Weighing both sides with FF Beacon Values...
       </p>
       <div aria-hidden="true" className="mt-5 space-y-4">
-        <div className="h-8 w-2/3 animate-pulse motion-reduce:animate-none rounded-card bg-line/60" />
+        <div className="h-8 w-2/3 animate-pulse motion-reduce:animate-none bg-line/60" />
         <div className="space-y-2.5">
-          <div className="h-3.5 w-full animate-pulse motion-reduce:animate-none rounded-full bg-line/60" />
-          <div className="h-3.5 w-5/6 animate-pulse motion-reduce:animate-none rounded-full bg-line/50" />
+          <div className="h-3.5 w-full animate-pulse motion-reduce:animate-none bg-line/60" />
+          <div className="h-3.5 w-5/6 animate-pulse motion-reduce:animate-none bg-line/50" />
         </div>
         <div className="grid grid-cols-2 gap-4">
-          <div className="h-24 animate-pulse motion-reduce:animate-none rounded-card bg-line/40" />
-          <div className="h-24 animate-pulse motion-reduce:animate-none rounded-card bg-line/40" />
+          <div className="h-24 animate-pulse motion-reduce:animate-none bg-line/40" />
+          <div className="h-24 animate-pulse motion-reduce:animate-none bg-line/40" />
         </div>
       </div>
     </div>

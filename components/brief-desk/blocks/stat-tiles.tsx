@@ -40,7 +40,7 @@ export function StatTilesBlock({
       ) : (
         <ul role="list" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {tiles.map((t) => (
-            <li key={t.label} className="rounded-card border border-line bg-surface/60 px-3 py-3">
+            <li key={t.label} className="border border-line bg-surface/60 px-3 py-3">
               {/* One paragraph, read as "Label: value". The label is set small
                   and the value large, like the other figure blocks, and the
                   colon stays in the text for the ear. */}

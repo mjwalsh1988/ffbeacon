@@ -25,13 +25,13 @@ export function RecentLookups({ lookups }: { lookups: RecentManagerLookup[] }) {
   return (
     <section
       aria-labelledby="mp-recent-heading"
-      className="rounded-modal border border-line bg-surface/50 p-4 sm:p-5"
+      className="border border-line bg-surface/50 p-4 sm:p-5"
     >
       <h2
         id="mp-recent-heading"
         className="flex items-center gap-2 text-sm font-semibold text-ink"
       >
-        <History aria-hidden="true" className="h-4 w-4 text-brand-cyan" />
+        <History aria-hidden="true" className="h-4 w-4 text-accent" />
         Managers you have looked up
       </h2>
       <ul className="mt-3 flex flex-wrap gap-2">
@@ -39,7 +39,7 @@ export function RecentLookups({ lookups }: { lookups: RecentManagerLookup[] }) {
           <li key={lookup.handle.toLowerCase()}>
             <Link
               href={`/tools/manager-pulse/${encodeURIComponent(lookup.handle.toLowerCase())}`}
-              className="inline-flex min-h-11 flex-col justify-center rounded-card border border-line bg-base px-3 py-1.5 transition-colors hover:border-brand-cyan/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="inline-flex min-h-11 flex-col justify-center border border-line bg-ground px-3 py-1.5 transition-colors hover:border-accent/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <span className="text-sm font-semibold text-ink">{lookup.handle}</span>
               {/* A sibling line inside the same link on purpose: the date is

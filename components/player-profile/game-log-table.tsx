@@ -108,10 +108,10 @@ function DeltaLine({
  */
 function LiveMarker() {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-brand-cyan/40 bg-brand-cyan/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-brand-cyan">
+    <span className="inline-flex items-center gap-1 border border-accent/40 bg-accent/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-accent">
       <span aria-hidden="true" className="relative flex h-1.5 w-1.5">
-        <span className="absolute inline-flex h-full w-full rounded-full bg-brand-cyan opacity-75 motion-safe:animate-ping" />
-        <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-brand-cyan" />
+        <span className="absolute inline-flex h-full w-full bg-lamp opacity-75 motion-safe:animate-ping" />
+        <span className="relative inline-flex h-1.5 w-1.5 bg-lamp" />
       </span>
       Today
       <span className="sr-only">, this game is being played today and no stats have come in yet</span>
@@ -251,9 +251,9 @@ export function GameLogTable({
                       // a recess in the table rather than a missing line. Two
                       // signals, and only one of them is visual: the words BYE
                       // WEEK carry it on their own.
-                      ? "bg-black/55 shadow-[inset_0_3px_10px_-2px_rgba(0,0,0,0.9),inset_0_-3px_10px_-2px_rgba(0,0,0,0.9)]"
+                      ? "bg-black/55 "
                       : live
-                        ? "bg-brand-cyan/[0.04]"
+                        ? "bg-accent/[0.04]"
                         : ""
                   }`}
                 >

@@ -364,9 +364,9 @@ function SignalOfflineNotice() {
   return (
     <div
       role="status"
-      className="mx-auto max-w-2xl rounded-modal border border-line bg-surface/50 p-6 text-center sm:p-8"
+      className="mx-auto max-w-2xl border border-line bg-surface/50 p-6 text-center sm:p-8"
     >
-      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
         Signal Scout
       </p>
       <h2 className="mt-3 text-xl font-semibold tracking-tight text-ink">
@@ -427,10 +427,10 @@ function HeroBullet({
   body: string;
 }) {
   return (
-    <li className="flex flex-col items-center rounded-card border border-line bg-surface/60 p-2.5 text-center sm:items-start sm:p-4 sm:text-left">
+    <li className="flex flex-col items-center border border-line bg-surface/60 p-2.5 text-center sm:items-start sm:p-4 sm:text-left">
       <span
         aria-hidden="true"
-        className="flex h-7 w-7 items-center justify-center rounded-card border border-line bg-base text-brand-cyan sm:h-9 sm:w-9"
+        className="flex h-7 w-7 items-center justify-center border border-line bg-ground text-accent sm:h-9 sm:w-9"
       >
         <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
       </span>

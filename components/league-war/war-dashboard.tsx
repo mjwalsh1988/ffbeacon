@@ -145,13 +145,13 @@ export function WarDashboard({
       </div>
 
       {visible.size === 0 ? (
-        <p className="rounded-card border border-line bg-base/40 p-6 text-sm text-ink-muted">
+        <p className="border border-line bg-ground/40 p-6 text-sm text-ink-muted">
           Every position is hidden. Turn one back on above to see the charts and the table.
         </p>
       ) : (
         <>
           <div className={isDefense ? "grid gap-6" : "grid gap-6 xl:grid-cols-2"}>
-            <figure className="min-w-0 rounded-card border border-line bg-base/40 p-4">
+            <figure className="min-w-0 border border-line bg-ground/40 p-4">
               <figcaption>
                 <H className="text-sm font-semibold text-ink">Wins over replacement</H>
                 <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
@@ -201,7 +201,7 @@ export function WarDashboard({
                 chart above and the table below.
               </p>
             ) : (
-            <figure className="min-w-0 rounded-card border border-line bg-base/40 p-4">
+            <figure className="min-w-0 border border-line bg-ground/40 p-4">
               <figcaption>
                 <H className="text-sm font-semibold text-ink">Trade value against wins</H>
                 <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
@@ -285,7 +285,7 @@ export function WarDashboard({
 function ChartDisclosure({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <details className="mt-3">
-      <summary className="flex min-h-11 cursor-pointer items-center text-xs font-semibold text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan">
+      <summary className="flex min-h-11 cursor-pointer items-center text-xs font-semibold text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
         {label}
       </summary>
       {/* Focusable with a name, so a keyboard can scroll it. */}
@@ -293,7 +293,7 @@ function ChartDisclosure({ label, children }: { label: string; children: React.R
         tabIndex={0}
         role="region"
         aria-label={`${label}, scrollable`}
-        className="mt-2 max-h-80 overflow-auto rounded-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan"
+        className="mt-2 max-h-80 overflow-auto focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
       >
         {children}
       </div>

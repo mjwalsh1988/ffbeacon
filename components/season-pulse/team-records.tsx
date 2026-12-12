@@ -30,7 +30,7 @@ export function TeamRecordsTable({ records, limit }: { records: TeamRecord[]; li
   const rows = limit ? records.slice(0, limit) : records;
   if (rows.length === 0) {
     return (
-      <p className="rounded-card border border-dashed border-line bg-base/40 px-4 py-6 text-sm text-ink-muted">
+      <p className="border border-dashed border-line bg-ground/40 px-4 py-6 text-sm text-ink-muted">
         No finals are in yet this season.
       </p>
     );
@@ -41,7 +41,7 @@ export function TeamRecordsTable({ records, limit }: { records: TeamRecord[]; li
         role="region"
         aria-label="Team records table"
         tabIndex={0}
-        className="beacon-scroll overflow-x-auto rounded-card border border-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="ss-scroll overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         <table className="w-full border-collapse text-left text-sm">
           <caption className="sr-only">

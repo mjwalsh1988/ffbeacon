@@ -514,7 +514,7 @@ export function ConsistencyFigure() {
           return (
             <div
               key={r.key}
-              className="rounded-card border border-line bg-base/60 px-3 py-2"
+              className="border border-line bg-ground/60 px-3 py-2"
               style={{ borderLeftWidth: 4, borderLeftColor: style.color }}
             >
               <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
@@ -697,10 +697,10 @@ export function ByeClusterFigure() {
             {/* Decorative: the percentage is stated in text immediately above. */}
             <div
               aria-hidden="true"
-              className="mt-1.5 h-3 w-full overflow-hidden rounded-full bg-base"
+              className="mt-1.5 h-3 w-full overflow-hidden bg-ground"
             >
               <div
-                className="h-full rounded-full"
+                className="h-full "
                 style={{
                   width: `${Math.min(100, row.pChoppedInClusterWeek * 100)}%`,
                   backgroundColor: color,
@@ -1137,10 +1137,10 @@ export function DangerLadderFigure() {
               {/* Decorative: both the dollars and the multiplier are text above. */}
               <div
                 aria-hidden="true"
-                className="mt-1.5 h-3 w-full overflow-hidden rounded-full bg-base"
+                className="mt-1.5 h-3 w-full overflow-hidden bg-ground"
               >
                 <div
-                  className="h-full rounded-full"
+                  className="h-full "
                   style={{
                     width: `${(r.multiplier / maxMultiplier) * 100}%`,
                     backgroundColor: style.color,
@@ -1199,9 +1199,9 @@ const ENDGAME_BANDS: EndgameBand[] = [
 ];
 
 const ENDGAME_TONE: Record<EndgameBand["tone"], string> = {
-  cyan: "border-brand-cyan/60 bg-brand-cyan/10",
-  purple: "border-brand-purple/60 bg-brand-purple/10",
-  muted: "border-line bg-base/60",
+  cyan: "border-accent/60 bg-accent/10",
+  purple: "border-violet-ink/60 bg-violet/10",
+  muted: "border-line bg-ground/60",
 };
 
 /**
@@ -1263,7 +1263,7 @@ export function EndgameFigure() {
         {ENDGAME_BANDS.map((b) => (
           <li
             key={b.label}
-            className={`rounded-card border p-3 ${ENDGAME_TONE[b.tone]}`}
+            className={`border p-3 ${ENDGAME_TONE[b.tone]}`}
           >
             <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
               {b.label}
@@ -1282,12 +1282,12 @@ export function EndgameFigure() {
         {CUTOFFS.map((c) => (
           <li
             key={c.format}
-            className="flex items-baseline justify-between gap-3 rounded-card border border-line bg-base/60 px-3 py-2"
+            className="flex items-baseline justify-between gap-3 border border-line bg-ground/60 px-3 py-2"
           >
             <span className="text-xs font-medium text-ink">{c.format}</span>
             <span
               className={`shrink-0 text-right text-xs ${
-                c.week == null ? "text-ink-subtle" : "font-semibold text-brand-cyan"
+                c.week == null ? "text-ink-subtle" : "font-semibold text-accent"
               }`}
             >
               {c.week == null ? "Check your league" : `Week ${c.week}`}

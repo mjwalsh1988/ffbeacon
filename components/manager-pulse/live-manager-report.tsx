@@ -278,7 +278,7 @@ export function LiveManagerReport({
 function ReportHeading({ handle }: { handle: string }) {
   return (
     <div>
-      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
         Manager Pulse
       </p>
       <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-3xl">{handle}</h1>
@@ -323,7 +323,7 @@ function PendingSection({ id, label }: { id: ManagerSection; label: string }) {
     <section
       id={managerSectionElementId(id)}
       aria-labelledby={headingId}
-      className="flex scroll-mt-24 items-center justify-between gap-3 rounded-card border border-dashed border-line bg-surface/30 px-4 py-3"
+      className="flex scroll-mt-24 items-center justify-between gap-3 border border-dashed border-line bg-surface/30 px-4 py-3"
     >
       <h2 id={headingId} className="text-sm font-semibold text-ink-muted">
         {label}

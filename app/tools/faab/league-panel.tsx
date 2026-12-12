@@ -602,7 +602,7 @@ export function LeaguePanel({
         type="button"
         onClick={priceAll}
         disabled={busy || !player?.sleeper_id}
-        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-card border border-line bg-surface px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="inline-flex min-h-11 items-center justify-center gap-2 border border-line bg-surface px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         {checkingAll && (
           <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
@@ -617,7 +617,7 @@ export function LeaguePanel({
   return (
     <section
       aria-labelledby={`${ids}-heading`}
-      className="relative overflow-hidden rounded-modal border border-brand-purple/40 bg-surface p-5 sm:p-6"
+      className="relative overflow-hidden border border-violet-ink/40 bg-surface p-5 sm:p-6"
       style={{
         boxShadow: "0 0 70px -40px rgba(168, 85, 247, 0.9)",
         backgroundImage:
@@ -636,7 +636,7 @@ export function LeaguePanel({
       <div className="flex items-start gap-3">
         <span
           aria-hidden="true"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-card border border-brand-purple/40 bg-brand-purple/10 text-brand-purple"
+          className="flex h-10 w-10 shrink-0 items-center justify-center border border-violet-ink/40 bg-violet/10 text-violet-ink"
         >
           <Link2 className="h-5 w-5" />
         </span>
@@ -700,7 +700,7 @@ export function LeaguePanel({
                     connectError ? `${ids}-connect-error` : undefined
                   }
                   aria-invalid={connectError ? true : undefined}
-                  className="mt-2 min-h-11 w-full rounded-card border border-line bg-base px-3 py-2.5 text-sm text-ink caret-brand-purple focus:border-brand-purple focus:outline-none focus:ring-2 focus:ring-brand-purple/30"
+                  className="mt-2 min-h-11 w-full border border-line bg-ground px-3 py-2.5 text-sm text-ink caret-violet-ink focus:border-violet-ink focus:outline-none focus:ring-2 focus:ring-violet-ink/30"
                 />
               </div>
               {/* The season lives with the form wherever the form is: inline
@@ -718,7 +718,7 @@ export function LeaguePanel({
                   id={`${ids}-season`}
                   value={season}
                   onChange={(e) => setSeason(e.target.value)}
-                  className="mt-2 min-h-11 w-full rounded-card border border-line bg-base px-3 py-2.5 text-sm text-ink focus:border-brand-purple focus:outline-none focus:ring-2 focus:ring-brand-purple/30 sm:w-28"
+                  className="mt-2 min-h-11 w-full border border-line bg-ground px-3 py-2.5 text-sm text-ink focus:border-violet-ink focus:outline-none focus:ring-2 focus:ring-violet-ink/30 sm:w-28"
                 >
                   {seasons.map((s) => (
                     <option key={s} value={s}>
@@ -730,7 +730,7 @@ export function LeaguePanel({
               <button
                 type="submit"
                 disabled={busy || username.trim().length === 0}
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-card border border-brand-purple/50 bg-brand-purple/15 px-5 py-2.5 text-sm font-semibold text-brand-purple transition-colors hover:bg-brand-purple/25 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="inline-flex min-h-11 items-center justify-center gap-2 border border-violet-ink/50 bg-violet/15 px-5 py-2.5 text-sm font-semibold text-violet-ink transition-colors hover:bg-violet/25 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 {connecting && (
                   <Loader2
@@ -751,7 +751,7 @@ export function LeaguePanel({
                     type="checkbox"
                     checked={saveHandle}
                     onChange={(e) => setSaveHandle(e.target.checked)}
-                    className="h-4 w-4 rounded border-line bg-base text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                    className="h-4 w-4 border-line bg-ground text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                   />
                   <label
                     htmlFor={`${ids}-save-handle`}
@@ -787,7 +787,7 @@ export function LeaguePanel({
               e.preventDefault();
               priceOne();
             }}
-            className="scroll-mt-24 rounded-card border border-line bg-base/50 p-4 sm:p-5"
+            className="scroll-mt-24 border border-line bg-ground/50 p-4 sm:p-5"
           >
             <div className="grid gap-5 lg:grid-cols-2 lg:gap-6">
               {/* Pick your league */}
@@ -801,7 +801,7 @@ export function LeaguePanel({
                 >
                   <span
                     aria-hidden="true"
-                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-card border border-brand-purple/40 bg-brand-purple/10 text-brand-purple"
+                    className="flex h-7 w-7 shrink-0 items-center justify-center border border-violet-ink/40 bg-violet/10 text-violet-ink"
                   >
                     <Trophy className="h-4 w-4" />
                   </span>
@@ -834,7 +834,7 @@ export function LeaguePanel({
                   // Pressing it again is idempotent, so there is nothing to
                   // guard against.
                   disabled={!selectedLeagueId || loadingAgents}
-                  className="mt-3 inline-flex h-11 min-h-11 items-center justify-center rounded-card border border-brand-purple/40 bg-brand-purple/10 px-4 text-sm font-medium text-ink transition-colors hover:border-brand-purple disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                  className="mt-3 inline-flex h-11 min-h-11 items-center justify-center border border-violet-ink/40 bg-violet/10 px-4 text-sm font-medium text-ink transition-colors hover:border-violet-ink disabled:opacity-50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   {loadingAgents
                     ? "Loading free agents..."
@@ -847,7 +847,7 @@ export function LeaguePanel({
                   <p className="mt-3 flex items-start gap-2 text-sm leading-relaxed text-ink-muted">
                     <Layers
                       aria-hidden="true"
-                      className="mt-0.5 h-4 w-4 shrink-0 text-brand-cyan"
+                      className="mt-0.5 h-4 w-4 shrink-0 text-accent"
                     />
                     <span>
                       Leagues marked &quot;Syncs when picked&quot; are new to
@@ -868,7 +868,7 @@ export function LeaguePanel({
                 >
                   <span
                     aria-hidden="true"
-                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-card border border-brand-cyan/40 bg-brand-cyan/10 text-brand-cyan"
+                    className="flex h-7 w-7 shrink-0 items-center justify-center border border-accent/40 bg-accent/10 text-accent"
                   >
                     <UserSearch className="h-4 w-4" />
                   </span>
@@ -880,7 +880,7 @@ export function LeaguePanel({
                     <p className="flex items-center gap-2 text-sm text-ink-muted">
                       <Loader2
                         aria-hidden="true"
-                        className="h-4 w-4 animate-spin text-brand-cyan"
+                        className="h-4 w-4 animate-spin text-accent"
                       />
                       {syncingLeague
                         ? "Reading this league from Sleeper. A few seconds."
@@ -919,7 +919,7 @@ export function LeaguePanel({
               <button
                 type="submit"
                 disabled={busy || !player?.sleeper_id || !selected?.rosterId}
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-card bg-beacon px-5 py-3 text-sm font-semibold text-black transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="inline-flex min-h-11 items-center justify-center gap-2 bg-violet px-5 py-3 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 {pricing ? (
                   <Loader2
@@ -965,12 +965,12 @@ export function LeaguePanel({
 
         {report && view && (
           <div id={`${ids}-result`} className="scroll-mt-24 space-y-3">
-            <p className="rounded-card border border-dashed border-line bg-base/40 px-4 py-3 text-sm leading-relaxed text-ink-muted">
+            <p className="border border-dashed border-line bg-ground/40 px-4 py-3 text-sm leading-relaxed text-ink-muted">
               {leagueModeNotice}
             </p>
             {/* The need control's replacement. With a roster in hand we read
                 need off it rather than asking, so this says what we read. */}
-            <p className="rounded-card border border-line bg-base/40 px-4 py-3 text-sm leading-relaxed text-ink-muted">
+            <p className="border border-line bg-ground/40 px-4 py-3 text-sm leading-relaxed text-ink-muted">
               {report.injuredStarters.length === 0
                 ? "No starters out. We read your need off your lineup rather than asking for it."
                 : `${report.injuredStarters.length} starter${report.injuredStarters.length === 1 ? "" : "s"} out this week: ${report.injuredStarters
@@ -1020,7 +1020,7 @@ function MultiLeagueList({
   return (
     <section
       aria-label={`${playerName ?? "This player"} across your leagues`}
-      className="rounded-card border border-line bg-base/50 p-4"
+      className="border border-line bg-ground/50 p-4"
     >
       <h3 className="text-sm font-semibold text-ink">
         {playerName ?? "This player"} across your leagues
@@ -1030,12 +1030,12 @@ function MultiLeagueList({
         {rows.map((row) => (
           <li
             key={row.sleeperLeagueId}
-            className="rounded-card border border-line bg-surface/60 p-3"
+            className="border border-line bg-surface/60 p-3"
           >
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
               <p className="text-sm font-semibold text-ink">{row.leagueName}</p>
               {row.status === "ok" && row.report && (
-                <p className="text-sm font-semibold text-brand-cyan">
+                <p className="text-sm font-semibold text-accent">
                   Bid {row.report.ladder.bid.dollars} FAAB
                   {winPercent(row.report.ladder.bid) !== null
                     ? `, ${winPercent(row.report.ladder.bid)}% to win`

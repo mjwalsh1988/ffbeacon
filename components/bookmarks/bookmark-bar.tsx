@@ -156,14 +156,14 @@ export function BookmarkBar({ initial }: { initial: BookmarkInitial }) {
         <div className="bookmark-bar-inner">
           <ul
             ref={listRef}
-            className="beacon-scroll flex items-center gap-0.5 overflow-x-auto px-3 py-1.5"
+            className="ss-scroll flex items-center gap-0.5 overflow-x-auto px-3 py-1.5"
           >
             {bookmarks.map((bookmark, index) => {
               const isCurrent = bookmark.path === currentPath;
               return (
                 <li
                   key={bookmark.id}
-                  className="group relative flex shrink-0 items-center rounded pr-0.5 hover:bg-base/70"
+                  className="group relative flex shrink-0 items-center pr-0.5 hover:bg-ground/70"
                   aria-busy={busyId === bookmark.id || undefined}
                 >
                   <Link
@@ -173,9 +173,9 @@ export function BookmarkBar({ initial }: { initial: BookmarkInitial }) {
                     prefetch={false}
                     data-row-link
                     aria-current={isCurrent ? "page" : undefined}
-                    className={`flex h-7 max-w-[12rem] items-center gap-1.5 rounded px-2 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-cyan ${
+                    className={`flex h-7 max-w-[12rem] items-center gap-1.5 px-2 text-sm transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus focus-visible:outline-offset-[-2px] ${
                       isCurrent
-                        ? "font-semibold text-brand-cyan"
+                        ? "font-semibold text-accent"
                         : "text-ink-muted hover:text-ink"
                     }`}
                   >
@@ -239,7 +239,7 @@ export function BookmarkBar({ initial }: { initial: BookmarkInitial }) {
         // it has the breadcrumb bar and then scrolling content behind it. No top
         // border, so it joins the bar's bottom edge rather than drawing a second
         // line across itself.
-        className="absolute right-[5.5rem] top-full inline-flex h-6 w-11 items-center justify-center rounded-b-card border-x border-b border-line bg-surface text-ink-subtle transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="absolute right-[5.5rem] top-full inline-flex h-6 w-11 items-center justify-center border-x border-b border-line bg-surface text-ink-subtle transition-colors hover:border-line-accent hover:text-ink"
       >
         {collapsed ? (
           <ChevronDown aria-hidden="true" className="h-3.5 w-3.5" />

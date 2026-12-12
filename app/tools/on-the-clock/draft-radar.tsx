@@ -115,7 +115,7 @@ export function DraftRadar({
               <span className="font-semibold text-amber-300">You are on the clock now.</span>
             ) : (
               <>
-                <span className="font-mono text-lg font-bold tabular-nums text-brand-cyan">
+                <span className="font-mono text-lg font-bold tabular-nums text-accent">
                   {picksUntilNext}
                 </span>{" "}
                 {picksUntilNext === 1 ? "pick" : "picks"} away, at {nextPickLabel}.
@@ -139,13 +139,13 @@ export function DraftRadar({
               {alerts.map((alert) => (
                 <li
                   key={alert.id}
-                  className="flex items-start gap-2 rounded-card border border-line bg-base/50 px-2.5 py-1.5 text-sm text-ink"
+                  className="flex items-start gap-2 border border-line bg-ground/50 px-2.5 py-1.5 text-sm text-ink"
                 >
                   <span aria-hidden="true" className="mt-0.5 shrink-0">
                     {alert.kind === "run" ? (
                       <AlertTriangle className="h-3.5 w-3.5 text-amber-300" />
                     ) : (
-                      <Layers className="h-3.5 w-3.5 text-brand-cyan" />
+                      <Layers className="h-3.5 w-3.5 text-accent" />
                     )}
                   </span>
                   <span>{alert.message}</span>

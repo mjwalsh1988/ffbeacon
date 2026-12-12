@@ -107,7 +107,7 @@ export default async function AdminBeamGapsPage() {
     <div>
       <Link
         href="/admin/beam"
-        className="inline-flex items-center gap-1 text-sm font-semibold text-brand-cyan hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="inline-flex items-center gap-1 text-sm font-semibold text-accent hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         <ArrowLeft aria-hidden="true" className="h-4 w-4" />
         Back to Ask BEAM
@@ -126,7 +126,7 @@ export default async function AdminBeamGapsPage() {
         <section aria-labelledby="beam-gap-reasons" className="mt-6">
           <h2
             id="beam-gap-reasons"
-            className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-cyan"
+            className="text-xs font-semibold uppercase tracking-[0.14em] text-accent"
           >
             Why they failed
           </h2>
@@ -134,7 +134,7 @@ export default async function AdminBeamGapsPage() {
             {reasons.map(([reason, count]) => (
               <div
                 key={reason}
-                className="flex items-baseline justify-between gap-3 rounded-card border border-line bg-surface/60 px-3 py-2"
+                className="flex items-baseline justify-between gap-3 border border-line bg-surface/60 px-3 py-2"
               >
                 <dt className="text-sm text-ink">{REASON_LABEL[reason] ?? reason}</dt>
                 <dd className="text-sm font-semibold text-ink">
@@ -149,12 +149,12 @@ export default async function AdminBeamGapsPage() {
       <section aria-labelledby="beam-gap-questions" className="mt-8">
         <h2
           id="beam-gap-questions"
-          className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-cyan"
+          className="text-xs font-semibold uppercase tracking-[0.14em] text-accent"
         >
           Most asked
         </h2>
         {questions.length === 0 ? (
-          <p className="mt-3 rounded-card border border-line bg-surface/60 p-4 text-sm text-ink-muted">
+          <p className="mt-3 border border-line bg-surface/60 p-4 text-sm text-ink-muted">
             Nothing yet. Either BEAM is answering everything, or nobody has asked.
           </p>
         ) : (
@@ -162,11 +162,11 @@ export default async function AdminBeamGapsPage() {
             {questions.map((entry) => (
               <li
                 key={entry.sample + entry.latest}
-                className="rounded-card border border-line bg-surface/60 p-3"
+                className="border border-line bg-surface/60 p-3"
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <p className="text-sm font-medium text-ink">{entry.sample}</p>
-                  <p className="text-xs font-semibold text-brand-cyan">
+                  <p className="text-xs font-semibold text-accent">
                     {entry.askers.size.toLocaleString("en-US")}{" "}
                     {entry.askers.size === 1 ? "person" : "people"},{" "}
                     {entry.count.toLocaleString("en-US")}{" "}

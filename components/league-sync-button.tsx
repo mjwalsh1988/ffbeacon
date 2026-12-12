@@ -89,12 +89,12 @@ export function LeagueSyncButton({
   const tone = canStart
     ? // The one pressable thing on the row, so it gets the brand gradient and
       // black text rather than another outlined pill.
-      "border-transparent bg-beacon text-black shadow-[0_0_20px_-8px_rgba(168,85,247,0.9)] hover:opacity-90"
+      "border-transparent bg-violet text-on-violet hover:opacity-90"
     : phase === "syncing"
-      ? "border-transparent bg-beacon text-black opacity-70"
+      ? "border-transparent bg-violet text-on-violet opacity-70"
       : error
         ? "border-signal-danger/50 bg-signal-danger/10 text-signal-danger"
-        : "cursor-not-allowed border-line-accent bg-base/70 text-ink-subtle";
+        : "cursor-not-allowed border-line-accent bg-ground/70 text-ink-subtle";
 
   return (
     <span className={`inline-flex flex-col items-start gap-1 ${className}`}>
@@ -111,10 +111,10 @@ export function LeagueSyncButton({
           if (!canStart) return;
           startSync(sleeperLeagueId, leagueName);
         }}
-        className="inline-flex h-11 items-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan md:h-auto"
+        className="inline-flex h-11 items-center focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus md:h-auto"
       >
         <span
-          className={`inline-flex items-center whitespace-nowrap rounded-full border font-bold tracking-tight transition-opacity ${dims.pill} ${tone}`}
+          className={`inline-flex items-center whitespace-nowrap border font-bold tracking-tight transition-opacity ${dims.pill} ${tone}`}
         >
           <RefreshCw
             aria-hidden="true"
@@ -177,10 +177,10 @@ export function LeagueQueuedBadge({
       }
     >
       <span
-        className={`inline-flex items-center whitespace-nowrap rounded-full border font-bold tracking-tight ${dims.pill} ${
+        className={`inline-flex items-center whitespace-nowrap border font-bold tracking-tight ${dims.pill} ${
           syncing
-            ? "border-transparent bg-beacon text-black opacity-70"
-            : "border-line-accent bg-base/70 text-ink-muted"
+            ? "border-transparent bg-violet text-on-violet opacity-70"
+            : "border-line-accent bg-ground/70 text-ink-muted"
         }`}
       >
         <Icon

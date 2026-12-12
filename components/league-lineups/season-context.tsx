@@ -122,7 +122,7 @@ export function SeasonContextPanel({
       )}
 
       {words.gradesLineups && ledger.winsLeftOnBench > 0 && (
-        <p className="mt-3 rounded-card border border-brand-purple/40 bg-brand-purple/5 px-3 py-2.5 text-sm leading-relaxed text-ink">
+        <p className="mt-3 border border-violet-ink/40 bg-violet/5 px-3 py-2.5 text-sm leading-relaxed text-ink">
           <span className="font-semibold">
             {chopped
               ? `${weeks(ledger.winsLeftOnBench)} below the cut your bench would have survived.`
@@ -156,7 +156,7 @@ export function SeasonContextPanel({
       <p className="mt-3">
         <Link
           href={decisionsHref}
-          className="inline-flex min-h-11 items-center gap-1.5 text-[12px] font-semibold text-brand-cyan transition-colors hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:min-h-[32px]"
+          className="inline-flex min-h-11 items-center gap-1.5 text-[12px] font-semibold text-accent transition-colors hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:min-h-[32px]"
         >
           Every manager in this league, graded
           <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -202,12 +202,12 @@ function Figure({
 }) {
   return (
     <div
-      className={`rounded-card border px-4 py-3 ${
-        emphasis ? "border-line-accent bg-base/60" : "border-line bg-base/40"
+      className={`border px-4 py-3 ${
+        emphasis ? "border-line-accent bg-ground/60" : "border-line bg-ground/40"
       }`}
     >
       <dt className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
-        <span className="text-brand-cyan">{icon}</span>
+        <span className="text-accent">{icon}</span>
         {term}
       </dt>
       <dd className="mt-1">

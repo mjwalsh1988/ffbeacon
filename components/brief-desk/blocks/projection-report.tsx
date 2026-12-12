@@ -86,10 +86,10 @@ export function ProjectionReportBlock({
           const all = r.position === "ALL";
           return (
             <li key={String(r.position)} className={`grid grid-cols-[3.5rem_1fr] items-center gap-x-3 gap-y-1 sm:grid-cols-[4.5rem_minmax(0,1fr)_14rem] ${all ? "border-t border-line pt-2.5" : ""}`}>
-              <span className={`text-sm font-semibold ${all ? "text-ink" : "text-brand-cyan"}`}>{all ? "All" : String(r.position)}</span>
+              <span className={`text-sm font-semibold ${all ? "text-ink" : "text-accent"}`}>{all ? "All" : String(r.position)}</span>
               {/* Decorative: the same figures are the text beside it. */}
-              <span aria-hidden="true" className="relative h-2.5 overflow-hidden rounded-full bg-line/70">
-                <span className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-brand-purple to-brand-cyan" style={{ width: `${Math.max(0, Math.min(100, pct ?? 0))}%` }} />
+              <span aria-hidden="true" className="relative h-2.5 overflow-hidden bg-line/70">
+                <span className="absolute inset-y-0 left-0" style={{ width: `${Math.max(0, Math.min(100, pct ?? 0))}%` }} />
                 <span className="absolute inset-y-0 left-1/2 w-px bg-ink/60" />
               </span>
               <span className="col-start-2 text-xs leading-snug text-ink-muted sm:col-start-auto">

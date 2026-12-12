@@ -67,8 +67,8 @@ export function CopyTextButton({
         type="button"
         onClick={handleClick}
         aria-label={ariaLabel}
-        className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-card border bg-surface px-4 text-sm font-semibold transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
-          status === "copied" ? "border-brand-cyan/70 text-brand-cyan" : "border-line text-ink"
+        className={`inline-flex min-h-11 items-center justify-center gap-1.5 border-2 px-4 text-sm font-semibold hover:bg-wash ${
+          status === "copied" ? "border-line bg-ink text-ground" : "border-line text-ink"
         }`}
       >
         {status === "copied" ? `${noun} copied` : label}
@@ -84,7 +84,7 @@ export function CopyTextButton({
             readOnly
             value={text}
             rows={3}
-            className="w-full rounded-card border border-brand-cyan/60 bg-base px-2 py-2 font-mono text-xs text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="w-full border border-accent/60 bg-ground px-2 py-2 font-mono text-xs text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           />
         </label>
       )}

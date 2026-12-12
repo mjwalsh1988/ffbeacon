@@ -58,7 +58,7 @@ const POSITION_PLURAL = positionNounMap(SHOWCASE_POSITIONS, { form: "plural" });
 const MAX_ROWS = 15;
 
 const NAME_LINK =
-  "inline-flex min-h-11 items-center underline-offset-4 hover:text-brand-cyan hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+  "inline-flex min-h-11 items-center underline-offset-4 hover:text-accent hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 export type OffseasonScoring = {
   scoring: ShowcaseScoring;
@@ -122,7 +122,7 @@ function LeaderColumn({
         {capitalize(POSITION_WORD[player.position])}
       </p>
       <div className="mt-2 flex items-center gap-3">
-        <span aria-hidden="true" className="shrink-0 overflow-hidden rounded-full border border-line bg-base">
+        <span aria-hidden="true" className="shrink-0 overflow-hidden border border-line bg-ground">
           <PlayerHeadshot sleeperId={player.sleeperId} name="" size={44} />
         </span>
         <h3 className="min-w-0 text-base font-bold leading-tight tracking-tight text-ink">
@@ -142,7 +142,7 @@ function LeaderColumn({
       </p>
       <dl className="mt-3">
         <Leader label="Cost">
-          <span className="text-brand-cyan">{costText(player, pool)}</span>
+          <span className="text-accent">{costText(player, pool)}</span>
         </Leader>
         <Leader label="Leagues">
           <span className="font-mono tabular-nums">
@@ -210,7 +210,7 @@ function PickupTable({
                 <span className="flex min-w-0 items-center gap-2.5">
                   <span
                     aria-hidden="true"
-                    className="hidden shrink-0 overflow-hidden rounded-full border border-line bg-base sm:block"
+                    className="hidden shrink-0 overflow-hidden border border-line bg-ground sm:block"
                   >
                     <PlayerHeadshot sleeperId={p.sleeperId} name="" size={32} />
                   </span>
@@ -245,7 +245,7 @@ function PickupTable({
                   {p.leagues} of {leagues}
                 </span>
                 <span className="block text-[11px] text-ink-subtle">{pct(p.share * 100)} of leagues</span>
-                <span className="block text-[11px] text-brand-cyan">{costText(p, pool)}</span>
+                <span className="block text-[11px] text-accent">{costText(p, pool)}</span>
               </td>
             </tr>
           );
@@ -272,7 +272,7 @@ function DynastySection({ number }: { number: string }) {
         </p>
         <Link
           href="/tools/faab"
-          className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-1.5 rounded-card bg-beacon px-5 py-2.5 text-sm font-semibold text-[#07070D] transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:w-auto"
+          className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-1.5 bg-violet px-5 py-2.5 text-sm font-semibold text-[#07070D] transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
         >
           Open the FAAB calculator
           <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -295,7 +295,7 @@ function Letterhead({
   return (
     <header className="grid gap-6 px-5 pb-6 pt-7 sm:px-8 sm:pb-8 sm:pt-9 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-10">
       <div className="min-w-0">
-        <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-cyan">
+        <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">
           Offseason report
         </p>
         <h2 id="offseason-heading" className="mt-2 text-2xl font-bold tracking-tight text-ink sm:text-3xl">

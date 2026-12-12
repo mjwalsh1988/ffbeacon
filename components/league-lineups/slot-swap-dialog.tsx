@@ -144,7 +144,7 @@ export function SlotSwapDialog({
     >
       <div className="px-5 pb-6 pt-1">
         <header className="border-b border-line pb-4">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">
             What if
           </p>
           <h2 id={headingId} className="mt-0.5 text-lg font-bold tracking-tight text-ink">
@@ -170,7 +170,7 @@ export function SlotSwapDialog({
             Starting there now
           </h3>
           {current ? (
-            <p className="mt-1.5 flex items-center gap-2.5 rounded-card border border-line bg-base/50 px-3 py-2.5">
+            <p className="mt-1.5 flex items-center gap-2.5 border border-line bg-ground/50 px-3 py-2.5">
               <span className="shrink-0">
                 <PlayerHeadshot sleeperId={current.sleeperId} name="" size={32} />
               </span>
@@ -196,7 +196,7 @@ export function SlotSwapDialog({
               </span>
             </p>
           ) : (
-            <p className="mt-1.5 rounded-card border border-line bg-base/50 px-3 py-2.5 text-sm text-ink-muted">
+            <p className="mt-1.5 border border-line bg-ground/50 px-3 py-2.5 text-sm text-ink-muted">
               Nobody. The slot is empty, so anyone you start there adds his whole projection.
             </p>
           )}
@@ -223,7 +223,7 @@ export function SlotSwapDialog({
           {impact && selected ? (
             <section
               aria-labelledby={`${headingId}-impact`}
-              className="rounded-card border border-line-accent bg-base/60 p-4"
+              className="border border-line-accent bg-ground/60 p-4"
             >
               <h3
                 id={`${headingId}-impact`}
@@ -340,10 +340,10 @@ export function SlotSwapDialog({
                       onClick={() =>
                         setSelectedId(isSelected ? null : candidate.sleeperId)
                       }
-                      className={`flex min-h-11 w-full items-center gap-2.5 rounded-card border px-3 py-2.5 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
+                      className={`flex min-h-11 w-full items-center gap-2.5 border px-3 py-2.5 text-left transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                         isSelected
-                          ? "border-brand-cyan bg-brand-cyan/10"
-                          : "border-line bg-base/50 hover:border-line-accent"
+                          ? "border-accent bg-accent/10"
+                          : "border-line bg-ground/50 hover:border-line-accent"
                       }`}
                     >
                       <span className="shrink-0">
@@ -374,7 +374,7 @@ export function SlotSwapDialog({
                         <span
                           className={`block font-mono text-[11px] font-semibold tabular-nums ${
                             gain > 0.05
-                              ? "text-brand-cyan"
+                              ? "text-accent"
                               : gain < -0.05
                                 ? "text-signal-warning"
                                 : "text-ink-subtle"
@@ -470,7 +470,7 @@ function ImpactRow({
 }) {
   const tone =
     direction === "up"
-      ? "text-brand-cyan"
+      ? "text-accent"
       : direction === "down"
         ? "text-signal-warning"
         : "text-ink-muted";

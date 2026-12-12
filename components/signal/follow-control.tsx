@@ -93,10 +93,10 @@ export function FollowControl({
           onClick={toggle}
           aria-pressed={viewerIsFollowing}
           aria-busy={pending}
-          className={`inline-flex h-11 min-w-[44px] items-center justify-center rounded-full px-5 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
+          className={`inline-flex h-11 min-w-[44px] items-center justify-center px-5 text-sm font-semibold focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
             viewerIsFollowing
-              ? "border border-line bg-base text-ink hover:border-brand-cyan/60"
-              : "bg-beacon text-black hover:opacity-90"
+              ? "border border-line bg-ground text-on-violet hover:border-accent/60"
+              : "bg-violet text-on-violet hover:opacity-90"
           }`}
         >
           {viewerIsFollowing ? "Following" : "Follow"}
@@ -106,7 +106,7 @@ export function FollowControl({
       {!isAuthed && !isOwnProfile && (
         <Link
           href="/login"
-          className="inline-flex h-11 items-center rounded-full px-2 text-sm font-medium text-brand-cyan underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="inline-flex h-11 items-center px-2 text-sm font-medium text-accent underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           Sign in to follow
         </Link>
@@ -117,7 +117,7 @@ export function FollowControl({
           type="button"
           onClick={() => setListOpen(true)}
           aria-haspopup="dialog"
-          className="inline-flex min-h-11 items-center rounded-card px-1 text-sm text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="inline-flex min-h-11 items-center px-1 text-sm text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           <span className="font-semibold tabular-nums text-ink">
             {followerCount.toLocaleString()}

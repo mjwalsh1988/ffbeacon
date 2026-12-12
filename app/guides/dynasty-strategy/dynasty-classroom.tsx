@@ -55,10 +55,10 @@ function RadioChips<T extends string | number>({
           return (
             <label
               key={String(opt.value)}
-              className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-card border px-3 py-2 text-sm transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-cyan ${
+              className={`flex min-h-11 cursor-pointer items-center gap-2 border px-3 py-2 text-sm transition-colors focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus ${
                 checked
-                  ? "border-brand-cyan bg-brand-cyan/10 text-ink"
-                  : "border-line bg-base/60 text-ink-muted hover:border-line-accent"
+                  ? "border-accent bg-accent/10 text-ink"
+                  : "border-line bg-ground/60 text-ink-muted hover:border-line-accent"
               }`}
             >
               <input
@@ -72,7 +72,7 @@ function RadioChips<T extends string | number>({
               {checked ? (
                 <CheckCircle2
                   aria-hidden="true"
-                  className="h-4 w-4 text-brand-cyan"
+                  className="h-4 w-4 text-accent"
                 />
               ) : (
                 <Circle aria-hidden="true" className="h-4 w-4 text-ink-subtle" />
@@ -87,7 +87,7 @@ function RadioChips<T extends string | number>({
 }
 
 const SELECT_CLASS =
-  "mt-1.5 block min-h-11 w-full rounded-card border border-line bg-base px-3 py-2 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+  "mt-1.5 block min-h-11 w-full border border-line bg-ground px-3 py-2 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 function ordinalWord(n: number): string {
   const mod10 = n % 10;
@@ -144,13 +144,13 @@ export function WhichLane() {
 
   return (
     <div
-      className="rounded-card p-px"
+      className="p-px"
       style={{
         backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)",
       }}
     >
-      <div className="rounded-card bg-surface-elevated p-4 sm:p-5">
-        <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-cyan">
+      <div className="bg-surface-elevated p-4 sm:p-5">
+        <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
           Try it: which lane is your team in?
         </h3>
         <p className="mt-1 text-xs text-ink-subtle">
@@ -246,7 +246,7 @@ export function WhichLane() {
             on Windows fires a change per option, and a live region holding the
             whole paragraph would re-read a hundred words for every rank passed.
             The reason and advice sit right after it for a reader who wants them. */}
-        <div className="mt-4 rounded-card border-l-4 border-brand-cyan/60 bg-base/60 p-3 sm:p-4">
+        <div className="mt-4 border-l-4 border-accent/60 bg-ground/60 p-3 sm:p-4">
           {status && advice ? (
             <>
               <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
@@ -337,8 +337,8 @@ export function AgeClock() {
   ];
 
   return (
-    <div className="rounded-card border border-line bg-surface/60 p-4 sm:p-5">
-      <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-purple">
+    <div className="border border-line bg-surface/60 p-4 sm:p-5">
+      <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-violet-ink">
         Try it: the age clock
       </h3>
       <p className="mt-1 text-xs text-ink-subtle">
@@ -393,13 +393,13 @@ export function AgeClock() {
           {cols.map((col) => (
             <div
               key={col.label}
-              className="rounded-card border border-line bg-base/60 px-3 py-2"
+              className="border border-line bg-ground/60 px-3 py-2"
             >
               <dt className="text-[11px] uppercase tracking-[0.12em] text-ink-subtle">
                 {col.label}
               </dt>
               <dd className="mt-0.5 text-sm text-ink-muted">
-                <span className="font-mono text-lg font-semibold tabular-nums text-brand-cyan">
+                <span className="font-mono text-lg font-semibold tabular-nums text-accent">
                   {col.n}
                 </span>{" "}
                 of {CORE.length} in their prime
@@ -411,8 +411,8 @@ export function AgeClock() {
                 {CORE.map((c, i) => (
                   <span
                     key={c.id}
-                    className={`h-1.5 flex-1 rounded-full ${
-                      i < col.n ? "bg-brand-cyan" : "bg-ink/[0.08]"
+                    className={`h-1.5 flex-1 ${
+                      i < col.n ? "bg-lamp" : "bg-ink/[0.08]"
                     }`}
                   />
                 ))}
@@ -420,7 +420,7 @@ export function AgeClock() {
             </div>
           ))}
         </dl>
-        <p className="mt-3 rounded-card border-l-4 border-brand-purple/60 bg-base/60 px-3 py-2 text-sm leading-relaxed text-ink">
+        <p className="mt-3 border-l-4 border-violet-ink/60 bg-ground/60 px-3 py-2 text-sm leading-relaxed text-ink">
           {verdict}
         </p>
         {leaving.length > 0 && (
@@ -488,8 +488,8 @@ export function LaneQuiz() {
     : "";
 
   return (
-    <div className="rounded-card border border-line bg-surface/60 p-4 sm:p-5">
-      <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-purple">
+    <div className="border border-line bg-surface/60 p-4 sm:p-5">
+      <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-violet-ink">
         Try it: whose move is this?
       </h3>
       <p className="mt-1 text-xs text-ink-subtle">
@@ -513,10 +513,10 @@ export function LaneQuiz() {
                     return (
                       <label
                         key={value}
-                        className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-card border px-3 py-2 text-sm transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-cyan ${
+                        className={`flex min-h-11 cursor-pointer items-center gap-2 border px-3 py-2 text-sm transition-colors focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus ${
                           checked
-                            ? "border-brand-cyan bg-brand-cyan/10 text-ink"
-                            : "border-line bg-base/60 text-ink-muted hover:border-line-accent"
+                            ? "border-accent bg-accent/10 text-ink"
+                            : "border-line bg-ground/60 text-ink-muted hover:border-line-accent"
                         }`}
                       >
                         <input
@@ -535,7 +535,7 @@ export function LaneQuiz() {
                         {checked ? (
                           <CheckCircle2
                             aria-hidden="true"
-                            className="h-4 w-4 text-brand-cyan"
+                            className="h-4 w-4 text-accent"
                           />
                         ) : (
                           <Circle
@@ -556,10 +556,10 @@ export function LaneQuiz() {
               >
                 {choice !== null && (
                   <p
-                    className={`rounded-card border-l-4 bg-base/60 px-3 py-2 ${
+                    className={`border-l-4 bg-ground/60 px-3 py-2 ${
                       isRight
-                        ? "border-brand-cyan/60"
-                        : "border-brand-purple/60"
+                        ? "border-accent/60"
+                        : "border-violet-ink/60"
                     }`}
                   >
                     <span className="font-semibold text-ink">
@@ -584,7 +584,7 @@ export function LaneQuiz() {
 
       {/* Never live. Each answer speaks its own feedback, and the completion
           line is announced inside the last answer's feedback above. */}
-      <p className="mt-3 text-xs font-semibold text-brand-cyan">
+      <p className="mt-3 text-xs font-semibold text-accent">
         {answered} of {QUIZ.length} answered
         {complete
           ? `, ${correct} right. ${
@@ -619,7 +619,7 @@ export function DeadlineChecklist() {
   const done = checked.filter(Boolean).length;
 
   return (
-    <fieldset className="rounded-card border border-line bg-surface/60 p-4 sm:p-5">
+    <fieldset className="border border-line bg-surface/60 p-4 sm:p-5">
       <legend className="px-1 text-sm font-semibold text-ink">
         The eight questions
       </legend>
@@ -634,7 +634,7 @@ export function DeadlineChecklist() {
             <li key={item}>
               <label
                 htmlFor={id}
-                className="flex min-h-11 cursor-pointer items-start gap-3 rounded-card px-2 py-2 text-sm leading-relaxed text-ink transition-colors hover:bg-ink/[0.04]"
+                className="flex min-h-11 cursor-pointer items-start gap-3 px-2 py-2 text-sm leading-relaxed text-ink transition-colors hover:bg-ink/[0.04]"
               >
                 <input
                   id={id}
@@ -643,7 +643,7 @@ export function DeadlineChecklist() {
                   onChange={() =>
                     setChecked((prev) => prev.map((v, j) => (j === i ? !v : v)))
                   }
-                  className="mt-1 h-4 w-4 shrink-0 accent-[#22D3EE] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                  className="mt-1 h-4 w-4 shrink-0 accent-[#22D3EE] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 />
                 <span
                   className={checked[i] ? "text-ink-muted line-through" : ""}
@@ -658,7 +658,7 @@ export function DeadlineChecklist() {
       <p
         aria-live="polite"
         aria-atomic="true"
-        className="mt-3 text-xs font-semibold text-brand-cyan"
+        className="mt-3 text-xs font-semibold text-accent"
       >
         {done} of {CHECKLIST.length} checked
         {done === CHECKLIST.length ? ". Make the move." : ""}

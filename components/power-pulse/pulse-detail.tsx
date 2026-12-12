@@ -54,7 +54,7 @@ function num(v: number | null | undefined, digits = 1): string {
 /** Tone classes for the driver list. Never color alone: each carries a word. */
 const TONE: Record<string, { dot: string; text: string; word: string }> = {
   good: { dot: "bg-signal-success", text: "text-signal-success", word: "Strength" },
-  bad: { dot: "bg-signal-danger", text: "text-signal-danger", word: "Concern" },
+  bad: { dot: "bg-signal-danger-deep", text: "text-signal-danger", word: "Concern" },
   neutral: { dot: "bg-ink-subtle", text: "text-ink-muted", word: "Note" },
 };
 
@@ -78,15 +78,15 @@ function ComponentBar({
       <div className="flex items-baseline justify-between gap-2">
         <dt className="text-xs font-semibold text-ink">{label}</dt>
         <dd className="font-mono text-xs tabular-nums text-ink-muted">
-          <span className="font-bold text-brand-cyan">{score ?? "No score"}</span>
+          <span className="font-bold text-accent">{score ?? "No score"}</span>
           <span className="mx-1 text-ink-subtle">/</span>
           <span>{rankLabel}</span>
         </dd>
       </div>
       {/* Decorative meter. The numbers above carry the same information. */}
-      <div aria-hidden="true" className="mt-1 h-1.5 overflow-hidden rounded-full bg-base">
+      <div aria-hidden="true" className="mt-1 h-1.5 overflow-hidden bg-ground">
         <div
-          className="h-full rounded-full bg-beacon"
+          className="h-full bg-violet"
           style={{ width: `${Math.max(2, Math.min(100, value))}%` }}
         />
       </div>
@@ -135,7 +135,7 @@ export function PulseDetail({
                 <li key={i} className="flex gap-2.5">
                   <span
                     aria-hidden="true"
-                    className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${tone.dot}`}
+                    className={`mt-1.5 h-1.5 w-1.5 shrink-0 ${tone.dot}`}
                   />
                   <p className="text-xs leading-relaxed text-ink-muted">
                     <span className="sr-only">{tone.word}: </span>
@@ -340,7 +340,7 @@ export function PulseDetail({
               return (
                 <div
                   key={position}
-                  className="rounded-card border border-line bg-base/50 px-2 py-2 text-center"
+                  className="border border-line bg-ground/50 px-2 py-2 text-center"
                 >
                   <dt className="text-[10px] font-bold uppercase tracking-wide text-ink-subtle">
                     {position}
@@ -380,7 +380,7 @@ export function PulseDetail({
               return (
               <li
                 key={w.week}
-                className="flex items-center justify-between gap-3 rounded-card border border-line bg-base/50 px-3 py-2"
+                className="flex items-center justify-between gap-3 border border-line bg-ground/50 px-3 py-2"
               >
                 <span className="min-w-0 text-xs text-ink-muted">
                   <span className="font-mono font-semibold text-ink-subtle">
@@ -397,7 +397,7 @@ export function PulseDetail({
                     )}
                   </span>
                 </span>
-                <span className="shrink-0 font-mono text-xs font-bold tabular-nums text-brand-cyan">
+                <span className="shrink-0 font-mono text-xs font-bold tabular-nums text-accent">
                   {team.chopped
                     ? `${num(w.mean)} proj.`
                     : w.winProb === null
@@ -414,7 +414,7 @@ export function PulseDetail({
       <a
         href={teamHref}
         onClick={onNavigate}
-        className="inline-flex min-h-11 w-full items-center justify-center rounded-card bg-beacon px-4 py-3 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="inline-flex min-h-11 w-full items-center justify-center bg-violet px-4 py-3 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         View {team.teamName} roster
       </a>
@@ -435,12 +435,12 @@ function Tile({
 }) {
   const color =
     accent === "purple"
-      ? "text-brand-purple"
+      ? "text-violet-ink"
       : accent === "cyan"
-        ? "text-brand-cyan"
+        ? "text-accent"
         : "text-ink";
   return (
-    <div className="rounded-card border border-line bg-base/50 px-3 py-2">
+    <div className="border border-line bg-ground/50 px-3 py-2">
       <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
         {label}
       </dt>

@@ -195,7 +195,7 @@ export function PlayerCombobox({
           onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
           placeholder="Start typing a player name"
-          className="w-full rounded-card border border-line bg-base px-3 py-2 pr-9 text-base text-ink placeholder:text-ink-subtle caret-brand-purple focus:border-brand-purple focus:outline-none sm:text-sm"
+          className="w-full border border-line bg-ground px-3 py-2 pr-9 text-base text-ink placeholder:text-ink-subtle caret-violet-ink focus:border-violet-ink focus:outline-none sm:text-sm"
         />
         {showClear && (
           <button
@@ -213,7 +213,7 @@ export function PlayerCombobox({
                 : "Clear search field"
             }
             title="Clear"
-            className="absolute inset-y-0 right-0 my-1 mr-1 inline-flex w-8 items-center justify-center rounded-card text-ink-muted transition-colors hover:bg-line/40 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="absolute inset-y-0 right-0 my-1 mr-1 inline-flex w-8 items-center justify-center text-ink-muted transition-colors hover:bg-line/40 hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <span aria-hidden="true">X</span>
           </button>
@@ -229,7 +229,7 @@ export function PlayerCombobox({
           id={listboxId}
           role="listbox"
           aria-label="Player suggestions"
-          className="absolute left-0 right-0 z-30 mt-1 max-h-72 overflow-y-auto rounded-card border border-line bg-surface-elevated shadow-2xl shadow-black/50"
+          className="absolute left-0 right-0 z-30 mt-1 max-h-72 overflow-y-auto border border-line bg-surface-elevated"
         >
           {matches.length === 0 ? (
             <li role="presentation" className="px-3 py-3 text-sm text-ink-subtle">
@@ -253,7 +253,7 @@ export function PlayerCombobox({
                     commit(p);
                   }}
                   className={`flex cursor-pointer items-center justify-between gap-3 px-3 py-2 text-sm motion-safe:transition-colors ${
-                    isActive ? "bg-brand-purple/15 text-ink" : "text-ink-muted"
+                    isActive ? "bg-violet/15 text-ink" : "text-ink-muted"
                   }`}
                 >
                   <span className="min-w-0 flex-1 truncate">

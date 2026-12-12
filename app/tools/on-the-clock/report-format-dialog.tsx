@@ -175,14 +175,14 @@ export function ReportFormatDialog({
       <div
         aria-hidden="true"
         onClick={onClose}
-        className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+        className="absolute inset-0 bg-black/60"
       />
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="otc-report-format-title"
-        className="relative w-full max-w-md overflow-hidden rounded-modal border border-brand-purple/30 bg-surface p-5 shadow-[0_0_80px_-30px_rgba(168,85,247,0.55)] sm:p-6"
+        className="relative w-full max-w-md overflow-hidden border border-violet-ink/30 bg-surface p-5 sm:p-6"
       >
         <span
           aria-hidden="true"
@@ -198,7 +198,7 @@ export function ReportFormatDialog({
             <div className="flex items-start gap-3">
               <span
                 aria-hidden="true"
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-card border border-emerald-400/40 bg-base text-emerald-400"
+                className="flex h-11 w-11 shrink-0 items-center justify-center border border-emerald-400/40 bg-ground text-emerald-400"
               >
                 <CheckCircle2 className="h-5 w-5" />
               </span>
@@ -224,7 +224,7 @@ export function ReportFormatDialog({
                 ref={doneCloseRef}
                 type="button"
                 onClick={onClose}
-                className="inline-flex min-h-11 w-full items-center justify-center rounded-card bg-beacon px-4 py-2.5 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:w-auto"
+                className="inline-flex min-h-11 w-full items-center justify-center bg-violet px-4 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
               >
                 Close
               </button>
@@ -235,12 +235,12 @@ export function ReportFormatDialog({
             <div className="flex items-start gap-3">
               <span
                 aria-hidden="true"
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-card border border-amber-400/40 bg-base text-amber-300"
+                className="flex h-11 w-11 shrink-0 items-center justify-center border border-amber-400/40 bg-ground text-amber-300"
               >
                 <AlertTriangle className="h-5 w-5" />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
                   Report a problem
                 </p>
                 <h2
@@ -260,7 +260,7 @@ export function ReportFormatDialog({
               tell us and a developer will review it.
             </p>
 
-            <dl className="mt-3 rounded-card border border-line bg-base/60 px-3 py-2 text-xs text-ink-subtle">
+            <dl className="mt-3 border border-line bg-ground/60 px-3 py-2 text-xs text-ink-subtle">
               <div className="flex justify-between gap-3 py-0.5">
                 <dt>Detected format</dt>
                 <dd className="text-right font-medium text-ink">{assignedText}</dd>
@@ -276,7 +276,7 @@ export function ReportFormatDialog({
             {error && (
               <div
                 role="alert"
-                className="mt-4 rounded-card border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300"
+                className="mt-4 border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300"
               >
                 {error}
               </div>
@@ -296,7 +296,7 @@ export function ReportFormatDialog({
                   autoComplete="name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="mt-1.5 w-full rounded-card border border-line bg-base px-3 py-2.5 text-sm placeholder:text-ink-subtle focus:border-brand-purple focus:outline-none focus:ring-2 focus:ring-brand-purple/30"
+                  className="mt-1.5 w-full border border-line bg-ground px-3 py-2.5 text-sm placeholder:text-ink-subtle focus:border-violet-ink focus:outline-none focus:ring-2 focus:ring-violet-ink/30"
                 />
               </div>
               <div>
@@ -311,7 +311,7 @@ export function ReportFormatDialog({
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="mt-1.5 w-full rounded-card border border-line bg-base px-3 py-2.5 text-sm placeholder:text-ink-subtle focus:border-brand-purple focus:outline-none focus:ring-2 focus:ring-brand-purple/30"
+                  className="mt-1.5 w-full border border-line bg-ground px-3 py-2.5 text-sm placeholder:text-ink-subtle focus:border-violet-ink focus:outline-none focus:ring-2 focus:ring-violet-ink/30"
                 />
               </div>
               <div>
@@ -326,7 +326,7 @@ export function ReportFormatDialog({
                   value={details}
                   onChange={(e) => setDetails(e.target.value)}
                   placeholder="e.g. This is a dynasty superflex league, not redraft."
-                  className="mt-1.5 w-full resize-y rounded-card border border-line bg-base px-3 py-2.5 text-sm placeholder:text-ink-subtle focus:border-brand-purple focus:outline-none focus:ring-2 focus:ring-brand-purple/30"
+                  className="mt-1.5 w-full resize-y border border-line bg-ground px-3 py-2.5 text-sm placeholder:text-ink-subtle focus:border-violet-ink focus:outline-none focus:ring-2 focus:ring-violet-ink/30"
                 />
               </div>
             </div>
@@ -349,14 +349,14 @@ export function ReportFormatDialog({
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex min-h-11 w-full items-center justify-center rounded-card bg-beacon px-4 py-2.5 text-sm font-semibold text-black transition-opacity hover:opacity-90 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:w-auto"
+                className="inline-flex min-h-11 w-full items-center justify-center bg-violet px-4 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 disabled:opacity-50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
               >
                 {submitting ? "Sending..." : "Send report"}
               </button>
               <button
                 type="button"
                 onClick={onClose}
-                className="inline-flex min-h-11 w-full items-center justify-center rounded-card border border-line bg-base px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:w-auto"
+                className="inline-flex min-h-11 w-full items-center justify-center border border-line bg-ground px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
               >
                 Cancel
               </button>
@@ -378,7 +378,7 @@ function DialogClose({ onClose, label }: { onClose: () => void; label: string })
       type="button"
       onClick={onClose}
       aria-label={label}
-      className="-mr-2 -mt-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-card text-ink-muted transition-colors hover:bg-base hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+      className="-mr-2 -mt-2 inline-flex h-11 w-11 shrink-0 items-center justify-center text-ink-muted transition-colors hover:bg-ground hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
     >
       <X aria-hidden="true" className="h-4 w-4" />
     </button>

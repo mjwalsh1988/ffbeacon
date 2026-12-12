@@ -21,7 +21,7 @@ export function LeaderboardRail({
 }) {
   if (!enabled || !signedIn) {
     return (
-      <section aria-labelledby="ls-boards-teaser" className="rounded-[20px] border border-line bg-surface p-5 sm:p-6">
+      <section aria-labelledby="ls-boards-teaser" className="border border-line bg-surface p-5 sm:p-6">
         <h2 id="ls-boards-teaser" className="text-lg font-bold text-ink">
           Boards
         </h2>
@@ -33,7 +33,7 @@ export function LeaderboardRail({
             for signed-in players.{" "}
             <Link
               href="/login?next=/games/long-shot"
-              className="inline-flex min-h-11 items-center font-semibold text-brand-cyan underline-offset-2 hover:underline"
+              className="inline-flex min-h-11 items-center font-semibold text-accent underline-offset-2 hover:underline"
             >
               Sign in to play
             </Link>

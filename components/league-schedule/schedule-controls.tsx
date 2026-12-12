@@ -44,7 +44,7 @@ export type ScheduleWeekOption = {
 };
 
 const CONTROL =
-  "min-h-11 w-full rounded-card border border-line bg-base px-3 py-2 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+  "min-h-11 w-full border border-line bg-ground px-3 py-2 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 // Fixed ids, matching the hardcoded select ids below. Only one control bar is
 // ever on the page.
@@ -53,7 +53,7 @@ const LAST_NOTE_ID = "schedule-week-last-note";
 const FILTER_PANEL_ID = "schedule-team-filter";
 
 const STEPPER =
-  "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-card border border-line text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:cursor-not-allowed disabled:opacity-40";
+  "inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-40";
 
 /** Lowercase, unaccented, punctuation free, so a filter matches what was meant. */
 function normalize(text: string): string {
@@ -202,7 +202,7 @@ export function ScheduleControls({
   const nextWeek = atLast ? null : weeks[weekIndex + 1].week;
 
   return (
-    <div className="sticky top-[5.5rem] z-20 overflow-hidden rounded-modal border border-line bg-surface/80 backdrop-blur supports-[backdrop-filter]:bg-surface/60">
+    <div className="sticky top-[5.5rem] z-20 overflow-hidden border border-line bg-surface/80 supports-[backdrop-filter]:bg-surface/60">
       <span
         aria-hidden="true"
         className="absolute inset-x-0 top-0 h-px"
@@ -307,7 +307,7 @@ export function ScheduleControls({
                 aria-expanded={filterOpen}
                 aria-controls={FILTER_PANEL_ID}
                 className={`${STEPPER} ${
-                  filterOpen || query ? "border-brand-cyan/60 text-brand-cyan" : ""
+                  filterOpen || query ? "border-accent/60 text-accent" : ""
                 }`}
                 aria-label={
                   filterOpen ? "Hide the team filter" : "Filter the team list by name"
@@ -395,10 +395,10 @@ function ViewButton({
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-card border px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
+      className={`inline-flex min-h-11 items-center justify-center gap-1.5 border px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
         active
-          ? "border-brand-purple/70 bg-brand-purple/15 text-ink"
-          : "border-line bg-surface/60 text-ink-muted hover:border-brand-cyan/50 hover:text-ink"
+          ? "border-violet-ink/70 bg-violet/15 text-ink"
+          : "border-line bg-surface/60 text-ink-muted hover:border-accent/50 hover:text-ink"
       }`}
     >
       {icon}

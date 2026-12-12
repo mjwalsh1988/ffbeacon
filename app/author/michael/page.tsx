@@ -121,13 +121,13 @@ export default async function AuthorMichaelPage() {
         >
           <span
             aria-hidden="true"
-            className="block w-fit rounded-full p-[2px]"
+            className="block w-fit p-[2px]"
             style={{
               backgroundImage:
                 "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)",
             }}
           >
-            <span className="block rounded-full bg-surface p-1">
+            <span className="block bg-surface p-1">
               <AuthorPortrait size={112} />
             </span>
           </span>
@@ -449,7 +449,7 @@ export default async function AuthorMichaelPage() {
             />
             <Link
               href="/about"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-base px-4 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-4 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <Users aria-hidden="true" className="h-4 w-4" />
               Read about FF Beacon
@@ -476,7 +476,7 @@ function FactCard({
 }) {
   const color = accent === "purple" ? "#A855F7" : "#22D3EE";
   return (
-    <li className="relative overflow-hidden rounded-card border border-line bg-base/50 p-4">
+    <li className="relative overflow-hidden border border-line bg-ground/50 p-4">
       <span
         aria-hidden="true"
         className="absolute inset-y-0 left-0 w-px"
@@ -505,7 +505,7 @@ function ToolCard({
   const color = accent === "purple" ? "#A855F7" : "#22D3EE";
   return (
     <li
-      className="relative overflow-hidden rounded-card border border-line bg-base/50 p-4"
+      className="relative overflow-hidden border border-line bg-ground/50 p-4"
       style={{ boxShadow: `0 0 64px -48px ${color}99` }}
     >
       <IconChip icon={Icon} color={color} />
@@ -520,7 +520,7 @@ function IconChip({ icon: Icon, color }: { icon: LucideIcon; color: string }) {
   return (
     <span
       aria-hidden="true"
-      className="flex h-9 w-9 items-center justify-center rounded-card border"
+      className="flex h-9 w-9 items-center justify-center border"
       style={{
         backgroundImage: `linear-gradient(135deg, ${color}26 0%, ${color}0D 100%)`,
         borderColor: `${color}59`,

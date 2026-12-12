@@ -90,7 +90,7 @@ export function OverviewSidebar({
             <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
               Current value
             </p>
-            <p className="mt-0.5 font-mono text-3xl font-bold tabular-nums text-brand-purple">
+            <p className="mt-0.5 font-mono text-3xl font-bold tabular-nums text-violet-ink">
               {latestValue != null ? latestValue.toLocaleString() : "No value"}
             </p>
           </div>
@@ -154,10 +154,10 @@ export function OverviewSidebar({
             ))}
           </div>
         ) : (
-          <div className="flex items-start gap-3 rounded-card border border-dashed border-line bg-base/40 p-4">
+          <div className="flex items-start gap-3 border border-dashed border-line bg-ground/40 p-4">
             <span
               aria-hidden="true"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-card border border-line bg-surface text-brand-cyan"
+              className="flex h-9 w-9 shrink-0 items-center justify-center border border-line bg-surface text-accent"
             >
               <ArrowLeftRight className="h-4 w-4" />
             </span>

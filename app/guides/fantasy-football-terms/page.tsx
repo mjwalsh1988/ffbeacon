@@ -390,7 +390,7 @@ function GuideHeader() {
           <Link
             rel="author"
             href={SITE.author.bylineHref}
-            className="font-semibold text-ink-muted underline underline-offset-2 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="font-semibold text-ink-muted underline underline-offset-2 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             {SITE.author.name}
           </Link>
@@ -408,13 +408,13 @@ function TheShortVersion() {
     <aside
       aria-label="Summary"
       // No top margin: the shell's own padding is the gap under the masthead.
-      className="rounded-card p-px"
+      className="p-px"
       style={{
         backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)",
       }}
     >
       <div
-        className="rounded-card p-4 sm:p-5"
+        className="p-4 sm:p-5"
         style={{ background: "#16162A" }}
       >
         <p
@@ -523,11 +523,11 @@ function AbbreviationCard({ item }: { item: GlossaryAbbreviation }) {
   return (
     <div
       id={item.id}
-      className="scroll-mt-24 flex flex-col rounded-card border border-line bg-surface/40 p-3 target:border-brand-cyan"
+      className="scroll-mt-24 flex flex-col border border-line bg-surface/40 p-3 target:border-accent"
     >
       <dt className="flex flex-wrap items-center gap-2">
         <span
-          className={`inline-flex min-w-9 items-center justify-center rounded-md border px-2 py-0.5 font-mono text-sm font-bold ${tone}`}
+          className={`inline-flex min-w-9 items-center justify-center border px-2 py-0.5 font-mono text-sm font-bold ${tone}`}
         >
           {item.abbr}
         </span>
@@ -541,7 +541,7 @@ function AbbreviationCard({ item }: { item: GlossaryAbbreviation }) {
         {item.termId && target && (
           <a
             href={`#${item.termId}`}
-            className="mt-1 flex min-h-11 items-center gap-1 text-xs font-semibold text-brand-cyan underline underline-offset-2 hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="mt-1 flex min-h-11 items-center gap-1 text-xs font-semibold text-accent underline underline-offset-2 hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             Full entry: {target}
             <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -598,7 +598,7 @@ function TermEntry({ term }: { term: GlossaryTerm }) {
         <p className="my-3">
           <Link
             href={term.link.href}
-            className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand-cyan underline underline-offset-2 hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent underline underline-offset-2 hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             {term.link.label}
             <ArrowRight aria-hidden="true" className="h-4 w-4" />
@@ -728,7 +728,7 @@ function ClosingLink({
     <li>
       <Link
         href={href}
-        className="group flex h-full min-h-11 items-center gap-2 rounded-card border border-line bg-surface px-4 py-3 transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="group flex h-full min-h-11 items-center gap-2 border border-line bg-surface px-4 py-3 transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         <span className="min-w-0 flex-1">
           <span className="block text-[15px] font-semibold text-ink">
@@ -738,7 +738,7 @@ function ClosingLink({
         </span>
         <ArrowRight
           aria-hidden="true"
-          className="h-4 w-4 shrink-0 text-brand-cyan transition-transform motion-safe:group-hover:translate-x-0.5"
+          className="h-4 w-4 shrink-0 text-accent transition-transform motion-safe:group-hover:translate-x-0.5"
         />
       </Link>
     </li>

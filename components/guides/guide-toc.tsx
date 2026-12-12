@@ -32,13 +32,13 @@ export function GuideToc({
   return (
     <nav
       aria-labelledby={headingId}
-      className="rounded-card border border-line bg-surface/60 p-3 sm:p-4"
+      className="border border-line bg-surface/60 p-3 sm:p-4"
     >
       <h2
         id={headingId}
         className="flex items-center gap-2 px-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted"
       >
-        <ListTree aria-hidden="true" className="h-4 w-4 text-brand-cyan" />
+        <ListTree aria-hidden="true" className="h-4 w-4 text-accent" />
         {heading}
       </h2>
       <ol role="list" className="mt-2 space-y-0.5">
@@ -46,7 +46,7 @@ export function GuideToc({
           <li key={item.id}>
             <a
               href={`#${item.id}`}
-              className="flex min-h-11 items-center gap-2 rounded-card border border-l-2 border-transparent px-2 py-1.5 text-sm text-ink-muted transition-colors hover:bg-ink/[0.05] hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="flex min-h-11 items-center gap-2 border border-l-2 border-transparent px-2 py-1.5 text-sm text-ink-muted transition-colors hover:bg-ink/[0.05] hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <span
                 aria-hidden="true"

@@ -14,7 +14,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
 const PRIMARY =
-  "inline-flex min-h-11 items-center gap-2 rounded-card bg-beacon px-5 py-3 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+  "inline-flex min-h-11 items-center gap-2 bg-violet px-5 py-3 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 /** Ring geometry for the preview, inline: six fixed proportions of 10. */
 function previewRing(cx: number, cy: number, r: number, grade: number) {
@@ -88,7 +88,7 @@ export function BlueprintFeatureStrip({ eyebrow }: { eyebrow: ReactNode }) {
   return (
     <section aria-labelledby="blueprint-strip-heading" className="relative overflow-hidden border-b border-line">
       <div className="relative mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
-        <div className="relative grid items-center gap-6 overflow-hidden rounded-modal border border-line-accent bg-surface/50 p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="relative grid items-center gap-6 overflow-hidden border border-line-accent bg-surface/50 p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_360px]">
           <span
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 top-0 h-px"

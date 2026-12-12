@@ -110,7 +110,7 @@ export function RosterSheet({
               <div
                 role="tablist"
                 aria-label="Which roster to show"
-                className="flex gap-1.5 rounded-card border border-line bg-base/60 p-1"
+                className="flex gap-1.5 border border-line bg-ground/60 p-1"
               >
                 {tabs.map((entry, index) => {
                   const selected = tab === entry.id;
@@ -128,9 +128,9 @@ export function RosterSheet({
                       }}
                       onClick={() => setTab(entry.id)}
                       onKeyDown={(event) => onTabKeyDown(event, index)}
-                      className={`min-h-11 flex-1 rounded-card px-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
+                      className={`min-h-11 flex-1 px-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                         selected
-                          ? "bg-brand-cyan/15 text-brand-cyan"
+                          ? "bg-accent/15 text-accent"
                           : "text-ink-muted hover:text-ink"
                       }`}
                     >
@@ -151,10 +151,10 @@ export function RosterSheet({
                 id={`${baseId}-panel-${tab}`}
                 aria-labelledby={`${baseId}-tab-${tab}`}
                 tabIndex={0}
-                className="mt-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="mt-3 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 {shownGroups.length === 0 ? (
-                  <p className="rounded-card border border-dashed border-line px-3 py-6 text-center text-sm text-ink-muted">
+                  <p className="border border-dashed border-line px-3 py-6 text-center text-sm text-ink-muted">
                     Nobody is off the board yet.
                   </p>
                 ) : (

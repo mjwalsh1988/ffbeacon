@@ -267,7 +267,7 @@ export function DynastySection({ facts }: { facts: MarketFacts | null }) {
         pricing one claim? Our{" "}
         <Link
           href="/guides/dynasty-strategy"
-          className="font-medium text-brand-cyan underline underline-offset-2 hover:text-brand-cyan/80"
+          className="font-medium text-accent underline underline-offset-2 hover:text-accent/80"
         >
           dynasty strategy guide
         </Link>{" "}
@@ -280,7 +280,7 @@ export function DynastySection({ facts }: { facts: MarketFacts | null }) {
 /** One of the three notes. A card, so the row reads as a set rather than prose. */
 function Point({ heading, children }: { heading: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-card border border-line bg-base/40 p-4">
+    <div className="border border-line bg-ground/40 p-4">
       <h4 className="text-sm font-semibold text-ink">{heading}</h4>
       <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">{children}</p>
     </div>

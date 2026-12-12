@@ -32,7 +32,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-card border border-line bg-surface/40 px-3.5 py-3">
+    <div className="border border-line bg-surface/40 px-3.5 py-3">
       <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">{label}</dt>
       <dd className="mt-1 font-mono text-lg font-bold tabular-nums text-ink">{value}</dd>
     </div>
@@ -169,8 +169,8 @@ export default async function LongShotAdminPage() {
         <p className="text-sm text-ink-muted">
           Opening this shows today&apos;s most given answers. An admin who opens it has seen correct answers, which is why admins are kept off the boards by default.
         </p>
-        <details className="mt-3 rounded-card border border-line p-3">
-          <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-brand-cyan">Show today&apos;s room</summary>
+        <details className="mt-3 border border-line p-3">
+          <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-accent">Show today&apos;s room</summary>
           {room.length === 0 ? (
             <p className="mt-2 text-sm text-ink-muted">No puzzle today yet.</p>
           ) : (

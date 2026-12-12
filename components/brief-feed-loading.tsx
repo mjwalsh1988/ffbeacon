@@ -31,11 +31,11 @@ export default function BriefFeedLoading() {
       <div
         role="status"
         aria-live="polite"
-        className="flex flex-col items-center gap-5 rounded-modal border border-line bg-surface-elevated px-10 py-12 shadow-2xl shadow-black/40"
+        className="flex flex-col items-center gap-5 border border-line bg-surface-elevated px-10 py-12"
       >
         <PulseLoader size={96} decorative />
         <div className="flex flex-col items-center gap-1.5 text-center">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
             Beacon Brief
           </p>
           <p className="text-sm font-medium tracking-wide text-ink-muted">

@@ -35,7 +35,7 @@ export default async function OrdersPage({
           Review from any result in the trade calculator.{" "}
           <Link
             href="/tools/league-pulse"
-            className="inline-flex min-h-11 items-center font-semibold text-brand-cyan underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-2 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             Open League Pulse
           </Link>

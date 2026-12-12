@@ -14,6 +14,10 @@ import { getActiveFormats, getAvailableSources, pickDefaultSource } from "@/lib/
 
 import { type FormatOption } from "@/components/format-toggle";
 import { type SourceOption } from "@/components/source-toggle";
+import { SITE_TIME_ZONE } from "@/lib/datetime";
+import { EditionSwitch } from "@/components/edition/edition-switch";
+import { HeaderBrand } from "@/components/header-shell";
+import { Masthead } from "@/components/app-shell/masthead";
 import { SiteSearch } from "@/components/site-search";
 import { PreferencesMenu } from "@/components/preferences-menu";
 import { AppMobileNav } from "@/components/app-shell/app-mobile-nav";
@@ -143,6 +147,16 @@ async function loadHeaderData(): Promise<{
   }
 }
 
+const DATE_FORMAT = new Intl.DateTimeFormat("en-US", {
+  weekday: "long",
+  month: "long",
+  day: "numeric",
+  timeZone: SITE_TIME_ZONE,
+});
+
+const TEXT_CONTROL =
+  "inline-flex min-h-[44px] items-center text-base font-bold text-ink no-underline hover:text-accent";
+
 export async function SiteHeaderControls() {
   const {
     formats,
@@ -168,21 +182,98 @@ export async function SiteHeaderControls() {
       ];
 
   // What does the resolved source support? Used to gate the Format dropdown.
-  // Filtered on the server for the same reason the rail's is: the tree names
-  // every admin route, and the drawer is a client component. Built from the
-  // cached viewer object so this is the same array the rail gets and Flight
-  // serializes it once rather than twice.
+  // Filtered on the server: the tree names every admin route, and the masthead
+  // and the drawer are client components.
   const [navViewer, siteLayout] = await Promise.all([getNavViewer(), loadSiteLayout()]);
   const navSections = buildNavTree(navViewer, siteLayout);
 
   const activeSource = sources.find((s) => s.slug === initialSourceSlug) ?? null;
   const supportedFormatSlugs = activeSource?.supported_format_slugs ?? null;
 
+  const preferencesProps = {
+    formats: fallbackFormats,
+    initialFormatSlug,
+    sources,
+    initialSourceSlug,
+    allFormats,
+    supportedFormatSlugs,
+  };
+
   return (
     <>
-      {/* Rail width on desktop, navigation drawer on a phone. Only ever one
-          of the two is rendered at a given width. */}
-      <Suspense fallback={<NavTriggerSkeleton />}>
+      {/* Desktop strip: the date on the left (Eastern time), the format and
+          value source in force and the edition switch on the right. No week
+          number: the only current-week source in the codebase is a Sleeper
+          request, which the header must not add to every page. */}
+      <div className="band ss-label hidden flex-wrap items-center justify-between gap-x-6 px-[clamp(16px,4vw,56px)] py-[9px] lg:flex">
+        <span>{DATE_FORMAT.format(new Date())}</span>
+        <div className="flex flex-wrap items-center gap-x-6">
+          <Suspense fallback={null}>
+            <PreferencesMenu {...preferencesProps} variant="strip" />
+          </Suspense>
+          <EditionSwitch className="ss-label inline-flex min-h-[44px] items-center font-semibold underline underline-offset-2" />
+        </div>
+      </div>
+
+      {/* Desktop main row and sub navigation row. */}
+      <Masthead
+        sections={navSections}
+        brand={<HeaderBrand />}
+        controls={
+          <div className="flex flex-wrap items-center gap-x-6">
+            <SiteSearch />
+            {/* Ask BEAM: DESKTOP ONLY. `isHandheld` is a user-agent guess and
+                decides whether the settings row is read at all; the masthead
+                row is lg and up, which decides what is painted. */}
+            {beamStarters !== null && <BeamLauncher starters={beamStarters} />}
+            <Suspense fallback={null}>
+              <BookmarksLauncherSlot />
+            </Suspense>
+            <DonateLauncher cardEnabled={stripeConfigured()} />
+            {isAuthenticated ? (
+              <>
+                {isAdmin && (
+                  <Link href="/admin" className={TEXT_CONTROL}>
+                    Admin
+                  </Link>
+                )}
+                <Link
+                  href="/my-beacon"
+                  aria-label="Go to your My Beacon dashboard"
+                  className={TEXT_CONTROL}
+                >
+                  My Beacon
+                </Link>
+                <form action="/auth/signout" method="post">
+                  <button type="submit" className={TEXT_CONTROL}>
+                    Sign out
+                  </button>
+                </form>
+              </>
+            ) : (
+              <Link href="/login" className={TEXT_CONTROL}>
+                Sign in
+              </Link>
+            )}
+          </div>
+        }
+      />
+
+      {/* Phone header: the compact band, then the format and values line. The
+          navigation itself is the bottom tab bar and the drawer it opens. */}
+      <div className="band lg:hidden">
+        <div className="flex items-center justify-between px-4">
+          <HeaderBrand compact />
+          <SiteSearch />
+        </div>
+        <div className="px-4 pb-2">
+          <Suspense fallback={null}>
+            <PreferencesMenu {...preferencesProps} variant="phone" />
+          </Suspense>
+        </div>
+      </div>
+
+      <Suspense fallback={null}>
         <AppMobileNav
           sections={navSections}
           viewer={{ isAuthenticated, isAdmin }}
@@ -192,241 +283,45 @@ export async function SiteHeaderControls() {
           initialSourceSlug={initialSourceSlug}
           allFormats={allFormats}
           supportedFormatSlugs={supportedFormatSlugs}
+          extras={
+            <>
+              <DonateLauncher cardEnabled={stripeConfigured()} />
+              <Suspense fallback={null}>
+                <BookmarksLauncherSlot />
+              </Suspense>
+            </>
+          }
         />
       </Suspense>
-
-      <div className="ml-auto flex items-center gap-2">
-        {/* Site search: icon trigger visible on every breakpoint, opens the
-            accessible search palette (players, articles, tools). */}
-        <SiteSearch />
-        {/* Ask BEAM: DESKTOP ONLY. It used to sit here at every width, which
-            put three product controls plus an account button into a phone's
-            header and left no room for anything else. On a handheld the slot
-            belongs to the bookmarks trigger below, which is the only way into
-            the bookmark list when there is no bar.
-
-            Two gates, and they are not redundant. `isHandheld` is a user-agent
-            guess and decides whether the SETTINGS ROW IS READ at all; the
-            `lg` class decides what is PAINTED, so a narrow desktop window
-            loses the launcher too without anyone having to guess about it. */}
-        {beamStarters !== null && (
-          <span className="hidden lg:inline-flex">
-            <BeamLauncher starters={beamStarters} />
-          </span>
-        )}
-        {/* Your bookmarks. Below lg it is the only route to them; on a device
-            the server read as a handheld it shows at every width, because no
-            bar was loaded for it to fall back on. Renders nothing at all when
-            signed out. */}
-        <Suspense fallback={null}>
-          <BookmarksLauncherSlot />
-        </Suspense>
-        {/* Donate: sits to the right of the two product controls, at every
-            breakpoint. Last in the cluster on purpose, because it is the one
-            control here that is not part of using the site. */}
-        <DonateLauncher cardEnabled={stripeConfigured()} />
-        {/* Desktop: source + format toggles are tucked into a single popover
-            to save header space. The navigation drawer carries the same two
-            controls at smaller widths. */}
-        <div className="hidden md:block">
-          <Suspense fallback={<TogglePillSkeleton />}>
-            <PreferencesMenu
-              formats={fallbackFormats}
-              initialFormatSlug={initialFormatSlug}
-              sources={sources}
-              initialSourceSlug={initialSourceSlug}
-              allFormats={allFormats}
-              supportedFormatSlugs={supportedFormatSlugs}
-            />
-          </Suspense>
-        </div>
-        {isAuthenticated ? (
-          <>
-            {isAdmin && (
-              <Link
-                href="/admin"
-                className="hidden lg:inline-flex h-9 items-center rounded-card border border-brand-purple/50 bg-brand-purple/10 px-3 text-sm font-semibold text-ink hover:border-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
-              >
-                Admin
-              </Link>
-            )}
-            {/* Accent icon shortcut to My Beacon, at every width. */}
-            <Link
-              href="/my-beacon"
-              aria-label="Go to your My Beacon dashboard"
-              className="relative inline-flex h-9 w-9 aspect-square shrink-0 items-center justify-center rounded-card bg-beacon text-black before:absolute before:left-1/2 before:top-1/2 before:h-11 before:w-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-[''] hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
-            >
-              <UserIcon />
-            </Link>
-            <form action="/auth/signout" method="post" className="hidden lg:block">
-              <button
-                type="submit"
-                className="inline-flex h-9 items-center rounded-card border border-line bg-surface px-3 text-sm font-medium hover:border-line-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
-              >
-                Sign out
-              </button>
-            </form>
-          </>
-        ) : (
-          <Link
-            href="/login"
-            className="hidden lg:inline-flex h-9 items-center rounded-card bg-beacon px-3 text-sm font-semibold text-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
-          >
-            Sign in
-          </Link>
-        )}
-      </div>
     </>
   );
 }
 
-/** Holds the drawer trigger's box while its toggles resolve. Dead weight today
- * (AppMobileNav is a synchronous client component once SiteHeaderControls has
- * its data, so it never actually suspends here), kept because removing it is
- * out of scope for this change and it costs nothing while unused. */
-function NavTriggerSkeleton() {
-  return (
-    <div
-      aria-hidden="true"
-      className="h-11 w-11 shrink-0 rounded-card border border-line bg-base/60 lg:hidden"
-    />
-  );
-}
-
-function TogglePillSkeleton() {
-  return (
-    <div
-      aria-hidden="true"
-      className="inline-flex h-9 w-32 items-center rounded-card border border-line bg-surface"
-    />
-  );
-}
-
-/* Flat single-color user glyph used by the desktop + mobile My Beacon
-   shortcuts. fill="currentColor" so it inherits the button's text color. */
-function UserIcon() {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      width="18"
-      height="18"
-      fill="currentColor"
-      focusable="false"
-      aria-hidden="true"
-    >
-      <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0 2c-3.31 0-8 1.67-8 5v1h16v-1c0-3.33-4.69-5-8-5Z" />
-    </svg>
-  );
-}
-
 /**
- * The Suspense fallback for SiteHeaderControls (PERF-T021). Every box here
- * mirrors the real control it stands in for: same height, same responsive
- * hidden/visible classes, so the header's fixed 4.5rem height
- * (components/header-shell.tsx) never moves and the row's horizontal layout
- * is as close to final as it can be without knowing the one thing this
- * boundary exists to defer, whether the reader is signed in.
- *
- * `likelySignedIn` is a cookie HINT, read in components/site-header.tsx from
- * whether the request carries a cookie shaped like this project's Supabase
- * auth token. It is never a verified auth state (see the comment there), and
- * it decides only which placeholder shape this fallback reserves: the
- * signed-in shape (My Beacon icon plus the Sign out button) when a token
- * looks present, the signed-out shape (nothing below lg, a Sign in box at
- * lg and up) when it does not. Before this flag existed the fallback always
- * reserved the signed-in shape, so every signed-out visitor, which is most
- * visitors, saw a phantom account control that vanished the moment the real
- * controls resolved.
- *
- * The format, source and settings reads this boundary waits on are
- * TTL-memoised now (PERF-T020) and resolve near-instantly for everyone, so
- * the one read left that can make this boundary visibly slow is the
- * per-reader auth round trip inside getNavViewer. A signed-out reader's
- * fallback swap happens too fast to see either way; sizing it to the correct
- * shape instead of the wrong one costs nothing.
- *
- * Every box here is a plain aria-hidden div rather than a disabled button, so
- * nothing here is a tab stop. A keyboard reader who tabs into the header
- * before the real controls resolve moves straight past this whole area (there
- * is nothing to land on) to whatever comes after the header, exactly as if
- * the header were shorter for a moment. There is no disabled control that
- * silently becomes enabled underneath a resting focus, because focus can
- * never rest here in the first place.
+ * The Suspense fallback for SiteHeaderControls (PERF-T021): the same blocks,
+ * empty, so the logo paints at once and the rows hold roughly their final
+ * height. Plain aria-hidden boxes, never tab stops. `likelySignedIn` is a
+ * cookie HINT and is not needed for the shape any more: the account area is
+ * text now, and the brief wait is invisible at that size. It stays in the
+ * signature because site-header.tsx passes it.
  */
 export function HeaderControlsFallback({
-  likelySignedIn,
+  likelySignedIn: _likelySignedIn,
 }: {
   likelySignedIn: boolean;
 }) {
+  void _likelySignedIn;
   return (
     <>
       <div
         aria-hidden="true"
-        className="h-11 w-11 shrink-0 rounded-card border border-line bg-base/60 lg:hidden"
+        className="band hidden min-h-[40px] lg:block"
       />
-      <div className="ml-auto flex items-center gap-2" aria-busy="true">
-        {/* Search trigger, every breakpoint. */}
-        <div
-          aria-hidden="true"
-          className="h-9 w-9 rounded-card border border-line bg-surface"
-        />
-        {/* Ask BEAM trigger, desktop only now. */}
-        <div
-          aria-hidden="true"
-          className="hidden lg:block h-9 w-9 rounded-card border border-brand-purple/50 bg-brand-purple/10"
-        />
-        {/* The bookmarks trigger stands where BEAM used to below lg, and only
-            for a reader who looks signed in. A signed-out visitor never gets
-            one, so reserving a box for them would be the phantom control this
-            fallback exists to avoid. */}
-        {likelySignedIn && (
-          <div
-            aria-hidden="true"
-            className="h-9 w-9 rounded-card border border-brand-cyan/50 bg-brand-cyan/10 lg:hidden"
-          />
-        )}
-        {/* Donate trigger: icon-only below sm, icon plus label at sm+. */}
-        <div
-          aria-hidden="true"
-          className="h-9 w-9 rounded-card border border-brand-cyan/50 bg-brand-cyan/10 sm:w-24"
-        />
-        {/* Source + format popover trigger, desktop only. */}
-        <div
-          aria-hidden="true"
-          className="hidden md:block h-9 w-32 rounded-card border border-line bg-surface"
-        />
-        {/* The account area. An admin's "Admin" link (hidden lg:inline-flex,
-            rendered only when isAdmin) has no placeholder in either shape
-            below: a cookie can say a reader is probably signed in, but it
-            says nothing about whether they are an admin, so there is no
-            signal here to reserve space from. An admin whose Admin link
-            arrives at lg and up still shifts the icon and Sign out button
-            (or the Sign in box) rightward by that link's width. That residual
-            shift is accepted rather than guessed at. */}
-        {likelySignedIn ? (
-          <>
-            {/* My Beacon icon shortcut, every breakpoint. */}
-            <div
-              aria-hidden="true"
-              className="h-9 w-9 rounded-card bg-beacon/40"
-            />
-            {/* Sign out button, desktop only. */}
-            <div
-              aria-hidden="true"
-              className="hidden lg:block h-9 w-20 rounded-card border border-line bg-surface"
-            />
-          </>
-        ) : (
-          // The real signed-out state renders only a Sign in link, itself
-          // hidden below lg, at no other width. Matching that shape here
-          // means a signed-out visitor never sees a My Beacon icon or a Sign
-          // out box that then disappears.
-          <div
-            aria-hidden="true"
-            className="hidden lg:block h-9 w-16 rounded-card bg-beacon/40"
-          />
-        )}
+      <div className="hidden items-center border-b-6 border-line px-[clamp(16px,4vw,56px)] py-3 lg:flex">
+        <HeaderBrand />
+      </div>
+      <div className="band flex min-h-[48px] items-center px-4 lg:hidden">
+        <HeaderBrand compact />
       </div>
     </>
   );

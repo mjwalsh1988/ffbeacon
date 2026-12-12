@@ -258,7 +258,7 @@ export function FieldStrip({
                 (r.sleeperId || r.playerName ? (
                   <PlayerHeadshot sleeperId={r.sleeperId ?? null} name="" size={32} />
                 ) : (
-                  <span className="h-8 w-8 shrink-0 rounded-md border border-dashed border-line-accent" />
+                  <span className="h-8 w-8 shrink-0 border border-dashed border-line-accent" />
                 ))}
               {showHeadshots && r.teamCode && <NflTeamLogo team={r.teamCode} size={16} />}
               <span className="min-w-0 flex-1 truncate text-ink">

@@ -46,7 +46,7 @@ export function DashboardColumns({
         <aside
           aria-label={owner ? owner.label : railLabel}
           tabIndex={0}
-          className={`beacon-scroll min-w-0 space-y-6 xl:sticky xl:top-[5.5rem] xl:max-h-[calc(100dvh-7rem)] xl:self-start xl:overflow-y-auto xl:pr-1 ${
+          className={`ss-scroll min-w-0 space-y-6 xl:sticky xl:top-[5.5rem] xl:max-h-[calc(100dvh-7rem)] xl:self-start xl:overflow-y-auto xl:pr-1 ${
             owner ? "hidden xl:block" : ""
           }`}
         >

@@ -17,7 +17,7 @@ import { formatEastern } from "@/lib/datetime";
 import { rebuildFaabPriors, runFaabReplay, saveFaabSettings } from "./actions";
 
 const inputCls =
-  "mt-1 min-h-11 w-full rounded-card border border-line bg-base px-3 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+  "mt-1 min-h-11 w-full border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 const labelCls = "block text-xs font-medium text-ink-subtle";
 
 /* Smooth controlled number input: keeps a local text buffer so decimals can be
@@ -123,7 +123,7 @@ function ValidationNotes({ problems }: { problems: string[] }) {
   return (
     <div aria-live="polite" className="mt-3">
       {problems.length > 0 && (
-        <ul className="space-y-1 rounded-card border border-signal-danger/50 bg-signal-danger/10 p-3 text-xs leading-relaxed text-signal-danger">
+        <ul className="space-y-1 border border-signal-danger/50 bg-signal-danger/10 p-3 text-xs leading-relaxed text-signal-danger">
           {problems.map((problem) => (
             <li key={problem}>{problem}</li>
           ))}
@@ -219,7 +219,7 @@ function ReplayTable({ summary }: { summary: ReplaySummary }) {
       role="region"
       aria-label="Replay results by bucket"
       tabIndex={0}
-      className="mt-3 overflow-x-auto rounded-card border border-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+      className="mt-3 overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
     >
       <table className="w-full min-w-[46rem] border-collapse text-left text-xs">
         <caption className="px-3 pt-3 text-left text-xs text-ink-subtle">
@@ -320,7 +320,7 @@ function SignalRow({
   onMax: (pct: number) => void;
 }) {
   return (
-    <fieldset className="rounded-card border border-line bg-base/40 p-3">
+    <fieldset className="border border-line bg-ground/40 p-3">
       <legend className="px-1 text-xs font-semibold text-ink">{title}</legend>
       <p className="mt-1 text-[11px] leading-relaxed text-ink-subtle">{hint}</p>
       <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:items-end">
@@ -350,13 +350,13 @@ type BadgeTone = "most-used" | "strategy" | "advanced" | "public";
 function Badge({ tone, children }: { tone: BadgeTone; children: React.ReactNode }) {
   const cls =
     tone === "strategy"
-      ? "border-brand-purple/40 bg-brand-purple/10 text-brand-purple"
+      ? "border-violet-ink/40 bg-violet/10 text-violet-ink"
       : tone === "most-used"
-        ? "border-brand-cyan/40 bg-brand-cyan/10 text-brand-cyan"
-        : "border-line bg-base text-ink-subtle";
+        ? "border-accent/40 bg-accent/10 text-accent"
+        : "border-line bg-ground text-ink-subtle";
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] ${cls}`}
+      className={`inline-flex items-center border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] ${cls}`}
     >
       {children}
     </span>
@@ -378,7 +378,7 @@ function SectionCard({
   return (
     <section
       aria-labelledby={headingId}
-      className="rounded-card border border-line bg-surface/40 p-4 sm:p-5"
+      className="border border-line bg-surface/40 p-4 sm:p-5"
     >
       <div className="flex flex-wrap items-center gap-2">
         <h2 id={headingId} className="text-lg font-semibold text-ink">
@@ -406,8 +406,8 @@ function CollapsibleSection({
   children: React.ReactNode;
 }) {
   return (
-    <details className="group rounded-card border border-line bg-surface/40">
-      <summary className="flex cursor-pointer list-none items-start justify-between gap-3 rounded-card p-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:p-5">
+    <details className="group border border-line bg-surface/40">
+      <summary className="flex cursor-pointer list-none items-start justify-between gap-3 p-4 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:p-5">
         <span className="min-w-0">
           <span className="flex flex-wrap items-center gap-2">
             <h2 className="text-lg font-semibold text-ink">{title}</h2>
@@ -429,7 +429,7 @@ function CollapsibleSection({
 function IntroCard() {
   return (
     <div
-      className="relative overflow-hidden rounded-card border border-line bg-surface p-4 sm:p-5"
+      className="relative overflow-hidden border border-line bg-surface p-4 sm:p-5"
       style={{ boxShadow: "0 0 64px -48px rgba(168, 85, 247, 0.6)" }}
     >
       <span
@@ -447,7 +447,7 @@ function IntroCard() {
         advanced math settings are available if you want deeper control, but the
         defaults are designed to be safe starting points.
       </p>
-      <p className="mt-3 rounded-card border border-line bg-base/60 px-3 py-2 text-sm leading-relaxed text-ink-muted">
+      <p className="mt-3 border border-line bg-ground/60 px-3 py-2 text-sm leading-relaxed text-ink-muted">
         <span className="font-semibold text-ink">Recommended workflow:</span> Start
         with the defaults, test 10-20 real waiver players, then adjust the main
         strategy controls if bids feel too high or too low.
@@ -1104,7 +1104,7 @@ export function FaabSettingsManager({
         badge={{ tone: "strategy", label: "Strategy" }}
         blurb="This controls the baseline bid before need, value, and league-depth adjustments are applied."
       >
-        <div className="rounded-card border border-line bg-base/40 p-3 text-xs leading-relaxed text-ink-muted">
+        <div className="border border-line bg-ground/40 p-3 text-xs leading-relaxed text-ink-muted">
           <p>
             Each tier covers a range of player importance. Lower numbers mean the
             player ranks closer to the weekly starter range. Higher numbers mean
@@ -1122,7 +1122,7 @@ export function FaabSettingsManager({
             return (
               <div
                 key={band.id}
-                className="rounded-card border border-line bg-base/40 p-3"
+                className="border border-line bg-ground/40 p-3"
               >
                 <Field label="Tier name" htmlFor={`${ids}-band-${i}-label`}>
                   <input
@@ -1133,7 +1133,7 @@ export function FaabSettingsManager({
                   />
                 </Field>
                 <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-3">
-                  <fieldset className="rounded-card border border-line/60 p-3">
+                  <fieldset className="border border-line/60 p-3">
                     <legend className="px-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-subtle">
                       Player importance range
                     </legend>
@@ -1167,7 +1167,7 @@ export function FaabSettingsManager({
                     </label>
                   </fieldset>
 
-                  <fieldset className="rounded-card border border-line/60 p-3">
+                  <fieldset className="border border-line/60 p-3">
                     <legend className="px-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-subtle">
                       Starting bid range (% of budget)
                     </legend>
@@ -1191,7 +1191,7 @@ export function FaabSettingsManager({
                     </div>
                   </fieldset>
 
-                  <fieldset className="rounded-card border border-line/60 p-3">
+                  <fieldset className="border border-line/60 p-3">
                     <legend className="px-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-subtle">
                       Max bid allowed for this tier
                     </legend>
@@ -1210,7 +1210,7 @@ export function FaabSettingsManager({
                     type="button"
                     onClick={() => removeBand(i)}
                     aria-label={`Remove tier ${band.tierLabel}`}
-                    className="inline-flex h-11 items-center gap-1.5 rounded-card border border-line px-3 text-sm text-ink-muted hover:border-signal-danger/60 hover:text-signal-danger focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan"
+                    className="inline-flex h-11 items-center gap-1.5 border border-line px-3 text-sm text-ink-muted hover:border-signal-danger/60 hover:text-signal-danger focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
                   >
                     <Trash2 aria-hidden="true" className="h-4 w-4" />
                     Remove
@@ -1222,7 +1222,7 @@ export function FaabSettingsManager({
           <button
             type="button"
             onClick={addBand}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-base px-4 text-sm font-semibold text-ink hover:border-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan"
+            className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-4 text-sm font-semibold text-ink hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
           >
             <Plus aria-hidden="true" className="h-4 w-4" />
             Add tier
@@ -1671,7 +1671,7 @@ export function FaabSettingsManager({
             onMax={(maxAdjustPct) => patchSignal("matchup", { maxAdjustPct })}
           />
 
-          <fieldset className="rounded-card border border-line bg-base/40 p-3">
+          <fieldset className="border border-line bg-ground/40 p-3">
             <legend className="px-1 text-xs font-semibold text-ink">
               Boom or bust (widens the range instead of moving it)
             </legend>
@@ -1717,7 +1717,7 @@ export function FaabSettingsManager({
             onMax={(maxAdjustPct) => patchMarket("rivalNeed", { maxAdjustPct })}
           />
 
-          <fieldset className="rounded-card border border-line bg-base/40 p-3">
+          <fieldset className="border border-line bg-ground/40 p-3">
             <legend className="px-1 text-xs font-semibold text-ink">
               What this league actually pays
             </legend>
@@ -1784,7 +1784,7 @@ export function FaabSettingsManager({
             </div>
           </fieldset>
 
-          <p className="rounded-card border border-line bg-base/40 p-3 text-xs leading-relaxed text-ink-subtle">
+          <p className="border border-line bg-ground/40 p-3 text-xs leading-relaxed text-ink-subtle">
             Time of season moved out of this list. It is now the calendar bands
             under Time of season, further down the page.
           </p>
@@ -1988,7 +1988,7 @@ export function FaabSettingsManager({
             </Field>
           </div>
 
-          <fieldset className="rounded-card border border-line bg-base/40 p-3">
+          <fieldset className="border border-line bg-ground/40 p-3">
             <legend className="px-1 text-xs font-semibold text-ink">
               How far heat and habit may move a price
             </legend>
@@ -2175,7 +2175,7 @@ export function FaabSettingsManager({
           Apply the calendar multiplier
         </label>
 
-        <p className="mt-3 rounded-card border border-line bg-base/40 p-3 text-xs leading-relaxed text-ink-muted">
+        <p className="mt-3 border border-line bg-ground/40 p-3 text-xs leading-relaxed text-ink-muted">
           The bands must cover every week with no gap and no overlap: they start
           at week 1, each one picks up where the last ended, and the final band
           runs to the end of the season. A multiplier of 1 leaves prices alone.
@@ -2187,7 +2187,7 @@ export function FaabSettingsManager({
             return (
               <div
                 key={`calendar-${i}`}
-                className="rounded-card border border-line bg-base/40 p-3"
+                className="border border-line bg-ground/40 p-3"
               >
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                   <Field label="From week" htmlFor={`${ids}-cal-${i}-from`}>
@@ -2249,7 +2249,7 @@ export function FaabSettingsManager({
                     type="button"
                     onClick={() => removeCalendarBand(i)}
                     aria-label={`Remove the band starting at week ${band.fromWeek}`}
-                    className="inline-flex h-11 items-center gap-1.5 rounded-card border border-line px-3 text-sm text-ink-muted hover:border-signal-danger/60 hover:text-signal-danger focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan"
+                    className="inline-flex h-11 items-center gap-1.5 border border-line px-3 text-sm text-ink-muted hover:border-signal-danger/60 hover:text-signal-danger focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
                   >
                     <Trash2 aria-hidden="true" className="h-4 w-4" />
                     Remove
@@ -2261,7 +2261,7 @@ export function FaabSettingsManager({
           <button
             type="button"
             onClick={addCalendarBand}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-base px-4 text-sm font-semibold text-ink hover:border-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan"
+            className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-4 text-sm font-semibold text-ink hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
           >
             <Plus aria-hidden="true" className="h-4 w-4" />
             Add band
@@ -2269,8 +2269,8 @@ export function FaabSettingsManager({
         </div>
         <ValidationNotes problems={calendarIssues} />
 
-        <details className="mt-4 rounded-card border border-line bg-base/40">
-          <summary className="flex min-h-11 cursor-pointer items-center gap-2 p-3 text-xs font-semibold text-ink-subtle focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan">
+        <details className="mt-4 border border-line bg-ground/40">
+          <summary className="flex min-h-11 cursor-pointer items-center gap-2 p-3 text-xs font-semibold text-ink-subtle focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
             Superseded: the old urgency settings
           </summary>
           <div className="border-t border-line p-3">
@@ -2386,7 +2386,7 @@ export function FaabSettingsManager({
           </Field>
         </div>
 
-        <fieldset className="mt-5 rounded-card border border-line bg-base/40 p-3">
+        <fieldset className="mt-5 border border-line bg-ground/40 p-3">
           <legend className="px-1 text-xs font-semibold text-ink">
             How hard the room bids
           </legend>
@@ -2440,7 +2440,7 @@ export function FaabSettingsManager({
           </div>
         </fieldset>
 
-        <div className="mt-5 rounded-card border border-line bg-base/60 p-3">
+        <div className="mt-5 border border-line bg-ground/60 p-3">
           <p className="text-sm text-ink-muted">
             {priorsStatus.builtAt
               ? `Last built ${formatEastern(priorsStatus.builtAt)}: ${priorsStatus.cells} cells across this season and last, the widest drawn from ${priorsStatus.leagues} leagues.`
@@ -2450,7 +2450,7 @@ export function FaabSettingsManager({
             type="button"
             onClick={rebuildPriors}
             disabled={isRebuilding}
-            className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-base px-4 text-sm font-semibold text-ink hover:border-brand-cyan disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="mt-3 inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-4 text-sm font-semibold text-ink hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <RefreshCw aria-hidden="true" className="h-4 w-4" />
             {isRebuilding ? "Rebuilding..." : "Full rebuild"}
@@ -2660,7 +2660,7 @@ export function FaabSettingsManager({
             }
           />
 
-          <fieldset className="rounded-card border border-line bg-base/40 p-3">
+          <fieldset className="border border-line bg-ground/40 p-3">
             <legend className="px-1 text-xs font-semibold text-ink">
               A role that has just grown
             </legend>
@@ -2860,7 +2860,7 @@ export function FaabSettingsManager({
               {settings.chopped.priceByAliveFraction.map((row, i) => (
                 <div
                   key={`alive-${i}`}
-                  className="grid grid-cols-2 gap-3 rounded-card border border-line bg-base/40 p-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+                  className="grid grid-cols-2 gap-3 border border-line bg-ground/40 p-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
                 >
                   <Field
                     label="Share of teams still alive, from"
@@ -2894,7 +2894,7 @@ export function FaabSettingsManager({
                     type="button"
                     onClick={() => removeAliveRow(i)}
                     aria-label={`Remove the alive-fraction band starting at ${row.minFraction}`}
-                    className="col-span-2 inline-flex h-11 items-center justify-center gap-1.5 rounded-card border border-line px-3 text-sm text-ink-muted hover:border-signal-danger/60 hover:text-signal-danger focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan sm:col-span-1"
+                    className="col-span-2 inline-flex h-11 items-center justify-center gap-1.5 border border-line px-3 text-sm text-ink-muted hover:border-signal-danger/60 hover:text-signal-danger focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus sm:col-span-1"
                   >
                     <Trash2 aria-hidden="true" className="h-4 w-4" />
                     Remove
@@ -2904,7 +2904,7 @@ export function FaabSettingsManager({
               <button
                 type="button"
                 onClick={addAliveRow}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-base px-4 text-sm font-semibold text-ink hover:border-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan"
+                className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-4 text-sm font-semibold text-ink hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
               >
                 <Plus aria-hidden="true" className="h-4 w-4" />
                 Add alive-fraction band
@@ -2925,7 +2925,7 @@ export function FaabSettingsManager({
               {settings.chopped.paceTargets.map((row, i) => (
                 <div
                   key={`pace-${i}`}
-                  className="grid grid-cols-2 gap-3 rounded-card border border-line bg-base/40 p-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+                  className="grid grid-cols-2 gap-3 border border-line bg-ground/40 p-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
                 >
                   <Field
                     label="Through week"
@@ -2959,7 +2959,7 @@ export function FaabSettingsManager({
                     type="button"
                     onClick={() => removePaceRow(i)}
                     aria-label={`Remove the pace target through week ${row.throughWeek}`}
-                    className="col-span-2 inline-flex h-11 items-center justify-center gap-1.5 rounded-card border border-line px-3 text-sm text-ink-muted hover:border-signal-danger/60 hover:text-signal-danger focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan sm:col-span-1"
+                    className="col-span-2 inline-flex h-11 items-center justify-center gap-1.5 border border-line px-3 text-sm text-ink-muted hover:border-signal-danger/60 hover:text-signal-danger focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus sm:col-span-1"
                   >
                     <Trash2 aria-hidden="true" className="h-4 w-4" />
                     Remove
@@ -2969,7 +2969,7 @@ export function FaabSettingsManager({
               <button
                 type="button"
                 onClick={addPaceRow}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-base px-4 text-sm font-semibold text-ink hover:border-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan"
+                className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-4 text-sm font-semibold text-ink hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
               >
                 <Plus aria-hidden="true" className="h-4 w-4" />
                 Add pace target
@@ -3102,7 +3102,7 @@ export function FaabSettingsManager({
         badge={{ tone: "advanced", label: "Advanced" }}
         blurb="Run the price model against every settled auction of this season and last, the seasons the prices are built from, and see how often its recommended bid would have won. Reads only: nothing is written, nothing is synced, and no reader sees anything change."
       >
-        <p className="rounded-card border border-line bg-base/40 p-3 text-xs leading-relaxed text-ink-muted">
+        <p className="border border-line bg-ground/40 p-3 text-xs leading-relaxed text-ink-muted">
           Historical rosters are not stored, so the replay cannot apply the
           worth cap and does not know what the bidder had left to spend. The win
           shares below are an upper bound on the real ones. Read them as a
@@ -3116,7 +3116,7 @@ export function FaabSettingsManager({
           type="button"
           onClick={runReplay}
           disabled={isReplaying}
-          className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-base px-4 text-sm font-semibold text-ink hover:border-brand-cyan disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="mt-3 inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-4 text-sm font-semibold text-ink hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           <RefreshCw aria-hidden="true" className="h-4 w-4" />
           {isReplaying ? "Replaying..." : "Run replay"}
@@ -3175,12 +3175,12 @@ export function FaabSettingsManager({
       </SectionCard>
 
       {/* Actions */}
-      <div className="sticky bottom-0 flex flex-wrap gap-2 border-t border-line bg-base/85 py-4 backdrop-blur">
+      <div className="sticky bottom-0 flex flex-wrap gap-2 border-t border-line bg-ground/85 py-4">
         <button
           type="button"
           onClick={save}
           disabled={isPending}
-          className="inline-flex min-h-11 items-center rounded-card bg-beacon px-5 text-sm font-semibold text-black hover:opacity-90 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="inline-flex min-h-11 items-center bg-violet px-5 text-sm font-semibold text-on-violet hover:opacity-90 disabled:opacity-50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           {isPending ? "Saving..." : "Save settings"}
         </button>
@@ -3188,7 +3188,7 @@ export function FaabSettingsManager({
           type="button"
           onClick={resetDefaults}
           disabled={isPending}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-base px-4 text-sm font-semibold text-ink hover:border-brand-cyan disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-4 text-sm font-semibold text-ink hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           <RotateCcw aria-hidden="true" className="h-4 w-4" />
           Reset to recommended defaults

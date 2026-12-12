@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
-import { GeistSans } from "geist/font/sans";
-import { GeistMono } from "geist/font/mono";
+import { Big_Shoulders, Martian_Mono, Schibsted_Grotesk } from "next/font/google";
+import { EDITION_THEME_COLOR } from "@/lib/edition";
+import { readEdition } from "@/lib/edition-server";
+import { EditionProvider } from "@/components/edition/edition-provider";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { SITE } from "@/lib/site";
 import { GA_MEASUREMENT_ID, isGoogleAnalyticsEnabled } from "@/lib/analytics";
@@ -21,16 +23,10 @@ import { DiscordCta } from "@/components/discord-cta";
 import { SignalGuideMount } from "@/components/signal-guide/signal-guide-mount";
 import { RouteScrollReset } from "@/components/route-scroll-reset";
 import { AppShell } from "@/components/app-shell/app-shell";
-import {
-  AppRailSections,
-  AppRailFallback,
-} from "@/components/app-shell/app-rail-sections";
 import { RailSectionsProvider } from "@/components/app-shell/rail-sections";
 import { BreadcrumbLabelProvider } from "@/components/app-shell/breadcrumb-label";
-import {
-  SidebarProvider,
-  SIDEBAR_INIT_SCRIPT,
-} from "@/components/app-shell/sidebar-state";
+import { MobileNavProvider } from "@/components/app-shell/sidebar-state";
+import { MobileTabBar } from "@/components/mobile-tab-bar";
 import { BOOKMARK_BAR_INIT_SCRIPT } from "@/components/bookmarks/collapsed-state";
 import {
   BookmarkBarSlot,
@@ -126,45 +122,79 @@ export const metadata: Metadata = {
   },
 };
 
-export const viewport: Viewport = {
-  themeColor: "#07070D",
-};
+/**
+ * The three Signal Sheet faces, each with one job. Big Shoulders (Google's
+ * current name for Big Shoulders Display) at 900 for headlines, verdicts,
+ * grades and rank numerals; Schibsted Grotesk for all reading text and UI;
+ * Martian Mono for figures, tags and small labels.
+ */
+const displayFont = Big_Shoulders({
+  subsets: ["latin"],
+  weight: ["900"],
+  variable: "--font-display",
+  display: "swap",
+  // Next has no fallback metrics for this family and says so on every build.
+  // The stack in tailwind.config.ts names Arial Narrow as the fallback.
+  adjustFontFallback: false,
+});
+
+const bodyFont = Schibsted_Grotesk({
+  subsets: ["latin"],
+  weight: ["400", "500", "700"],
+  variable: "--font-body",
+  display: "swap",
+});
+
+const monoFont = Martian_Mono({
+  subsets: ["latin"],
+  weight: ["400", "600"],
+  variable: "--font-mono",
+  display: "swap",
+});
+
+/** The browser's own chrome takes the ground of the edition being served. */
+export async function generateViewport(): Promise<Viewport> {
+  return { themeColor: EDITION_THEME_COLOR[await readEdition()] };
+}
 
 /**
- * Deliberately synchronous. An `await` in this function body would block React
- * from descending into `children`, which puts the session read in front of
- * every page's own data fetching instead of alongside it. Both async pieces of
- * chrome, the header and the rail, are children for that reason.
+ * One await, and only this one: the edition cookie. It is a request-scoped
+ * read with no network round trip, and it has to happen here because the
+ * edition is an attribute of the root element and must be in the first byte
+ * of HTML, or the page would paint in one edition and flip to the other.
+ *
+ * Nothing else may be awaited in this body. A session or database read here
+ * would block React from descending into `children`, putting that read in
+ * front of every page's own data fetching instead of alongside it. Both async
+ * pieces of chrome, the header and the footer, are children for that reason.
  */
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   // Production only; see lib/analytics.ts.
   const googleAnalytics = isGoogleAnalyticsEnabled();
+  const edition = await readEdition();
   return (
     <html
       lang="en"
-      // The server always says expanded, which is the default, and the
-      // blocking script below flips it to collapsed before paint for anyone who
-      // closed the rail. That is a deliberate server/client difference on this
-      // one attribute, which is what `suppressHydrationWarning` is for; without
-      // it React reports the script's own work as a mismatch on every load.
-      data-sidebar="expanded"
-      // Same story as data-sidebar: the server says open, and the blocking
-      // script below minimizes it before paint for anyone who had.
+      // Night unless the reader chose day. Every color variable hangs from
+      // this attribute (app/globals.css). The switch changes it in the
+      // browser, which `suppressHydrationWarning` below already allows for.
+      data-edition={edition}
+      // The server says open, and the blocking script below minimizes the
+      // bookmark bar before paint for anyone who had. That is a deliberate
+      // server/client difference on this one attribute, which is what
+      // `suppressHydrationWarning` is for.
       data-bookmark-bar="open"
       suppressHydrationWarning
-      className={`dark ${GeistSans.variable} ${GeistMono.variable}`}
+      className={`${displayFont.variable} ${bodyFont.variable} ${monoFont.variable}`}
     >
       <head>
-        {/* Re-applies the remembered rail width before the first paint, so the
-            rail is simply the right width from the first frame instead of
-            painting collapsed and snapping open once React hydrates. */}
-        <script dangerouslySetInnerHTML={{ __html: SIDEBAR_INIT_SCRIPT }} />
-        {/* Same trick, same reason, for whether the bookmark bar is minimized.
-            See components/bookmarks/collapsed-state.ts. */}
+        {/* Re-applies whether the bookmark bar is minimized before the first
+            paint, so it does not snap shut once React hydrates. See
+            components/bookmarks/collapsed-state.ts. */}
         <script dangerouslySetInnerHTML={{ __html: BOOKMARK_BAR_INIT_SCRIPT }} />
         {/* Points an agent at the machine-readable description of the site, the
             way llms.txt v2 recommends. `describedby` is a registered link
@@ -192,20 +222,21 @@ export default function RootLayout({
       <body className="font-sans antialiased">
         <a
           href="#main"
-          className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-white focus:px-3 focus:py-2 focus:text-black"
+          className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:bg-ink focus:px-4 focus:py-3 focus:font-bold focus:text-ground"
         >
           Skip to main content
         </a>
+        <EditionProvider initial={edition}>
         {/* Route changes must land the reader at the top of the new page. See
             components/route-scroll-reset.tsx for why the App Router does not
             reliably do this on its own. */}
         <RouteScrollReset />
-        <SidebarProvider>
+        <MobileNavProvider>
           <RailSectionsProvider>
             <BreadcrumbLabelProvider>
             <div className="flex min-h-screen flex-col">
               <SiteHeader />
-              {/* The bookmark bar, full width directly under the header, the
+              {/* The bookmark bar, full width directly under the masthead, the
                   way a browser draws one. Its own boundary: it needs an auth
                   read, and nothing else on the page waits for it. Renders
                   nothing for a signed-out reader, on a handheld, or for anyone
@@ -215,11 +246,6 @@ export default function RootLayout({
               </Suspense>
               <AppShell
                 siteUrl={SITE.url}
-                rail={
-                  <Suspense fallback={<AppRailFallback />}>
-                    <AppRailSections />
-                  </Suspense>
-                }
                 bookmarkAction={
                   <Suspense fallback={null}>
                     <BookmarkToggleSlot />
@@ -234,12 +260,16 @@ export default function RootLayout({
               <Suspense fallback={<SiteFooterFallback />}>
                 <SiteFooterWithLayout />
               </Suspense>
+              {/* Phone only: the five-tab bar, fixed to the bottom, with a
+                  spacer so the footer is never covered. */}
+              <MobileTabBar />
             </div>
             </BreadcrumbLabelProvider>
           </RailSectionsProvider>
-        </SidebarProvider>
+        </MobileNavProvider>
         <DiscordCta />
         <SignalGuideMount />
+        </EditionProvider>
         {/* Real-user Web Vitals. Page views alone cannot say whether a change
             made the site faster for anyone who is not on the office wifi. */}
         <SpeedInsights />

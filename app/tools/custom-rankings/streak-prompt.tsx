@@ -46,7 +46,7 @@ export function StreakPrompt({
         <h2 id={headingId} className="text-lg font-semibold tracking-tight text-ink">
           {player.name} has won {streak} in a row. Place him at a rank, or keep comparing?
         </h2>
-        <div className="flex items-center gap-3 rounded-card border border-line bg-base/40 p-3">
+        <div className="flex items-center gap-3 border border-line bg-ground/40 p-3">
           <PlayerHeadshot sleeperId={player.sleeperId} position={player.position} name={player.name} size={48} />
           <span className="min-w-0">
             <span className="block text-sm font-semibold text-ink">{player.name}</span>
@@ -72,14 +72,14 @@ export function StreakPrompt({
             <button
               type="button"
               onClick={() => setPlacing(true)}
-              className="inline-flex min-h-14 items-center justify-center rounded-card bg-beacon px-4 text-sm font-semibold text-black hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="inline-flex min-h-14 items-center justify-center bg-violet px-4 text-sm font-semibold text-on-violet hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               Place him at a rank
             </button>
             <button
               type="button"
               onClick={onContinue}
-              className="inline-flex min-h-14 items-center justify-center rounded-card border border-line px-4 text-sm font-semibold text-ink hover:border-line-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="inline-flex min-h-14 items-center justify-center border border-line px-4 text-sm font-semibold text-ink hover:border-line-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               Keep comparing one at a time
             </button>

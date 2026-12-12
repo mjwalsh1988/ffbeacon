@@ -87,7 +87,7 @@ function Masthead({ isMember }: { isMember: boolean }) {
           />
           <Link
             href="/rankings"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-surface px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             View player rankings
             <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -136,11 +136,11 @@ function ToolSection({ tool, tinted }: { tool: Tool; tinted: boolean }) {
           <div>
             <span
               aria-hidden="true"
-              className="flex h-14 w-14 items-center justify-center rounded-card border border-line bg-surface text-brand-cyan"
+              className="flex h-14 w-14 items-center justify-center border border-line bg-surface text-accent"
             >
               <Icon className="h-7 w-7" />
             </span>
-            <p className="mt-6 text-xs font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+            <p className="mt-6 text-xs font-semibold uppercase tracking-[0.18em] text-accent">
               {tool.eyebrow}
             </p>
             {/* The heading is the link. This page is the strongest internal
@@ -155,7 +155,7 @@ function ToolSection({ tool, tinted }: { tool: Tool; tinted: boolean }) {
             >
               <Link
                 href={tool.href}
-                className="rounded-sm transition-colors hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-cyan"
+                className="transition-colors hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-focus"
               >
                 {tool.title}
               </Link>
@@ -171,7 +171,7 @@ function ToolSection({ tool, tinted }: { tool: Tool; tinted: boolean }) {
                 <li key={bullet} className="flex gap-2.5">
                   <Check
                     aria-hidden="true"
-                    className="mt-1 h-4 w-4 shrink-0 text-brand-cyan"
+                    className="mt-1 h-4 w-4 shrink-0 text-accent"
                   />
                   <span>{bullet}</span>
                 </li>
@@ -179,7 +179,7 @@ function ToolSection({ tool, tinted }: { tool: Tool; tinted: boolean }) {
             </ul>
             <Link
               href={tool.href}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-card bg-beacon px-4 py-2.5 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="inline-flex min-h-11 items-center gap-1.5 bg-violet px-4 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               {tool.cta}
               <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -243,10 +243,10 @@ function PrincipleCard({
   body: string;
 }) {
   return (
-    <li className="rounded-card border border-line bg-base/60 p-5 transition-colors hover:border-line-accent">
+    <li className="border border-line bg-ground/60 p-5 transition-colors hover:border-line-accent">
       <span
         aria-hidden="true"
-        className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface text-brand-cyan"
+        className="flex h-10 w-10 items-center justify-center border border-line bg-surface text-accent"
       >
         <Icon className="h-4 w-4" />
       </span>
@@ -263,7 +263,7 @@ function CtaSection({ isMember }: { isMember: boolean }) {
     <section aria-labelledby="cta-heading">
       <div className="py-12 sm:py-16">
         <div
-          className="relative overflow-hidden rounded-modal border border-line bg-surface p-8 sm:p-10"
+          className="relative overflow-hidden border border-line bg-surface p-8 sm:p-10"
           style={{
             backgroundImage:
               "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.12) 0%, transparent 55%), radial-gradient(ellipse at 100% 100%, rgba(34, 211, 238, 0.12) 0%, transparent 55%)",
@@ -289,7 +289,7 @@ function CtaSection({ isMember }: { isMember: boolean }) {
             {isMember ? (
               <Link
                 href="/games"
-                className="inline-flex min-h-11 items-center gap-2 rounded-card bg-beacon px-4 py-2.5 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="inline-flex min-h-11 items-center gap-2 bg-violet px-4 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 <Gamepad2 aria-hidden="true" className="h-4 w-4" />
                 Explore our free games
@@ -300,7 +300,7 @@ function CtaSection({ isMember }: { isMember: boolean }) {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Join our Discord (opens in new tab)"
-                className="inline-flex min-h-11 items-center gap-2 rounded-card bg-beacon px-4 py-2.5 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="inline-flex min-h-11 items-center gap-2 bg-violet px-4 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 <DiscordGlyph className="h-4 w-4" />
                 Join our Discord
@@ -308,7 +308,7 @@ function CtaSection({ isMember }: { isMember: boolean }) {
             )}
             <Link
               href="/about"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-base px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               Read about FF Beacon
               <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -324,7 +324,7 @@ function CtaSection({ isMember }: { isMember: boolean }) {
 
 function SectionEyebrow({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
       {children}
     </p>
   );

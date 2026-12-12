@@ -158,10 +158,10 @@ function PositionalShape({
                   <span aria-hidden="true">{row.pos}</span>
                   <span className="sr-only">{positionNoun(row.pos)}</span>
                 </span>
-                <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-line/60">
+                <span className="h-2.5 flex-1 overflow-hidden bg-line/60">
                   <span
                     aria-hidden="true"
-                    className={`block h-full rounded-full ${POSITION_BAR_COLOR[row.pos]}`}
+                    className={`block h-full ${POSITION_BAR_COLOR[row.pos]}`}
                     style={{ width: `${Math.round(row.share * 100)}%` }}
                   />
                 </span>
@@ -192,7 +192,7 @@ function RookieVeteranLean({
   const applies = lens !== "redraft";
   const sampleNote = formatSample(drafting.rookieVeteranLeanSampleSize, "startup");
   return (
-    <div className="rounded-card border border-line bg-base/40 px-3 py-2.5">
+    <div className="border border-line bg-ground/40 px-3 py-2.5">
       <h3 className="text-sm font-semibold text-ink">
         Rookie vs veteran lean
         <span className="ml-2 text-xs font-normal text-ink-subtle">(Dynasty only)</span>
@@ -236,7 +236,7 @@ function DraftClock({ drafting }: { drafting: ManagerDrafting }) {
           apart from the per-manager measurement below and worded as a
           statement about the drafts, never a personal stat. */}
       {draftPace ? (
-        <p className="rounded-card border border-dashed border-line bg-base/30 px-3 py-2 text-xs leading-relaxed text-ink-muted">
+        <p className="border border-dashed border-line bg-ground/30 px-3 py-2 text-xs leading-relaxed text-ink-muted">
           A fact about the room, not this manager: their middle draft runs at{" "}
           {formatDuration(draftPace.secondsPerPick)} a pick, about{" "}
           {formatPercent(draftPace.clockShareUsed)} of the allowed clock. Measured on{" "}
@@ -244,19 +244,19 @@ function DraftClock({ drafting }: { drafting: ManagerDrafting }) {
           spends most of that time overnight rather than on the clock.
         </p>
       ) : (
-        <p className="rounded-card border border-dashed border-line bg-base/30 px-3 py-2 text-xs text-ink-muted">
+        <p className="border border-dashed border-line bg-ground/30 px-3 py-2 text-xs text-ink-muted">
           No draft pace observed yet for the rooms this manager has drafted in.
         </p>
       )}
 
       {perPickClock ? (
-        <p className="rounded-card border border-line bg-base/40 px-3 py-2 text-sm text-ink">
+        <p className="border border-line bg-ground/40 px-3 py-2 text-sm text-ink">
           About {formatDuration(perPickClock.medianSeconds)} a pick, measured on{" "}
           {draftCount(perPickClock.sampleSize)}, accurate to about{" "}
           {formatDuration(perPickClock.errorBarMs / 1000)}.
         </p>
       ) : (
-        <p className="rounded-card border border-line bg-base/40 px-3 py-2 text-sm text-ink-muted">
+        <p className="border border-line bg-ground/40 px-3 py-2 text-sm text-ink-muted">
           Per-pick timing starts from the first live draft we watch this manager in. Nothing has
           been observed yet.
         </p>

@@ -35,16 +35,16 @@ export function AdminSwitch({
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className="inline-flex h-11 min-w-[44px] shrink-0 items-center justify-center rounded-card px-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-60"
+      className="inline-flex h-11 min-w-[44px] shrink-0 items-center justify-center px-1 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60"
     >
       <span
         aria-hidden="true"
-        className={`relative inline-flex h-7 w-12 items-center rounded-full border transition-colors motion-reduce:transition-none ${
-          checked ? "border-brand-cyan bg-brand-cyan/30" : "border-line bg-base"
+        className={`relative inline-flex h-7 w-12 items-center border transition-colors motion-reduce:transition-none ${
+          checked ? "border-accent bg-accent/30" : "border-line bg-ground"
         }`}
       >
         <span
-          className={`inline-block h-5 w-5 transform rounded-full bg-ink transition-transform motion-reduce:transition-none ${
+          className={`inline-block h-5 w-5 transform bg-ink transition-transform motion-reduce:transition-none ${
             checked ? "translate-x-6" : "translate-x-1"
           }`}
         />

@@ -47,13 +47,13 @@ export function RevenueBars({ weeks }: { weeks: WeekBucket[] }) {
               width={barWidth}
               height={height}
               rx={1.5}
-              className={week === best && total > 0 ? "fill-brand-cyan" : "fill-brand-purple"}
+              className={week === best && total > 0 ? "fill-accent" : "fill-violet-ink"}
             />
           );
         })}
       </svg>
       <details className="mt-2">
-        <summary className="flex min-h-11 cursor-pointer items-center text-xs font-semibold text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan">
+        <summary className="flex min-h-11 cursor-pointer items-center text-xs font-semibold text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
           Revenue by week
         </summary>
         <table className="mt-1 w-full text-left text-xs">

@@ -256,7 +256,7 @@ export default async function FreeAgentFinderPage() {
                 {ready && (
                   <section
                     aria-labelledby="faf-search-heading"
-                    className="relative overflow-hidden rounded-modal border border-brand-purple/30 bg-surface p-4 sm:p-6"
+                    className="relative overflow-hidden border border-violet-ink/30 bg-surface p-4 sm:p-6"
                   >
                     <BeaconHairline />
                     <h2
@@ -433,19 +433,19 @@ function SetupSteps({ doneThrough }: { doneThrough: number }) {
           <li
             key={step}
             aria-current={current ? "step" : undefined}
-            className={`flex items-start gap-2.5 rounded-card border p-3 text-xs leading-relaxed ${
+            className={`flex items-start gap-2.5 border p-3 text-xs leading-relaxed ${
               current
-                ? "border-brand-cyan/50 bg-brand-cyan/5 text-ink"
-                : "border-line bg-base/40 text-ink-muted"
+                ? "border-accent/50 bg-accent/5 text-ink"
+                : "border-line bg-ground/40 text-ink-muted"
             }`}
           >
             <span
               aria-hidden="true"
-              className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-bold ${
+              className={`flex h-6 w-6 shrink-0 items-center justify-center font-mono text-[11px] font-bold ${
                 done
                   ? "bg-signal-success/20 text-signal-success"
                   : current
-                    ? "bg-beacon text-black"
+                    ? "bg-violet text-on-violet"
                     : "border border-line-accent text-ink-subtle"
               }`}
             >
@@ -468,7 +468,7 @@ function SignInCard() {
   return (
     <section
       aria-labelledby="faf-signin-heading"
-      className="relative h-full overflow-hidden rounded-modal border border-brand-purple/30 bg-surface p-6 text-center sm:p-8"
+      className="relative h-full overflow-hidden border border-violet-ink/30 bg-surface p-6 text-center sm:p-8"
       style={{
         backgroundImage:
           "radial-gradient(ellipse at 50% 0%, rgba(168, 85, 247, 0.14) 0%, transparent 60%)",
@@ -477,7 +477,7 @@ function SignInCard() {
       <BeaconHairline />
       <span
         aria-hidden="true"
-        className="mx-auto flex h-12 w-12 items-center justify-center rounded-card bg-beacon text-black"
+        className="mx-auto flex h-12 w-12 items-center justify-center bg-violet text-on-violet"
       >
         <Search className="h-5 w-5" />
       </span>
@@ -496,14 +496,14 @@ function SignInCard() {
       <div className="mt-6 flex flex-col items-center justify-center gap-2.5 sm:flex-row">
         <Link
           href={`/login?next=${next}`}
-          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-card bg-beacon px-5 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:w-auto"
+          className="inline-flex min-h-11 w-full items-center justify-center gap-2 bg-violet px-5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
         >
           <LogIn aria-hidden="true" className="h-4 w-4" />
           Sign in or create an account
         </Link>
         <Link
           href="#sample"
-          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-card border border-line bg-base px-5 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:w-auto"
+          className="inline-flex min-h-11 w-full items-center justify-center gap-2 border border-line bg-ground px-5 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
         >
           Try the sample first
         </Link>
@@ -516,7 +516,7 @@ function ConnectCard() {
   return (
     <section
       aria-labelledby="faf-connect-heading"
-      className="relative overflow-hidden rounded-modal border border-brand-purple/30 bg-surface p-6 sm:p-8"
+      className="relative overflow-hidden border border-violet-ink/30 bg-surface p-6 sm:p-8"
     >
       <BeaconHairline />
       <h2
@@ -531,7 +531,7 @@ function ConnectCard() {
         stops asking for it too.
       </p>
       <SetupSteps doneThrough={1} />
-      <div className="mt-6 rounded-card border border-line bg-base/50 p-4 sm:p-5">
+      <div className="mt-6 border border-line bg-ground/50 p-4 sm:p-5">
         <FreeAgentFinderConnectForm submitLabel="Save and start searching" />
       </div>
     </section>
@@ -546,7 +546,7 @@ function SleeperUnavailable() {
   return (
     <section
       aria-labelledby="faf-unavailable-heading"
-      className="rounded-modal border border-line bg-surface p-5 sm:p-6"
+      className="border border-line bg-surface p-5 sm:p-6"
     >
       <h2
         id="faf-unavailable-heading"
@@ -560,7 +560,7 @@ function SleeperUnavailable() {
       </p>
       <a
         href={PATH}
-        className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-card bg-beacon px-5 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="mt-4 inline-flex min-h-11 items-center gap-2 bg-violet px-5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         <RotateCw aria-hidden="true" className="h-4 w-4" />
         Try again
@@ -599,7 +599,7 @@ function ReadingGuide() {
   return (
     <aside
       aria-labelledby="faf-guide-heading"
-      className="h-fit rounded-modal border border-line bg-surface/50 p-4 sm:p-5"
+      className="h-fit border border-line bg-surface/50 p-4 sm:p-5"
     >
       <h2 id="faf-guide-heading" className="text-sm font-semibold text-ink">
         How to read a result
@@ -614,7 +614,7 @@ function ReadingGuide() {
             <li key={item.title} className="flex items-start gap-3">
               <span
                 aria-hidden="true"
-                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border ${item.tone}`}
+                className={`flex h-8 w-8 shrink-0 items-center justify-center border ${item.tone}`}
               >
                 <Icon className="h-4 w-4" />
               </span>
@@ -633,7 +633,7 @@ function ReadingGuide() {
       <p className="mt-4 flex items-start gap-2 border-t border-line pt-4 text-xs leading-relaxed text-ink-muted">
         <DatabaseZap
           aria-hidden="true"
-          className="mt-0.5 h-4 w-4 shrink-0 text-brand-cyan"
+          className="mt-0.5 h-4 w-4 shrink-0 text-accent"
         />
         Sleeper leagues only. Rosters more than an hour old are refreshed before
         the search, up to 12 at a time.
@@ -661,7 +661,7 @@ function LeagueByLeague() {
         everyone is typing. Here is what finding out where he is free costs you.
       </p>
       <div className="mt-6 grid gap-4 md:grid-cols-2">
-        <div className="flex flex-col rounded-modal border border-line bg-surface/40 p-5 sm:p-6">
+        <div className="flex flex-col border border-line bg-surface/40 p-5 sm:p-6">
           <h3 className="text-base font-semibold text-ink">Inside each app</h3>
           <p className="mt-1 text-sm text-ink-muted">
             Nine leagues means nine waiver pages and the same name searched nine
@@ -671,9 +671,9 @@ function LeagueByLeague() {
             {Array.from({ length: 9 }, (_, i) => (
               <div
                 key={i}
-                className="flex h-14 flex-col sm:h-16 justify-between rounded-card border border-line bg-base/60 p-2"
+                className="flex h-14 flex-col sm:h-16 justify-between border border-line bg-ground/60 p-2"
               >
-                <span className="h-1.5 w-2/3 rounded-full bg-line-accent" />
+                <span className="h-1.5 w-2/3 bg-line-accent" />
                 <span className="flex items-center gap-1 text-[10px] text-ink-subtle">
                   <Search className="h-3 w-3" />
                   League {i + 1}
@@ -686,7 +686,7 @@ function LeagueByLeague() {
           </p>
         </div>
         <div
-          className="relative flex flex-col overflow-hidden rounded-modal border border-brand-cyan/40 bg-surface p-5 sm:p-6"
+          className="relative flex flex-col overflow-hidden border border-accent/40 bg-surface p-5 sm:p-6"
           style={{
             backgroundImage:
               "radial-gradient(ellipse at 100% 0%, rgba(34, 211, 238, 0.12) 0%, transparent 55%)",
@@ -700,17 +700,17 @@ function LeagueByLeague() {
             One search. The two leagues where he is free are already at the top.
           </p>
           <div aria-hidden="true" className="mt-5 space-y-2">
-            <div className="flex items-center gap-2 rounded-card border border-brand-purple/50 bg-base/60 px-3 py-2.5 text-xs text-ink-muted">
-              <Search className="h-3.5 w-3.5 text-brand-cyan" />
+            <div className="flex items-center gap-2 border border-violet-ink/50 bg-ground/60 px-3 py-2.5 text-xs text-ink-muted">
+              <Search className="h-3.5 w-3.5 text-accent" />
               Backup running back
             </div>
             {[true, true, false, false, false].map((free, i) => (
               <div
                 key={i}
-                className={`flex items-center gap-2 rounded-card border px-3 py-2 text-[11px] ${
+                className={`flex items-center gap-2 border px-3 py-2 text-[11px] ${
                   free
                     ? "border-signal-success/45 bg-signal-success/10 font-semibold text-signal-success"
-                    : "border-line bg-base/40 text-ink-subtle"
+                    : "border-line bg-ground/40 text-ink-subtle"
                 }`}
               >
                 {free ? (
@@ -723,7 +723,7 @@ function LeagueByLeague() {
             ))}
           </div>
           <p className="mt-auto pt-4 font-mono text-sm text-ink-muted">
-            <span className="text-lg font-bold text-brand-cyan">1</span> search
+            <span className="text-lg font-bold text-accent">1</span> search
           </p>
         </div>
       </div>

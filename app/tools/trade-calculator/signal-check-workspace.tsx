@@ -101,9 +101,9 @@ export function SignalCheckWorkspace({
       ref={importButtonRef}
       type="button"
       onClick={openImport}
-      className="inline-flex min-h-11 items-center gap-2 rounded-card border border-line bg-surface px-3 py-2 text-sm font-medium text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+      className="inline-flex min-h-11 items-center gap-2 border border-line bg-surface px-3 py-2 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
     >
-      <Download aria-hidden="true" className="h-4 w-4 shrink-0 text-brand-cyan" />
+      <Download aria-hidden="true" className="h-4 w-4 shrink-0 text-accent" />
       Import a trade from Sleeper
     </button>
   ) : null;

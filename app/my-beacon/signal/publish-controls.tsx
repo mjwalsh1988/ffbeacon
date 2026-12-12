@@ -55,7 +55,7 @@ export function PublishControls({
   const isLive = status === "published" && visibility === "public";
 
   return (
-    <div className="rounded-card border border-line bg-surface p-5 sm:p-6">
+    <div className="border border-line bg-surface p-5 sm:p-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <p className="text-sm font-medium text-ink">Publish status</p>
@@ -72,7 +72,7 @@ export function PublishControls({
           disabled={pending}
           aria-pressed={status === "published"}
           onClick={() => persist({ status: status === "published" ? "draft" : "published", visibility })}
-          className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-card bg-beacon px-5 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-50"
+          className="inline-flex h-11 shrink-0 items-center justify-center gap-2 bg-violet px-5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
         >
           {status === "published" ? "Switch to draft" : "Publish profile"}
         </button>
@@ -105,7 +105,7 @@ export function PublishControls({
           Live at{" "}
           <Link
             href={new URL(publicUrl).pathname}
-            className="inline-flex items-center gap-1 font-medium text-brand-cyan underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex items-center gap-1 font-medium text-accent underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             {publicUrl}
             <ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />
@@ -142,8 +142,8 @@ function VisibilityOption({
 }) {
   return (
     <label
-      className={`flex cursor-pointer items-start gap-3 rounded-card border p-3 ${
-        checked ? "border-brand-purple/60 bg-brand-purple/10" : "border-line bg-base"
+      className={`flex cursor-pointer items-start gap-3 border p-3 ${
+        checked ? "border-violet-ink/60 bg-violet/10" : "border-line bg-ground"
       } ${disabled ? "opacity-60" : ""}`}
     >
       <input
@@ -152,7 +152,7 @@ function VisibilityOption({
         checked={checked}
         disabled={disabled}
         onChange={onSelect}
-        className="mt-1 h-4 w-4 accent-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="mt-1 h-4 w-4 accent-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       />
       <span className="min-w-0">
         <span className="flex items-center gap-1.5 text-sm font-semibold text-ink">

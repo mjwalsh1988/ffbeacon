@@ -63,13 +63,13 @@ export function ChoppedCard({ chopped }: { chopped: ChoppedRead }) {
   return (
     <section
       aria-labelledby={headingId}
-      className="rounded-card border border-line bg-surface/40 p-4"
+      className="border border-line bg-surface/40 p-4"
     >
       <h4
         id={headingId}
         className="flex items-center gap-2 text-sm font-semibold text-ink"
       >
-        <ShieldAlert aria-hidden="true" className="h-4 w-4 text-brand-cyan" />
+        <ShieldAlert aria-hidden="true" className="h-4 w-4 text-accent" />
         Survival
       </h4>
       <dl className="mt-3 space-y-2.5">

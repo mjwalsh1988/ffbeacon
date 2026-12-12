@@ -21,7 +21,7 @@ function Row({ p, view, starter }: { p: BlueprintPlayer; view: BlueprintView; st
         {starter && (
           // One visible word, so a screen reader following the pointer reads
           // what the eye sees; the comma keeps it apart from the name.
-          <span className="ml-1.5 rounded border border-brand-cyan/40 px-1 text-[10px] font-bold uppercase tracking-wide text-brand-cyan">
+          <span className="ml-1.5 border border-accent/40 px-1 text-[10px] font-bold uppercase tracking-wide text-accent">
             <span className="sr-only">, </span>
             Starter
           </span>

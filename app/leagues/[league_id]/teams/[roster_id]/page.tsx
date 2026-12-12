@@ -361,10 +361,10 @@ export default async function TeamDetailPage({
             the league and roster straight off the URL, so the comparison it runs
             is scored under this league's own rules and measured against this
             roster's remaining weeks rather than a generic format. */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-surface p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border border-line bg-surface p-4">
           <Link
             href={`/tools/who-should-i-start?league=${encodeURIComponent(sleeperLeagueId)}&roster=${sleeperRosterId}`}
-            className="inline-flex min-h-11 items-center gap-2 rounded-card border border-brand-cyan/50 bg-brand-cyan/10 px-4 py-2 text-sm font-semibold text-brand-cyan hover:bg-brand-cyan/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex min-h-11 items-center gap-2 border border-accent/50 bg-accent/10 px-4 py-2 text-sm font-semibold text-accent hover:bg-accent/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             Who should I start from this roster?
           </Link>
@@ -374,7 +374,7 @@ export default async function TeamDetailPage({
                 ? `/leagues/${sleeperLeagueId}/blueprint?roster=${sleeperRosterId}&username=${encodeURIComponent(linkUsername)}`
                 : `/leagues/${sleeperLeagueId}/blueprint?roster=${sleeperRosterId}`
             }
-            className="inline-flex min-h-11 items-center gap-2 rounded-card border border-line bg-base px-4 py-2 text-sm font-semibold text-ink hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex min-h-11 items-center gap-2 border border-line bg-ground px-4 py-2 text-sm font-semibold text-ink hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             Open blueprint
           </Link>
@@ -384,10 +384,10 @@ export default async function TeamDetailPage({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-surface p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border border-line bg-surface p-4">
           <Link
             href={backToTeamsHref}
-            className="inline-flex min-h-11 items-center gap-2 rounded-card border border-line bg-base px-4 py-2 text-sm font-medium text-ink hover:border-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex min-h-11 items-center gap-2 border border-line bg-ground px-4 py-2 text-sm font-medium text-ink hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             aria-label="Back to league with all teams side-by-side"
           >
             <span aria-hidden="true">←</span>

@@ -71,7 +71,7 @@ export function SectionFrame({
     <section
       id={id}
       aria-labelledby={headingId}
-      className="relative scroll-mt-24 overflow-hidden rounded-modal border border-line bg-surface/50"
+      className="relative scroll-mt-24 overflow-hidden border border-line bg-surface/50"
     >
       {/* Decorative top-edge hairline. Nothing here carries meaning on its
           own; the heading text is the real label. */}
@@ -88,8 +88,8 @@ export function SectionFrame({
         >
           <span
             aria-hidden="true"
-            className={`pointer-events-none h-4 w-1 shrink-0 rounded-full ${
-              accent === "cyan" ? "bg-brand-cyan" : "bg-brand-purple"
+            className={`pointer-events-none h-4 w-1 shrink-0 ${
+              accent === "cyan" ? "bg-lamp" : "bg-violet"
             }`}
           />
           {title}
@@ -99,7 +99,7 @@ export function SectionFrame({
             </span>
           )}
           {isSample && (
-            <span className="align-middle text-xs font-semibold normal-case tracking-normal text-brand-cyan">
+            <span className="align-middle text-xs font-semibold normal-case tracking-normal text-accent">
               (Sample data, not a real manager)
             </span>
           )}

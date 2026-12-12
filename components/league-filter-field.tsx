@@ -54,7 +54,7 @@ export function LeagueFilterField({
         placeholder={placeholder}
         autoComplete="off"
         aria-describedby={countId}
-        className="h-11 min-h-11 w-full rounded-card border border-line bg-base pl-9 pr-9 text-sm text-ink placeholder:text-ink-subtle focus:border-brand-purple focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="h-11 min-h-11 w-full border border-line bg-ground pl-9 pr-9 text-sm text-ink placeholder:text-ink-subtle focus:border-violet-ink focus:outline-none focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       />
       {value && (
         // A named button, not a bare glyph. "Clear" on its own would be one
@@ -63,7 +63,7 @@ export function LeagueFilterField({
           type="button"
           onClick={() => onChange("")}
           aria-label="Clear the league filter"
-          className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-card text-ink-subtle transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center text-ink-subtle transition-colors hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           <X aria-hidden="true" className="h-4 w-4" />
         </button>

@@ -83,7 +83,7 @@ export function LeagueMasthead({
   return (
     <section
       aria-labelledby="league-masthead-title"
-      className="relative overflow-hidden rounded-modal border border-line-accent bg-surface/40"
+      className="relative overflow-hidden border border-line-accent bg-surface/40"
       style={{
         backgroundImage:
           "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.14) 0%, transparent 58%), radial-gradient(ellipse at 100% 0%, rgba(34, 211, 238, 0.10) 0%, transparent 60%)",
@@ -101,7 +101,7 @@ export function LeagueMasthead({
 
       <div className="p-5 sm:p-6 lg:p-7">
         <div className="min-w-0">
-          <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-brand-cyan">
+          <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-accent">
             League Pulse
           </p>
           {/* The same logo the reader just clicked on a list, at the top of
@@ -133,7 +133,7 @@ export function LeagueMasthead({
           <p className="mt-3 flex items-start gap-1.5 text-sm leading-snug sm:text-base">
             <Trophy
               aria-hidden="true"
-              className="mt-0.5 h-4 w-4 shrink-0 text-brand-cyan"
+              className="mt-0.5 h-4 w-4 shrink-0 text-accent"
             />
             <span className="font-medium text-ink">{derivedLabel}</span>
           </p>
@@ -183,7 +183,7 @@ function Section({
   return (
     <div className="min-w-0">
       <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-ink-subtle">
-        <Icon aria-hidden="true" className="h-3.5 w-3.5 text-brand-cyan" />
+        <Icon aria-hidden="true" className="h-3.5 w-3.5 text-accent" />
         {title}
       </p>
       <div className="mt-2">{children}</div>
@@ -211,7 +211,7 @@ function TagList({ tags }: { tags: FormatTag[] }) {
       {tags.map((t) => (
         <li
           key={t.key}
-          className="inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold tracking-wide"
+          className="inline-flex items-center border px-2.5 py-0.5 font-mono text-[11px] font-semibold tracking-wide"
           style={styles[t.tone]}
         >
           {t.label}
@@ -263,7 +263,7 @@ function MetaFooter({
       {coverage === "fallback" && fallbackDisplay && (
         <p
           role="status"
-          className="mt-2.5 rounded-card border border-brand-cyan/30 bg-brand-cyan/5 p-2.5 text-xs leading-relaxed text-ink-muted"
+          className="mt-2.5 border border-accent/30 bg-accent/5 p-2.5 text-xs leading-relaxed text-ink-muted"
         >
           Showing values for {formatDisplay} because {sourceDisplay} doesn't publish
           data for {fallbackDisplay}. Pick a different source from the site header to
@@ -274,7 +274,7 @@ function MetaFooter({
       {coverage === "none" && (
         <p
           role="status"
-          className="mt-2.5 rounded-card border border-signal-warning/40 bg-signal-warning/10 p-2.5 text-xs leading-relaxed text-signal-warning"
+          className="mt-2.5 border border-signal-warning/40 bg-signal-warning/10 p-2.5 text-xs leading-relaxed text-signal-warning"
         >
           No data source covers {derivedLabel} yet. Players still show with names;
           values are unavailable for this combination.
@@ -292,8 +292,8 @@ function MetaChip({
   children: React.ReactNode;
 }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-line bg-base/60 px-2.5 py-1 text-xs text-ink-muted">
-      <Icon aria-hidden="true" className="h-3 w-3 text-brand-cyan" />
+    <span className="inline-flex items-center gap-1 border border-line bg-ground/60 px-2.5 py-1 text-xs text-ink-muted">
+      <Icon aria-hidden="true" className="h-3 w-3 text-accent" />
       {children}
     </span>
   );
@@ -316,7 +316,7 @@ function StatusPill({ status }: { status: string | null }) {
             : { dot: "#6B6B7D", chip: "rgba(107, 107, 125, 0.10)", text: "#A8A8B8" };
   return (
     <span
-      className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold"
+      className="inline-flex items-center gap-1.5 border px-2.5 py-1 text-xs font-semibold"
       style={{
         backgroundColor: palette.chip,
         borderColor: `${palette.dot}55`,
@@ -326,7 +326,7 @@ function StatusPill({ status }: { status: string | null }) {
     >
       <span
         aria-hidden="true"
-        className="h-1.5 w-1.5 rounded-full"
+        className="h-1.5 w-1.5 "
         style={{ backgroundColor: palette.dot, boxShadow: `0 0 6px ${palette.dot}` }}
       />
       {label}

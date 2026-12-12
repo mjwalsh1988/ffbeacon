@@ -56,7 +56,7 @@ const CONTACT = SITE.legalContactEmail;
  */
 
 const LINK_CLASS =
-  "text-brand-cyan underline hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+  "text-accent underline hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 function PageLink({ href, children }: { href: string; children: ReactNode }) {
   return (

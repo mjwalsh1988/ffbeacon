@@ -115,7 +115,7 @@ export function BracketFigure() {
         {ROUNDS.map((r) => (
           <li
             key={r.name}
-            className="rounded-card border border-line bg-base/40 p-3"
+            className="border border-line bg-ground/40 p-3"
           >
             <p className="text-sm font-semibold text-ink">{r.name}</p>
             <p className="text-xs text-ink-subtle">{r.weekNote}</p>
@@ -123,10 +123,10 @@ export function BracketFigure() {
               {r.games.map((g) => (
                 <li
                   key={g}
-                  className={`rounded-card border px-2.5 py-1.5 text-xs leading-relaxed ${
+                  className={`border px-2.5 py-1.5 text-xs leading-relaxed ${
                     g.includes("bye")
-                      ? "border-brand-cyan/60 bg-brand-cyan/10 text-ink"
-                      : "border-line bg-base/60 text-ink-muted"
+                      ? "border-accent/60 bg-accent/10 text-ink"
+                      : "border-line bg-ground/60 text-ink-muted"
                   }`}
                 >
                   {g}
@@ -277,14 +277,14 @@ export function SwingFigure() {
         <li className="flex items-center gap-1.5">
           <span
             aria-hidden="true"
-            className="inline-block h-3 w-3 rounded-sm bg-brand-cyan"
+            className="inline-block h-3 w-3 bg-lamp"
           />
           Left bar: odds after a win
         </li>
         <li className="flex items-center gap-1.5">
           <span
             aria-hidden="true"
-            className="inline-block h-3 w-3 rounded-sm bg-brand-purple"
+            className="inline-block h-3 w-3 bg-violet"
           />
           Right bar: odds after a loss
         </li>
@@ -343,7 +343,7 @@ export function LuckFigure() {
         {[a, b].map((t) => (
           <li
             key={t.name}
-            className="rounded-card border border-line bg-base/40 p-3"
+            className="border border-line bg-ground/40 p-3"
           >
             <p className="text-sm font-semibold text-ink">
               {t.name}: {t.pointsFor} points, {rec(t.record)}
@@ -356,10 +356,10 @@ export function LuckFigure() {
               {t.weeks.map((w) => (
                 <li
                   key={w.week}
-                  className={`flex flex-wrap items-baseline justify-between gap-x-2 rounded-card border px-2.5 py-1.5 text-xs ${
+                  className={`flex flex-wrap items-baseline justify-between gap-x-2 border px-2.5 py-1.5 text-xs ${
                     w.won
-                      ? "border-brand-cyan/50 bg-brand-cyan/10"
-                      : "border-line bg-base/60"
+                      ? "border-accent/50 bg-accent/10"
+                      : "border-line bg-ground/60"
                   }`}
                 >
                   <span className="font-semibold text-ink">
@@ -381,10 +381,10 @@ export function LuckFigure() {
 /* ---------- Lesson 4: the deadline grid ---------- */
 
 const CALL_CELL: Record<string, string> = {
-  buy: "border-brand-cyan/60 bg-brand-cyan/15",
-  "buy-small": "border-brand-cyan/30 bg-brand-cyan/5",
-  hold: "border-brand-purple/40 bg-brand-purple/10",
-  sell: "border-line bg-base/60",
+  buy: "border-accent/60 bg-accent/15",
+  "buy-small": "border-accent/30 bg-accent/5",
+  hold: "border-violet-ink/40 bg-violet/10",
+  sell: "border-line bg-ground/60",
 };
 
 export function DeadlineGridFigure() {
@@ -431,7 +431,7 @@ export function DeadlineGridFigure() {
         {ODDS_BANDS.map((b) => (
           <li
             key={b.key}
-            className="rounded-card border border-line bg-base/40 p-2.5"
+            className="border border-line bg-ground/40 p-2.5"
           >
             <p className="text-xs font-semibold text-ink">
               {b.label}{" "}
@@ -443,7 +443,7 @@ export function DeadlineGridFigure() {
                 return (
                   <li
                     key={w.key}
-                    className={`rounded-card border px-2.5 py-1.5 text-xs ${CALL_CELL[r.call]}`}
+                    className={`border px-2.5 py-1.5 text-xs ${CALL_CELL[r.call]}`}
                   >
                     <span className="block text-[11px] text-ink-subtle">
                       {w.label}
@@ -768,14 +768,14 @@ export function ConsolationFigure() {
         {BRACKETS.map((b) => (
           <li
             key={b.name}
-            className="rounded-card border border-line bg-base/40 p-3"
+            className="border border-line bg-ground/40 p-3"
           >
             <p className="text-sm font-semibold text-ink">{b.name}</p>
             <p className="mt-1 text-xs leading-relaxed text-ink-muted">
               {b.rule}
             </p>
             <p className="text-xs leading-relaxed text-ink-muted">{b.end}</p>
-            <p className="mt-2 text-xs font-semibold text-brand-cyan">
+            <p className="mt-2 text-xs font-semibold text-accent">
               Each week: {b.want.toLowerCase()}
             </p>
           </li>

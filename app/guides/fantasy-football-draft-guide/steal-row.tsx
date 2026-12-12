@@ -108,8 +108,8 @@ function confidenceWord(confidence: number | null): string {
 
 /** The category badge, in the brand's own language. */
 const CATEGORY_STYLE: Record<string, { label: string; className: string }> = {
-  steal: { label: "Steal", className: "border-brand-cyan/50 bg-brand-cyan/15 text-brand-cyan" },
-  swing: { label: "Late swing", className: "border-brand-purple/50 bg-brand-purple/15 text-brand-purple" },
+  steal: { label: "Steal", className: "border-accent/50 bg-accent/15 text-accent" },
+  swing: { label: "Late swing", className: "border-violet-ink/50 bg-violet/15 text-violet-ink" },
   fade: { label: "Fade", className: "border-amber-400/50 bg-amber-400/15 text-amber-300" },
   fair: { label: "Priced right", className: "border-white/20 bg-white/5 text-ink-muted" },
 };
@@ -148,11 +148,11 @@ function Headline({
  */
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-card border border-brand-purple/30 bg-brand-purple/[0.07] px-3 py-2.5">
+    <div className="border border-violet-ink/30 bg-violet/[0.07] px-3 py-2.5">
       <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
         {label}
       </p>
-      <p className="mt-1 font-mono text-xl font-bold leading-none tabular-nums text-brand-purple">
+      <p className="mt-1 font-mono text-xl font-bold leading-none tabular-nums text-violet-ink">
         {value}
       </p>
     </div>
@@ -167,7 +167,7 @@ export function StealRow({ entry, rank }: { entry: BoardEntry; rank: number }) {
   const accent = readableAccent(entry.teamColor);
 
   return (
-    <article className="relative overflow-hidden rounded-xl border border-white/10 bg-surface/60">
+    <article className="relative overflow-hidden border border-white/10 bg-surface/60">
       {/* The team's own color, as a spine down the left edge. Decorative: the
           team is also named in text beside it. */}
       <span
@@ -195,7 +195,7 @@ export function StealRow({ entry, rank }: { entry: BoardEntry; rank: number }) {
                 {entry.slug ? (
                   <Link
                     href={`/players/${entry.slug}`}
-                    className="inline-flex min-h-11 -my-2 items-center underline decoration-white/25 underline-offset-4 hover:decoration-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                    className="inline-flex min-h-11 -my-2 items-center underline decoration-white/25 underline-offset-4 hover:decoration-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                   >
                     {entry.name}
                   </Link>
@@ -207,7 +207,7 @@ export function StealRow({ entry, rank }: { entry: BoardEntry; rank: number }) {
 
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
               <span
-                className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-bold tracking-wide ${positionClass}`}
+                className={`inline-flex items-center px-2 py-0.5 text-xs font-bold tracking-wide ${positionClass}`}
               >
                 {position}
               </span>
@@ -217,7 +217,7 @@ export function StealRow({ entry, rank }: { entry: BoardEntry; rank: number }) {
                 // redundant, and dropping the full name outright would have
                 // left a screen reader with three unexplained letters.
                 <span
-                  className="inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-semibold text-ink"
+                  className="inline-flex items-center border px-2 py-0.5 text-xs font-semibold text-ink"
                   style={{ borderColor: `${accent}80`, background: `${accent}26` }}
                 >
                   <span aria-hidden="true">{entry.team}</span>
@@ -227,7 +227,7 @@ export function StealRow({ entry, rank }: { entry: BoardEntry; rank: number }) {
                 <span className="text-xs text-ink-muted">Free agent</span>
               )}
               <span
-                className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${category.className}`}
+                className={`inline-flex items-center border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${category.className}`}
               >
                 {category.label}
               </span>
@@ -237,7 +237,7 @@ export function StealRow({ entry, rank }: { entry: BoardEntry; rank: number }) {
 
         {/* ---- The argument, as the two numbers it actually is ---- */}
         {entry.marketAdp !== null || entry.beaconPick !== null ? (
-          <div className="mt-4 rounded-lg border border-white/10 bg-black/25 px-4 py-3">
+          <div className="mt-4 border border-white/10 bg-black/25 px-4 py-3">
             <div className="flex items-end gap-4">
               {entry.marketAdp !== null ? (
                 <Headline label="Goes at" value={pickLabel(entry.marketAdp)} tone="market" />

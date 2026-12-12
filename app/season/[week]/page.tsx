@@ -116,7 +116,7 @@ export async function generateMetadata({ params }: { params: Promise<RouteParams
 
 const SECTION = "scroll-mt-32 xl:scroll-mt-28";
 const PAGER =
-  "inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-surface/70 px-4 text-sm font-semibold text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+  "inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface/70 px-4 text-sm font-semibold text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 export default async function SeasonWeekPage({
   params,
@@ -273,7 +273,7 @@ export default async function SeasonWeekPage({
             action={
               <Link
                 href="/season/weather"
-                className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-brand-cyan hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-accent hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 Full forecasts
                 <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />

@@ -137,16 +137,16 @@ export function SyncPanel({
     <div
       role="group"
       aria-label="Draft sync"
-      className="w-full rounded-card border border-line bg-surface/40 p-2.5 sm:w-56"
+      className="w-full border border-line bg-surface/40 p-2.5 sm:w-56"
     >
       <button
         type="button"
         onClick={onSync}
         aria-describedby={`${hintId} ${statusId}`}
-        className={`inline-flex w-full min-h-11 items-center justify-center gap-1.5 rounded border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:min-h-8 ${
+        className={`inline-flex w-full min-h-11 items-center justify-center gap-1.5 border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:min-h-8 ${
           unavailable
-            ? "cursor-not-allowed border-line-accent bg-surface-elevated text-ink"
-            : "border-transparent bg-beacon text-black hover:opacity-90"
+            ? "cursor-not-allowed border-line-accent bg-surface-elevated text-on-violet"
+            : "border-transparent bg-violet text-on-violet hover:opacity-90"
         }`}
       >
         <RefreshCw

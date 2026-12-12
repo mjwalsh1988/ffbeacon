@@ -112,7 +112,7 @@ function NoMarketValueCard({ playerName }: { playerName: string }) {
       <div className="flex items-start gap-3">
         <span
           aria-hidden="true"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-card border border-line bg-surface text-brand-cyan"
+          className="flex h-9 w-9 shrink-0 items-center justify-center border border-line bg-surface text-accent"
         >
           <Scale className="h-4 w-4" />
         </span>
@@ -205,7 +205,7 @@ export async function DefenderOverviewTab({
           <aside
             aria-label="Player highlights"
             tabIndex={0}
-            className="min-w-0 space-y-5 xl:sticky xl:top-[5.5rem] xl:max-h-[calc(100dvh-7rem)] xl:self-start xl:overflow-y-auto xl:pr-1 beacon-scroll"
+            className="min-w-0 space-y-5 xl:sticky xl:top-[5.5rem] xl:max-h-[calc(100dvh-7rem)] xl:self-start xl:overflow-y-auto xl:pr-1 ss-scroll"
           >
             <DefenderThisWeek
               next={data.nextWeek}
@@ -287,7 +287,7 @@ export async function DefenderStatsTab({ player }: { player: PlayerRow }) {
                   {data.finishes.map((f) => (
                     <li
                       key={f.season}
-                      className="flex items-center justify-between gap-3 rounded-card border border-line bg-surface/60 px-3 py-2"
+                      className="flex items-center justify-between gap-3 border border-line bg-surface/60 px-3 py-2"
                     >
                       <span className="font-mono text-sm font-semibold tabular-nums text-ink">
                         {f.season}

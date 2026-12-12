@@ -275,7 +275,7 @@ function AvailableListInner({
   // The padding belongs to the BUTTON, not the cell, or the target is only as
   // tall as the text. min-h-11 is the project's 44px floor.
   const headerBtn =
-    "inline-flex min-h-11 w-full items-center gap-1 px-3 py-2 text-left font-semibold text-ink hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+    "inline-flex min-h-11 w-full items-center gap-1 px-3 py-2 text-left font-semibold text-ink hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
   return (
     <div>
@@ -295,7 +295,7 @@ function AvailableListInner({
               noteInteraction();
             }}
             placeholder="Search players..."
-            className="w-full rounded-card border border-line bg-base px-3 py-2 text-sm placeholder:text-ink-subtle focus:border-brand-purple focus:outline-none focus:ring-2 focus:ring-brand-purple/30"
+            className="w-full border border-line bg-ground px-3 py-2 text-sm placeholder:text-ink-subtle focus:border-violet-ink focus:outline-none focus:ring-2 focus:ring-violet-ink/30"
           />
         </div>
         <div role="group" aria-label="Filter by position" className="flex flex-wrap gap-1.5">
@@ -311,10 +311,10 @@ function AvailableListInner({
                   setVisible(PAGE_SIZE);
                   noteInteraction();
                 }}
-                className={`min-h-11 rounded-card border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
+                className={`min-h-11 border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                   active
-                    ? "border-brand-cyan/60 bg-brand-cyan/10 text-brand-cyan"
-                    : "border-line bg-base text-ink-muted hover:text-ink"
+                    ? "border-accent/60 bg-accent/10 text-accent"
+                    : "border-line bg-ground text-ink-muted hover:text-ink"
                 }`}
               >
                 {p === "ALL" ? "All" : p}
@@ -342,7 +342,7 @@ function AvailableListInner({
         tabIndex={0}
         role="region"
         aria-label="Available players table, scrollable"
-        className="mt-2 overflow-x-auto rounded-card border border-line focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-cyan"
+        className="mt-2 overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus"
       >
         {/* On mobile the table keeps its natural width (min 100%) and the wrapper
             scrolls horizontally, so columns stay readable instead of squishing.
@@ -439,7 +439,7 @@ function AvailableListInner({
                               ? `Remove ${p.name} from your watchlist`
                               : `Add ${p.name} to your watchlist`
                           }
-                          className="inline-flex h-11 w-11 items-center justify-center rounded-card text-ink-subtle hover:text-amber-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                          className="inline-flex h-11 w-11 items-center justify-center text-ink-subtle hover:text-amber-300 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                         >
                           <Star
                             aria-hidden="true"
@@ -470,7 +470,7 @@ function AvailableListInner({
                       </span>
                     </th>
                     {hasOrdering && (
-                      <td className="px-3 py-2 font-mono text-xs tabular-nums text-brand-cyan">
+                      <td className="px-3 py-2 font-mono text-xs tabular-nums text-accent">
                         {orderScore[p.playerId] === undefined ? (
                           <span className="text-ink-subtle">
                             <span aria-hidden="true">-</span>
@@ -569,7 +569,7 @@ function AvailableListInner({
               setVisible((v) => v + PAGE_SIZE);
               noteInteraction();
             }}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-base px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             Show more ({filtered.length - visible} remaining)
           </button>

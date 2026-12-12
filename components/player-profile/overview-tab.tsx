@@ -82,7 +82,7 @@ async function loadPositionRank(
 }
 
 const PROFILE_LINK =
-  "inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-2 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+  "inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-2 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 /**
  * The player's community rank in the profile's resolved format (Beacon Ranker
@@ -252,7 +252,7 @@ export async function OverviewTab({
           // its lower panels parked off screen, and it takes focus so that
           // scroll is reachable from the keyboard.
           tabIndex={0}
-          className="min-w-0 xl:sticky xl:top-[5.5rem] xl:max-h-[calc(100dvh-7rem)] xl:self-start xl:overflow-y-auto xl:pr-1 beacon-scroll"
+          className="min-w-0 xl:sticky xl:top-[5.5rem] xl:max-h-[calc(100dvh-7rem)] xl:self-start xl:overflow-y-auto xl:pr-1 ss-scroll"
         >
           <OverviewSidebar
             valuePoints={valueSeries.points}

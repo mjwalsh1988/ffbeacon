@@ -430,7 +430,7 @@ async function BlueprintBody({
   return (
     <>
       {result.kind === "stale" && (
-        <p role="status" className="mt-6 rounded-card border border-signal-warning/40 bg-signal-warning/10 px-4 py-3 text-sm text-ink">
+        <p role="status" className="mt-6 border border-signal-warning/40 bg-signal-warning/10 px-4 py-3 text-sm text-ink">
           {result.reason === "failed"
             ? "The latest rebuild failed; showing the previous blueprint."
             : "Too many blueprints were built from here in the last minute; showing the previous blueprint."}{" "}
@@ -467,7 +467,7 @@ async function BlueprintBody({
         )}
         <footer
           aria-labelledby="bp-notes"
-          className="grid gap-4 border-t border-line bg-base/30 px-5 py-6 sm:px-8 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-8"
+          className="grid gap-4 border-t border-line bg-ground/30 px-5 py-6 sm:px-8 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-8"
         >
           <h2 id="bp-notes" className="text-sm font-bold uppercase tracking-[0.14em] text-ink">
             How this is read

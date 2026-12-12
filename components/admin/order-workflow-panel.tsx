@@ -82,7 +82,7 @@ export function OrderWorkflowPanel({
           type="checkbox"
           checked={notify}
           onChange={(event) => setNotify(event.target.checked)}
-          className="h-5 w-5 shrink-0 rounded border-line bg-base accent-brand-cyan"
+          className="h-5 w-5 shrink-0 border-line bg-ground accent-accent"
         />
         Email the customer about this change
       </label>

@@ -69,7 +69,7 @@ export function LeaderboardPanel({
   const listRows = showPodium ? rows.slice(3) : rows;
 
   return (
-    <section aria-labelledby={headingId} className="rounded-[20px] border border-line bg-surface p-5 sm:p-6">
+    <section aria-labelledby={headingId} className="border border-line bg-surface p-5 sm:p-6">
       <h2 id={headingId} className="text-lg font-bold text-ink">
         Boards
       </h2>
@@ -81,8 +81,8 @@ export function LeaderboardPanel({
             aria-pressed={board === b.key}
             disabled={busy}
             onClick={() => load(b.key, 1)}
-            className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
-              board === b.key ? "border-brand-cyan bg-brand-cyan/10 text-ink" : "border-line text-ink-muted hover:text-ink"
+            className={`inline-flex min-h-11 items-center border px-4 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
+              board === b.key ? "border-accent bg-accent/10 text-ink" : "border-line text-ink-muted hover:text-ink"
             }`}
           >
             {b.label}
@@ -121,8 +121,8 @@ export function LeaderboardPanel({
       )}
 
       {view?.yourRank && view.board === board && (
-        <div className="mt-4 rounded-card border border-brand-cyan/40 bg-brand-cyan/5">
-          <p className="px-3 pt-2 text-xs font-semibold uppercase tracking-[0.14em] text-brand-cyan">Your rank</p>
+        <div className="mt-4 border border-accent/40 bg-accent/5">
+          <p className="px-3 pt-2 text-xs font-semibold uppercase tracking-[0.14em] text-accent">Your rank</p>
           <ol aria-label="Your rank">
             <BoardRowItem row={view.yourRank} figureUnit={meta.unit} secondaryLabel={meta.secondary} />
           </ol>
@@ -141,7 +141,7 @@ export function LeaderboardPanel({
             type="button"
             disabled={busy || view.page <= 1}
             onClick={() => load(board, view.page - 1)}
-            className="inline-flex min-h-11 items-center rounded-card border border-line px-4 text-sm font-semibold text-ink disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan"
+            className="inline-flex min-h-11 items-center border border-line px-4 text-sm font-semibold text-ink disabled:opacity-40 focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
           >
             Previous page
           </button>
@@ -152,7 +152,7 @@ export function LeaderboardPanel({
             type="button"
             disabled={busy || view.page >= view.totalPages}
             onClick={() => load(board, view.page + 1)}
-            className="inline-flex min-h-11 items-center rounded-card border border-line px-4 text-sm font-semibold text-ink disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan"
+            className="inline-flex min-h-11 items-center border border-line px-4 text-sm font-semibold text-ink disabled:opacity-40 focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
           >
             Next page
           </button>

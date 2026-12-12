@@ -68,7 +68,7 @@ export default async function DraftTrackerPage() {
 
         <Link
           href="/my-beacon/draft-tracker/new"
-          className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-card bg-beacon px-5 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="mt-4 inline-flex min-h-11 items-center gap-2 bg-violet px-5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           <Plus aria-hidden="true" className="h-4 w-4" />
           Set up a draft
@@ -112,9 +112,9 @@ function HowItWorks({
   body: string;
 }) {
   return (
-    <li className="rounded-card border border-line bg-base/40 p-3">
+    <li className="border border-line bg-ground/40 p-3">
       <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-        <Icon aria-hidden="true" className="h-4 w-4 shrink-0 text-brand-cyan" />
+        <Icon aria-hidden="true" className="h-4 w-4 shrink-0 text-accent" />
         {title}
       </p>
       <p className="mt-1 text-xs leading-relaxed text-ink-muted">{body}</p>

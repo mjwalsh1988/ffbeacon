@@ -19,7 +19,7 @@ export function SignalEditorShell({
     <div className="space-y-8">
       <SignalEditorSubNav />
       <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
           My Signal
         </p>
         <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">

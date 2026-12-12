@@ -60,7 +60,7 @@ export function TradeMarginGraph({
         } is favored.`;
 
   return (
-    <div className="rounded-card border border-line bg-base/40 p-4 sm:p-5">
+    <div className="border border-line bg-ground/40 p-4 sm:p-5">
       <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ink-subtle">
         Value balance
       </p>
@@ -114,9 +114,9 @@ function Bar({
       <span className="w-14 shrink-0 truncate text-xs font-medium text-ink-muted sm:w-20">
         {label}
       </span>
-      <span className="relative h-3.5 flex-1 overflow-hidden rounded-full bg-line/60">
+      <span className="relative h-3.5 flex-1 overflow-hidden bg-line/60">
         <span
-          className={`absolute inset-y-0 left-0 rounded-full transition-[width] duration-500 ${
+          className={`absolute inset-y-0 left-0 transition-[width] duration-500 ${
             favored ? "" : "opacity-60"
           }`}
           style={{ width: `${Math.max(fillPct, 4)}%`, backgroundImage: gradient }}

@@ -29,12 +29,12 @@ type Tone = "purple" | "cyan" | "success" | "danger";
 
 const TONE: Record<Tone, { text: string; ring: string; glow: string }> = {
   purple: {
-    text: "text-brand-purple-light",
+    text: "text-violet-ink",
     ring: "linear-gradient(135deg, #A855F7 0%, #6D28D9 100%)",
     glow: "rgba(168, 85, 247, 0.35)",
   },
   cyan: {
-    text: "text-brand-cyan",
+    text: "text-accent",
     ring: "linear-gradient(135deg, #22D3EE 0%, #0E7490 100%)",
     glow: "rgba(34, 211, 238, 0.3)",
   },
@@ -84,9 +84,9 @@ function FeatureCard({
 }) {
   const t = TONE[tone];
   return (
-    <div className="rounded-2xl p-px" style={{ backgroundImage: t.ring, boxShadow: `0 0 60px -30px ${t.glow}` }}>
+    <div className="p-px" style={{ backgroundImage: t.ring, boxShadow: `0 0 60px -30px ${t.glow}` }}>
       <div
-        className="flex h-full gap-3 rounded-[calc(1rem-1px)] p-4"
+        className="flex h-full gap-3 p-4"
         style={{ background: "radial-gradient(120% 140% at 0% 0%, #1B1B33 0%, #12121F 45%, #0B0B14 100%)" }}
       >
         <PlayerAvatar position={p.position} sleeperId={p.sleeperId} team={p.gameTeam ?? p.team} size={64} />
@@ -163,14 +163,14 @@ function Group({
 }) {
   const [lead, ...rest] = items;
   return (
-    <section aria-labelledby={id} className="min-w-0 rounded-2xl border border-line bg-base/40 p-4">
+    <section aria-labelledby={id} className="min-w-0 border border-line bg-ground/40 p-4">
       <h3 id={id} className={`flex items-center gap-2 text-sm font-bold uppercase tracking-[0.12em] ${TONE[tone].text}`}>
         <Icon aria-hidden="true" className="h-4 w-4" />
         {title}
       </h3>
       <p className="mt-1 text-xs leading-relaxed text-ink-muted">{blurb}</p>
       {!lead ? (
-        <p className="mt-3 rounded-card border border-dashed border-line px-3 py-4 text-sm text-ink-muted">{empty}</p>
+        <p className="mt-3 border border-dashed border-line px-3 py-4 text-sm text-ink-muted">{empty}</p>
       ) : (
         <>
           <div className="mt-3">
@@ -272,7 +272,7 @@ export function TopScorersByPosition({
         const items = spotlights.byPosition[position];
         const headingId = `${idPrefix}-${position.toLowerCase()}`;
         return (
-          <section key={position} aria-labelledby={headingId} className="min-w-0 rounded-2xl border border-line bg-base/40 p-4">
+          <section key={position} aria-labelledby={headingId} className="min-w-0 border border-line bg-ground/40 p-4">
             <h3 id={headingId} className="text-sm font-semibold capitalize text-ink">
               {positionNoun(position, "plural")}
             </h3>

@@ -617,14 +617,14 @@ export default async function WaiverWirePage({
             <>
               <a
                 href={offseason ? "#offseason-heading" : "#board-heading"}
-                className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-card bg-beacon px-5 py-3 sm:w-auto text-sm font-semibold text-[#07070D] transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 bg-violet px-5 py-3 sm:w-auto text-sm font-semibold text-[#07070D] transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 {offseason ? "Last season's best pickups" : "This week's pickups"}
                 <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
               </a>
               <Link
                 href="/tools/faab"
-                className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-card border border-line bg-surface px-5 py-3 sm:w-auto text-sm font-medium text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 border border-line bg-surface px-5 py-3 sm:w-auto text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 <Calculator aria-hidden="true" className="h-4 w-4" />
                 FAAB calculator
@@ -637,7 +637,7 @@ export default async function WaiverWirePage({
         {context.fallbackBanner && (
           <p
             role="status"
-            className="mt-6 rounded-card border border-dashed border-line bg-surface px-4 py-2.5 text-sm text-ink-muted"
+            className="mt-6 border border-dashed border-line bg-surface px-4 py-2.5 text-sm text-ink-muted"
           >
             <span className="font-medium text-ink">Heads up:</span> No{" "}
             {context.fallbackBanner.requested} data for {board.assumptions.formatName}.
@@ -722,7 +722,7 @@ export default async function WaiverWirePage({
 
             <Link
               href={weekPath(week)}
-              className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-brand-cyan/50 bg-brand-cyan/10 px-4 py-2.5 text-sm font-semibold text-brand-cyan transition-colors hover:bg-brand-cyan/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="flex min-h-11 w-full items-center justify-center gap-1.5 border border-accent/50 bg-accent/10 px-4 py-2.5 text-sm font-semibold text-accent transition-colors hover:bg-accent/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               Open the week {week} page on its own
               <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -750,9 +750,9 @@ export default async function WaiverWirePage({
               <section
                 id="faq"
                 aria-labelledby="faq-heading"
-                className="relative scroll-mt-32 overflow-hidden rounded-3xl xl:scroll-mt-28 border border-line bg-surface/40 p-4 sm:p-7"
+                className="relative scroll-mt-32 overflow-hidden xl:scroll-mt-28 border border-line bg-surface/40 p-4 sm:p-7"
               >
-                <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+                <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">
                   <MessageCircleQuestion aria-hidden="true" className="h-3.5 w-3.5" />
                   FAQ
                 </p>
@@ -773,11 +773,11 @@ export default async function WaiverWirePage({
             <div className="sticky top-[5.5rem] space-y-4">
               <PlaybookNav items={PLAYBOOK_ITEMS} variant="rail" />
               <div
-                className="rounded-3xl p-px"
+                className="p-px"
                 style={{ backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)" }}
               >
-                <div className="rounded-[calc(1.5rem-1px)] bg-[#16162A] p-4">
-                  <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-brand-cyan">
+                <div className="bg-[#16162A] p-4">
+                  <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-accent">
                     <Calculator aria-hidden="true" className="h-3.5 w-3.5" />
                     Put it to work
                   </p>
@@ -787,7 +787,7 @@ export default async function WaiverWirePage({
                   </p>
                   <Link
                     href="/tools/faab"
-                    className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-beacon px-4 py-2.5 text-sm font-semibold text-[#07070D] transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                    className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-1.5 bg-violet px-4 py-2.5 text-sm font-semibold text-[#07070D] transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                   >
                     Open the FAAB calculator
                   </Link>
@@ -866,7 +866,7 @@ function TheShortVersion() {
   return (
     <section
       aria-labelledby="short-version"
-      className="relative overflow-hidden rounded-3xl border border-line bg-surface/40 p-4 sm:p-6"
+      className="relative overflow-hidden border border-line bg-surface/40 p-4 sm:p-6"
     >
       <span
         aria-hidden="true"
@@ -878,7 +878,7 @@ function TheShortVersion() {
       />
       <h2
         id="short-version"
-        className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-cyan"
+        className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent"
       >
         The short version
       </h2>
@@ -888,11 +888,11 @@ function TheShortVersion() {
           return (
             <li
               key={step.title}
-              className="relative flex gap-3 rounded-2xl border border-line/80 bg-base/50 p-3.5 sm:flex-col sm:gap-2"
+              className="relative flex gap-3 border border-line/80 bg-ground/50 p-3.5 sm:flex-col sm:gap-2"
             >
               <span
                 aria-hidden="true"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#07070D]"
+                className="flex h-10 w-10 shrink-0 items-center justify-center text-[#07070D]"
                 style={{
                   backgroundImage:
                     i === 1
@@ -924,7 +924,7 @@ function TheShortVersion() {
         start. The{" "}
         <Link
           href="/guides/faab-strategy"
-          className="font-semibold text-brand-cyan underline underline-offset-2 hover:text-brand-cyan/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="font-semibold text-accent underline underline-offset-2 hover:text-accent/80 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           FAAB strategy guide
         </Link>{" "}
@@ -939,7 +939,7 @@ function PlaybookIntro() {
   return (
     <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-purple">
+        <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-violet-ink">
           <BookOpen aria-hidden="true" className="h-3.5 w-3.5" />
           The waiver wire playbook
         </p>
@@ -1361,16 +1361,16 @@ function MistakesSection() {
             <li key={link.href}>
               <Link
                 href={link.href}
-                className="group flex h-full min-h-11 items-start gap-3 rounded-2xl border border-line bg-base/50 p-4 transition-colors hover:border-brand-cyan/50 hover:bg-ink/[0.03] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="group flex h-full min-h-11 items-start gap-3 border border-line bg-ground/50 p-4 transition-colors hover:border-accent/50 hover:bg-ink/[0.03] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 <span
                   aria-hidden="true"
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-cyan/10 text-brand-cyan"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center bg-accent/10 text-accent"
                 >
                   <Icon className="h-5 w-5" />
                 </span>
                 <span className="min-w-0">
-                  <span className="flex items-center gap-1 text-sm font-semibold text-ink group-hover:text-brand-cyan">
+                  <span className="flex items-center gap-1 text-sm font-semibold text-ink group-hover:text-accent">
                     {link.title}
                     <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
                   </span>

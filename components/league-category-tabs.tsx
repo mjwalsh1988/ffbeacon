@@ -108,17 +108,17 @@ export function LeagueCategoryTabs({
                   tabIndex={selected ? 0 : -1}
                   onClick={() => setRequestedKey(group.key)}
                   onKeyDown={(event) => onKeyDown(event, i)}
-                  className={`relative flex min-h-11 flex-none items-center gap-2 whitespace-nowrap px-1 pb-3 pt-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
+                  className={`relative flex min-h-11 flex-none items-center gap-2 whitespace-nowrap px-1 pb-3 pt-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                     selected ? "text-ink" : "text-ink-muted hover:text-ink"
                   }`}
                 >
                   {group.label}
                   <span
                     aria-hidden="true"
-                    className={`inline-flex items-center rounded-full border px-1.5 py-px font-mono text-[10px] tabular-nums ${
+                    className={`inline-flex items-center border px-1.5 py-px font-mono text-[10px] tabular-nums ${
                       selected
-                        ? "border-brand-cyan/50 bg-brand-cyan/10 text-brand-cyan"
-                        : "border-line bg-base text-ink-subtle"
+                        ? "border-accent/50 bg-accent/10 text-accent"
+                        : "border-line bg-ground text-ink-subtle"
                     }`}
                   >
                     {count}
@@ -133,7 +133,7 @@ export function LeagueCategoryTabs({
                       announces nothing for a tab the reader is pointing at. */}
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 rounded-full"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 "
                     style={{
                       backgroundImage: selected
                         ? "linear-gradient(90deg, #A855F7 0%, #22D3EE 100%)"
@@ -157,7 +157,7 @@ export function LeagueCategoryTabs({
           tabIndex={0}
           // The panel is a Tab stop, so it needs a ring a keyboard reader can
           // see when focus lands on it.
-          className="mt-5 rounded-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-cyan"
+          className="mt-5 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-focus"
         >
           {renderGroup(group)}
         </div>

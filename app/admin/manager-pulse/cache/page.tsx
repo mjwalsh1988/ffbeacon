@@ -199,7 +199,7 @@ export default async function ManagerPulseCachePage({
             What is stored
           </h2>
           <div className="mt-3 grid gap-4 sm:grid-cols-2">
-            <div className="rounded-card border border-line bg-surface/60 p-4">
+            <div className="border border-line bg-surface/60 p-4">
               <p className="text-xs font-medium uppercase tracking-wide text-ink-subtle">
                 Reports (manager_pulse_cache)
               </p>
@@ -208,7 +208,7 @@ export default async function ManagerPulseCachePage({
                 Oldest {formatEastern(reportSpan.oldest)}, newest {formatEastern(reportSpan.newest)}
               </p>
             </div>
-            <div className="rounded-card border border-line bg-surface/60 p-4">
+            <div className="border border-line bg-surface/60 p-4">
               <p className="text-xs font-medium uppercase tracking-wide text-ink-subtle">
                 Tendencies (manager_pulse_tendencies)
               </p>
@@ -227,7 +227,7 @@ export default async function ManagerPulseCachePage({
               for every version that was found.
             </p>
           ) : null}
-          <div className="mt-2 overflow-x-auto rounded-card border border-line">
+          <div className="mt-2 overflow-x-auto border border-line">
             <table className="w-full text-sm">
               <caption className="sr-only">
                 Manager Pulse reports and tendency rows by model version, current version first
@@ -251,7 +251,7 @@ export default async function ManagerPulseCachePage({
                     <th scope="row" className="px-3 py-2 text-left font-normal text-ink">
                       {v.version}
                       {v.isCurrent ? (
-                        <span className="ml-1.5 inline-flex items-center rounded-full border border-brand-purple/40 bg-brand-purple/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand-purple">
+                        <span className="ml-1.5 inline-flex items-center border border-violet-ink/40 bg-violet/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-violet-ink">
                           Current
                         </span>
                       ) : null}
@@ -293,19 +293,19 @@ export default async function ManagerPulseCachePage({
                 type="text"
                 name="handle"
                 defaultValue={handle}
-                className="min-h-11 w-64 rounded-card border border-line bg-surface px-3 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="min-h-11 w-64 border border-line bg-surface px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               />
             </div>
             <button
               type="submit"
-              className="inline-flex min-h-11 items-center rounded-card border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="inline-flex min-h-11 items-center border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               Look up
             </button>
             {handle ? (
               <Link
                 href="/admin/manager-pulse/cache"
-                className="inline-flex min-h-11 items-center px-1 text-sm text-brand-cyan underline underline-offset-2"
+                className="inline-flex min-h-11 items-center px-1 text-sm text-accent underline underline-offset-2"
               >
                 Clear
               </Link>
@@ -318,7 +318,7 @@ export default async function ManagerPulseCachePage({
               {handleReports.length === 0 ? (
                 <p className="mt-2 text-sm text-ink-muted">No stored report rows for this handle.</p>
               ) : (
-                <div className="mt-2 overflow-x-auto rounded-card border border-line">
+                <div className="mt-2 overflow-x-auto border border-line">
                   <table className="w-full text-sm">
                     <caption className="sr-only">Stored Manager Pulse report rows for {handle}</caption>
                     <thead className="bg-surface/60 text-xs uppercase tracking-wide text-ink-subtle">
@@ -360,7 +360,7 @@ export default async function ManagerPulseCachePage({
               {handleTendencies.length === 0 ? (
                 <p className="mt-2 text-sm text-ink-muted">No stored tendency row for this handle.</p>
               ) : (
-                <div className="mt-2 overflow-x-auto rounded-card border border-line">
+                <div className="mt-2 overflow-x-auto border border-line">
                   <table className="w-full text-sm">
                     <caption className="sr-only">Stored Manager Pulse tendency rows for {handle}</caption>
                     <thead className="bg-surface/60 text-xs uppercase tracking-wide text-ink-subtle">

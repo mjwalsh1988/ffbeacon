@@ -260,10 +260,10 @@ function StatsSection({
         {stats.map((stat) => (
           <li
             key={stat.label}
-            className="rounded-card border border-line bg-surface/60 p-4"
+            className="border border-line bg-surface/60 p-4"
           >
             <p
-              className="bg-clip-text font-mono text-2xl font-bold tabular-nums text-transparent sm:text-3xl"
+              className="font-mono text-2xl font-bold tabular-nums sm:text-3xl"
               style={{
                 backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)",
               }}
@@ -312,11 +312,11 @@ function UsersSection({
       </p>
 
       {users.length === 0 ? (
-        <p className="mt-6 rounded-card border border-line bg-surface/40 p-6 text-sm text-ink-muted">
+        <p className="mt-6 border border-line bg-surface/40 p-6 text-sm text-ink-muted">
           No registered users yet.
         </p>
       ) : (
-        <div className="mt-6 overflow-x-auto rounded-card border border-line">
+        <div className="mt-6 overflow-x-auto border border-line">
           <table className="w-full text-sm">
             <caption className="sr-only">
               Registered users, newest first, with last sign-in and account
@@ -397,7 +397,7 @@ function freshnessTone(result: FreshnessResult): { label: string; className: str
   if (result.idleReason) {
     return {
       label: result.outOfSeason ? "Off season" : "Before kickoff",
-      className: "border-brand-cyan/40 bg-brand-cyan/10 text-brand-cyan",
+      className: "border-accent/40 bg-accent/10 text-accent",
     };
   }
   return {
@@ -438,7 +438,7 @@ function DataFreshnessSection({
       </div>
 
       <p
-        className={`mt-4 rounded-card border p-4 text-sm ${
+        className={`mt-4 border p-4 text-sm ${
           stale.length > 0
             ? "border-signal-danger/40 bg-signal-danger/10 text-signal-danger"
             : "border-line bg-surface/40 text-ink-muted"
@@ -458,17 +458,17 @@ function DataFreshnessSection({
         {results.map((result) => {
           const tone = freshnessTone(result);
           return (
-            <li key={result.label} className="rounded-card border border-line bg-surface/60 p-4">
+            <li key={result.label} className="border border-line bg-surface/60 p-4">
               <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
                 <div className="min-w-0">
                   <p className="font-semibold text-ink">{result.label}</p>
                   <p className="mt-0.5 font-mono text-xs text-ink-subtle">{result.table}</p>
                 </div>
                 <span
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${tone.className}`}
+                  className={`inline-flex items-center gap-1.5 border px-2.5 py-0.5 text-xs font-semibold ${tone.className}`}
                   aria-label={`${result.label}: ${tone.label}`}
                 >
-                  <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />
+                  <span aria-hidden="true" className="h-1.5 w-1.5 bg-current" />
                   {tone.label}
                 </span>
               </div>
@@ -525,7 +525,7 @@ function CronHealthSection({
         </div>
         <Link
           href="/admin/crons"
-          className="inline-flex items-center gap-1 text-sm font-semibold text-brand-cyan hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="inline-flex items-center gap-1 text-sm font-semibold text-accent hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           View all logs
           <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -565,7 +565,7 @@ function CronHealthRow({
 }) {
   const summary = run ? summarizeCronResult(run.result) : [];
   return (
-    <li className="rounded-card border border-line bg-surface/60 p-4">
+    <li className="border border-line bg-surface/60 p-4">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
           <p className="font-semibold text-ink">{label}</p>
@@ -593,7 +593,7 @@ function CronHealthRow({
       </dl>
 
       {run?.error && (
-        <p className="mt-3 rounded-card border border-signal-danger/30 bg-signal-danger/10 px-3 py-2 text-xs text-signal-danger">
+        <p className="mt-3 border border-signal-danger/30 bg-signal-danger/10 px-3 py-2 text-xs text-signal-danger">
           {run.error}
         </p>
       )}
@@ -627,7 +627,7 @@ function RecentLeaguesSection({
       </h2>
 
       {leagues.length === 0 ? (
-        <p className="mt-6 rounded-card border border-line bg-surface/40 p-6 text-sm text-ink-muted">
+        <p className="mt-6 border border-line bg-surface/40 p-6 text-sm text-ink-muted">
           No leagues have been pulsed yet.
         </p>
       ) : (
@@ -635,12 +635,12 @@ function RecentLeaguesSection({
           {leagues.map((lg) => (
             <li
               key={lg.sleeper_league_id}
-              className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-card border border-line bg-surface/60 p-4"
+              className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border border-line bg-surface/60 p-4"
             >
               <div className="min-w-0">
                 <Link
                   href={`/leagues/${lg.sleeper_league_id}`}
-                  className="font-semibold text-ink hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                  className="font-semibold text-ink hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   {lg.name ?? "Unnamed league"}
                 </Link>
@@ -683,7 +683,7 @@ function Field({
 
 function SectionEyebrow({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
       {children}
     </p>
   );

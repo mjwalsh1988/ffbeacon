@@ -74,9 +74,9 @@ export function ActionListBlock({
           const bidLow = row && typeof row.bid_low === "number" ? row.bid_low : null;
           const bidHigh = row && typeof row.bid_high === "number" ? row.bid_high : null;
           return (
-            <li key={`${item.player_id}-${i}`} className="flex flex-col rounded-card border border-line bg-surface/60 p-4">
+            <li key={`${item.player_id}-${i}`} className="flex flex-col border border-line bg-surface/60 p-4">
               <p className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex min-h-7 items-center rounded-full border border-brand-purple/40 px-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-purple-light">
+                <span className="inline-flex min-h-7 items-center border border-violet-ink/40 px-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-violet-ink">
                   {ACTION_LABELS[item.action]}
                 </span>
                 {(position || team) && (
@@ -85,7 +85,7 @@ export function ActionListBlock({
               </p>
               <p className="mt-2 text-base font-semibold text-ink">
                 {slug ? (
-                  <Link href={`/players/${slug}`} className="hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan">
+                  <Link href={`/players/${slug}`} className="hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
                     {name}
                   </Link>
                 ) : (

@@ -44,7 +44,7 @@ export function LensSwitch({
 
   return (
     <div>
-      <div className="rounded-modal border border-line bg-surface/40 p-4 sm:p-5">
+      <div className="border border-line bg-surface/40 p-4 sm:p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <h3 className="text-sm font-semibold text-ink" id={headingId}>
             What are you trying to decide?
@@ -65,10 +65,10 @@ export function LensSwitch({
                     aria-pressed={isActive}
                     aria-describedby={isActive ? blurbId : undefined}
                     onClick={() => setActive(lens.id)}
-                    className={`inline-flex min-h-11 items-center rounded-card border px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
+                    className={`inline-flex min-h-11 items-center border px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                       isActive
-                        ? "border-brand-cyan/60 bg-brand-cyan/10 text-brand-cyan"
-                        : "border-line bg-base text-ink-muted hover:border-brand-cyan/40 hover:text-ink"
+                        ? "border-accent/60 bg-accent/10 text-accent"
+                        : "border-line bg-ground text-ink-muted hover:border-accent/40 hover:text-ink"
                     }`}
                   >
                     {lens.label}

@@ -369,7 +369,7 @@ export function ProjectedChampion({
       {/* The answer, and the only thing on this panel that needs to be seen
           from across the room. Trophy, name, handle, odds, in that order. */}
       <div
-        className="relative overflow-hidden rounded-card border border-brand-cyan/60 p-4 sm:p-5"
+        className="relative overflow-hidden border border-accent/60 p-4 sm:p-5"
         style={{
           backgroundImage:
             "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.22) 0%, transparent 62%), radial-gradient(ellipse at 100% 100%, rgba(34, 211, 238, 0.20) 0%, transparent 62%)",
@@ -396,7 +396,7 @@ export function ProjectedChampion({
               {favorite.teamName}
             </p>
             {ownerLine(favorite.teamName, favorite.ownerHandle) && (
-              <p className="truncate text-sm font-semibold text-brand-cyan">
+              <p className="truncate text-sm font-semibold text-accent">
                 {ownerLine(favorite.teamName, favorite.ownerHandle)}
               </p>
             )}
@@ -407,10 +407,10 @@ export function ProjectedChampion({
           {/* The hero figure is one real text node. Its label sits above it, so
               a screen reader hears "To win it all, 24%" in the order it reads. */}
           <p className="shrink-0">
-            <span className="block text-[11px] font-semibold uppercase tracking-wide text-brand-cyan">
+            <span className="block text-[11px] font-semibold uppercase tracking-wide text-accent">
               {chopped ? "To outlast them all" : "To win it all"}
             </span>
-            <span className="mt-1 block font-mono text-4xl font-black leading-none tabular-nums text-brand-cyan sm:text-5xl">
+            <span className="mt-1 block font-mono text-4xl font-black leading-none tabular-nums text-accent sm:text-5xl">
               {oddsLabel}
             </span>
           </p>
@@ -418,10 +418,10 @@ export function ProjectedChampion({
       </div>
 
       <div className="mt-4">
-        <h3 className="text-[11px] font-bold uppercase tracking-[0.18em] text-brand-cyan">
+        <h3 className="text-[11px] font-bold uppercase tracking-[0.18em] text-accent">
           Why this team
         </h3>
-        <ol className="mt-2 list-inside list-decimal space-y-2 marker:font-mono marker:text-xs marker:text-brand-cyan">
+        <ol className="mt-2 list-inside list-decimal space-y-2 marker:font-mono marker:text-xs marker:text-accent">
           {casesFor.map((reason, i) => (
             <ReasonLine key={i} reason={reason} />
           ))}
@@ -431,10 +431,10 @@ export function ProjectedChampion({
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         {casesAgainst.length > 0 && (
           <div>
-            <h3 className="text-[11px] font-bold uppercase tracking-[0.18em] text-brand-purple">
+            <h3 className="text-[11px] font-bold uppercase tracking-[0.18em] text-violet-ink">
               What could go wrong
             </h3>
-            <ul className="mt-2 list-inside list-disc space-y-2 marker:text-brand-purple">
+            <ul className="mt-2 list-inside list-disc space-y-2 marker:text-violet-ink">
               {casesAgainst.map((reason, i) => (
                 <ReasonLine key={i} reason={reason} />
               ))}
@@ -467,10 +467,10 @@ export function ProjectedChampion({
                       {/* Decorative bar; the percentage beside it is the real value. */}
                       <span
                         aria-hidden="true"
-                        className="mt-1 block h-1 overflow-hidden rounded-full bg-line-accent"
+                        className="mt-1 block h-1 overflow-hidden bg-line-accent"
                       >
                         <span
-                          className="block h-full rounded-full bg-brand-purple"
+                          className="block h-full bg-violet"
                           style={{ width: `${width}%` }}
                         />
                       </span>
@@ -522,7 +522,7 @@ function FinalResult({ champion, teams }: { champion: PulseTeam; teams: PulseTea
       helper="The title game is played, so this is the final order."
       glow
     >
-      <div className="flex flex-wrap items-center gap-3 rounded-card border border-brand-cyan/60 p-4 sm:gap-4 sm:p-5">
+      <div className="flex flex-wrap items-center gap-3 border border-accent/60 p-4 sm:gap-4 sm:p-5">
         <SleeperAvatar
           avatarId={champion.ownerAvatarId}
           initial={champion.teamName.charAt(0)}
@@ -534,16 +534,16 @@ function FinalResult({ champion, teams }: { champion: PulseTeam; teams: PulseTea
             {champion.teamName}
           </p>
           {ownerLine(champion.teamName, champion.ownerHandle) && (
-            <p className="truncate text-sm font-semibold text-brand-cyan">
+            <p className="truncate text-sm font-semibold text-accent">
               {ownerLine(champion.teamName, champion.ownerHandle)}
             </p>
           )}
         </div>
         <p className="shrink-0">
-          <span className="block text-[11px] font-semibold uppercase tracking-wide text-brand-cyan">
+          <span className="block text-[11px] font-semibold uppercase tracking-wide text-accent">
             Regular season record
           </span>
-          <span className="mt-1 block font-mono text-4xl font-black leading-none tabular-nums text-brand-cyan sm:text-5xl">
+          <span className="mt-1 block font-mono text-4xl font-black leading-none tabular-nums text-accent sm:text-5xl">
             {playedRecordText(champion.record)}
           </span>
         </p>

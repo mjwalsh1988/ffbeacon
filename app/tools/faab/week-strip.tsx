@@ -24,7 +24,7 @@ export function WeekStrip({
   return (
     <section
       aria-labelledby={headingId}
-      className="rounded-card border border-line bg-surface/40 p-4"
+      className="border border-line bg-surface/40 p-4"
     >
       <h4 id={headingId} className="text-sm font-semibold text-ink">
         {mode === "league" ? "Week by week" : "His remaining schedule"}
@@ -37,12 +37,12 @@ export function WeekStrip({
           return (
             <li
               key={week.week}
-              className={`inline-flex min-h-11 min-w-[5rem] flex-col justify-center rounded-card border px-3 py-1.5 ${
+              className={`inline-flex min-h-11 min-w-[5rem] flex-col justify-center border px-3 py-1.5 ${
                 good
-                  ? "border-brand-cyan/40 bg-brand-cyan/10"
+                  ? "border-accent/40 bg-accent/10"
                   : tough
                     ? "border-signal-danger/40 bg-signal-danger/5"
-                    : "border-line bg-base/50"
+                    : "border-line bg-ground/50"
               }`}
             >
               <span className="text-[11px] font-semibold text-ink-subtle">
@@ -51,7 +51,7 @@ export function WeekStrip({
               </span>
               <span
                 className={`font-mono text-xs font-bold tabular-nums ${
-                  good ? "text-brand-cyan" : tough ? "text-signal-danger" : "text-ink-subtle"
+                  good ? "text-accent" : tough ? "text-signal-danger" : "text-ink-subtle"
                 }`}
               >
                 {mode === "league" ? (

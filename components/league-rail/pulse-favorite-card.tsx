@@ -50,7 +50,7 @@ function record(wins: number | null, losses: number | null): string | null {
  */
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="min-w-0 rounded-card border border-line bg-base/50 px-3 py-2">
+    <div className="min-w-0 border border-line bg-ground/50 px-3 py-2">
       <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
         {label}
       </dt>
@@ -127,7 +127,7 @@ export function PulseFavoriteCard({
           <SleeperAvatar avatarId={favorite.avatarId} title={favorite.label} size={40} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-brand-purple">
+          <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-violet-ink">
             {/* Decorative: the words "Title favorite" beside it carry the
                 meaning, so the icon adds recognition rather than information. */}
             <Trophy aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
@@ -171,7 +171,7 @@ export function PulseFavoriteCard({
 
       <Link
         href={powerPulseHref}
-        className="mt-3 flex min-h-11 items-center gap-1.5 text-xs font-semibold text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="mt-3 flex min-h-11 items-center gap-1.5 text-xs font-semibold text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         View the full Power Pulse
         <ArrowRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />

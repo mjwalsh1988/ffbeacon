@@ -185,6 +185,9 @@ export function SiteSearch() {
   // Keyboard-open shortcut (Cmd/Ctrl+K), a widely-expected convention.
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
+      // The header renders one trigger for the masthead and one for the phone
+      // header, and CSS hides one of them. Only the visible one answers.
+      if (!triggerRef.current || triggerRef.current.offsetParent === null) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setOpen(true);
@@ -282,9 +285,9 @@ export function SiteSearch() {
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label="Search players, articles, and tools"
-        className="relative inline-flex h-9 w-9 items-center justify-center rounded-card border border-line before:absolute before:-inset-1 before:content-[''] bg-surface text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="inline-flex min-h-[44px] items-center px-1 text-base font-bold text-ink hover:text-accent"
       >
-        <Search aria-hidden="true" className="h-[18px] w-[18px]" />
+        Search
       </button>
 
       {open &&
@@ -304,18 +307,18 @@ export function SiteSearch() {
               tabIndex={-1}
               aria-hidden="true"
               onClick={close}
-              className="absolute inset-0 bg-black/70 backdrop-blur-md"
+              className="absolute inset-0 bg-ground/80"
             />
             <div
               ref={dialogRef}
-              className="relative mt-[8vh] flex max-h-[80vh] w-full max-w-xl flex-col overflow-hidden rounded-modal border border-line bg-surface-elevated shadow-2xl shadow-black/60"
+              className="relative mt-[8vh] flex max-h-[80vh] w-full max-w-xl flex-col overflow-hidden border-2 border-line bg-ground"
             >
               <h2 id={titleId} className="sr-only">
                 Search FF Beacon
               </h2>
 
               {/* Search field row */}
-              <div className="flex items-center gap-2 border-b border-line px-4">
+              <div className="flex items-center gap-2 border-b-2 border-line px-4 py-2">
                 <Search
                   aria-hidden="true"
                   className="h-5 w-5 shrink-0 text-ink-subtle"
@@ -338,13 +341,13 @@ export function SiteSearch() {
                   onChange={(e) => setQuery(e.target.value)}
                   onKeyDown={onInputKeyDown}
                   placeholder="Search players, articles, and tools"
-                  className="min-h-11 w-full bg-transparent py-3.5 text-base text-ink placeholder:text-ink-subtle caret-brand-purple focus:outline-none"
+                  className="ss-field flex-1"
                 />
                 <button
                   type="button"
                   onClick={close}
                   aria-label="Close search"
-                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-card border border-line text-ink-muted hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                  className="ss-btn ss-btn-outline ss-btn-sm !min-w-[44px] shrink-0 !px-0"
                 >
                   <X aria-hidden="true" className="h-4 w-4" />
                 </button>
@@ -360,7 +363,7 @@ export function SiteSearch() {
               </p>
 
               {/* Results */}
-              <div className="beacon-scroll min-h-0 flex-1 overflow-y-auto">
+              <div className="ss-scroll min-h-0 flex-1 overflow-y-auto">
                 {!longEnough ? (
                   <p className="px-4 py-6 text-sm text-ink-subtle">
                     Type at least {MIN_QUERY_LENGTH} characters to search players,
@@ -458,7 +461,7 @@ function SectionHeading({
     <li
       id={id}
       role="presentation"
-      className="px-4 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle"
+      className="ss-label px-4 pb-1 pt-3 font-semibold text-accent"
     >
       {children}
     </li>
@@ -513,7 +516,7 @@ function OptionRow({
           onNavigate();
         }}
         className={`flex min-h-11 items-center gap-3 px-4 py-2.5 transition-colors ${
-          active ? "bg-brand-purple/15" : ""
+          active ? "bg-wash" : ""
         }`}
       >
         {children}

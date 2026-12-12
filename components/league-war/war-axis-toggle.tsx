@@ -76,7 +76,7 @@ export function WarAxisToggle({ mode }: { mode: WarAxisMode }) {
       role="radiogroup"
       aria-label="Chart axis"
       aria-busy={pending || undefined}
-      className="flex w-full items-center gap-1 rounded-card border border-line bg-base/60 p-1 sm:inline-flex sm:w-auto"
+      className="flex w-full items-center gap-1 border border-line bg-ground/60 p-1 sm:inline-flex sm:w-auto"
     >
       {options.map((option, index) => {
         const active = option.id === mode;
@@ -91,9 +91,9 @@ export function WarAxisToggle({ mode }: { mode: WarAxisMode }) {
             tabIndex={radios.tabIndexFor(index)}
             onKeyDown={(event) => radios.onKeyDown(event, index)}
             onClick={() => select(option.id)}
-            className={`min-h-11 flex-1 truncate rounded-card px-2 py-1.5 text-[11px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:flex-none sm:px-3 sm:text-xs ${
+            className={`min-h-11 flex-1 truncate px-2 py-1.5 text-[11px] font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:flex-none sm:px-3 sm:text-xs ${
               active
-                ? "bg-brand-cyan/15 text-brand-cyan shadow-[0_0_20px_-10px_rgba(34,211,238,0.9)]"
+                ? "bg-accent/15 text-accent "
                 : "text-ink-muted hover:bg-surface hover:text-ink"
             }`}
           >

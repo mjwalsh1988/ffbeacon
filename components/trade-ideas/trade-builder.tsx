@@ -409,7 +409,7 @@ export function TradeBuilder({
                 id={`${baseId}-team`}
                 value={theirRosterId}
                 onChange={(e) => changeTeam(Number.parseInt(e.target.value, 10))}
-                className="mt-1 min-h-11 w-full rounded-card border border-ink-subtle bg-base px-3 py-2 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="mt-1 min-h-11 w-full border border-ink-subtle bg-ground px-3 py-2 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 {/* teamName is already formatTeamLabel output, so it carries
                     the handle when there is one to carry: "Sir Chuddy kid Cudi
@@ -430,7 +430,7 @@ export function TradeBuilder({
           the subtraction a reader would otherwise do in their head on every
           change, and it is the number that decides whether the deal is worth
           sending at all. */}
-      <dl className="mt-4 grid grid-cols-3 gap-2 rounded-card border border-line bg-base/50 p-3">
+      <dl className="mt-4 grid grid-cols-3 gap-2 border border-line bg-ground/50 p-3">
         <Total label="You receive" value={fmtValue(valueIn)} accent="cyan" />
         <Total label="You send" value={fmtValue(valueOut)} accent="purple" />
         {/* The label says who gains, so the figure can be one plain number. */}
@@ -451,7 +451,7 @@ export function TradeBuilder({
         {evaluateHref ? (
           <Link
             href={evaluateHref}
-            className="inline-flex min-h-11 items-center gap-2 rounded-card bg-beacon px-4 py-2 text-sm font-bold text-black shadow-[0_0_24px_-10px_rgba(168,85,247,0.9)] transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex min-h-11 items-center gap-2 bg-violet px-4 py-2 text-sm font-bold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <Scale aria-hidden="true" className="h-4 w-4" />
             Evaluate trade
@@ -462,7 +462,7 @@ export function TradeBuilder({
               type="button"
               disabled
               aria-describedby={emptyNoteId}
-              className="inline-flex min-h-11 cursor-not-allowed items-center gap-2 rounded-card border border-line px-4 py-2 text-sm font-bold text-ink-subtle"
+              className="inline-flex min-h-11 cursor-not-allowed items-center gap-2 border border-line px-4 py-2 text-sm font-bold text-ink-subtle"
             >
               <Scale aria-hidden="true" className="h-4 w-4" />
               Evaluate trade
@@ -553,16 +553,16 @@ function DealSide({
   return (
     <section
       aria-labelledby={headingId}
-      className={`rounded-card border p-3 ${
+      className={`border p-3 ${
         incoming
-          ? "border-brand-cyan/30 bg-brand-cyan/[0.04]"
-          : "border-brand-purple/30 bg-brand-purple/[0.04]"
+          ? "border-accent/30 bg-accent/[0.04]"
+          : "border-violet-ink/30 bg-violet/[0.04]"
       }`}
     >
       <h3
         id={headingId}
         className={`flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.16em] ${
-          incoming ? "text-brand-cyan" : "text-brand-purple"
+          incoming ? "text-accent" : "text-violet-ink"
         }`}
       >
         <Icon aria-hidden="true" className="h-3.5 w-3.5" />
@@ -576,7 +576,7 @@ function DealSide({
       )}
 
       {assets.length === 0 ? (
-        <p className="mt-3 rounded-card border border-dashed border-line px-3 py-4 text-sm text-ink-muted">
+        <p className="mt-3 border border-dashed border-line px-3 py-4 text-sm text-ink-muted">
           Nothing here yet.
         </p>
       ) : (
@@ -654,7 +654,7 @@ function AddButton({
       disabled={disabled}
       onClick={onClick}
       aria-label={reason ? `${children}. ${reason}` : undefined}
-      className="inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-surface px-3 py-2 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:cursor-not-allowed disabled:border-dashed disabled:text-ink-subtle disabled:hover:border-line"
+      className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface px-3 py-2 text-sm font-semibold text-ink transition-colors hover:border-accent/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:border-dashed disabled:text-ink-subtle disabled:hover:border-line"
     >
       <Plus aria-hidden="true" className="h-4 w-4" />
       {children}
@@ -683,7 +683,7 @@ function AssetRow({
 }) {
   const sideWords = side === "in" ? "what you receive" : "what you send";
   const shell =
-    "flex items-center gap-2.5 rounded-card border border-line bg-surface-elevated p-2";
+    "flex items-center gap-2.5 border border-line bg-surface-elevated p-2";
 
   if (found === null) {
     const name =
@@ -749,7 +749,7 @@ function RemoveButton({ label, onClick }: { label: string; onClick: () => void }
       type="button"
       onClick={onClick}
       aria-label={label}
-      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-card border border-line text-ink-muted transition-colors hover:border-signal-danger/60 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+      className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line text-ink-muted transition-colors hover:border-signal-danger/60 hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
     >
       <X aria-hidden="true" className="h-4 w-4" />
     </button>
@@ -767,9 +767,9 @@ function Total({
 }) {
   const color =
     accent === "purple"
-      ? "text-brand-purple"
+      ? "text-violet-ink"
       : accent === "cyan"
-        ? "text-brand-cyan"
+        ? "text-accent"
         : "text-ink";
   return (
     <div>
@@ -932,7 +932,7 @@ function AssetPickerPanel({
       </p>
 
       {atCap && (
-        <p className="mb-4 rounded-card border border-line bg-base/50 px-3 py-2 text-sm text-ink-muted">
+        <p className="mb-4 border border-line bg-ground/50 px-3 py-2 text-sm text-ink-muted">
           That side already holds {MAX_BUILD_ASSETS_PER_SIDE} assets, which is the most
           one side can carry. Remove one below to add another.
         </p>
@@ -949,7 +949,7 @@ function AssetPickerPanel({
       )}
 
       {shown === 0 ? (
-        <p className="rounded-card border border-dashed border-line px-3 py-6 text-center text-sm text-ink-muted">
+        <p className="border border-dashed border-line px-3 py-6 text-center text-sm text-ink-muted">
           {query.trim()
             ? "Nothing on this roster matches that."
             : kind === "player"
@@ -1071,9 +1071,9 @@ function PickerRow({
   const disabled = atCap && !added;
   return (
     <div
-      className={`flex items-center gap-3 rounded-card border p-2.5 transition-colors ${
+      className={`flex items-center gap-3 border p-2.5 transition-colors ${
         added
-          ? "border-brand-cyan/60 bg-brand-cyan/10 shadow-[0_0_20px_-10px_rgba(34,211,238,0.9)]"
+          ? "border-accent/60 bg-accent/10 "
           : "border-line bg-surface"
       }`}
     >
@@ -1089,10 +1089,10 @@ function PickerRow({
               ? `Add ${name} to what you ${sideWords}. That side is full, so remove something first.`
               : `Add ${name} to what you ${sideWords}`
         }
-        className={`inline-flex h-11 shrink-0 items-center justify-center gap-1 rounded-card border px-3 text-sm font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:cursor-not-allowed disabled:border-dashed disabled:border-line disabled:bg-transparent disabled:text-ink-subtle ${
+        className={`inline-flex h-11 shrink-0 items-center justify-center gap-1 border px-3 text-sm font-bold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:border-dashed disabled:border-line disabled:bg-transparent disabled:text-ink-subtle ${
           added
-            ? "border-brand-cyan/70 bg-brand-cyan/20 text-brand-cyan hover:border-signal-danger/70 hover:bg-signal-danger/10 hover:text-signal-danger"
-            : "border-brand-cyan/50 bg-brand-cyan/10 text-brand-cyan hover:bg-brand-cyan/20"
+            ? "border-accent/70 bg-accent/20 text-accent hover:border-signal-danger/70 hover:bg-signal-danger/10 hover:text-signal-danger"
+            : "border-accent/50 bg-accent/10 text-accent hover:bg-accent/20"
         }`}
       >
         {added ? (

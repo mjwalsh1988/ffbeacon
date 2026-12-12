@@ -81,9 +81,9 @@ const AWARD_THEME: Record<AwardId | RetiredAwardId, AwardTheme> = {
   },
   "first-starting-roster": {
     icon: Sun,
-    accentText: "text-brand-cyan",
-    accentBorder: "border-brand-cyan/50",
-    accentBg: "bg-brand-cyan/10",
+    accentText: "text-accent",
+    accentBorder: "border-accent/50",
+    accentBg: "bg-accent/10",
     glow: "shadow-[0_0_60px_-40px_rgba(34,211,238,0.9)]",
   },
   "most-boring": {
@@ -95,9 +95,9 @@ const AWARD_THEME: Record<AwardId | RetiredAwardId, AwardTheme> = {
   },
   "best-drafter": {
     icon: Star,
-    accentText: "text-brand-purple",
-    accentBorder: "border-brand-purple/50",
-    accentBg: "bg-brand-purple/10",
+    accentText: "text-violet-ink",
+    accentBorder: "border-violet-ink/50",
+    accentBg: "bg-violet/10",
     glow: "shadow-[0_0_60px_-40px_rgba(168,85,247,0.9)]",
   },
   "worst-drafter": {
@@ -109,9 +109,9 @@ const AWARD_THEME: Record<AwardId | RetiredAwardId, AwardTheme> = {
   },
   "best-starting-lineup": {
     icon: Activity,
-    accentText: "text-brand-cyan",
-    accentBorder: "border-brand-cyan/50",
-    accentBg: "bg-brand-cyan/10",
+    accentText: "text-accent",
+    accentBorder: "border-accent/50",
+    accentBg: "bg-accent/10",
     glow: "shadow-[0_0_60px_-40px_rgba(34,211,238,0.9)]",
   },
   "long-game": {
@@ -144,9 +144,9 @@ const AWARD_THEME: Record<AwardId | RetiredAwardId, AwardTheme> = {
   },
   "steal-of-draft": {
     icon: Gem,
-    accentText: "text-brand-purple",
-    accentBorder: "border-brand-purple/50",
-    accentBg: "bg-brand-purple/10",
+    accentText: "text-violet-ink",
+    accentBorder: "border-violet-ink/50",
+    accentBg: "bg-violet/10",
     glow: "shadow-[0_0_60px_-40px_rgba(168,85,247,0.9)]",
   },
   "reach-of-draft": {
@@ -165,9 +165,9 @@ const AWARD_THEME: Record<AwardId | RetiredAwardId, AwardTheme> = {
   },
   "most-balanced": {
     icon: Scale,
-    accentText: "text-brand-cyan",
-    accentBorder: "border-brand-cyan/50",
-    accentBg: "bg-brand-cyan/10",
+    accentText: "text-accent",
+    accentBorder: "border-accent/50",
+    accentBg: "bg-accent/10",
     glow: "shadow-[0_0_60px_-40px_rgba(34,211,238,0.9)]",
   },
   "most-top-heavy": {
@@ -207,9 +207,9 @@ const AWARD_THEME: Record<AwardId | RetiredAwardId, AwardTheme> = {
   },
   "scarcity-read": {
     icon: TrendingUp,
-    accentText: "text-brand-purple",
-    accentBorder: "border-brand-purple/50",
-    accentBg: "bg-brand-purple/10",
+    accentText: "text-violet-ink",
+    accentBorder: "border-violet-ink/50",
+    accentBg: "bg-violet/10",
     glow: "shadow-[0_0_60px_-40px_rgba(168,85,247,0.9)]",
   },
 };
@@ -301,7 +301,7 @@ export function RankingsAwards({
             <button
               type="button"
               onClick={onRetryTrades}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-base px-3 py-2 text-sm font-semibold text-ink hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-3 py-2 text-sm font-semibold text-ink hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <RefreshCw aria-hidden="true" className="h-3.5 w-3.5" />
               Retry trades
@@ -369,7 +369,7 @@ function AwardCard({
   return (
     <article
       aria-labelledby={labelId}
-      className={`relative flex h-full flex-col overflow-hidden rounded-modal border bg-surface/60 ${
+      className={`relative flex h-full flex-col overflow-hidden border bg-surface/60 ${
         isPending ? "border-line" : theme.accentBorder
       } ${isPending ? "" : theme.glow}`}
     >
@@ -382,7 +382,7 @@ function AwardCard({
       <div className="flex items-start gap-3 p-4 sm:p-5">
         <span
           aria-hidden="true"
-          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-card border ${theme.accentBorder} ${theme.accentBg} ${theme.accentText}`}
+          className={`flex h-11 w-11 shrink-0 items-center justify-center border ${theme.accentBorder} ${theme.accentBg} ${theme.accentText}`}
         >
           <Icon className="h-5 w-5" />
         </span>
@@ -403,7 +403,7 @@ function AwardCard({
 
       <div className="mt-auto px-4 pb-4 sm:px-5 sm:pb-5">
         {isPending ? (
-          <div className="rounded-card border border-dashed border-line bg-base/40 px-3 py-3">
+          <div className="border border-dashed border-line bg-ground/40 px-3 py-3">
             <p className="text-sm font-semibold text-ink">Up for grabs</p>
             <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
               {tradesError
@@ -417,7 +417,7 @@ function AwardCard({
           <div className="space-y-2">
             {award.metricLabel && (
               <span
-                className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-bold tabular-nums ${theme.accentBorder} ${theme.accentBg} ${theme.accentText}`}
+                className={`inline-flex items-center border px-2.5 py-0.5 text-xs font-bold tabular-nums ${theme.accentBorder} ${theme.accentBg} ${theme.accentText}`}
               >
                 {award.metricLabel}
               </span>
@@ -430,7 +430,7 @@ function AwardCard({
             {/* The pick awards name a moment rather than a season, so the
                 player and the slot sit under the claimant. */}
             {award.pickHighlight && (
-              <p className="rounded-card border border-line bg-base/40 px-2.5 py-1.5 text-xs text-ink">
+              <p className="border border-line bg-ground/40 px-2.5 py-1.5 text-xs text-ink">
                 <span className="font-semibold">
                   {award.pickHighlight.playerName}
                 </span>
@@ -471,7 +471,7 @@ function ClaimantRow({ claimant }: { claimant: AwardClaimant }) {
             {claimant.ownerName}
           </span>
           {claimant.isYou && (
-            <span className="shrink-0 rounded-full border border-brand-cyan/40 bg-brand-cyan/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand-cyan">
+            <span className="shrink-0 border border-accent/40 bg-accent/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-accent">
               You
             </span>
           )}

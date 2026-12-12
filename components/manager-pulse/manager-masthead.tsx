@@ -72,7 +72,7 @@ export function ManagerMasthead({
     <section
       id="identity"
       aria-labelledby="manager-masthead-heading"
-      className="relative scroll-mt-24 overflow-hidden rounded-modal border border-line bg-surface-elevated/60"
+      className="relative scroll-mt-24 overflow-hidden border border-line bg-surface-elevated/60"
     >
       <span
         aria-hidden="true"
@@ -93,7 +93,7 @@ export function ManagerMasthead({
               className="shrink-0 ring-1 ring-line"
             />
             <div className="min-w-0">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">
                 Manager Pulse
               </p>
               <Heading
@@ -102,7 +102,7 @@ export function ManagerMasthead({
               >
                 {identity.handle}
                 {isSample && (
-                  <span className="ml-2 align-middle text-xs font-semibold text-brand-cyan">
+                  <span className="ml-2 align-middle text-xs font-semibold text-accent">
                     (Sample data, not a real manager)
                   </span>
                 )}
@@ -150,8 +150,8 @@ function MastheadFigure({
 }) {
   return (
     <div
-      className={`rounded-card border px-3 py-2 ${
-        lead ? "border-brand-cyan/40 bg-brand-cyan/5" : "border-line bg-base/40"
+      className={`border px-3 py-2 ${
+        lead ? "border-accent/40 bg-accent/5" : "border-line bg-ground/40"
       }`}
     >
       <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
@@ -159,7 +159,7 @@ function MastheadFigure({
       </dt>
       <dd
         className={`mt-0.5 font-mono text-xl font-extrabold tabular-nums ${
-          lead ? "text-brand-cyan" : "text-ink"
+          lead ? "text-accent" : "text-ink"
         }`}
       >
         {value}

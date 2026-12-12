@@ -78,7 +78,7 @@ function PlayerTable({ table }: { table: BeamPlayerTable }) {
                 <td className="py-2">
                   <Link
                     href={`/players/${row.slug}`}
-                    className="flex min-h-11 items-center gap-2.5 rounded-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                    className="flex min-h-11 items-center gap-2.5 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                   >
                     <PlayerHeadshot
                       sleeperId={row.sleeperId}
@@ -110,7 +110,7 @@ function PlayerTable({ table }: { table: BeamPlayerTable }) {
             onClick={() => setPage((p) => Math.max(0, p - 1))}
             aria-disabled={page === 0}
             aria-controls={captionId}
-            className="inline-flex min-h-11 items-center gap-1 rounded-card border border-line px-3 text-sm font-medium text-ink transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan aria-disabled:opacity-40"
+            className="inline-flex min-h-11 items-center gap-1 border border-line px-3 text-sm font-medium text-ink transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:opacity-40"
           >
             <ChevronLeft aria-hidden="true" className="h-4 w-4" />
             Previous
@@ -123,7 +123,7 @@ function PlayerTable({ table }: { table: BeamPlayerTable }) {
             onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}
             aria-disabled={page >= pageCount - 1}
             aria-controls={captionId}
-            className="inline-flex min-h-11 items-center gap-1 rounded-card border border-line px-3 text-sm font-medium text-ink transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan aria-disabled:opacity-40"
+            className="inline-flex min-h-11 items-center gap-1 border border-line px-3 text-sm font-medium text-ink transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:opacity-40"
           >
             Next
             <ChevronRight aria-hidden="true" className="h-4 w-4" />
@@ -172,7 +172,7 @@ export function BeamAnswerCard({
   const narrative = answer.facts.filter((f) => isNarrative(f.value));
 
   return (
-    <div className="rounded-card border border-line bg-surface/60 p-4 sm:p-5">
+    <div className="border border-line bg-surface/60 p-4 sm:p-5">
       <p className="text-base font-semibold leading-relaxed text-ink sm:text-lg">
         {answer.headline}
       </p>
@@ -249,7 +249,7 @@ export function BeamAnswerCard({
             <li key={caveat} className="flex gap-2 text-sm leading-relaxed text-ink-muted">
               <TriangleAlert
                 aria-hidden="true"
-                className="mt-0.5 h-4 w-4 shrink-0 text-brand-cyan"
+                className="mt-0.5 h-4 w-4 shrink-0 text-accent"
               />
               <span>{caveat}</span>
             </li>
@@ -259,7 +259,7 @@ export function BeamAnswerCard({
 
       {inferred.length > 0 && (
         <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
-          <Info aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-brand-cyan" />
+          <Info aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-accent" />
           <span>
             Matched {inferred.map((p) => p.name).join(" and ")} from what you typed.
           </span>
@@ -267,7 +267,7 @@ export function BeamAnswerCard({
             <button
               type="button"
               onClick={() => onCorrectPlayer(inferred[0])}
-              className="min-h-[44px] font-semibold text-brand-cyan underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="min-h-[44px] font-semibold text-accent underline underline-offset-2 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               Not who you meant?
             </button>
@@ -297,7 +297,7 @@ export function BeamAnswerCard({
             <li key={link.href}>
               <Link
                 href={link.href}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-card border border-line bg-base px-3 text-sm font-medium text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="inline-flex min-h-[44px] items-center gap-1.5 border border-line bg-ground px-3 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 {link.label}
                 <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />

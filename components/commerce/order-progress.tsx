@@ -20,29 +20,29 @@ const STATE_WORD: Record<StepState, string> = {
 function Mark({ state }: { state: StepState }) {
   if (state === "complete") {
     return (
-      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-signal-positive text-black">
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center bg-signal-positive text-black">
         <Check aria-hidden="true" className="h-4 w-4" strokeWidth={3} />
       </span>
     );
   }
   if (state === "failed") {
     return (
-      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-signal-danger text-black">
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center bg-signal-danger-deep text-black">
         <X aria-hidden="true" className="h-4 w-4" strokeWidth={3} />
       </span>
     );
   }
   if (state === "current") {
     return (
-      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-brand-cyan bg-base">
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center border-2 border-accent bg-ground">
         <span
           aria-hidden="true"
-          className="h-2.5 w-2.5 rounded-full bg-brand-cyan motion-safe:animate-pulse"
+          className="h-2.5 w-2.5 bg-lamp motion-safe:animate-pulse"
         />
       </span>
     );
   }
-  return <span className="block h-7 w-7 shrink-0 rounded-full border border-line bg-base" />;
+  return <span className="block h-7 w-7 shrink-0 border border-line bg-ground" />;
 }
 
 export function OrderProgress({
@@ -96,9 +96,9 @@ export function OrderProgress({
 
 const DOT: Record<StepState, string> = {
   complete: "bg-signal-positive",
-  current: "bg-brand-cyan",
+  current: "bg-lamp",
   upcoming: "border border-line bg-transparent",
-  failed: "bg-signal-danger",
+  failed: "bg-signal-danger-deep",
 };
 
 /** One line of four marks for a list row, named as a single image. */
@@ -106,7 +106,7 @@ export function CompactProgress({ steps, label }: { steps: ProgressStep[]; label
   return (
     <span role="img" aria-label={label} className="inline-flex items-center gap-1">
       {steps.map((step) => (
-        <span key={step.key} className={`h-2.5 w-2.5 rounded-full ${DOT[step.state]}`} />
+        <span key={step.key} className={`h-2.5 w-2.5 ${DOT[step.state]}`} />
       ))}
     </span>
   );

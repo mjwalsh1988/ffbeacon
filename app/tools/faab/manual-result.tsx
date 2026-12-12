@@ -389,12 +389,12 @@ export function ManualResult({
       {!player ? (
         <EmptyState />
       ) : !budgetValid ? (
-        <p className="rounded-modal border border-line bg-base/40 p-5 text-sm text-ink-muted">
+        <p className="border border-line bg-ground/40 p-5 text-sm text-ink-muted">
           Enter your remaining FAAB budget to see a bid.
         </p>
       ) : loading ? (
-        <p className="flex items-center gap-2 rounded-modal border border-line bg-base/40 p-5 text-sm text-ink-muted">
-          <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin text-brand-cyan" />
+        <p className="flex items-center gap-2 border border-line bg-ground/40 p-5 text-sm text-ink-muted">
+          <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin text-accent" />
           Reading his rest-of-season outlook.
         </p>
       ) : view ? (
@@ -408,8 +408,8 @@ export function ManualResult({
         <FallbackResult result={fallback} error={error ?? (defender ? DEFENDER_NO_PROJECTION : null)} />
       )}
 
-      <p className="rounded-card border border-line bg-surface/40 px-4 py-3 text-sm leading-relaxed text-ink-muted">
-        <Info aria-hidden="true" className="mr-1.5 inline h-4 w-4 align-[-3px] text-brand-cyan" />
+      <p className="border border-line bg-surface/40 px-4 py-3 text-sm leading-relaxed text-ink-muted">
+        <Info aria-hidden="true" className="mr-1.5 inline h-4 w-4 align-[-3px] text-accent" />
         {settings.copy.economyNotice}
       </p>
     </div>
@@ -439,7 +439,7 @@ function FallbackResult({
     return (
       <p
         role="status"
-        className="rounded-modal border border-line bg-base/40 p-5 text-sm text-ink-muted"
+        className="border border-line bg-ground/40 p-5 text-sm text-ink-muted"
       >
         {error ?? "We could not price this player right now."}
       </p>
@@ -447,13 +447,13 @@ function FallbackResult({
   }
 
   return (
-    <div className="rounded-modal border border-brand-cyan/30 bg-brand-cyan/5 p-5">
-      <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-brand-cyan">
+    <div className="border border-accent/30 bg-accent/5 p-5">
+      <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-accent">
         <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
         Rough estimate, no projections available
       </p>
       <p
-        className="mt-1 bg-clip-text font-mono text-3xl font-bold tabular-nums text-transparent forced-colors:text-ink sm:text-4xl"
+        className="mt-1 font-mono text-3xl font-bold tabular-nums forced-colors:text-ink sm:text-4xl"
         style={{ backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)" }}
       >
         {result.lowBid === result.highBid
@@ -478,10 +478,10 @@ function FallbackResult({
 
 function EmptyState() {
   return (
-    <div className="flex items-start gap-3 rounded-modal border border-line bg-base/40 p-5">
+    <div className="flex items-start gap-3 border border-line bg-ground/40 p-5">
       <span
         aria-hidden="true"
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-card border border-line bg-surface text-brand-cyan"
+        className="flex h-10 w-10 shrink-0 items-center justify-center border border-line bg-surface text-accent"
       >
         <Sparkles className="h-4 w-4" />
       </span>

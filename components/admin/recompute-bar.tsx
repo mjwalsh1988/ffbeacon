@@ -14,7 +14,7 @@ export function RecomputeBar({ stale, lastRunLabel }: { stale: boolean; lastRunL
   const [msg, setMsg] = useState<string | null>(null);
 
   return (
-    <div className="rounded-card border border-line bg-surface/60 p-4 sm:flex sm:items-center sm:justify-between sm:gap-4">
+    <div className="border border-line bg-surface/60 p-4 sm:flex sm:items-center sm:justify-between sm:gap-4">
       <div className="min-w-0">
         <p className="font-semibold text-ink">Board recompute</p>
         <p className="mt-0.5 text-sm text-ink-muted">
@@ -39,7 +39,7 @@ export function RecomputeBar({ stale, lastRunLabel }: { stale: boolean; lastRunL
               setMsg(res.ok ? "Recompute complete. Numbers refreshed." : `Failed: ${res.error}`);
             })
           }
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-card border border-brand-purple bg-brand-purple/10 px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-brand-purple/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-60"
+          className="inline-flex min-h-[44px] items-center gap-2 border border-violet-ink bg-violet/10 px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-violet/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60"
         >
           <RefreshCw aria-hidden="true" className={`h-4 w-4 ${pending ? "animate-spin" : ""}`} />
           {pending ? "Recomputing values, rankings, trends..." : "Recompute now"}

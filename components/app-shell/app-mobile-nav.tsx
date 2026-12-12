@@ -1,36 +1,36 @@
 "use client";
 
 /**
- * The small-screen half of the navigation rail: a trigger in the header that
- * slides a drawer in from the left holding the same section tree, with the same
- * two-level behavior, plus the format and source controls that live in the
- * header popover on desktop and the sign-in state.
+ * The phone navigation drawer, opened by the Menu tab in the bottom bar
+ * (components/mobile-tab-bar.tsx). It slides in from the left holding the FULL
+ * section tree at both levels with the same two-level behavior, plus the format
+ * and source controls, the edition switch, and the sign-in state.
  *
- * Rendered through a portal into <body> so the drawer escapes the sticky
- * header's stacking context. As a modal dialog it takes focus on open, keeps
- * Tab inside itself, closes on Escape, restores focus to its trigger, and locks
- * the page behind it from scrolling.
+ * Rendered through a portal into <body>. As a modal dialog it takes focus on
+ * open, keeps Tab inside itself, closes on Escape, restores focus to the Menu
+ * tab, and locks the page behind it from scrolling.
  *
- * Nothing here is exclusive to the small layout: every link, toggle, and action
- * in this drawer also exists in the desktop rail or the desktop header.
+ * Below lg only. From lg up the same tree is the masthead
+ * (components/app-shell/masthead.tsx).
  */
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Menu, X } from "lucide-react";
+import { X } from "lucide-react";
 import { findActiveTrail, type NavNode, type NavViewer } from "@/lib/nav-types";
 import type { FormatLike } from "@/lib/format-fallback";
 import { FormatToggle, type FormatOption } from "@/components/format-toggle";
 import { SourceToggle, type SourceOption } from "@/components/source-toggle";
+import { EditionSwitch } from "@/components/edition/edition-switch";
 import {
   InfoTooltip,
   SOURCE_INFO_TOOLTIP,
   FORMAT_INFO_TOOLTIP,
 } from "@/components/info-tooltip";
 import { NavLevels } from "./nav-levels";
-import { useSidebar } from "./sidebar-state";
+import { useMobileNav } from "./sidebar-state";
 import { mergeRailSections, useRailSections } from "./rail-sections";
 
 export function AppMobileNav({
@@ -42,6 +42,7 @@ export function AppMobileNav({
   initialSourceSlug,
   allFormats,
   supportedFormatSlugs,
+  extras,
 }: {
   /** The site sections this viewer can reach, already filtered on the server. */
   sections: NavNode[];
@@ -52,11 +53,12 @@ export function AppMobileNav({
   initialSourceSlug: string | null;
   allFormats: FormatLike[];
   supportedFormatSlugs: string[] | null;
+  /** Donate and the bookmarks list, which have no tab of their own. */
+  extras?: React.ReactNode;
 }) {
-  const { mobileOpen, setMobileOpen } = useSidebar();
+  const { mobileOpen, setMobileOpen, menuTriggerRef } = useMobileNav();
   const [mounted, setMounted] = useState(false);
   const pathname = usePathname() ?? "/";
-  const triggerRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
 
@@ -87,7 +89,7 @@ export function AppMobileNav({
         }
         event.preventDefault();
         setMobileOpen(false);
-        triggerRef.current?.focus();
+        menuTriggerRef.current?.focus();
         return;
       }
       if (event.key !== "Tab") return;
@@ -115,7 +117,7 @@ export function AppMobileNav({
       document.removeEventListener("keydown", onKeyDown);
       document.body.style.overflow = previousOverflow;
     };
-  }, [mobileOpen, setMobileOpen]);
+  }, [mobileOpen, setMobileOpen, menuTriggerRef]);
 
   const drawer = (
     <div className="fixed inset-0 z-50 lg:hidden">
@@ -123,33 +125,23 @@ export function AppMobileNav({
         aria-hidden="true"
         onClick={() => {
           setMobileOpen(false);
-          triggerRef.current?.focus();
+          menuTriggerRef.current?.focus();
         }}
-        className="absolute inset-0 bg-black/75"
+        className="absolute inset-0 bg-ground/80"
       />
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="app-drawer-title"
-        className="app-drawer absolute inset-y-0 left-0 flex w-[min(20rem,88vw)] flex-col border-r border-line-accent bg-surface"
+        className="app-drawer absolute inset-y-0 left-0 flex w-[min(20rem,88vw)] flex-col border-r-2 border-line bg-ground"
       >
-        <span
-          aria-hidden="true"
-          className="absolute inset-y-0 right-0 w-px"
-          style={{
-            backgroundImage:
-              "linear-gradient(180deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-          }}
-        />
-        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-line px-4 py-4">
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b-3 border-line px-4 py-4">
           <div className="min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand-cyan">
-              FF Beacon
-            </p>
+            <p className="ss-kicker">FF Beacon</p>
             <h2
               id="app-drawer-title"
-              className="mt-0.5 text-lg font-bold tracking-tight text-ink"
+              className="ss-display mt-1 text-[32px]"
             >
               Browse the site
             </h2>
@@ -159,9 +151,9 @@ export function AppMobileNav({
             type="button"
             onClick={() => {
               setMobileOpen(false);
-              triggerRef.current?.focus();
+              menuTriggerRef.current?.focus();
             }}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-card border border-line bg-base text-ink-muted hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="ss-btn ss-btn-outline ss-btn-sm !min-w-[44px] shrink-0 !px-0"
           >
             <X aria-hidden="true" className="h-5 w-5" />
             <span className="sr-only">Close the navigation menu</span>
@@ -180,12 +172,12 @@ export function AppMobileNav({
             onNavigate={() => {
               setMobileOpen(false);
               // Every other way out of this drawer puts focus back on the
-              // trigger, and a row press has to as well. A row that navigates
+              // Menu tab, and a row press has to as well. A row that navigates
               // hands focus to the new page a moment later, and a row that
               // switches a view in place moves focus to what it revealed, but
               // neither is guaranteed, and landing on <body> is the worst
               // outcome available.
-              triggerRef.current?.focus();
+              menuTriggerRef.current?.focus();
             }}
             defaultOpenId={openId}
           />
@@ -196,9 +188,9 @@ export function AppMobileNav({
             format lists expand into this box: it only grows that tall when one
             of them is open, and the section tree above shrinks and keeps its
             own scrollbar. */}
-        <div className="shrink-0 space-y-3 border-t border-line px-4 py-4 beacon-scroll max-h-[60vh] overflow-y-auto">
+        <div className="ss-scroll max-h-[60vh] shrink-0 space-y-3 overflow-y-auto border-t-3 border-line px-4 py-4">
           <div>
-            <p className="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-ink-muted">
+            <p className="ss-label mb-1.5 flex items-center gap-1.5 font-semibold">
               Data source
               <InfoTooltip content={SOURCE_INFO_TOOLTIP} placement="below" align="start" />
             </p>
@@ -211,7 +203,7 @@ export function AppMobileNav({
             />
           </div>
           <div>
-            <p className="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-ink-muted">
+            <p className="ss-label mb-1.5 flex items-center gap-1.5 font-semibold">
               League format
               <InfoTooltip content={FORMAT_INFO_TOOLTIP} placement="below" align="start" />
             </p>
@@ -222,20 +214,16 @@ export function AppMobileNav({
               placement="inline"
             />
           </div>
+          {extras ? <div className="flex flex-wrap items-center gap-x-6">{extras}</div> : null}
+          <EditionSwitch className="ss-btn ss-btn-outline w-full" />
           {viewer.isAuthenticated ? (
             <form action="/auth/signout" method="post">
-              <button
-                type="submit"
-                className="flex min-h-11 w-full items-center justify-center rounded-card border border-line bg-base px-3 text-sm font-semibold text-ink hover:border-line-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
-              >
+              <button type="submit" className="ss-btn ss-btn-outline w-full">
                 Sign out
               </button>
             </form>
           ) : (
-            <Link
-              href="/login"
-              className="flex min-h-11 w-full items-center justify-center rounded-card bg-beacon px-3 text-sm font-semibold text-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
-            >
+            <Link href="/login" className="ss-btn ss-btn-violet w-full">
               Sign in
             </Link>
           )}
@@ -244,21 +232,5 @@ export function AppMobileNav({
     </div>
   );
 
-  return (
-    <>
-      <button
-        ref={triggerRef}
-        type="button"
-        onClick={() => setMobileOpen(true)}
-        aria-expanded={mobileOpen}
-        aria-haspopup="dialog"
-        // 44x44: below lg this button is the whole navigation of the site.
-        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-card border border-line bg-base/60 text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan lg:hidden"
-      >
-        <Menu aria-hidden="true" className="h-5 w-5" />
-        <span className="sr-only">Open the navigation menu</span>
-      </button>
-      {mounted && mobileOpen ? createPortal(drawer, document.body) : null}
-    </>
-  );
+  return mounted && mobileOpen ? createPortal(drawer, document.body) : null;
 }

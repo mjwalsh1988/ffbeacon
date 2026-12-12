@@ -98,13 +98,13 @@ export function QbRosterPlanner() {
 
   return (
     <div
-      className="rounded-card p-px"
+      className="p-px"
       style={{
         backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)",
       }}
     >
-      <div className="rounded-card bg-surface-elevated p-4 sm:p-5">
-        <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-cyan">
+      <div className="bg-surface-elevated p-4 sm:p-5">
+        <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
           Try it: how many quarterbacks does this league need?
         </h3>
         <p className="mt-1 text-xs text-ink-subtle">
@@ -151,7 +151,7 @@ export function QbRosterPlanner() {
         <div
           aria-live="polite"
           aria-atomic="true"
-          className="mt-4 rounded-card border-l-4 border-brand-cyan/60 bg-base/60 p-3 sm:p-4"
+          className="mt-4 border-l-4 border-accent/60 bg-ground/60 p-3 sm:p-4"
         >
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
             {teams}-team {slot === "2qb" ? "2QB" : "superflex"},{" "}
@@ -201,12 +201,12 @@ function Readout({
 }) {
   const color =
     tone === "cyan"
-      ? "text-brand-cyan"
+      ? "text-accent"
       : tone === "purple"
-        ? "text-brand-purple"
+        ? "text-violet-ink"
         : "text-ink";
   return (
-    <div className="rounded-card border border-line bg-base/60 px-3 py-2">
+    <div className="border border-line bg-ground/60 px-3 py-2">
       <dt className="text-[11px] uppercase tracking-[0.12em] text-ink-subtle">
         {label}
       </dt>
@@ -244,10 +244,10 @@ function RadioGroup({
           return (
             <label
               key={v}
-              className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-card border px-3 py-2 text-sm transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-cyan ${
+              className={`flex min-h-11 cursor-pointer items-center gap-2 border px-3 py-2 text-sm transition-colors focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus ${
                 checked
-                  ? "border-brand-cyan bg-brand-cyan/10 text-ink"
-                  : "border-line bg-base/60 text-ink-muted hover:border-line-accent"
+                  ? "border-accent bg-accent/10 text-ink"
+                  : "border-line bg-ground/60 text-ink-muted hover:border-line-accent"
               }`}
             >
               <input
@@ -261,7 +261,7 @@ function RadioGroup({
               {checked ? (
                 <CheckCircle2
                   aria-hidden="true"
-                  className="h-4 w-4 text-brand-cyan"
+                  className="h-4 w-4 text-accent"
                 />
               ) : (
                 <Circle
@@ -329,8 +329,8 @@ export function DraftSlotPlan() {
   const plan = PLANS[pick];
 
   return (
-    <div className="rounded-card border border-line bg-surface/60 p-4 sm:p-5">
-      <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-purple">
+    <div className="border border-line bg-surface/60 p-4 sm:p-5">
+      <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-violet-ink">
         Try it: where do you pick?
       </h3>
       <p className="mt-1 text-xs text-ink-subtle">
@@ -347,10 +347,10 @@ export function DraftSlotPlan() {
             return (
               <label
                 key={value}
-                className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-card border px-3 py-2 text-sm transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-cyan ${
+                className={`flex min-h-11 cursor-pointer items-center gap-2 border px-3 py-2 text-sm transition-colors focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus ${
                   checked
-                    ? "border-brand-purple bg-brand-purple/10 text-ink"
-                    : "border-line bg-base/60 text-ink-muted hover:border-line-accent"
+                    ? "border-violet-ink bg-violet/10 text-ink"
+                    : "border-line bg-ground/60 text-ink-muted hover:border-line-accent"
                 }`}
               >
                 <input
@@ -364,7 +364,7 @@ export function DraftSlotPlan() {
                 {checked ? (
                   <CheckCircle2
                     aria-hidden="true"
-                    className="h-4 w-4 text-brand-purple"
+                    className="h-4 w-4 text-violet-ink"
                   />
                 ) : (
                   <Circle
@@ -382,7 +382,7 @@ export function DraftSlotPlan() {
           words, and re-reading all of it on every arrow key would bury the
           change; a reader hears which seat is selected and reads the plan at
           their own pace. */}
-      <div className="mt-4 rounded-card border-l-4 border-brand-purple/60 bg-base/60 p-3 sm:p-4">
+      <div className="mt-4 border-l-4 border-violet-ink/60 bg-ground/60 p-3 sm:p-4">
         <p
           aria-live="polite"
           aria-atomic="true"
@@ -399,7 +399,7 @@ export function DraftSlotPlan() {
             <li key={i} className="flex gap-3">
               <span
                 aria-hidden="true"
-                className="mt-0.5 font-mono text-xs font-semibold text-brand-purple"
+                className="mt-0.5 font-mono text-xs font-semibold text-violet-ink"
               >
                 {String(i + 1).padStart(2, "0")}
               </span>
@@ -436,7 +436,7 @@ export function DraftChecklist() {
   const done = checked.filter(Boolean).length;
 
   return (
-    <fieldset className="rounded-card border border-line bg-surface/60 p-4 sm:p-5">
+    <fieldset className="border border-line bg-surface/60 p-4 sm:p-5">
       <legend className="px-1 text-sm font-semibold text-ink">
         Before your superflex draft
       </legend>
@@ -451,7 +451,7 @@ export function DraftChecklist() {
             <li key={item}>
               <label
                 htmlFor={id}
-                className="flex min-h-11 cursor-pointer items-start gap-3 rounded-card px-2 py-2 text-sm leading-relaxed text-ink transition-colors hover:bg-ink/[0.04]"
+                className="flex min-h-11 cursor-pointer items-start gap-3 px-2 py-2 text-sm leading-relaxed text-ink transition-colors hover:bg-ink/[0.04]"
               >
                 <input
                   id={id}
@@ -460,7 +460,7 @@ export function DraftChecklist() {
                   onChange={() =>
                     setChecked((prev) => prev.map((v, j) => (j === i ? !v : v)))
                   }
-                  className="mt-1 h-4 w-4 shrink-0 accent-[#22D3EE] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                  className="mt-1 h-4 w-4 shrink-0 accent-[#22D3EE] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 />
                 <span
                   className={checked[i] ? "text-ink-muted line-through" : ""}
@@ -475,7 +475,7 @@ export function DraftChecklist() {
       <p
         aria-live="polite"
         aria-atomic="true"
-        className="mt-3 text-xs font-semibold text-brand-cyan"
+        className="mt-3 text-xs font-semibold text-accent"
       >
         {done} of {CHECKLIST.length} checked
         {done === CHECKLIST.length ? ". You are ready." : ""}

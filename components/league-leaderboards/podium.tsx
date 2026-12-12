@@ -26,23 +26,23 @@ import { PlayerLink } from "./leader-row";
 const PLACE: Record<number, string> = { 1: "1st", 2: "2nd", 3: "3rd" };
 
 const RING = [
-  "bg-beacon p-[3px] shadow-[0_0_60px_-12px_rgba(168,85,247,0.75)]",
-  "bg-brand-cyan/80 p-[2px]",
-  "bg-brand-purple/80 p-[2px]",
+  "bg-violet p-[3px]",
+  "bg-accent/80 p-[2px]",
+  "bg-violet/80 p-[2px]",
 ] as const;
 
 const PLACE_TEXT = [
-  "bg-beacon bg-clip-text text-transparent",
-  "text-brand-cyan",
-  "text-brand-purple",
+  "",
+  "text-accent",
+  "text-violet-ink",
 ] as const;
 
 /** The place badge on the photo: solid colors, because a gradient clipped to
  *  text cannot share an element with the badge's own background. */
 const BADGE = [
-  "border-brand-cyan/70 text-brand-cyan shadow-[0_0_18px_-4px_rgba(34,211,238,0.8)]",
-  "border-brand-cyan/50 text-brand-cyan",
-  "border-brand-purple/50 text-brand-purple",
+  "border-accent/70 text-accent",
+  "border-accent/50 text-accent",
+  "border-violet-ink/50 text-violet-ink",
 ] as const;
 
 /** sm+ order: second, first, third. Phones keep rank order. */
@@ -71,7 +71,7 @@ export function Podium({
         return (
           <li
             key={leader.player.sleeperId}
-            className={`relative overflow-hidden rounded-modal border ${
+            className={`relative overflow-hidden border ${
               first ? "border-line-accent" : "border-line"
             } bg-surface/60 ${ORDER[i]}`}
             style={
@@ -85,7 +85,7 @@ export function Podium({
           >
             <span
               aria-hidden="true"
-              className={`pointer-events-none absolute inset-x-0 top-0 h-[3px] ${first ? "bg-beacon" : i === 1 ? "bg-brand-cyan/70" : "bg-brand-purple/70"}`}
+              className={`pointer-events-none absolute inset-x-0 top-0 h-[3px] ${first ? "bg-violet" : i === 1 ? "bg-accent/70" : "bg-violet/70"}`}
             />
             {/* A phone lays the card out sideways (photo left, figures right) so
                 three of them fit above the fold. From sm up each card stands. */}
@@ -93,10 +93,10 @@ export function Podium({
               className={`flex items-center gap-3 p-3.5 sm:flex-col sm:text-center ${first ? "sm:px-4 sm:pb-6 sm:pt-6" : "sm:px-4 sm:pb-4 sm:pt-5"}`}
             >
               <div className="relative shrink-0">
-                <div className={`rounded-xl ${RING[i]}`}>
+                <div className={`${RING[i]}`}>
                   {leader.player.position === "DEF" ? (
                     <span
-                      className="flex items-center justify-center rounded-[10px] bg-base"
+                      className="flex items-center justify-center bg-ground"
                       style={{ width: photo, height: photo }}
                     >
                       <NflTeamLogo team={leader.player.nflTeam} size={Math.round(photo * 0.7)} />
@@ -106,12 +106,12 @@ export function Podium({
                       sleeperId={leader.player.sleeperId}
                       name=""
                       size={photo}
-                      className="!rounded-[10px] bg-base"
+                      className="!bg-ground"
                     />
                   )}
                 </div>
                 <span
-                  className={`absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border bg-base px-2 py-0.5 font-mono text-[11px] font-black ${BADGE[i]}`}
+                  className={`absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap border bg-ground px-2 py-0.5 font-mono text-[11px] font-black ${BADGE[i]}`}
                 >
                   {PLACE[leader.rank] ?? `${leader.rank}th`}
                   <span className="sr-only"> place</span>

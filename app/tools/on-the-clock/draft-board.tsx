@@ -135,7 +135,7 @@ function DraftBoardInner({
       tabIndex={0}
       role="region"
       aria-label="Draft board, scrollable"
-      className="mx-auto w-full max-w-[2400px] overflow-x-auto rounded-card border border-line focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-cyan"
+      className="mx-auto w-full max-w-[2400px] overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus"
     >
       {/* border-separate + page-colored (base) background and spacing puts a thin gap
           in the page's own color between every cell, so the solid drafted tiles read
@@ -143,7 +143,7 @@ function DraftBoardInner({
           min-w-full lets the board stretch to fill wide viewports (no empty gutters on
           1440/2560 screens) while still growing past the container and scrolling
           horizontally when there are more seats than fit. */}
-      <table className="min-w-full border-separate border-spacing-[5px] bg-base text-xs">
+      <table className="min-w-full border-separate border-spacing-[5px] bg-ground text-xs">
         <caption className="sr-only">
           Draft board. Columns are draft seats, rows are rounds. Each cell names the
           overall pick number, and the drafted player when the pick has been made.
@@ -164,7 +164,7 @@ function DraftBoardInner({
               >
                 {teamName(seat)}
                 {seat === connectedUserSlot && (
-                  <span className="ml-1 text-[10px] font-semibold text-brand-cyan">(You)</span>
+                  <span className="ml-1 text-[10px] font-semibold text-accent">(You)</span>
                 )}
               </th>
             ))}
@@ -287,10 +287,10 @@ function DraftBoardInner({
                     ? ""
                     : pick
                       ? isYours
-                        ? "ring-2 ring-inset ring-brand-purple shadow-[0_0_16px_-1px_rgba(168,85,247,0.85)]"
+                        ? "ring-2 ring-inset ring-violet-ink shadow-[0_0_16px_-1px_rgba(168,85,247,0.85)]"
                         : ""
                       : isYours
-                        ? "ring-1 ring-inset ring-brand-purple/45"
+                        ? "ring-1 ring-inset ring-violet-ink/45"
                         : "";
 
                 return (
@@ -312,14 +312,14 @@ function DraftBoardInner({
                     className={`relative px-2.5 ${
                       isOnClock
                         ? `${placed ? "pb-[30px] pt-2" : "py-2"} align-middle`
-                        : `${placed ? "pb-[30px]" : "pb-2"} pt-[31px] align-bottom rounded-[4px]`
+                        : `${placed ? "pb-[30px]" : "pb-2"} pt-[31px] align-bottom `
                     } ${
                       isOnClock
-                        ? "otc-onclock-cell bg-brand-cyan/10"
+                        ? "otc-onclock-cell bg-accent/10"
                         : pick
                           ? posFill
                           : isYours
-                            ? "bg-brand-purple/10"
+                            ? "bg-violet/10"
                             : ""
                     } ${ring}`}
                   >
@@ -341,7 +341,7 @@ function DraftBoardInner({
                           <span
                             aria-hidden="true"
                             title={`Traded pick, now owned by ${newOwner}`}
-                            className="flex min-w-0 items-center gap-1 rounded-[4px] border border-brand-cyan/40 bg-brand-cyan/15 px-1 py-px text-[9px] font-semibold text-brand-cyan"
+                            className="flex min-w-0 items-center gap-1 border border-accent/40 bg-accent/15 px-1 py-px text-[9px] font-semibold text-accent"
                           >
                             <ArrowLeftRight aria-hidden="true" className="h-2.5 w-2.5 shrink-0" />
                             <span className="truncate">{newOwner}</span>
@@ -359,7 +359,7 @@ function DraftBoardInner({
                         <span className="absolute left-1.5 top-1 flex items-center gap-1 text-[10px] font-medium text-ink-subtle">
                           #{pickNo}
                           {isYours && (
-                            <User aria-hidden="true" className="h-3 w-3 text-brand-purple" />
+                            <User aria-hidden="true" className="h-3 w-3 text-violet-ink" />
                           )}
                           {/* Value-vs-ADP indicator: one unique icon per verdict,
                               same spot in every cell. Decorative here because the
@@ -379,7 +379,7 @@ function DraftBoardInner({
                           <span
                             aria-hidden="true"
                             title={`Traded pick, now owned by ${newOwner}`}
-                            className="absolute right-1 top-1 flex min-w-0 max-w-[60%] items-center gap-1 rounded-[4px] border border-brand-cyan/40 bg-brand-cyan/15 px-1 py-px text-[9px] font-semibold text-brand-cyan"
+                            className="absolute right-1 top-1 flex min-w-0 max-w-[60%] items-center gap-1 border border-accent/40 bg-accent/15 px-1 py-px text-[9px] font-semibold text-accent"
                           >
                             <ArrowLeftRight aria-hidden="true" className="h-2.5 w-2.5 shrink-0" />
                             <span className="truncate">{newOwner}</span>
@@ -409,7 +409,7 @@ function DraftBoardInner({
                           <span className="block font-medium text-ink">{stateText}</span>
                         )}
                         {isLast && (
-                          <span className="mt-1 block text-[10px] font-semibold text-brand-cyan">
+                          <span className="mt-1 block text-[10px] font-semibold text-accent">
                             Last pick
                           </span>
                         )}
@@ -427,11 +427,11 @@ function DraftBoardInner({
                         className={`absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 px-1.5 py-[3px] text-[9px] font-bold uppercase tracking-wide ${
                           // Matches the cell's own corner: 6px on the on-the-clock
                           // cell (set in globals.css), 4px everywhere else.
-                          isOnClock ? "rounded-b-[6px]" : "rounded-b-[4px]"
+                          isOnClock ? "" : ""
                         } ${
                           placed.side === "a"
-                            ? "bg-brand-purple text-black"
-                            : "bg-brand-cyan text-black"
+                            ? "bg-violet text-black"
+                            : "bg-lamp text-black"
                         }`}
                       >
                         <span className="flex min-w-0 items-center gap-1">
@@ -486,7 +486,7 @@ function CellShell({
       onClick={onSelect}
       // Fills the cell so the tap target is the whole tile, which is already
       // wider and taller than the 44px floor.
-      className="block h-full w-full min-h-11 cursor-pointer text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-cyan"
+      className="block h-full w-full min-h-11 cursor-pointer text-left focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus"
     >
       {children}
     </button>

@@ -44,12 +44,12 @@ import { BeaconValueIcon, BEACON_SOURCE_SLUG } from "@/components/beacon-value-i
  *  one thing to change rather than four. Written out in full because Tailwind
  *  only generates classes it can see literally in the source. */
 const MEDAL_TONE: Record<number, string> = {
-  1: "border-[#F5C518]/60 bg-[#F5C518]/15 text-[#F5C518] shadow-[0_0_18px_-7px_rgba(245,197,24,0.9)]",
-  2: "border-[#C7CDD6]/60 bg-[#C7CDD6]/15 text-[#C7CDD6] shadow-[0_0_18px_-7px_rgba(199,205,214,0.9)]",
-  3: "border-[#CE8946]/60 bg-[#CE8946]/15 text-[#CE8946] shadow-[0_0_18px_-7px_rgba(206,137,70,0.9)]",
+  1: "border-lamp bg-lamp text-on-lamp",
+  2: "border-line bg-ink text-ground",
+  3: "border-line bg-wash text-ink",
 };
 
-const PLAIN_TONE = "border-line-accent bg-base/70 text-ink-muted";
+const PLAIN_TONE = "border-line text-ink";
 
 /**
  * The value pill, in the color of the tag it sits beside.
@@ -62,9 +62,9 @@ const PLAIN_TONE = "border-line-accent bg-base/70 text-ink-muted";
  */
 const VALUE_TONE: Record<"loaded" | "rebuilder", string> = {
   loaded:
-    "border-signal-success/50 bg-signal-success/10 text-ink shadow-[0_0_18px_-9px_rgba(16,185,129,0.8)]",
+    "border-line text-ink",
   rebuilder:
-    "border-brand-purple/50 bg-brand-purple/10 text-ink shadow-[0_0_18px_-9px_rgba(168,85,247,0.8)]",
+    "border-violet bg-violet text-on-violet",
 };
 
 const SIZE = {
@@ -88,7 +88,7 @@ export function TeamStandingFigure({
   const sentence = describeStandingFigure(input);
   if (!sentence) return null;
 
-  const base = `inline-flex items-center whitespace-nowrap rounded-full border font-bold tracking-tight ${dims.pill}`;
+  const base = `inline-flex items-center whitespace-nowrap border font-bold tracking-tight ${dims.pill}`;
 
   if (hasValueFigure(input)) {
     return (

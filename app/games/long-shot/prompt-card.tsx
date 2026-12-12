@@ -58,7 +58,7 @@ export const PromptCard = forwardRef<
       </div>
 
       {pastDay && (
-        <p className="mt-5 text-sm text-brand-purple-light">
+        <p className="mt-5 text-sm text-violet-ink">
           Film Room: {prompt.gameDate === addDays(today, -1) ? "yesterday's puzzle" : "a past puzzle"} ({longDayLabel(prompt.gameDate)}). Today&apos;s opens after your Hurry-Up.
         </p>
       )}
@@ -66,7 +66,7 @@ export const PromptCard = forwardRef<
       <h2
         ref={headingRef}
         tabIndex={-1}
-        className="mt-6 text-2xl font-semibold leading-snug tracking-tight text-ink focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-cyan sm:text-3xl"
+        className="mt-6 text-2xl font-semibold leading-snug tracking-tight text-ink focus:outline-none focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-focus sm:text-3xl"
       >
         {prompt.promptText}
       </h2>
@@ -83,7 +83,7 @@ export const PromptCard = forwardRef<
             type="button"
             disabled={!chosen || busy}
             onClick={() => chosen && onAnswer(chosen)}
-            className="inline-flex h-12 min-w-[44px] items-center justify-center rounded-card bg-brand-cyan px-6 text-base font-bold text-[#07070D] transition-colors hover:bg-brand-cyan-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex h-12 min-w-[44px] items-center justify-center bg-lamp px-6 text-base font-bold text-[#07070D] transition-colors hover:bg-lamp focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-50"
           >
             Answer
           </button>
@@ -93,7 +93,7 @@ export const PromptCard = forwardRef<
                 type="button"
                 disabled={busy}
                 onClick={onSkip}
-                className="inline-flex h-12 items-center justify-center rounded-card border border-line px-5 text-sm font-semibold text-ink hover:border-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-purple disabled:opacity-50"
+                className="inline-flex h-12 items-center justify-center border border-line px-5 text-sm font-semibold text-ink hover:border-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-violet-ink disabled:opacity-50"
               >
                 Skip
               </button>
@@ -101,7 +101,7 @@ export const PromptCard = forwardRef<
                 type="button"
                 disabled={busy}
                 onClick={onEnd}
-                className="inline-flex h-12 items-center justify-center rounded-card border border-line px-5 text-sm font-semibold text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-purple disabled:opacity-50"
+                className="inline-flex h-12 items-center justify-center border border-line px-5 text-sm font-semibold text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-violet-ink disabled:opacity-50"
               >
                 End practice
               </button>

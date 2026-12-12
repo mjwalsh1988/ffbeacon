@@ -22,7 +22,7 @@ export function MiniTrade({
   nowMs: number;
 }) {
   return (
-    <article className="rounded-card border border-line bg-base/50 p-3">
+    <article className="border border-line bg-ground/50 p-3">
       <div className="mb-2 flex items-center justify-between gap-2 text-[11px] text-ink-subtle">
         <span className="truncate">{trade.formatDisplay ?? "Unmatched format"}</span>
         {trade.createdAtSleeper && (
@@ -51,9 +51,9 @@ export function MiniTrade({
                   return (
                     <li
                       key={`p-${p.sleeperPlayerId}`}
-                      className={`inline-flex items-center rounded border px-1.5 py-0.5 text-xs ${
+                      className={`inline-flex items-center border px-1.5 py-0.5 text-xs ${
                         isFocus
-                          ? "border-brand-cyan/60 bg-brand-cyan/10 font-semibold text-brand-cyan"
+                          ? "border-accent/60 bg-accent/10 font-semibold text-accent"
                           : "border-line bg-surface/80 text-ink"
                       }`}
                     >
@@ -64,7 +64,7 @@ export function MiniTrade({
                 {side.picks.map((pick, i) => (
                   <li
                     key={`k-${i}`}
-                    className="inline-flex items-center rounded border border-brand-purple/40 bg-brand-purple/10 px-1.5 py-0.5 text-xs font-medium text-brand-purple"
+                    className="inline-flex items-center border border-violet-ink/40 bg-violet/10 px-1.5 py-0.5 text-xs font-medium text-violet-ink"
                   >
                     {pick.label}
                   </li>

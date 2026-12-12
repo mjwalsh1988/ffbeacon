@@ -31,10 +31,10 @@ export function WeekRail({
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`inline-flex min-h-11 items-center gap-1.5 rounded-card border px-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
+                className={`inline-flex min-h-11 items-center gap-1.5 border px-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                   active
-                    ? "border-brand-purple/60 bg-brand-purple/10 text-brand-purple-light"
-                    : "border-line bg-base text-ink-muted hover:border-brand-purple/60 hover:text-ink"
+                    ? "border-violet-ink/60 bg-violet/10 text-violet-ink"
+                    : "border-line bg-ground text-ink-muted hover:border-violet-ink/60 hover:text-ink"
                 }`}
               >
                 Week {week}

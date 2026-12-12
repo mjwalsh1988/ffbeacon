@@ -269,7 +269,7 @@ function CouponForm({
           type="checkbox"
           checked={active}
           onChange={(event) => setActive(event.target.checked)}
-          className="h-5 w-5 shrink-0 accent-brand-cyan"
+          className="h-5 w-5 shrink-0 accent-accent"
         />
         Active
       </label>
@@ -319,7 +319,7 @@ export function CouponsManager({
                 <CopyCode code={coupon.code} />
               </div>
               <details className="mt-1">
-                <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan">
+                <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
                   Edit {coupon.code}
                 </summary>
                 <CouponForm coupon={coupon} products={products} onDone={() => undefined} />

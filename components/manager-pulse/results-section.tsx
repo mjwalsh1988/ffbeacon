@@ -129,7 +129,7 @@ function ResultRow({
 }) {
   const subId = sub ? `result-row-sub-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}` : undefined;
   return (
-    <div className="flex items-center justify-between gap-3 rounded-card border border-line bg-base/40 px-3 py-2">
+    <div className="flex items-center justify-between gap-3 border border-line bg-ground/40 px-3 py-2">
       <dt className="min-w-0 text-xs text-ink-muted">
         {label}
         {sub && (

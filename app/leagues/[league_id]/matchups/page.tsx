@@ -275,7 +275,7 @@ export default async function LeagueMatchupsPage({
             league name), so the section heading here is an h2. */}
         <section
           aria-labelledby="schedule-intro"
-          className="relative overflow-hidden rounded-modal border border-line-accent p-5 sm:p-6"
+          className="relative overflow-hidden border border-line-accent p-5 sm:p-6"
           style={{
             backgroundImage:
               "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.13) 0%, transparent 55%), radial-gradient(ellipse at 100% 0%, rgba(34, 211, 238, 0.10) 0%, transparent 60%)",
@@ -289,7 +289,7 @@ export default async function LeagueMatchupsPage({
                 "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
             }}
           />
-          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-brand-cyan">
+          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-accent">
             Week by week
           </p>
           <h2
@@ -776,7 +776,7 @@ function LuckPanel({
             return (
               <li
                 key={row.sleeperRosterId}
-                className="rounded-card border border-line bg-base/40 px-3 py-2"
+                className="border border-line bg-ground/40 px-3 py-2"
               >
                 <p className="flex items-baseline justify-between gap-2">
                   <span className="min-w-0">
@@ -811,7 +811,7 @@ function LuckPanel({
         in the standings.{" "}
         <Link
           href="/guides/fantasy-football-playoffs#luck-heading"
-          className="font-medium text-brand-cyan underline underline-offset-2 hover:text-brand-cyan/80"
+          className="font-medium text-accent underline underline-offset-2 hover:text-accent/80"
         >
           How luck and points for decide a playoff race
         </Link>
@@ -914,14 +914,14 @@ function SpotlightItem({
   const away = matchup.away;
   const prob = matchup.homeWinProb;
   return (
-    <li className="rounded-card border border-line bg-base/40 px-3 py-2">
-      <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+    <li className="border border-line bg-ground/40 px-3 py-2">
+      <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">
         {label}
       </p>
       <p className="mt-1 text-xs font-semibold text-ink">
         <Link
           href={href}
-          className="rounded-sm hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           {teamWithHandle(matchup.home)}
           {away ? ` vs ${teamWithHandle(away)}` : ""}
@@ -1013,12 +1013,12 @@ function ScheduleBodySkeleton() {
     <div
       role="status"
       aria-live="polite"
-      className="mt-6 rounded-modal border border-line bg-surface/50 p-6"
+      className="mt-6 border border-line bg-surface/50 p-6"
     >
       <p className="text-sm text-ink-muted">Loading the matchups</p>
       <div aria-hidden="true" className="mt-4 space-y-2">
         {[0, 1, 2, 3, 4, 5].map((i) => (
-          <div key={i} className="h-14 animate-pulse rounded-card bg-base/60 motion-reduce:animate-none" />
+          <div key={i} className="h-14 animate-pulse bg-ground/60 motion-reduce:animate-none" />
         ))}
       </div>
     </div>
@@ -1028,9 +1028,9 @@ function ScheduleBodySkeleton() {
 function Chip({ label, accent = false }: { label: string; accent?: boolean }) {
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium ${
+      className={`inline-flex items-center border px-2.5 py-1 text-xs font-medium ${
         accent
-          ? "border-brand-cyan/40 text-brand-cyan"
+          ? "border-accent/40 text-accent"
           : "border-line text-ink-muted"
       }`}
     >

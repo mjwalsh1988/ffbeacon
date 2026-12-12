@@ -83,14 +83,14 @@ export function GuideSubmissionAcceptForm({
   return (
     <section
       aria-labelledby={headingId}
-      className="rounded-card border border-brand-purple/50 bg-brand-purple/5 p-4 sm:p-5"
+      className="border border-violet-ink/50 bg-violet/5 p-4 sm:p-5"
     >
       {region}
       <h2
         id={headingId}
         className="flex items-center gap-2 text-base font-semibold text-ink"
       >
-        <MessageCircleQuestion aria-hidden="true" className="h-5 w-5 text-brand-cyan" />
+        <MessageCircleQuestion aria-hidden="true" className="h-5 w-5 text-accent" />
         Answer this community question
       </h2>
       <p className="mt-1 text-sm leading-relaxed text-ink-muted">
@@ -98,7 +98,7 @@ export function GuideSubmissionAcceptForm({
         {submitterEmail ? (
           <>
             {" "}
-            (<a className="text-brand-cyan hover:underline" href={`mailto:${submitterEmail}`}>
+            (<a className="text-accent hover:underline" href={`mailto:${submitterEmail}`}>
               {submitterEmail}
             </a>
             )
@@ -112,7 +112,7 @@ export function GuideSubmissionAcceptForm({
       {error && (
         <p
           role="alert"
-          className="mt-4 rounded-card border border-signal-danger bg-signal-danger/10 px-3 py-2 text-sm text-ink"
+          className="mt-4 border border-signal-danger bg-signal-danger/10 px-3 py-2 text-sm text-ink"
         >
           {error}
         </p>
@@ -125,10 +125,10 @@ export function GuideSubmissionAcceptForm({
             {(["question", "term"] as const).map((k) => (
               <label
                 key={k}
-                className={`inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-card border px-3 text-sm font-semibold ${
+                className={`inline-flex min-h-[44px] cursor-pointer items-center gap-2 border px-3 text-sm font-semibold ${
                   kind === k
-                    ? "border-brand-cyan bg-brand-cyan/10 text-ink"
-                    : "border-line bg-base text-ink-muted"
+                    ? "border-accent bg-accent/10 text-ink"
+                    : "border-line bg-ground text-ink-muted"
                 }`}
               >
                 <input
@@ -137,7 +137,7 @@ export function GuideSubmissionAcceptForm({
                   value={k}
                   checked={kind === k}
                   onChange={() => setKind(k)}
-                  className="h-4 w-4 accent-brand-cyan"
+                  className="h-4 w-4 accent-accent"
                 />
                 {k === "question" ? "Question" : "Term or metric"}
               </label>
@@ -155,7 +155,7 @@ export function GuideSubmissionAcceptForm({
             onChange={(e) => setTargetPageKey(e.target.value)}
             disabled={isGlobal}
             aria-describedby={isGlobal ? `${uid}-page-note` : undefined}
-            className="min-h-[44px] rounded-card border border-line bg-base px-3 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-60"
+            className="min-h-[44px] border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60"
           >
             {pages.map((p) => (
               <option key={p.page_key} value={p.page_key}>
@@ -170,7 +170,7 @@ export function GuideSubmissionAcceptForm({
           )}
         </div>
 
-        <div className="flex items-start gap-3 rounded-card border border-line bg-base/60 p-3">
+        <div className="flex items-start gap-3 border border-line bg-ground/60 p-3">
           <AdminSwitch
             checked={isGlobal}
             disabled={pending}
@@ -202,7 +202,7 @@ export function GuideSubmissionAcceptForm({
             value={heading}
             maxLength={GUIDE_HEADING_MAX}
             onChange={(e) => setHeading(e.target.value)}
-            className="min-h-[44px] rounded-card border border-line bg-base px-3 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="min-h-[44px] border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           />
         </div>
 
@@ -217,7 +217,7 @@ export function GuideSubmissionAcceptForm({
             rows={5}
             onChange={(e) => setBody(e.target.value)}
             placeholder={`Write the ${bodyLabel.toLowerCase()} the visitor was looking for.`}
-            className="min-h-[110px] rounded-card border border-line bg-base px-3 py-2 text-sm leading-relaxed text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="min-h-[110px] border border-line bg-ground px-3 py-2 text-sm leading-relaxed text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           />
         </div>
 
@@ -226,7 +226,7 @@ export function GuideSubmissionAcceptForm({
             type="button"
             disabled={pending}
             onClick={submit}
-            className="inline-flex min-h-[44px] items-center rounded-card border border-brand-cyan bg-brand-cyan/10 px-4 text-sm font-semibold text-ink hover:bg-brand-cyan/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-50"
+            className="inline-flex min-h-[44px] items-center border border-accent bg-accent/10 px-4 text-sm font-semibold text-ink hover:bg-accent/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
           >
             {pending ? "Publishing..." : "Publish answer"}
           </button>
@@ -234,7 +234,7 @@ export function GuideSubmissionAcceptForm({
             type="button"
             disabled={pending}
             onClick={() => router.push("/admin/signal-guide/submissions")}
-            className="inline-flex min-h-[44px] items-center rounded-card border border-line bg-base px-4 text-sm font-semibold text-ink hover:border-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-50"
+            className="inline-flex min-h-[44px] items-center border border-line bg-ground px-4 text-sm font-semibold text-ink hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
           >
             Cancel
           </button>

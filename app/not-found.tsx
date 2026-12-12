@@ -46,7 +46,7 @@ export default function NotFound() {
   return (
     <main id="main">
       <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
-        <p className="text-sm font-medium uppercase tracking-wider text-brand-cyan">Error 404</p>
+        <p className="text-sm font-medium uppercase tracking-wider text-accent">Error 404</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
           We could not find that page
         </h1>
@@ -58,7 +58,7 @@ export default function NotFound() {
 
         <Link
           href="/"
-          className="mt-6 inline-flex min-h-11 items-center gap-1.5 rounded-card bg-beacon px-5 py-3 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="mt-6 inline-flex min-h-11 items-center gap-1.5 bg-violet px-5 py-3 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           Go to the home page
           <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -73,7 +73,7 @@ export default function NotFound() {
               <li key={link.href}>
                 <Link
                   href={link.href}
-                  className="flex h-full min-h-11 flex-col rounded-card border border-line bg-surface/60 p-4 transition-colors hover:border-brand-cyan/50 hover:bg-ink/[0.03] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                  className="flex h-full min-h-11 flex-col border border-line bg-surface/60 p-4 transition-colors hover:border-accent/50 hover:bg-ink/[0.03] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   <span className="text-sm font-semibold text-ink">{link.label}</span>
                   <span className="mt-1 text-sm leading-relaxed text-ink-muted">{link.body}</span>

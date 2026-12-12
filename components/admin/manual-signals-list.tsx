@@ -73,7 +73,7 @@ export function ManualSignalsList({ signals }: { signals: ManualSignalItem[] }) 
         <p
           ref={emptyRef}
           tabIndex={-1}
-          className="rounded-card border border-line bg-surface/40 p-6 text-sm text-ink-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="border border-line bg-surface/40 p-6 text-sm text-ink-muted focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           No active manual signals.
         </p>
@@ -82,7 +82,7 @@ export function ManualSignalsList({ signals }: { signals: ManualSignalItem[] }) 
           {items.map((s) => (
             <li
               key={s.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-surface/60 p-4"
+              className="flex flex-wrap items-center justify-between gap-3 border border-line bg-surface/60 p-4"
             >
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-ink">
@@ -108,7 +108,7 @@ export function ManualSignalsList({ signals }: { signals: ManualSignalItem[] }) 
                 disabled={pendingId === s.id}
                 aria-label={`Deactivate manual signal for ${s.subject}`}
                 onClick={() => deactivate(s.id)}
-                className="min-h-[44px] rounded-card border border-line bg-base px-3 text-sm font-semibold text-ink hover:border-signal-danger focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-50"
+                className="min-h-[44px] border border-line bg-ground px-3 text-sm font-semibold text-ink hover:border-signal-danger focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
               >
                 {pendingId === s.id ? "Removing..." : "Deactivate"}
               </button>

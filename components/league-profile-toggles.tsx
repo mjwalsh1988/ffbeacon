@@ -42,18 +42,18 @@ type ToggleSize = keyof typeof SIZE;
 type ToggleVariant = "stack" | "list";
 
 const BASE =
-  "inline-flex shrink-0 items-center justify-center rounded-full border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+  "inline-flex shrink-0 items-center justify-center border transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 /** Off is never a dimmed gray: on a near-black page that reads as disabled
  *  rather than as off, and these are always operable. */
 const OFF_TONE =
-  "border-line-accent bg-base/60 text-brand-cyan hover:border-brand-cyan/60 hover:bg-brand-cyan/10";
+  "border-line-accent bg-ground/60 text-accent hover:border-accent/60 hover:bg-accent/10";
 
 const FEATURED_ON_TONE =
-  "border-signal-warning/70 bg-signal-warning/15 text-signal-warning shadow-[0_0_16px_-6px_rgba(245,158,11,0.9)] hover:bg-signal-warning/25";
+  "border-signal-warning/70 bg-signal-warning/15 text-signal-warning hover:bg-signal-warning/25";
 
 const SHOWN_ON_TONE =
-  "border-brand-cyan/70 bg-brand-cyan/15 text-brand-cyan shadow-[0_0_16px_-6px_rgba(34,211,238,0.9)] hover:bg-brand-cyan/25";
+  "border-accent/70 bg-accent/15 text-accent hover:bg-accent/25";
 
 /** The wash inside a "shown" eye. Translucent on purpose: a solid fill closes
  *  the pupil up and the glyph stops reading as an eye. */

@@ -32,18 +32,18 @@ export function SaveHandleNotice({
 
   return (
     <p
-      className={`mt-4 flex items-start gap-2.5 rounded-card border border-line bg-base/50 p-3 text-sm leading-relaxed text-ink-muted ${className}`}
+      className={`mt-4 flex items-start gap-2.5 border border-line bg-ground/50 p-3 text-sm leading-relaxed text-ink-muted ${className}`}
     >
       <UserPlus
         aria-hidden="true"
-        className="mt-0.5 h-4 w-4 shrink-0 text-brand-cyan"
+        className="mt-0.5 h-4 w-4 shrink-0 text-accent"
       />
       {state === "guest" ? (
         <span>
           Tired of typing this?{" "}
           <Link
             href={loginHref}
-            className="font-medium text-brand-purple underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="font-medium text-violet-ink underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             Create a free account
           </Link>{" "}

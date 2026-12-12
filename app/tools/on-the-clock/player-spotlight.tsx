@@ -49,19 +49,19 @@ const VARIANT: Record<Variant, { label: string; sub: string; icon: LucideIcon; a
     label: "Pure Value",
     sub: "Highest value left on the board",
     icon: TrendingUp,
-    accent: "text-brand-purple",
+    accent: "text-violet-ink",
   },
   need: {
     label: "Roster Need",
     sub: "Best fit for your roster",
     icon: Target,
-    accent: "text-brand-cyan",
+    accent: "text-accent",
   },
   aligned: {
     label: "Value and need align",
     sub: "The top value player is also your biggest need",
     icon: Sparkles,
-    accent: "text-brand-cyan",
+    accent: "text-accent",
   },
 };
 
@@ -69,13 +69,13 @@ const VARIANT: Record<Variant, { label: string; sub: string; icon: LucideIcon; a
 const TONE: Record<RationaleTone, { icon: LucideIcon; border: string; icon_bg: string }> = {
   value: {
     icon: Gem,
-    border: "border-l-brand-purple/70",
-    icon_bg: "border-brand-purple/40 bg-brand-purple/10 text-brand-purple",
+    border: "border-l-violet-ink/70",
+    icon_bg: "border-violet-ink/40 bg-violet/10 text-violet-ink",
   },
   lineup: {
     icon: ListChecks,
-    border: "border-l-brand-cyan/70",
-    icon_bg: "border-brand-cyan/40 bg-brand-cyan/10 text-brand-cyan",
+    border: "border-l-accent/70",
+    icon_bg: "border-accent/40 bg-accent/10 text-accent",
   },
   timing: {
     icon: Hourglass,
@@ -139,18 +139,18 @@ function Stat({
 }) {
   const border =
     emphasis === "purple"
-      ? "border-brand-purple/40"
+      ? "border-violet-ink/40"
       : emphasis === "cyan"
-        ? "border-brand-cyan/40"
+        ? "border-accent/40"
         : "border-line";
   const tone =
     emphasis === "purple"
-      ? "text-brand-purple"
+      ? "text-violet-ink"
       : emphasis === "cyan"
-        ? "text-brand-cyan"
+        ? "text-accent"
         : "text-ink";
   return (
-    <div className={`min-w-0 rounded-card border ${border} bg-base/50 px-3 py-2`}>
+    <div className={`min-w-0 border ${border} bg-ground/50 px-3 py-2`}>
       <dt className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
         {shortLabel ? (
           <>
@@ -191,11 +191,11 @@ function RationaleCard({ point }: { point: RationalePoint }) {
   const Icon = t.icon;
   return (
     <li
-      className={`flex gap-3 rounded-card border border-line border-l-2 ${t.border} bg-base/40 p-3`}
+      className={`flex gap-3 border border-line border-l-2 ${t.border} bg-ground/40 p-3`}
     >
       <span
         aria-hidden="true"
-        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-card border ${t.icon_bg}`}
+        className={`flex h-8 w-8 shrink-0 items-center justify-center border ${t.icon_bg}`}
       >
         <Icon className="h-4 w-4" />
       </span>
@@ -237,7 +237,7 @@ function FinishStrip({
 }) {
   const plural = POSITION_PLURAL[position] ?? "players";
   return (
-    <div className="rounded-card border border-line bg-base/50 px-3 py-2.5">
+    <div className="border border-line bg-ground/50 px-3 py-2.5">
       <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
         Season finishes{scoringLabel ? `, ${scoringLabel} scoring` : ""}
       </p>
@@ -245,14 +245,14 @@ function FinishStrip({
         {finishes.map((f) => (
           <li
             key={f.season}
-            className="min-w-0 rounded-card border border-line bg-surface px-2.5 py-1.5 text-center"
+            className="min-w-0 border border-line bg-surface px-2.5 py-1.5 text-center"
           >
             <span aria-hidden="true" className="block text-[11px] font-semibold text-ink-muted">
               {f.season}
             </span>
             <span
               aria-hidden="true"
-              className="mt-0.5 block font-mono text-base font-bold tabular-nums text-brand-cyan"
+              className="mt-0.5 block font-mono text-base font-bold tabular-nums text-accent"
             >
               {position}
               {f.finish}
@@ -280,7 +280,7 @@ function StealBadge({ verdict, category }: { verdict: string; category: string }
   const Icon = positive ? Sparkles : TrendingDown;
   return (
     <p
-      className={`inline-flex max-w-full items-start gap-1.5 rounded-card border px-2.5 py-1.5 text-xs font-semibold leading-snug ${
+      className={`inline-flex max-w-full items-start gap-1.5 border px-2.5 py-1.5 text-xs font-semibold leading-snug ${
         positive
           ? "border-emerald-400/40 bg-emerald-400/10 text-emerald-300"
           : "border-amber-500/40 bg-amber-500/10 text-amber-200"
@@ -366,7 +366,7 @@ export function PlayerSpotlight({
   return (
     <article
       aria-label={`${heading}. ${p ? p.name : "No recommendation yet"}`}
-      className="relative overflow-hidden rounded-modal border border-line bg-surface/60 p-5 sm:p-6"
+      className="relative overflow-hidden border border-line bg-surface/60 p-5 sm:p-6"
       style={{
         boxShadow: "0 0 90px -50px rgba(34, 211, 238, 0.5)",
         backgroundImage:
@@ -386,7 +386,7 @@ export function PlayerSpotlight({
       <div className="flex items-center gap-2">
         <span
           aria-hidden="true"
-          className="flex h-8 w-8 items-center justify-center rounded-card border border-line bg-base text-brand-cyan"
+          className="flex h-8 w-8 items-center justify-center border border-line bg-ground text-accent"
         >
           <Icon className="h-4 w-4" />
         </span>
@@ -422,7 +422,7 @@ export function PlayerSpotlight({
                 Wilson, image" landing right before "Garrett Wilson, heading". */}
             <div
               aria-hidden="true"
-              className="relative shrink-0 self-start overflow-hidden rounded-modal border border-line bg-base [&_img]:rounded-none [&_img]:border-0 [&_span]:rounded-none [&_span]:border-0 [&_img]:!size-[5.5rem] [&_span]:!size-[5.5rem] sm:[&_img]:!size-24 sm:[&_span]:!size-24"
+              className="relative shrink-0 self-start overflow-hidden border border-line bg-ground [&_img]:border-0 [&_span]:border-0 [&_img]:!size-[5.5rem] [&_span]:!size-[5.5rem] sm:[&_img]:!size-24 sm:[&_span]:!size-24"
               style={{ boxShadow: "0 0 40px -20px rgba(168, 85, 247, 0.6)" }}
             >
               <PlayerHeadshot sleeperId={p.sleeperId} name={p.name} position={p.position} size={96} />
@@ -494,7 +494,7 @@ export function PlayerSpotlight({
 
             <div className="mt-3 flex flex-wrap items-start gap-2">
               {data.filledSlot && (
-                <p className="inline-flex items-center gap-1 rounded-full border border-brand-cyan/40 px-2.5 py-1 text-xs font-semibold text-brand-cyan">
+                <p className="inline-flex items-center gap-1 border border-accent/40 px-2.5 py-1 text-xs font-semibold text-accent">
                   Fills your open {data.filledSlot} slot
                 </p>
               )}
@@ -514,7 +514,7 @@ export function PlayerSpotlight({
             {rationale.length > 0 && (
               <div className="mt-4">
                 <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-ink-muted">
-                  <Lightbulb aria-hidden="true" className="h-3.5 w-3.5 text-brand-cyan" />
+                  <Lightbulb aria-hidden="true" className="h-3.5 w-3.5 text-accent" />
                   Why we are calling this pick
                 </h4>
                 <ul role="list" className="mt-2 grid gap-2 lg:grid-cols-2">
@@ -543,7 +543,7 @@ export function PlayerSpotlight({
             ) : null}
 
             {caveat && (
-              <p className="mt-3 flex items-start gap-2 rounded-card border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-200">
+              <p className="mt-3 flex items-start gap-2 border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-200">
                 <AlertTriangle aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 <span>
                   <span className="font-semibold">Worth knowing. </span>

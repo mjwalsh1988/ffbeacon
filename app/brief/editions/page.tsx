@@ -122,8 +122,8 @@ export default async function BriefEditionsPage() {
         />
 
         {briefs.length === 0 ? (
-          <p className="mt-6 rounded-card border border-dashed border-line bg-base/40 px-6 py-10 text-center text-sm text-ink-muted">
-            No edition has been published yet. The latest reports are on <Link href="/brief" className="font-semibold text-brand-cyan underline underline-offset-2">the Brief hub</Link>.
+          <p className="mt-6 border border-dashed border-line bg-ground/40 px-6 py-10 text-center text-sm text-ink-muted">
+            No edition has been published yet. The latest reports are on <Link href="/brief" className="font-semibold text-accent underline underline-offset-2">the Brief hub</Link>.
           </p>
         ) : (
           groups.map((g) => (
@@ -135,12 +135,12 @@ export default async function BriefEditionsPage() {
                 {g.briefs.map((b) => {
                   const period = formatPeriod(b.periodStart, b.periodEnd);
                   return (
-                    <li key={b.slug} className="rounded-card border border-line bg-surface/40 p-4 sm:p-5">
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-cyan">{periodLabel(b.week, b.phase)}</p>
+                    <li key={b.slug} className="border border-line bg-surface/40 p-4 sm:p-5">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">{periodLabel(b.week, b.phase)}</p>
                       <h3 className="mt-1 text-base font-semibold leading-snug text-ink sm:text-lg">
                         <Link
                           href={`/brief/${b.slug}`}
-                          className="hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                          className="hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                         >
                           {b.title}
                         </Link>

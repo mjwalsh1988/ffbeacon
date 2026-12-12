@@ -93,7 +93,7 @@ export type WrittenSectionsSettings = Pick<
   "resultLabel" | "neutralLabel" | "neutralThresholdPct" | "blowoutLabel" | "blowoutThresholdPct"
 >;
 
-const LINK_CLASS = "font-medium text-brand-cyan underline underline-offset-2 hover:text-brand-cyan/80";
+const LINK_CLASS = "font-medium text-accent underline underline-offset-2 hover:text-accent/80";
 
 export function WrittenSections({ settings }: { settings: WrittenSectionsSettings }) {
   const faq = buildTradeCalculatorFaq(settings);
@@ -125,7 +125,7 @@ function InfoCard({
   children: ReactNode;
 }) {
   return (
-    <div className="flex flex-col rounded-modal border border-line bg-surface/40 p-5 sm:p-6">
+    <div className="flex flex-col border border-line bg-surface/40 p-5 sm:p-6">
       <div className="flex items-center gap-3">
         <FeatureIconTile icon={icon} tone={tone} size="md" />
         <h3 className="text-base font-semibold leading-tight text-ink sm:text-lg">{title}</h3>
@@ -209,25 +209,25 @@ function MarginScale({ settings }: { settings: WrittenSectionsSettings }) {
   const resultWidth = ((blowout - neutral) / top) * 100;
 
   return (
-    <figure className="rounded-card border border-line bg-base/40 p-4">
+    <figure className="border border-line bg-ground/40 p-4">
       <figcaption className="text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">
         How a margin reads
       </figcaption>
       <div aria-hidden="true" className="pointer-events-none mt-3 flex h-3 gap-[2px]">
-        <span className="rounded-l-full bg-ink-subtle/60" style={{ width: `${nearEvenWidth}%` }} />
-        <span className="bg-brand-cyan" style={{ width: `${resultWidth}%` }} />
-        <span className="flex-1 rounded-r-full bg-brand-purple" />
+        <span className="bg-ink-subtle/60" style={{ width: `${nearEvenWidth}%` }} />
+        <span className="bg-lamp" style={{ width: `${resultWidth}%` }} />
+        <span className="flex-1 bg-violet" />
       </div>
       <ul role="list" className="mt-3 space-y-1.5 text-sm">
         <li className="flex items-start gap-2">
-          <span aria-hidden="true" className="mt-1 h-3 w-3 shrink-0 rounded-sm bg-ink-subtle/60" />
+          <span aria-hidden="true" className="mt-1 h-3 w-3 shrink-0 bg-ink-subtle/60" />
           <span>
             <span className="font-mono font-semibold tabular-nums text-ink">Under {neutral}%</span>
             <span className="text-ink-muted">: {settings.neutralLabel}, no winner named</span>
           </span>
         </li>
         <li className="flex items-start gap-2">
-          <span aria-hidden="true" className="mt-1 h-3 w-3 shrink-0 rounded-sm bg-brand-cyan" />
+          <span aria-hidden="true" className="mt-1 h-3 w-3 shrink-0 bg-lamp" />
           <span>
             <span className="font-mono font-semibold tabular-nums text-ink">
               {neutral}% to under {blowout}%
@@ -236,7 +236,7 @@ function MarginScale({ settings }: { settings: WrittenSectionsSettings }) {
           </span>
         </li>
         <li className="flex items-start gap-2">
-          <span aria-hidden="true" className="mt-1 h-3 w-3 shrink-0 rounded-sm bg-brand-purple" />
+          <span aria-hidden="true" className="mt-1 h-3 w-3 shrink-0 bg-violet" />
           <span>
             <span className="font-mono font-semibold tabular-nums text-ink">{blowout}% and up</span>
             <span className="text-ink-muted">: {settings.blowoutLabel}, a side is still named</span>
@@ -303,7 +303,7 @@ function FaqSection({ faq }: { faq: TradeCalculatorFaqEntry[] }) {
       </div>
 
       <div>
-        <h3 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-cyan">Where to go next</h3>
+        <h3 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">Where to go next</h3>
         <ul role="list" className="mt-3 grid gap-3 md:grid-cols-3">
           <li>
             <LinkTile

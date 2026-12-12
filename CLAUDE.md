@@ -21,8 +21,16 @@ Do not add feature documentation to this file.
 - ~/Desktop/dynasty-price-check is a read-only reference. A feature ported
   from it must match its behavior, layout, default states and interactions
   (cite its file paths and line numbers in the final report), and always uses
-  FF Beacon visuals: dark mode, purple #A855F7, cyan #22D3EE, Geist fonts.
-  Diverge only with approval given beforehand.
+  FF Beacon visuals, the Signal Sheet design described below, never the
+  reference's own look. Diverge only with approval given beforehand.
+- FF Beacon visuals are Signal Sheet, in two editions set by data-edition on
+  the root element: night (the default, ground #121019, ink #EDEEE9) and day
+  (ground #EDEEE9, ink #111312, white fields). Beacon violet #5A1EF5, lamp
+  yellow #EEF23B and flare red #B92D14 are fills. Fonts are Big Shoulders
+  (display), Schibsted Grotesk (reading and UI) and Martian Mono (figures).
+  Zero corner radius, rules in place of cards, no gradients outside the logo.
+  Every color is a theme token from tailwind.config.ts and app/globals.css,
+  where the shared ss- part classes also live. Never hardcode a color.
 
 ## Punctuation
 

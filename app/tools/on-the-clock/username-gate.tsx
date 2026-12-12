@@ -95,7 +95,7 @@ export function UsernameGate({
     <form
       onSubmit={submit}
       aria-describedby="otc-username-help"
-      className="relative overflow-hidden rounded-modal border border-brand-purple/30 bg-surface p-5 sm:p-6"
+      className="relative overflow-hidden border border-violet-ink/30 bg-surface p-5 sm:p-6"
       style={{
         boxShadow: "0 0 90px -36px rgba(168, 85, 247, 0.55)",
         backgroundImage:
@@ -127,7 +127,7 @@ export function UsernameGate({
             placeholder="your-sleeper-handle"
             aria-describedby={formError ? errorId : undefined}
             aria-invalid={formError ? true : undefined}
-            className="mt-2 w-full rounded-card border border-line bg-base px-3 py-2.5 text-sm placeholder:text-ink-subtle focus:border-brand-purple focus:outline-none focus:ring-2 focus:ring-brand-purple/30"
+            className="mt-2 w-full border border-line bg-ground px-3 py-2.5 text-sm placeholder:text-ink-subtle focus:border-violet-ink focus:outline-none focus:ring-2 focus:ring-violet-ink/30"
           />
         </div>
         <div>
@@ -141,14 +141,14 @@ export function UsernameGate({
             pattern="[0-9]{4}"
             value={season}
             onChange={(e) => setSeason(e.target.value)}
-            className="mt-2 w-full rounded-card border border-line bg-base px-3 py-2.5 text-sm font-mono tabular-nums focus:border-brand-purple focus:outline-none focus:ring-2 focus:ring-brand-purple/30"
+            className="mt-2 w-full border border-line bg-ground px-3 py-2.5 text-sm font-mono tabular-nums focus:border-violet-ink focus:outline-none focus:ring-2 focus:ring-violet-ink/30"
           />
         </div>
         <div className="md:self-end">
           <button
             type="submit"
             disabled={busy || !username.trim()}
-            className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-card bg-beacon px-5 text-sm font-semibold text-black transition-opacity hover:opacity-90 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan md:w-auto"
+            className="inline-flex h-11 w-full items-center justify-center gap-1.5 bg-violet px-5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 disabled:opacity-50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus md:w-auto"
           >
             <Search aria-hidden="true" className="h-3.5 w-3.5" />
             {saving ? "Saving..." : pending ? "Finding..." : "Find my drafts"}
@@ -168,7 +168,7 @@ export function UsernameGate({
             type="checkbox"
             checked={save}
             onChange={(e) => setSave(e.target.checked)}
-            className="h-4 w-4 shrink-0 rounded border-line bg-base text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="h-4 w-4 shrink-0 border-line bg-ground text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           />
           Save this as my Sleeper username
         </label>

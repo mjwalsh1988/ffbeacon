@@ -96,10 +96,10 @@ function TeamBlock({
 /* ---------- Weather ---------- */
 
 const BAND_STYLE: Record<WeatherBand, { icon: LucideIcon; chip: string }> = {
-  unknown: { icon: CloudOff, chip: "border-line bg-base/60 text-ink-muted" },
-  indoors: { icon: Home, chip: "border-line bg-base/60 text-ink-muted" },
+  unknown: { icon: CloudOff, chip: "border-line bg-ground/60 text-ink-muted" },
+  indoors: { icon: Home, chip: "border-line bg-ground/60 text-ink-muted" },
   clear: { icon: Sun, chip: "border-signal-success/40 bg-signal-success/10 text-signal-success" },
-  watch: { icon: Wind, chip: "border-brand-cyan/40 bg-brand-cyan/10 text-brand-cyan" },
+  watch: { icon: Wind, chip: "border-accent/40 bg-accent/10 text-accent" },
   downgrade: { icon: Wind, chip: "border-signal-warning/50 bg-signal-warning/10 text-signal-warning" },
   heavy: { icon: Wind, chip: "border-[#F87171]/50 bg-[#F87171]/10 text-[#F87171]" },
 };
@@ -116,7 +116,7 @@ export function WeatherChip({ weather }: { weather: GameWeather | null }) {
   const Icon = bandIcon(read, weather);
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${BAND_STYLE[read.band].chip}`}
+      className={`inline-flex items-center gap-1.5 border px-2.5 py-1 text-xs font-semibold ${BAND_STYLE[read.band].chip}`}
     >
       <Icon aria-hidden="true" className="h-3.5 w-3.5" />
       {read.label}
@@ -126,7 +126,7 @@ export function WeatherChip({ weather }: { weather: GameWeather | null }) {
 
 function WeatherStat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="min-w-0 rounded-xl border border-line/80 bg-base/60 px-2.5 py-2">
+    <div className="min-w-0 border border-line/80 bg-ground/60 px-2.5 py-2">
       <dt className="text-[10px] font-semibold uppercase tracking-[0.1em] text-ink-subtle">{label}</dt>
       <dd className="mt-0.5 font-mono text-sm font-bold tabular-nums text-ink">{value}</dd>
     </div>
@@ -158,7 +158,7 @@ export function WeatherBlock({
   const from = windDirectionWord(weather?.windDirDeg ?? null);
 
   return (
-    <div className="rounded-2xl border border-line bg-base/50 p-3 sm:p-4">
+    <div className="border border-line bg-ground/50 p-3 sm:p-4">
       <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
         <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">Weather</span>
         <WeatherChip weather={weather} />
@@ -241,10 +241,10 @@ export function ResultCard({ game, scoringLabel }: { game: GameResult; scoringLa
     <article
       id={headingId}
       aria-labelledby={`${headingId}-h`}
-      className="scroll-mt-32 rounded-3xl p-px xl:scroll-mt-28"
+      className="scroll-mt-32 p-px xl:scroll-mt-28"
       style={{ backgroundImage: strip(game.away, game.home) }}
     >
-      <div className="flex h-full flex-col rounded-[calc(1.5rem-1px)] p-4 sm:p-5" style={{ background: CARD_BACKGROUND }}>
+      <div className="flex h-full flex-col p-4 sm:p-5" style={{ background: CARD_BACKGROUND }}>
         <h3 id={`${headingId}-h`} className="text-base font-bold leading-snug tracking-tight text-ink sm:text-lg">
           {game.recapHeadline ? (
             <>
@@ -279,17 +279,17 @@ export function ResultCard({ game, scoringLabel }: { game: GameResult; scoringLa
         {(game.coverText || totalText) && (
           <ul role="list" className="mt-3 flex flex-wrap gap-1.5 text-xs">
             {game.spreadText && (
-              <li className="rounded-full border border-line bg-base/60 px-2.5 py-1 text-ink-muted">
+              <li className="border border-line bg-ground/60 px-2.5 py-1 text-ink-muted">
                 Closed {named(game.spreadText)}
               </li>
             )}
             {game.coverText && (
-              <li className="rounded-full border border-line bg-base/60 px-2.5 py-1 text-ink-muted">
+              <li className="border border-line bg-ground/60 px-2.5 py-1 text-ink-muted">
                 {named(game.coverText)}
               </li>
             )}
             {totalText && (
-              <li className="rounded-full border border-line bg-base/60 px-2.5 py-1 text-ink-muted">{totalText}</li>
+              <li className="border border-line bg-ground/60 px-2.5 py-1 text-ink-muted">{totalText}</li>
             )}
           </ul>
         )}
@@ -376,10 +376,10 @@ export function UpcomingCard({
     <article
       id={headingId}
       aria-labelledby={`${headingId}-h`}
-      className="scroll-mt-32 rounded-3xl p-px xl:scroll-mt-28"
+      className="scroll-mt-32 p-px xl:scroll-mt-28"
       style={{ backgroundImage: strip(game.away, game.home) }}
     >
-      <div className="flex h-full flex-col rounded-[calc(1.5rem-1px)] p-4 sm:p-5" style={{ background: CARD_BACKGROUND }}>
+      <div className="flex h-full flex-col p-4 sm:p-5" style={{ background: CARD_BACKGROUND }}>
         <h3 id={`${headingId}-h`} className="text-base font-bold leading-snug tracking-tight text-ink sm:text-lg">
           {game.away.name} at {game.home.name}
         </h3>
@@ -408,11 +408,11 @@ export function UpcomingCard({
         </p>
 
         <ul role="list" className="mt-3 flex flex-wrap gap-1.5 text-xs">
-          <li className="rounded-full border border-line bg-base/60 px-2.5 py-1 text-ink-muted">
+          <li className="border border-line bg-ground/60 px-2.5 py-1 text-ink-muted">
             {favorite ?? "No line published yet"}
           </li>
           {game.total !== null && (
-            <li className="rounded-full border border-line bg-base/60 px-2.5 py-1 text-ink-muted">
+            <li className="border border-line bg-ground/60 px-2.5 py-1 text-ink-muted">
               Combined {game.total} expected
             </li>
           )}

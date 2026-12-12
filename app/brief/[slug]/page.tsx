@@ -486,7 +486,7 @@ export default async function BriefArticlePage({ params }: PageProps) {
               It keeps its own markup rather than calling PageMasthead because the
               category chip is a link and the byline carries rel="author". */}
           <header
-            className="relative overflow-hidden rounded-modal border border-line-accent bg-surface/40 p-5 sm:p-6 lg:p-7"
+            className="relative overflow-hidden border border-line-accent bg-surface/40 p-5 sm:p-6 lg:p-7"
             style={{
               backgroundImage:
                 "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.14) 0%, transparent 58%), radial-gradient(ellipse at 100% 0%, rgba(34, 211, 238, 0.10) 0%, transparent 60%)",
@@ -505,12 +505,12 @@ export default async function BriefArticlePage({ params }: PageProps) {
               {article.category ? (
                 <Link
                   href={`/brief/category/${article.category.slug}`}
-                  className="inline-flex items-center rounded-full border border-brand-cyan/40 bg-brand-cyan/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-cyan hover:border-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                  className="inline-flex items-center border border-accent/40 bg-accent/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-accent hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   {article.category.name}
                 </Link>
               ) : (
-                <span className="inline-flex items-center rounded-full border border-brand-cyan/40 bg-brand-cyan/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-cyan">
+                <span className="inline-flex items-center border border-accent/40 bg-accent/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-accent">
                   {categoryLabel}
                 </span>
               )}
@@ -569,14 +569,14 @@ export default async function BriefArticlePage({ params }: PageProps) {
           {article.tlDr && (
             <aside
               aria-label="Summary"
-              className="mt-6 rounded-card p-px"
+              className="mt-6 p-px"
               style={{
                 backgroundImage:
                   "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)",
               }}
             >
               <div
-                className="rounded-[11px] p-4 sm:p-5"
+                className="p-4 sm:p-5"
                 style={{ backgroundColor: "#16162A", color: "#F4F4F8" }}
               >
                 <p
@@ -621,7 +621,7 @@ export default async function BriefArticlePage({ params }: PageProps) {
                   <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-ink-subtle">
                     <Users
                       aria-hidden="true"
-                      className="h-3.5 w-3.5 text-brand-cyan"
+                      className="h-3.5 w-3.5 text-accent"
                     />
                     Players
                   </span>
@@ -629,7 +629,7 @@ export default async function BriefArticlePage({ params }: PageProps) {
                     <Link
                       key={p.slug}
                       href={`/players/${p.slug}`}
-                      className="inline-flex items-center rounded-full border border-line bg-base px-2.5 py-1 text-xs text-ink-muted hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                      className="inline-flex items-center border border-line bg-ground px-2.5 py-1 text-xs text-ink-muted hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                     >
                       {p.name}
                     </Link>
@@ -641,7 +641,7 @@ export default async function BriefArticlePage({ params }: PageProps) {
                   <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-ink-subtle">
                     <Shield
                       aria-hidden="true"
-                      className="h-3.5 w-3.5 text-brand-cyan"
+                      className="h-3.5 w-3.5 text-accent"
                     />
                     Teams
                   </span>
@@ -649,7 +649,7 @@ export default async function BriefArticlePage({ params }: PageProps) {
                     <Link
                       key={t.abbreviation}
                       href={`/brief/team/${t.abbreviation}`}
-                      className="inline-flex items-center rounded-full border border-line bg-base px-2.5 py-1 text-xs text-ink-muted hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                      className="inline-flex items-center border border-line bg-ground px-2.5 py-1 text-xs text-ink-muted hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                     >
                       {t.name}
                     </Link>
@@ -679,7 +679,7 @@ export default async function BriefArticlePage({ params }: PageProps) {
                   <li key={tag}>
                     <Link
                       href={`/brief/tag/${encodeURIComponent(tag)}`}
-                      className="inline-flex items-center rounded-full border border-line bg-base px-2.5 py-1 text-xs text-ink-muted hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                      className="inline-flex items-center border border-line bg-ground px-2.5 py-1 text-xs text-ink-muted hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                     >
                       {tag}
                     </Link>
@@ -720,7 +720,7 @@ export default async function BriefArticlePage({ params }: PageProps) {
         <div className="mx-auto mt-12 max-w-4xl">
           <Link
             href="/brief"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <ArrowLeft aria-hidden="true" className="h-4 w-4" />
             All Beacon Brief articles

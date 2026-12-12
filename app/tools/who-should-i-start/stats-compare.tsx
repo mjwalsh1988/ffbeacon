@@ -29,7 +29,7 @@ export function StatsCompare({ players }: { players: PlayerStatsPayload[] }) {
 
   if (allSeasons.length === 0) {
     return (
-      <div className="rounded-modal border border-line bg-surface/40 p-6 text-sm text-ink-muted">
+      <div className="border border-line bg-surface/40 p-6 text-sm text-ink-muted">
         We don&apos;t have any statistical history on file for {listNames(players)} yet.
       </div>
     );
@@ -76,7 +76,7 @@ function SeasonTotals({
   return (
     <section
       aria-labelledby="season-totals-heading"
-      className="rounded-modal border border-line bg-surface/40 p-4 sm:p-6"
+      className="border border-line bg-surface/40 p-4 sm:p-6"
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -96,7 +96,7 @@ function SeasonTotals({
             aria-labelledby={selectId}
             value={season}
             onChange={(e) => setSeason(Number(e.target.value))}
-            className="rounded-card border border-line bg-base px-3 py-1.5 text-sm font-medium text-ink focus:border-brand-cyan focus:outline-none focus:ring-2 focus:ring-brand-cyan/30"
+            className="border border-line bg-ground px-3 py-1.5 text-sm font-medium text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-focus/30"
           >
             {allSeasons.map((s) => (
               <option key={s} value={s}>
@@ -121,7 +121,7 @@ function SeasonTotals({
             if (groupStats.length === 0) return null;
             return (
               <div key={group}>
-                <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-cyan">
+                <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
                   {group}
                 </p>
                 <StatsTable
@@ -178,7 +178,7 @@ function WeeklyBreakdown({
   return (
     <section
       aria-labelledby="weekly-heading"
-      className="rounded-modal border border-line bg-surface/40 p-4 sm:p-6"
+      className="border border-line bg-surface/40 p-4 sm:p-6"
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -196,7 +196,7 @@ function WeeklyBreakdown({
               aria-labelledby={statId}
               value={statKey}
               onChange={(e) => setStatKey(e.target.value)}
-              className="rounded-card border border-line bg-base px-3 py-1.5 text-sm font-medium text-ink focus:border-brand-cyan focus:outline-none focus:ring-2 focus:ring-brand-cyan/30"
+              className="border border-line bg-ground px-3 py-1.5 text-sm font-medium text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-focus/30"
             >
               {WEEKLY_STATS.map((s) => (
                 <option key={s.key} value={s.key}>
@@ -211,7 +211,7 @@ function WeeklyBreakdown({
               aria-labelledby={seasonId}
               value={season}
               onChange={(e) => setSeason(Number(e.target.value))}
-              className="rounded-card border border-line bg-base px-3 py-1.5 text-sm font-medium text-ink focus:border-brand-cyan focus:outline-none focus:ring-2 focus:ring-brand-cyan/30"
+              className="border border-line bg-ground px-3 py-1.5 text-sm font-medium text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-focus/30"
             >
               {allSeasons.map((s) => (
                 <option key={s} value={s}>
@@ -285,7 +285,7 @@ function StatsTable({
       tabIndex={0}
       role="region"
       aria-label={ariaLabel}
-      className="overflow-x-auto rounded-card border border-line focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-cyan"
+      className="overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus"
     >
       <table className="w-max min-w-full border-collapse text-sm sm:w-full">
         <caption className="sr-only">{ariaLabel}</caption>
@@ -345,13 +345,13 @@ function ValueCell({
     <div className="flex flex-col items-end gap-1">
       <p
         className={`font-mono text-[15px] font-semibold tabular-nums ${
-          isBest ? "text-brand-cyan" : "text-ink"
+          isBest ? "text-accent" : "text-ink"
         }`}
       >
         {text}
       </p>
       {isBest && (
-        <span className="rounded-full border border-brand-cyan/50 bg-brand-cyan/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand-cyan">
+        <span className="border border-accent/50 bg-accent/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-accent">
           Best
         </span>
       )}

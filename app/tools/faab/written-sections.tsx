@@ -169,7 +169,7 @@ function bidRealityAnswer(market: MarketFacts | null): string {
 }
 
 const LINK_CLASS =
-  "font-medium text-brand-cyan underline underline-offset-2 hover:text-brand-cyan/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+  "font-medium text-accent underline underline-offset-2 hover:text-accent/80 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 /**
  * The calculator and /guides/faab-strategy link to each other on purpose. The

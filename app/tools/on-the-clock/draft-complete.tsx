@@ -132,8 +132,8 @@ function ordinal(n: number): string {
 type TileAccent = "cyan" | "purple" | "warning";
 
 const TILE_ACCENT: Record<TileAccent, string> = {
-  cyan: "border-brand-cyan/40 text-brand-cyan",
-  purple: "border-brand-purple/40 text-brand-purple",
+  cyan: "border-accent/40 text-accent",
+  purple: "border-violet-ink/40 text-violet-ink",
   warning: "border-signal-warning/40 text-signal-warning",
 };
 
@@ -161,11 +161,11 @@ function Tile({
   wide?: boolean;
 }) {
   return (
-    <div className="rounded-card border border-line-accent bg-base/60 p-4">
+    <div className="border border-line-accent bg-ground/60 p-4">
       <div className="flex items-center gap-2.5">
         <span
           aria-hidden="true"
-          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-card border bg-surface ${TILE_ACCENT[accent]}`}
+          className={`flex h-8 w-8 shrink-0 items-center justify-center border bg-surface ${TILE_ACCENT[accent]}`}
         >
           <Icon className="h-4 w-4" />
         </span>
@@ -202,10 +202,10 @@ function PulseFeature({
   body: string;
 }) {
   return (
-    <li className="rounded-card border border-line-accent bg-base/70 p-4">
+    <li className="border border-line-accent bg-ground/70 p-4">
       <span
         aria-hidden="true"
-        className="flex h-10 w-10 items-center justify-center rounded-card border border-brand-cyan/40 bg-surface text-brand-cyan"
+        className="flex h-10 w-10 items-center justify-center border border-accent/40 bg-surface text-accent"
       >
         <Icon className="h-[18px] w-[18px]" />
       </span>
@@ -402,7 +402,7 @@ export function DraftComplete({
     <section aria-labelledby="otc-draft-complete-title" className="space-y-5">
       {/* ---- 1. THE HERO. The grade, at the size the grade deserves. ---- */}
       <div
-        className="relative overflow-hidden rounded-modal border border-line-accent bg-surface/50 p-5 sm:p-7"
+        className="relative overflow-hidden border border-line-accent bg-surface/50 p-5 sm:p-7"
         style={{ boxShadow: "0 0 90px -50px rgba(168, 85, 247, 0.6)" }}
       >
         <span
@@ -421,10 +421,10 @@ export function DraftComplete({
 
         <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <p className="flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+            <p className="flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">
               <span
                 aria-hidden="true"
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-card border border-brand-cyan/40 bg-base text-brand-cyan"
+                className="flex h-7 w-7 shrink-0 items-center justify-center border border-accent/40 bg-ground text-accent"
               >
                 <Trophy className="h-3.5 w-3.5" />
               </span>
@@ -443,12 +443,12 @@ export function DraftComplete({
           </div>
 
           {myGrade ? (
-            <div className="shrink-0 rounded-modal border border-brand-purple/40 bg-base/70 px-6 py-4 text-center sm:min-w-[178px]">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+            <div className="shrink-0 border border-violet-ink/40 bg-ground/70 px-6 py-4 text-center sm:min-w-[178px]">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">
                 Your draft grade
               </p>
               <p
-                className="mt-1 bg-clip-text text-6xl font-bold leading-none tracking-tight text-transparent sm:text-7xl"
+                className="mt-1 text-6xl font-bold leading-none tracking-tight sm:text-7xl"
                 style={{ backgroundImage: BEACON_GRADIENT }}
               >
                 {myGrade.letter}
@@ -464,11 +464,11 @@ export function DraftComplete({
             <div
               role="status"
               aria-busy="true"
-              className="flex shrink-0 items-center justify-center gap-2.5 rounded-modal border border-brand-purple/40 bg-base/70 px-6 py-4 text-sm text-ink-muted sm:min-w-[178px]"
+              className="flex shrink-0 items-center justify-center gap-2.5 border border-violet-ink/40 bg-ground/70 px-6 py-4 text-sm text-ink-muted sm:min-w-[178px]"
             >
               <Loader2
                 aria-hidden="true"
-                className="h-4 w-4 shrink-0 animate-spin text-brand-cyan"
+                className="h-4 w-4 shrink-0 animate-spin text-accent"
               />
               <span>Grading your draft...</span>
             </div>
@@ -489,11 +489,11 @@ export function DraftComplete({
           </div>
 
           {myGrade?.review ? (
-            <div className="mt-4 rounded-card border border-line-accent bg-base/60 p-4">
-              <p className="flex items-center gap-2.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-brand-purple">
+            <div className="mt-4 border border-line-accent bg-ground/60 p-4">
+              <p className="flex items-center gap-2.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-violet-ink">
                 <span
                   aria-hidden="true"
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-card border border-brand-purple/40 bg-surface"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center border border-violet-ink/40 bg-surface"
                 >
                   <ClipboardList className="h-3.5 w-3.5" />
                 </span>
@@ -520,11 +520,11 @@ export function DraftComplete({
               key={view}
               type="button"
               onClick={() => onGoToView(view)}
-              className="group flex min-h-11 items-center gap-3 rounded-card border border-line-accent bg-base/60 px-4 py-3.5 text-left transition-colors hover:border-brand-cyan/60 hover:bg-surface-elevated focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="group flex min-h-11 items-center gap-3 border border-line-accent bg-ground/60 px-4 py-3.5 text-left transition-colors hover:border-accent/60 hover:bg-surface-elevated focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <span
                 aria-hidden="true"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-card border border-brand-cyan/40 bg-surface text-brand-cyan"
+                className="flex h-10 w-10 shrink-0 items-center justify-center border border-accent/40 bg-surface text-accent"
               >
                 <Icon className="h-[18px] w-[18px]" />
               </span>
@@ -538,7 +538,7 @@ export function DraftComplete({
               </span>
               <ChevronRight
                 aria-hidden="true"
-                className="h-4 w-4 shrink-0 text-ink-subtle transition-colors group-hover:text-brand-cyan"
+                className="h-4 w-4 shrink-0 text-ink-subtle transition-colors group-hover:text-accent"
               />
             </button>
           ))}
@@ -559,7 +559,7 @@ export function DraftComplete({
               distance the biggest thing on it. ---- */}
       <section
         aria-labelledby="otc-draft-complete-pulse-title"
-        className="relative overflow-hidden rounded-modal border border-brand-purple/40 bg-surface/40 p-5 sm:p-8"
+        className="relative overflow-hidden border border-violet-ink/40 bg-surface/40 p-5 sm:p-8"
         style={{
           boxShadow: "0 0 130px -55px rgba(168, 85, 247, 0.8)",
           backgroundImage:
@@ -573,16 +573,16 @@ export function DraftComplete({
         />
 
         <div className="relative">
-          <p className="flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+          <p className="flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">
             <span
               aria-hidden="true"
-              className="pointer-events-none h-4 w-1 shrink-0 rounded-full bg-beacon"
+              className="pointer-events-none h-4 w-1 shrink-0 bg-violet"
             />
             Continue your journey with
           </p>
           <h3
             id="otc-draft-complete-pulse-title"
-            className="mt-2 bg-clip-text text-3xl font-bold leading-none tracking-tight text-transparent sm:text-5xl"
+            className="mt-2 text-3xl font-bold leading-none tracking-tight sm:text-5xl"
             style={{ backgroundImage: BEACON_GRADIENT }}
           >
             League Pulse
@@ -608,7 +608,7 @@ export function DraftComplete({
               players is now on IR has a reason to open the page today rather
               than in September. */}
           {changedSinceDraft !== null && changedSinceDraft > 0 ? (
-            <p className="mt-6 flex items-start gap-3 rounded-card border border-signal-warning/50 bg-signal-warning/10 p-4 text-sm leading-relaxed text-ink">
+            <p className="mt-6 flex items-start gap-3 border border-signal-warning/50 bg-signal-warning/10 p-4 text-sm leading-relaxed text-ink">
               <ShieldAlert
                 aria-hidden="true"
                 className="mt-0.5 h-5 w-5 shrink-0 text-signal-warning"
@@ -627,7 +627,7 @@ export function DraftComplete({
           <div className="mt-7 flex flex-col gap-3 border-t border-line-accent pt-6 sm:flex-row sm:items-center sm:justify-between">
             <Link
               href={leagueHref ?? "/tools/league-pulse"}
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-card bg-beacon px-6 py-3 text-sm font-bold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:text-base"
+              className="inline-flex min-h-12 items-center justify-center gap-2 bg-violet px-6 py-3 text-sm font-bold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:text-base"
             >
               {leagueHref
                 ? `Open ${leagueName} in League Pulse`

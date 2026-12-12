@@ -231,7 +231,7 @@ export function RulesManager({
                   <td className="py-2 pr-4">
                     <span className="text-ink">{rs.status}</span>
                     {rs.isActive && (
-                      <span className="ml-2 rounded-full bg-brand-cyan/15 px-2 py-0.5 text-xs font-medium text-brand-cyan">
+                      <span className="ml-2 bg-accent/15 px-2 py-0.5 text-xs font-medium text-accent">
                         Active
                       </span>
                     )}
@@ -244,7 +244,7 @@ export function RulesManager({
                         type="button"
                         disabled={isPending}
                         onClick={() => run(() => publishRuleset(rs.id), `Published v${rs.version}.`)}
-                        className="min-h-11 rounded-card border border-line bg-base px-3 text-sm font-semibold text-ink hover:border-brand-cyan disabled:opacity-50"
+                        className="min-h-11 border border-line bg-ground px-3 text-sm font-semibold text-ink hover:border-accent disabled:opacity-50"
                       >
                         Publish
                       </button>
@@ -253,7 +253,7 @@ export function RulesManager({
                         type="button"
                         disabled={isPending}
                         onClick={() => run(() => rollbackRuleset(rs.id), `Activated v${rs.version}.`)}
-                        className="min-h-11 rounded-card border border-line bg-base px-3 text-sm font-semibold text-ink hover:border-brand-cyan disabled:opacity-50"
+                        className="min-h-11 border border-line bg-ground px-3 text-sm font-semibold text-ink hover:border-accent disabled:opacity-50"
                       >
                         Activate
                       </button>
@@ -277,7 +277,7 @@ export function RulesManager({
               id="new-ruleset-label"
               value={newLabel}
               onChange={(e) => setNewLabel(e.target.value)}
-              className="mt-1 min-h-11 w-64 rounded-card border border-line bg-base px-3 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan"
+              className="mt-1 min-h-11 w-64 border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
             />
           </div>
           <button
@@ -289,7 +289,7 @@ export function RulesManager({
                 return res;
               }, "Draft ruleset created.")
             }
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-card bg-beacon px-4 text-sm font-semibold text-black hover:opacity-90 disabled:opacity-50"
+            className="inline-flex min-h-11 items-center gap-1.5 bg-violet px-4 text-sm font-semibold text-on-violet hover:opacity-90 disabled:opacity-50"
           >
             <Plus aria-hidden="true" className="h-4 w-4" />
             Create draft
@@ -308,14 +308,14 @@ export function RulesManager({
           <div className="mt-3 space-y-3">
             <ul role="list" className="space-y-2">
               {draftRules.length === 0 ? (
-                <li className="rounded-card border border-dashed border-line px-3 py-4 text-sm text-ink-subtle">
+                <li className="border border-dashed border-line px-3 py-4 text-sm text-ink-subtle">
                   No rules yet.
                 </li>
               ) : (
                 draftRules.map((r) => (
                   <li
                     key={r.id}
-                    className="flex items-center justify-between gap-3 rounded-card border border-line bg-surface/40 px-3 py-2"
+                    className="flex items-center justify-between gap-3 border border-line bg-surface/40 px-3 py-2"
                   >
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-medium text-ink">
@@ -331,7 +331,7 @@ export function RulesManager({
                         type="button"
                         onClick={() => setForm(ruleToForm(r))}
                         aria-label={`Edit rule ${r.adminLabel}`}
-                        className="flex h-11 w-11 items-center justify-center rounded-card border border-line text-ink-muted hover:border-brand-cyan hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan"
+                        className="flex h-11 w-11 items-center justify-center border border-line text-ink-muted hover:border-accent hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
                       >
                         <Pencil aria-hidden="true" className="h-4 w-4" />
                       </button>
@@ -339,7 +339,7 @@ export function RulesManager({
                         type="button"
                         onClick={() => setDeleteTarget(r)}
                         aria-label={`Delete rule ${r.adminLabel}`}
-                        className="flex h-11 w-11 items-center justify-center rounded-card border border-line text-ink-muted hover:border-signal-danger/60 hover:text-signal-danger focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan"
+                        className="flex h-11 w-11 items-center justify-center border border-line text-ink-muted hover:border-signal-danger/60 hover:text-signal-danger focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
                       >
                         <Trash2 aria-hidden="true" className="h-4 w-4" />
                       </button>
@@ -355,7 +355,7 @@ export function RulesManager({
               <button
                 type="button"
                 onClick={() => setForm(emptyForm())}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-base px-4 text-sm font-semibold text-ink hover:border-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan"
+                className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-4 text-sm font-semibold text-ink hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
               >
                 <Plus aria-hidden="true" className="h-4 w-4" />
                 Add a rule
@@ -401,7 +401,7 @@ function RuleForm({
   const noValueAction = form.actionType === "trace_note";
   const textValueAction = form.actionType === "assign_shape";
   const inputCls =
-    "mt-1 min-h-11 w-full rounded-card border border-line bg-base px-3 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan";
+    "mt-1 min-h-11 w-full border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus";
   const labelCls = "block text-xs font-medium text-ink-subtle";
 
   return (
@@ -410,7 +410,7 @@ function RuleForm({
         e.preventDefault();
         onSubmit();
       }}
-      className="rounded-card border border-line bg-surface/60 p-4"
+      className="border border-line bg-surface/60 p-4"
     >
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="sm:col-span-2">
@@ -524,14 +524,14 @@ function RuleForm({
         <button
           type="submit"
           disabled={pending}
-          className="inline-flex min-h-11 items-center rounded-card bg-beacon px-4 text-sm font-semibold text-black hover:opacity-90 disabled:opacity-50"
+          className="inline-flex min-h-11 items-center bg-violet px-4 text-sm font-semibold text-on-violet hover:opacity-90 disabled:opacity-50"
         >
           {form.ruleId ? "Save rule" : "Add rule"}
         </button>
         <button
           type="button"
           onClick={onCancel}
-          className="inline-flex min-h-11 items-center rounded-card border border-line bg-base px-4 text-sm font-semibold text-ink hover:border-brand-cyan"
+          className="inline-flex min-h-11 items-center border border-line bg-ground px-4 text-sm font-semibold text-ink hover:border-accent"
         >
           Cancel
         </button>

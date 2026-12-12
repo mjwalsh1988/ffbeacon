@@ -121,7 +121,7 @@ export function LongShotDemo() {
       <p className="sr-only" role="status" aria-live="polite">
         {announcement}
       </p>
-      <span className="inline-block rounded-full border border-[#F59E0B] px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-[#F59E0B]">
+      <span className="inline-block border border-[#F59E0B] px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-[#F59E0B]">
         Sample
       </span>
       <h2 id={headingId} className="mt-3 pr-16 text-2xl font-bold text-ink">
@@ -136,25 +136,25 @@ export function LongShotDemo() {
           <button
             type="button"
             onClick={() => setTimed(true)}
-            className="flex min-h-[120px] w-full flex-col items-start gap-2 rounded-[20px] border-2 border-brand-cyan bg-base/60 p-5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="flex min-h-[120px] w-full flex-col items-start gap-2 border-2 border-accent bg-ground/60 p-5 text-left focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
-            <Clock aria-hidden="true" className="h-7 w-7 text-brand-cyan" />
+            <Clock aria-hidden="true" className="h-7 w-7 text-accent" />
             <span className="text-2xl font-black text-ink">With the clock</span>
             <span className="text-sm text-ink-muted">{LIMIT} seconds a prompt, like Hurry-Up.</span>
           </button>
           <button
             type="button"
             onClick={() => setTimed(false)}
-            className="flex min-h-[120px] w-full flex-col items-start gap-2 rounded-[20px] border-2 border-brand-purple bg-base/60 p-5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-purple"
+            className="flex min-h-[120px] w-full flex-col items-start gap-2 border-2 border-violet-ink bg-ground/60 p-5 text-left focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-violet-ink"
           >
-            <Hourglass aria-hidden="true" className="h-7 w-7 text-brand-purple" />
+            <Hourglass aria-hidden="true" className="h-7 w-7 text-violet-ink" />
             <span className="text-2xl font-black text-ink">No clock</span>
             <span className="text-sm text-ink-muted">Take as long as you like.</span>
           </button>
         </div>
       ) : phase === "done" ? (
         <div className="mt-6">
-          <h3 ref={headingRef} tabIndex={-1} className="text-xl font-bold text-ink focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan">
+          <h3 ref={headingRef} tabIndex={-1} className="text-xl font-bold text-ink focus:outline-none focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus">
             Your demo day
           </h3>
           <p className="mt-3 text-7xl font-black leading-none tracking-tight tabular-nums text-ink">
@@ -167,14 +167,14 @@ export function LongShotDemo() {
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             <Link
               href="/login?next=/games/long-shot"
-              className="inline-flex h-12 items-center justify-center rounded-card bg-brand-cyan px-6 text-base font-bold text-[#07070D] hover:bg-brand-cyan-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="inline-flex h-12 items-center justify-center bg-lamp px-6 text-base font-bold text-[#07070D] hover:bg-lamp focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               Sign in to play today&apos;s five
             </Link>
             <button
               type="button"
               onClick={restart}
-              className="inline-flex h-12 items-center justify-center rounded-card border border-line px-5 text-sm font-semibold text-ink hover:border-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="inline-flex h-12 items-center justify-center border border-line px-5 text-sm font-semibold text-ink hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               Play the demo again
             </button>
@@ -186,17 +186,17 @@ export function LongShotDemo() {
             id={`${headingId}-result`}
             ref={headingRef}
             tabIndex={-1}
-            className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-ink-subtle focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan"
+            className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-ink-subtle focus:outline-none focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
           >
             Result for prompt {last.position}
           </h3>
           <div className="mt-4 flex items-center gap-4">
             {last.sleeperId ? (
-              <span className="rounded-lg p-[3px]" style={{ background: last.tier ? TIER_STYLE[last.tier].hex : MISS_STYLE.hex }}>
+              <span className="p-[3px]" style={{ background: last.tier ? TIER_STYLE[last.tier].hex : MISS_STYLE.hex }}>
                 <PlayerHeadshot sleeperId={last.sleeperId} name="" size={72} className="block" />
               </span>
             ) : (
-              <span className="h-[78px] w-[78px] rounded-lg border-2 border-dashed border-line-accent" />
+              <span className="h-[78px] w-[78px] border-2 border-dashed border-line-accent" />
             )}
             <div>
               <p className={`text-6xl font-black leading-none tracking-tight tabular-nums ${last.tier ? TIER_STYLE[last.tier].text : "text-ink-subtle"}`}>
@@ -219,7 +219,7 @@ export function LongShotDemo() {
             <button
               type="button"
               onClick={next}
-              className="inline-flex h-12 w-full items-center justify-center rounded-card bg-brand-cyan px-6 text-base font-bold text-[#07070D] hover:bg-brand-cyan-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:w-auto"
+              className="inline-flex h-12 w-full items-center justify-center bg-lamp px-6 text-base font-bold text-[#07070D] hover:bg-lamp focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
             >
               {index + 1 >= DEMO_PROMPTS.length ? "See your demo day" : "Next"}
             </button>
@@ -245,7 +245,7 @@ export function LongShotDemo() {
           <h3
             ref={headingRef}
             tabIndex={-1}
-            className="mt-4 text-2xl font-semibold leading-snug tracking-tight text-ink focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-cyan sm:text-3xl"
+            className="mt-4 text-2xl font-semibold leading-snug tracking-tight text-ink focus:outline-none focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-focus sm:text-3xl"
           >
             {prompt.text}
           </h3>
@@ -281,7 +281,7 @@ export function LongShotDemo() {
               type="button"
               disabled={!chosen}
               onClick={() => submit(false)}
-              className="mt-4 inline-flex h-12 items-center justify-center rounded-card bg-brand-cyan px-6 text-base font-bold text-[#07070D] hover:bg-brand-cyan-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:cursor-not-allowed disabled:opacity-50"
+              className="mt-4 inline-flex h-12 items-center justify-center bg-lamp px-6 text-base font-bold text-[#07070D] hover:bg-lamp focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-50"
             >
               Answer
             </button>

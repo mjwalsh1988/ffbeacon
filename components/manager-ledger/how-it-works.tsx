@@ -25,12 +25,12 @@ export function HowLedgerWorks({
         : `weeks ${gradedWeeks[0]} to ${gradedWeeks[gradedWeeks.length - 1]}`;
 
   return (
-    <details className="group rounded-card border border-line bg-surface">
+    <details className="group border border-line bg-surface">
       {/* The heading lives INSIDE the summary, which the HTML spec allows and
           which is what puts this block in the heading outline. Without it, the
           one section that documents what every figure on the page means is the
           only one a reader jumping by heading cannot find. */}
-      <summary className="flex min-h-11 cursor-pointer items-center px-4 py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan">
+      <summary className="flex min-h-11 cursor-pointer items-center px-4 py-3 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
         <h2 className="text-sm font-semibold text-ink">
           How these numbers are worked out
         </h2>

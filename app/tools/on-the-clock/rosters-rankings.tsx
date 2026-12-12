@@ -181,16 +181,16 @@ export function RostersRankings({
         <div
           role="group"
           aria-label="Roster view"
-          className="inline-flex overflow-hidden rounded-card border border-line"
+          className="inline-flex overflow-hidden border border-line"
         >
           <button
             type="button"
             aria-pressed={subView === "all"}
             onClick={() => setSubView("all")}
-            className={`inline-flex min-h-11 items-center px-3 py-1.5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-cyan ${
+            className={`inline-flex min-h-11 items-center px-3 py-1.5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus ${
               subView === "all"
-                ? "bg-beacon text-black"
-                : "bg-base text-ink-muted hover:text-ink"
+                ? "bg-violet text-on-violet"
+                : "bg-ground text-ink-muted hover:text-on-violet"
             }`}
           >
             Power rankings
@@ -200,10 +200,10 @@ export function RostersRankings({
             aria-pressed={subView === "mine"}
             disabled={!hasMine}
             onClick={() => setSubView("mine")}
-            className={`inline-flex min-h-11 items-center px-3 py-1.5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-cyan disabled:cursor-not-allowed disabled:opacity-50 ${
+            className={`inline-flex min-h-11 items-center px-3 py-1.5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-50 ${
               subView === "mine" && hasMine
-                ? "bg-beacon text-black"
-                : "bg-base text-ink-muted hover:text-ink"
+                ? "bg-violet text-on-violet"
+                : "bg-ground text-ink-muted hover:text-on-violet"
             }`}
           >
             My team
@@ -215,7 +215,7 @@ export function RostersRankings({
         <div
           role="group"
           aria-label="Order teams by"
-          className="inline-flex overflow-hidden rounded-card border border-line"
+          className="inline-flex overflow-hidden border border-line"
         >
           {[
             { id: "value" as const, label: "Order by value" },
@@ -226,10 +226,10 @@ export function RostersRankings({
               type="button"
               aria-pressed={sortBy === id}
               onClick={() => onSortChange(id)}
-              className={`inline-flex min-h-11 items-center px-3 py-1.5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-cyan ${
+              className={`inline-flex min-h-11 items-center px-3 py-1.5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus ${
                 sortBy === id
-                  ? "bg-beacon text-black"
-                  : "bg-base text-ink-muted hover:text-ink"
+                  ? "bg-violet text-on-violet"
+                  : "bg-ground text-ink-muted hover:text-on-violet"
               }`}
             >
               {label}
@@ -245,7 +245,7 @@ export function RostersRankings({
       </p>
 
       {!hasMine && (
-        <p className="rounded-card border border-dashed border-line bg-surface/40 px-3 py-2 text-xs text-ink-subtle">
+        <p className="border border-dashed border-line bg-surface/40 px-3 py-2 text-xs text-ink-subtle">
           We could not detect which team is yours, so the My team view is
           unavailable. Make a pick or check your Sleeper username to enable it.
         </p>
@@ -302,9 +302,9 @@ function TeamRosterCard({
     // spoke the whole thing and then read it again.
     <article
       aria-labelledby={headingId}
-      className={`overflow-hidden rounded-card border bg-surface/60 ${
+      className={`overflow-hidden border bg-surface/60 ${
         team.isYou
-          ? "border-brand-purple/60 ring-1 ring-inset ring-brand-purple/40"
+          ? "border-violet-ink/60 ring-1 ring-inset ring-violet-ink/40"
           : "border-line"
       }`}
     >
@@ -316,7 +316,7 @@ function TeamRosterCard({
         <div className="flex min-w-0 flex-1 items-start gap-3">
           <span
             aria-hidden="true"
-            className="mt-0.5 flex h-9 w-9 shrink-0 flex-col items-center justify-center rounded-card border border-brand-purple/40 bg-brand-purple/10 font-mono text-sm font-bold text-brand-purple"
+            className="mt-0.5 flex h-9 w-9 shrink-0 flex-col items-center justify-center border border-violet-ink/40 bg-violet/10 font-mono text-sm font-bold text-violet-ink"
           >
             {team.rank}
           </span>
@@ -328,7 +328,7 @@ function TeamRosterCard({
               <span className="sr-only">Rank {team.rank}, </span>
               <span className="truncate">{team.ownerName}</span>
               {team.isYou && (
-                <span className="shrink-0 rounded-full border border-brand-purple/50 bg-brand-purple/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand-purple">
+                <span className="shrink-0 border border-violet-ink/50 bg-violet/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-violet-ink">
                   You
                 </span>
               )}
@@ -345,7 +345,7 @@ function TeamRosterCard({
               <p className="mt-1.5">
                 <span
                   title={ARCHETYPE_REASON[status.key]}
-                  className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${ARCHETYPE_TONE[status.key]}`}
+                  className={`inline-flex items-center border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${ARCHETYPE_TONE[status.key]}`}
                 >
                   {status.label}
                 </span>
@@ -416,10 +416,10 @@ function StatTile({
   tone?: "ink" | "cyan";
 }) {
   return (
-    <div className="flex min-w-0 items-center gap-2 rounded-card border border-line bg-base/70 px-2.5 py-2 lg:min-w-[7rem]">
+    <div className="flex min-w-0 items-center gap-2 border border-line bg-ground/70 px-2.5 py-2 lg:min-w-[7rem]">
       <Icon
         aria-hidden="true"
-        className={`h-4 w-4 shrink-0 ${tone === "cyan" ? "text-brand-cyan" : "text-ink-subtle"}`}
+        className={`h-4 w-4 shrink-0 ${tone === "cyan" ? "text-accent" : "text-ink-subtle"}`}
       />
       <div className="min-w-0">
         <dt className="truncate text-[9px] font-bold uppercase tracking-wider text-ink-subtle">
@@ -427,7 +427,7 @@ function StatTile({
         </dt>
         <dd
           className={`font-mono text-base font-bold leading-none tabular-nums ${
-            tone === "cyan" ? "text-brand-cyan" : "text-ink"
+            tone === "cyan" ? "text-accent" : "text-ink"
           }`}
         >
           {value}
@@ -515,11 +515,11 @@ function PositionColumn({
     <div
       role="group"
       aria-label={`${position}: ${players.length} drafted, total value ${fmt(total)}`}
-      className="flex min-w-0 flex-col rounded-card border border-line bg-base"
+      className="flex min-w-0 flex-col border border-line bg-ground"
     >
       <header className="flex items-baseline justify-between gap-2 border-b border-line px-3 py-2">
         <span
-          className={`rounded-md px-1.5 py-0.5 text-[11px] font-bold tracking-[0.16em] ${POSITION_BADGE[position]}`}
+          className={`px-1.5 py-0.5 text-[11px] font-bold tracking-[0.16em] ${POSITION_BADGE[position]}`}
         >
           {position}
         </span>
@@ -606,10 +606,10 @@ function FuturePicksColumn({
     <div
       role="group"
       aria-label={`Future picks: ${picks.length}, estimated total value ${fmt(total)}`}
-      className="flex min-w-0 flex-col rounded-card border border-line bg-base"
+      className="flex min-w-0 flex-col border border-line bg-ground"
     >
       <header className="flex items-baseline justify-between gap-2 border-b border-line px-3 py-2">
-        <span className="rounded-md bg-ink/10 px-1.5 py-0.5 text-[11px] font-bold tracking-[0.16em] text-ink">
+        <span className="bg-ink/10 px-1.5 py-0.5 text-[11px] font-bold tracking-[0.16em] text-ink">
           PICKS
         </span>
         <span className="font-mono text-xs font-semibold tabular-nums text-ink">
@@ -651,7 +651,7 @@ function FuturePicksColumn({
               onClick={() => setExpanded((v) => !v)}
               aria-expanded={expanded}
               aria-controls={listId}
-              className="flex min-h-11 items-center justify-center gap-1 border-t border-line px-3 py-2 text-xs font-semibold text-brand-cyan transition-colors hover:bg-brand-cyan/5 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-cyan"
+              className="flex min-h-11 items-center justify-center gap-1 border-t border-line px-3 py-2 text-xs font-semibold text-accent transition-colors hover:bg-accent/5 focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus"
             >
               {expanded ? (
                 <>

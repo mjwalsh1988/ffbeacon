@@ -366,7 +366,7 @@ export function LongShotClient({
           type="button"
           disabled={busy}
           onClick={() => goNext(a.attemptId)}
-          className="mt-5 inline-flex h-12 items-center justify-center rounded-card bg-brand-cyan px-6 text-base font-bold text-[#07070D] hover:bg-brand-cyan-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-60"
+          className="mt-5 inline-flex h-12 items-center justify-center bg-lamp px-6 text-base font-bold text-[#07070D] hover:bg-lamp focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60"
         >
           Continue
         </button>
@@ -413,7 +413,7 @@ export function LongShotClient({
             {leaderboardsEnabled ? (
               <LeaderboardPanel key={boardsKey} initialView={boardsKey === 0 ? initialBoardView : null} refresh={boardsKey > 0} />
             ) : (
-              <section aria-labelledby="ls-boards-paused" className="rounded-[20px] border border-line bg-surface p-5 sm:p-6">
+              <section aria-labelledby="ls-boards-paused" className="border border-line bg-surface p-5 sm:p-6">
                 <h2 id="ls-boards-paused" className="text-lg font-bold text-ink">
                   Boards
                 </h2>

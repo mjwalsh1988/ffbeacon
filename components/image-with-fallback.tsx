@@ -20,7 +20,7 @@ export function ImageWithFallback({
   src,
   alt,
   size = 40,
-  radiusClass = "rounded-full",
+  radiusClass = "",
   className = "",
   fallback,
   loading = "lazy",
@@ -63,7 +63,7 @@ export function ImageWithFallback({
         loading={loading}
         decoding="async"
         onError={() => setErrored(true)}
-        className={`flex-shrink-0 border border-line bg-base object-cover ${shape} ${className}`}
+        className={`flex-shrink-0 bg-wash object-cover ${shape} ${className}`}
       />
     );
   }
@@ -81,7 +81,7 @@ export function ImageWithFallback({
       aria-label={isDecorative ? undefined : alt}
       title={alt || undefined}
       style={dims}
-      className={`inline-flex flex-shrink-0 items-center justify-center border border-line bg-base text-ink-subtle ${shape} ${className}`}
+      className={`inline-flex flex-shrink-0 items-center justify-center ss-label bg-wash text-ink-muted ${shape} ${className}`}
     >
       {fallback ?? (
         <UserRound

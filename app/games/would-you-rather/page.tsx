@@ -251,7 +251,7 @@ export default async function WouldYouRatherPage() {
               {!isAuthenticated && (
                 <Link
                   href="/login?next=%2Fgames%2Fwould-you-rather"
-                  className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-card border border-line bg-base px-4 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                  className="mt-3 inline-flex min-h-11 items-center gap-2 border border-line bg-ground px-4 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   <Users aria-hidden="true" className="h-4 w-4" />
                   Sign in or create an account
@@ -317,7 +317,7 @@ function Step({ n, children }: { n: number; children: React.ReactNode }) {
     <li className="flex gap-3">
       <span
         aria-hidden="true"
-        className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-brand-cyan/40 bg-brand-cyan/10 font-mono text-xs font-semibold text-brand-cyan"
+        className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center border border-accent/40 bg-accent/10 font-mono text-xs font-semibold text-accent"
       >
         {n}
       </span>

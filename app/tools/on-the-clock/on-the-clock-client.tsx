@@ -217,11 +217,11 @@ function PanelLoading({
     <div
       aria-busy="true"
       style={{ minHeight }}
-      className="flex items-center gap-3 rounded-card border border-line bg-surface/60 p-6 text-sm text-ink-muted"
+      className="flex items-center gap-3 border border-line bg-surface/60 p-6 text-sm text-ink-muted"
     >
       <Loader2
         aria-hidden="true"
-        className="h-5 w-5 animate-spin text-brand-cyan"
+        className="h-5 w-5 animate-spin text-accent"
       />
       <span>{label}</span>
     </div>
@@ -2120,7 +2120,7 @@ export function OnTheClockClient({
       <div className="mx-auto max-w-3xl">
         <div
           id={STEP_PANEL_ID}
-          className="relative scroll-mt-24 overflow-hidden rounded-modal border border-brand-purple/25 bg-surface/30 p-5 sm:p-8"
+          className="relative scroll-mt-24 overflow-hidden border border-violet-ink/25 bg-surface/30 p-5 sm:p-8"
           style={{
             backgroundImage:
               "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.10) 0%, transparent 55%), radial-gradient(ellipse at 100% 0%, rgba(34, 211, 238, 0.08) 0%, transparent 60%)",
@@ -2138,12 +2138,12 @@ export function OnTheClockClient({
           <div className="flex items-center gap-3">
             <span
               aria-hidden="true"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-card border border-brand-cyan/40 bg-base text-brand-cyan"
+              className="flex h-11 w-11 shrink-0 items-center justify-center border border-accent/40 bg-ground text-accent"
             >
               <Gauge className="h-5 w-5" />
             </span>
             <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
                 Draft cockpit
               </p>
               {/* h2, not h3. The identity card below renders at 3, and two
@@ -2260,7 +2260,7 @@ export function OnTheClockClient({
       <div className="mx-auto max-w-4xl">
         <div
           id={STEP_PANEL_ID}
-          className="relative scroll-mt-24 overflow-hidden rounded-modal border border-brand-purple/25 bg-surface/30 p-5 sm:p-8"
+          className="relative scroll-mt-24 overflow-hidden border border-violet-ink/25 bg-surface/30 p-5 sm:p-8"
           style={{
             backgroundImage:
               "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.10) 0%, transparent 55%), radial-gradient(ellipse at 100% 0%, rgba(34, 211, 238, 0.08) 0%, transparent 60%)",
@@ -2280,7 +2280,7 @@ export function OnTheClockClient({
           <button
             type="button"
             onClick={() => setStep("connect")}
-            className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
             Change username
@@ -2288,12 +2288,12 @@ export function OnTheClockClient({
           <div className="mt-4 flex items-center gap-3">
             <span
               aria-hidden="true"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-card border border-brand-cyan/40 bg-base text-brand-cyan"
+              className="flex h-11 w-11 shrink-0 items-center justify-center border border-accent/40 bg-ground text-accent"
             >
               <Gauge className="h-5 w-5" />
             </span>
             <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
                 Draft cockpit
               </p>
               <h3 className="text-lg font-semibold tracking-tight text-ink sm:text-xl">
@@ -2343,7 +2343,7 @@ export function OnTheClockClient({
             <button
               type="button"
               onClick={() => void loadDraft(league)}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-base px-3 py-2 text-sm font-semibold text-ink hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-3 py-2 text-sm font-semibold text-ink hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               Try again
             </button>
@@ -2756,7 +2756,7 @@ export function OnTheClockClient({
   return (
     <div
       id={ROOM_ID}
-      className={`scroll-mt-24 rounded-modal border border-line bg-base/40 ${
+      className={`scroll-mt-24 border border-line bg-ground/40 ${
         boardFull ? "" : "overflow-hidden"
       }`}
     >
@@ -2862,7 +2862,7 @@ export function OnTheClockClient({
           <p
             role="status"
             aria-live="polite"
-            className="mt-3 rounded-card border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-300"
+            className="mt-3 border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-300"
           >
             {snapshotWarning}
           </p>
@@ -2884,7 +2884,7 @@ export function OnTheClockClient({
         {/* Admin note: FF Beacon values are loading but the source is not publicly
             active yet. Dev/admin-facing; the board still renders. */}
         {activeBoard && !sourceActive && (
-          <p className="mt-2 rounded-card border border-dashed border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-300">
+          <p className="mt-2 border border-dashed border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-300">
             Admin: FF Beacon values are not marked active in the source registry
             yet. On The Clock is showing them anyway because it forces FF
             Beacon.
@@ -2933,7 +2933,7 @@ export function OnTheClockClient({
               aria-labelledby="otc-view-pick-title"
               tabIndex={0}
               hidden={view !== "pick"}
-              className="xl:scroll-mt-24 space-y-5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="xl:scroll-mt-24 space-y-5 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               {/* The region's accessible name, and the only one a screen
                   reader gets. It has to stop saying "Who to pick" the moment
@@ -3127,7 +3127,7 @@ export function OnTheClockClient({
               aria-labelledby="otc-view-drafted-title"
               tabIndex={0}
               hidden={view !== "drafted"}
-              className="xl:scroll-mt-24 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="xl:scroll-mt-24 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <h2 id="otc-view-drafted-title" className="sr-only">
                 {VIEW_LABELS.drafted}
@@ -3158,7 +3158,7 @@ export function OnTheClockClient({
                     <div
                       role="group"
                       aria-label="Drafted players layout"
-                      className="inline-flex overflow-hidden rounded-card border border-line"
+                      className="inline-flex overflow-hidden border border-line"
                     >
                       {(
                         [
@@ -3177,10 +3177,10 @@ export function OnTheClockClient({
                             type="button"
                             aria-pressed={active}
                             onClick={() => setDraftedMode(id)}
-                            className={`inline-flex min-h-11 items-center gap-1.5 px-3 py-1.5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-cyan ${
+                            className={`inline-flex min-h-11 items-center gap-1.5 px-3 py-1.5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus ${
                               active
-                                ? "bg-beacon text-black"
-                                : "bg-base text-ink-muted hover:text-ink"
+                                ? "bg-violet text-on-violet"
+                                : "bg-ground text-ink-muted hover:text-on-violet"
                             }`}
                           >
                             <Icon aria-hidden="true" className="h-3.5 w-3.5" />
@@ -3273,7 +3273,7 @@ export function OnTheClockClient({
               aria-labelledby="otc-view-rosters-title"
               tabIndex={0}
               hidden={view !== "rosters"}
-              className="xl:scroll-mt-24 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="xl:scroll-mt-24 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <h2 id="otc-view-rosters-title" className="sr-only">
                 {VIEW_LABELS.rosters}
@@ -3298,7 +3298,7 @@ export function OnTheClockClient({
               aria-labelledby="otc-view-pulse-title"
               tabIndex={0}
               hidden={view !== "pulse"}
-              className="xl:scroll-mt-24 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="xl:scroll-mt-24 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <h2 id="otc-view-pulse-title" className="sr-only">
                 {VIEW_LABELS.pulse}
@@ -3337,7 +3337,7 @@ export function OnTheClockClient({
               aria-labelledby="otc-view-history-title"
               tabIndex={0}
               hidden={view !== "history"}
-              className="xl:scroll-mt-24 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="xl:scroll-mt-24 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <h2 id="otc-view-history-title" className="sr-only">
                 {VIEW_LABELS.history}
@@ -3365,7 +3365,7 @@ export function OnTheClockClient({
               aria-labelledby="otc-view-trade-title"
               tabIndex={0}
               hidden={view !== "trade"}
-              className="xl:scroll-mt-24 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="xl:scroll-mt-24 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <h2 id="otc-view-trade-title" className="sr-only">
                 {VIEW_LABELS.trade}
@@ -3403,7 +3403,7 @@ export function OnTheClockClient({
               aria-labelledby="otc-view-rankings-title"
               tabIndex={0}
               hidden={view !== "rankings"}
-              className="xl:scroll-mt-24 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="xl:scroll-mt-24 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <h2 id="otc-view-rankings-title" className="sr-only">
                 {VIEW_LABELS.rankings}
@@ -3431,7 +3431,7 @@ export function OnTheClockClient({
               aria-labelledby="otc-view-grades-title"
               tabIndex={0}
               hidden={view !== "grades"}
-              className="xl:scroll-mt-24 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="xl:scroll-mt-24 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <h2 id="otc-view-grades-title" className="sr-only">
                 {VIEW_LABELS.grades}
@@ -3552,7 +3552,7 @@ function BackToLeagues({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+      className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
     >
       <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
       Back to leagues

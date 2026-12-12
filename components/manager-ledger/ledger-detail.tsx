@@ -80,7 +80,7 @@ function Figure({
   // scored" attached to it.
   return (
     <div
-      className={`rounded-card border bg-surface px-3 py-2 ${
+      className={`border bg-surface px-3 py-2 ${
         hero ? "col-span-2 border-line-accent sm:col-span-4" : "border-line"
       }`}
     >
@@ -270,7 +270,7 @@ export function LedgerDetail({
                   }
                   if (week.playoff) resultParts.push("playoffs");
                   return (
-                    <tr key={week.week} className={flipped ? "bg-brand-purple/5" : undefined}>
+                    <tr key={week.week} className={flipped ? "bg-violet/5" : undefined}>
                       <th
                         scope="row"
                         className="px-2 py-2 text-left font-mono text-xs font-normal tabular-nums text-ink-muted"
@@ -278,7 +278,7 @@ export function LedgerDetail({
                         {week.week}
                       </th>
                       <td className="px-2 py-2 text-xs">
-                        <span className={flipped ? "font-semibold text-brand-purple" : "text-ink"}>
+                        <span className={flipped ? "font-semibold text-violet-ink" : "text-ink"}>
                           {flipped
                             ? `${resultParts.join(", ")}, bench had the ${words.chopped ? "save" : "win"}`
                             : resultParts.join(", ")}

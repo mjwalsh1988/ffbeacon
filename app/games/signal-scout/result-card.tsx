@@ -32,9 +32,9 @@ function buildTones(maxWrongGuesses: number): Record<CompletedRoundDto["status"]
 
   return {
     won: {
-      border: "border-brand-cyan/50",
+      border: "border-accent/50",
       glow: "rgba(34, 211, 238, 0.18)",
-      eyebrowClass: "text-brand-cyan",
+      eyebrowClass: "text-accent",
       headline: "Signal Found",
       headlineClass: "",
       subline: "Clean decode. The signal is yours.",
@@ -92,13 +92,13 @@ export function ResultCard({ round, showPlayerImages, streaks }: ResultCardProps
 
   return (
     <div
-      className={`relative overflow-hidden rounded-modal border ${tone.border} bg-surface p-5 sm:p-6 ${
-        isWon ? "shadow-[0_0_80px_-40px_rgba(34,211,238,0.6)]" : ""
+      className={`relative overflow-hidden border ${tone.border} bg-surface p-5 sm:p-6 ${
+        isWon ? "" : ""
       }`}
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full"
+        className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 "
         style={{
           background: `radial-gradient(circle, ${tone.glow} 0%, transparent 70%)`,
         }}
@@ -121,7 +121,7 @@ export function ResultCard({ round, showPlayerImages, streaks }: ResultCardProps
             className="max-w-xl text-2xl font-semibold leading-tight tracking-tight sm:text-3xl"
           >
             {isWon ? (
-              <span className="bg-clip-text text-transparent" style={{ backgroundImage: BEACON_GRADIENT }}>
+              <span className="" style={{ backgroundImage: BEACON_GRADIENT }}>
                 {tone.headline}
               </span>
             ) : (
@@ -132,7 +132,7 @@ export function ResultCard({ round, showPlayerImages, streaks }: ResultCardProps
           <div className="shrink-0 sm:text-right">
             {isWon ? (
               <p
-                className="bg-clip-text text-4xl font-bold tabular-nums text-transparent sm:text-5xl"
+                className="text-4xl font-bold tabular-nums sm:text-5xl"
                 style={{ backgroundImage: BEACON_GRADIENT }}
               >
                 {round.scoreAwarded.toLocaleString("en-US")}
@@ -147,7 +147,7 @@ export function ResultCard({ round, showPlayerImages, streaks }: ResultCardProps
         <p className="mt-2 text-sm text-ink-muted">{tone.subline}</p>
 
         {cleanRead && (
-          <span className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-brand-cyan/60 bg-brand-cyan/10 px-3 py-1 text-xs font-semibold text-brand-cyan">
+          <span className="mt-3 inline-flex items-center gap-1.5 border border-accent/60 bg-accent/10 px-3 py-1 text-xs font-semibold text-accent">
             <BadgeCheck aria-hidden="true" className="h-3.5 w-3.5" />
             Clean Read
           </span>
@@ -204,10 +204,10 @@ function StreakChip({
   marker?: "+1" | "reset";
 }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-base px-3 py-1 text-xs">
+    <span className="inline-flex items-center gap-1.5 border border-line bg-ground px-3 py-1 text-xs">
       <span className="text-ink-subtle">{label}:</span>
       <span className="font-mono font-medium text-ink">{value}</span>
-      {marker === "+1" && <span className="text-brand-cyan">+1</span>}
+      {marker === "+1" && <span className="text-accent">+1</span>}
       {marker === "reset" && <span className="text-ink-subtle">reset</span>}
     </span>
   );

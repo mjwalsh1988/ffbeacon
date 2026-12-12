@@ -92,18 +92,10 @@ export function ConfirmDialog({
 
   if (!mounted) return null;
 
-  const accent =
-    tone === "danger"
-      ? "border-signal-danger/40 bg-signal-danger/10 text-signal-danger"
-      : "border-brand-cyan/40 bg-brand-cyan/10 text-brand-cyan";
-  // `signal-danger-deep` rather than `signal-danger`. White on #EF4444 is
-  // 3.76:1 and this label is 14px semibold, so it failed WCAG 1.4.3 on every
-  // destructive confirmation on the site; the deeper red carries white at about
-  // 6.4:1 in the same hue. See tailwind.config.ts.
-  const confirmClass =
-    tone === "danger"
-      ? "bg-signal-danger-deep text-white hover:opacity-90"
-      : "bg-beacon text-black hover:opacity-90";
+  const accent = tone === "danger" ? "text-flare-ink" : "text-ink";
+  // A destructive confirm is the flare button; any other confirm is the
+  // default ink button. Both pair their fill with its own text color.
+  const confirmClass = tone === "danger" ? "ss-btn-flare" : "";
 
   return createPortal(
     <div
@@ -117,13 +109,13 @@ export function ConfirmDialog({
         type="button"
         aria-label="Dismiss dialog"
         onClick={() => close(onCancel)}
-        className={`absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity duration-200 ${
+        className={`absolute inset-0 bg-ground/80 transition-opacity duration-200 ${
           shown ? "opacity-100" : "opacity-0"
         }`}
       />
       <div
         ref={dialogRef}
-        className={`beacon-scroll relative max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-modal border border-line bg-surface-elevated p-6 shadow-2xl shadow-black/50 sm:rounded-modal motion-safe:transition-all motion-safe:duration-200 motion-safe:ease-out ${
+        className={`ss-scroll relative max-h-[85vh] w-full max-w-md overflow-y-auto border-2 border-line bg-ground p-6 text-ink motion-safe:transition-all motion-safe:duration-200 motion-safe:ease-out ${
           shown
             ? "translate-y-0 opacity-100 sm:scale-100"
             : "translate-y-full opacity-0 sm:translate-y-2 sm:scale-95"
@@ -133,13 +125,13 @@ export function ConfirmDialog({
           {Icon && (
             <span
               aria-hidden="true"
-              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-card border ${accent}`}
+              className={`flex h-11 w-11 shrink-0 items-center justify-center ${accent}`}
             >
               <Icon className="h-5 w-5" />
             </span>
           )}
           <div className="min-w-0 flex-1">
-            <h2 id={titleId} className="text-lg font-semibold text-ink">
+            <h2 id={titleId} className="ss-display text-[36px] text-ink">
               {title}
             </h2>
             <div id={descId} className="mt-1.5 text-sm leading-relaxed text-ink-muted">
@@ -153,7 +145,7 @@ export function ConfirmDialog({
             type="button"
             onClick={() => close(onCancel)}
             aria-label={`${cancelLabel}, close this dialog`}
-            className="-mr-2 -mt-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-card text-ink-muted transition-colors hover:bg-surface hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="-mr-2 -mt-2 inline-flex h-11 w-11 shrink-0 items-center justify-center text-ink-muted transition-colors hover:bg-wash hover:text-ink"
           >
             <X aria-hidden="true" className="h-4 w-4" />
           </button>
@@ -163,7 +155,7 @@ export function ConfirmDialog({
           <button
             type="button"
             onClick={() => close(onCancel)}
-            className="inline-flex h-11 w-full items-center justify-center rounded-card border border-line bg-base px-4 text-sm font-semibold text-ink hover:border-line-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:w-auto"
+            className="ss-btn ss-btn-outline w-full sm:w-auto"
           >
             {cancelLabel}
           </button>
@@ -171,7 +163,7 @@ export function ConfirmDialog({
             ref={confirmRef}
             type="button"
             onClick={() => close(onConfirm)}
-            className={`inline-flex h-11 w-full items-center justify-center rounded-card px-4 text-sm font-semibold transition-opacity focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:w-auto ${confirmClass}`}
+            className={`ss-btn w-full sm:w-auto ${confirmClass}`}
           >
             {confirmLabel}
           </button>

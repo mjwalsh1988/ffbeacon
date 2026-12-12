@@ -43,7 +43,7 @@ export function SeriesToggleLegend({
             type="button"
             aria-pressed={item.pressed}
             onClick={() => onToggle(item.id)}
-            className="flex min-h-11 min-w-11 items-center gap-2 rounded-card border border-line bg-base/40 px-3 py-2 text-left text-xs font-medium text-ink transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-purple aria-[pressed=false]:opacity-60"
+            className="ss-seg min-w-11 gap-2 text-left text-[13px] aria-[pressed=false]:border-dashed"
           >
             {/* pointer-events-none so a hover lands on the button and a screen
                 reader following the mouse reads the button's name. Without it

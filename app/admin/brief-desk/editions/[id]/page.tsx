@@ -119,7 +119,7 @@ export default async function BriefDeskEditionReviewPage({
       <p className="mb-4 text-sm">
         <Link
           href="/admin/brief-desk/editions"
-          className="inline-flex min-h-[44px] items-center font-semibold text-brand-cyan underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="inline-flex min-h-[44px] items-center font-semibold text-accent underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           Back to all editions
         </Link>

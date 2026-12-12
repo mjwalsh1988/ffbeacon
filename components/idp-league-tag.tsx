@@ -8,7 +8,7 @@ import { leagueHasIdp } from "@/lib/league-format-tags";
  */
 export function IdpLeagueTag() {
   return (
-    <span className="inline-flex shrink-0 items-center rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide bg-position-lb/15 text-position-lb">
+    <span className="ss-tag ss-tag-dotted shrink-0 uppercase">
       <span aria-hidden="true">IDP</span>
       <span className="sr-only">IDP league</span>
     </span>

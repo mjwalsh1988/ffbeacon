@@ -57,7 +57,7 @@ export function LeagueLogo({
         src={src}
         alt=""
         size={size}
-        radiusClass="rounded-card"
+        radiusClass=""
         className={className}
         fallback={
           <Shield

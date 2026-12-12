@@ -94,7 +94,7 @@ export function SaveHandleForm({
           placeholder="your-handle"
           aria-describedby={error ? errorId : undefined}
           aria-invalid={error ? true : undefined}
-          className="mt-2 min-h-11 w-full rounded-card border border-line bg-base px-3 py-2 text-sm text-ink focus:border-brand-purple focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="mt-2 min-h-11 w-full border border-line bg-ground px-3 py-2 text-sm text-ink focus:border-violet-ink focus:outline-none focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         />
       </div>
 
@@ -102,7 +102,7 @@ export function SaveHandleForm({
         <button
           type="submit"
           disabled={pending}
-          className="inline-flex h-11 min-h-11 w-full items-center justify-center rounded-card border border-brand-purple/40 bg-brand-purple/10 px-4 text-sm font-medium text-ink transition-colors hover:border-brand-purple disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:w-auto"
+          className="inline-flex h-11 min-h-11 w-full items-center justify-center border border-violet-ink/40 bg-violet/10 px-4 text-sm font-medium text-ink transition-colors hover:border-violet-ink disabled:opacity-50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
         >
           {pending ? "Saving..." : submitLabel}
         </button>

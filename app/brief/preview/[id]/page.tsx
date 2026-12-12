@@ -45,7 +45,7 @@ export default async function BriefEditionPreviewPage({ params }: { params: Prom
   if (!edition) notFound();
   return (
     <main id="main">
-      <p className="mx-auto max-w-5xl px-4 pt-4 text-sm font-semibold text-brand-cyan" role="note">
+      <p className="mx-auto max-w-5xl px-4 pt-4 text-sm font-semibold text-accent" role="note">
         Preview. This is how the edition renders; it is not the live page.
       </p>
       <EditionPage edition={edition} />

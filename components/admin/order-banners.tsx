@@ -21,7 +21,7 @@ function Banner({ sentence, children }: { sentence: string; children: ReactNode 
   return (
     <div
       role="status"
-      className="rounded-card border border-signal-danger/50 bg-signal-danger/10 px-4 py-3"
+      className="border border-signal-danger/50 bg-signal-danger/10 px-4 py-3"
     >
       <p className="break-words text-sm font-medium leading-relaxed text-ink">{sentence}</p>
       <div className="mt-2 flex flex-wrap gap-2">{children}</div>

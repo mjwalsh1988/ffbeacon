@@ -52,7 +52,7 @@ export function DraftViewSheet<Id extends string>({
         // than expanding in place.
         aria-haspopup="dialog"
         aria-label={`Draft view: ${current.label}. Change view.`}
-        className="relative flex h-12 min-w-0 flex-1 items-center gap-2.5 overflow-hidden rounded-card border border-line-accent bg-surface-elevated px-4 text-left shadow-lg shadow-black/40 transition-colors hover:border-brand-cyan/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan lg:hidden"
+        className="relative flex h-12 min-w-0 flex-1 items-center gap-2.5 overflow-hidden border border-line-accent bg-surface-elevated px-4 text-left transition-colors hover:border-accent/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus lg:hidden"
         style={{
           backgroundImage:
             "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.14) 0%, transparent 60%), radial-gradient(ellipse at 100% 100%, rgba(34, 211, 238, 0.12) 0%, transparent 60%)",
@@ -67,7 +67,7 @@ export function DraftViewSheet<Id extends string>({
               "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
           }}
         />
-        <CurrentIcon aria-hidden="true" className="h-4 w-4 shrink-0 text-brand-cyan" />
+        <CurrentIcon aria-hidden="true" className="h-4 w-4 shrink-0 text-accent" />
         <span aria-hidden="true" className="min-w-0 flex-1 truncate">
           <span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-ink-muted">
             View
@@ -95,7 +95,7 @@ export function DraftViewSheet<Id extends string>({
             type="button"
             onClick={close}
             aria-label="Close draft views"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-card border border-line text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <X aria-hidden="true" className="h-4 w-4" />
           </button>
@@ -117,17 +117,17 @@ export function DraftViewSheet<Id extends string>({
                     // "true" rather than "page": a draft view is a state of this
                     // page rather than a page of its own.
                     aria-current={isActive ? "true" : undefined}
-                    className={`flex min-h-[3.25rem] w-full items-center gap-3 rounded-card border px-3 py-2 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
+                    className={`flex min-h-[3.25rem] w-full items-center gap-3 border px-3 py-2 text-left transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                       isActive
-                        ? "border-brand-cyan/40 bg-brand-cyan/10"
-                        : "border-line bg-base/60 hover:border-line-accent"
+                        ? "border-accent/40 bg-accent/10"
+                        : "border-line bg-ground/60 hover:border-line-accent"
                     }`}
                   >
                     <span
                       aria-hidden="true"
-                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-card border ${
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center border ${
                         isActive
-                          ? "border-brand-cyan/40 text-brand-cyan"
+                          ? "border-accent/40 text-accent"
                           : "border-line text-ink-muted"
                       }`}
                     >
@@ -136,7 +136,7 @@ export function DraftViewSheet<Id extends string>({
                     <span className="min-w-0 flex-1">
                       <span
                         className={`block text-sm font-semibold ${
-                          isActive ? "text-brand-cyan" : "text-ink"
+                          isActive ? "text-accent" : "text-ink"
                         }`}
                       >
                         {v.label}

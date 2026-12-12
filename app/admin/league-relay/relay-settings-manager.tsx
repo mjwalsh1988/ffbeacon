@@ -44,7 +44,7 @@ import {
 import { saveRelaySettingsAction } from "./actions";
 
 const inputCls =
-  "mt-1 min-h-11 w-full rounded-card border border-line bg-base px-3 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+  "mt-1 min-h-11 w-full border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 export interface WebhookOption {
   id: string;
@@ -252,7 +252,7 @@ export function RelaySettingsManager({
           type="button"
           onClick={save}
           disabled={saving || !dirty}
-          className="inline-flex min-h-11 items-center gap-2 rounded-card bg-brand-purple px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-purple/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex min-h-11 items-center gap-2 bg-violet px-5 text-sm font-semibold text-white transition-colors hover:bg-violet/90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Check aria-hidden="true" className="h-4 w-4" />
           {saving ? "Saving" : dirty ? "Save settings" : "Saved"}
@@ -334,7 +334,7 @@ function Group({
   children: React.ReactNode;
 }) {
   return (
-    <fieldset className="rounded-modal border border-line bg-surface/40 p-5">
+    <fieldset className="border border-line bg-surface/40 p-5">
       <legend className="px-1 text-sm font-semibold text-ink">{legend}</legend>
       {note && <p className="mb-4 max-w-2xl text-xs leading-relaxed text-ink-muted">{note}</p>}
       <div className="space-y-4">{children}</div>
@@ -364,7 +364,7 @@ function Toggle({
           checked={checked}
           aria-describedby={hint ? hintId : undefined}
           onChange={(e) => onChange(e.target.checked)}
-          className="h-5 w-5 shrink-0 rounded border-line bg-base text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="h-5 w-5 shrink-0 border-line bg-ground text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         />
         <span className="text-sm text-ink">{label}</span>
       </label>
@@ -599,7 +599,7 @@ function SnarkSlider({ value, onChange }: { value: number; onChange: (n: number)
         aria-describedby={hintId}
         aria-valuetext={describe(value)}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="mt-2 min-h-11 w-full accent-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="mt-2 min-h-11 w-full accent-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       />
       <p id={hintId} className="mt-1 text-[11px] leading-relaxed text-ink-subtle">
         {describe(value)} Lines above the setting are never drawn, so turning it down

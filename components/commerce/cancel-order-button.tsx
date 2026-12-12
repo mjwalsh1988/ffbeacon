@@ -41,7 +41,7 @@ export function CancelOrderButton({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex min-h-11 items-center text-xs font-semibold text-ink-muted underline underline-offset-2 transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="inline-flex min-h-11 items-center text-xs font-semibold text-ink-muted underline underline-offset-2 transition-colors hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         Cancel this order
       </button>
@@ -69,14 +69,14 @@ export function CancelOrderButton({
               type="button"
               onClick={confirm}
               disabled={pending}
-              className="inline-flex min-h-11 items-center justify-center rounded-card border border-signal-danger/50 bg-signal-danger/10 px-4 text-sm font-semibold text-ink transition-colors hover:bg-signal-danger/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-60"
+              className="inline-flex min-h-11 items-center justify-center border border-signal-danger/50 bg-signal-danger/10 px-4 text-sm font-semibold text-ink transition-colors hover:bg-signal-danger/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60"
             >
               {pending ? "Canceling..." : "Cancel the order"}
             </button>
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="inline-flex min-h-11 items-center justify-center rounded-card border border-line bg-base px-4 text-sm font-semibold text-ink transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="inline-flex min-h-11 items-center justify-center border border-line bg-ground px-4 text-sm font-semibold text-ink transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               Keep it
             </button>

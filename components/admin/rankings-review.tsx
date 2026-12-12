@@ -53,22 +53,22 @@ export function RankingsReview({
           <input key={k} type="hidden" name={k} value={v} />
         ))}
         <label className="text-xs text-ink-muted">Format
-          <select name="format" defaultValue={currentFormat} className="mt-1 block min-h-[44px] rounded-card border border-line bg-base px-3 text-sm text-ink">
+          <select name="format" defaultValue={currentFormat} className="mt-1 block min-h-[44px] border border-line bg-ground px-3 text-sm text-ink">
             {formats.map((f) => <option key={f.slug} value={f.slug}>{f.slug}</option>)}
           </select>
         </label>
         <label className="text-xs text-ink-muted">Position
-          <select name="position" defaultValue={currentPosition} className="mt-1 block min-h-[44px] rounded-card border border-line bg-base px-3 text-sm text-ink">
+          <select name="position" defaultValue={currentPosition} className="mt-1 block min-h-[44px] border border-line bg-ground px-3 text-sm text-ink">
             {POSITIONS.map((p) => <option key={p} value={p}>{p}</option>)}
           </select>
         </label>
-        <button type="submit" className="min-h-[44px] rounded-card border border-brand-purple bg-brand-purple/10 px-4 text-sm font-semibold text-ink hover:bg-brand-purple/20">
+        <button type="submit" className="min-h-[44px] border border-violet-ink bg-violet/10 px-4 text-sm font-semibold text-ink hover:bg-violet/20">
           Apply
         </button>
       </form>
 
       {isPlaceholder && (
-        <p className="rounded-card border border-signal-warning/40 bg-signal-warning/10 px-3 py-2 text-sm text-signal-warning">
+        <p className="border border-signal-warning/40 bg-signal-warning/10 px-3 py-2 text-sm text-signal-warning">
           Placeholder format: values are baselined from {baselineSlug ?? "a counterpart"} and not yet tuned for this format. Diverge with manual signals before relying on them.
         </p>
       )}
@@ -79,7 +79,7 @@ export function RankingsReview({
         {total > cap ? `. Capped at ${cap}; narrow by position to see more.` : "."}
       </p>
 
-      <div className="overflow-x-auto rounded-card border border-line">
+      <div className="overflow-x-auto border border-line">
         <table className="w-full text-sm">
           <caption className="sr-only">FF Beacon values and trend movement for {currentFormat}</caption>
           <thead>
@@ -146,7 +146,7 @@ function Breakdown({ metadata }: { metadata: Record<string, unknown> | null }) {
     | undefined;
   return (
     <details className="group">
-      <summary className="cursor-pointer text-xs font-semibold text-brand-cyan hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan">
+      <summary className="cursor-pointer text-xs font-semibold text-accent hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
         {signal}
         {metadata.placeholder === true ? ", placeholder" : ""}
         {offset !== 0 ? ", silent delta" : ""}

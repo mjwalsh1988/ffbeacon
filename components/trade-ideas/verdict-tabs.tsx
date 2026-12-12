@@ -136,9 +136,9 @@ export function VerdictTabs({
       {/* The tray. Its visible eyebrow is a plain paragraph, not a label: a
           tablist is named by its aria-label, and a second accessible name would
           have a screen reader announce the group twice before the first tab. */}
-      <div className="rounded-modal border border-line-accent bg-surface/50 p-3 sm:p-4">
+      <div className="border border-line-accent bg-surface/50 p-3 sm:p-4">
         <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">
             Explore the detail
           </p>
           {/* Says out loud that these are pressable. They are obvious once you
@@ -177,10 +177,10 @@ export function VerdictTabs({
                 // makes a reader pass through every tab to reach the panel.
                 tabIndex={selected ? 0 : -1}
                 onClick={() => setActive(key)}
-                className={`group relative flex min-h-11 flex-col justify-center overflow-hidden rounded-card border px-3 py-2.5 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:flex-1 sm:px-4 ${
+                className={`group relative flex min-h-11 flex-col justify-center overflow-hidden border px-3 py-2.5 text-left transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:flex-1 sm:px-4 ${
                   selected
-                    ? "border-brand-cyan/60 bg-brand-cyan/10 shadow-[0_0_34px_-14px_rgba(34,211,238,0.9)]"
-                    : "border-line-accent bg-base/70 hover:border-brand-cyan/50 hover:bg-surface-elevated"
+                    ? "border-accent/60 bg-accent/10 "
+                    : "border-line-accent bg-ground/70 hover:border-accent/50 hover:bg-surface-elevated"
                 }`}
               >
                 {/* The beacon gradient, under the open tab only. A second signal
@@ -192,7 +192,7 @@ export function VerdictTabs({
                   // decorative span instead of the tab.
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-beacon"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-violet"
                   />
                 )}
                 <span
@@ -206,8 +206,8 @@ export function VerdictTabs({
                     aria-hidden="true"
                     className={`h-4 w-4 shrink-0 transition-colors ${
                       selected
-                        ? "text-brand-cyan"
-                        : "text-ink-subtle group-hover:text-brand-cyan"
+                        ? "text-accent"
+                        : "text-ink-subtle group-hover:text-accent"
                     }`}
                   />
                   {label}
@@ -234,7 +234,7 @@ export function VerdictTabs({
         aria-labelledby={tabId("impact")}
         tabIndex={0}
         hidden={active !== "impact"}
-        className="mt-4 rounded-modal focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="mt-4 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         {impact}
       </div>
@@ -244,7 +244,7 @@ export function VerdictTabs({
         aria-labelledby={tabId("value")}
         tabIndex={0}
         hidden={active !== "value"}
-        className="mt-4 rounded-modal focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="mt-4 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         {value}
       </div>

@@ -66,7 +66,7 @@ const TONE: Record<
     Icon: Minus,
     text: "text-ink-muted",
     border: "border-l-line-accent",
-    card: "border-line bg-base/50",
+    card: "border-line bg-ground/50",
     rank: 1,
   },
   bad: {
@@ -121,7 +121,7 @@ export function ReasonList({
                 // items-stretch by default in a grid, so two cards on one row
                 // share a height and the tinted edge runs the full depth of the
                 // taller one rather than stopping halfway down.
-                className={`h-full rounded-card border border-l-[3px] px-3 py-2.5 ${tone.card} ${tone.border}`}
+                className={`h-full border border-l-[3px] px-3 py-2.5 ${tone.card} ${tone.border}`}
               >
                 <p
                   className={`flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] ${tone.text}`}
@@ -147,7 +147,7 @@ export function ReasonList({
             <Info aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
             Worth knowing
           </h4>
-          <ul className="mt-2 space-y-1.5 rounded-card border border-line bg-base/50 px-3 py-2.5">
+          <ul className="mt-2 space-y-1.5 border border-line bg-ground/50 px-3 py-2.5">
             {caveats.map((caveat) => (
               <li key={caveat} className="text-sm leading-relaxed text-ink-muted">
                 {caveat}

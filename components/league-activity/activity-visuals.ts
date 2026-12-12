@@ -79,14 +79,14 @@ export interface AccentStyle {
 export const ACTIVITY_ACCENTS: Record<ActivityAccent, AccentStyle> = {
   purple: {
     rail: "linear-gradient(180deg, #A855F7 0%, #7C3AED 100%)",
-    text: "text-brand-purple",
-    tile: "bg-brand-purple/12 text-brand-purple ring-1 ring-inset ring-brand-purple/35",
+    text: "text-violet-ink",
+    tile: "bg-violet/12 text-violet-ink ring-1 ring-inset ring-violet-ink/35",
     glow: "rgba(168, 85, 247, 0.10)",
   },
   cyan: {
     rail: "linear-gradient(180deg, #22D3EE 0%, #06B6D4 100%)",
-    text: "text-brand-cyan",
-    tile: "bg-brand-cyan/12 text-brand-cyan ring-1 ring-inset ring-brand-cyan/35",
+    text: "text-accent",
+    tile: "bg-accent/12 text-accent ring-1 ring-inset ring-focus/35",
     glow: "rgba(34, 211, 238, 0.10)",
   },
   emerald: {
@@ -132,7 +132,7 @@ export const POSITION_TAG: Record<string, string> = {
   DL: "bg-position-dl/12 text-position-dl ring-position-dl/30",
   LB: "bg-position-lb/12 text-position-lb ring-position-lb/30",
   DB: "bg-position-db/12 text-position-db ring-position-db/30",
-  PICK: "bg-brand-purple/12 text-brand-purple ring-brand-purple/30",
+  PICK: "bg-violet/12 text-violet-ink ring-violet-ink/30",
 };
 
 export function positionTagClass(position: string | null): string {

@@ -98,10 +98,10 @@ export function WeeklyProjections({
 
   return (
     // Gradient hairline border + soft glow set this zone apart from the tables.
-    <div className="rounded-modal bg-gradient-to-br from-brand-purple/60 via-line/30 to-brand-cyan/50 p-px shadow-[0_0_64px_-26px_rgba(168,85,247,0.6)]">
+    <div className="p-px">
       <section
         aria-labelledby="weekly-projections-heading"
-        className="relative overflow-hidden rounded-[15px] bg-gradient-to-b from-brand-purple/[0.12] via-surface/60 to-base"
+        className="relative overflow-hidden"
       >
         {/* Soft top glow. */}
         <div
@@ -112,11 +112,11 @@ export function WeeklyProjections({
 
         <div className="relative px-4 py-4 sm:px-5">
           <div className="flex items-center justify-between gap-3">
-            <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-brand-purple">
+            <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-violet-ink">
               <Target aria-hidden="true" className="h-3.5 w-3.5" />
               {season ?? ""} Outlook
             </p>
-            <span className="rounded-full border border-brand-purple/40 bg-brand-purple/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.16em] text-brand-purple">
+            <span className="border border-violet-ink/40 bg-violet/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.16em] text-violet-ink">
               Projections
             </span>
           </div>
@@ -130,23 +130,23 @@ export function WeeklyProjections({
 
           {/* Season summary hero (near-black tiles). */}
           <dl className="mt-4 grid grid-cols-3 gap-2">
-            <div className="rounded-card border border-brand-purple/30 px-3 py-2.5" style={{ backgroundColor: TILE }}>
+            <div className="border border-violet-ink/30 px-3 py-2.5" style={{ backgroundColor: TILE }}>
               <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
                 {totalLabel} pts
               </dt>
-              <dd className="mt-0.5 font-mono text-xl font-bold tabular-nums text-brand-purple">
+              <dd className="mt-0.5 font-mono text-xl font-bold tabular-nums text-violet-ink">
                 {totalPoints.toFixed(1)}
               </dd>
             </div>
-            <div className="rounded-card border border-line px-3 py-2.5" style={{ backgroundColor: TILE }}>
+            <div className="border border-line px-3 py-2.5" style={{ backgroundColor: TILE }}>
               <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
                 Per game
               </dt>
-              <dd className="mt-0.5 font-mono text-xl font-bold tabular-nums text-brand-cyan">
+              <dd className="mt-0.5 font-mono text-xl font-bold tabular-nums text-accent">
                 {perGame != null ? perGame.toFixed(1) : "-"}
               </dd>
             </div>
-            <div className="rounded-card border border-line px-3 py-2.5" style={{ backgroundColor: TILE }}>
+            <div className="border border-line px-3 py-2.5" style={{ backgroundColor: TILE }}>
               <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
                 Weeks left
               </dt>
@@ -157,9 +157,9 @@ export function WeeklyProjections({
           {/* Current-season projection trend (actual overlays as games play). */}
           {season != null && hasChart && (
             <>
-              <div className="mt-4 rounded-card border border-line p-3" style={{ backgroundColor: TILE }}>
+              <div className="mt-4 border border-line p-3" style={{ backgroundColor: TILE }}>
                 <div className="mb-2 flex items-center justify-between gap-2">
-                  <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-brand-cyan">
+                  <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-accent">
                     <LineChart aria-hidden="true" className="h-3.5 w-3.5" />
                     {season} projection trend
                   </p>
@@ -194,7 +194,7 @@ export function WeeklyProjections({
                     c.opponent ? ` versus ${c.opponent}` : ""
                   }, ${fmtPts(c.points)} projected ${scoringLabel} points. Open the full projection.`}
                   style={{ backgroundColor: TILE }}
-                  className="group flex w-full flex-col rounded-card border border-line p-3 text-left transition-all hover:-translate-y-0.5 hover:border-brand-cyan/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                  className="group flex w-full flex-col border border-line p-3 text-left transition-all hover:-translate-y-0.5 hover:border-accent/50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   <span className="flex items-center justify-between gap-1">
                     <span className="text-[10px] font-bold uppercase tracking-wide text-ink-subtle">
@@ -204,14 +204,14 @@ export function WeeklyProjections({
                       {c.opponent ? `vs ${c.opponent}` : "TBD"}
                     </span>
                   </span>
-                  <span className="mt-2 font-mono text-2xl font-bold tabular-nums text-brand-cyan">
+                  <span className="mt-2 font-mono text-2xl font-bold tabular-nums text-accent">
                     {fmtPts(c.points)}
                   </span>
                   <span className="mt-0.5 flex items-center justify-between text-[10px] text-ink-subtle">
                     <span>proj {scoringLabel}</span>
                     <ChevronRight
                       aria-hidden="true"
-                      className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:text-brand-cyan"
+                      className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:text-accent"
                     />
                   </span>
                 </button>
@@ -269,11 +269,11 @@ function ProjectionDetail({
   return (
     <div className="space-y-4">
       {/* Projected points hero */}
-      <div className="rounded-card border border-brand-cyan/25 bg-gradient-to-br from-brand-cyan/10 to-transparent px-4 py-4 text-center">
+      <div className="border border-accent/25 px-4 py-4 text-center">
         <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
           Projected {scoringLabel} points
         </p>
-        <p className="mt-1 font-mono text-4xl font-bold tabular-nums text-brand-cyan">
+        <p className="mt-1 font-mono text-4xl font-bold tabular-nums text-accent">
           {fmtPts(card.points)}
         </p>
         <p className="mt-1 text-xs text-ink-muted">
@@ -286,7 +286,7 @@ function ProjectionDetail({
       {cols.length > 0 ? (
         <dl className="grid grid-cols-2 gap-2">
           {cols.map((c) => (
-            <div key={c.label} className="rounded-card border border-line bg-base/40 px-3 py-2">
+            <div key={c.label} className="border border-line bg-ground/40 px-3 py-2">
               <dt className="text-[10px] font-medium uppercase tracking-wide text-ink-subtle">
                 {c.label}
               </dt>
@@ -303,7 +303,7 @@ function ProjectionDetail({
       )}
 
       {tePremiumBonus > 0 && (
-        <p className="rounded-card border border-dashed border-line bg-base/30 px-3 py-2 text-[11px] leading-relaxed text-ink-subtle">
+        <p className="border border-dashed border-line bg-ground/30 px-3 py-2 text-[11px] leading-relaxed text-ink-subtle">
           Includes a tight end premium of +{tepPoints.toFixed(1)} points (+{tePremiumBonus} per
           reception x {line.rec.toFixed(1)} projected receptions).
         </p>

@@ -97,10 +97,10 @@ export function WinProbBar({
 
       <div aria-hidden="true" className="relative mt-2">
         <span
-          className={`flex ${trackHeight} w-full overflow-hidden rounded-full border border-line bg-base`}
+          className={`flex ${trackHeight} w-full overflow-hidden border border-line bg-ground`}
         >
           <span
-            className="flex h-full items-center justify-start bg-brand-cyan pl-1.5"
+            className="flex h-full items-center justify-start bg-lamp pl-1.5"
             style={{ width: `${Math.max(2, homePct)}%` }}
           >
             {homeProb >= INLINE_LABEL_MIN && (
@@ -111,7 +111,7 @@ export function WinProbBar({
           </span>
           {/* The remainder rather than a second width, so the two fills always
               total the track even when the first is clamped to stay visible. */}
-          <span className="flex h-full flex-1 items-center justify-end bg-brand-purple pr-1.5">
+          <span className="flex h-full flex-1 items-center justify-end bg-violet pr-1.5">
             {awayProb >= INLINE_LABEL_MIN && (
               <span className="text-[9px] font-bold leading-none text-white">
                 {pctLabel(awayProb)}
@@ -154,11 +154,11 @@ function EndLabel({
   numberSize: string;
   align: "start" | "end";
 }) {
-  const color = tone === "home" ? "text-brand-cyan" : "text-brand-purple";
+  const color = tone === "home" ? "text-accent" : "text-violet-ink";
   const chip =
     tone === "home"
-      ? "border-brand-cyan/60 bg-brand-cyan/15 text-brand-cyan"
-      : "border-brand-purple/60 bg-brand-purple/15 text-brand-purple";
+      ? "border-accent/60 bg-accent/15 text-accent"
+      : "border-violet-ink/60 bg-violet/15 text-violet-ink";
 
   return (
     <div className={`min-w-0 flex-1 ${align === "end" ? "text-right" : "text-left"}`}>
@@ -174,7 +174,7 @@ function EndLabel({
         </span>
         {favored && (
           <span
-            className={`rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${chip}`}
+            className={`border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${chip}`}
           >
             Favored
           </span>

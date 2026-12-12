@@ -115,11 +115,11 @@ function TypeChip({
       aria-pressed={active}
       aria-describedby={countId}
       className={[
-        "inline-flex min-h-11 items-center rounded-card border px-3 text-sm font-medium transition-colors",
+        "inline-flex min-h-11 items-center border px-3 text-sm font-medium transition-colors",
         active
-          ? "border-brand-purple bg-brand-purple/10 text-ink"
+          ? "border-violet-ink bg-violet/10 text-ink"
           : "border-line bg-surface text-ink-muted hover:border-line-accent hover:text-ink",
-        "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan",
+        "focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus",
       ].join(" ")}
     >
       {children}

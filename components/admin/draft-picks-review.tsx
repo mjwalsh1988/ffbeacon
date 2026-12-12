@@ -79,7 +79,7 @@ export function DraftPicksReview({
           <select
             name="pickSource"
             defaultValue={currentSource}
-            className="mt-1 block min-h-[44px] rounded-card border border-line bg-base px-3 text-sm text-ink"
+            className="mt-1 block min-h-[44px] border border-line bg-ground px-3 text-sm text-ink"
           >
             {sources.map((s) => (
               <option key={s.slug} value={s.slug}>{s.display}</option>
@@ -90,7 +90,7 @@ export function DraftPicksReview({
           <select
             name="pickFormat"
             defaultValue={currentFormat}
-            className="mt-1 block min-h-[44px] rounded-card border border-line bg-base px-3 text-sm text-ink"
+            className="mt-1 block min-h-[44px] border border-line bg-ground px-3 text-sm text-ink"
           >
             {formatsForSource.map((f) => (
               <option key={f} value={f}>{f}</option>
@@ -99,14 +99,14 @@ export function DraftPicksReview({
         </label>
         <button
           type="submit"
-          className="min-h-[44px] rounded-card border border-brand-purple bg-brand-purple/10 px-4 text-sm font-semibold text-ink hover:bg-brand-purple/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="min-h-[44px] border border-violet-ink bg-violet/10 px-4 text-sm font-semibold text-ink hover:bg-violet/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           Apply
         </button>
       </form>
 
       {picks.length === 0 ? (
-        <p className="rounded-card border border-line bg-surface/40 px-3 py-2 text-sm text-ink-muted">
+        <p className="border border-line bg-surface/40 px-3 py-2 text-sm text-ink-muted">
           No stored draft pick values for {sourceDisplay} in <span className="font-mono">{currentFormat}</span>.
         </p>
       ) : (
@@ -116,7 +116,7 @@ export function DraftPicksReview({
             {capturedAt ? <>, as of {formatEastern(capturedAt)}</> : null}.
           </p>
 
-          <div className="overflow-x-auto rounded-card border border-line">
+          <div className="overflow-x-auto border border-line">
             <table className="w-full text-sm">
               <caption className="sr-only">
                 {sourceDisplay} draft pick values for {currentFormat}, ranked by value

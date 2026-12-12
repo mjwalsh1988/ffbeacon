@@ -33,16 +33,16 @@ export function RailCard({
   return (
     <details
       open={defaultOpen}
-      className="group overflow-hidden rounded-modal border border-line bg-surface/50 [&_summary::-webkit-details-marker]:hidden"
+      className="group overflow-hidden border border-line bg-surface/50 [&_summary::-webkit-details-marker]:hidden"
     >
-      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 border-b border-line bg-surface-elevated/50 px-4 py-3 text-sm font-semibold text-ink transition-colors hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 border-b border-line bg-surface-elevated/50 px-4 py-3 text-sm font-semibold text-ink transition-colors hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
         <ChevronDown
           aria-hidden="true"
           className="h-4 w-4 shrink-0 text-ink-subtle transition-transform group-open:rotate-0 [details:not([open])_&]:-rotate-90"
         />
         <span className="min-w-0 flex-1">{title}</span>
         {badge && (
-          <span className="shrink-0 font-mono text-xs font-bold tabular-nums text-brand-cyan">
+          <span className="shrink-0 font-mono text-xs font-bold tabular-nums text-accent">
             {badge}
           </span>
         )}

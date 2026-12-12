@@ -165,7 +165,7 @@ export function AvatarUploader({
   };
 
   return (
-    <div className="flex flex-col gap-4 rounded-card border border-line bg-surface p-5 sm:flex-row sm:items-center sm:gap-6 sm:p-6">
+    <div className="flex flex-col gap-4 border border-line bg-surface p-5 sm:flex-row sm:items-center sm:gap-6 sm:p-6">
       <div className="flex items-center gap-4">
         <ImageWithFallback
           src={previewUrl}
@@ -202,7 +202,7 @@ export function AvatarUploader({
             type="button"
             disabled={pending}
             onClick={() => inputRef.current?.click()}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-card bg-beacon px-4 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-50"
+            className="inline-flex h-11 items-center justify-center gap-2 bg-violet px-4 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
           >
             <Upload aria-hidden="true" className="h-4 w-4" />
             {previewUrl ? "Replace avatar" : "Upload avatar"}
@@ -212,7 +212,7 @@ export function AvatarUploader({
               type="button"
               disabled={pending}
               onClick={onRemove}
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-card border border-line bg-base px-4 text-sm font-semibold text-ink transition-colors hover:border-signal-danger/60 hover:text-signal-danger focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-50"
+              className="inline-flex h-11 items-center justify-center gap-2 border border-line bg-ground px-4 text-sm font-semibold text-ink transition-colors hover:border-signal-danger/60 hover:text-signal-danger focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
             >
               <Trash2 aria-hidden="true" className="h-4 w-4" />
               Remove

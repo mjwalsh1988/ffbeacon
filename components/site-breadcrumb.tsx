@@ -37,7 +37,7 @@ export function SiteBreadcrumb({
             href={homeHref}
             title={`Back to ${homeLabel}`}
             aria-label={`Back to ${homeLabel} home`}
-            className="inline-flex items-center rounded-card p-0.5 transition-opacity hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex items-center p-0.5 transition-opacity hover:opacity-80"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -46,7 +46,7 @@ export function SiteBreadcrumb({
               width={20}
               height={20}
               style={{ width: 20, height: 20 }}
-              className="flex-shrink-0 rounded-sm"
+              className="flex-shrink-0 "
             />
           </Link>
         </li>
@@ -61,7 +61,7 @@ export function SiteBreadcrumb({
                 {crumb.href && !isLast ? (
                   <Link
                     href={crumb.href}
-                    className="block truncate text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                    className="block truncate text-ink-muted transition-colors hover:text-ink"
                   >
                     {crumb.label}
                   </Link>

@@ -488,7 +488,7 @@ export async function PositionalWarPanel({
       {exploreHref && (
         <Link
           href={exploreHref}
-          className="mt-4 flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="mt-4 flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           Explore Positional WAR
           <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />

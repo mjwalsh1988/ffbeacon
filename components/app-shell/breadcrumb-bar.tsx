@@ -21,7 +21,6 @@ import { Fragment } from "react";
 import Link from "next/link";
 import type { Route } from "next";
 import { usePathname } from "next/navigation";
-import { ChevronRight } from "lucide-react";
 import { buildBreadcrumbs, breadcrumbJsonLd } from "@/lib/breadcrumbs";
 import { serializeJsonLd } from "@/lib/json-ld";
 import { useBreadcrumbLabel } from "./breadcrumb-label";
@@ -69,19 +68,10 @@ export function BreadcrumbBar({
   }
 
   return (
-    <div className="relative overflow-hidden border-b border-line bg-base/40">
-      {/* Beacon-gradient hairline along the top edge, decorative. */}
-      <span
-        aria-hidden="true"
-        className="absolute inset-x-0 top-0 h-px"
-        style={{
-          backgroundImage:
-            "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-        }}
-      />
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+    <div className="border-b border-line">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-[clamp(16px,4vw,56px)] py-1">
         <nav aria-label="Breadcrumb" className="min-w-0">
-          <ol className="flex flex-wrap items-center gap-1.5 text-sm">
+          <ol className="ss-label flex flex-wrap items-center gap-x-2">
             <li className="flex items-center">
               <Link
                 href="/"
@@ -89,7 +79,7 @@ export function BreadcrumbBar({
                 title="FF Beacon home"
                 // The mark stays 20px; the target around it is 44x44, which is
                 // the floor for anything you are expected to tap.
-                className="-my-2 inline-flex h-11 w-11 items-center justify-center rounded-card transition-opacity hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="inline-flex h-11 w-11 items-center justify-center hover:opacity-80"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -98,7 +88,7 @@ export function BreadcrumbBar({
                   width={20}
                   height={20}
                   style={{ width: 20, height: 20 }}
-                  className="flex-shrink-0 rounded-sm"
+                  className="flex-shrink-0 "
                 />
               </Link>
             </li>
@@ -107,13 +97,13 @@ export function BreadcrumbBar({
               return (
                 <Fragment key={`${crumb.label}-${i}`}>
                   <li aria-hidden="true" className="flex items-center text-ink-subtle">
-                    <ChevronRight className="h-4 w-4" />
+                    /
                   </li>
                   <li className="min-w-0">
                     {crumb.href && !isLast ? (
                       <Link
                         href={crumb.href as Route}
-                        className="block truncate text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                        className="inline-flex min-h-[44px] items-center truncate text-ink-muted hover:text-ink"
                       >
                         {crumb.label}
                       </Link>

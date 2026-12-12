@@ -165,7 +165,7 @@ export function SidebarSheet({
             // layout that this button does not keep.
             aria-haspopup="dialog"
             aria-label={`${label}. ${summary}`}
-            className="relative flex h-12 min-w-0 flex-1 items-center gap-2.5 overflow-hidden rounded-card border border-line-accent bg-surface-elevated px-4 text-left shadow-lg shadow-black/40 transition-colors hover:border-brand-cyan/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="relative flex h-12 min-w-0 flex-1 items-center gap-2.5 overflow-hidden border border-line-accent bg-surface-elevated px-4 text-left transition-colors hover:border-accent/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             style={{
               backgroundImage:
                 "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.14) 0%, transparent 60%), radial-gradient(ellipse at 100% 100%, rgba(34, 211, 238, 0.12) 0%, transparent 60%)",
@@ -180,7 +180,7 @@ export function SidebarSheet({
                   "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
               }}
             />
-            <PanelRight aria-hidden="true" className="h-4 w-4 shrink-0 text-brand-cyan" />
+            <PanelRight aria-hidden="true" className="h-4 w-4 shrink-0 text-accent" />
             <span aria-hidden="true" className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">
               {label}
             </span>
@@ -215,7 +215,7 @@ export function SidebarSheet({
             type="button"
             onClick={close}
             aria-label={`Close ${label}`}
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-card border border-line text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <X aria-hidden="true" className="h-4 w-4" />
           </button>

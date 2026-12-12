@@ -155,7 +155,7 @@ function SectionHeading() {
   return (
     <div>
       <h3 className="flex items-center gap-1.5 text-lg font-semibold tracking-tight text-ink sm:text-xl">
-        <Activity aria-hidden="true" className="h-4 w-4 text-brand-cyan" />
+        <Activity aria-hidden="true" className="h-4 w-4 text-accent" />
         Can you count on them?
       </h3>
       <p className="mt-1 text-sm text-ink-muted">
@@ -173,7 +173,7 @@ function ReliabilityCard({ side, series }: { side: Side; series: SeriesStyle }) 
   return (
     <section
       aria-label={`${player.name} reliability`}
-      className="rounded-card border bg-base/40 p-4"
+      className="border bg-ground/40 p-4"
       // Per-player accent from PLAYER_SERIES rather than a fixed two-color
       // pair, since the group can hold up to eight players. ~40% opacity
       // border to match the border-line-weight the two-player version used.
@@ -229,7 +229,7 @@ function Stat({
   const toneClass =
     tone === "good" ? "text-signal-success" : tone === "bad" ? "text-signal-danger" : "text-ink";
   return (
-    <div className="rounded-card border border-line/60 bg-surface/40 px-2.5 py-2">
+    <div className="border border-line/60 bg-surface/40 px-2.5 py-2">
       <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
         {label}
       </dt>
@@ -452,7 +452,7 @@ function BoomBustBars({ players }: { players: Side[] }) {
             <p className="text-[11px] font-semibold text-ink">{r.side.player.name}</p>
             <div
               aria-hidden="true"
-              className="mt-1 flex h-6 w-full overflow-hidden rounded-card border border-line"
+              className="mt-1 flex h-6 w-full overflow-hidden border border-line"
             >
               {BANDS.map((band) => {
                 const count = r.split[band.key];
@@ -488,7 +488,7 @@ function BoomBustBars({ players }: { players: Side[] }) {
           <li key={band.key} className="flex items-center gap-1.5">
             <span
               aria-hidden="true"
-              className="inline-block h-2.5 w-2.5 rounded-sm"
+              className="inline-block h-2.5 w-2.5 "
               style={{ backgroundColor: band.color }}
             />
             {band.label}: {band.hint}

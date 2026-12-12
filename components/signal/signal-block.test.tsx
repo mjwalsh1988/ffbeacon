@@ -15,7 +15,8 @@ describe("favorite player (plan IDP-212)", () => {
 
   it("draws the defender chip in its own hue with the noun for a screen reader", () => {
     const html = renderToStaticMarkup(<PositionChip position="DB" />);
-    expect(html).toContain("text-position-db");
+    // Signal Sheet: a position tag differs by its fill, and DB is the wash.
+    expect(html).toContain("ss-tag-wash");
     // The code is a real text node; only the missing words are sr-only, in
     // the same element. No aria-hidden twin (the Lineups rule).
     expect(html).toContain('>DB<span class="sr-only normal-case"> (defensive back)</span>');

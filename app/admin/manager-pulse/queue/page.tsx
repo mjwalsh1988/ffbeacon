@@ -198,7 +198,7 @@ function cronStatusTone(status: string): string {
   if (status === "error") return "border-signal-danger/40 bg-signal-danger/10 text-signal-danger";
   if (status === "success") return "border-signal-success/40 bg-signal-success/10 text-signal-success";
   if (status === "skipped") return "border-signal-warning/40 bg-signal-warning/10 text-signal-warning";
-  return "border-brand-cyan/40 bg-brand-cyan/10 text-brand-cyan";
+  return "border-accent/40 bg-accent/10 text-accent";
 }
 
 export default async function ManagerPulseQueuePage() {
@@ -298,7 +298,7 @@ export default async function ManagerPulseQueuePage() {
             tabIndex={0}
             role="region"
             aria-label="Queue depth table, scrollable"
-            className="mt-3 overflow-x-auto rounded-card border border-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="mt-3 overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <table className="w-full text-sm">
               <caption className="sr-only">
@@ -339,7 +339,7 @@ export default async function ManagerPulseQueuePage() {
           </div>
 
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <div className="rounded-card border border-line bg-surface/60 p-4">
+            <div className="border border-line bg-surface/60 p-4">
               <p className="text-xs font-medium uppercase tracking-wide text-ink-subtle">
                 Oldest pending job
               </p>
@@ -357,7 +357,7 @@ export default async function ManagerPulseQueuePage() {
               )}
             </div>
 
-            <div className="rounded-card border border-line bg-surface/60 p-4">
+            <div className="border border-line bg-surface/60 p-4">
               <p className="text-xs font-medium uppercase tracking-wide text-ink-subtle">
                 Sleeper calls, last 60 minutes
               </p>
@@ -374,14 +374,14 @@ export default async function ManagerPulseQueuePage() {
               </p>
             </div>
 
-            <div className="rounded-card border border-line bg-surface/60 p-4">
+            <div className="border border-line bg-surface/60 p-4">
               <p className="text-xs font-medium uppercase tracking-wide text-ink-subtle">
                 Worker lease
               </p>
               <p
-                className={`mt-1 inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${
+                className={`mt-1 inline-flex items-center border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${
                   leaseHeld
-                    ? "border-brand-cyan/40 bg-brand-cyan/10 text-brand-cyan"
+                    ? "border-accent/40 bg-accent/10 text-accent"
                     : "border-line bg-surface text-ink-muted"
                 }`}
               >
@@ -415,14 +415,14 @@ export default async function ManagerPulseQueuePage() {
             {PENDING_OWNER_SAMPLE_CAP} pending rows.
           </p>
           {ownerSampleCapped ? (
-            <p className="mt-2 rounded-card border border-signal-warning/40 bg-signal-warning/10 px-3 py-2 text-xs text-signal-warning">
+            <p className="mt-2 border border-signal-warning/40 bg-signal-warning/10 px-3 py-2 text-xs text-signal-warning">
               This sample hit its {PENDING_OWNER_SAMPLE_CAP}-row cap. The pending/processing totals
               above are still exact; this ranking may be missing owners who only appear past the cap.
             </p>
           ) : null}
 
           {topOwners.length === 0 ? (
-            <p className="mt-4 rounded-card border border-line bg-surface/40 p-6 text-sm text-ink-muted">
+            <p className="mt-4 border border-line bg-surface/40 p-6 text-sm text-ink-muted">
               No pending jobs right now.
             </p>
           ) : (
@@ -430,7 +430,7 @@ export default async function ManagerPulseQueuePage() {
               tabIndex={0}
               role="region"
               aria-label="Pending jobs by owner, scrollable"
-              className="mt-4 overflow-x-auto rounded-card border border-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="mt-4 overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <table className="w-max min-w-full border-collapse text-sm">
                 <caption className="sr-only">
@@ -474,7 +474,7 @@ export default async function ManagerPulseQueuePage() {
           </p>
 
           {cronRuns.length === 0 ? (
-            <p className="mt-4 rounded-card border border-line bg-surface/40 p-6 text-sm text-ink-muted">
+            <p className="mt-4 border border-line bg-surface/40 p-6 text-sm text-ink-muted">
               No recorded runs yet.
             </p>
           ) : (
@@ -482,7 +482,7 @@ export default async function ManagerPulseQueuePage() {
               tabIndex={0}
               role="region"
               aria-label="Recent league-sync-worker runs, scrollable"
-              className="mt-4 overflow-x-auto rounded-card border border-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="mt-4 overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <table className="w-max min-w-full border-collapse text-sm">
                 <caption className="sr-only">
@@ -514,7 +514,7 @@ export default async function ManagerPulseQueuePage() {
                         </th>
                         <td className="px-3 py-2">
                           <span
-                            className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${cronStatusTone(run.status)}`}
+                            className={`inline-flex items-center border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${cronStatusTone(run.status)}`}
                           >
                             {run.status}
                           </span>

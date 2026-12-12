@@ -96,10 +96,10 @@ function LeagueStrip({ round }: { round: WyrRound }) {
       : `Week ${round.week}`;
 
   return (
-    <div className="rounded-card border border-line bg-base/40 px-4 py-3">
+    <div className="border border-line bg-ground/40 px-4 py-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <p className="flex min-w-0 items-center gap-2 text-sm font-semibold text-ink">
-          <Scale aria-hidden="true" className="h-4 w-4 shrink-0 text-brand-cyan" />
+          <Scale aria-hidden="true" className="h-4 w-4 shrink-0 text-accent" />
           <span className="truncate">{round.leagueName}</span>
         </p>
         <p className="text-xs text-ink-subtle">
@@ -113,12 +113,12 @@ function LeagueStrip({ round }: { round: WyrRound }) {
 
       {round.kind === "startup" && (
         <p className="mt-2 flex flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center gap-1 rounded-full border border-brand-cyan/50 bg-brand-cyan/10 px-2 py-0.5 text-xs font-medium text-brand-cyan">
+          <span className="inline-flex items-center gap-1 border border-accent/50 bg-accent/10 px-2 py-0.5 text-xs font-medium text-accent">
             <Layers aria-hidden="true" className="h-3 w-3" />
             {round.startupSeason} startup draft trade
           </span>
           {round.startupTimingLabel && (
-            <span className="rounded-full border border-line px-2 py-0.5 text-xs text-ink-muted">
+            <span className="border border-line px-2 py-0.5 text-xs text-ink-muted">
               {round.startupTimingLabel}
             </span>
           )}
@@ -165,10 +165,10 @@ function TagRow({
         tags.map((tag) => (
           <span
             key={tag.key}
-            className={`rounded-full border px-2 py-0.5 text-[11px] ${
+            className={`border px-2 py-0.5 text-[11px] ${
               tag.tone === "format"
-                ? "border-brand-cyan/35 bg-brand-cyan/[0.07] text-brand-cyan"
-                : "border-brand-purple/35 bg-brand-purple/[0.07] text-brand-purple"
+                ? "border-accent/35 bg-accent/[0.07] text-accent"
+                : "border-violet-ink/35 bg-violet/[0.07] text-violet-ink"
             }`}
           >
             {tag.label}
@@ -208,8 +208,8 @@ function SideCard({
   return (
     <section
       aria-labelledby={sideHeadingId}
-      className={`flex flex-col rounded-card border bg-surface/40 transition-colors ${
-        isPick ? "border-brand-cyan/60 bg-brand-cyan/[0.05]" : "border-line"
+      className={`flex flex-col border bg-surface/40 transition-colors ${
+        isPick ? "border-accent/60 bg-accent/[0.05]" : "border-line"
       }`}
     >
       <h3
@@ -231,10 +231,10 @@ function SideCard({
       <div className="px-4 pb-4">
         {locked ? (
           <p
-            className={`flex min-h-14 items-center justify-center gap-2 rounded-card border px-4 text-sm font-semibold ${
+            className={`flex min-h-14 items-center justify-center gap-2 border px-4 text-sm font-semibold ${
               isPick
-                ? "border-brand-cyan/60 bg-brand-cyan/10 text-brand-cyan"
-                : "border-line bg-base/50 text-ink-subtle"
+                ? "border-accent/60 bg-accent/10 text-accent"
+                : "border-line bg-ground/50 text-ink-subtle"
             }`}
           >
             {isPick && <Check aria-hidden="true" className="h-4 w-4" />}
@@ -260,11 +260,11 @@ function SideCard({
             }
             aria-busy={pending || undefined}
             aria-describedby={headingId}
-            // border-brand-purple/80 rather than /50: at /50 the edge measured
+            // border-violet-ink/80 rather than /50: at /50 the edge measured
             // about 2.2:1 against the panel behind it, under the 3:1 WCAG asks
             // of the boundary of a control. The FILL stays light on purpose,
             // because a heavier one on either side would be a hint.
-            className="flex min-h-14 w-full items-center justify-center gap-2 rounded-card border border-brand-purple/80 bg-brand-purple/10 px-4 text-base font-semibold text-ink transition-colors hover:border-brand-cyan hover:bg-brand-cyan/15 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:cursor-not-allowed disabled:opacity-60"
+            className="flex min-h-14 w-full items-center justify-center gap-2 border border-violet-ink/80 bg-violet/10 px-4 text-base font-semibold text-ink transition-colors hover:border-accent hover:bg-accent/15 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-60"
           >
             {pending ? (
               <>
@@ -317,7 +317,7 @@ function AssetGlyph({ asset }: { asset: WyrAsset }) {
   return (
     <span
       aria-hidden="true"
-      className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-brand-purple/40 bg-brand-purple/10 text-brand-cyan"
+      className="inline-flex h-10 w-10 shrink-0 items-center justify-center border border-violet-ink/40 bg-violet/10 text-accent"
     >
       <span className="text-[11px] font-semibold leading-none tracking-tight">
         {asset.round ? (ORDINALS[asset.round] ?? `R${asset.round}`) : "PICK"}

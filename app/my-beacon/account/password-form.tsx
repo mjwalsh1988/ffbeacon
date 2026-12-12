@@ -171,7 +171,7 @@ export function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
       <button
         type="submit"
         disabled={!canSubmit}
-        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-card bg-beacon px-5 text-sm font-semibold text-black transition-opacity hover:opacity-90 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="inline-flex min-h-11 items-center justify-center gap-2 bg-violet px-5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 disabled:opacity-50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         <KeyRound aria-hidden="true" className="h-4 w-4" />
         {pending
@@ -192,13 +192,13 @@ export function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
         {status.kind === "error" && (
           <p
             role="alert"
-            className="rounded-card border border-signal-danger/40 bg-signal-danger/10 px-3 py-2 text-signal-danger"
+            className="border border-signal-danger/40 bg-signal-danger/10 px-3 py-2 text-signal-danger"
           >
             {status.message}
           </p>
         )}
         {status.kind === "success" && (
-          <p className="rounded-card border border-signal-success/40 bg-signal-success/10 px-3 py-2 text-signal-success">
+          <p className="border border-signal-success/40 bg-signal-success/10 px-3 py-2 text-signal-success">
             {status.message}
           </p>
         )}

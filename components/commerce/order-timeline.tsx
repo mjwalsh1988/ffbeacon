@@ -41,7 +41,7 @@ export function OrderTimeline({
             {messages.map((message) => (
               <li key={message.id}>
                 <details className="py-1">
-                  <summary className="flex min-h-11 cursor-pointer flex-col justify-center text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan">
+                  <summary className="flex min-h-11 cursor-pointer flex-col justify-center text-sm focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
                     <span className="break-words font-semibold text-ink">{message.subject}</span>
                     <span className="font-mono text-[11px] text-ink-muted">{formatEastern(message.created_at)}</span>
                   </summary>

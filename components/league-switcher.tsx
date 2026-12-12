@@ -223,7 +223,7 @@ export function LeagueSwitcher({
 
   // Shared trigger visual so mobile and desktop look identical.
   const triggerClasses =
-    "inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-surface px-3 py-2 text-sm font-medium text-ink";
+    "inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface px-3 py-2 text-sm font-medium text-ink";
 
   return (
     <>
@@ -273,7 +273,7 @@ export function LeagueSwitcher({
           aria-expanded={open}
           aria-controls={open && anchor ? panelId : undefined}
           onClick={() => setOpen((p) => !p)}
-          className={`${triggerClasses} transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan`}
+          className={`${triggerClasses} transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus`}
         >
           <ArrowLeftRight aria-hidden="true" className="h-4 w-4" />
           <span>Switch league</span>
@@ -290,7 +290,7 @@ export function LeagueSwitcher({
             ref={panelRef}
             id={panelId}
             style={{ top: anchor.top, right: anchor.right, maxHeight: anchor.maxHeight }}
-            className="fixed z-50 flex w-80 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-card border border-line bg-surface-elevated shadow-2xl"
+            className="fixed z-50 flex w-80 max-w-[calc(100vw-2rem)] flex-col overflow-hidden border border-line bg-surface-elevated"
           >
             <div className="shrink-0 border-b border-line p-3">
               <p id={listLabelId} className="mb-2 text-xs text-ink-muted">
@@ -318,7 +318,7 @@ export function LeagueSwitcher({
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="Filter leagues"
                     aria-label="Filter leagues by name"
-                    className="w-full rounded-card border border-line bg-base py-2 pl-8 pr-3 text-sm text-ink placeholder:text-ink-subtle focus:border-brand-cyan focus:outline-none"
+                    className="w-full border border-line bg-ground py-2 pl-8 pr-3 text-sm text-ink placeholder:text-ink-subtle focus:border-accent focus:outline-none"
                   />
                 </div>
               )}
@@ -340,7 +340,7 @@ export function LeagueSwitcher({
                     <Link
                       href={hrefFor(l)}
                       onClick={() => setOpen(false)}
-                      className="flex items-center gap-2.5 px-3 py-2.5 hover:bg-surface focus:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-cyan"
+                      className="flex items-center gap-2.5 px-3 py-2.5 hover:bg-surface focus:bg-surface focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus"
                     >
                       <LeagueLogo avatarId={l.avatar} name={l.name} size={32} />
                       <span className="min-w-0 flex-1">

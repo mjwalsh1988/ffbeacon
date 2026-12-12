@@ -394,7 +394,7 @@ export default async function LeagueTradeFinderPage({
       <>
         <section
           aria-labelledby="tf-intro"
-          className="relative overflow-hidden rounded-modal border border-line-accent p-5 sm:p-6"
+          className="relative overflow-hidden border border-line-accent p-5 sm:p-6"
           style={{
             backgroundImage:
               "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.13) 0%, transparent 55%), radial-gradient(ellipse at 100% 0%, rgba(34, 211, 238, 0.10) 0%, transparent 60%)",
@@ -410,7 +410,7 @@ export default async function LeagueTradeFinderPage({
           />
           {/* The masthead above already says League Pulse, so this eyebrow
               names what the section does instead of repeating the brand. */}
-          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-brand-cyan">
+          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-accent">
             Offer builder
           </p>
           {/* An h2: the masthead above owns this page's h1 (the league name). */}
@@ -1195,13 +1195,13 @@ async function BuildSection({
         id="trade-evaluation"
         tabIndex={-1}
         aria-labelledby="trade-evaluation-title"
-        className="scroll-mt-24 rounded-modal focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="scroll-mt-24 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         <h2 id="trade-evaluation-title" className="sr-only">
           Trade evaluation
         </h2>
         {decoded.droppedTokens > 0 && (
-          <p className="mb-3 rounded-card border border-line bg-surface p-3 text-sm leading-relaxed text-ink-muted">
+          <p className="mb-3 border border-line bg-surface p-3 text-sm leading-relaxed text-ink-muted">
             This link was partial.{" "}
             {decoded.droppedTokens === 1
               ? "One piece of it"
@@ -1221,10 +1221,10 @@ async function BuildSection({
                   key={option.key}
                   href={modeHref(option.key)}
                   aria-current={active ? "true" : undefined}
-                  className={`inline-flex min-h-11 items-center rounded-card border px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
+                  className={`inline-flex min-h-11 items-center border px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                     active
-                      ? "border-brand-cyan/60 bg-brand-cyan/10 text-brand-cyan"
-                      : "border-line text-ink-muted hover:border-brand-cyan/60 hover:text-ink"
+                      ? "border-accent/60 bg-accent/10 text-accent"
+                      : "border-line text-ink-muted hover:border-accent/60 hover:text-ink"
                   }`}
                 >
                   {option.label}
@@ -1581,7 +1581,7 @@ function TeamChooser({
             <li key={team.rosterId}>
               <Link
                 href={`/leagues/${sleeperLeagueId}/trade-ideas?${qs.toString()}`}
-                className="flex min-h-11 items-center rounded-card border border-line bg-surface px-3 py-2 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="flex min-h-11 items-center border border-line bg-surface px-3 py-2 text-sm font-semibold text-ink transition-colors hover:border-accent/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 {/* teamName already pairs the name with the handle, so this
                     is one line rather than two. */}

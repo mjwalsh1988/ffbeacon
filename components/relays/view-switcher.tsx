@@ -19,7 +19,7 @@ const VIEWS: Array<{ view: FeedView; label: string; icon: LucideIcon }> = [
 ];
 
 const linkBase =
-  "inline-flex min-h-11 items-center gap-1.5 rounded-card border px-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+  "inline-flex min-h-11 items-center gap-1.5 border px-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 export function ViewSwitcher({ current, search }: { current: FeedView; search: FeedSearch }) {
   return (
@@ -45,8 +45,8 @@ export function ViewSwitcher({ current, search }: { current: FeedView; search: F
                 aria-current={active ? "page" : undefined}
                 className={`${linkBase} ${
                   active
-                    ? "border-brand-cyan/60 bg-brand-cyan/10 text-brand-cyan"
-                    : "border-line bg-base text-ink-muted hover:border-brand-cyan/60 hover:text-ink"
+                    ? "border-accent/60 bg-accent/10 text-accent"
+                    : "border-line bg-ground text-ink-muted hover:border-accent/60 hover:text-ink"
                 }`}
               >
                 <Icon aria-hidden="true" className="h-4 w-4" />

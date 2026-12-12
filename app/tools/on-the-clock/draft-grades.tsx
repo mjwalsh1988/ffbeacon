@@ -21,8 +21,8 @@ import { EmptyCard, LoadingCard, NotStartedCard } from "./states";
 
 function letterTone(letter: string): string {
   if (letter.startsWith("A")) return "text-emerald-300 border-emerald-400/50 bg-emerald-400/10";
-  if (letter.startsWith("B")) return "text-brand-cyan border-brand-cyan/50 bg-brand-cyan/10";
-  if (letter.startsWith("C")) return "text-ink border-line bg-base/60";
+  if (letter.startsWith("B")) return "text-accent border-accent/50 bg-accent/10";
+  if (letter.startsWith("C")) return "text-ink border-line bg-ground/60";
   if (letter.startsWith("D")) return "text-amber-300 border-amber-400/50 bg-amber-400/10";
   return "text-rose-300 border-rose-400/50 bg-rose-400/10";
 }
@@ -100,7 +100,7 @@ export function DraftGrades({
           {inProgress && " The draft is still running, so these move with every pick."}
         </p>
         {!pulseAvailable && (
-          <p className="mt-2 rounded-card border border-dashed border-line bg-surface/40 px-3 py-2 text-xs text-ink-subtle">
+          <p className="mt-2 border border-dashed border-line bg-surface/40 px-3 py-2 text-xs text-ink-subtle">
             No weekly projections for this league, so the starting lineup and reliability components
             were left out. The rest carry the full weight.
           </p>
@@ -111,14 +111,14 @@ export function DraftGrades({
         {grades.map((grade) => (
           <li key={grade.rosterId}>
             <details
-              className={`group overflow-hidden rounded-modal border bg-surface/40 ${
-                grade.isYou ? "border-brand-purple/60" : "border-line"
+              className={`group overflow-hidden border bg-surface/40 ${
+                grade.isYou ? "border-violet-ink/60" : "border-line"
               }`}
             >
-              <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-cyan">
+              <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus">
                 <span
                   aria-hidden="true"
-                  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-card border text-lg font-black ${letterTone(grade.letter)}`}
+                  className={`flex h-12 w-12 shrink-0 items-center justify-center border text-lg font-black ${letterTone(grade.letter)}`}
                 >
                   {grade.letter}
                 </span>
@@ -126,7 +126,7 @@ export function DraftGrades({
                   <span className="block truncate text-sm font-bold text-ink">
                     {grade.ownerName}
                     {grade.isYou && (
-                      <span className="ml-1.5 text-xs font-semibold text-brand-purple">(You)</span>
+                      <span className="ml-1.5 text-xs font-semibold text-violet-ink">(You)</span>
                     )}
                   </span>
                   {grade.teamName && (
@@ -154,10 +154,10 @@ export function DraftGrades({
                   </h3>
                   <ul role="list" className="mt-2 space-y-2">
                     {grade.components.map((c) => (
-                      <li key={c.key} className="rounded-card border border-line bg-base/50 px-3 py-2">
+                      <li key={c.key} className="border border-line bg-ground/50 px-3 py-2">
                         <div className="flex items-baseline justify-between gap-3">
                           <span className="text-sm font-semibold text-ink">{c.label}</span>
-                          <span className="shrink-0 font-mono text-sm font-bold tabular-nums text-brand-cyan">
+                          <span className="shrink-0 font-mono text-sm font-bold tabular-nums text-accent">
                             {c.score.toFixed(0)}
                             <span className="ml-1 text-[10px] font-normal text-ink-subtle">
                               / 100, {Math.round(c.weight * 100)}% of the grade
@@ -166,9 +166,9 @@ export function DraftGrades({
                         </div>
                         {/* The bar is decorative: the number above it is the data,
                             and it is already in the text. */}
-                        <div aria-hidden="true" className="mt-1.5 h-1 overflow-hidden rounded-full bg-line">
+                        <div aria-hidden="true" className="mt-1.5 h-1 overflow-hidden bg-line">
                           <div
-                            className="h-full rounded-full bg-beacon"
+                            className="h-full bg-violet"
                             style={{ width: `${Math.max(2, Math.min(100, c.score))}%` }}
                           />
                         </div>

@@ -52,11 +52,11 @@ type Status = { msg: string; error: boolean } | null;
 type Panel = "hide" | "keep" | "retract" | "edit" | null;
 
 const btnClass =
-  "min-h-[44px] rounded-card border border-line bg-base px-3 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-50";
+  "min-h-[44px] border border-line bg-ground px-3 text-sm font-semibold text-ink transition-colors hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50";
 const inputClass =
-  "min-h-[44px] w-full rounded-card border border-line bg-base px-3 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan";
+  "min-h-[44px] w-full border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus";
 const areaClass =
-  "w-full rounded-card border border-line bg-base px-3 py-2 text-sm leading-relaxed text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan";
+  "w-full border border-line bg-ground px-3 py-2 text-sm leading-relaxed text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus";
 
 function statusLabel(status: string): string {
   if (status === "published") return "Published";
@@ -74,7 +74,7 @@ function weekLabel(week: number | null, season: string): string {
 function FailureList({ failures }: { failures: GroundingFailure[] }) {
   if (failures.length === 0) return null;
   return (
-    <div className="mt-2 rounded-card border border-signal-warning/60 bg-signal-warning/10 p-3">
+    <div className="mt-2 border border-signal-warning/60 bg-signal-warning/10 p-3">
       <p className="text-sm font-medium text-ink">
         Still hidden: {failures.length} {failures.length === 1 ? "token" : "tokens"} the source post does not contain.
       </p>
@@ -117,7 +117,7 @@ function ReasonPanel({
   return (
     <form
       id={panelId}
-      className="mt-3 space-y-2 rounded-card border border-line bg-base/60 p-3"
+      className="mt-3 space-y-2 border border-line bg-ground/60 p-3"
       onSubmit={(e) => {
         e.preventDefault();
         if (!reason.trim()) {
@@ -214,7 +214,7 @@ function EditPanel({
   return (
     <form
       id={panelId}
-      className="mt-3 space-y-3 rounded-card border border-line bg-base/60 p-3"
+      className="mt-3 space-y-3 border border-line bg-ground/60 p-3"
       onSubmit={(e) => {
         e.preventDefault();
         const h = headline.trim();
@@ -308,7 +308,7 @@ function EditPanel({
  */
 function ReviewContext({ review }: { review: RelayReview }) {
   return (
-    <div className="mt-3 space-y-2 rounded-card border border-signal-warning/60 bg-signal-warning/10 p-3">
+    <div className="mt-3 space-y-2 border border-signal-warning/60 bg-signal-warning/10 p-3">
       <p className="text-sm font-medium text-ink">
         Held for review {formatEastern(review.heldAt)}.
         {review.failures.length > 0
@@ -376,12 +376,12 @@ function RelayRow({
   };
 
   return (
-    <li className="rounded-card border border-line bg-surface/60 p-4">
+    <li className="border border-line bg-surface/60 p-4">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs">
         <span
-          className={`rounded-full border px-2 py-0.5 ${
+          className={`border px-2 py-0.5 ${
             relay.status === "published"
-              ? "border-brand-cyan text-brand-cyan"
+              ? "border-accent text-accent"
               : relay.status === "hidden"
                 ? "border-signal-warning text-signal-warning"
                 : "border-signal-danger text-signal-danger"
@@ -389,7 +389,7 @@ function RelayRow({
         >
           {statusLabel(relay.status)}
         </span>
-        <span className="rounded-full border border-line px-2 py-0.5 text-ink-muted">{kindLabel}</span>
+        <span className="border border-line px-2 py-0.5 text-ink-muted">{kindLabel}</span>
         <span className="text-ink-subtle">{weekLabel(relay.week, relay.season)}</span>
       </div>
       <p id={`${rowId}-headline`} className="mt-2 font-medium text-ink">{relay.headline}</p>
@@ -414,7 +414,7 @@ function RelayRow({
       <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs">
         <a
           href={`/brief/relay/${relay.slug}`}
-          className="inline-flex min-h-[44px] items-center font-semibold text-brand-cyan underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan"
+          className="inline-flex min-h-[44px] items-center font-semibold text-accent underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
         >
           Permalink: {relay.headline}
         </a>
@@ -423,7 +423,7 @@ function RelayRow({
             href={relay.sourceUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-[44px] items-center font-semibold text-brand-cyan underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan"
+            className="inline-flex min-h-[44px] items-center font-semibold text-accent underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
           >
             Source post on X<span className="sr-only"> (opens in a new tab)</span>
           </a>
@@ -614,7 +614,7 @@ export function RelaysManager({
         role="status"
         aria-live="polite"
         aria-label={resultLabel}
-        className={`min-h-[1.25rem] text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan ${status?.error ? "text-signal-danger" : "text-ink-muted"}`}
+        className={`min-h-[1.25rem] text-sm focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus ${status?.error ? "text-signal-danger" : "text-ink-muted"}`}
       >
         {status ? status.msg : ""}
       </p>

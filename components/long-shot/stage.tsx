@@ -28,10 +28,10 @@ export function Stage({
   return (
     <Tag
       aria-labelledby={labelledBy}
-      className="relative mx-auto w-full max-w-3xl overflow-hidden rounded-[24px] border border-line-accent bg-surface"
+      className="relative mx-auto w-full max-w-3xl overflow-hidden border border-line-accent bg-surface"
       style={{ backgroundImage: STADIUM_LIGHTS }}
     >
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-beacon" />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-violet" />
       <svg aria-hidden="true" focusable="false" className="pointer-events-none absolute inset-0 h-full w-full">
         <defs>
           <pattern id="ls-yard-lines" width="48" height="48" patternUnits="userSpaceOnUse">
@@ -41,7 +41,7 @@ export function Stage({
         <rect width="100%" height="100%" fill="url(#ls-yard-lines)" />
       </svg>
       {ribbon && (
-        <div className="pointer-events-none absolute right-[-44px] top-[18px] z-10 rotate-45 border-y border-[#F59E0B] bg-base/90 px-12 py-1 font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#F59E0B]">
+        <div className="pointer-events-none absolute right-[-44px] top-[18px] z-10 rotate-45 border-y border-[#F59E0B] bg-ground/90 px-12 py-1 font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#F59E0B]">
           {ribbon}
         </div>
       )}

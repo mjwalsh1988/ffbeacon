@@ -55,7 +55,7 @@ export function ValueTrendChart({
 
   if (points.length < 2) {
     return (
-      <p className="rounded-card border border-dashed border-line bg-base/40 px-4 py-6 text-sm text-ink-muted">
+      <p className="border border-dashed border-line bg-ground/40 px-4 py-6 text-sm text-ink-muted">
         Not enough value history yet to chart. Check back as more daily values are captured for{" "}
         {formatDisplay}.
       </p>
@@ -200,7 +200,7 @@ export function ValueTrendChart({
 
         {activePoint && (
           <div
-            className="pointer-events-none absolute top-1 -translate-x-1/2 rounded-card border border-line bg-surface-elevated/95 px-2 py-1 text-center shadow-xl backdrop-blur"
+            className="pointer-events-none absolute top-1 -translate-x-1/2 border border-line bg-surface-elevated/95 px-2 py-1 text-center"
             style={{ left: `${Math.max(14, Math.min(86, activeLeftPct))}%` }}
           >
             <p className="font-mono text-sm font-bold tabular-nums text-ink">
@@ -225,7 +225,7 @@ export function ValueTrendChart({
       </figcaption>
       {bandPath && (
         <p className="mt-1 flex items-center gap-1.5 text-[11px] text-ink-subtle">
-          <span aria-hidden="true" className="inline-block h-2.5 w-4 rounded-sm bg-brand-purple/20" />
+          <span aria-hidden="true" className="inline-block h-2.5 w-4 bg-violet/20" />
           {bandWindowDays}-day band
         </p>
       )}

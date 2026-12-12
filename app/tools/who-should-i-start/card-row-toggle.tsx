@@ -46,7 +46,7 @@ export function CardRowToggle({
           type="button"
           aria-pressed={showList}
           onClick={() => setShowList((prev) => !prev)}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-surface px-3 py-2 text-xs font-semibold text-ink-muted transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface px-3 py-2 text-xs font-semibold text-ink-muted transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           <LayoutList aria-hidden="true" className="h-3.5 w-3.5" />
           Show as a list

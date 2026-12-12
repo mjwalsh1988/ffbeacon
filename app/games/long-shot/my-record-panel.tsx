@@ -21,7 +21,7 @@ function Figure({ value, unit, label }: { value: number; unit: string; label: st
 
 export function MyRecordPanel({ stats }: { stats: StatsDto | null }) {
   return (
-    <section aria-labelledby="ls-my-record" className="rounded-[20px] border border-line bg-surface p-5 sm:p-6">
+    <section aria-labelledby="ls-my-record" className="border border-line bg-surface p-5 sm:p-6">
       <h2 id="ls-my-record" className="text-lg font-bold text-ink">
         My record
       </h2>
@@ -46,9 +46,9 @@ export function MyRecordPanel({ stats }: { stats: StatsDto | null }) {
               <li key={d.gameDate} className="flex flex-col items-center gap-1">
                 <span className="text-[11px] text-ink-subtle">{shortWeekday(d.gameDate)}</span>
                 <span
-                  className={`flex h-9 min-w-9 items-center justify-center rounded-lg border px-1 font-mono text-[11px] font-bold leading-tight tracking-tight ${
+                  className={`flex h-9 min-w-9 items-center justify-center border px-1 font-mono text-[11px] font-bold leading-tight tracking-tight ${
                     d.status === "completed"
-                      ? "border-brand-cyan/50 text-ink"
+                      ? "border-accent/50 text-ink"
                       : d.status === "abandoned"
                         ? "border-dashed border-line-accent text-ink-muted"
                         : "border-line text-ink-subtle"

@@ -29,7 +29,7 @@ export function ModePicker({
   const huDesc = useId();
   const frDesc = useId();
   const ticket =
-    "group flex min-h-[120px] w-full flex-col items-start gap-2 rounded-[20px] border-2 bg-base/60 p-5 text-left transition duration-[180ms] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-wait disabled:opacity-70 motion-safe:hover:-translate-y-0.5 motion-safe:focus-visible:-translate-y-0.5";
+    "group flex min-h-[120px] w-full flex-col items-start gap-2 border-2 bg-ground/60 p-5 text-left transition duration-[180ms] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 disabled:cursor-wait disabled:opacity-70 motion-safe:hover:-translate-y-0.5 motion-safe:focus-visible:-translate-y-0.5";
   return (
     <div>
       <div role="group" aria-label="Choose a mode" className="grid gap-4 sm:grid-cols-2">
@@ -39,11 +39,11 @@ export function ModePicker({
             disabled={busy}
             onClick={() => onPick("hurry_up")}
             aria-describedby={huDesc}
-            className={`${ticket} border-brand-cyan focus-visible:outline-brand-cyan hover:shadow-[0_0_32px_-8px_rgba(34,211,238,0.7)] focus-visible:shadow-[0_0_32px_-8px_rgba(34,211,238,0.7)]`}
+            className={`${ticket} border-accent focus-visible:outline-focus`}
           >
             <span className="flex w-full items-center justify-between gap-2">
-              <Zap aria-hidden="true" className="h-7 w-7 text-brand-cyan" />
-              <span className="rounded-full border border-brand-cyan/50 px-2 py-0.5 font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-brand-cyan">
+              <Zap aria-hidden="true" className="h-7 w-7 text-accent" />
+              <span className="border border-accent/50 px-2 py-0.5 font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-accent">
                 Default
               </span>
             </span>
@@ -59,9 +59,9 @@ export function ModePicker({
             disabled={busy}
             onClick={() => onPick("film_room")}
             aria-describedby={frDesc}
-            className={`${ticket} border-brand-purple focus-visible:outline-brand-purple hover:shadow-[0_0_32px_-8px_rgba(168,85,247,0.7)]`}
+            className={`${ticket} border-violet-ink focus-visible:outline-violet-ink`}
           >
-            <Clapperboard aria-hidden="true" className="h-7 w-7 text-brand-purple" />
+            <Clapperboard aria-hidden="true" className="h-7 w-7 text-violet-ink" />
             <span className="text-2xl font-black text-ink">Film Room</span>
             <span id={frDesc} className="text-sm text-ink-muted">
               No clock. Practice only; nothing is recorded.

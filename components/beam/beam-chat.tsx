@@ -245,7 +245,7 @@ export function BeamChat({ starters }: { starters: string[] }) {
           <button
             type="button"
             onClick={clear}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-card px-2 text-xs font-semibold text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex min-h-[44px] items-center gap-1.5 px-2 text-xs font-semibold text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
             Clear conversation
@@ -255,7 +255,7 @@ export function BeamChat({ starters }: { starters: string[] }) {
 
       <div
         ref={scrollRef}
-        className="beacon-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5"
+        className="ss-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5"
       >
         {turns.length === 0 ? (
           <Welcome starters={starters} onPick={submit} disabled={busy} />
@@ -267,7 +267,7 @@ export function BeamChat({ starters }: { starters: string[] }) {
                     it is what every answer below it belongs to, and a screen
                     reader user navigates the transcript by heading. */}
                 <div className="flex justify-end">
-                  <h2 className="max-w-[85%] rounded-modal rounded-br border border-brand-purple/30 bg-brand-purple/15 px-3.5 py-2 text-sm font-medium leading-relaxed text-ink">
+                  <h2 className="max-w-[85%] border border-violet-ink/30 bg-violet/15 px-3.5 py-2 text-sm font-medium leading-relaxed text-ink">
                     <span className="sr-only">You asked:</span>
                     {turn.question}
                   </h2>
@@ -279,7 +279,7 @@ export function BeamChat({ starters }: { starters: string[] }) {
                     {turn.pending && <Thinking />}
 
                     {turn.error && (
-                      <p className="rounded-card border border-signal-danger bg-signal-danger/10 px-4 py-3 text-sm text-ink">
+                      <p className="border border-signal-danger bg-signal-danger/10 px-4 py-3 text-sm text-ink">
                         {turn.error}
                       </p>
                     )}
@@ -363,7 +363,7 @@ export function BeamChat({ starters }: { starters: string[] }) {
         <label htmlFor={inputId} className="sr-only">
           Ask BEAM a question
         </label>
-        <div className="flex items-end gap-2 rounded-modal border border-line bg-base px-3 py-2 transition-colors focus-within:border-brand-cyan/70">
+        <div className="flex items-end gap-2 border border-line bg-ground px-3 py-2 transition-colors focus-within:border-accent/70">
           <textarea
             ref={inputRef}
             id={inputId}
@@ -383,7 +383,7 @@ export function BeamChat({ starters }: { starters: string[] }) {
               }
             }}
             placeholder="Ask about a player, a stat, or a matchup"
-            className="beacon-scroll max-h-[132px] min-h-[28px] flex-1 resize-none bg-transparent py-1.5 text-sm leading-relaxed text-ink placeholder:text-ink-muted focus:outline-none"
+            className="ss-scroll max-h-[132px] min-h-[28px] flex-1 resize-none bg-transparent py-1.5 text-sm leading-relaxed text-ink placeholder:text-ink-muted focus:outline-none"
           />
           {/* aria-disabled, not disabled: a disabled button that the reader has
               just tabbed to disappears from the tab order under their hands. */}
@@ -391,9 +391,9 @@ export function BeamChat({ starters }: { starters: string[] }) {
             type="submit"
             aria-disabled={!canSend}
             aria-label={busy ? "BEAM is answering" : "Send question"}
-            className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-opacity focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
+            className={`inline-flex h-11 w-11 shrink-0 items-center justify-center transition-opacity focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
               canSend
-                ? "bg-beacon text-black hover:opacity-90"
+                ? "bg-violet text-on-violet hover:opacity-90"
                 : "bg-line text-ink-muted opacity-70"
             }`}
           >
@@ -473,7 +473,7 @@ function Welcome({
         >
           <h3
             id="beam-starters-heading"
-            className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-cyan"
+            className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent"
           >
             Try one of these
           </h3>
@@ -485,7 +485,7 @@ function Welcome({
                   disabled={disabled}
                   onClick={() => onPick(starter)}
                   aria-label={`Ask BEAM: ${starter}`}
-                  className="flex min-h-[44px] w-full items-center rounded-card border border-line bg-surface/60 px-3 py-2 text-left text-sm leading-snug text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-60"
+                  className="flex min-h-[44px] w-full items-center border border-line bg-surface/60 px-3 py-2 text-left text-sm leading-snug text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60"
                 >
                   {starter}
                 </button>
@@ -503,7 +503,7 @@ function Welcome({
 function Thinking() {
   return (
     <p className="flex items-center gap-2.5 px-1 py-2 text-sm text-ink-muted">
-      <TypingDots className="text-brand-cyan" />
+      <TypingDots className="text-accent" />
       BEAM is looking that up.
     </p>
   );
@@ -518,7 +518,7 @@ function TypingDots({ className = "" }: { className?: string }) {
       {[0, 1, 2].map((i) => (
         <span
           key={i}
-          className="h-1.5 w-1.5 animate-bounce rounded-full bg-current motion-reduce:animate-none"
+          className="h-1.5 w-1.5 animate-bounce bg-current motion-reduce:animate-none"
           style={{ animationDelay: `${i * 140}ms`, animationDuration: "1s" }}
         />
       ))}

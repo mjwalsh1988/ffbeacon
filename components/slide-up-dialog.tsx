@@ -192,8 +192,8 @@ export function SlideUpDialog({
     : "fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6";
 
   const panelClass = onRight
-    ? "relative flex w-full max-w-2xl flex-col rounded-t-modal border-x border-t border-line bg-surface-elevated shadow-2xl shadow-black/60 transition-transform duration-300 ease-out motion-reduce:transition-none sm:h-full sm:max-w-xl sm:rounded-none sm:rounded-l-modal sm:border-y-0 sm:border-l sm:border-r-0"
-    : "relative flex w-full max-w-2xl flex-col rounded-t-modal border-x border-t border-line bg-surface-elevated shadow-2xl shadow-black/60 transition-transform duration-300 ease-out motion-reduce:transition-none sm:rounded-modal sm:border";
+    ? "relative flex w-full max-w-2xl flex-col border-x-2 border-t-6 border-line bg-ground text-ink transition-transform duration-300 ease-out motion-reduce:transition-none sm:h-full sm:max-w-xl sm:border-y-0 sm:border-l-2 sm:border-r-0"
+    : "relative flex w-full max-w-2xl flex-col border-x-2 border-t-6 border-line bg-ground text-ink transition-transform duration-300 ease-out motion-reduce:transition-none sm:border-2 sm:border-t-6";
 
   // The bottom sheet always rises; the desktop panel slides in from the right
   // and must NOT also be offset vertically, or it arrives on a diagonal.
@@ -228,7 +228,7 @@ export function SlideUpDialog({
         type="button"
         aria-label="Close dialog"
         onClick={onClose}
-        className={`absolute inset-0 bg-black/70 backdrop-blur-sm transition-opacity duration-200 motion-reduce:transition-none ${
+        className={`absolute inset-0 bg-ground/80 transition-opacity duration-200 motion-reduce:transition-none ${
           entered ? "opacity-100" : "opacity-0"
         }`}
       />
@@ -247,13 +247,13 @@ export function SlideUpDialog({
             <span aria-hidden="true" className="h-11 w-11 shrink-0 sm:hidden" />
             <span
               aria-hidden="true"
-              className="mx-auto h-1.5 w-12 rounded-full bg-beacon opacity-60 sm:hidden"
+              className="mx-auto h-1.5 w-12 bg-violet opacity-60 sm:hidden"
             />
             <button
               type="button"
               onClick={onClose}
               aria-label={closeLabel}
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-card border border-line text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:ml-auto"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center border-2 border-line text-ink hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:ml-auto"
             >
               <X aria-hidden="true" className="h-4 w-4" />
             </button>
@@ -262,14 +262,14 @@ export function SlideUpDialog({
           <div className="flex shrink-0 justify-center pt-2 sm:hidden">
             <span
               aria-hidden="true"
-              className="h-1.5 w-12 rounded-full bg-beacon opacity-60"
+              className="h-1.5 w-12 bg-violet opacity-60"
             />
           </div>
         )}
         {/* Scroll content that outgrows the capped panel height. Callers that
             manage their own internal scroll (fixed header + scrollable body)
             still work: their region caps smaller, so this wrapper stays put. */}
-        <div className="beacon-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div className="ss-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {children}
         </div>
       </div>

@@ -81,7 +81,7 @@ function color(v: unknown, fallback: string): string {
  */
 function LineStat({ label, value, detail }: { label: string; value: string | [string, string]; detail?: string | null }) {
   return (
-    <div className="min-w-0 rounded-2xl border border-line/80 bg-base/60 px-3 py-2.5">
+    <div className="min-w-0 border border-line/80 bg-ground/60 px-3 py-2.5">
       <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">{label}</dt>
       <dd className="mt-1 font-mono text-base font-bold tabular-nums text-ink sm:text-lg">
         {Array.isArray(value) ? (
@@ -228,9 +228,9 @@ function GameCard({
 
   return (
     <li>
-      <article id={anchor} aria-labelledby={headingId} className="scroll-mt-24 rounded-3xl p-px" style={{ backgroundImage: strip }}>
+      <article id={anchor} aria-labelledby={headingId} className="scroll-mt-24 p-px" style={{ backgroundImage: strip }}>
         <div
-          className="rounded-[calc(1.5rem-1px)] p-4 sm:p-6"
+          className="p-4 sm:p-6"
           style={{ background: "radial-gradient(120% 140% at 0% 0%, #1B1B33 0%, #12121F 45%, #0B0B14 100%)" }}
         >
           <h4 id={headingId} className="text-lg font-bold tracking-tight text-ink sm:text-xl">
@@ -285,10 +285,10 @@ function GameCard({
           {recap?.fun_stat && (
             // A note, not an aside: sixteen named complementary landmarks
             // crowded a screen reader's landmark list for no gain.
-            <div role="note" aria-labelledby={`${anchor}-fun`} className="mt-4 flex items-start gap-3 rounded-2xl border border-brand-purple/50 bg-brand-purple/10 p-3 sm:p-4">
-              {funPlayer ? <PlayerHeadshot sleeperId={text(funPlayer.sleeper_id)} name="" size={48} className="shrink-0" /> : <Sparkles aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-brand-purple" />}
+            <div role="note" aria-labelledby={`${anchor}-fun`} className="mt-4 flex items-start gap-3 border border-violet-ink/50 bg-violet/10 p-3 sm:p-4">
+              {funPlayer ? <PlayerHeadshot sleeperId={text(funPlayer.sleeper_id)} name="" size={48} className="shrink-0" /> : <Sparkles aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-violet-ink" />}
               <div className="min-w-0">
-                <p id={`${anchor}-fun`} className="text-[10px] font-semibold uppercase tracking-[0.14em] text-brand-purple-light">
+                <p id={`${anchor}-fun`} className="text-[10px] font-semibold uppercase tracking-[0.14em] text-violet-ink">
                   Fun stat<span className="sr-only">{`, ${awayName} at ${homeName}`}</span>
                 </p>
                 <p className="mt-1 text-sm leading-relaxed text-ink">{recap.fun_stat.text}</p>
@@ -298,7 +298,7 @@ function GameCard({
                     {text(funPlayer.slug) ? (
                       <Link
                         href={`/players/${text(funPlayer.slug)}`}
-                        className="text-ink underline decoration-brand-cyan/70 underline-offset-[3px] hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                        className="text-ink underline decoration-accent/70 underline-offset-[3px] hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                       >
                         {text(funPlayer.name)}
                       </Link>
@@ -335,7 +335,7 @@ function GameCard({
                       aside={
                         vs === null ? null : (
                           <span
-                            className={`mt-1 inline-block rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums ${vs >= 0 ? "bg-signal-success/15 text-signal-success" : `bg-[#F87171]/15 ${NEGATIVE_TEXT}`}`}
+                            className={`mt-1 inline-block px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums ${vs >= 0 ? "bg-signal-success/15 text-signal-success" : `bg-[#F87171]/15 ${NEGATIVE_TEXT}`}`}
                           >
                             {signedText(vs)}
                             <span className="sr-only"> against the projection</span>
@@ -435,7 +435,7 @@ export function GameCardsBlock({
   return (
     <BlockShell id={id} caption={caption} conclusion={conclusion} dataset={games}>
       {/* tabIndex -1 so "Back to every game" moves focus here, not only the scroll. */}
-      <nav id="game-jump" aria-label="Jump to a game" tabIndex={-1} className="scroll-mt-24 rounded-card focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-brand-cyan/50">
+      <nav id="game-jump" aria-label="Jump to a game" tabIndex={-1} className="scroll-mt-24 focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-focus/50">
         <ul role="list" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {games.rows.map((g) => {
             const key = String(g.game_key);
@@ -447,7 +447,7 @@ export function GameCardsBlock({
               <li key={key}>
                 <a
                   href={`#${gameAnchor(key)}`}
-                  className="flex min-h-11 items-center gap-2 rounded-card border border-line bg-surface/60 px-3 py-2 text-sm text-ink transition-colors hover:border-brand-cyan/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                  className="flex min-h-11 items-center gap-2 border border-line bg-surface/60 px-3 py-2 text-sm text-ink transition-colors hover:border-accent/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   <NflTeamLogo team={String(g.away)} size={22} />
                   <span className={`tabular-nums ${g.winner === g.away ? "font-semibold text-ink" : "text-ink-muted"}`}>{`${awayNick} ${g.away_score}`}</span>{" "}

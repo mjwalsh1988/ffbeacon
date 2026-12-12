@@ -141,7 +141,7 @@ export function BookmarkRowMenu({
         // focus back here PROGRAMMATICALLY, and a programmatic focus does not
         // always satisfy :focus-visible, so a reader who pressed Escape would
         // be standing on a button they cannot see.
-        className="bookmark-row-menu-trigger inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-ink-subtle opacity-0 transition-opacity hover:text-ink focus:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-cyan group-hover:opacity-100 aria-disabled:opacity-40"
+        className="bookmark-row-menu-trigger inline-flex h-6 w-6 shrink-0 items-center justify-center text-ink-subtle opacity-0 transition-opacity hover:text-ink focus:opacity-100 focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus focus-visible:outline-offset-1 group-hover:opacity-100 aria-disabled:opacity-40"
       >
         <MoreVertical aria-hidden="true" className="h-3.5 w-3.5" />
       </button>
@@ -345,7 +345,7 @@ function MenuSurface({
       // inside, which made the menu own a child that is not a menu item.
       aria-label={`Options for the ${bookmarkLabel} bookmark`}
       style={{ left: position.left, top: position.top }}
-      className="fixed z-[60] min-w-[11rem] rounded-card border border-line bg-surface-elevated p-1 shadow-2xl shadow-black/60"
+      className="fixed z-[60] min-w-[11rem] border border-line bg-surface-elevated p-1"
     >
       {items.map((item) => {
         const Icon = item.icon;
@@ -360,14 +360,14 @@ function MenuSurface({
               if (item.disabled) return;
               onAction(item.action);
             }}
-            className={`flex w-full items-center gap-2.5 rounded px-2.5 py-2 text-left text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-cyan ${
+            className={`flex w-full items-center gap-2.5 px-2.5 py-2 text-left text-sm transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus focus-visible:outline-offset-[-2px] ${
               item.disabled
                 ? "cursor-not-allowed text-ink-subtle"
                 : item.danger
                   ? // The wash lifts the background enough that #EF4444 on it
                     // falls under 4.5:1, so the text lightens with it.
                     "text-signal-danger hover:bg-signal-danger/10 hover:text-rose-300"
-                  : "text-ink hover:bg-base/70"
+                  : "text-ink hover:bg-ground/70"
             }`}
           >
             <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />

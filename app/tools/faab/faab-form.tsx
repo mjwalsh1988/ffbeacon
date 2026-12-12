@@ -244,7 +244,7 @@ export function FaabForm({
 
       <form
         onSubmit={(event) => event.preventDefault()}
-        className="relative space-y-6 rounded-modal border border-line bg-surface p-6 sm:p-7"
+        className="relative space-y-6 border border-line bg-surface p-6 sm:p-7"
         style={{ boxShadow: "0 0 64px -44px rgba(168, 85, 247, 0.6)" }}
         aria-labelledby="faab-form-heading"
       >
@@ -312,7 +312,7 @@ export function FaabForm({
       {/* League setup, in the order a reader thinks about it: what kind of
           league, how it is shaped, what the money is, how the room bids, and
           only then what this particular claim is worth to them. */}
-      <fieldset className="rounded-card border border-line bg-base/40 p-4">
+      <fieldset className="border border-line bg-ground/40 p-4">
         <legend className="px-1 text-sm font-semibold text-ink">League setup</legend>
         <div className="mt-2 space-y-5">
           <ChoiceGroup
@@ -374,7 +374,7 @@ export function FaabForm({
                 onChange={(event) =>
                   setBudget(Number.parseInt(event.target.value || "0", 10))
                 }
-                className="mt-2 min-h-11 w-full max-w-xs rounded-card border border-line bg-base px-3 py-2.5 text-sm text-ink caret-brand-purple focus:border-brand-purple focus:outline-none focus:ring-2 focus:ring-brand-purple/30"
+                className="mt-2 min-h-11 w-full max-w-xs border border-line bg-ground px-3 py-2.5 text-sm text-ink caret-violet-ink focus:border-violet-ink focus:outline-none focus:ring-2 focus:ring-violet-ink/30"
               />
               {!budgetValid && (
                 <p
@@ -405,7 +405,7 @@ export function FaabForm({
                 onChange={(event) =>
                   setLeagueBudget(Number.parseInt(event.target.value || "0", 10))
                 }
-                className="mt-2 min-h-11 w-full max-w-xs rounded-card border border-line bg-base px-3 py-2.5 text-sm text-ink caret-brand-purple focus:border-brand-purple focus:outline-none focus:ring-2 focus:ring-brand-purple/30"
+                className="mt-2 min-h-11 w-full max-w-xs border border-line bg-ground px-3 py-2.5 text-sm text-ink caret-violet-ink focus:border-violet-ink focus:outline-none focus:ring-2 focus:ring-violet-ink/30"
               />
               <p
                 id="faab-league-budget-help"
@@ -465,13 +465,13 @@ export function FaabForm({
             </div>
           </fieldset>
           {isChopped && (
-            <div className="space-y-5 rounded-card border border-line bg-surface/40 p-4">
+            <div className="space-y-5 border border-line bg-surface/40 p-4">
               {!onGuillotinePage && (
                 <p className="text-sm leading-relaxed text-ink-muted">
                   This mode has its own page:{" "}
                   <Link
                     href="/tools/faab/guillotine"
-                    className="font-medium text-brand-cyan underline underline-offset-2 hover:text-brand-cyan/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                    className="font-medium text-accent underline underline-offset-2 hover:text-accent/80 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                   >
                     the guillotine FAAB calculator
                   </Link>
@@ -499,7 +499,7 @@ export function FaabForm({
                     onChange={(event) =>
                       setStartCount(Number.parseInt(event.target.value || "0", 10))
                     }
-                    className="mt-2 min-h-11 w-full max-w-xs rounded-card border border-line bg-base px-3 py-2.5 text-sm text-ink caret-brand-purple focus:border-brand-purple focus:outline-none focus:ring-2 focus:ring-brand-purple/30"
+                    className="mt-2 min-h-11 w-full max-w-xs border border-line bg-ground px-3 py-2.5 text-sm text-ink caret-violet-ink focus:border-violet-ink focus:outline-none focus:ring-2 focus:ring-violet-ink/30"
                   />
                 </div>
                 <div>
@@ -520,7 +520,7 @@ export function FaabForm({
                     onChange={(event) =>
                       setAliveCount(Number.parseInt(event.target.value || "0", 10))
                     }
-                    className="mt-2 min-h-11 w-full max-w-xs rounded-card border border-line bg-base px-3 py-2.5 text-sm text-ink caret-brand-purple focus:border-brand-purple focus:outline-none focus:ring-2 focus:ring-brand-purple/30"
+                    className="mt-2 min-h-11 w-full max-w-xs border border-line bg-ground px-3 py-2.5 text-sm text-ink caret-violet-ink focus:border-violet-ink focus:outline-none focus:ring-2 focus:ring-violet-ink/30"
                   />
                   <p
                     id="faab-alive-help"
@@ -558,7 +558,7 @@ export function FaabForm({
                     setPlatform(event.target.value as ChoppedPlatformKey)
                   }
                   aria-describedby="faab-platform-help"
-                  className="mt-2 min-h-11 w-full max-w-xs rounded-card border border-line bg-base px-3 py-2.5 text-sm text-ink focus:border-brand-purple focus:outline-none focus:ring-2 focus:ring-brand-purple/30"
+                  className="mt-2 min-h-11 w-full max-w-xs border border-line bg-ground px-3 py-2.5 text-sm text-ink focus:border-violet-ink focus:outline-none focus:ring-2 focus:ring-violet-ink/30"
                 >
                   {CHOPPED_PLATFORMS.map((option) => (
                     <option key={option.key} value={option.key}>
@@ -616,7 +616,7 @@ function OrDivider() {
       <span aria-hidden="true" className="h-px flex-1 bg-line" />
       <span
         aria-hidden="true"
-        className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface text-xs font-semibold uppercase tracking-[0.12em] text-ink-muted"
+        className="flex h-11 w-11 items-center justify-center border border-line bg-surface text-xs font-semibold uppercase tracking-[0.12em] text-ink-muted"
       >
         or
       </span>
@@ -658,7 +658,7 @@ function ChoiceGroup<T extends string>({
   return (
     <fieldset aria-describedby={helpId}>
       <legend className="flex items-center gap-2 text-sm font-medium text-ink">
-        <Icon aria-hidden="true" className="h-4 w-4 text-brand-cyan" />
+        <Icon aria-hidden="true" className="h-4 w-4 text-accent" />
         {label}
       </legend>
       <p id={helpId} className="mt-1 text-xs leading-relaxed text-ink-subtle">
@@ -678,10 +678,10 @@ function ChoiceGroup<T extends string>({
                 className="peer sr-only"
               />
               <span
-                className={`flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-card border px-4 py-2 text-sm font-semibold motion-safe:transition-all peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-cyan ${
+                className={`flex min-h-11 min-w-11 items-center justify-center gap-1.5 border px-4 py-2 text-sm font-semibold motion-safe:transition-all peer-focus-visible:outline peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus ${
                   selected
                     ? "border-transparent text-ink"
-                    : "border-line bg-base text-ink-muted hover:border-line-accent hover:text-ink"
+                    : "border-line bg-ground text-ink-muted hover:border-line-accent hover:text-ink"
                 }`}
                 style={
                   selected
@@ -695,7 +695,7 @@ function ChoiceGroup<T extends string>({
                 }
               >
                 {selected && (
-                  <Check aria-hidden="true" className="h-3.5 w-3.5 text-brand-cyan" />
+                  <Check aria-hidden="true" className="h-3.5 w-3.5 text-accent" />
                 )}
                 {option.label}
               </span>
@@ -735,7 +735,7 @@ function PillGroup({
   return (
     <fieldset aria-describedby={helpId}>
       <legend className="flex items-center gap-2 text-sm font-medium text-ink">
-        <Icon aria-hidden="true" className="h-4 w-4 text-brand-cyan" />
+        <Icon aria-hidden="true" className="h-4 w-4 text-accent" />
         {label}
       </legend>
       <p id={helpId} className="mt-1 text-xs leading-relaxed text-ink-subtle">
@@ -755,10 +755,10 @@ function PillGroup({
                 className="peer sr-only"
               />
               <span
-                className={`flex h-11 min-w-11 items-center justify-center gap-1 rounded-card border px-4 text-sm font-semibold tabular-nums motion-safe:transition-all peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-cyan ${
+                className={`flex h-11 min-w-11 items-center justify-center gap-1 border px-4 text-sm font-semibold tabular-nums motion-safe:transition-all peer-focus-visible:outline peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus ${
                   selected
                     ? "border-transparent text-ink"
-                    : "border-line bg-base text-ink-muted hover:border-line-accent hover:text-ink"
+                    : "border-line bg-ground text-ink-muted hover:border-line-accent hover:text-ink"
                 }`}
                 style={
                   selected
@@ -773,7 +773,7 @@ function PillGroup({
               >
                 {/* Non-color selection cue (alongside the gradient fill) so the
                     active pill is distinguishable without relying on color. */}
-                {selected && <Check aria-hidden="true" className="h-3.5 w-3.5 text-brand-cyan" />}
+                {selected && <Check aria-hidden="true" className="h-3.5 w-3.5 text-accent" />}
                 {opt}
               </span>
             </label>
@@ -813,10 +813,10 @@ function NeedOption({
         className="peer sr-only"
       />
       <span
-        className={`flex min-h-11 items-center gap-3 rounded-card border p-3 motion-safe:transition-all peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-cyan ${
+        className={`flex min-h-11 items-center gap-3 border p-3 motion-safe:transition-all peer-focus-visible:outline peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus ${
           selected
             ? "border-transparent text-ink"
-            : "border-line bg-base/60 text-ink-muted hover:border-line-accent hover:text-ink"
+            : "border-line bg-ground/60 text-ink-muted hover:border-line-accent hover:text-ink"
         }`}
         style={
           selected
@@ -831,8 +831,8 @@ function NeedOption({
       >
         <span
           aria-hidden="true"
-          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-card border ${
-            selected ? "" : "border-line bg-base text-brand-cyan"
+          className={`flex h-9 w-9 shrink-0 items-center justify-center border ${
+            selected ? "" : "border-line bg-ground text-accent"
           }`}
           style={
             selected
@@ -852,7 +852,7 @@ function NeedOption({
           <span className="block text-xs text-ink-subtle">{meta.hint}</span>
         </span>
         {selected && (
-          <Check aria-hidden="true" className="ml-auto h-4 w-4 text-brand-cyan" />
+          <Check aria-hidden="true" className="ml-auto h-4 w-4 text-accent" />
         )}
       </span>
     </label>
@@ -874,7 +874,7 @@ function SourceContextBar({
   valueSourceName: string | null;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-card border border-line bg-base/60 px-3 py-2.5 text-xs text-ink-muted">
+    <div className="flex flex-wrap items-center gap-2 border border-line bg-ground/60 px-3 py-2.5 text-xs text-ink-muted">
       <ContextChip
         icon={Trophy}
         label="Format"
@@ -934,7 +934,7 @@ function ContextChip({
         };
   return (
     <span
-      className="inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-xs"
+      className="inline-flex items-center gap-2 border px-2.5 py-1 text-xs"
       style={{
         backgroundColor: palette.backgroundColor,
         borderColor: palette.borderColor,
@@ -976,7 +976,7 @@ function SelectedPlayerCard({
   return (
     <section
       aria-label="Selected player"
-      className="relative overflow-hidden rounded-card border border-line bg-base/60 p-4"
+      className="relative overflow-hidden border border-line bg-ground/60 p-4"
     >
       {/* Left-edge gradient accent strip, the shared FF Beacon card motif. */}
       <span
@@ -1046,7 +1046,7 @@ function SelectedPlayerCard({
           No value source prices a defender. See where he sits in our{" "}
           <Link
             href="/rankings/idp"
-            className="font-medium text-brand-cyan underline underline-offset-2 hover:text-brand-cyan/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="font-medium text-accent underline underline-offset-2 hover:text-accent/80 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             IDP rankings
           </Link>
@@ -1079,7 +1079,7 @@ function Metric({
   attribution: string;
 }) {
   return (
-    <div className="rounded-card border border-line/60 bg-surface px-3 py-2.5">
+    <div className="border border-line/60 bg-surface px-3 py-2.5">
       <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
         {label}
       </dt>

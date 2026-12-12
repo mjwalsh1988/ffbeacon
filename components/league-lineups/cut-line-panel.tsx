@@ -50,8 +50,8 @@ export function CutLinePanel({
       headingLevel={2}
       glow
     >
-      <div className="rounded-card border border-line bg-base/50 px-4 py-4">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+      <div className="border border-line bg-ground/50 px-4 py-4">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">
           {isFinal ? "Result" : "Chance to survive"}
         </p>
         {isFinal ? (

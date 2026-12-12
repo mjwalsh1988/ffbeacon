@@ -54,16 +54,16 @@ export async function DraftSnapshotsPanel() {
       </p>
 
       {error ? (
-        <p className="mt-4 rounded-card border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300">
+        <p className="mt-4 border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300">
           Could not load snapshots: {error.message}
         </p>
       ) : !rows || rows.length === 0 ? (
-        <p className="mt-4 rounded-card border border-line bg-surface/50 px-3 py-3 text-sm text-ink-muted">
+        <p className="mt-4 border border-line bg-surface/50 px-3 py-3 text-sm text-ink-muted">
           No completed-draft snapshots exist yet. One is created the first time a finished draft is
           opened in the tool.
         </p>
       ) : (
-        <div className="mt-4 overflow-x-auto rounded-card border border-line">
+        <div className="mt-4 overflow-x-auto border border-line">
           <table className="w-max min-w-full border-collapse text-sm">
             <caption className="sr-only">
               The 20 most recently finalized completed-draft snapshots with their value and ADP
@@ -131,7 +131,7 @@ export async function DraftSnapshotsPanel() {
                   </td>
                   <td className="px-3 py-2">
                     <span
-                      className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${
+                      className={`inline-flex border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${
                         CONFIDENCE_CLASS[r.snapshot_confidence] ?? CONFIDENCE_CLASS.low
                       }`}
                     >

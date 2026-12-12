@@ -46,11 +46,11 @@ export function WallDisclosure({
           aria-expanded={open}
           aria-controls={regionId}
           onClick={() => setOpen((value) => !value)}
-          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-card border border-line bg-surface px-4 py-3 text-sm font-semibold text-ink transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="flex min-h-11 w-full items-center justify-center gap-2 border border-line bg-surface px-4 py-3 text-sm font-semibold text-ink transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           <ChevronDown
             aria-hidden="true"
-            className={`h-4 w-4 text-brand-cyan motion-safe:transition-transform ${
+            className={`h-4 w-4 text-accent motion-safe:transition-transform ${
               open ? "rotate-180" : ""
             }`}
           />

@@ -20,7 +20,7 @@ import type { LeaderGroup } from "@/lib/season-pulse/leader-groups";
 import { PlayerAvatar, PlayerName, PositionBadge, TeamTag } from "./bits";
 
 const CONTROL =
-  "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border px-3.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+  "inline-flex min-h-11 min-w-11 items-center justify-center border px-3.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 export function LeaderTabs({
   groups,
@@ -49,7 +49,7 @@ export function LeaderTabs({
             onClick={() => setActive(g.key)}
             className={`${CONTROL} ${
               g.key === group.key
-                ? "border-brand-cyan/60 bg-brand-cyan/15 text-brand-cyan"
+                ? "border-accent/60 bg-accent/15 text-accent"
                 : "border-line bg-surface/70 text-ink-muted hover:border-line-accent hover:text-ink"
             }`}
           >
@@ -65,7 +65,7 @@ export function LeaderTabs({
       </div>
 
       {group.rows.length === 0 ? (
-        <p className="mt-3 rounded-card border border-dashed border-line bg-base/40 px-4 py-6 text-sm text-ink-muted">
+        <p className="mt-3 border border-dashed border-line bg-ground/40 px-4 py-6 text-sm text-ink-muted">
           Nothing recorded in this category yet.
         </p>
       ) : (
@@ -74,7 +74,7 @@ export function LeaderTabs({
             <li key={r.id} className="relative flex items-center gap-3 border-b border-line/60 py-2">
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-y-1 left-0 rounded-md bg-brand-cyan/[0.07]"
+                className="pointer-events-none absolute inset-y-1 left-0 bg-accent/[0.07]"
                 style={{ width: `${Math.max(3, (r.amount / top) * 100)}%` }}
               />
               <span className="relative w-6 shrink-0 text-right font-mono text-xs tabular-nums text-ink-subtle">

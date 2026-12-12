@@ -50,7 +50,7 @@ export function DraftSettingsCard({
   const [editingOrder, setEditingOrder] = useState(false);
 
   return (
-    <div className="rounded-card border border-line bg-base/40 p-3">
+    <div className="border border-line bg-ground/40 p-3">
       <dl className="grid gap-2 sm:grid-cols-2">
         <Fact label="Rules" value={formatLabel} hint={`Values from ${sourceLabel}`} />
         <Fact
@@ -64,13 +64,13 @@ export function DraftSettingsCard({
         />
 
         {/* Order: a fact, with a way in. */}
-        <div className="rounded-card border border-line bg-surface/40 px-3 py-2 sm:col-span-2">
+        <div className="border border-line bg-surface/40 px-3 py-2 sm:col-span-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
               <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
                 Order
               </dt>
-              <dd className="mt-0.5 text-sm font-semibold text-brand-cyan">
+              <dd className="mt-0.5 text-sm font-semibold text-accent">
                 {orderLabel(orderBy, sourceLabel)}
               </dd>
             </div>
@@ -79,7 +79,7 @@ export function DraftSettingsCard({
               onClick={() => setEditingOrder((open) => !open)}
               aria-expanded={editingOrder}
               aria-controls={orderGroupId}
-              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-card border border-line px-3 text-xs font-semibold text-ink-muted transition-colors hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 border border-line px-3 text-xs font-semibold text-ink-muted transition-colors hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
               Change order
@@ -98,10 +98,10 @@ export function DraftSettingsCard({
                       type="button"
                       aria-pressed={active}
                       onClick={() => onChangeOrder(value)}
-                      className={`min-h-11 rounded-card border px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
+                      className={`min-h-11 border px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                         active
-                          ? "border-brand-cyan/60 bg-brand-cyan/10 text-brand-cyan"
-                          : "border-line bg-base text-ink-muted hover:text-ink"
+                          ? "border-accent/60 bg-accent/10 text-accent"
+                          : "border-line bg-ground text-ink-muted hover:text-ink"
                       }`}
                     >
                       {orderLabel(value, sourceLabel)}
@@ -121,7 +121,7 @@ export function DraftSettingsCard({
         <button
           type="button"
           onClick={onNameTeams}
-          className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand-cyan transition-colors hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent transition-colors hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           <Tag aria-hidden="true" className="h-4 w-4" />
           Name the teams
@@ -141,7 +141,7 @@ function Fact({
   hint: string;
 }) {
   return (
-    <div className="rounded-card border border-line bg-surface/40 px-3 py-2">
+    <div className="border border-line bg-surface/40 px-3 py-2">
       <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
         {label}
       </dt>

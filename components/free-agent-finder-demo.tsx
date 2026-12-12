@@ -93,9 +93,9 @@ export function FreeAgentFinderDemo() {
   const name = player.label.replace(/^A /, "The ");
 
   return (
-    <div className="rounded-modal border border-dashed border-brand-purple/50 bg-surface/40 p-4 sm:p-6">
+    <div className="border border-dashed border-violet-ink/50 bg-surface/40 p-4 sm:p-6">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center rounded-full border border-brand-purple/50 bg-brand-purple/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-brand-purple">
+        <span className="inline-flex items-center border border-violet-ink/50 bg-violet/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-violet-ink">
           Sample
         </span>
         <h3 id="faf-demo-heading" className="text-sm font-semibold text-ink">
@@ -113,10 +113,10 @@ export function FreeAgentFinderDemo() {
             return (
               <label
                 key={p.id}
-                className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-card border px-3 py-2.5 transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-cyan ${
+                className={`flex min-h-11 cursor-pointer items-center gap-3 border px-3 py-2.5 transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus ${
                   checked
-                    ? "border-brand-purple bg-brand-purple/15"
-                    : "border-line bg-base/50 hover:border-line-accent"
+                    ? "border-violet-ink bg-violet/15"
+                    : "border-line bg-ground/50 hover:border-line-accent"
                 }`}
               >
                 <input
@@ -126,7 +126,7 @@ export function FreeAgentFinderDemo() {
                   checked={checked}
                   onChange={() => setSelectedId(p.id)}
                   aria-describedby={`${groupName}-${p.id}-hint`}
-                  className="h-4 w-4 shrink-0 accent-brand-purple"
+                  className="h-4 w-4 shrink-0 accent-violet-ink"
                 />
                 <span className="min-w-0">
                   <span className="block text-sm font-semibold text-ink">
@@ -192,17 +192,17 @@ function SampleRow({
   const unknown = status === "unknown";
   return (
     <li
-      className={`flex items-center gap-3 rounded-card border px-3 py-2.5 ${
+      className={`flex items-center gap-3 border px-3 py-2.5 ${
         free
           ? "border-signal-success/45 bg-signal-success/10"
           : unknown
             ? "border-dashed border-line bg-transparent"
-            : "border-line bg-base/40"
+            : "border-line bg-ground/40"
       }`}
     >
       <span
         aria-hidden="true"
-        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border ${
+        className={`flex h-9 w-9 shrink-0 items-center justify-center border ${
           free
             ? "border-signal-success/50 bg-signal-success/15 text-signal-success"
             : unknown

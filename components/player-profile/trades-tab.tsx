@@ -154,7 +154,7 @@ export async function TradesTab({
                       startup={view.startup}
                     />
                   ) : (
-                    <div className="rounded-modal border border-line bg-surface/50 p-4">
+                    <div className="border border-line bg-surface/50 p-4">
                       <p className="mb-2 flex items-center gap-1.5 text-[11px] font-medium text-ink-subtle">
                         <AlertTriangle aria-hidden="true" className="h-3.5 w-3.5" />
                         Full grade unavailable for this trade{t.isTwoTeam ? "" : " (not a two-team trade)"}
@@ -176,7 +176,7 @@ export async function TradesTab({
       <Shell>
         <div
           role="alert"
-          className="flex items-start gap-3 rounded-card border border-signal-danger/40 bg-signal-danger/10 p-4 text-sm text-signal-danger"
+          className="flex items-start gap-3 border border-signal-danger/40 bg-signal-danger/10 p-4 text-sm text-signal-danger"
         >
           <AlertTriangle aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0" />
           <p>We could not load trades for this player right now. Please try again shortly.</p>
@@ -188,10 +188,10 @@ export async function TradesTab({
 
 function EmptyState({ message }: { message: string }) {
   return (
-    <div className="flex items-start gap-3 rounded-card border border-dashed border-line bg-base/40 p-6">
+    <div className="flex items-start gap-3 border border-dashed border-line bg-ground/40 p-6">
       <span
         aria-hidden="true"
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-card border border-line bg-surface text-brand-cyan"
+        className="flex h-11 w-11 shrink-0 items-center justify-center border border-line bg-surface text-accent"
       >
         <ArrowLeftRight className="h-5 w-5" />
       </span>

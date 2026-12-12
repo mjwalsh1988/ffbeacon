@@ -23,9 +23,9 @@ export const TIER_DISPLAY_NAMES: Record<ClueTierChipKey, string> = {
 
 const TIER_CHIP_TONES: Record<ClueTierChipKey, string> = {
   starter: "border-line text-ink-muted",
-  weak: "border-brand-cyan/40 text-brand-cyan",
-  clear: "border-brand-cyan/70 text-brand-cyan",
-  ping: "border-brand-purple/60 text-brand-purple",
+  weak: "border-accent/40 text-accent",
+  clear: "border-accent/70 text-accent",
+  ping: "border-violet-ink/60 text-violet-ink",
   scan: "border-signal-warning/60 text-signal-warning",
 };
 
@@ -77,7 +77,7 @@ export function ClueGrid({
       aria-labelledby={headingId}
       className={
         highlight
-          ? "relative mt-6 overflow-hidden rounded-modal border border-brand-cyan/30 p-4 shadow-[0_0_70px_-40px_rgba(34,211,238,0.9)] sm:p-5"
+          ? "relative mt-6 overflow-hidden border border-accent/30 p-4 sm:p-5"
           : "mt-6"
       }
       style={
@@ -125,20 +125,20 @@ export function ClueGrid({
                 id={`clue-cell-${clue.clueKey}`}
                 tabIndex={isNewest ? -1 : undefined}
                 data-newest={isNewest ? "true" : undefined}
-                className={`rounded-card border px-3 py-2.5 ${
-                  isUnseen ? "border-dashed border-line bg-base/30" : "border-line bg-base/50"
+                className={`border px-3 py-2.5 ${
+                  isUnseen ? "border-dashed border-line bg-ground/30" : "border-line bg-ground/50"
                 } ${
                   // Static highlight, not motion: keep it visible for
                   // reduced-motion users too (they still deserve the "this
                   // cell is new" indicator; the glow does not animate).
                   isNewest
-                    ? "ring-1 ring-brand-cyan/60 shadow-[0_0_24px_-8px_rgba(34,211,238,0.7)]"
+                    ? "ring-1 ring-focus/60 "
                     : ""
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span
-                    className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${TIER_CHIP_TONES[tierKey]}`}
+                    className={`border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${TIER_CHIP_TONES[tierKey]}`}
                   >
                     {TIER_DISPLAY_NAMES[tierKey]}
                   </span>
@@ -148,7 +148,7 @@ export function ClueGrid({
                 </div>
                 <p className="mt-1.5 font-mono text-sm text-ink">{clue.displayValue}</p>
                 {isUnseen && (
-                  <span className="mt-1.5 inline-block rounded-full border border-line px-2 py-0.5 text-[10px] uppercase text-ink-subtle">
+                  <span className="mt-1.5 inline-block border border-line px-2 py-0.5 text-[10px] uppercase text-ink-subtle">
                     Never revealed
                   </span>
                 )}

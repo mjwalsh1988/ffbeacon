@@ -41,12 +41,12 @@ function Tile({
   const color = missing
     ? "text-ink-subtle"
     : accent === "purple"
-      ? "text-brand-purple"
+      ? "text-violet-ink"
       : accent === "cyan"
-        ? "text-brand-cyan"
+        ? "text-accent"
         : "text-ink";
   return (
-    <div className="rounded-card border border-line bg-base/50 px-3 py-2">
+    <div className="border border-line bg-ground/50 px-3 py-2">
       <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
         {label}
       </dt>
@@ -129,7 +129,7 @@ export function YourTeamPanel({
           sub="From here on"
           accent="cyan"
         />
-        <div className="col-span-2 rounded-card border border-line bg-base/50 px-3 py-2">
+        <div className="col-span-2 border border-line bg-ground/50 px-3 py-2">
           <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
             Weakest starting slot
           </dt>

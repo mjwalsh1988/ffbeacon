@@ -84,18 +84,18 @@ export const ResultPanel = forwardRef<
         id={`ls-result-${result.position}`}
         ref={headingRef}
         tabIndex={-1}
-        className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-ink-subtle focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-cyan"
+        className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-ink-subtle focus:outline-none focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-focus"
       >
         Result for prompt {result.position}
       </h2>
 
       <div className="mt-5 flex items-center gap-4">
         {result.playerName ? (
-          <span className="shrink-0 rounded-lg p-[3px]" style={{ background: style ? style.hex : MISS_STYLE.hex }}>
+          <span className="shrink-0 p-[3px]" style={{ background: style ? style.hex : MISS_STYLE.hex }}>
             <PlayerHeadshot sleeperId={result.sleeperId} name="" size={72} className="block" />
           </span>
         ) : (
-          <span className="h-[78px] w-[78px] shrink-0 rounded-lg border-2 border-dashed border-line-accent" />
+          <span className="h-[78px] w-[78px] shrink-0 border-2 border-dashed border-line-accent" />
         )}
         <div className="min-w-0">
           <p className="truncate text-xl font-semibold text-ink">
@@ -146,7 +146,7 @@ export const ResultPanel = forwardRef<
           type="button"
           disabled={busy}
           onClick={onNext}
-          className="inline-flex h-12 w-full items-center justify-center rounded-card bg-brand-cyan px-6 text-base font-bold text-[#07070D] transition-colors hover:bg-brand-cyan-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-60 sm:w-auto"
+          className="inline-flex h-12 w-full items-center justify-center bg-lamp px-6 text-base font-bold text-[#07070D] transition-colors hover:bg-lamp focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60 sm:w-auto"
         >
           {last ? "See your day" : "Next"}
         </button>

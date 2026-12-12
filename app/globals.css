@@ -2,58 +2,598 @@
 @tailwind components;
 @tailwind utilities;
 
+/**
+ * SIGNAL SHEET: the two editions.
+ *
+ * Every color on the site is one of the variables below, an RGB triple so a
+ * Tailwind utility can add its own alpha (see tailwind.config.ts). They are
+ * set on the root element by `data-edition`, which app/layout.tsx writes on
+ * the server from the reader's cookie, so the right edition is in the first
+ * painted frame. Night is the default. The device's own light or dark setting
+ * is never consulted.
+ *
+ * The contrast of every pairing was measured (WCAG 2.2 relative luminance):
+ *   night: ink 16.2, muted 10.9, subtle 7.8, violet-ink 8.8, lamp 15.6,
+ *          flare-ink 8.2 on the ground; subtle 6.7 on the wash.
+ *   day:   ink 16.0, muted 8.7, subtle 6.0, violet 6.1, flare 5.2 on the
+ *          paper; flare 4.6 and subtle 5.3 on the wash.
+ *   fills: white on violet 7.2, white on flare 6.1, ink on lamp 15.5, ink on
+ *          the white field 18.7 (placeholder 6.0).
+ * Recompute before changing any value.
+ */
+:root,
+[data-edition="night"] {
+  color-scheme: dark;
+  --c-ground: 18 16 25; /* #121019 */
+  --c-wash: 33 32 40; /* #212028 */
+  --c-ink: 237 238 233; /* #EDEEE9 */
+  --c-ink-muted: 196 198 191; /* #C4C6BF */
+  --c-ink-subtle: 165 168 160; /* #A5A8A0 */
+  --c-violet-ink: 185 164 255; /* #B9A4FF */
+  --c-flare-ink: 255 138 115; /* #FF8A73 */
+  --c-accent: 238 242 59; /* lamp */
+  --c-focus: 238 242 59; /* lamp: violet is 2.6 to 1 on this ground */
+  --c-warning: 238 242 59;
+  /* The same in both editions. */
+  --c-field: 255 255 255;
+  --c-on-field: 17 19 18;
+  --c-field-placeholder: 95 100 95; /* #5F645F */
+  --c-violet: 90 30 245; /* #5A1EF5 */
+  --c-on-violet: 255 255 255;
+  --c-lamp: 238 242 59; /* #EEF23B */
+  --c-on-lamp: 17 19 18; /* #111312 */
+  --c-flare: 185 45 20; /* #B92D14 */
+  --c-on-flare: 255 255 255;
+}
+
+[data-edition="day"] {
+  color-scheme: light;
+  --c-ground: 237 238 233; /* #EDEEE9 */
+  --c-wash: 224 225 220; /* #E0E1DC */
+  --c-ink: 17 19 18; /* #111312 */
+  --c-ink-muted: 62 67 63; /* #3E433F */
+  --c-ink-subtle: 85 91 86; /* #555B56 */
+  --c-violet-ink: 90 30 245;
+  --c-flare-ink: 185 45 20;
+  --c-accent: 90 30 245;
+  --c-focus: 90 30 245;
+  --c-warning: 17 19 18;
+}
+
+/**
+ * A band: the filled block a tool's answer, the masthead strip and the Discord
+ * call sit on. By day it is ink with paper text, and inside it every token
+ * takes its night value, so text, tags and the focus outline placed in a band
+ * need no second set of classes. By night the ground is already ink, so the
+ * band is the ground between two heavy rules, as in the night demos.
+ */
+.band,
+[data-edition="day"] .band {
+  --c-ground: 17 19 18;
+  --c-wash: 38 41 39;
+  --c-ink: 237 238 233;
+  --c-ink-muted: 196 198 191;
+  --c-ink-subtle: 165 168 160;
+  --c-violet-ink: 185 164 255;
+  --c-flare-ink: 255 138 115;
+  --c-accent: 238 242 59;
+  --c-focus: 238 242 59;
+  --c-warning: 238 242 59;
+  background-color: rgb(var(--c-ground));
+  color: rgb(var(--c-ink));
+}
+
+[data-edition="night"] .band {
+  --c-ground: 18 16 25;
+  --c-wash: 33 32 40;
+  border-top: 3px solid rgb(var(--c-ink));
+  border-bottom: 3px solid rgb(var(--c-ink));
+}
+
 @layer base {
-  html {
-    color-scheme: dark;
-  }
-
   body {
-    background-color: #07070D;
-    color: #F4F4F8;
+    background-color: rgb(var(--c-ground));
+    color: rgb(var(--c-ink));
   }
 
+  /* Zero radius, everywhere. The focus outline is 3 px, set 2 px off the
+     edge, in a color that clears 3 to 1 against the ground of each edition. */
   :focus-visible {
-    outline: 2px solid #A855F7;
+    outline: 3px solid rgb(var(--c-focus));
     outline-offset: 2px;
-    border-radius: 4px;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5 {
+    text-wrap: balance;
+  }
+
+  ::placeholder {
+    color: rgb(var(--c-field-placeholder));
+    opacity: 1;
+  }
+
+  ::selection {
+    background-color: rgb(var(--c-lamp));
+    color: rgb(var(--c-on-lamp));
+  }
+}
+
+/**
+ * SIGNAL SHEET: the shared parts.
+ *
+ * Sizes, weights and rule thicknesses are the ones in the approved pitch. Use
+ * these classes instead of rebuilding a part from utilities, so a change to
+ * the house style is made once.
+ */
+@layer components {
+  /* Headlines, verdicts, grades and rank numerals. Always caps, always tight. */
+  .ss-display {
+    font-family: var(--font-display), "Arial Narrow", sans-serif;
+    font-weight: 900;
+    text-transform: uppercase;
+    line-height: 0.88;
+    letter-spacing: -0.005em;
+    margin: 0;
+  }
+
+  /* The small mono label: kickers, table headers, captions under a figure. */
+  .ss-label {
+    font-family: var(--font-mono), ui-monospace, monospace;
+    font-size: 11px;
+    line-height: 1.35;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  /* The kicker above a page or section title. */
+  .ss-kicker {
+    font-family: var(--font-mono), ui-monospace, monospace;
+    font-size: 11px;
+    line-height: 1.35;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 600;
+    color: rgb(var(--c-accent));
+  }
+
+  /* A figure: fixed-width digits so columns of values line up. */
+  .ss-fig {
+    font-family: var(--font-mono), ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Rules. 6 px opens a page, 3 px a section or table header, 1 px a row. */
+  .ss-rule-page {
+    border-top: 6px solid rgb(var(--c-ink));
+  }
+  .ss-rule-section {
+    border-top: 3px solid rgb(var(--c-ink));
+  }
+  .ss-rule-row {
+    border-bottom: 1px solid rgb(var(--c-ink));
+  }
+
+  /* A section header: a 3 px rule, then the title at poster size. */
+  .ss-section {
+    border-top: 3px solid rgb(var(--c-ink));
+    padding-top: 14px;
+  }
+
+  /* Square mono tag with a word in it. Fill variants below; a position tag
+     differs by its fill as well as its letters. */
+  .ss-tag {
+    display: inline-block;
+    font-family: var(--font-mono), ui-monospace, monospace;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: 0.04em;
+    padding: 4px 6px;
+    border: 1.5px solid rgb(var(--c-ink));
+    color: rgb(var(--c-ink));
+    white-space: nowrap;
+  }
+  .ss-tag-ink {
+    background-color: rgb(var(--c-ink));
+    color: rgb(var(--c-ground));
+  }
+  .ss-tag-violet {
+    background-color: rgb(var(--c-violet));
+    border-color: rgb(var(--c-violet));
+    color: rgb(var(--c-on-violet));
+  }
+  .ss-tag-lamp {
+    background-color: rgb(var(--c-lamp));
+    border-color: rgb(var(--c-lamp));
+    color: rgb(var(--c-on-lamp));
+  }
+  .ss-tag-flare {
+    background-color: rgb(var(--c-flare));
+    border-color: rgb(var(--c-flare));
+    color: rgb(var(--c-on-flare));
+  }
+  .ss-tag-dashed {
+    border-style: dashed;
+  }
+  .ss-tag-dotted {
+    border-style: dotted;
+  }
+  .ss-tag-double {
+    border-style: double;
+    border-width: 3px;
+    padding: 2.5px 5px;
+  }
+  .ss-tag-wash {
+    background-color: rgb(var(--c-wash));
+  }
+
+  /* The one highlight per screen: lamp behind ink text. */
+  .ss-mark {
+    background-color: rgb(var(--c-lamp));
+    color: rgb(var(--c-on-lamp));
+    padding: 0 0.08em;
+  }
+
+  /* Buttons. Ink is the default action, outline the second, violet the one
+     action about your own leagues, lamp the play button. 48 px tall. */
+  .ss-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 0 22px;
+    border: 2px solid rgb(var(--c-ink));
+    background-color: rgb(var(--c-ink));
+    color: rgb(var(--c-ground));
+    font-weight: 700;
+    font-size: 16px;
+    line-height: 1.2;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .ss-btn:hover {
+    background-color: rgb(var(--c-ink-muted));
+    border-color: rgb(var(--c-ink-muted));
+  }
+  .ss-btn-outline {
+    background-color: transparent;
+    color: rgb(var(--c-ink));
+  }
+  .ss-btn-outline:hover {
+    background-color: rgb(var(--c-wash));
+    border-color: rgb(var(--c-ink));
+  }
+  .ss-btn-violet {
+    background-color: rgb(var(--c-violet));
+    border-color: rgb(var(--c-violet));
+    color: rgb(var(--c-on-violet));
+  }
+  .ss-btn-violet:hover {
+    background-color: rgb(var(--c-violet));
+    border-color: rgb(var(--c-ink));
+  }
+  .ss-btn-lamp {
+    background-color: rgb(var(--c-lamp));
+    border-color: rgb(var(--c-lamp));
+    color: rgb(var(--c-on-lamp));
+  }
+  .ss-btn-lamp:hover {
+    background-color: rgb(var(--c-field));
+    border-color: rgb(var(--c-field));
+  }
+  .ss-btn-flare {
+    background-color: rgb(var(--c-flare));
+    border-color: rgb(var(--c-flare));
+    color: rgb(var(--c-on-flare));
+  }
+  .ss-btn-flare:hover {
+    background-color: rgb(var(--c-flare));
+    border-color: rgb(var(--c-ink));
+  }
+  .ss-btn-sm {
+    min-height: 44px;
+    padding: 0 14px;
+    font-size: 15px;
+  }
+  .ss-btn:disabled,
+  .ss-btn[aria-disabled="true"] {
+    cursor: not-allowed;
+    background-color: transparent;
+    border-style: dashed;
+    border-color: rgb(var(--c-ink-subtle));
+    color: rgb(var(--c-ink-subtle));
+  }
+
+  /* One button of a joined row (position filters, board ranges). The pressed
+     one is filled ink. Give every button after the first `-ml-0.5`. */
+  .ss-seg {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    min-width: 52px;
+    padding: 0 14px;
+    border: 2px solid rgb(var(--c-ink));
+    background-color: transparent;
+    color: rgb(var(--c-ink));
+    font-weight: 700;
+    font-size: 15px;
+    cursor: pointer;
+  }
+  .ss-seg:hover {
+    background-color: rgb(var(--c-wash));
+  }
+  .ss-seg[aria-pressed="true"],
+  .ss-seg[aria-selected="true"],
+  .ss-seg[aria-checked="true"],
+  .ss-seg[aria-current="page"],
+  .ss-seg[aria-current="true"],
+  .ss-seg[data-active="true"] {
+    background-color: rgb(var(--c-ink));
+    color: rgb(var(--c-ground));
+  }
+
+  /* Anything you type into or choose from: white, in both editions. */
+  .ss-field {
+    min-height: 48px;
+    width: 100%;
+    padding: 0 14px;
+    border: 2px solid rgb(var(--c-ink));
+    background-color: rgb(var(--c-field));
+    color: rgb(var(--c-on-field));
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+  textarea.ss-field {
+    padding: 12px 14px;
+  }
+  .ss-field:disabled {
+    cursor: not-allowed;
+    border-style: dashed;
+  }
+  .ss-field[aria-invalid="true"] {
+    border-color: rgb(var(--c-flare-ink));
+    border-width: 3px;
+  }
+  .ss-field-label {
+    display: block;
+    font-weight: 700;
+    font-size: 15px;
+    margin-bottom: 6px;
+  }
+
+  /* A white box on the ground, for the one form a page leads with. */
+  .ss-form-box {
+    border: 2px solid rgb(var(--c-ink));
+    background-color: rgb(var(--c-field));
+    color: rgb(var(--c-on-field));
+    padding: 24px;
+    --c-ink: 17 19 18;
+    --c-ink-muted: 62 67 63;
+    --c-ink-subtle: 85 91 86;
+    --c-ground: 255 255 255;
+    --c-wash: 237 238 233;
+    --c-violet-ink: 90 30 245;
+    --c-flare-ink: 185 45 20;
+    --c-accent: 90 30 245;
+    --c-focus: 90 30 245;
+    --c-warning: 17 19 18;
+  }
+
+  /* Tables. Mono 11 px headers over a 3 px rule, 1 px between rows. */
+  .ss-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  .ss-table th,
+  .ss-table td {
+    text-align: left;
+    padding: 11px 12px 11px 0;
+    border-bottom: 1px solid rgb(var(--c-ink));
+    font-size: 16px;
+  }
+  .ss-table thead th {
+    font-family: var(--font-mono), ui-monospace, monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    border-bottom: 3px solid rgb(var(--c-ink));
+    padding-bottom: 10px;
+    vertical-align: bottom;
+  }
+  /* Your own team's row: filled violet on every league table. */
+  .ss-table tr.ss-row-mine > * {
+    background-color: rgb(var(--c-violet));
+    color: rgb(var(--c-on-violet));
+  }
+  .ss-table tr.ss-row-mine > *:first-child {
+    padding-left: 8px;
+  }
+  .ss-row-mine {
+    --c-ink: 255 255 255;
+    --c-ink-muted: 255 255 255;
+    --c-ink-subtle: 255 255 255;
+    --c-violet-ink: 255 255 255;
+    --c-flare-ink: 255 255 255;
+    --c-accent: 255 255 255;
+    --c-warning: 255 255 255;
+    --c-ground: 90 30 245;
+    --c-focus: 238 242 59;
+    background-color: rgb(var(--c-violet));
+    color: rgb(var(--c-on-violet));
+  }
+
+  /* A plain row in a ruled list: a hairline under it and nothing around it. */
+  .ss-row {
+    display: flex;
+    align-items: baseline;
+    gap: 18px;
+    padding: 15px 0;
+    border-bottom: 1px solid rgb(var(--c-ink));
+    text-decoration: none;
+  }
+
+  /* A gauge is a bar: a 2 px outlined track and an ink fill, with the number
+     written beside it as real text. */
+  .ss-bar {
+    height: 16px;
+    border: 2px solid rgb(var(--c-ink));
+    box-sizing: border-box;
+  }
+  .ss-bar-sm {
+    height: 10px;
+  }
+  .ss-bar-fill {
+    height: 100%;
+    background-color: rgb(var(--c-ink));
+  }
+  .ss-bar-flare {
+    border-color: rgb(var(--c-flare-ink));
+  }
+  .ss-bar-flare > .ss-bar-fill {
+    background-color: rgb(var(--c-flare-ink));
+  }
+
+  /* The verdict stamp: the one place the layout may tilt. A tool's final
+     answer and nothing else. Tilt with ss-stamp-l or ss-stamp-r. */
+  .ss-stamp {
+    display: inline-block;
+    font-family: var(--font-display), "Arial Narrow", sans-serif;
+    font-weight: 900;
+    text-transform: uppercase;
+    line-height: 0.88;
+    font-size: 44px;
+    padding: 8px 14px 6px;
+    border: 4px solid currentColor;
+    color: rgb(var(--c-ink));
+    transform: rotate(-4deg);
+  }
+  .ss-stamp-r {
+    transform: rotate(3deg);
+  }
+  .ss-stamp-violet {
+    color: rgb(var(--c-violet-ink));
+  }
+  .ss-stamp-flare {
+    color: rgb(var(--c-flare-ink));
+  }
+  .ss-stamp-accent {
+    color: rgb(var(--c-accent));
+  }
+  .ss-stamp-lg {
+    font-size: 64px;
+    border-width: 5px;
+    padding: 10px 18px 6px;
+  }
+  .ss-stamp-sm {
+    font-size: 26px;
+    padding: 6px 10px 3px;
+  }
+
+  /* The current item in a row of section links: a 3 px ink underline. */
+  .ss-subnav-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 15px;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .ss-subnav-link[aria-current="page"],
+  .ss-subnav-link[aria-current="true"],
+  .ss-subnav-link[data-active="true"] {
+    font-weight: 700;
+    box-shadow: inset 0 -3px 0 rgb(var(--c-ink));
+  }
+
+  /* A text link inside reading copy. */
+  .ss-link {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    font-weight: 700;
+  }
+  .ss-link:hover {
+    color: rgb(var(--c-accent));
+  }
+
+  /* The page column: 1440 px at most, with the pitch's side padding. */
+  .ss-shell {
+    width: 100%;
+    max-width: 1440px;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: clamp(16px, 4vw, 56px);
+    padding-right: clamp(16px, 4vw, 56px);
+    box-sizing: border-box;
+  }
+}
+
+/* Movement arrows: a filled triangle rises, a hollow one falls. The word or
+   the sign is always written beside it; the triangle is decoration. */
+.ss-up::before {
+  content: "";
+  display: inline-block;
+  border: 5px solid transparent;
+  border-top: 0;
+  border-bottom: 8px solid currentColor;
+  margin-right: 6px;
+}
+.ss-down {
+  color: rgb(var(--c-flare-ink));
+}
+.ss-down::before {
+  content: "";
+  display: inline-block;
+  border: 5px solid transparent;
+  border-bottom: 0;
+  border-top: 8px solid currentColor;
+  margin-right: 6px;
+}
+
+@media (forced-colors: active) {
+  .ss-tag,
+  .ss-btn,
+  .ss-seg,
+  .ss-field,
+  .ss-stamp {
+    forced-color-adjust: auto;
   }
 }
 
 @layer utilities {
   /**
-   * Branded scrollbar for scrollable regions (modals, sheets, drawers).
-   * Thin, rounded, beacon purple->cyan gradient thumb on a transparent
-   * track so it reads as part of the FF Beacon palette instead of the
-   * default chrome scrollbar. Apply `beacon-scroll` to any overflow
-   * container that should show a styled bar.
+   * The scrollbar of a scrollable region (dialogs, sheets, wide tables): a
+   * thin, square, flat ink thumb on a clear track. Apply `ss-scroll` to any
+   * overflow container that should show one.
    */
-  .beacon-scroll {
+  .ss-scroll {
     scrollbar-width: thin;
-    /* Firefox can't render a gradient thumb; fall back to brand purple. */
-    scrollbar-color: #A855F7 transparent;
+    scrollbar-color: rgb(var(--c-ink)) transparent;
   }
 
-  .beacon-scroll::-webkit-scrollbar {
+  .ss-scroll::-webkit-scrollbar {
     width: 8px;
     height: 8px;
   }
 
-  .beacon-scroll::-webkit-scrollbar-track {
+  .ss-scroll::-webkit-scrollbar-track {
     background: transparent;
   }
 
-  .beacon-scroll::-webkit-scrollbar-thumb {
-    background: linear-gradient(180deg, #A855F7, #22D3EE);
-    border-radius: 9999px;
-    /* Transparent border + padding-box clip insets the thumb so it looks
-       slim and floats off the track edge. */
-    border: 2px solid transparent;
-    background-clip: padding-box;
+  .ss-scroll::-webkit-scrollbar-thumb {
+    background: rgb(var(--c-ink));
   }
 
-  .beacon-scroll::-webkit-scrollbar-thumb:hover {
-    background: linear-gradient(180deg, #C084FC, #67E8F9);
-    background-clip: padding-box;
+  .ss-scroll::-webkit-scrollbar-thumb:hover {
+    background: rgb(var(--c-ink-muted));
   }
 }
 
@@ -1035,16 +1575,15 @@
      each clump in its own base color. */
 }
 
-/* Live "online now" indicator dot, used on the Discord stats card. */
+/* Live "online now" indicator dot, used on the Discord stats card. It is a
+   flat square that blinks in opacity; no ring or glow. */
 @keyframes hero-live-dot {
   0%,
   100% {
     opacity: 1;
-    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55);
   }
   70% {
-    opacity: 0.85;
-    box-shadow: 0 0 0 6px rgba(16, 185, 129, 0);
+    opacity: 0.45;
   }
 }
 
@@ -1065,167 +1604,35 @@
  * ------------------------------------------------------------------------- */
 
 /**
- * The league name in the League Pulse masthead. Geist Sans pushed to its
- * heaviest weight, set uppercase and tracked in tight, with the beacon gradient
- * washing through the tail of the word so it reads as the loudest thing on the
- * page without needing a second typeface.
- *
- * It is real text, so a screen reader gets the league name unchanged. Windows
- * High Contrast strips the gradient and paints solid system text instead, since
- * a clipped background has nothing to show there.
+ * The league name in the League Pulse masthead: the display face (Big
+ * Shoulders 900), uppercase and tight, in ink. It is real text, so a screen
+ * reader gets the league name unchanged.
  */
 .lp-league-name {
-  /* Shrink-wrapped on purpose. A clipped background paints across the element
-     box, so a full-width block would run the whole gradient out past the end of
-     a short league name and leave every letter white. */
-  display: inline-block;
+  display: block;
   max-width: 100%;
-  font-weight: 800;
-  line-height: 0.95;
-  letter-spacing: -0.025em;
+  font-family: var(--font-display), "Arial Narrow", sans-serif;
+  font-weight: 900;
+  line-height: 0.88;
+  letter-spacing: -0.005em;
   text-transform: uppercase;
   overflow-wrap: anywhere;
-  background-image: linear-gradient(
-    100deg,
-    #f4f4f8 0%,
-    #f4f4f8 42%,
-    #d8b4fe 74%,
-    #67e8f9 100%
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-@media (forced-colors: active) {
-  .lp-league-name {
-    background-image: none;
-    color: CanvasText;
-  }
+  color: rgb(var(--c-ink));
 }
 
 
 /* ---------------------------------------------------------------------------
- * App shell: the site-wide dashboard chrome
+ * App shell: the masthead, the phone tab bar and the navigation drawer
  * ------------------------------------------------------------------------- */
 
 /**
- * Rail width. The rail is open by default and narrows to an icon strip when the
- * reader closes it. That choice is remembered per browser and re-applied by a
- * blocking script in app/layout.tsx, which stamps `data-sidebar` on <html>
- * before the first paint.
- *
- * The width lives in CSS rather than in React state on purpose. React cannot
- * know the remembered value until it has hydrated, so a React-driven width
- * would paint the rail collapsed and then visibly snap open on every page load
- * for anyone who had expanded it. Driving it from an attribute set before paint
- * means the rail is simply the right width from the first frame, and the React
- * state that mirrors it is only ever used for `aria-expanded`.
+ * The left rail is gone: navigation is the masthead (desktop) and the tab bar
+ * with its drawer (phone). --app-rail-w stays defined as zero because a few
+ * pages outside the shell still add it to a left inset; nothing sets it from an
+ * attribute or a script any more.
  */
 :root {
-  --app-rail-w: 4.5rem;
-}
-
-[data-sidebar="expanded"] {
-  --app-rail-w: 16rem;
-}
-
-.app-rail {
-  width: var(--app-rail-w);
-  transition: width 200ms cubic-bezier(0.16, 1, 0.3, 1);
-  /* Width is a layout property, and the rail is a flex sibling of the content
-     column, so the 200ms it animates would otherwise re-solve the whole page.
-     Containment keeps that work inside the rail. It only ever runs on an
-     explicit press, never on scroll or a route change. */
-  contain: layout paint;
-}
-
-/**
- * The header's left cell tracks the rail, so the logo sits directly above it
- * and the two read as one piece of chrome. Below lg there is no rail, so the
- * cell is only as wide as the mark and the wordmark beside it.
- */
-.app-header-brand {
-  width: auto;
-}
-
-@media (min-width: 1024px) {
-  .app-header-brand {
-    width: var(--app-rail-w);
-    transition: width 200ms cubic-bezier(0.16, 1, 0.3, 1);
-  }
-}
-
-/**
- * "FF Beacon" beside the mark in the header. It follows the rail: gone when the
- * rail is a strip of icons, back when the rail is open. Below lg there is no
- * rail to follow, so it always shows.
- *
- * Hidden with the sr-only recipe rather than `display: none`, so the logo link
- * keeps "FF Beacon home" as its accessible name either way.
- */
-@media (min-width: 1024px) {
-  [data-sidebar="collapsed"] .app-header-wordmark {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border-width: 0;
-  }
-}
-
-/**
- * Text that only exists when the rail is open: nav labels, the wordmark beside
- * the logo, section headings. Hidden with the sr-only recipe rather than
- * `display: none`, so the accessible name of every rail link is still the full
- * section name when the rail is a strip of icons.
- */
-[data-sidebar="collapsed"] .app-rail-label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border-width: 0;
-}
-
-/* Decoration that has nothing to say when the rail is a strip of icons: the
-   submenu chevrons. `display: none` is right for these because they are
-   already `aria-hidden`; nothing is lost by removing them outright. */
-[data-sidebar="collapsed"] .app-rail-when-open {
-  display: none;
-}
-
-/**
- * The section heading inside the rail's second level. It has no room to paint
- * when the rail is a strip of icons, but it is what names that level for a
- * screen reader, so it is clipped rather than removed. A reader arriving on an
- * admin page with the rail collapsed still hears which section they are in.
- */
-[data-sidebar="collapsed"] .app-rail-heading {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border-width: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .app-rail,
-  .app-header-brand {
-    transition: none;
-  }
+  --app-rail-w: 0px;
 }
 
 /**
@@ -1319,28 +1726,10 @@
 }
 
 /**
- * The bookmark bar docks under the header and scrolls with it.
- *
- * Desktop only, which is the only place the bar exists at all.
- *
- * WHY THE RAIL MOVES TOO. The rail is `sticky top-[4.5rem]`, the header's own
- * height, and so is this bar. Left alone they would both stop in the same
- * place and the bar, being full width and painted later, would cover the top
- * of the rail, which is where its navigation links are. So the rail sticks
- * BELOW the bar instead, by the bar's height, and gives that height back to
- * its own so it still ends at the bottom of the viewport.
- *
- * `:has()` rather than a class or an attribute set from React, because the
- * answer has to be right in the first painted frame: a JavaScript-driven offset
- * would land after hydration and visibly shift the rail on every page load. A
- * browser without `:has()` simply keeps today's behavior, where the bar
- * scrolls away, rather than getting a broken layout.
- */
-/**
- * How much vertical space the docked bar takes, which is the TRACK and nothing
- * else. The pull tab is absolutely positioned and overhangs, so it adds no
- * height here, and it is 44px wide at the right-hand end while the rail this
- * feeds is on the left, so the two never meet.
+ * The bookmark bar sits directly under the masthead and scrolls away with it:
+ * the masthead is not sticky. --bookmark-bar-h is how much vertical space the
+ * bar takes (the track and nothing else; the pull tab overhangs and adds no
+ * height), for any sticky row that docks beneath the bar.
  */
 :root {
   --bookmark-bar-h: 2.5rem;
@@ -1352,21 +1741,14 @@
 
 @media (min-width: 1024px) {
   .bookmark-bar-sticky {
-    position: sticky;
-    top: 4.5rem;
-    /* Under the header, which is z-40, so the bar reads as sliding beneath it.
-       Above the page, so nothing scrolls over the top of it. */
+    position: relative;
     z-index: 30;
-  }
-
-  body:has(.bookmark-bar-sticky) .app-rail {
-    top: calc(4.5rem + var(--bookmark-bar-h));
-    height: calc(100dvh - 4.5rem - var(--bookmark-bar-h));
+    border-bottom: 1px solid rgb(var(--c-ink));
   }
 }
 
 /**
- * The two-level rail. Both levels are stacked in the same box and slide as a
+ * The two-level drawer. Both levels are stacked in the same box and slide as a
  * pair: the level you are leaving goes out to the left while the one you are
  * entering comes in from the right, so moving in and out of a section reads as
  * one motion rather than a swap.
@@ -1406,51 +1788,32 @@
 }
 
 /**
- * Page titles in the dashboard mastheads. The same treatment the League Pulse
- * league name carries: Geist Sans at its heaviest, uppercase, tracked in, with
- * the beacon gradient washing through the tail of the line.
- *
- * Shrink-wrapped, because a clipped background paints across the whole element
- * box and a full-width block would run the gradient out past the end of a short
- * title and leave every letter white. Windows High Contrast drops the gradient
- * and paints solid system text, since there is nothing to clip there.
+ * Page titles in the dashboard mastheads: the display face (Big Shoulders 900),
+ * uppercase and tight, in ink. Flat text, no gradient.
  */
 .beacon-page-title {
-  display: inline-block;
+  display: block;
   max-width: 100%;
-  font-weight: 800;
-  line-height: 0.98;
-  letter-spacing: -0.025em;
+  font-family: var(--font-display), "Arial Narrow", sans-serif;
+  font-weight: 900;
+  line-height: 0.88;
+  letter-spacing: -0.005em;
   text-transform: uppercase;
   overflow-wrap: anywhere;
-  background-image: linear-gradient(
-    100deg,
-    #f4f4f8 0%,
-    #f4f4f8 42%,
-    #d8b4fe 74%,
-    #67e8f9 100%
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: rgb(var(--c-ink));
 }
 
 /**
- * The same treatment without the shout. A news headline runs sixty characters
- * and set in caps it stops being scannable, so an article title takes this
- * variant and keeps its own casing. Everything else about it is identical.
+ * The same title without the shout. A news headline runs sixty characters and
+ * set in caps it stops being scannable, so an article title takes this variant:
+ * its own casing, in the body face at bold weight.
  */
 .beacon-page-title-sentence {
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-weight: 700;
   text-transform: none;
   letter-spacing: -0.02em;
   line-height: 1.08;
-}
-
-@media (forced-colors: active) {
-  .beacon-page-title {
-    background-image: none;
-    color: CanvasText;
-  }
 }
 
 /* The mobile navigation drawer sliding in from the left edge. Held still for
@@ -1557,42 +1920,24 @@ summary [aria-hidden="true"],
    * .mp-processing is a static striped segment marking leagues currently being
    * read, just ahead of the solid fill. It does not move on its own.
    *
-   * .mp-current is a highlight that sweeps across the read portion of the bar.
-   * .mp-current-waiting slows and dims it while the run looks stalled (no
-   * recent worker heartbeat), without stopping it outright, since work may
-   * still resume. Reduced motion drops the sweep entirely rather than merely
-   * slowing it further.
+   * .mp-current is a flat ink marker over the read portion of the bar that
+   * pulses in opacity. .mp-current-waiting slows and dims it while the run
+   * looks stalled (no recent worker heartbeat), without stopping it outright,
+   * since work may still resume. Reduced motion drops the pulse entirely and
+   * hides the marker rather than merely slowing it further.
    */
   /*
-   * The two alphas are measured, not chosen by eye. Composited over the
-   * #0F0F1A track they give 3.19:1 (purple) and 3.38:1 (cyan), which clears
-   * the 3:1 WCAG threshold for a non-text graphic. The first pass used 0.28
-   * and 0.22, which measured 1.41:1 and 1.57:1: a stripe drawn to be seen and
-   * then invisible to anyone who needed it. Raising them is safe because the
-   * segment carries no text and sits beside the solid fill rather than over
-   * it. Recompute before changing either value.
+   * Flat ink at half strength beside the solid fill. It carries no text, and
+   * 50 percent ink over the ground clears the 3:1 threshold for a non-text
+   * graphic in both editions. Recompute before changing the alpha.
    */
   .mp-processing {
-    background-image: repeating-linear-gradient(
-      135deg,
-      rgb(168 85 247 / 0.75) 0 6px,
-      rgb(34 211 238 / 0.5) 6px 12px
-    );
+    background-color: rgb(var(--c-ink) / 0.5);
   }
 
   .mp-current {
-    background-image: linear-gradient(
-      90deg,
-      transparent 35%,
-      rgb(255 255 255 / 0) 42%,
-      rgb(255 255 255 / 0.85) 50%,
-      rgb(255 255 255 / 0) 58%,
-      transparent 65%
-    );
-    background-size: 220% 100%;
-    animation: mp-current 2.4s linear infinite;
-    mix-blend-mode: screen;
-    filter: drop-shadow(0 0 6px rgb(34 211 238 / 0.8));
+    background-color: rgb(var(--c-ground) / 0.6);
+    animation: mp-current 2.4s ease-in-out infinite;
   }
 
   .mp-current-waiting {
@@ -1601,19 +1946,19 @@ summary [aria-hidden="true"],
   }
 
   @keyframes mp-current {
-    from {
-      background-position: 120% 0;
+    0%,
+    100% {
+      opacity: 0.1;
     }
-    to {
-      background-position: -120% 0;
+    50% {
+      opacity: 1;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .mp-current {
       animation: none;
-      background-image: none;
-      filter: none;
+      background-color: transparent;
     }
   }
 }

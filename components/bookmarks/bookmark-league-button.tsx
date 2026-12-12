@@ -85,8 +85,8 @@ function SaveLeague({
 
   const Icon = saved ? BookmarkCheck : BookmarkPlus;
   const tone = saved
-    ? "border-brand-cyan/50 bg-brand-cyan/10 text-brand-cyan hover:border-brand-cyan"
-    : "border-line bg-base text-ink-muted hover:border-line-accent hover:text-ink";
+    ? "border-accent/50 bg-accent/10 text-accent hover:text-accent"
+    : "border-line bg-ground text-ink-muted hover:border-line-accent hover:text-ink";
 
   return (
     <>
@@ -111,8 +111,8 @@ function SaveLeague({
             ? // 36px box with a 44px target around it, the same trick the
               // header controls use to meet the target-size rule without
               // spending the width.
-              `relative inline-flex h-9 w-9 items-center justify-center rounded-card border transition-colors before:absolute before:left-1/2 before:top-1/2 before:h-11 before:w-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-[''] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan aria-disabled:opacity-60 ${tone}`
-            : `flex min-h-11 w-full items-center justify-center gap-2 rounded-card border px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan aria-disabled:opacity-60 ${tone}`
+              `relative inline-flex h-9 w-9 items-center justify-center border transition-colors before:absolute before:left-1/2 before:top-1/2 before:h-11 before:w-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-[''] aria-disabled:opacity-60 ${tone}`
+            : `flex min-h-11 w-full items-center justify-center gap-2 border px-4 py-2.5 text-sm font-semibold transition-colors aria-disabled:opacity-60 ${tone}`
         }
       >
         <Icon aria-hidden="true" className="h-4 w-4" />

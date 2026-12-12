@@ -349,7 +349,7 @@ export async function StatsTab({
                           <td className="px-4 py-2.5 text-right font-mono tabular-nums text-ink">
                             {s.line.pts_ppr.toFixed(1)}
                           </td>
-                          <td className="px-4 py-2.5 text-right font-mono font-semibold tabular-nums text-brand-cyan">
+                          <td className="px-4 py-2.5 text-right font-mono font-semibold tabular-nums text-accent">
                             {ppg !== null ? ppg.toFixed(1) : "-"}
                           </td>
                         </tr>
@@ -398,7 +398,7 @@ export async function StatsTab({
           // card per season in here and that outgrows a viewport. See the
           // matching rail on the overview section.
           tabIndex={0}
-          className="min-w-0 xl:sticky xl:top-[5.5rem] xl:max-h-[calc(100dvh-7rem)] xl:self-start xl:overflow-y-auto xl:pr-1 beacon-scroll"
+          className="min-w-0 xl:sticky xl:top-[5.5rem] xl:max-h-[calc(100dvh-7rem)] xl:self-start xl:overflow-y-auto xl:pr-1 ss-scroll"
         >
           <Panel
             eyebrow="Production"

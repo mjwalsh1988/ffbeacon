@@ -39,7 +39,7 @@ export function LineupTable({ view, number }: { view: BlueprintView; number: str
         role="region"
         aria-label="Starting lineup table, scrolls sideways on a narrow screen"
         tabIndex={0}
-        className="overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="overflow-x-auto focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         <table className="w-full border-collapse text-sm">
           <caption className="sr-only">

@@ -140,7 +140,7 @@ function ScoredAgainstBest({
       headingLevel={3}
     >
       <p className="mb-3 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm leading-relaxed text-ink-muted">
-        <span className="font-mono text-2xl font-extrabold tabular-nums text-brand-cyan sm:text-3xl">
+        <span className="font-mono text-2xl font-extrabold tabular-nums text-accent sm:text-3xl">
           {seasonEfficiency === null ? (
             <>
               --
@@ -166,8 +166,8 @@ function ScoredAgainstBest({
       <ChartLegend
         items={[
           { swatch: "border border-dashed border-line-accent bg-transparent", label: "Best lineup available" },
-          { swatch: "bg-brand-cyan", label: "What you started, in a week you won" },
-          { swatch: "bg-brand-purple", label: "What you started, in a week you lost" },
+          { swatch: "bg-lamp", label: "What you started, in a week you won" },
+          { swatch: "bg-violet", label: "What you started, in a week you lost" },
         ]}
       />
 
@@ -179,7 +179,7 @@ function ScoredAgainstBest({
         tabIndex={0}
         role="region"
         aria-label="What you scored against the best you had, chart. Scroll horizontally to see every week."
-        className="beacon-scroll mt-3 overflow-x-auto rounded-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="ss-scroll mt-3 overflow-x-auto focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         <svg
           role="img"
@@ -326,8 +326,8 @@ function ProjectedAgainstActual({
 
       <ChartLegend
         items={[
-          { swatch: "bg-brand-cyan", label: "Beat the projection" },
-          { swatch: "bg-signal-warning", label: "Missed it" },
+          { swatch: "bg-lamp", label: "Beat the projection" },
+          { swatch: "bg-lamp", label: "Missed it" },
         ]}
       />
 
@@ -335,7 +335,7 @@ function ProjectedAgainstActual({
         tabIndex={0}
         role="region"
         aria-label="Projected against actual, chart. Scroll horizontally to see every week."
-        className="beacon-scroll mt-3 overflow-x-auto rounded-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="ss-scroll mt-3 overflow-x-auto focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         <svg
           role="img"
@@ -413,7 +413,7 @@ function ChartLegend({ items }: { items: { swatch: string; label: string }[] }) 
     <ul role="list" className="flex flex-wrap gap-x-4 gap-y-1.5">
       {items.map((item) => (
         <li key={item.label} className="flex items-center gap-1.5 text-[11px] text-ink-muted">
-          <span aria-hidden="true" className={`inline-block h-2.5 w-2.5 shrink-0 rounded-sm ${item.swatch}`} />
+          <span aria-hidden="true" className={`inline-block h-2.5 w-2.5 shrink-0 ${item.swatch}`} />
           {item.label}
         </li>
       ))}
@@ -450,8 +450,8 @@ function ChartTable({
   viewedRow: number;
 }) {
   return (
-    <details className="mt-3 rounded-card border border-line bg-base/40">
-      <summary className="flex min-h-11 cursor-pointer items-center gap-2 px-3 py-2 text-[12px] font-semibold text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan">
+    <details className="mt-3 border border-line bg-ground/40">
+      <summary className="flex min-h-11 cursor-pointer items-center gap-2 px-3 py-2 text-[12px] font-semibold text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
         <BarChart3 aria-hidden="true" className="h-3.5 w-3.5" />
         See the numbers
         <span className="sr-only"> {label}</span>
@@ -460,7 +460,7 @@ function ChartTable({
         tabIndex={0}
         role="region"
         aria-label={`Table, ${label}. Scroll horizontally to see every column.`}
-        className="beacon-scroll overflow-x-auto px-1 pb-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="ss-scroll overflow-x-auto px-1 pb-2 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         <table className="w-full text-xs">
           <caption className="sr-only">{summary}</caption>
@@ -475,7 +475,7 @@ function ChartTable({
           </thead>
           <tbody className="divide-y divide-line">
             {rows.map((row, index) => (
-              <tr key={row[0]} className={index === viewedRow ? "bg-brand-cyan/10" : ""}>
+              <tr key={row[0]} className={index === viewedRow ? "bg-accent/10" : ""}>
                 <th scope="row" className="px-2 py-1.5 text-left font-semibold text-ink">
                   {row[0]}
                   {index === viewedRow && <span className="sr-only">, the week you are viewing</span>}
@@ -498,7 +498,7 @@ function ChartTable({
 export function SeasonStandingLine({ children }: { children: React.ReactNode }) {
   return (
     <p className="flex items-start gap-2 text-sm leading-relaxed text-ink-muted">
-      <Activity aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-brand-cyan" />
+      <Activity aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
       <span>{children}</span>
     </p>
   );

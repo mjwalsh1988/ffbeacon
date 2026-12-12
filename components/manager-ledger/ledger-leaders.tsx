@@ -31,9 +31,9 @@ const THEME: Record<
 > = {
   sharpest: {
     icon: Target,
-    text: "text-brand-cyan",
-    border: "border-brand-cyan/50",
-    bg: "bg-brand-cyan/10",
+    text: "text-accent",
+    border: "border-accent/50",
+    bg: "bg-accent/10",
     glow: "shadow-[0_0_60px_-40px_rgba(34,211,238,0.9)]",
   },
   "most-left": {
@@ -59,9 +59,9 @@ const THEME: Record<
   },
   "best-trade": {
     icon: Handshake,
-    text: "text-brand-purple",
-    border: "border-brand-purple/50",
-    bg: "bg-brand-purple/10",
+    text: "text-violet-ink",
+    border: "border-violet-ink/50",
+    bg: "bg-violet/10",
     glow: "shadow-[0_0_60px_-40px_rgba(168,85,247,0.9)]",
   },
   "best-draft": {
@@ -105,7 +105,7 @@ export function LedgerLeaders({ leaders }: { leaders: LedgerLeader[] }) {
         return (
           <li
             key={leader.id}
-            className={`rounded-card border p-4 ${theme.border} ${theme.bg} ${theme.glow}`}
+            className={`border p-4 ${theme.border} ${theme.bg} ${theme.glow}`}
           >
             <div className="flex items-center gap-2">
               <Icon aria-hidden="true" className={`h-4 w-4 shrink-0 ${theme.text}`} />

@@ -18,7 +18,7 @@ export function WhatYouGet() {
   return (
     <section
       aria-labelledby="mp-what-heading"
-      className="rounded-modal border border-line bg-surface/50 p-4 sm:p-5"
+      className="border border-line bg-surface/50 p-4 sm:p-5"
     >
       <h2 id="mp-what-heading" className="text-sm font-semibold text-ink">
         What the report reads
@@ -33,7 +33,7 @@ export function WhatYouGet() {
             <li key={item.id} className="flex items-start gap-2.5">
               <Icon
                 aria-hidden="true"
-                className="mt-0.5 h-4 w-4 shrink-0 text-brand-cyan"
+                className="mt-0.5 h-4 w-4 shrink-0 text-accent"
               />
               <span className="min-w-0">
                 <span className="block text-xs font-semibold text-ink">{item.label}</span>

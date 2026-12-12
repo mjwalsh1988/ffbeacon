@@ -372,14 +372,14 @@ export function TradeAnalyzer({
             id="otc-trade-title"
             className="flex items-center gap-2 text-xl font-bold tracking-tight text-ink sm:text-2xl"
           >
-            <ArrowLeftRight aria-hidden="true" className="h-5 w-5 text-brand-cyan" />
+            <ArrowLeftRight aria-hidden="true" className="h-5 w-5 text-accent" />
             Trade Builder
           </h2>
           <p className="mt-1 text-sm text-ink-muted">
             Build a draft-room trade, then run it through Signal Check.
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-purple/40 bg-brand-purple/10 px-3 py-1 text-xs font-semibold text-brand-purple">
+        <span className="inline-flex items-center gap-1.5 border border-violet-ink/40 bg-violet/10 px-3 py-1 text-xs font-semibold text-violet-ink">
           <ModeIcon aria-hidden="true" className="h-3.5 w-3.5" />
           {modeLabel}
         </span>
@@ -396,7 +396,7 @@ export function TradeAnalyzer({
         <>
           <div
             role="note"
-            className="rounded-card border border-line bg-surface/40 px-3 py-2 text-xs leading-relaxed text-ink-muted"
+            className="border border-line bg-surface/40 px-3 py-2 text-xs leading-relaxed text-ink-muted"
           >
             {blurb}
           </div>
@@ -404,7 +404,7 @@ export function TradeAnalyzer({
           <div
             role="group"
             aria-label="How to add assets"
-            className="inline-flex overflow-hidden rounded-card border border-line"
+            className="inline-flex overflow-hidden border border-line"
           >
             {(
               [
@@ -419,8 +419,8 @@ export function TradeAnalyzer({
                   type="button"
                   aria-pressed={active}
                   onClick={() => setBuildFrom(id)}
-                  className={`inline-flex min-h-11 items-center gap-1.5 px-3 py-1.5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-cyan ${
-                    active ? "bg-beacon text-black" : "bg-base text-ink-muted hover:text-ink"
+                  className={`inline-flex min-h-11 items-center gap-1.5 px-3 py-1.5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus ${
+                    active ? "bg-violet text-on-violet" : "bg-ground text-ink-muted hover:text-on-violet"
                   }`}
                 >
                   <Icon aria-hidden="true" className="h-3.5 w-3.5" />
@@ -431,7 +431,7 @@ export function TradeAnalyzer({
           </div>
 
           {buildFrom === "board" && (
-            <div className="rounded-modal border border-line bg-surface/30 p-3">
+            <div className="border border-line bg-surface/30 p-3">
               <p className="mb-2 text-xs text-ink-muted">
                 Every cell is a button. Choose a pick and we will ask which side it belongs on. Picks
                 already in the trade are ringed in white and footed with their side; press one again
@@ -443,7 +443,7 @@ export function TradeAnalyzer({
                 role="status"
                 aria-live="polite"
                 className={`mb-2 text-xs ${
-                  pickNotice.tone === "done" ? "text-brand-cyan" : "text-amber-300"
+                  pickNotice.tone === "done" ? "text-accent" : "text-amber-300"
                 }`}
               >
                 {pickNotice.text}
@@ -508,8 +508,8 @@ export function TradeAnalyzer({
               }}
               aria-disabled={!canAnalyze}
               aria-describedby={!canAnalyze && !reportLoading ? "otc-trade-run-hint" : undefined}
-              className={`inline-flex min-h-11 items-center gap-1.5 rounded-card border border-brand-purple/50 bg-brand-purple/15 px-4 py-2 text-sm font-semibold text-brand-purple transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
-                canAnalyze ? "hover:bg-brand-purple/25" : "cursor-not-allowed opacity-40"
+              className={`inline-flex min-h-11 items-center gap-1.5 border border-violet-ink/50 bg-violet/15 px-4 py-2 text-sm font-semibold text-violet-ink transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
+                canAnalyze ? "hover:bg-violet/25" : "cursor-not-allowed opacity-40"
               }`}
             >
               Run Signal Check
@@ -518,7 +518,7 @@ export function TradeAnalyzer({
               <button
                 type="button"
                 onClick={reset}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-surface/60 px-3 py-1.5 text-sm font-medium text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-surface/60 px-3 py-1.5 text-sm font-medium text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 <X aria-hidden="true" className="h-3.5 w-3.5" />
                 Clear both sides
@@ -603,7 +603,7 @@ function TradeSide({
   return (
     <section
       aria-labelledby={`${selectId}-heading`}
-      className="relative overflow-hidden rounded-modal border border-brand-cyan/25 bg-surface/50 p-4 sm:p-5"
+      className="relative overflow-hidden border border-accent/25 bg-surface/50 p-4 sm:p-5"
       style={{
         boxShadow: "0 0 70px -50px rgba(34, 211, 238, 0.6)",
         backgroundImage:
@@ -625,7 +625,7 @@ function TradeSide({
           <span className="block text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
             Board value
           </span>
-          <span className="font-mono text-2xl font-bold tabular-nums text-brand-cyan sm:text-3xl">
+          <span className="font-mono text-2xl font-bold tabular-nums text-accent sm:text-3xl">
             {total.toLocaleString()}
           </span>
         </p>
@@ -641,7 +641,7 @@ function TradeSide({
               id={selectId}
               value={selectValue}
               onChange={(e) => setPending(e.target.value)}
-              className="mt-1 w-full min-h-11 rounded-card border border-line bg-base px-3 py-2 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="mt-1 w-full min-h-11 border border-line bg-ground px-3 py-2 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <option value="">Choose an asset...</option>
               {availableGroups.map((g) => (
@@ -660,7 +660,7 @@ function TradeSide({
             type="button"
             onClick={submit}
             disabled={!pending}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-card border border-brand-cyan/50 bg-brand-cyan/10 px-3 py-2 text-sm font-semibold text-brand-cyan transition-colors hover:bg-brand-cyan/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex min-h-11 items-center gap-1.5 border border-accent/50 bg-accent/10 px-3 py-2 text-sm font-semibold text-accent transition-colors hover:bg-accent/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Plus aria-hidden="true" className="h-4 w-4" />
             Add
@@ -669,7 +669,7 @@ function TradeSide({
       )}
 
       {items.length === 0 ? (
-        <p className="mt-4 rounded-card border border-dashed border-line bg-base/40 px-3 py-4 text-center text-sm text-ink-muted">
+        <p className="mt-4 border border-dashed border-line bg-ground/40 px-3 py-4 text-center text-sm text-ink-muted">
           Nothing here yet. Add players or picks to build {heading}.
         </p>
       ) : (
@@ -677,7 +677,7 @@ function TradeSide({
           {items.map((i) => (
             <li
               key={i.instanceId}
-              className="flex items-center justify-between gap-3 rounded-card border border-line bg-base/50 px-3 py-2"
+              className="flex items-center justify-between gap-3 border border-line bg-ground/50 px-3 py-2"
             >
               <span className="min-w-0">
                 <span className="block truncate text-sm font-semibold text-ink">
@@ -691,14 +691,14 @@ function TradeSide({
                 <span className="block truncate text-xs text-ink-muted">{i.asset.detail}</span>
               </span>
               <span className="flex shrink-0 items-center gap-2">
-                <span className="font-mono text-sm font-bold tabular-nums text-brand-purple">
+                <span className="font-mono text-sm font-bold tabular-nums text-violet-ink">
                   {i.asset.value.toLocaleString()}
                 </span>
                 <button
                   type="button"
                   onClick={() => onRemove(side, i.instanceId)}
                   aria-label={`Remove ${i.asset.label} from ${heading}`}
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-card text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                  className="inline-flex h-11 w-11 items-center justify-center text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   <X aria-hidden="true" className="h-4 w-4" />
                 </button>

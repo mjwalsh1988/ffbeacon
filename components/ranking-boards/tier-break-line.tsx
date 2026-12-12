@@ -29,7 +29,7 @@ export function TierBreakLine({
 }) {
   const text = label ? `Tier ${tier}, ${label}` : `Tier ${tier}`;
   const pillClass =
-    "inline-flex shrink-0 items-center rounded-full border border-brand-purple/50 bg-surface px-2.5 py-0.5 text-xs font-semibold text-brand-purple-light";
+    "inline-flex shrink-0 items-center border border-violet-ink/50 bg-surface px-2.5 py-0.5 text-xs font-semibold text-violet-ink";
   const Heading = headingLevel ? (`h${headingLevel}` as const) : null;
   return (
     <div className="flex flex-wrap items-center gap-2 py-1.5">
@@ -42,7 +42,7 @@ export function TierBreakLine({
           {text}
         </span>
       )}
-      <span aria-hidden="true" className="h-px min-w-8 flex-1 bg-beacon" />
+      <span aria-hidden="true" className="h-px min-w-8 flex-1 bg-violet" />
       {children}
     </div>
   );

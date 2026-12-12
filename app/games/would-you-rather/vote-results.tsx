@@ -142,7 +142,7 @@ export function VoteResults({
 
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <p className="flex items-center gap-1.5 text-sm font-semibold text-ink">
-          <Users aria-hidden="true" className="h-4 w-4 text-brand-cyan" />
+          <Users aria-hidden="true" className="h-4 w-4 text-accent" />
           How the room voted
         </p>
         <p className="text-xs text-ink-subtle">
@@ -165,7 +165,7 @@ export function VoteResults({
                 <p className="flex items-center gap-1.5 text-sm font-medium text-ink">
                   {SIDE_LABEL[side]}
                   {mine && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-brand-cyan/15 px-2 py-0.5 text-[11px] font-semibold text-brand-cyan">
+                    <span className="inline-flex items-center gap-1 bg-accent/15 px-2 py-0.5 text-[11px] font-semibold text-accent">
                       <Check className="h-3 w-3" />
                       your pick
                     </span>
@@ -178,9 +178,9 @@ export function VoteResults({
                   </span>
                 </p>
               </div>
-              <div className="mt-1.5 h-3 overflow-hidden rounded-full bg-base">
+              <div className="mt-1.5 h-3 overflow-hidden bg-ground">
                 <div
-                  className="h-full rounded-full"
+                  className="h-full "
                   style={{
                     width: `${grown ? pct : 0}%`,
                     transition: animate
@@ -204,7 +204,7 @@ export function VoteResults({
       </div>
 
       {crowdVsModel && (
-        <p className="mt-4 rounded-card border border-line bg-base/40 px-3.5 py-3 text-sm leading-relaxed text-ink-muted">
+        <p className="mt-4 border border-line bg-ground/40 px-3.5 py-3 text-sm leading-relaxed text-ink-muted">
           {crowdVsModel}
         </p>
       )}

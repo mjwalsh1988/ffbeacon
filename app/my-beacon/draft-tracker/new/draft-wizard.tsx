@@ -261,28 +261,28 @@ export function DraftWizard({
   }
 
   const inputClass =
-    "h-11 w-full rounded-card border border-line bg-base px-3 text-base text-ink caret-brand-purple focus:border-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:text-sm";
+    "h-11 w-full border border-line bg-ground px-3 text-base text-ink caret-violet-ink focus:border-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:text-sm";
 
   const optionClass = (active: boolean, accent: "cyan" | "purple") =>
-    `min-h-11 w-full rounded-card border px-3 py-2.5 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
+    `min-h-11 w-full border px-3 py-2.5 text-left transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
       active
         ? accent === "cyan"
-          ? "border-brand-cyan/60 bg-brand-cyan/10"
-          : "border-brand-purple/60 bg-brand-purple/10"
-        : "border-line bg-base hover:border-line-accent"
+          ? "border-accent/60 bg-accent/10"
+          : "border-violet-ink/60 bg-violet/10"
+        : "border-line bg-ground hover:border-line-accent"
     }`;
 
   return (
     <div className="space-y-4">
       {restored && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-brand-cyan/40 bg-brand-cyan/10 px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border border-accent/40 bg-accent/10 px-4 py-3">
           <p className="text-sm text-ink">
             Picked up where you left off. Nothing has been created yet.
           </p>
           <button
             type="button"
             onClick={startOver}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-base px-3 text-sm font-semibold text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-3 text-sm font-semibold text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <RotateCcw aria-hidden="true" className="h-4 w-4" />
             Start over
@@ -297,7 +297,7 @@ export function DraftWizard({
             {settled.map((id) => (
               <div
                 key={id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-line bg-base/50 px-3 py-2"
+                className="flex flex-wrap items-center justify-between gap-2 border border-line bg-ground/50 px-3 py-2"
               >
                 <div className="min-w-0">
                   <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
@@ -316,7 +316,7 @@ export function DraftWizard({
                   type="button"
                   onClick={() => goTo(id)}
                   aria-label={`Change your answer to ${STEP_QUESTION[id].toLowerCase()}`}
-                  className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-card border border-line px-3 text-xs font-semibold text-ink-muted transition-colors hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                  className="inline-flex min-h-11 shrink-0 items-center gap-1.5 border border-line px-3 text-xs font-semibold text-ink-muted transition-colors hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
                   Edit
@@ -380,7 +380,7 @@ export function DraftWizard({
                     className={optionClass(active, "cyan")}
                   >
                     <span
-                      className={`block text-sm font-semibold ${active ? "text-brand-cyan" : "text-ink"}`}
+                      className={`block text-sm font-semibold ${active ? "text-accent" : "text-ink"}`}
                     >
                       {orderLabel(value, sourceLabel)}
                     </span>
@@ -412,7 +412,7 @@ export function DraftWizard({
                     className={optionClass(active, "purple")}
                   >
                     <span
-                      className={`block text-sm font-semibold ${active ? "text-brand-purple" : "text-ink"}`}
+                      className={`block text-sm font-semibold ${active ? "text-violet-ink" : "text-ink"}`}
                     >
                       {TRACKING_TITLE[value]}
                     </span>
@@ -486,7 +486,7 @@ export function DraftWizard({
               onClick={() => setNamesOpen((open) => !open)}
               aria-expanded={namesOpen}
               aria-controls={namesId}
-              className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand-cyan transition-colors hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent transition-colors hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <ChevronDown
                 aria-hidden="true"
@@ -556,7 +556,7 @@ export function DraftWizard({
             type="button"
             onClick={goBack}
             aria-disabled={stepIndex === 0}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-base px-4 text-sm font-semibold text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan aria-disabled:opacity-50"
+            className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-4 text-sm font-semibold text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:opacity-50"
           >
             <ArrowLeft aria-hidden="true" className="h-4 w-4" />
             Back
@@ -567,7 +567,7 @@ export function DraftWizard({
               type="button"
               onClick={submit}
               aria-disabled={submitting}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-card bg-beacon px-5 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan aria-disabled:opacity-50"
+              className="inline-flex min-h-11 items-center gap-1.5 bg-violet px-5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:opacity-50"
             >
               <Play aria-hidden="true" className="h-4 w-4" />
               {submitting ? "Starting..." : "Start drafting"}
@@ -576,7 +576,7 @@ export function DraftWizard({
             <button
               type="button"
               onClick={goNext}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-card bg-beacon px-5 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="inline-flex min-h-11 items-center gap-1.5 bg-violet px-5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               Continue
               <ArrowRight aria-hidden="true" className="h-4 w-4" />

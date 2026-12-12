@@ -214,7 +214,7 @@ export default async function FaabSettingsByPlatformGuide() {
               <Link
                 rel="author"
                 href={SITE.author.bylineHref}
-                className="font-semibold text-ink-muted underline underline-offset-2 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="font-semibold text-ink-muted underline underline-offset-2 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 {SITE.author.name}
               </Link>
@@ -256,7 +256,7 @@ export default async function FaabSettingsByPlatformGuide() {
 /* ---------- Shared bits ---------- */
 
 const LINK_CLASS =
-  "font-medium text-brand-cyan underline underline-offset-2 hover:text-brand-cyan/80";
+  "font-medium text-accent underline underline-offset-2 hover:text-accent/80";
 
 function Para({ children }: { children: React.ReactNode }) {
   return <p className="mt-4 leading-relaxed text-ink-muted">{children}</p>;
@@ -274,8 +274,8 @@ function BulletList({ items }: { items: React.ReactNode[] }) {
 
 function KeyIdea({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mt-6 rounded-card border-l-4 border-brand-purple bg-surface p-4 sm:p-5">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-purple">
+    <div className="mt-6 border-l-4 border-violet-ink bg-surface p-4 sm:p-5">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-violet-ink">
         Key idea
       </p>
       <p className="mt-1 text-base font-medium leading-relaxed text-ink">{children}</p>
@@ -298,7 +298,7 @@ function PlatformSource({ name, href }: { name: string; href: string }) {
         href={href}
         rel="nofollow noopener"
         target="_blank"
-        className="font-medium text-brand-cyan underline underline-offset-2 hover:text-brand-cyan/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="font-medium text-accent underline underline-offset-2 hover:text-accent/80 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         {name}
         <span className="sr-only">, opens in a new tab</span>
@@ -319,7 +319,7 @@ function SettingCard({
   matters: string;
 }) {
   return (
-    <div className="mt-5 rounded-card border border-line bg-surface/50 p-4 sm:p-5">
+    <div className="mt-5 border border-line bg-surface/50 p-4 sm:p-5">
       {/* h3, not h4. The card sits directly under the section's h2, so an h4
           would skip a level and a reader navigating by heading would hit an
           unexplained jump. */}
@@ -327,7 +327,7 @@ function SettingCard({
       <dl className="mt-3 space-y-2.5">
         {values.map((v) => (
           <div key={v.label}>
-            <dt className="text-xs font-semibold uppercase tracking-[0.1em] text-brand-cyan">
+            <dt className="text-xs font-semibold uppercase tracking-[0.1em] text-accent">
               {v.label}
             </dt>
             <dd className="mt-0.5 text-sm leading-relaxed text-ink-muted">{v.body}</dd>
@@ -346,10 +346,10 @@ function TheShortVersion() {
   return (
     <section
       aria-labelledby="short-version"
-      className="rounded-card p-px"
+      className="p-px"
       style={{ backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)" }}
     >
-      <div className="rounded-card p-4 sm:p-5" style={{ background: "#16162A" }}>
+      <div className="p-4 sm:p-5" style={{ background: "#16162A" }}>
         <h2
           id="short-version"
           className="text-[11px] font-semibold uppercase tracking-[0.14em]"
@@ -371,7 +371,7 @@ function TheShortVersion() {
           than the setup, the{" "}
           <Link
             href="/guides/faab-strategy"
-            className="font-semibold text-brand-cyan underline underline-offset-2 hover:text-brand-cyan/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="font-semibold text-accent underline underline-offset-2 hover:text-accent/80 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             FAAB strategy guide
           </Link>{" "}
@@ -738,7 +738,7 @@ function CommissionerSection() {
           </>,
         ]}
       />
-      <div className="mt-8 rounded-card border border-line bg-surface/50 p-5">
+      <div className="mt-8 border border-line bg-surface/50 p-5">
         <h3 className="text-base font-semibold text-ink">Where to go from here</h3>
         <ul role="list" className="mt-3 space-y-2 text-sm leading-relaxed text-ink-muted">
           <li>

@@ -288,7 +288,7 @@ function Hero({ memberContext }: { memberContext: Promise<MemberContext> }) {
             </Suspense>
             <Link
               href="/rankings"
-              className="inline-flex min-h-11 items-center gap-2 rounded-card border border-line bg-surface/70 px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="inline-flex min-h-11 items-center gap-2 border border-line bg-surface/70 px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <BarChart3 aria-hidden="true" className="h-4 w-4" />
               Player Rankings
@@ -303,11 +303,11 @@ function Hero({ memberContext }: { memberContext: Promise<MemberContext> }) {
             {HERO_FEATURES.map(({ icon: Icon, label }) => (
               <li
                 key={label}
-                className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/60 px-3.5 py-2 text-sm font-medium text-ink-muted"
+                className="inline-flex items-center gap-2 border border-line bg-surface/60 px-3.5 py-2 text-sm font-medium text-ink-muted"
               >
                 <Icon
                   aria-hidden="true"
-                  className="h-4 w-4 shrink-0 text-brand-cyan"
+                  className="h-4 w-4 shrink-0 text-accent"
                 />
                 {label}
               </li>
@@ -323,7 +323,7 @@ function Hero({ memberContext }: { memberContext: Promise<MemberContext> }) {
             <Link
               rel="author"
               href={SITE.author.bylineHref}
-              className="font-semibold text-ink-muted underline underline-offset-2 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="font-semibold text-ink-muted underline underline-offset-2 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               {SITE.author.name}
             </Link>
@@ -372,7 +372,7 @@ function HeroCtaFallback() {
     <span role="status" className="inline-flex">
       <span
         aria-hidden="true"
-        className="h-11 w-40 animate-pulse motion-reduce:animate-none rounded-card bg-surface/70"
+        className="h-11 w-40 animate-pulse motion-reduce:animate-none bg-surface/70"
       />
       <span className="sr-only">Loading membership status</span>
     </span>
@@ -383,7 +383,7 @@ function HeroCtaFallback() {
 function GradientWord({ children }: { children: React.ReactNode }) {
   return (
     <span
-      className="bg-clip-text text-transparent"
+      className=""
       style={{
         backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)",
       }}
@@ -406,29 +406,29 @@ async function DiscordCommunityCardAsync({
 }
 
 /** Loading placeholder for the Discord community card. Same outer chrome
- *  (border, rounded-modal, padding) as the real card and a height close to its
+ *  (border, , padding) as the real card and a height close to its
  *  common case (the stats grid, not the no-stats paragraph) so the layout
  *  doesn't jump when the real card streams in. */
 function DiscordCardFallback() {
   return (
     <div
       role="status"
-      className="relative overflow-hidden rounded-modal border border-brand-purple/40 bg-surface-elevated/80 p-6 shadow-xl shadow-black/40 sm:p-7"
+      className="relative overflow-hidden border border-violet-ink/40 bg-surface-elevated/80 p-6 sm:p-7"
     >
       <div aria-hidden="true" className="flex items-center gap-3">
-        <div className="h-12 w-12 shrink-0 animate-pulse motion-reduce:animate-none rounded-card bg-base/60" />
+        <div className="h-12 w-12 shrink-0 animate-pulse motion-reduce:animate-none bg-ground/60" />
         <div className="space-y-2">
-          <div className="h-5 w-40 animate-pulse motion-reduce:animate-none rounded bg-base/60" />
-          <div className="h-4 w-28 animate-pulse motion-reduce:animate-none rounded bg-base/60" />
+          <div className="h-5 w-40 animate-pulse motion-reduce:animate-none bg-ground/60" />
+          <div className="h-4 w-28 animate-pulse motion-reduce:animate-none bg-ground/60" />
         </div>
       </div>
       <div aria-hidden="true" className="mt-6 grid grid-cols-2 gap-3">
-        <div className="h-24 animate-pulse motion-reduce:animate-none rounded-card border border-line bg-base/60" />
-        <div className="h-24 animate-pulse motion-reduce:animate-none rounded-card border border-line bg-base/60" />
+        <div className="h-24 animate-pulse motion-reduce:animate-none border border-line bg-ground/60" />
+        <div className="h-24 animate-pulse motion-reduce:animate-none border border-line bg-ground/60" />
       </div>
       <div
         aria-hidden="true"
-        className="mt-5 h-11 animate-pulse motion-reduce:animate-none rounded-card bg-base/60"
+        className="mt-5 h-11 animate-pulse motion-reduce:animate-none bg-ground/60"
       />
       <span className="sr-only">
         Loading our Discord community's live numbers
@@ -457,12 +457,12 @@ function DiscordCommunityCard({
   return (
     <section
       aria-labelledby="discord-card-heading"
-      className="relative overflow-hidden rounded-modal border border-brand-purple/40 bg-surface-elevated/80 p-6 shadow-xl shadow-black/40 sm:p-7"
+      className="relative overflow-hidden border border-violet-ink/40 bg-surface-elevated/80 p-6 sm:p-7"
     >
       {/* Beacon wash in the corner. Decorative. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full"
+        className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 "
         style={{
           background:
             "radial-gradient(circle, rgba(168, 85, 247, 0.22) 0%, rgba(34, 211, 238, 0.10) 50%, transparent 72%)",
@@ -480,7 +480,7 @@ function DiscordCommunityCard({
       <div className="relative flex items-center gap-3">
         <span
           aria-hidden="true"
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-card bg-beacon text-black"
+          className="flex h-12 w-12 shrink-0 items-center justify-center bg-violet text-on-violet"
         >
           <DiscordGlyph className="h-6 w-6" />
         </span>
@@ -497,7 +497,7 @@ function DiscordCommunityCard({
 
       {stats ? (
         <dl className="relative mt-6 grid grid-cols-2 gap-3">
-          <div className="rounded-card border border-line bg-base/60 p-4">
+          <div className="border border-line bg-ground/60 p-4">
             <dt className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
               <Users2 aria-hidden="true" className="h-3.5 w-3.5" />
               Members
@@ -506,11 +506,11 @@ function DiscordCommunityCard({
               {memberCount}
             </dd>
           </div>
-          <div className="rounded-card border border-line bg-base/60 p-4">
+          <div className="border border-line bg-ground/60 p-4">
             <dt className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
               <span
                 aria-hidden="true"
-                className="hero-live-dot inline-block h-2 w-2 rounded-full bg-signal-success"
+                className="hero-live-dot inline-block h-2 w-2 bg-signal-success"
               />
               Online now
             </dt>
@@ -520,7 +520,7 @@ function DiscordCommunityCard({
           </div>
         </dl>
       ) : (
-        <p className="relative mt-6 rounded-card border border-line bg-base/60 p-4 text-sm leading-relaxed text-ink-muted">
+        <p className="relative mt-6 border border-line bg-ground/60 p-4 text-sm leading-relaxed text-ink-muted">
           Real people answering real fantasy questions, every day. Lineup calls,
           trade gut-checks, and draft help, all free.
         </p>
@@ -529,7 +529,7 @@ function DiscordCommunityCard({
       <p className="relative mt-5 flex items-center gap-2 text-sm font-medium text-ink-muted">
         <span
           aria-hidden="true"
-          className="bg-clip-text font-semibold text-transparent"
+          className="font-semibold"
           style={{
             backgroundImage:
               "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)",
@@ -542,7 +542,7 @@ function DiscordCommunityCard({
       {/* Membership-aware footer CTA. Non-members see the Join invite; confirmed
           members get a welcome-back note instead of a redundant invite. */}
       {isMember ? (
-        <div className="relative mt-5 flex items-center gap-2 rounded-card border border-signal-success/30 bg-signal-success/10 px-4 py-3 text-sm font-medium text-ink">
+        <div className="relative mt-5 flex items-center gap-2 border border-signal-success/30 bg-signal-success/10 px-4 py-3 text-sm font-medium text-ink">
           <CheckCircle2
             aria-hidden="true"
             className="h-4 w-4 shrink-0 text-signal-success"
@@ -555,7 +555,7 @@ function DiscordCommunityCard({
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Join our Discord (opens in new tab)"
-          className="relative mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-card bg-beacon px-5 py-3 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="relative mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 bg-violet px-5 py-3 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           <DiscordGlyph className="h-5 w-5" />
           Join our Discord
@@ -608,7 +608,7 @@ function ToolsSection({ cards }: { cards: HomepageToolCard[] }) {
           </h2>
           <Link
             href="/tools"
-            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-card border border-line bg-base px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 border border-line bg-ground px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             See all tools
             <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -636,7 +636,7 @@ function ToolCard({ card, index }: { card: HomepageToolCard; index: number }) {
   return (
     <Link
       href={card.href}
-      className={`group relative flex flex-col overflow-hidden rounded-card border p-6 shadow-lg transition-all duration-200 hover:-translate-y-1 hover:shadow-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${CARD_ACCENT_CLASSES[highlight ?? "none"]} ${CARD_WIDTH_CLASSES[card.width]}`}
+      className={`group relative flex flex-col overflow-hidden border p-6 transition-all duration-200 hover:-translate-y-1 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${CARD_ACCENT_CLASSES[highlight ?? "none"]} ${CARD_WIDTH_CLASSES[card.width]}`}
     >
       {/* A highlighted card gets a glow wash in the corner, in its own accent,
           so two highlights chosen for different reasons do not read as the
@@ -644,14 +644,14 @@ function ToolCard({ card, index }: { card: HomepageToolCard; index: number }) {
       {highlight && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full"
+          className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 "
           style={{ background: CARD_GLOW[highlight] }}
         />
       )}
       <div className="relative flex items-center justify-between">
         <span
           aria-hidden="true"
-          className="flex h-12 w-12 items-center justify-center rounded-card bg-beacon text-black"
+          className="flex h-12 w-12 items-center justify-center bg-violet text-on-violet"
         >
           <Icon className="h-6 w-6" />
         </span>
@@ -670,7 +670,7 @@ function ToolCard({ card, index }: { card: HomepageToolCard; index: number }) {
       <p className="relative mt-2 flex-1 text-sm leading-relaxed text-ink-muted">
         {description}
       </p>
-      <span className="relative mt-5 inline-flex items-center gap-1.5 self-start rounded-card border border-brand-cyan/40 bg-brand-cyan/10 px-3.5 py-2 text-sm font-semibold text-brand-cyan transition-colors group-hover:border-brand-cyan group-hover:bg-brand-cyan/20 group-hover:text-ink">
+      <span className="relative mt-5 inline-flex items-center gap-1.5 self-start border border-accent/40 bg-accent/10 px-3.5 py-2 text-sm font-semibold text-accent transition-colors group-hover:border-accent group-hover:bg-accent/20 group-hover:text-ink">
         {cta}
         <ArrowRight
           aria-hidden="true"
@@ -740,7 +740,7 @@ function GamesSection() {
           </h2>
           <Link
             href="/games"
-            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-card border border-line bg-base px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 border border-line bg-ground px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             See all games
             <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -768,15 +768,15 @@ function GameCard({ game }: { game: FeaturedGame }) {
   // yet" looks the same everywhere on the site.
   if (!href) {
     return (
-      <article className="relative flex flex-col rounded-card border border-dashed border-line bg-base/40 p-6">
+      <article className="relative flex flex-col border border-dashed border-line bg-ground/40 p-6">
         <div className="flex items-center justify-between">
           <span
             aria-hidden="true"
-            className="flex h-12 w-12 items-center justify-center rounded-card border border-dashed border-line bg-surface text-ink-muted"
+            className="flex h-12 w-12 items-center justify-center border border-dashed border-line bg-surface text-ink-muted"
           >
             <Icon className="h-6 w-6" />
           </span>
-          <span className="inline-flex items-center gap-1 rounded-full border border-dashed border-line bg-base px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
+          <span className="inline-flex items-center gap-1 border border-dashed border-line bg-ground px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
             <Clock aria-hidden="true" className="h-3 w-3" />
             {status}
           </span>
@@ -785,7 +785,7 @@ function GameCard({ game }: { game: FeaturedGame }) {
         <p className="mt-2 flex-1 text-sm leading-relaxed text-ink-muted">
           {description}
         </p>
-        <span className="mt-5 inline-flex items-center gap-1.5 self-start rounded-card border border-dashed border-line px-3.5 py-2 text-sm font-semibold text-ink-subtle">
+        <span className="mt-5 inline-flex items-center gap-1.5 self-start border border-dashed border-line px-3.5 py-2 text-sm font-semibold text-ink-subtle">
           In development
         </span>
       </article>
@@ -795,16 +795,16 @@ function GameCard({ game }: { game: FeaturedGame }) {
   return (
     <Link
       href={href}
-      className="group relative flex flex-col rounded-card border border-line bg-surface-elevated p-6 shadow-lg shadow-black/20 transition-all duration-200 hover:-translate-y-1 hover:border-brand-purple/60 hover:shadow-xl hover:shadow-brand-purple/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+      className="group relative flex flex-col border border-line bg-surface-elevated p-6 transition-all duration-200 hover:-translate-y-1 hover:border-violet-ink/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus motion-reduce:transition-none motion-reduce:hover:translate-y-0"
     >
       <div className="flex items-center justify-between">
         <span
           aria-hidden="true"
-          className="flex h-12 w-12 items-center justify-center rounded-card bg-beacon text-black"
+          className="flex h-12 w-12 items-center justify-center bg-violet text-on-violet"
         >
           <Icon className="h-6 w-6" />
         </span>
-        <span className="inline-flex items-center rounded-full border border-brand-cyan/40 bg-brand-cyan/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-brand-cyan">
+        <span className="inline-flex items-center border border-accent/40 bg-accent/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-accent">
           {status}
         </span>
       </div>
@@ -812,7 +812,7 @@ function GameCard({ game }: { game: FeaturedGame }) {
       <p className="mt-2 flex-1 text-sm leading-relaxed text-ink-muted">
         {description}
       </p>
-      <span className="mt-5 inline-flex items-center gap-1.5 self-start rounded-card border border-brand-cyan/40 bg-brand-cyan/10 px-3.5 py-2 text-sm font-semibold text-brand-cyan transition-colors group-hover:border-brand-cyan group-hover:bg-brand-cyan/20 group-hover:text-ink">
+      <span className="mt-5 inline-flex items-center gap-1.5 self-start border border-accent/40 bg-accent/10 px-3.5 py-2 text-sm font-semibold text-accent transition-colors group-hover:border-accent group-hover:bg-accent/20 group-hover:text-ink">
         {cta}
         <ArrowRight
           aria-hidden="true"
@@ -938,7 +938,7 @@ function SourcesFormatsSection({
                   equity on a URL that consolidates elsewhere. */}
               <Link
                 href={`/rankings/${format.slug}`}
-                className="group flex h-full flex-col rounded-card border border-line bg-surface p-4 transition-colors hover:border-brand-cyan/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="group flex h-full flex-col border border-line bg-surface p-4 transition-colors hover:border-accent/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 <span className="flex items-center justify-between gap-2">
                   <span className="text-base font-medium text-ink">
@@ -946,7 +946,7 @@ function SourcesFormatsSection({
                   </span>
                   <ArrowRight
                     aria-hidden="true"
-                    className="h-3.5 w-3.5 shrink-0 text-ink-subtle transition-all group-hover:translate-x-0.5 group-hover:text-brand-cyan motion-reduce:transition-none"
+                    className="h-3.5 w-3.5 shrink-0 text-ink-subtle transition-all group-hover:translate-x-0.5 group-hover:text-accent motion-reduce:transition-none"
                   />
                 </span>
                 <span className="mt-1 text-xs text-ink-muted">
@@ -964,7 +964,7 @@ function SourcesFormatsSection({
 /** Small rounded chip used for source metadata (cadence, coverage, data type). */
 function MetaPill({ children }: { children: React.ReactNode }) {
   return (
-    <span className="inline-flex items-center rounded-full border border-line bg-base px-2.5 py-0.5 text-[11px] font-medium text-ink-muted">
+    <span className="inline-flex items-center border border-line bg-ground px-2.5 py-0.5 text-[11px] font-medium text-ink-muted">
       {children}
     </span>
   );
@@ -993,12 +993,12 @@ function FeaturedSourceCard({ source }: { source: SourceRow }) {
   return (
     <Link
       href={`/rankings?source=${source.slug}`}
-      className="group relative mt-4 flex flex-col overflow-hidden rounded-modal border border-brand-purple/40 bg-surface-elevated p-6 shadow-lg shadow-black/20 transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-purple/70 hover:shadow-xl hover:shadow-brand-purple/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:p-8"
+      className="group relative mt-4 flex flex-col overflow-hidden border border-violet-ink/40 bg-surface-elevated p-6 transition-all duration-200 hover:-translate-y-0.5 hover:border-violet-ink/70 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:p-8"
     >
       {/* Beacon glow wash in the corner. Decorative. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full"
+        className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 "
         style={{
           background:
             "radial-gradient(circle, rgba(168, 85, 247, 0.16) 0%, rgba(34, 211, 238, 0.08) 50%, transparent 72%)",
@@ -1007,12 +1007,12 @@ function FeaturedSourceCard({ source }: { source: SourceRow }) {
       <div className="relative flex flex-wrap items-center gap-3">
         <span
           aria-hidden="true"
-          className="flex h-12 w-12 items-center justify-center rounded-card bg-beacon text-black"
+          className="flex h-12 w-12 items-center justify-center bg-violet text-on-violet"
         >
           <Radar className="h-6 w-6" />
         </span>
         <div>
-          <span className="inline-flex items-center rounded-full border border-brand-purple/50 bg-brand-purple/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-purple">
+          <span className="inline-flex items-center border border-violet-ink/50 bg-violet/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-violet-ink">
             Our secret sauce
           </span>
           <h4 className="mt-1 text-xl font-semibold text-ink">
@@ -1043,7 +1043,7 @@ function FeaturedSourceCard({ source }: { source: SourceRow }) {
         </MetaPill>
       </div>
 
-      <span className="relative mt-6 inline-flex items-center gap-1.5 self-start rounded-card border border-brand-cyan/40 bg-brand-cyan/10 px-3.5 py-2 text-sm font-semibold text-brand-cyan transition-colors group-hover:border-brand-cyan group-hover:bg-brand-cyan/20 group-hover:text-ink">
+      <span className="relative mt-6 inline-flex items-center gap-1.5 self-start border border-accent/40 bg-accent/10 px-3.5 py-2 text-sm font-semibold text-accent transition-colors group-hover:border-accent group-hover:bg-accent/20 group-hover:text-ink">
         See the FF Beacon board
         <ArrowRight
           aria-hidden="true"
@@ -1065,12 +1065,12 @@ function SourceCard({
   return (
     <Link
       href={`/rankings?source=${source.slug}`}
-      className="group flex h-full flex-col rounded-card border border-line bg-surface p-5 transition-colors hover:border-brand-cyan/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+      className="group flex h-full flex-col border border-line bg-surface p-5 transition-colors hover:border-accent/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
     >
       <div className="flex items-center gap-2">
         <span
           aria-hidden="true"
-          className="flex h-9 w-9 items-center justify-center rounded-card border border-line bg-base text-brand-cyan"
+          className="flex h-9 w-9 items-center justify-center border border-line bg-ground text-accent"
         >
           <Layers className="h-4 w-4" />
         </span>
@@ -1078,7 +1078,7 @@ function SourceCard({
           {source.display_name}
         </h4>
         {source.is_default && (
-          <span className="inline-flex items-center rounded-full border border-brand-cyan/40 bg-brand-cyan/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-brand-cyan">
+          <span className="inline-flex items-center border border-accent/40 bg-accent/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-accent">
             Default
           </span>
         )}
@@ -1140,7 +1140,7 @@ function ArticlesSection({
           </h2>
           <Link
             href="/brief"
-            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-card border border-line bg-base px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 border border-line bg-ground px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             Open the Beacon Brief
             <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -1148,10 +1148,10 @@ function ArticlesSection({
         </div>
 
         {relays.length === 0 && !latestBrief ? (
-          <div className="mt-10 flex flex-col items-center rounded-modal border border-dashed border-line bg-base/40 px-6 py-12 text-center">
+          <div className="mt-10 flex flex-col items-center border border-dashed border-line bg-ground/40 px-6 py-12 text-center">
             <span
               aria-hidden="true"
-              className="flex h-12 w-12 items-center justify-center rounded-card border border-line bg-surface text-brand-cyan"
+              className="flex h-12 w-12 items-center justify-center border border-line bg-surface text-accent"
             >
               <BookOpen className="h-6 w-6" />
             </span>
@@ -1389,7 +1389,7 @@ function GuidesSection() {
           </h2>
           <Link
             href="/guides"
-            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-card border border-line bg-base px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 border border-line bg-ground px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             Browse all guides
             <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -1400,7 +1400,7 @@ function GuidesSection() {
             beside the pitch rather than under it. */}
         <article
           aria-labelledby="guide-spotlight-heading"
-          className="group relative mt-10 overflow-hidden rounded-modal border border-line-accent bg-surface-elevated shadow-lg shadow-black/20 transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-cyan hover:border-brand-cyan/50"
+          className="group relative mt-10 overflow-hidden border border-line-accent bg-surface-elevated transition-colors focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus hover:border-accent/50"
           style={{
             backgroundImage:
               "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.16) 0%, transparent 55%), radial-gradient(ellipse at 100% 100%, rgba(34, 211, 238, 0.12) 0%, transparent 55%)",
@@ -1418,7 +1418,7 @@ function GuidesSection() {
             <div className="flex min-w-0 flex-col">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <span
-                  className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-black"
+                  className="inline-flex items-center px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-black"
                   style={{
                     backgroundImage:
                       "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)",
@@ -1438,7 +1438,7 @@ function GuidesSection() {
               <div className="mt-5 flex items-start gap-4">
                 <span
                   aria-hidden="true"
-                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-card bg-beacon text-black"
+                  className="flex h-12 w-12 shrink-0 items-center justify-center bg-violet text-on-violet"
                 >
                   <SpotlightIcon className="h-6 w-6" />
                 </span>
@@ -1450,7 +1450,7 @@ function GuidesSection() {
                       whole spotlight is clickable, one tab stop. */}
                   <Link
                     href={`/guides/${newest.slug}`}
-                    className="after:absolute after:inset-0 after:content-[''] hover:text-brand-cyan focus-visible:outline-none"
+                    className="after:absolute after:inset-0 after:content-[''] hover:text-accent focus-visible:outline-none"
                   >
                     {newest.title}
                   </Link>
@@ -1465,7 +1465,7 @@ function GuidesSection() {
                   real control, so this is hidden from assistive tech. */}
               <p
                 aria-hidden="true"
-                className="mt-6 inline-flex items-center gap-1.5 self-start rounded-card border border-brand-cyan/40 bg-brand-cyan/10 px-3.5 py-2 text-sm font-semibold text-brand-cyan transition-colors group-hover:border-brand-cyan group-hover:bg-brand-cyan/20"
+                className="mt-6 inline-flex items-center gap-1.5 self-start border border-accent/40 bg-accent/10 px-3.5 py-2 text-sm font-semibold text-accent transition-colors group-hover:border-accent group-hover:bg-accent/20"
               >
                 Read the guide
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -1481,11 +1481,11 @@ function GuidesSection() {
                   {spotlight.lessons.map((lesson, i) => (
                     <li
                       key={lesson}
-                      className="flex items-start gap-3 rounded-card border border-line bg-base/60 px-3.5 py-3 text-sm leading-relaxed text-ink"
+                      className="flex items-start gap-3 border border-line bg-ground/60 px-3.5 py-3 text-sm leading-relaxed text-ink"
                     >
                       <span
                         aria-hidden="true"
-                        className="mt-0.5 font-mono text-xs font-semibold tabular-nums text-brand-cyan"
+                        className="mt-0.5 font-mono text-xs font-semibold tabular-nums text-accent"
                       >
                         {String(i + 1).padStart(2, "0")}
                       </span>
@@ -1508,23 +1508,23 @@ function GuidesSection() {
             The rest of the shelf
           </h3>
           <dl className="flex flex-wrap items-center gap-2">
-            <div className="flex items-baseline gap-2 rounded-full border border-line bg-base/60 px-3 py-1.5">
+            <div className="flex items-baseline gap-2 border border-line bg-ground/60 px-3 py-1.5">
               <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
                 Guides
               </dt>
-              <dd className="font-mono text-sm font-semibold tabular-nums text-brand-cyan">
+              <dd className="font-mono text-sm font-semibold tabular-nums text-accent">
                 {PUBLISHED_GUIDES.length}
               </dd>
             </div>
-            <div className="flex items-baseline gap-2 rounded-full border border-line bg-base/60 px-3 py-1.5">
+            <div className="flex items-baseline gap-2 border border-line bg-ground/60 px-3 py-1.5">
               <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
                 Terms defined
               </dt>
-              <dd className="font-mono text-sm font-semibold tabular-nums text-brand-purple">
+              <dd className="font-mono text-sm font-semibold tabular-nums text-violet-ink">
                 {TERM_COUNT}
               </dd>
             </div>
-            <div className="flex items-baseline gap-2 rounded-full border border-line bg-base/60 px-3 py-1.5">
+            <div className="flex items-baseline gap-2 border border-line bg-ground/60 px-3 py-1.5">
               <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
                 Cost to read
               </dt>
@@ -1546,16 +1546,16 @@ function GuidesSection() {
               <li key={guide.slug} className="flex">
                 <Link
                   href={`/guides/${guide.slug}`}
-                  className="group flex w-full flex-col gap-3 rounded-card border border-line bg-surface p-5 transition duration-200 hover:-translate-y-0.5 hover:border-brand-cyan/50 hover:bg-surface-elevated hover:shadow-lg hover:shadow-black/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                  className="group flex w-full flex-col gap-3 border border-line bg-surface p-5 transition duration-200 hover:-translate-y-0.5 hover:border-accent/50 hover:bg-surface-elevated focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                 >
                   <span
                     aria-hidden="true"
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-card border border-line bg-base text-brand-cyan transition-colors group-hover:border-brand-cyan/60 group-hover:bg-brand-cyan/10"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center border border-line bg-ground text-accent transition-colors group-hover:border-accent/60 group-hover:bg-accent/10"
                   >
                     <Icon className="h-5 w-5" />
                   </span>
                   <span className="flex flex-1 flex-col gap-1.5">
-                    <span className="block text-base font-semibold leading-snug text-ink transition-colors group-hover:text-brand-cyan">
+                    <span className="block text-base font-semibold leading-snug text-ink transition-colors group-hover:text-accent">
                       {guide.title}
                     </span>
                     <span className="block text-sm leading-relaxed text-ink-muted">
@@ -1571,7 +1571,7 @@ function GuidesSection() {
                     </time>
                     <ArrowRight
                       aria-hidden="true"
-                      className="h-4 w-4 shrink-0 text-ink-subtle transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-brand-cyan motion-reduce:transition-none"
+                      className="h-4 w-4 shrink-0 text-ink-subtle transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-accent motion-reduce:transition-none"
                     />
                   </span>
                 </Link>
@@ -1631,7 +1631,7 @@ function FounderSection() {
     <section aria-labelledby="founder-heading" className="border-b border-line">
       <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
         <div
-          className="relative overflow-hidden rounded-modal border border-brand-purple/30 bg-surface-elevated p-6 shadow-xl shadow-black/40 sm:p-10"
+          className="relative overflow-hidden border border-violet-ink/30 bg-surface-elevated p-6 sm:p-10"
           style={{
             backgroundImage:
               "radial-gradient(ellipse at 100% 0%, rgba(168, 85, 247, 0.18) 0%, transparent 50%), radial-gradient(ellipse at 0% 100%, rgba(34, 211, 238, 0.14) 0%, transparent 50%)",
@@ -1668,7 +1668,7 @@ function FounderSection() {
                 For most of those years the tools everyone else loved were the
                 thing standing between me and my own lineup.
               </p>
-              <div className="mt-6 max-w-2xl border-l-2 border-brand-cyan/60 pl-5">
+              <div className="mt-6 max-w-2xl border-l-2 border-accent/60 pl-5">
                 <p className="text-base leading-relaxed text-ink sm:text-lg">
                   Every app I tried had friction sighted users never notice:
                   stats trapped inside an unlabeled chart, filters you can only
@@ -1685,7 +1685,7 @@ function FounderSection() {
                 Come find me in{" "}
                 <Link
                   href="/join"
-                  className="font-medium text-brand-cyan underline underline-offset-2 hover:text-brand-cyan/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                  className="font-medium text-accent underline underline-offset-2 hover:text-accent/80 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   the Discord
                 </Link>
@@ -1694,14 +1694,14 @@ function FounderSection() {
               <div className="mt-7 flex flex-wrap gap-3">
                 <Link
                   href="/author/michael"
-                  className="inline-flex min-h-11 items-center gap-2 rounded-card bg-beacon px-5 py-2.5 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                  className="inline-flex min-h-11 items-center gap-2 bg-violet px-5 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   More about me
                   <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
                 </Link>
                 <Link
                   href="/about"
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-base px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                  className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   <Accessibility aria-hidden="true" className="h-3.5 w-3.5" />
                   How I build for accessibility
@@ -1711,7 +1711,7 @@ function FounderSection() {
 
             {/* The person, and the rules. */}
             <div className="min-w-0">
-              <div className="flex items-center gap-5 rounded-card border border-line bg-base/60 p-5">
+              <div className="flex items-center gap-5 border border-line bg-ground/60 p-5">
                 <AuthorPortrait size={96} className="shrink-0" />
                 {/* Each pair is one div holding a dt then a dd, with the icon
                     inside the dt, the same shape lineup-summary.tsx uses. A div
@@ -1721,7 +1721,7 @@ function FounderSection() {
                     <dt className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
                       <Trophy
                         aria-hidden="true"
-                        className="h-3.5 w-3.5 shrink-0 text-brand-cyan"
+                        className="h-3.5 w-3.5 shrink-0 text-accent"
                       />
                       Seasons
                     </dt>
@@ -1733,7 +1733,7 @@ function FounderSection() {
                     <dt className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
                       <Layers
                         aria-hidden="true"
-                        className="h-3.5 w-3.5 shrink-0 text-brand-purple"
+                        className="h-3.5 w-3.5 shrink-0 text-violet-ink"
                       />
                       Format focus
                     </dt>
@@ -1745,7 +1745,7 @@ function FounderSection() {
                     <dt className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
                       <Headphones
                         aria-hidden="true"
-                        className="h-3.5 w-3.5 shrink-0 text-brand-cyan"
+                        className="h-3.5 w-3.5 shrink-0 text-accent"
                       />
                       Reads by
                     </dt>
@@ -1775,7 +1775,7 @@ function FounderSection() {
 function BuildRuleCard({ rule }: { rule: BuildRule }) {
   const Icon = rule.icon;
   return (
-    <li className="relative overflow-hidden rounded-card border border-line bg-base/60 p-4">
+    <li className="relative overflow-hidden border border-line bg-ground/60 p-4">
       {/* Left accent rail. Decorative. */}
       <span
         aria-hidden="true"
@@ -1787,7 +1787,7 @@ function BuildRuleCard({ rule }: { rule: BuildRule }) {
       />
       <span
         aria-hidden="true"
-        className="flex h-9 w-9 items-center justify-center rounded-card border border-brand-cyan/40 bg-brand-cyan/10 text-brand-cyan"
+        className="flex h-9 w-9 items-center justify-center border border-accent/40 bg-accent/10 text-accent"
       >
         <Icon className="h-4 w-4" />
       </span>
@@ -1808,7 +1808,7 @@ function CtaSection({
     <section aria-labelledby="cta-heading">
       <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
         <div
-          className="relative overflow-hidden rounded-modal border border-line bg-surface-elevated p-8 shadow-xl shadow-black/30 sm:p-12"
+          className="relative overflow-hidden border border-line bg-surface-elevated p-8 sm:p-12"
           style={{
             backgroundImage:
               "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.16) 0%, transparent 55%), radial-gradient(ellipse at 100% 100%, rgba(34, 211, 238, 0.16) 0%, transparent 55%)",
@@ -1871,7 +1871,7 @@ async function CtaContent({
         />
         <Link
           href="/tools/on-the-clock"
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-base px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           <Timer aria-hidden="true" className="h-3.5 w-3.5" />
           Get live draft help
@@ -1882,7 +1882,7 @@ async function CtaContent({
             page. */}
         <Link
           href="/donate"
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-base px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           <HeartHandshake aria-hidden="true" className="h-3.5 w-3.5" />
           Support the site
@@ -1905,11 +1905,11 @@ function CtaContentFallback() {
   return (
     <div role="status" className="relative">
       <div aria-hidden="true" className="space-y-3">
-        <div className="h-3 w-32 animate-pulse motion-reduce:animate-none rounded bg-base/60" />
-        <div className="h-8 w-full max-w-md animate-pulse motion-reduce:animate-none rounded bg-base/60" />
-        <div className="h-4 w-full max-w-xl animate-pulse motion-reduce:animate-none rounded bg-base/60" />
-        <div className="h-4 w-full max-w-lg animate-pulse motion-reduce:animate-none rounded bg-base/60" />
-        <div className="mt-4 h-11 w-48 animate-pulse motion-reduce:animate-none rounded-card bg-base/60" />
+        <div className="h-3 w-32 animate-pulse motion-reduce:animate-none bg-ground/60" />
+        <div className="h-8 w-full max-w-md animate-pulse motion-reduce:animate-none bg-ground/60" />
+        <div className="h-4 w-full max-w-xl animate-pulse motion-reduce:animate-none bg-ground/60" />
+        <div className="h-4 w-full max-w-lg animate-pulse motion-reduce:animate-none bg-ground/60" />
+        <div className="mt-4 h-11 w-48 animate-pulse motion-reduce:animate-none bg-ground/60" />
       </div>
       <span className="sr-only">Loading membership status</span>
     </div>
@@ -1920,7 +1920,7 @@ function CtaContentFallback() {
 
 function SectionEyebrow({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
       {children}
     </p>
   );

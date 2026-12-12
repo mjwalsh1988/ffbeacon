@@ -62,7 +62,7 @@ export function EditionByline({
         <Link
           rel="author"
           href={SITE.author.bylineHref}
-          className="font-semibold text-ink underline underline-offset-2 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="font-semibold text-ink underline underline-offset-2 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           {AUTHOR_NAME}
         </Link>

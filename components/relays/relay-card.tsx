@@ -63,13 +63,13 @@ const AVAILABILITY_LABELS: Record<RelayAvailability, string> = {
 };
 
 const chipShape =
-  "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.12em]";
+  "inline-flex items-center gap-1.5 border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.12em]";
 /** The chips that are plain text. 28 px keeps the header row compact. */
 const chipBase = `${chipShape} min-h-7`;
 /** The Update chip is a link, so it takes the project's 44 px interactive floor. */
 const chipLinkBase = `${chipShape} min-h-11`;
 const pillBase =
-  "inline-flex min-h-11 items-center rounded-full border border-line bg-base px-3 text-xs text-ink-muted hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+  "inline-flex min-h-11 items-center border border-line bg-ground px-3 text-xs text-ink-muted hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 /** How many facts and pills a compact card shows before pointing at the permalink. */
 const COMPACT_FACTS = 2;
@@ -119,11 +119,11 @@ export function RelayCard({
   return (
     <article
       aria-labelledby={headingId}
-      className={`flex h-full flex-col rounded-card border border-line bg-surface-elevated shadow-lg shadow-black/20 ${compact ? "p-4" : "p-5"}`}
+      className={`flex h-full flex-col border border-line bg-surface-elevated ${compact ? "p-4" : "p-5"}`}
     >
       <header>
         <p className="flex flex-wrap items-center gap-2">
-          <span className={`${chipBase} border-brand-cyan/40 bg-brand-cyan/10 text-brand-cyan`}>
+          <span className={`${chipBase} border-accent/40 bg-accent/10 text-accent`}>
             <Icon aria-hidden="true" className="h-3.5 w-3.5" />
             {RELAY_KIND_LABELS[relay.kind]}
           </span>
@@ -131,14 +131,14 @@ export function RelayCard({
             <span className={`${chipBase} border-line text-ink-muted`}>Week {relay.week}</span>
           )}
           {availability && (
-            <span className={`${chipBase} border-brand-purple/40 text-brand-purple-light`}>
+            <span className={`${chipBase} border-violet-ink/40 text-violet-ink`}>
               {availability}
             </span>
           )}
           {relay.followsSlug && (
             <Link
               href={`/brief/relay/${relay.followsSlug}`}
-              className={`${chipLinkBase} border-signal-warning/40 bg-signal-warning/10 text-signal-warning hover:border-signal-warning focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan`}
+              className={`${chipLinkBase} border-signal-warning/40 bg-signal-warning/10 text-signal-warning hover:border-signal-warning focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus`}
             >
               Update
               <span className="sr-only">: read the earlier report this one follows</span>
@@ -154,7 +154,7 @@ export function RelayCard({
           ) : (
             <Link
               href={`/brief/relay/${relay.slug}`}
-              className={`hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${compact ? "line-clamp-3" : ""}`}
+              className={`hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${compact ? "line-clamp-3" : ""}`}
             >
               {relay.headline}
             </Link>
@@ -178,7 +178,7 @@ export function RelayCard({
         <p className="mt-2 text-xs">
           <Link
             href={`/brief/relay/${relay.slug}`}
-            className="inline-flex min-h-11 items-center font-semibold text-brand-cyan underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-2 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             {hiddenFacts} more {hiddenFacts === 1 ? "fact" : "facts"} on the full report
           </Link>
@@ -215,7 +215,7 @@ export function RelayCard({
               href={relay.sourceUrl}
               rel="nofollow noopener noreferrer"
               target="_blank"
-              className="font-medium text-ink-muted underline underline-offset-2 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="font-medium text-ink-muted underline underline-offset-2 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               @{relay.sourceHandle.replace(/^@/, "")} on X
               <span className="sr-only"> (opens in a new tab)</span>
@@ -232,7 +232,7 @@ export function RelayCard({
           {relay.brief && (
             <Link
               href={`/brief/${relay.brief.slug}`}
-              className="inline-flex min-h-11 items-center font-semibold text-brand-cyan underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-2 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               Covered in the Brief
               <span className="sr-only">: {relay.brief.title}</span>
@@ -241,7 +241,7 @@ export function RelayCard({
           {!isPermalinkPage && !compact && (
             <Link
               href={`/brief/relay/${relay.slug}`}
-              className="inline-flex min-h-11 items-center font-semibold text-ink-muted underline underline-offset-2 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="inline-flex min-h-11 items-center font-semibold text-ink-muted underline underline-offset-2 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               Permalink
               <span className="sr-only">: {relay.headline}</span>

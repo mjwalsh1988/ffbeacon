@@ -43,23 +43,23 @@ export function ProjectionRange({
 
   const band =
     emphasis === "start"
-      ? "bg-gradient-to-r from-signal-success/45 to-emerald-300/85"
+      ? ""
       : "bg-ink-subtle/45";
   const dotFill = emphasis === "start" ? "bg-white" : "bg-ink-muted";
 
   return (
     <div className="mt-4">
       <div aria-hidden="true" className="pointer-events-none relative h-2.5">
-        <span className="absolute inset-0 rounded-full border border-line bg-base" />
+        <span className="absolute inset-0 border border-line bg-ground" />
         {GRID_LINES.map((t) => (
           <span key={t} className="absolute inset-y-0 w-px bg-line" style={{ left: `${t}%` }} />
         ))}
         <span
-          className={`absolute inset-y-0 rounded-full ${band}`}
+          className={`absolute inset-y-0 ${band}`}
           style={{ left: `${left}%`, width: `${Math.max(right - left, 1.5)}%` }}
         />
         <span
-          className={`absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-surface ${dotFill}`}
+          className={`absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 ring-2 ring-surface ${dotFill}`}
           style={{ left: `${dot}%` }}
         />
       </div>

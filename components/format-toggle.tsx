@@ -153,17 +153,17 @@ export function FormatToggle({
   // to look like its neighbors, and an invisible ::before strip 4px above and
   // below makes the part a finger can hit 44px tall.
   const triggerClass = inline
-    ? "flex min-h-11 w-full items-center justify-between gap-1.5 rounded-card border border-line bg-surface px-3 text-sm font-medium text-ink hover:border-line-accent aria-disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
-    : "relative inline-flex h-9 items-center gap-1.5 rounded-card border border-line bg-surface px-3 text-sm font-medium text-ink before:absolute before:inset-x-0 before:-inset-y-1 before:content-[''] hover:border-line-accent aria-disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+    ? "flex min-h-11 w-full items-center justify-between gap-1.5 border border-line bg-surface px-3 text-sm font-medium text-ink hover:border-line-accent aria-disabled:opacity-50"
+    : "relative inline-flex h-9 items-center gap-1.5 border border-line bg-surface px-3 text-sm font-medium text-ink before:absolute before:inset-x-0 before:-inset-y-1 before:content-[''] hover:border-line-accent aria-disabled:opacity-50";
   const menuClass = inline
-    ? "mt-2 w-full overflow-hidden rounded-card border border-line bg-surface-elevated"
-    : "absolute right-0 z-40 mt-2 w-64 overflow-hidden rounded-card border border-line bg-surface-elevated shadow-2xl";
+    ? "mt-2 w-full overflow-hidden border border-line bg-surface-elevated"
+    : "absolute right-0 z-40 mt-2 w-64 overflow-hidden border border-line bg-surface-elevated";
   // The focused option gets a 2px cyan outline drawn INSIDE the row (the menu
   // clips anything outside it). A background shift alone measured 1.07:1
   // against its neighbors, which is not a focus indicator anyone can see.
   const itemClass = inline
-    ? "flex min-h-11 w-full items-center justify-between px-3 py-2.5 text-left text-sm hover:bg-surface focus:bg-surface focus:outline focus:outline-2 focus:-outline-offset-2 focus:outline-brand-cyan"
-    : "flex w-full items-center justify-between px-3 py-2.5 text-left text-sm hover:bg-surface focus:bg-surface focus:outline focus:outline-2 focus:-outline-offset-2 focus:outline-brand-cyan";
+    ? "flex min-h-11 w-full items-center justify-between px-3 py-2.5 text-left text-sm hover:bg-surface focus:bg-surface focus:outline focus:outline-3 focus:outline-focus focus:-outline-offset-2"
+    : "flex w-full items-center justify-between px-3 py-2.5 text-left text-sm hover:bg-surface focus:bg-surface focus:outline focus:outline-3 focus:outline-focus focus:-outline-offset-2";
 
   if (visibleOptions.length === 1) {
     // Real text rather than an aria-label on a span: a label on an element
@@ -171,7 +171,7 @@ export function FormatToggle({
     // hidden, so this read as nothing at all.
     return (
       <span
-        className={`items-center gap-1.5 rounded-card border border-line bg-surface px-3 text-sm font-medium text-ink ${
+        className={`items-center gap-1.5 border border-line bg-surface px-3 text-sm font-medium text-ink ${
           inline ? "flex min-h-11 w-full" : "inline-flex h-9"
         }`}
       >
@@ -248,7 +248,7 @@ export function FormatToggle({
                     <FormatNameText displayName={option.display_name} />
                   </span>
                   {isSelected && (
-                    <span className="text-brand-purple" aria-hidden="true">
+                    <span className="text-violet-ink" aria-hidden="true">
                       ✓
                     </span>
                   )}

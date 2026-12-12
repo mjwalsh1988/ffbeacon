@@ -14,7 +14,7 @@ import {
 } from "@/lib/market-signals/read";
 import type { SignalState } from "@/lib/market-signals/bollinger";
 
-const CHIP = "inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold uppercase tracking-wider";
+const CHIP = "inline-flex items-center px-2 py-0.5 text-xs font-semibold uppercase tracking-wider";
 
 const TONE: Record<SignalState, string> = {
   buy: "bg-signal-positive/15 text-signal-positive",
@@ -84,7 +84,7 @@ export function MarketSignalBadge({
       </span>
       {since && <span className="ml-2 text-[11px] text-ink-subtle">since {since}</span>}
       <details className="mt-1.5">
-        <summary className="inline-flex min-h-11 cursor-pointer items-center text-xs font-medium text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan">
+        <summary className="inline-flex min-h-11 cursor-pointer items-center text-xs font-medium text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
           Why this signal
         </summary>
         <p className="mt-1 text-xs leading-relaxed text-ink-muted">

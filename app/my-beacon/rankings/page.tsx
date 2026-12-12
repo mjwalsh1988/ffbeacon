@@ -99,7 +99,7 @@ export default async function MyRankingsPage() {
               dragging and{" "}
               <Link
                 href="/tools/custom-rankings"
-                className="font-medium text-brand-cyan underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="font-medium text-accent underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 build your rankings by comparing players two at a time
               </Link>
@@ -125,10 +125,10 @@ export default async function MyRankingsPage() {
         </h2>
 
         {boards.length === 0 ? (
-          <div className="mt-6 flex items-start gap-4 rounded-card border border-dashed border-line bg-base/40 p-6">
+          <div className="mt-6 flex items-start gap-4 border border-dashed border-line bg-ground/40 p-6">
             <span
               aria-hidden="true"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-card border border-line bg-surface text-brand-cyan"
+              className="flex h-11 w-11 shrink-0 items-center justify-center border border-line bg-surface text-accent"
             >
               <ListOrdered className="h-5 w-5" />
             </span>
@@ -142,7 +142,7 @@ export default async function MyRankingsPage() {
                 the{" "}
                 <Link
                   href="/tools/custom-rankings"
-                  className="font-medium text-brand-cyan underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                  className="font-medium text-accent underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   custom rankings builder
                 </Link>
@@ -155,21 +155,21 @@ export default async function MyRankingsPage() {
             {boards.map((board) => (
               <li
                 key={board.id}
-                className="flex flex-col rounded-card border border-line bg-surface p-5 transition-colors hover:border-brand-purple/60"
+                className="flex flex-col border border-line bg-surface p-5 transition-colors hover:border-violet-ink/60"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <span className="flex flex-wrap items-center gap-1.5">
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-base px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-cyan">
+                      <span className="inline-flex items-center gap-1.5 border border-line bg-ground px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-accent">
                         {scopeLabel(board.scope, board.includesDefenders)}
                       </span>
                       {board.profileIsPrimary ? (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-brand-purple/50 bg-brand-purple/15 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-purple">
+                        <span className="inline-flex items-center gap-1 border border-violet-ink/50 bg-violet/15 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-violet-ink">
                           <Star aria-hidden="true" className="h-3 w-3 fill-current" />
                           Primary
                         </span>
                       ) : board.profileVisible ? (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-line bg-base px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
+                        <span className="inline-flex items-center gap-1 border border-line bg-ground px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
                           On profile
                         </span>
                       ) : null}
@@ -185,7 +185,7 @@ export default async function MyRankingsPage() {
                 </div>
 
                 <dl className="mt-4 flex flex-wrap gap-2 text-xs">
-                  <span className="inline-flex items-center gap-1.5 rounded-card border border-line/60 bg-base/60 px-2.5 py-1 text-ink-muted">
+                  <span className="inline-flex items-center gap-1.5 border border-line/60 bg-ground/60 px-2.5 py-1 text-ink-muted">
                     <dt className="sr-only">Players ranked</dt>
                     <dd>
                       <span className="font-mono font-semibold text-ink">
@@ -195,8 +195,8 @@ export default async function MyRankingsPage() {
                     </dd>
                   </span>
                   {board.tiers_enabled && (
-                    <span className="inline-flex items-center gap-1.5 rounded-card border border-line/60 bg-base/60 px-2.5 py-1 text-ink-muted">
-                      <Layers aria-hidden="true" className="h-3.5 w-3.5 text-brand-purple" />
+                    <span className="inline-flex items-center gap-1.5 border border-line/60 bg-ground/60 px-2.5 py-1 text-ink-muted">
+                      <Layers aria-hidden="true" className="h-3.5 w-3.5 text-violet-ink" />
                       Tiers shown
                     </span>
                   )}
@@ -204,7 +204,7 @@ export default async function MyRankingsPage() {
 
                 <Link
                   href={`/my-beacon/rankings/${board.id}`}
-                  className="mt-4 inline-flex items-center gap-1 self-start text-sm font-semibold text-brand-cyan hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                  className="mt-4 inline-flex items-center gap-1 self-start text-sm font-semibold text-accent hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                   aria-label={`Open and edit board ${board.name}`}
                 >
                   Open board
@@ -225,7 +225,7 @@ export default async function MyRankingsPage() {
 
 function SectionEyebrow({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
       {children}
     </p>
   );

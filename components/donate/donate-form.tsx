@@ -198,11 +198,11 @@ export function DonateForm({
    */
   const choiceClass = (selected: boolean) =>
     [
-      "flex min-h-11 cursor-pointer items-center justify-center rounded-card border px-3 py-2 text-base font-semibold transition-colors",
+      "flex min-h-11 cursor-pointer items-center justify-center border px-3 py-2 text-base font-semibold transition-colors",
       selected
-        ? "border-brand-purple bg-brand-purple/15 text-ink forced-colors:outline forced-colors:outline-2 forced-colors:outline-offset-[-4px]"
+        ? "border-violet-ink bg-violet/15 text-ink forced-colors:outline forced-colors:outline-2 forced-colors:outline-offset-[-4px]"
         : "border-line bg-surface text-ink-muted hover:border-line-accent hover:text-ink",
-      "focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-cyan",
+      "focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus",
     ].join(" ");
 
   return (
@@ -282,7 +282,7 @@ export function DonateForm({
             >
               Your amount, in dollars
             </label>
-            <div className="mt-1.5 flex items-center gap-2 rounded-card border border-line bg-surface px-3 focus-within:border-brand-purple focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-cyan">
+            <div className="mt-1.5 flex items-center gap-2 border border-line bg-surface px-3 focus-within:border-violet-ink focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus">
               <span aria-hidden="true" className="text-base font-semibold text-ink-muted">
                 $
               </span>
@@ -363,9 +363,9 @@ export function DonateForm({
               aria-disabled={pending || undefined}
               aria-busy={pending || undefined}
               className={[
-                "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-card bg-beacon px-4 text-sm font-semibold text-black transition-opacity",
+                "inline-flex min-h-12 w-full items-center justify-center gap-2 bg-violet px-4 text-sm font-semibold text-on-violet transition-opacity",
                 pending ? "opacity-70" : "hover:opacity-90",
-                "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan",
+                "focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus",
               ].join(" ")}
             >
               {pending ? (
@@ -387,7 +387,7 @@ export function DonateForm({
             </p>
           </>
         ) : (
-          <p className="rounded-card border border-dashed border-line bg-base/40 p-3 text-xs leading-relaxed text-ink-muted">
+          <p className="border border-dashed border-line bg-ground/40 p-3 text-xs leading-relaxed text-ink-muted">
             Card and wallet donations are switched off at the moment. PayPal and Venmo
             work as normal and reach exactly the same place.
           </p>
@@ -437,7 +437,7 @@ export function DonateForm({
         anything, because there is nothing locked. The full wording is in the{" "}
         <Link
           href="/terms"
-          className="text-brand-cyan underline hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="text-accent underline hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           Terms of Service
         </Link>
@@ -471,7 +471,7 @@ function ExternalPayOption({
   blockedHintId: string;
 }) {
   const shared =
-    "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-card border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+    "inline-flex min-h-12 w-full items-center justify-center gap-2 border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
   if (href === null) {
     return (

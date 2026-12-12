@@ -121,7 +121,7 @@ function SectionHeading() {
   return (
     <div>
       <h3 className="flex items-center gap-1.5 text-lg font-semibold tracking-tight text-ink sm:text-xl">
-        <CalendarRange aria-hidden="true" className="h-4 w-4 text-brand-cyan" />
+        <CalendarRange aria-hidden="true" className="h-4 w-4 text-accent" />
         What is left to come
       </h3>
       <p className="mt-1 text-sm text-ink-muted">
@@ -140,7 +140,7 @@ function SummaryCard({ row, style }: { row: Row; style: SeriesStyle }) {
     return (
       <section
         aria-label={`${player.name} projected outlook`}
-        className="rounded-card border bg-base/40 p-4"
+        className="border bg-ground/40 p-4"
         style={border}
       >
         <p className="text-sm font-semibold" style={text}>
@@ -158,7 +158,7 @@ function SummaryCard({ row, style }: { row: Row; style: SeriesStyle }) {
   return (
     <section
       aria-label={`${player.name} projected outlook`}
-      className="rounded-card border bg-base/40 p-4"
+      className="border bg-ground/40 p-4"
       style={border}
     >
       <p className="text-sm font-semibold" style={text}>
@@ -188,7 +188,7 @@ function SummaryCard({ row, style }: { row: Row; style: SeriesStyle }) {
 
 function Stat({ label, value, suffix }: { label: string; value: string; suffix?: string }) {
   return (
-    <div className="rounded-card border border-line/60 bg-surface/40 px-2.5 py-2">
+    <div className="border border-line/60 bg-surface/40 px-2.5 py-2">
       <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
         {label}
       </dt>
@@ -457,7 +457,7 @@ function ScheduleStrip({ rows }: { rows: Row[] }) {
                   children cannot be scrolled from the keyboard in Chrome
                   otherwise, which would strand the later weeks (WCAG 2.1.1). */}
               <div
-                className="mt-1 overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="mt-1 overflow-x-auto focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 tabIndex={0}
                 role="group"
                 aria-label={`${r.player.name} weekly matchup difficulty, scrollable`}
@@ -469,7 +469,7 @@ function ScheduleStrip({ rows }: { rows: Row[] }) {
                     return (
                       <li
                         key={week}
-                        className="flex w-11 shrink-0 flex-col items-center rounded-sm border border-line/60 py-1 text-center"
+                        className="flex w-11 shrink-0 flex-col items-center border border-line/60 py-1 text-center"
                         style={tone ? { backgroundColor: tone.bg } : undefined}
                       >
                         <span className="text-[9px] font-semibold text-ink-subtle">W{week}</span>
@@ -554,10 +554,10 @@ function RangeBars({ rows }: { rows: Row[] }) {
               </div>
               <div
                 aria-hidden="true"
-                className="relative mt-1 h-5 w-full rounded-full border border-line bg-base"
+                className="relative mt-1 h-5 w-full border border-line bg-ground"
               >
                 <span
-                  className="absolute inset-y-0 rounded-full"
+                  className="absolute inset-y-0 "
                   style={{
                     left: `${left}%`,
                     width: `${Math.max(width, 1)}%`,

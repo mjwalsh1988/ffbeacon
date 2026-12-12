@@ -41,7 +41,7 @@ function GuideLoadingFallback() {
       aria-label="Signal Guide"
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 sm:items-stretch sm:justify-end"
     >
-      <div className="flex h-[85vh] w-full max-w-2xl items-center justify-center rounded-t-modal border border-line bg-surface-elevated shadow-2xl shadow-black/60 sm:h-full sm:max-w-md sm:rounded-none sm:rounded-l-modal sm:border-y-0 sm:border-r-0">
+      <div className="flex h-[85vh] w-full max-w-2xl items-center justify-center border border-line bg-surface-elevated sm:h-full sm:max-w-md sm:border-y-0 sm:border-r-0">
         <span className="sr-only">Loading the Signal Guide</span>
       </div>
     </div>
@@ -164,9 +164,9 @@ export function SignalGuideMount() {
           aria-haspopup="dialog"
           aria-expanded={panelOpen}
           aria-label={`Open the Signal Guide for ${content.page.title}: help and definitions for this page`}
-          className="pointer-events-auto inline-flex min-h-[44px] items-center gap-2 rounded-full border border-brand-cyan/40 bg-surface/95 py-2 pl-2 pr-3 text-sm font-semibold text-ink shadow-lg backdrop-blur transition-transform hover:scale-[1.02] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="pointer-events-auto inline-flex min-h-[44px] items-center gap-2 border border-accent/40 bg-surface/95 py-2 pl-2 pr-3 text-sm font-semibold text-ink transition-transform hover:scale-[1.02] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
-          <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-brand-purple to-brand-cyan text-black">
+          <span className="inline-flex h-7 w-7 items-center justify-center text-black">
             <HelpCircle aria-hidden="true" className="h-4 w-4" />
           </span>
           <span>Guide</span>

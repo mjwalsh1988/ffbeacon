@@ -26,21 +26,21 @@ export function StepRail({ current }: { current: 1 | 2 | 3 }) {
             <li
               key={s.n}
               aria-current={active ? "step" : undefined}
-              className={`flex min-w-[8.5rem] flex-1 items-center gap-2.5 rounded-card border px-3 py-2 ${
+              className={`flex min-w-[8.5rem] flex-1 items-center gap-2.5 border px-3 py-2 ${
                 active
-                  ? "border-brand-cyan/60 bg-brand-cyan/10"
+                  ? "border-accent/60 bg-accent/10"
                   : done
                     ? "border-line bg-surface/60"
-                    : "border-line bg-base/40"
+                    : "border-line bg-ground/40"
               }`}
             >
               <span
                 aria-hidden="true"
-                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-bold ${
+                className={`flex h-7 w-7 shrink-0 items-center justify-center border text-xs font-bold ${
                   active
-                    ? "border-brand-cyan bg-brand-cyan/20 text-brand-cyan"
+                    ? "border-accent bg-accent/20 text-accent"
                     : done
-                      ? "border-brand-purple/50 bg-brand-purple/15 text-brand-purple"
+                      ? "border-violet-ink/50 bg-violet/15 text-violet-ink"
                       : "border-line text-ink-subtle"
                 }`}
               >

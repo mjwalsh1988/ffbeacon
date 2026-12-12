@@ -69,7 +69,7 @@ export function AccuracyStatCards({
   // Third tile.
   let thirdLabel: string;
   let thirdValue: string;
-  let thirdValueClass = "text-brand-purple";
+  let thirdValueClass = "text-violet-ink";
   let thirdSub: ReactNode;
 
   if (mode === "projection") {
@@ -116,11 +116,11 @@ export function AccuracyStatCards({
 
   return (
     <dl className="mt-3 grid grid-cols-3 gap-2">
-      <div className="rounded-card border border-line px-3 py-2.5" style={{ backgroundColor: TILE }}>
+      <div className="border border-line px-3 py-2.5" style={{ backgroundColor: TILE }}>
         <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
           Beat rate
         </dt>
-        <dd className="mt-0.5 font-mono text-xl font-bold tabular-nums text-brand-cyan">
+        <dd className="mt-0.5 font-mono text-xl font-bold tabular-nums text-accent">
           {beatPct != null ? `${beatPct}%` : "--"}
         </dd>
         <p className="mt-0.5 text-[10px] leading-tight text-ink-subtle">
@@ -128,7 +128,7 @@ export function AccuracyStatCards({
         </p>
       </div>
 
-      <div className="rounded-card border border-line px-3 py-2.5" style={{ backgroundColor: TILE }}>
+      <div className="border border-line px-3 py-2.5" style={{ backgroundColor: TILE }}>
         <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
           Avg vs proj
         </dt>
@@ -142,7 +142,7 @@ export function AccuracyStatCards({
         <p className="mt-0.5 text-[10px] leading-tight text-ink-subtle">points per week</p>
       </div>
 
-      <div className="rounded-card border border-line px-3 py-2.5" style={{ backgroundColor: TILE }}>
+      <div className="border border-line px-3 py-2.5" style={{ backgroundColor: TILE }}>
         <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
           {thirdLabel}
         </dt>

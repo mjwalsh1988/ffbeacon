@@ -42,13 +42,13 @@ export function DepthChartCard({
         {room.map((e) => (
           <li
             key={e.slug}
-            className={`flex items-center gap-3 rounded-card border px-3 py-2 ${
-              e.isViewed ? "border-brand-cyan/60 bg-brand-cyan/[0.06]" : "border-line bg-base/40"
+            className={`flex items-center gap-3 border px-3 py-2 ${
+              e.isViewed ? "border-accent/60 bg-accent/[0.06]" : "border-line bg-ground/40"
             }`}
           >
             <span
               aria-hidden="true"
-              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line bg-surface font-mono text-xs font-bold tabular-nums text-ink-muted"
+              className="flex h-6 w-6 shrink-0 items-center justify-center border border-line bg-surface font-mono text-xs font-bold tabular-nums text-ink-muted"
             >
               {e.order ?? "-"}
             </span>
@@ -62,20 +62,20 @@ export function DepthChartCard({
               ) : (
                 <Link
                   href={`/players/${e.slug}`}
-                  className="text-sm font-medium text-ink transition-colors hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                  className="text-sm font-medium text-ink transition-colors hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   {e.name}
                 </Link>
               )}
             </div>
             {e.injuryStatus && (
-              <span className="shrink-0 rounded-full bg-signal-warning/15 px-2 py-0.5 text-[11px] font-medium text-signal-warning">
+              <span className="shrink-0 bg-signal-warning/15 px-2 py-0.5 text-[11px] font-medium text-signal-warning">
                 {e.injuryStatus}
               </span>
             )}
             {e.role && (
               <span
-                className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${roleBadgeClass(
+                className={`shrink-0 px-2 py-0.5 text-[11px] font-semibold ${roleBadgeClass(
                   e.role,
                 )}`}
               >

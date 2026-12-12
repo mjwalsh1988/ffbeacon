@@ -80,7 +80,7 @@ export default async function LeagueHealthPage() {
   return (
     <div className="space-y-8">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-brand-cyan">
+        <p className="text-xs font-semibold uppercase tracking-wider text-accent">
           System Settings
         </p>
         <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
@@ -106,7 +106,7 @@ export default async function LeagueHealthPage() {
           <StatusCountCard title="Positional WAR" counts={positionalWarCounts} />
           <StatusCountCard title="Manager Ledger" counts={managerLedgerCounts} />
         </div>
-        <div className="mt-3 rounded-card border border-line bg-surface/60 p-4">
+        <div className="mt-3 border border-line bg-surface/60 p-4">
           <p className="text-xs font-medium uppercase tracking-wide text-ink-subtle">
             Fingerprint collisions
           </p>
@@ -140,11 +140,11 @@ export default async function LeagueHealthPage() {
         </p>
 
         {rows.length === 0 ? (
-          <p className="mt-4 rounded-card border border-line bg-surface/40 p-6 text-sm text-ink-muted">
+          <p className="mt-4 border border-line bg-surface/40 p-6 text-sm text-ink-muted">
             No leagues currently match either signal.
           </p>
         ) : (
-          <div className="mt-4 overflow-x-auto rounded-card border border-line">
+          <div className="mt-4 overflow-x-auto border border-line">
             <table className="w-full text-sm">
               <caption className="sr-only">
                 Leagues with a Power Pulse, Positional WAR or Manager Ledger
@@ -330,7 +330,7 @@ function StatusCountCard({
 }) {
   const order: Status[] = ["ok", "skipped", "settled", "error", "pending"];
   return (
-    <div className="rounded-card border border-line bg-surface/60 p-4">
+    <div className="border border-line bg-surface/60 p-4">
       <p className="text-sm font-semibold text-ink">{title}</p>
       <dl className="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-5">
         {order.map((status) => (
@@ -367,7 +367,7 @@ function FeatureCell({
   return (
     <div className="space-y-1">
       <span
-        className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${statusTone(
+        className={`inline-flex items-center border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${statusTone(
           label,
         )}`}
       >
@@ -389,7 +389,7 @@ function FeatureCell({
 function statusTone(status: string): string {
   if (status === "error") return "border-signal-danger/40 bg-signal-danger/10 text-signal-danger";
   if (status === "ok") return "border-signal-success/40 bg-signal-success/10 text-signal-success";
-  if (status === "settled") return "border-brand-cyan/40 bg-brand-cyan/10 text-brand-cyan";
+  if (status === "settled") return "border-accent/40 bg-accent/10 text-accent";
   if (status === "skipped")
     return "border-signal-warning/40 bg-signal-warning/10 text-signal-warning";
   return "border-line bg-surface text-ink-muted";

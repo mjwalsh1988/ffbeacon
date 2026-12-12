@@ -20,14 +20,14 @@ export function LongShotHero({
 }) {
   return (
     <header
-      className="relative overflow-hidden rounded-[24px] border border-line bg-surface px-5 py-7 sm:px-8 sm:py-9"
+      className="relative overflow-hidden border border-line bg-surface px-5 py-7 sm:px-8 sm:py-9"
       style={{ backgroundImage: STADIUM_LIGHTS }}
     >
       <div className="pointer-events-none absolute -right-6 -top-4 opacity-[0.06]" aria-hidden="true">
         <LongShotMark size={160} gradientId="ls-hero-ornament" />
       </div>
       <div className="relative">
-        <p className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+        <p className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-[0.18em] text-accent">
           <LongShotMark size={28} gradientId="ls-hero-mark" />
           Daily rarity game
         </p>
@@ -36,7 +36,7 @@ export function LongShotHero({
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <p className="text-sm font-medium text-ink">{dateLine}</p>
           {streak > 0 && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F59E0B]/50 bg-[#F59E0B]/10 px-3 py-1 text-sm font-semibold text-ink">
+            <span className="inline-flex items-center gap-1.5 border border-[#F59E0B]/50 bg-[#F59E0B]/10 px-3 py-1 text-sm font-semibold text-ink">
               <Flame aria-hidden="true" className="h-4 w-4" style={{ color: "#F59E0B" }} />
               {streak} day streak
             </span>

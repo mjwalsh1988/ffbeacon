@@ -140,7 +140,7 @@ export function LinksEditor({ initialLinks }: { initialLinks: SignalLink[] }) {
     <form
       onSubmit={submit}
       aria-labelledby={headingId}
-      className="rounded-card border border-line bg-surface p-5 sm:p-6"
+      className="border border-line bg-surface p-5 sm:p-6"
     >
       <h3 id={headingId} className="sr-only">
         Custom links
@@ -156,7 +156,7 @@ export function LinksEditor({ initialLinks }: { initialLinks: SignalLink[] }) {
       </p>
 
       {rows.length === 0 ? (
-        <p className="mt-4 rounded-card border border-dashed border-line bg-base/40 p-5 text-sm text-ink-muted">
+        <p className="mt-4 border border-dashed border-line bg-ground/40 p-5 text-sm text-ink-muted">
           No links yet. Add your first one below.
         </p>
       ) : (
@@ -185,7 +185,7 @@ export function LinksEditor({ initialLinks }: { initialLinks: SignalLink[] }) {
           type="button"
           onClick={addRow}
           disabled={pending || rows.length >= LINKS_MAX}
-          className="inline-flex h-11 items-center gap-2 rounded-card border border-line px-4 text-sm font-semibold text-brand-cyan hover:border-brand-cyan/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-40"
+          className="inline-flex h-11 items-center gap-2 border border-line px-4 text-sm font-semibold text-accent hover:border-accent/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40"
         >
           <Plus aria-hidden="true" className="h-4 w-4" />
           Add link
@@ -199,7 +199,7 @@ export function LinksEditor({ initialLinks }: { initialLinks: SignalLink[] }) {
         <button
           type="submit"
           disabled={pending || !dirty}
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-card bg-beacon px-5 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-50"
+          className="inline-flex h-11 items-center justify-center gap-2 bg-violet px-5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
         >
           <Save aria-hidden="true" className="h-4 w-4" />
           {pending ? "Saving..." : "Save links"}
@@ -246,7 +246,7 @@ function LinkRow({
   const urlId = useId();
   const position = `Link ${index + 1}`;
   return (
-    <li className="rounded-card border border-line bg-base p-3">
+    <li className="border border-line bg-ground p-3">
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-subtle">
           {position}
@@ -257,7 +257,7 @@ function LinkRow({
             onClick={() => onMove(row.key, "up")}
             disabled={busy || index === 0}
             aria-label={`Move ${position} up`}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-card border border-line text-ink-muted hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-30 sm:h-9 sm:w-9"
+            className="inline-flex h-11 w-11 items-center justify-center border border-line text-ink-muted hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-30 sm:h-9 sm:w-9"
           >
             <ChevronUp aria-hidden="true" className="h-4 w-4" />
           </button>
@@ -266,7 +266,7 @@ function LinkRow({
             onClick={() => onMove(row.key, "down")}
             disabled={busy || index === total - 1}
             aria-label={`Move ${position} down`}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-card border border-line text-ink-muted hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-30 sm:h-9 sm:w-9"
+            className="inline-flex h-11 w-11 items-center justify-center border border-line text-ink-muted hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-30 sm:h-9 sm:w-9"
           >
             <ChevronDown aria-hidden="true" className="h-4 w-4" />
           </button>
@@ -275,7 +275,7 @@ function LinkRow({
             onClick={() => onRemove(row.key, index)}
             disabled={busy}
             aria-label={`Remove ${position}`}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-card border border-line text-ink-muted hover:border-signal-danger/60 hover:text-signal-danger focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-40 sm:h-9 sm:w-9"
+            className="inline-flex h-11 w-11 items-center justify-center border border-line text-ink-muted hover:border-signal-danger/60 hover:text-signal-danger focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40 sm:h-9 sm:w-9"
           >
             <Trash2 aria-hidden="true" className="h-4 w-4" />
           </button>
@@ -294,7 +294,7 @@ function LinkRow({
             maxLength={LINK_LABEL_MAX}
             onChange={(e) => onChange(row.key, "label", e.target.value)}
             placeholder="My YouTube channel"
-            className="mt-1 w-full rounded-card border border-line bg-surface px-3 py-2.5 text-base text-ink caret-brand-purple placeholder:text-ink-subtle focus:border-brand-purple focus:outline-none sm:text-sm"
+            className="mt-1 w-full border border-line bg-surface px-3 py-2.5 text-base text-ink caret-violet-ink placeholder:text-ink-subtle focus:border-violet-ink focus:outline-none sm:text-sm"
           />
         </div>
         <div>
@@ -308,7 +308,7 @@ function LinkRow({
             value={row.url}
             onChange={(e) => onChange(row.key, "url", e.target.value)}
             placeholder="https://example.com"
-            className="mt-1 w-full rounded-card border border-line bg-surface px-3 py-2.5 text-base text-ink caret-brand-purple placeholder:text-ink-subtle focus:border-brand-purple focus:outline-none sm:text-sm"
+            className="mt-1 w-full border border-line bg-surface px-3 py-2.5 text-base text-ink caret-violet-ink placeholder:text-ink-subtle focus:border-violet-ink focus:outline-none sm:text-sm"
           />
         </div>
       </div>

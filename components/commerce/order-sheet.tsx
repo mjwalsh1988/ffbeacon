@@ -36,7 +36,7 @@ import { StatusChip } from "./status-chip";
 import { TradeSummary } from "./trade-summary";
 
 const LINK =
-  "inline-flex min-h-11 items-center font-semibold text-brand-cyan underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+  "inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-2 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 const TITLE_ID = "order-title";
 
@@ -85,9 +85,9 @@ function fileSize(bytes: number | null): string {
 
 function AmountBox({ order }: { order: Order }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-card border-2 border-line-accent bg-base/40 px-6 py-5 text-center sm:w-56">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-cyan">Amount</p>
-      <p className="mt-2 bg-beacon bg-clip-text font-mono text-5xl font-black leading-none tabular-nums text-transparent sm:text-6xl">
+    <div className="flex flex-col items-center justify-center border-2 border-line-accent bg-ground/40 px-6 py-5 text-center sm:w-56">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">Amount</p>
+      <p className="mt-2 font-mono text-5xl font-black leading-none tabular-nums sm:text-6xl">
         {formatMoney(order.amount_cents)}
       </p>
       <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
@@ -128,7 +128,7 @@ function ReviewSection({ order, sections, attachments }: { order: Order; section
                 <li key={file.id}>
                   <a
                     href={`/api/orders/${order.id}/files/${file.id}`}
-                    className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 py-2 text-sm font-semibold text-brand-cyan underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                    className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 py-2 text-sm font-semibold text-accent underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                   >
                     <span className="min-w-0 break-all">{file.file_name ?? file.title}</span>
                     <span className="font-mono text-xs font-normal text-ink-muted">{fileSize(file.file_size)}</span>
@@ -143,7 +143,7 @@ function ReviewSection({ order, sections, attachments }: { order: Order; section
             You have one follow-up question included. Reply to the delivery email within 7 days, or write to{" "}
             <a
               href={`mailto:${SELLER_EMAIL}`}
-              className="inline-flex min-h-11 items-center break-all font-semibold text-brand-cyan underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="inline-flex min-h-11 items-center break-all font-semibold text-accent underline underline-offset-2 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               {SELLER_EMAIL}
             </a>
@@ -243,7 +243,7 @@ export function OrderSheet({
           <img src="/img/ff-beacon-mark-96.png" alt="" width={28} height={28} className="h-7 w-7 shrink-0" />
           <span className="text-sm font-semibold text-ink">FF Beacon</span>
           <span aria-hidden="true" className="h-3.5 w-px bg-line-accent" />
-          <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-brand-cyan">Order</span>
+          <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-accent">Order</span>
         </p>
         <div className="mt-6 grid gap-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
           <div className="min-w-0">
@@ -358,7 +358,7 @@ export function OrderSheet({
             Something wrong with this order? Reply to any email about it, or write to{" "}
             <a
               href={`mailto:${SELLER_EMAIL}`}
-              className="inline-flex min-h-11 items-center break-all font-semibold text-brand-cyan underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="inline-flex min-h-11 items-center break-all font-semibold text-accent underline underline-offset-2 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               {SELLER_EMAIL}
             </a>{" "}
@@ -368,7 +368,7 @@ export function OrderSheet({
           <p>
             <Link
               href={"/terms" as Route}
-              className="inline-flex min-h-11 items-center font-semibold text-brand-cyan underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-2 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               Terms of Service
             </Link>

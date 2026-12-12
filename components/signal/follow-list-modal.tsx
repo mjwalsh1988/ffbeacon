@@ -150,11 +150,11 @@ export function FollowListModal({
         type="button"
         aria-label="Close"
         onClick={onClose}
-        className="absolute inset-0 bg-black/60 backdrop-blur-md"
+        className="absolute inset-0 bg-black/60"
       />
       <div
         ref={dialogRef}
-        className="relative flex max-h-[80vh] w-full max-w-md flex-col rounded-card border border-line bg-surface-elevated p-5 shadow-xl"
+        className="relative flex max-h-[80vh] w-full max-w-md flex-col border border-line bg-surface-elevated p-5"
       >
         <div className="mb-3 flex items-center justify-between gap-3">
           <h2 id={titleId} className="text-base font-semibold text-ink">
@@ -165,7 +165,7 @@ export function FollowListModal({
             type="button"
             aria-label="Close"
             onClick={onClose}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-card border border-line text-ink hover:border-line-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex h-11 w-11 items-center justify-center border border-line text-ink hover:border-line-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <span aria-hidden="true">✕</span>
           </button>
@@ -174,7 +174,7 @@ export function FollowListModal({
         <div
           role="group"
           aria-label="Show followers or following"
-          className="mb-3 inline-flex rounded-card border border-line p-0.5"
+          className="mb-3 inline-flex border border-line p-0.5"
         >
           {(["followers", "following"] as const).map((k) => (
             <button
@@ -182,9 +182,9 @@ export function FollowListModal({
               type="button"
               aria-pressed={kind === k}
               onClick={() => setKind(k)}
-              className={`inline-flex h-11 min-w-[44px] items-center justify-center rounded-[inherit] px-4 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
+              className={`inline-flex h-11 min-w-[44px] items-center justify-center px-4 text-sm font-medium focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                 kind === k
-                  ? "bg-brand-purple/15 text-ink"
+                  ? "bg-violet/15 text-ink"
                   : "text-ink-muted hover:text-ink"
               }`}
             >
@@ -200,14 +200,14 @@ export function FollowListModal({
         <ul
           role="list"
           aria-label={`${noun} of ${displayName}`}
-          className="beacon-scroll mt-2 flex min-h-0 flex-col gap-1 overflow-y-auto"
+          className="ss-scroll mt-2 flex min-h-0 flex-col gap-1 overflow-y-auto"
         >
           {entries.map((entry) => (
             <li key={entry.handle}>
               <Link
                 href={`/${entry.handle}`}
                 onClick={onClose}
-                className="flex min-h-11 items-center gap-3 rounded-card px-2 py-1.5 hover:bg-base focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="flex min-h-11 items-center gap-3 px-2 py-1.5 hover:bg-ground focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 <ImageWithFallback
                   src={entry.avatarUrl}

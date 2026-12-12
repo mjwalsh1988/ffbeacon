@@ -161,15 +161,15 @@ function GameCard({ game }: { game: Game }) {
   // everywhere on the site.
   if (!href) {
     return (
-      <article className="flex h-full flex-col rounded-card border border-dashed border-line bg-base/40 p-6">
+      <article className="flex h-full flex-col border border-dashed border-line bg-ground/40 p-6">
         <div className="flex items-center justify-between gap-3">
           <span
             aria-hidden="true"
-            className="flex h-12 w-12 items-center justify-center rounded-card border border-dashed border-line bg-surface text-ink-muted"
+            className="flex h-12 w-12 items-center justify-center border border-dashed border-line bg-surface text-ink-muted"
           >
             <Icon className="h-6 w-6" />
           </span>
-          <span className="inline-flex items-center gap-1 rounded-full border border-dashed border-line bg-base px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
+          <span className="inline-flex items-center gap-1 border border-dashed border-line bg-ground px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
             <Clock aria-hidden="true" className="h-3 w-3" />
             {status}
           </span>
@@ -179,7 +179,7 @@ function GameCard({ game }: { game: Game }) {
         <p className="mt-2 flex-1 text-sm leading-relaxed text-ink-muted">
           {description}
         </p>
-        <span className="mt-5 inline-flex items-center gap-1.5 self-start rounded-card border border-dashed border-line px-3.5 py-2 text-sm font-semibold text-ink-subtle">
+        <span className="mt-5 inline-flex items-center gap-1.5 self-start border border-dashed border-line px-3.5 py-2 text-sm font-semibold text-ink-subtle">
           In development
         </span>
       </article>
@@ -189,25 +189,25 @@ function GameCard({ game }: { game: Game }) {
   return (
     <Link
       href={href}
-      className="group relative flex h-full flex-col rounded-card border border-line bg-surface-elevated p-6 shadow-lg shadow-black/20 transition-all duration-200 hover:-translate-y-1 hover:border-brand-purple/60 hover:shadow-xl hover:shadow-brand-purple/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+      className="group relative flex h-full flex-col border border-line bg-surface-elevated p-6 transition-all duration-200 hover:-translate-y-1 hover:border-violet-ink/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus motion-reduce:transition-none motion-reduce:hover:translate-y-0"
     >
       <div className="flex items-center justify-between gap-3">
         <span
           aria-hidden="true"
-          className="flex h-12 w-12 items-center justify-center rounded-card bg-beacon text-black"
+          className="flex h-12 w-12 items-center justify-center bg-violet text-on-violet"
         >
           <Icon className="h-6 w-6" />
         </span>
-        <span className="inline-flex items-center rounded-full border border-brand-cyan/40 bg-brand-cyan/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-brand-cyan">
+        <span className="inline-flex items-center border border-accent/40 bg-accent/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-accent">
           {status}
         </span>
       </div>
       <h3 className="mt-5 text-xl font-semibold text-ink">{title}</h3>
-      <p className="mt-1 text-sm font-medium text-brand-cyan">{tagline}</p>
+      <p className="mt-1 text-sm font-medium text-accent">{tagline}</p>
       <p className="mt-2 flex-1 text-sm leading-relaxed text-ink-muted">
         {description}
       </p>
-      <span className="mt-5 inline-flex items-center gap-1.5 self-start rounded-card border border-brand-cyan/40 bg-brand-cyan/10 px-3.5 py-2 text-sm font-semibold text-brand-cyan transition-colors group-hover:border-brand-cyan group-hover:bg-brand-cyan/20 group-hover:text-ink">
+      <span className="mt-5 inline-flex items-center gap-1.5 self-start border border-accent/40 bg-accent/10 px-3.5 py-2 text-sm font-semibold text-accent transition-colors group-hover:border-accent group-hover:bg-accent/20 group-hover:text-ink">
         {cta}
         <ArrowRight
           aria-hidden="true"

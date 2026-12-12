@@ -106,15 +106,15 @@ export function TradeResult({
           return (
             <div
               key={s.side}
-              className={`rounded-card border p-4 ${
-                isWinner ? "border-brand-cyan/50 bg-brand-cyan/[0.04]" : "border-line bg-base/50"
+              className={`border p-4 ${
+                isWinner ? "border-accent/50 bg-accent/[0.04]" : "border-line bg-ground/50"
               }`}
             >
               <div className="flex items-baseline justify-between gap-2">
                 <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
                   {sideLabel(view, s.side)}
                   {isWinner && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-brand-cyan/15 px-2 py-0.5 text-xs font-medium text-brand-cyan">
+                    <span className="inline-flex items-center gap-1 bg-accent/15 px-2 py-0.5 text-xs font-medium text-accent">
                       <Trophy aria-hidden="true" className="h-3 w-3" />
                       Winner
                     </span>
@@ -199,7 +199,7 @@ export function TradeResult({
 
       {/* Share */}
       {shareUrl && (
-        <div className="rounded-card border border-line bg-surface/40 p-4">
+        <div className="border border-line bg-surface/40 p-4">
           <label htmlFor="sc-share-url" className="block text-sm font-medium text-ink">
             Share this verdict
           </label>
@@ -214,16 +214,16 @@ export function TradeResult({
               readOnly
               value={shareUrl}
               onFocus={(e) => e.currentTarget.select()}
-              className="min-h-11 w-full rounded-card border border-line bg-base px-3 py-2 text-sm text-ink"
+              className="min-h-11 w-full border border-line bg-ground px-3 py-2 text-sm text-ink"
             />
             <button
               type="button"
               onClick={onCopy}
               aria-label="Copy share link"
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-card border border-line text-ink-muted transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line text-ink-muted transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               {copied ? (
-                <Check aria-hidden="true" className="h-4 w-4 text-brand-cyan" />
+                <Check aria-hidden="true" className="h-4 w-4 text-accent" />
               ) : (
                 <Copy aria-hidden="true" className="h-4 w-4" />
               )}
@@ -240,17 +240,17 @@ export function TradeResult({
 
 function ResultHero({ view }: { view: BuilderView }) {
   return (
-    <div className="relative overflow-hidden rounded-modal border border-line bg-surface p-5 sm:p-6">
+    <div className="relative overflow-hidden border border-line bg-surface p-5 sm:p-6">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full"
+        className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 "
         style={{
           background:
             "radial-gradient(circle, rgba(168,85,247,0.18) 0%, rgba(34,211,238,0.08) 50%, transparent 75%)",
         }}
       />
       <div className="relative">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
           {view.resultLabel}
         </p>
 
@@ -263,7 +263,7 @@ function ResultHero({ view }: { view: BuilderView }) {
           {view.graded !== false && (
             <div className="shrink-0 sm:text-right">
               <p
-                className="bg-clip-text text-4xl font-bold tabular-nums text-transparent sm:text-5xl"
+                className="text-4xl font-bold tabular-nums sm:text-5xl"
                 style={{ backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)" }}
               >
                 {view.marginPct}%
@@ -289,7 +289,7 @@ function ResultHero({ view }: { view: BuilderView }) {
 
 function Chip({ label, value }: { label: string; value: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-base px-3 py-1 text-xs">
+    <span className="inline-flex items-center gap-1.5 border border-line bg-ground px-3 py-1 text-xs">
       <span className="text-ink-subtle">{label}:</span>
       <span className="font-medium text-ink">{value}</span>
     </span>
@@ -302,11 +302,11 @@ function ConfidenceChip({ label, level }: { label: string; level: string }) {
     level === "high"
       ? "bg-signal-success"
       : level === "medium"
-        ? "bg-brand-cyan"
-        : "bg-signal-warning";
+        ? "bg-lamp"
+        : "bg-lamp";
   return (
     <span
-      className="inline-flex items-center gap-1.5 rounded-full border border-line bg-base px-3 py-1 text-xs"
+      className="inline-flex items-center gap-1.5 border border-line bg-ground px-3 py-1 text-xs"
       aria-label={`Confidence: ${label}`}
     >
       <span className="text-ink-subtle">Confidence:</span>
@@ -315,7 +315,7 @@ function ConfidenceChip({ label, level }: { label: string; level: string }) {
         {[0, 1, 2].map((i) => (
           <span
             key={i}
-            className={`h-2.5 w-1 rounded-full ${i < filled ? color : "bg-line"}`}
+            className={`h-2.5 w-1 ${i < filled ? color : "bg-line"}`}
           />
         ))}
       </span>
@@ -333,9 +333,9 @@ function ExplainerCard({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-card border border-line bg-surface/40 p-4">
+    <div className="border border-line bg-surface/40 p-4">
       <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-        <Icon aria-hidden="true" className="h-4 w-4 text-brand-cyan" />
+        <Icon aria-hidden="true" className="h-4 w-4 text-accent" />
         {title}
       </p>
       <p className="mt-2 text-sm leading-relaxed text-ink-muted">{children}</p>

@@ -34,13 +34,13 @@ export function DropOptions({
   return (
     <section
       aria-labelledby={headingId}
-      className="rounded-card border border-line bg-surface/40 p-4"
+      className="border border-line bg-surface/40 p-4"
     >
       <h4
         id={headingId}
         className="flex items-center gap-2 text-sm font-semibold text-ink"
       >
-        <UserMinus aria-hidden="true" className="h-4 w-4 text-brand-cyan" />
+        <UserMinus aria-hidden="true" className="h-4 w-4 text-accent" />
         Who you could drop
       </h4>
 
@@ -57,23 +57,23 @@ export function DropOptions({
             {options.map((option, index) => (
               <li
                 key={option.playerId}
-                className="rounded-card border border-line bg-base/50 p-3"
+                className="border border-line bg-ground/50 p-3"
               >
                 <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
                   <div className="min-w-0">
                     <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">
                       {option.name}
-                      <span className="rounded-full border border-line bg-surface px-2 py-0.5 font-mono text-[11px] font-medium text-ink-subtle">
+                      <span className="border border-line bg-surface px-2 py-0.5 font-mono text-[11px] font-medium text-ink-subtle">
                         {[option.position, option.team].filter(Boolean).join(" ") ||
                           "Bench"}
                       </span>
                       {option.injuryStatus && (
-                        <span className="rounded-full border border-signal-warning/40 bg-signal-warning/10 px-2 py-0.5 text-[11px] font-medium text-signal-warning">
+                        <span className="border border-signal-warning/40 bg-signal-warning/10 px-2 py-0.5 text-[11px] font-medium text-signal-warning">
                           {option.injuryStatus}
                         </span>
                       )}
                       {index === 0 && (
-                        <span className="rounded-full border border-brand-cyan/40 bg-brand-cyan/10 px-2 py-0.5 text-[11px] font-medium text-brand-cyan">
+                        <span className="border border-accent/40 bg-accent/10 px-2 py-0.5 text-[11px] font-medium text-accent">
                           Used for the figures above
                         </span>
                       )}
@@ -101,8 +101,8 @@ export function DropOptions({
 
       {/* The caveat is part of the answer, not a disclaimer bolted to the end
           of it, so it sits inside the same card and is read out with the list. */}
-      <p className="mt-3 flex items-start gap-2 rounded-card border border-dashed border-line bg-base/40 px-3 py-2.5 text-sm leading-relaxed text-ink-muted">
-        <Info aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-brand-cyan" />
+      <p className="mt-3 flex items-start gap-2 border border-dashed border-line bg-ground/40 px-3 py-2.5 text-sm leading-relaxed text-ink-muted">
+        <Info aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
         <span>
           A shortlist, not advice. We only see projected points and market value,
           so we miss what you know: a backup who just became the starter, a rookie

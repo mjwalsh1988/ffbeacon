@@ -46,16 +46,16 @@ export function PicksToggle({ includePicks }: { includePicks: boolean }) {
       }
       // Fills its half of the row on a phone, where it sits beside the rank
       // toggle. Back to its own width from sm up.
-      className="flex min-h-11 w-full items-center justify-center gap-2 rounded-card border border-line bg-surface px-2 py-2 text-xs font-medium text-ink transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-70 sm:inline-flex sm:w-auto sm:justify-start sm:gap-2.5 sm:px-3 sm:text-sm"
+      className="flex min-h-11 w-full items-center justify-center gap-2 border border-line bg-surface px-2 py-2 text-xs font-medium text-ink transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-70 sm:inline-flex sm:w-auto sm:justify-start sm:gap-2.5 sm:px-3 sm:text-sm"
     >
       <span
         aria-hidden="true"
-        className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
-          includePicks ? "bg-brand-cyan" : "bg-line-accent"
+        className={`relative inline-flex h-5 w-9 shrink-0 items-center transition-colors ${
+          includePicks ? "bg-lamp" : "bg-line-accent"
         }`}
       >
         <span
-          className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+          className={`inline-block h-4 w-4 transform bg-white transition-transform ${
             includePicks ? "translate-x-4" : "translate-x-0.5"
           }`}
         />

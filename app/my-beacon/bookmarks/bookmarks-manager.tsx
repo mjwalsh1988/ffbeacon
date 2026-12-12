@@ -103,7 +103,7 @@ export function BookmarksManager({
     <div className="space-y-6">
       <section
         aria-labelledby="bookmark-bar-setting-heading"
-        className="rounded-card border border-line bg-surface/50 p-5"
+        className="border border-line bg-surface/50 p-5"
       >
         <h3
           id="bookmark-bar-setting-heading"
@@ -129,20 +129,20 @@ export function BookmarksManager({
             if (barBusy) return;
             void setBarEnabled(!barEnabled);
           }}
-          className="mt-4 inline-flex min-h-11 items-center gap-3 rounded-card border border-line bg-base px-3 text-sm font-semibold text-ink transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan aria-disabled:opacity-60"
+          className="mt-4 inline-flex min-h-11 items-center gap-3 border border-line bg-ground px-3 text-sm font-semibold text-ink transition-colors hover:border-line-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:opacity-60"
         >
           <span
             aria-hidden="true"
             // The border gives the track a visible edge against the page at
             // both positions; without one the off state was a 1.5:1 shape.
-            className={`relative h-5 w-9 shrink-0 rounded-full border transition-colors motion-reduce:transition-none ${
+            className={`relative h-5 w-9 shrink-0 border transition-colors motion-reduce:transition-none ${
               barEnabled
-                ? "border-brand-cyan bg-brand-cyan"
+                ? "border-accent bg-lamp"
                 : "border-ink-subtle bg-line-accent"
             }`}
           >
             <span
-              className={`absolute top-[0.1875rem] h-3.5 w-3.5 rounded-full bg-base transition-all motion-reduce:transition-none ${
+              className={`absolute top-[0.1875rem] h-3.5 w-3.5 bg-ground transition-all motion-reduce:transition-none ${
                 barEnabled ? "left-[1.1875rem]" : "left-[0.1875rem]"
               }`}
             />
@@ -154,10 +154,10 @@ export function BookmarksManager({
       </section>
 
       {bookmarks.length === 0 ? (
-        <div className="flex items-start gap-4 rounded-card border border-dashed border-line bg-base/40 p-6">
+        <div className="flex items-start gap-4 border border-dashed border-line bg-ground/40 p-6">
           <span
             aria-hidden="true"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-card border border-line bg-surface text-brand-cyan"
+            className="flex h-11 w-11 shrink-0 items-center justify-center border border-line bg-surface text-accent"
           >
             <Bookmark className="h-5 w-5" />
           </span>
@@ -186,11 +186,11 @@ export function BookmarksManager({
                 <li
                   key={bookmark.id}
                   aria-busy={busy || undefined}
-                  className="flex flex-wrap items-center gap-2 rounded-card border border-line bg-surface p-3"
+                  className="flex flex-wrap items-center gap-2 border border-line bg-surface p-3"
                 >
                   <span
                     aria-hidden="true"
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-card border border-line bg-base text-brand-cyan"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center border border-line bg-ground text-accent"
                   >
                     <BookmarkIcon bookmark={bookmark} size={18} />
                   </span>
@@ -199,7 +199,7 @@ export function BookmarksManager({
                       href={bookmark.path}
                       prefetch={false}
                       data-row-link
-                      className="block truncate text-sm font-semibold text-ink underline-offset-2 hover:text-brand-cyan hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                      className="block truncate text-sm font-semibold text-ink underline-offset-2 hover:text-accent hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                     >
                       {bookmark.label}
                     </Link>
@@ -354,7 +354,7 @@ function AddBookmarkForm({
   return (
     <section
       aria-labelledby="add-bookmark-heading"
-      className="rounded-card border border-line bg-surface/50 p-5"
+      className="border border-line bg-surface/50 p-5"
     >
       <h3 id="add-bookmark-heading" className="text-base font-semibold text-ink">
         Add a bookmark by hand
@@ -419,7 +419,7 @@ function AddBookmarkForm({
             onChange={(event) => setPath(event.target.value)}
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? "add-bookmark-error" : undefined}
-            className="mt-1.5 h-11 w-full rounded-card border border-line bg-base px-3 text-sm text-ink placeholder:text-ink-subtle focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="mt-1.5 h-11 w-full border border-line bg-ground px-3 text-sm text-ink placeholder:text-ink-subtle focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           />
         </span>
 
@@ -440,7 +440,7 @@ function AddBookmarkForm({
             placeholder="FAAB Calculator"
             value={label}
             onChange={(event) => setLabel(event.target.value)}
-            className="mt-1.5 h-11 w-full rounded-card border border-line bg-base px-3 text-sm text-ink placeholder:text-ink-subtle focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="mt-1.5 h-11 w-full border border-line bg-ground px-3 text-sm text-ink placeholder:text-ink-subtle focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           />
         </span>
 
@@ -453,7 +453,7 @@ function AddBookmarkForm({
           aria-disabled={blocked || undefined}
           aria-busy={busy}
           aria-describedby={full ? "add-bookmark-full" : undefined}
-          className="mt-1.5 inline-flex h-11 items-center justify-center gap-1.5 self-end rounded-card bg-beacon px-4 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan aria-disabled:opacity-60"
+          className="mt-1.5 inline-flex h-11 items-center justify-center gap-1.5 self-end bg-violet px-4 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:opacity-60"
         >
           <Plus aria-hidden="true" className="h-4 w-4" />
           {busy ? "Adding" : "Add bookmark"}
@@ -512,7 +512,7 @@ function RowButton({
       }}
       aria-disabled={unavailable || busy || undefined}
       aria-label={label}
-      className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-card border border-line transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan aria-disabled:opacity-30 ${
+      className={`inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:opacity-30 ${
         danger
           ? "text-signal-danger hover:border-signal-danger/50 hover:bg-signal-danger/10 hover:text-rose-300"
           : "text-ink-muted hover:border-line-accent hover:text-ink"

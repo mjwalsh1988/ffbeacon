@@ -19,9 +19,9 @@ export const BLUEPRINT_TITLE_ID = "blueprint-title";
 
 function GradeBox({ overall }: { overall: number }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-card border-2 border-line-accent bg-base/40 px-6 py-5 text-center sm:w-48">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-cyan">Overall grade</p>
-      <p className="mt-2 bg-beacon bg-clip-text font-mono text-6xl font-black leading-none tabular-nums text-transparent sm:text-7xl">
+    <div className="flex flex-col items-center justify-center border-2 border-line-accent bg-ground/40 px-6 py-5 text-center sm:w-48">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">Overall grade</p>
+      <p className="mt-2 font-mono text-6xl font-black leading-none tabular-nums sm:text-7xl">
         {overall.toFixed(1)}
       </p>
       <p className="mt-2 font-mono text-[11px] uppercase tracking-wide text-ink-subtle">of 10</p>
@@ -50,7 +50,7 @@ export function Letterhead({
           <img src="/img/ff-beacon-mark-96.png" alt="" width={28} height={28} className="h-7 w-7 shrink-0" />
           <span className="text-sm font-semibold text-ink">FF Beacon</span>
           <span aria-hidden="true" className="h-3.5 w-px bg-line-accent" />
-          <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-brand-cyan">Team Blueprint</span>
+          <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-accent">Team Blueprint</span>
         </p>
         <p className="font-mono text-[11px] uppercase tracking-wide text-ink-subtle">{view.season} season report</p>
       </div>
@@ -82,7 +82,7 @@ export function Letterhead({
               {h.formatTags.map((t) => (
                 <li
                   key={t.key}
-                  className="rounded border border-line px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-ink-muted"
+                  className="border border-line px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-ink-muted"
                 >
                   {t.label}
                 </li>

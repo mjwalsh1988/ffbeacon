@@ -42,7 +42,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Order" };
 
 const LINK =
-  "inline-flex min-h-11 items-center break-all font-semibold text-brand-cyan underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+  "inline-flex min-h-11 items-center break-all font-semibold text-accent underline underline-offset-2 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 function latestData(events: OrderEvent[], kind: OrderEvent["kind"]): Record<string, unknown> | null {
   for (let i = events.length - 1; i >= 0; i--) {
@@ -129,7 +129,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
 
   return (
     <div className="mx-auto max-w-7xl">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-cyan">Orders</p>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">Orders</p>
       <h1 id="order-heading" tabIndex={-1} className="mt-1 break-words font-mono text-2xl font-bold tracking-tight text-ink sm:text-3xl">
         Order {order.order_number}
       </h1>

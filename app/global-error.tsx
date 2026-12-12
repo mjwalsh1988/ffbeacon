@@ -35,9 +35,9 @@ export default function GlobalError({
         <main className="mx-auto flex min-h-screen max-w-2xl flex-col items-center justify-center px-4 py-20 sm:px-6">
           <div
             role="alert"
-            className="w-full rounded-modal border border-line bg-surface-elevated px-8 py-10 text-center shadow-2xl shadow-black/40"
+            className="w-full border border-line bg-surface-elevated px-8 py-10 text-center"
           >
-            <p className="mb-2 text-sm font-medium uppercase tracking-wider text-brand-cyan">
+            <p className="mb-2 text-sm font-medium uppercase tracking-wider text-accent">
               FF Beacon
             </p>
             <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
@@ -57,7 +57,7 @@ export default function GlobalError({
               <button
                 type="button"
                 onClick={() => reset()}
-                className="inline-flex min-h-11 items-center rounded-card bg-beacon px-5 py-2.5 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="inline-flex min-h-11 items-center bg-violet px-5 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 Try again
               </button>
@@ -67,7 +67,7 @@ export default function GlobalError({
               {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
               <a
                 href="/"
-                className="inline-flex min-h-11 items-center rounded-card border border-line bg-surface px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="inline-flex min-h-11 items-center border border-line bg-surface px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 Reload the home page
               </a>

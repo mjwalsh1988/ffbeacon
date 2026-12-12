@@ -167,9 +167,9 @@ export function LedgerEmpty({ state }: { state: LedgerEmptyState }) {
             {LEDGERS.map((ledger) => (
               <li
                 key={ledger.name}
-                className="rounded-card border border-line bg-surface px-3.5 py-3"
+                className="border border-line bg-surface px-3.5 py-3"
               >
-                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-cyan">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
                   {ledger.name}
                 </p>
                 <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">{ledger.line}</p>
@@ -188,7 +188,7 @@ function LedgerPreview() {
   return (
     <section
       aria-labelledby="ledger-preview-heading"
-      className="relative overflow-hidden rounded-modal border border-dashed border-line-accent bg-surface/40 p-5 sm:p-6"
+      className="relative overflow-hidden border border-dashed border-line-accent bg-surface/40 p-5 sm:p-6"
     >
       {/* Decorative, and pointer-events-none so it never becomes the thing a
           hovering screen reader finds instead of the content under it. Same
@@ -202,7 +202,7 @@ function LedgerPreview() {
             "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
         }}
       />
-      <p className="inline-flex items-center gap-2 rounded-full border border-brand-cyan/40 bg-brand-cyan/10 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-cyan">
+      <p className="inline-flex items-center gap-2 border border-accent/40 bg-accent/10 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
         Sample
       </p>
 
@@ -286,7 +286,7 @@ function LedgerPreview() {
                     {row.bestLineup}
                   </td>
                   <td className="px-2 py-2.5 text-center">
-                    <span className="font-mono text-sm font-bold tabular-nums text-brand-purple">
+                    <span className="font-mono text-sm font-bold tabular-nums text-violet-ink">
                       <span aria-hidden="true">{row.winsLeft}</span>
                       <span className="sr-only">
                         {row.winsLeft} games lost that the bench would have won

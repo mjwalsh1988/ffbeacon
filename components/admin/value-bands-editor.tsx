@@ -19,7 +19,7 @@ export function ValueBandsEditor({ bands, formats }: { bands: Band[]; formats: F
   const slugById = new Map(formats.map((f) => [f.id, f.slug]));
   return (
     <div className="space-y-4">
-      <div className="overflow-x-auto rounded-card border border-line">
+      <div className="overflow-x-auto border border-line">
         <table className="w-full text-sm">
           <caption className="sr-only">Position value bands</caption>
           <thead>
@@ -66,12 +66,12 @@ function BandRow({
       <td className="px-3 py-2">
         <input aria-label={`${position} ${scopeLabel} floor`} type="number" value={f}
           onChange={(e) => setF(e.target.value)}
-          className="min-h-[40px] w-24 rounded-card border border-line bg-base px-2 text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan" />
+          className="min-h-[40px] w-24 border border-line bg-ground px-2 text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus" />
       </td>
       <td className="px-3 py-2">
         <input aria-label={`${position} ${scopeLabel} ceiling`} type="number" value={c}
           onChange={(e) => setC(e.target.value)}
-          className="min-h-[40px] w-24 rounded-card border border-line bg-base px-2 text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan" />
+          className="min-h-[40px] w-24 border border-line bg-ground px-2 text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus" />
       </td>
       <td className="px-3 py-2">
         <button type="button" disabled={pending}
@@ -80,7 +80,7 @@ function BandRow({
             const res = await upsertValueBand({ position, formatConfigId, floor: Number(f), ceiling: Number(c) });
             setStatus(res.ok ? "Saved" : res.error);
           })}
-          className="min-h-[40px] rounded-card border border-line bg-base px-3 text-xs font-semibold text-ink hover:border-brand-cyan disabled:opacity-50">
+          className="min-h-[40px] border border-line bg-ground px-3 text-xs font-semibold text-ink hover:border-accent disabled:opacity-50">
           {pending ? "..." : "Save"}
         </button>
         <span aria-live="polite" className="ml-2 text-xs text-ink-muted">{status}</span>
@@ -99,7 +99,7 @@ function AddOverride({ formats }: { formats: Format[] }) {
 
   return (
     <form
-      className="flex flex-wrap items-end gap-3 rounded-card border border-line bg-surface/40 p-4"
+      className="flex flex-wrap items-end gap-3 border border-line bg-surface/40 p-4"
       onSubmit={(e) => {
         e.preventDefault();
         start(async () => {
@@ -113,22 +113,22 @@ function AddOverride({ formats }: { formats: Format[] }) {
     >
       <p className="w-full text-sm font-semibold text-ink">Add per-format override</p>
       <label className="text-xs text-ink-muted">Position
-        <select value={position} onChange={(e) => setPosition(e.target.value)} className="mt-1 block min-h-[44px] rounded-card border border-line bg-base px-3 text-ink">
+        <select value={position} onChange={(e) => setPosition(e.target.value)} className="mt-1 block min-h-[44px] border border-line bg-ground px-3 text-ink">
           {POSITIONS.map((p) => <option key={p}>{p}</option>)}
         </select>
       </label>
       <label className="text-xs text-ink-muted">Format
-        <select value={formatId} onChange={(e) => setFormatId(e.target.value)} className="mt-1 block min-h-[44px] rounded-card border border-line bg-base px-3 text-ink">
+        <select value={formatId} onChange={(e) => setFormatId(e.target.value)} className="mt-1 block min-h-[44px] border border-line bg-ground px-3 text-ink">
           {formats.map((f) => <option key={f.id} value={f.id}>{f.slug}</option>)}
         </select>
       </label>
       <label className="text-xs text-ink-muted">Floor
-        <input type="number" value={floor} onChange={(e) => setFloor(e.target.value)} className="mt-1 block min-h-[44px] w-24 rounded-card border border-line bg-base px-3 text-ink" />
+        <input type="number" value={floor} onChange={(e) => setFloor(e.target.value)} className="mt-1 block min-h-[44px] w-24 border border-line bg-ground px-3 text-ink" />
       </label>
       <label className="text-xs text-ink-muted">Ceiling
-        <input type="number" value={ceiling} onChange={(e) => setCeiling(e.target.value)} className="mt-1 block min-h-[44px] w-24 rounded-card border border-line bg-base px-3 text-ink" />
+        <input type="number" value={ceiling} onChange={(e) => setCeiling(e.target.value)} className="mt-1 block min-h-[44px] w-24 border border-line bg-ground px-3 text-ink" />
       </label>
-      <button type="submit" disabled={pending} className="min-h-[44px] rounded-card border border-brand-purple bg-brand-purple/10 px-4 text-sm font-semibold text-ink hover:bg-brand-purple/20 disabled:opacity-50">
+      <button type="submit" disabled={pending} className="min-h-[44px] border border-violet-ink bg-violet/10 px-4 text-sm font-semibold text-ink hover:bg-violet/20 disabled:opacity-50">
         {pending ? "Saving..." : "Add override"}
       </button>
       <span aria-live="polite" className="text-xs text-ink-muted">{status}</span>

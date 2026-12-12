@@ -113,7 +113,7 @@ export function PoolNotice({
       <div
         aria-hidden="true"
         onClick={onClose}
-        className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+        className="absolute inset-0 bg-black/60"
       />
       <div
         ref={dialogRef}
@@ -121,7 +121,7 @@ export function PoolNotice({
         aria-modal="true"
         aria-labelledby="otc-pool-notice-title"
         aria-describedby="otc-pool-notice-body"
-        className="relative w-full max-w-md overflow-hidden rounded-modal border border-brand-purple/30 bg-surface p-5 shadow-[0_0_80px_-30px_rgba(168,85,247,0.55)] sm:p-6"
+        className="relative w-full max-w-md overflow-hidden border border-violet-ink/30 bg-surface p-5 sm:p-6"
       >
         {/* Beacon hairline, matching the cockpit shells. */}
         <span
@@ -135,12 +135,12 @@ export function PoolNotice({
         <div className="flex items-start gap-3">
           <span
             aria-hidden="true"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-card border border-brand-cyan/40 bg-base text-brand-cyan"
+            className="flex h-11 w-11 shrink-0 items-center justify-center border border-accent/40 bg-ground text-accent"
           >
             <Icon className="h-5 w-5" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
               Player pool detected
             </p>
             <h2 id="otc-pool-notice-title" className="mt-1 text-lg font-semibold tracking-tight text-ink">
@@ -153,7 +153,7 @@ export function PoolNotice({
             type="button"
             onClick={onClose}
             aria-label="Close this notice"
-            className="-mr-2 -mt-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-card text-ink-muted transition-colors hover:bg-base hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="-mr-2 -mt-2 inline-flex h-11 w-11 shrink-0 items-center justify-center text-ink-muted transition-colors hover:bg-ground hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <X aria-hidden="true" className="h-4 w-4" />
           </button>
@@ -170,7 +170,7 @@ export function PoolNotice({
             ref={closeButtonRef}
             type="button"
             onClick={onClose}
-            className="inline-flex min-h-11 w-full items-center justify-center rounded-card bg-beacon px-4 py-2.5 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:w-auto"
+            className="inline-flex min-h-11 w-full items-center justify-center bg-violet px-4 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
           >
             Got it
           </button>
@@ -178,7 +178,7 @@ export function PoolNotice({
             <button
               type="button"
               onClick={onReportFormat}
-              className="inline-flex min-h-11 items-center justify-center rounded-card px-1 text-xs font-medium text-ink-subtle underline decoration-dotted underline-offset-4 transition-colors hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="inline-flex min-h-11 items-center justify-center px-1 text-xs font-medium text-ink-subtle underline decoration-dotted underline-offset-4 transition-colors hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               Wrong format? Report it
             </button>

@@ -91,9 +91,9 @@ type RunFn = (
 ) => void;
 
 const btnClass =
-  "min-h-[44px] rounded-card border border-line bg-base px-3 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan disabled:opacity-50";
+  "min-h-[44px] border border-line bg-ground px-3 text-sm font-semibold text-ink transition-colors hover:border-accent disabled:opacity-50";
 const inputClass =
-  "min-h-[44px] w-full rounded-card border border-line bg-base px-3 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan";
+  "min-h-[44px] w-full border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus";
 
 /**
  * The ingested source post this item is about, so the reviewer has the full
@@ -116,7 +116,7 @@ export function PostContext({
   const contextLabel = post.retweeted ? "Retweeted post" : "Quoted post";
 
   return (
-    <figure className="mb-3 rounded-card border border-line bg-base/60 p-3">
+    <figure className="mb-3 border border-line bg-ground/60 p-3">
       <figcaption className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-subtle">
         <span className="font-semibold text-ink-muted">{label}</span>
         {post.authorHandle ? (
@@ -127,7 +127,7 @@ export function PostContext({
             href={post.externalUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="font-semibold text-brand-cyan underline"
+            className="font-semibold text-accent underline"
             aria-label="View the original post on X (opens in a new tab)"
           >
             View on X
@@ -180,7 +180,7 @@ function DeletionRow({
           <span className="font-mono">{item.articleSlug}</span>{" "}
           <Link
             href="/admin/beacon-brief/articles"
-            className="ml-2 font-semibold text-brand-cyan underline"
+            className="ml-2 font-semibold text-accent underline"
           >
             Open in Articles to review
           </Link>
@@ -263,7 +263,7 @@ function MatchResolver({
     <>
       <p className="font-medium text-ink">
         Unmatched {kindLabel}:{" "}
-        <span className="text-brand-cyan">{item.rawName}</span>
+        <span className="text-accent">{item.rawName}</span>
       </p>
       <p className="mt-1 text-sm text-ink-muted">
         This {kindLabel} name could not be confidently matched, so it was not
@@ -281,7 +281,7 @@ function MatchResolver({
           ) : null}{" "}
           <Link
             href="/admin/beacon-brief/articles"
-            className="ml-1 font-semibold text-brand-cyan underline"
+            className="ml-1 font-semibold text-accent underline"
           >
             Open in Articles
           </Link>
@@ -487,7 +487,7 @@ function FailedTaskRow({
           ) : null}{" "}
           <Link
             href="/admin/beacon-brief/articles"
-            className="ml-1 font-semibold text-brand-cyan underline"
+            className="ml-1 font-semibold text-accent underline"
           >
             Open in Articles
           </Link>
@@ -584,7 +584,7 @@ export function ModerationManager({
         {items.map((m) => (
           <li
             key={m.id}
-            className="rounded-card border border-line bg-surface/60 p-4"
+            className="border border-line bg-surface/60 p-4"
           >
             <PostContext post={m.post} />
             {m.type === "deletion" ? (

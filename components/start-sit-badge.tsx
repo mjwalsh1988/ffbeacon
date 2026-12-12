@@ -21,8 +21,8 @@ import { CircleCheck, CircleMinus } from "lucide-react";
 export type StartSitCall = "start" | "sit";
 
 const SIZE = {
-  sm: { pill: "gap-1 px-2 py-0.5 text-[10px]", icon: "h-3 w-3" },
-  md: { pill: "gap-1.5 px-2.5 py-1 text-[11px]", icon: "h-3.5 w-3.5" },
+  sm: { pill: "gap-1", icon: "h-3 w-3" },
+  md: { pill: "gap-1.5", icon: "h-3.5 w-3.5" },
 } as const;
 
 export function StartSitBadge({
@@ -55,12 +55,12 @@ export function StartSitBadge({
       ? `Sit (${reason})`
       : "Sit";
   const tone = isStart
-    ? "border-signal-success/60 bg-signal-success/15 text-signal-success shadow-[0_0_18px_-7px_rgba(16,185,129,0.9)]"
-    : "border-line-accent/50 bg-surface/60 text-ink-muted";
+    ? "ss-tag-ink"
+    : "ss-tag-dashed";
 
   return (
     <span
-      className={`inline-flex items-center whitespace-nowrap rounded-full border font-bold tracking-tight ${tone} ${dims.pill} ${className}`}
+      className={`ss-tag inline-flex items-center whitespace-nowrap uppercase ${tone} ${dims.pill} ${className}`}
     >
       <Icon aria-hidden="true" className={`${dims.icon} shrink-0`} />
       {label}

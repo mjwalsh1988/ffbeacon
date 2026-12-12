@@ -75,7 +75,7 @@ function AtAGlance({ report, lens }: { report: ManagerReport; lens: LeagueLens }
       <div className="mb-2 flex items-baseline gap-2">
         <span
           className={`font-mono text-4xl font-extrabold leading-none tabular-nums ${
-            winRate === null ? "text-ink-subtle" : "text-brand-cyan"
+            winRate === null ? "text-ink-subtle" : "text-accent"
           }`}
         >
           {winRate === null ? (
@@ -145,7 +145,7 @@ function HowToDealRail({ report }: { report: ManagerReport }) {
           <li key={sentence.templateId} className="flex items-start gap-2">
             <span
               aria-hidden="true"
-              className="mt-1.5 h-1.5 w-1.5 flex-none rounded-full bg-brand-cyan"
+              className="mt-1.5 h-1.5 w-1.5 flex-none bg-lamp"
             />
             <span className="text-xs leading-relaxed text-ink">{sentence.text}</span>
           </li>
@@ -153,7 +153,7 @@ function HowToDealRail({ report }: { report: ManagerReport }) {
       </ul>
       <Link
         href="#narrative"
-        className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-brand-cyan transition-colors hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-accent transition-colors hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         {remaining > 0
           ? `Read all ${sentences.length}, ${remaining} more below`
@@ -190,7 +190,7 @@ function PartnersRail({ report, lens }: { report: ManagerReport; lens: LeagueLen
       </ul>
       <Link
         href="#trading"
-        className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-brand-cyan transition-colors hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-accent transition-colors hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         Every trade partner
         <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />

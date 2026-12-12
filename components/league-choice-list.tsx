@@ -181,7 +181,7 @@ export function LeagueChoiceList({
           scrolls to follow focus, so a tab stop here would add a landing spot
           in front of the list that does nothing. */}
       {visible.length === 0 ? (
-        <p className="rounded-card border border-dashed border-line bg-base/40 p-4 text-sm text-ink-muted">
+        <p className="border border-dashed border-line bg-ground/40 p-4 text-sm text-ink-muted">
           No leagues match that. Clear the filter to see all {choices.length}{" "}
           again.
         </p>
@@ -189,7 +189,7 @@ export function LeagueChoiceList({
         <div
           role="radiogroup"
           aria-label={label}
-          className={`grid gap-2 ${scrolls ? "beacon-scroll overflow-y-auto pr-1" : ""}`}
+          className={`grid gap-2 ${scrolls ? "ss-scroll overflow-y-auto pr-1" : ""}`}
           // A hard pixel cap rather than a row count in CSS, because the rows
           // are not all one height: a league with a meta line is taller than
           // one without. The half row of overhang is deliberate, so the list
@@ -204,12 +204,12 @@ export function LeagueChoiceList({
               <label
                 key={choice.sleeperLeagueId}
                 className={[
-                  "flex min-h-11 cursor-pointer items-center gap-3 rounded-card border p-3 transition-colors",
+                  "flex min-h-11 cursor-pointer items-center gap-3 border p-3 transition-colors",
                   selected
-                    ? "border-brand-purple bg-brand-purple/10"
+                    ? "border-violet-ink bg-violet/10"
                     : "border-line bg-surface hover:border-line-accent",
                   disabled ? "cursor-not-allowed opacity-60" : "",
-                  "focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-cyan",
+                  "focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus",
                 ].join(" ")}
               >
                 <input
@@ -238,7 +238,7 @@ export function LeagueChoiceList({
                     </span>
                   )}
                   {choice.busyLabel && (
-                    <span className="mt-0.5 block text-xs text-brand-cyan">
+                    <span className="mt-0.5 block text-xs text-accent">
                       {choice.busyLabel}
                     </span>
                   )}

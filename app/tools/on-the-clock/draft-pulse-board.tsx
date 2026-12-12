@@ -255,7 +255,7 @@ export function DraftPulseBoard({
           league. No expected wins or playoff odds: a draft has no schedule to play.
         </p>
         {(slotsEstimated || scoringEstimated) && (
-          <p className="mt-2 rounded-card border border-dashed border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-300">
+          <p className="mt-2 border border-dashed border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-300">
             {scoringEstimated
               ? "This league's scoring settings are not captured yet, so these points use a standard approximation."
               : "Starting lineup unknown, so these slots are estimated from the draft settings."}
@@ -360,7 +360,7 @@ function YourPulseCard({
   return (
     <section
       aria-labelledby="otc-pulse-mine"
-      className="relative overflow-hidden rounded-modal border border-brand-purple/40 bg-surface/60 p-4 sm:p-5"
+      className="relative overflow-hidden border border-violet-ink/40 bg-surface/60 p-4 sm:p-5"
       style={{ boxShadow: "0 0 90px -60px rgba(168, 85, 247, 0.8)" }}
     >
       <span
@@ -373,13 +373,13 @@ function YourPulseCard({
       />
       <h3
         id="otc-pulse-mine"
-        className="text-[10px] font-semibold uppercase tracking-[0.18em] text-brand-cyan"
+        className="text-[10px] font-semibold uppercase tracking-[0.18em] text-accent"
       >
         Your team
       </h3>
       <div className="mt-2 flex flex-wrap items-baseline gap-x-6 gap-y-3">
         <p>
-          <span className="font-mono text-3xl font-bold tabular-nums text-brand-cyan">
+          <span className="font-mono text-3xl font-bold tabular-nums text-accent">
             {mine.pulse.score}
           </span>
           <span className="ml-2 text-sm text-ink-muted">
@@ -442,7 +442,7 @@ function TableShell({
       tabIndex={0}
       role="region"
       aria-label={label}
-      className="overflow-x-auto rounded-modal border border-line bg-surface/40 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-cyan"
+      className="overflow-x-auto border border-line bg-surface/40 focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus"
     >
       <table className="w-max min-w-full border-collapse text-left sm:w-full">
         <caption className="sr-only">{caption}</caption>
@@ -459,7 +459,7 @@ function TeamCell({ row, isYou }: { row: PulseRow; isYou: boolean }) {
         <span className="flex flex-wrap items-baseline gap-x-1.5">
           <span className="truncate text-sm font-semibold text-ink">{row.team.ownerName}</span>
           {isYou && (
-            <span className="shrink-0 rounded-full border border-brand-purple/50 bg-brand-purple/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand-purple">
+            <span className="shrink-0 border border-violet-ink/50 bg-violet/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-violet-ink">
               You
             </span>
           )}
@@ -475,8 +475,8 @@ function TeamCell({ row, isYou }: { row: PulseRow; isYou: boolean }) {
 function RankBadge({ rank, isYou }: { rank: number; isYou: boolean }) {
   return (
     <span
-      className={`inline-flex h-7 w-7 items-center justify-center rounded-full font-mono text-sm font-bold tabular-nums ${
-        isYou ? "bg-brand-purple/20 text-brand-purple" : "bg-base text-ink-muted"
+      className={`inline-flex h-7 w-7 items-center justify-center font-mono text-sm font-bold tabular-nums ${
+        isYou ? "bg-violet/20 text-violet-ink" : "bg-ground text-ink-muted"
       }`}
     >
       {rank}
@@ -537,13 +537,13 @@ function PulseTable({
           return (
             <tr
               key={row.team.rosterId}
-              className={`border-b border-line/60 last:border-0 ${isYou ? "bg-brand-purple/10" : ""}`}
+              className={`border-b border-line/60 last:border-0 ${isYou ? "bg-violet/10" : ""}`}
             >
               <td className="w-px whitespace-nowrap px-3 py-2.5 text-center align-middle">
                 <RankBadge rank={row.pulse.rank} isYou={isYou} />
               </td>
               <TeamCell row={row} isYou={isYou} />
-              <td className="whitespace-nowrap px-3 py-2.5 text-right align-middle font-mono text-sm font-bold tabular-nums text-brand-cyan">
+              <td className="whitespace-nowrap px-3 py-2.5 text-right align-middle font-mono text-sm font-bold tabular-nums text-accent">
                 {row.pulse.score}
               </td>
               <td className="whitespace-nowrap px-3 py-2.5 text-right align-middle font-mono text-sm tabular-nums text-ink">
@@ -613,7 +613,7 @@ function ValueTable({ rows, myRosterId }: { rows: PulseRow[]; myRosterId: number
           return (
             <tr
               key={row.team.rosterId}
-              className={`border-b border-line/60 last:border-0 ${isYou ? "bg-brand-purple/10" : ""}`}
+              className={`border-b border-line/60 last:border-0 ${isYou ? "bg-violet/10" : ""}`}
             >
               <td className="w-px whitespace-nowrap px-3 py-2.5 text-center align-middle">
                 <RankBadge rank={row.team.rank} isYou={isYou} />
@@ -635,7 +635,7 @@ function ValueTable({ rows, myRosterId }: { rows: PulseRow[]; myRosterId: number
               <td className="whitespace-nowrap px-3 py-2.5 text-right align-middle font-mono text-sm font-bold tabular-nums text-ink">
                 {fmt(row.team.totalValue)}
               </td>
-              <td className="whitespace-nowrap px-3 py-2.5 text-right align-middle font-mono text-sm tabular-nums text-brand-cyan">
+              <td className="whitespace-nowrap px-3 py-2.5 text-right align-middle font-mono text-sm tabular-nums text-accent">
                 {ordinalRank(row.pulse.rank)}
               </td>
             </tr>
@@ -665,10 +665,10 @@ function MoverCard({ row }: { row: PulseRow }) {
     : "border-sky-400/50 bg-sky-400/10 text-sky-300";
 
   return (
-    <article className="flex h-full items-start gap-3 rounded-card border border-line bg-surface/50 p-3.5">
+    <article className="flex h-full items-start gap-3 border border-line bg-surface/50 p-3.5">
       <span
         aria-hidden="true"
-        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-card border ${tone}`}
+        className={`flex h-9 w-9 shrink-0 items-center justify-center border ${tone}`}
       >
         <Icon className="h-4 w-4" />
       </span>
@@ -693,7 +693,7 @@ function MoverCard({ row }: { row: PulseRow }) {
         {row.status && (
           <p className="mt-1.5">
             <span
-              className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${ARCHETYPE_TONE[row.status.key]}`}
+              className={`inline-flex items-center border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${ARCHETYPE_TONE[row.status.key]}`}
             >
               {row.status.label}
             </span>
@@ -737,18 +737,18 @@ function PositionBreakdown({
         return (
           <li key={row.team.rosterId}>
             <article
-              className={`h-full rounded-card border bg-surface/50 p-3.5 ${
-                isYou ? "border-brand-purple/60" : "border-line"
+              className={`h-full border bg-surface/50 p-3.5 ${
+                isYou ? "border-violet-ink/60" : "border-line"
               }`}
             >
               <h4 className="flex flex-wrap items-baseline gap-x-2 text-sm font-bold text-ink">
                 <span className="truncate">{row.team.ownerName}</span>
                 {isYou && (
-                  <span className="shrink-0 rounded-full border border-brand-purple/50 bg-brand-purple/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand-purple">
+                  <span className="shrink-0 border border-violet-ink/50 bg-violet/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-violet-ink">
                     You
                   </span>
                 )}
-                <span className="ml-auto shrink-0 font-mono text-xs font-semibold tabular-nums text-brand-cyan">
+                <span className="ml-auto shrink-0 font-mono text-xs font-semibold tabular-nums text-accent">
                   {row.pulse.meanStartingPoints.toFixed(1)} pts/wk
                 </span>
               </h4>
@@ -783,16 +783,16 @@ function PositionBar({
   return (
     <li className="flex items-center gap-2">
       <span
-        className={`w-11 shrink-0 rounded-md px-1.5 py-0.5 text-center text-[10px] font-bold tracking-[0.12em] ${POSITION_BADGE[position]}`}
+        className={`w-11 shrink-0 px-1.5 py-0.5 text-center text-[10px] font-bold tracking-[0.12em] ${POSITION_BADGE[position]}`}
       >
         {position}
       </span>
       {/* The bar is decorative: the number beside it carries the value, so a
           screen reader hears the points rather than a percentage of a scale it
           cannot see. */}
-      <span aria-hidden="true" className="h-1.5 min-w-0 flex-1 rounded-full bg-base">
+      <span aria-hidden="true" className="h-1.5 min-w-0 flex-1 bg-ground">
         <span
-          className="block h-1.5 rounded-full bg-brand-cyan/70"
+          className="block h-1.5 bg-accent/70"
           style={{ width: `${pct}%` }}
         />
       </span>

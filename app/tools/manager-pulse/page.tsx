@@ -105,7 +105,7 @@ export default async function ManagerPulsePage() {
                   href={`/tools/manager-pulse/${encodeURIComponent(
                     saved.username.trim().toLowerCase(),
                   )}`}
-                  className="inline-flex h-11 min-h-11 items-center gap-1.5 rounded-card bg-beacon px-4 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                  className="inline-flex h-11 min-h-11 items-center gap-1.5 bg-violet px-4 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   <Gauge aria-hidden="true" className="h-4 w-4" />
                   Open my own report
@@ -121,7 +121,7 @@ export default async function ManagerPulsePage() {
           <p className="mt-6 text-sm leading-relaxed text-ink-muted">
             <Link
               href="/guides/how-ff-beacon-works"
-              className="font-medium text-brand-purple underline-offset-4 hover:underline"
+              className="font-medium text-violet-ink underline-offset-4 hover:underline"
             >
               How FF Beacon calculates these numbers
             </Link>
@@ -180,7 +180,7 @@ export default async function ManagerPulsePage() {
         <p className="mt-10 text-sm leading-relaxed text-ink-muted">
           <Link
             href="/guides/how-ff-beacon-works"
-            className="font-medium text-brand-purple underline-offset-4 hover:underline"
+            className="font-medium text-violet-ink underline-offset-4 hover:underline"
           >
             How FF Beacon calculates these numbers
           </Link>
@@ -202,15 +202,15 @@ export default async function ManagerPulsePage() {
  */
 function SaveHandleHint() {
   return (
-    <p className="mt-6 flex items-start gap-2.5 rounded-card border border-line bg-base/50 p-3 text-sm leading-relaxed text-ink-muted">
+    <p className="mt-6 flex items-start gap-2.5 border border-line bg-ground/50 p-3 text-sm leading-relaxed text-ink-muted">
       <UserPlus
         aria-hidden="true"
-        className="mt-0.5 h-4 w-4 shrink-0 text-brand-cyan"
+        className="mt-0.5 h-4 w-4 shrink-0 text-accent"
       />
       <span>
         <Link
           href="/my-beacon/sleeper-leagues"
-          className="font-medium text-brand-purple underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="font-medium text-violet-ink underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           Save your Sleeper username in My Beacon
         </Link>{" "}
@@ -223,7 +223,7 @@ function SaveHandleHint() {
 function SignInCta() {
   const next = encodeURIComponent("/tools/manager-pulse");
   return (
-    <div className="relative overflow-hidden rounded-modal border border-brand-purple/30 bg-surface p-6 text-center sm:p-8">
+    <div className="relative overflow-hidden border border-violet-ink/30 bg-surface p-6 text-center sm:p-8">
       <span
         aria-hidden="true"
         className="absolute inset-x-0 top-0 h-px"
@@ -246,14 +246,14 @@ function SignInCta() {
       <div className="mt-5 flex flex-col items-center justify-center gap-2.5 sm:flex-row">
         <Link
           href={`/login?next=${next}`}
-          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-card bg-beacon px-5 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:w-auto"
+          className="inline-flex min-h-11 w-full items-center justify-center gap-2 bg-violet px-5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
         >
           <LogIn aria-hidden="true" className="h-4 w-4" />
           Sign in
         </Link>
         <Link
           href={`/login?next=${next}`}
-          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-card border border-line bg-base px-5 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:w-auto"
+          className="inline-flex min-h-11 w-full items-center justify-center gap-2 border border-line bg-ground px-5 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
         >
           <UserPlus aria-hidden="true" className="h-4 w-4" />
           Sign in or register

@@ -28,7 +28,7 @@ export function SpotlightCard({ view, number }: { view: BlueprintView; number: s
               <PositionChip position={p.position} />
               <span>{p.team ?? "Free agent"}</span>
             </p>
-            <p className={`mt-3 bg-beacon bg-clip-text text-transparent ${HERO_FIGURE}`}>
+            <p className={`mt-3 ${HERO_FIGURE}`}>
               {s.figure}
               <span className="sr-only"> {s.figureUnit}</span>
             </p>

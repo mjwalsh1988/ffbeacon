@@ -97,7 +97,7 @@ export function ImpactWeeks({
     <div>
       <section
         aria-hidden="true"
-        className="rounded-card border border-line bg-base/40 p-3"
+        className="border border-line bg-ground/40 p-3"
       >
         <p className="text-sm font-semibold text-ink">
           Points gained or lost, week by week
@@ -111,11 +111,11 @@ export function ImpactWeeks({
         {/* The key, in words as well as color. */}
         <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-ink-muted">
           <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-brand-cyan" />
+            <span className="h-2.5 w-2.5 bg-lamp" />
             Better ({better} {better === 1 ? "week" : "weeks"})
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-brand-purple" />
+            <span className="h-2.5 w-2.5 bg-violet" />
             Worse ({worse} {worse === 1 ? "week" : "weeks"})
           </span>
           {peak > 0 && (
@@ -165,11 +165,11 @@ export function ImpactWeeks({
                         <>
                           {/* The value on the bar. Without it the chart says
                               "bigger than that one" and nothing else. */}
-                          <span className="mb-0.5 text-center font-mono text-[9px] leading-none tabular-nums text-brand-cyan">
+                          <span className="mb-0.5 text-center font-mono text-[9px] leading-none tabular-nums text-accent">
                             {fmtSigned(week.delta)}
                           </span>
                           <span
-                            className="w-full rounded-t-sm bg-brand-cyan/70"
+                            className="w-full bg-accent/70"
                             style={{ height: `${pct}%` }}
                           />
                         </>
@@ -183,10 +183,10 @@ export function ImpactWeeks({
                       {!gain && (
                         <>
                           <span
-                            className="w-full rounded-b-sm bg-brand-purple/70"
+                            className="w-full bg-violet/70"
                             style={{ height: `${pct}%` }}
                           />
-                          <span className="mt-0.5 text-center font-mono text-[9px] leading-none tabular-nums text-brand-purple">
+                          <span className="mt-0.5 text-center font-mono text-[9px] leading-none tabular-nums text-violet-ink">
                             {fmtSigned(week.delta)}
                           </span>
                         </>
@@ -257,7 +257,7 @@ export function ImpactWeeks({
                     {/* The flip sits with the matchup because that is what
                         changed hands. It is a word, not a color. */}
                     {flip && (
-                      <span className="mt-1 inline-block rounded-full border border-line px-2 py-0.5 text-[10px] font-medium text-ink-muted">
+                      <span className="mt-1 inline-block border border-line px-2 py-0.5 text-[10px] font-medium text-ink-muted">
                         {flip}
                       </span>
                     )}

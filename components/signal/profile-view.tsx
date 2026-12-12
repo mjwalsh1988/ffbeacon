@@ -328,7 +328,7 @@ function ProfileBody({
             : `Preview. Your profile is ${signal.status === "draft" ? "a draft" : "private"} and is not visible to anyone but you. `}
           <Link
             href="/my-beacon/signal"
-            className="font-medium text-brand-cyan underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="font-medium text-accent underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             Edit your Signal
           </Link>
@@ -351,7 +351,7 @@ function ProfileBody({
 
         <div className={`mx-auto ${headerWidth} px-4 sm:px-6`}>
           <div className={heroInner}>
-            <div className="rounded-full ring-4 ring-base">
+            <div className="ring-4 ring-ground">
               <ImageWithFallback
                 src={avatar}
                 alt={`${signal.display_name} avatar`}
@@ -617,7 +617,7 @@ function StatsStrip({ stats }: { stats: SpotlightStats }) {
         {items.map((item) => (
           <div
             key={item.label}
-            className="min-w-24 rounded-card border border-line bg-base/50 px-4 py-3 text-center"
+            className="min-w-24 border border-line bg-ground/50 px-4 py-3 text-center"
           >
             <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
               {item.label}

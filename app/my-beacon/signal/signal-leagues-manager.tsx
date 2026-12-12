@@ -84,11 +84,11 @@ export function SignalLeaguesManager({
 
   if (leagues.length === 0) {
     return (
-      <p className="rounded-card border border-dashed border-line bg-base/40 p-5 text-sm text-ink-muted">
+      <p className="border border-dashed border-line bg-ground/40 p-5 text-sm text-ink-muted">
         No synced leagues yet. Open a league from{" "}
         <Link
           href="/my-beacon/sleeper-leagues"
-          className="font-medium text-brand-cyan underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="font-medium text-accent underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           My Sleeper Leagues
         </Link>{" "}
@@ -116,7 +116,7 @@ export function SignalLeaguesManager({
             On your profile
           </h3>
           {featured.length === 0 ? (
-            <p className="mt-3 rounded-card border border-dashed border-line bg-base/40 p-5 text-sm text-ink-muted">
+            <p className="mt-3 border border-dashed border-line bg-ground/40 p-5 text-sm text-ink-muted">
               No leagues featured yet. Add one from below.
             </p>
           ) : (
@@ -124,7 +124,7 @@ export function SignalLeaguesManager({
               {featured.map((league, index) => (
                 <li
                   key={league.sleeperLeagueId}
-                  className="flex flex-col gap-3 rounded-card border border-line bg-base p-3 sm:flex-row sm:items-center sm:gap-3"
+                  className="flex flex-col gap-3 border border-line bg-ground p-3 sm:flex-row sm:items-center sm:gap-3"
                 >
                   <div className="flex min-w-0 flex-1 items-center gap-3">
                     <span className="w-7 shrink-0 text-center font-mono text-sm tabular-nums text-ink-subtle">
@@ -146,7 +146,7 @@ export function SignalLeaguesManager({
                       onClick={() => move(league, "up")}
                       disabled={busy || index === 0}
                       aria-label={`Move ${league.name} up in your league order`}
-                      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-card border border-line text-ink-muted hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-30 sm:h-9 sm:w-9"
+                      className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line text-ink-muted hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-30 sm:h-9 sm:w-9"
                     >
                       <ChevronUp aria-hidden="true" className="h-4 w-4" />
                     </button>
@@ -155,7 +155,7 @@ export function SignalLeaguesManager({
                       onClick={() => move(league, "down")}
                       disabled={busy || index === featured.length - 1}
                       aria-label={`Move ${league.name} down in your league order`}
-                      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-card border border-line text-ink-muted hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-30 sm:h-9 sm:w-9"
+                      className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line text-ink-muted hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-30 sm:h-9 sm:w-9"
                     >
                       <ChevronDown aria-hidden="true" className="h-4 w-4" />
                     </button>
@@ -164,7 +164,7 @@ export function SignalLeaguesManager({
                       onClick={() => remove(league)}
                       disabled={busy}
                       aria-label={`Remove ${league.name} from your profile`}
-                      className="inline-flex h-11 items-center rounded-card border border-line px-3 text-xs font-semibold text-ink-muted hover:border-signal-danger/60 hover:text-signal-danger focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-40 sm:h-9"
+                      className="inline-flex h-11 items-center border border-line px-3 text-xs font-semibold text-ink-muted hover:border-signal-danger/60 hover:text-signal-danger focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40 sm:h-9"
                     >
                       Remove
                     </button>
@@ -184,12 +184,12 @@ export function SignalLeaguesManager({
               {available.map((league) => (
                 <li
                   key={league.sleeperLeagueId}
-                  className="flex flex-col gap-3 rounded-card border border-line bg-base/60 p-3 sm:flex-row sm:items-center sm:gap-3"
+                  className="flex flex-col gap-3 border border-line bg-ground/60 p-3 sm:flex-row sm:items-center sm:gap-3"
                 >
                   <div className="flex min-w-0 flex-1 items-center gap-3">
                     <span
                       aria-hidden="true"
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-card border border-line bg-surface text-brand-cyan"
+                      className="flex h-9 w-9 shrink-0 items-center justify-center border border-line bg-surface text-accent"
                     >
                       <Trophy className="h-4 w-4" />
                     </span>
@@ -209,7 +209,7 @@ export function SignalLeaguesManager({
                       onClick={() => add(league)}
                       disabled={busy}
                       aria-label={`Feature ${league.name} on your profile`}
-                      className="inline-flex h-11 items-center gap-1.5 rounded-card border border-line px-3 text-sm font-semibold text-brand-cyan hover:border-brand-cyan/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-40 sm:h-9"
+                      className="inline-flex h-11 items-center gap-1.5 border border-line px-3 text-sm font-semibold text-accent hover:border-accent/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40 sm:h-9"
                     >
                       <Eye aria-hidden="true" className="h-4 w-4" />
                       Feature

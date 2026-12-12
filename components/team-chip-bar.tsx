@@ -63,7 +63,7 @@ export function TeamChipBar({
             ? `Hide all teams. Currently showing ${selectedCount} of ${totalCount}.`
             : `Show all teams. Currently showing ${selectedCount} of ${totalCount}.`
         }
-        className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:min-h-0 ${chipClass(allOn)}`}
+        className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 border-2 px-3 py-1 text-[13px] font-bold ${chipClass(allOn)}`}
       >
         <span>{allOn ? "Hide all" : "Show all"}</span>
         <span className="font-mono text-[10px] tabular-nums opacity-70">
@@ -84,13 +84,13 @@ export function TeamChipBar({
             onClick={() => onToggleRoster(t.rosterId)}
             aria-pressed={isOn}
             aria-label={`${t.teamName}${ariaRank}, ${ariaState}. Toggle to ${isOn ? "hide" : "show"} this team.`}
-            className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:min-h-0 ${chipClass(isOn)}`}
+            className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 border-2 px-3 py-1 text-[13px] font-bold ${chipClass(isOn)}`}
           >
             {rank != null && (
               <span
                 aria-hidden="true"
                 className={`font-mono text-[10px] font-bold tabular-nums ${
-                  isOn ? "text-brand-purple" : "text-ink-subtle"
+                  isOn ? "text-ground" : "text-ink-muted"
                 }`}
               >
                 {rank}
@@ -106,8 +106,8 @@ export function TeamChipBar({
 
 function chipClass(active: boolean): string {
   return active
-    ? "border-brand-purple/70 bg-brand-purple/15 text-ink hover:bg-brand-purple/25"
-    : "border-line bg-surface/60 text-ink-muted hover:border-brand-cyan/50 hover:text-ink";
+    ? "border-line bg-ink text-ground"
+    : "border-line text-ink hover:bg-wash";
 }
 
 function chipLabel(t: TeamChipBarTeam): string {

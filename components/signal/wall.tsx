@@ -69,18 +69,18 @@ export function WallBlock({
           return (
             <li
               key={post.id}
-              className="rounded-card border border-line bg-surface p-4 sm:p-5"
+              className="border border-line bg-surface p-4 sm:p-5"
             >
               <article aria-label={`Post from ${dateFmt.format(created)}`}>
                 <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
                   {post.pinned && (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-line bg-base px-2 py-0.5 font-semibold text-brand-cyan">
+                    <span className="inline-flex items-center gap-1 border border-line bg-ground px-2 py-0.5 font-semibold text-accent">
                       <Pin aria-hidden="true" className="h-3 w-3" />
                       Pinned
                     </span>
                   )}
                   {ownerPreview && post.hidden && (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-signal-danger/50 bg-base px-2 py-0.5 font-semibold text-signal-danger">
+                    <span className="inline-flex items-center gap-1 border border-signal-danger/50 bg-ground px-2 py-0.5 font-semibold text-signal-danger">
                       Hidden by a moderator
                     </span>
                   )}

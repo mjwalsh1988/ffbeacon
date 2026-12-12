@@ -199,7 +199,7 @@ export default async function HowFFBeaconWorksGuide() {
               <Link
                 rel="author"
                 href={SITE.author.bylineHref}
-                className="font-semibold text-ink-muted underline underline-offset-2 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="font-semibold text-ink-muted underline underline-offset-2 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 {SITE.author.name}
               </Link>
@@ -244,10 +244,10 @@ function TheShortVersion() {
   return (
     <section
       aria-labelledby="short-version"
-      className="rounded-card p-px"
+      className="p-px"
       style={{ backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)" }}
     >
-      <div className="rounded-card p-4 sm:p-5" style={{ background: "#16162A" }}>
+      <div className="p-4 sm:p-5" style={{ background: "#16162A" }}>
         <h2
           id="short-version"
           className="text-[11px] font-semibold uppercase tracking-[0.14em]"
@@ -381,7 +381,7 @@ function ConfidenceSection() {
         measured spread. The same function grades a real matchup on the{" "}
         <Link
           href="/tools/league-pulse"
-          className="font-medium text-brand-cyan underline underline-offset-2 hover:text-brand-cyan/80"
+          className="font-medium text-accent underline underline-offset-2 hover:text-accent/80"
         >
           League Pulse Matchups board
         </Link>
@@ -419,14 +419,14 @@ function ValuesSection({
         Player values, the ones behind{" "}
         <Link
           href="/rankings"
-          className="font-medium text-brand-cyan underline underline-offset-2 hover:text-brand-cyan/80"
+          className="font-medium text-accent underline underline-offset-2 hover:text-accent/80"
         >
           the rankings board
         </Link>{" "}
         and{" "}
         <Link
           href="/tools/trade-calculator"
-          className="font-medium text-brand-cyan underline underline-offset-2 hover:text-brand-cyan/80"
+          className="font-medium text-accent underline underline-offset-2 hover:text-accent/80"
         >
           the Trade Calculator
         </Link>
@@ -519,14 +519,14 @@ function ClosingSection() {
       <p className="mt-4 leading-relaxed text-ink-muted">
         <Link
           href="/tools/who-should-i-start"
-          className="font-medium text-brand-cyan underline underline-offset-2 hover:text-brand-cyan/80"
+          className="font-medium text-accent underline underline-offset-2 hover:text-accent/80"
         >
           Beacon Breakdown
         </Link>{" "}
         runs every step above on two to eight players at once. The{" "}
         <Link
           href="/tools/faab"
-          className="font-medium text-brand-cyan underline underline-offset-2 hover:text-brand-cyan/80"
+          className="font-medium text-accent underline underline-offset-2 hover:text-accent/80"
         >
           FAAB Calculator
         </Link>{" "}

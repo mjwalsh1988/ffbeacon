@@ -30,7 +30,7 @@ function Row({ row, total, own }: { row: MostGivenDto | OwnAnswer; total: number
   const style = TIER_STYLE[row.tier];
   const share = total > 0 ? row.count / total : 0;
   return (
-    <li className={`rounded-card px-2 py-2 ${own ? "outline outline-1 outline-ink" : ""}`}>
+    <li className={`px-2 py-2 ${own ? "outline outline-1 outline-ink" : ""}`}>
       <div className="flex min-h-11 items-center gap-3">
         <PlayerHeadshot sleeperId={row.sleeperId} name="" size={32} />
         {row.teamCode && <NflTeamLogo team={row.teamCode} size={16} />}
@@ -38,7 +38,7 @@ function Row({ row, total, own }: { row: MostGivenDto | OwnAnswer; total: number
           {row.slug ? (
             <Link
               href={`/players/${row.slug}`}
-              className="inline-flex min-h-11 items-center font-semibold text-ink underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan"
+              className="inline-flex min-h-11 items-center font-semibold text-ink underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
             >
               {row.playerName}
             </Link>
@@ -53,9 +53,9 @@ function Row({ row, total, own }: { row: MostGivenDto | OwnAnswer; total: number
           <span className="sr-only"> of {total} players</span>
         </span>
       </div>
-      <div className="mt-1 h-2 w-full rounded-full bg-line" aria-hidden="true">
+      <div className="mt-1 h-2 w-full bg-line" aria-hidden="true">
         <div
-          className="h-2 rounded-full"
+          className="h-2 "
           style={{
             width: `max(4px, ${(share * 100).toFixed(1)}%)`,
             background: row.tier === "long_shot" ? "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)" : style.hex,

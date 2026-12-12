@@ -171,7 +171,7 @@ export function GuideEntriesManager({
     <section aria-labelledby={headingId}>
       <h2
         id={headingId}
-        className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-brand-cyan"
+        className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-accent"
       >
         {isGlobalScope && <Globe aria-hidden="true" className="h-4 w-4" />}
         {GUIDE_SECTION_LABEL[kind]} ({noun.many})
@@ -189,13 +189,13 @@ export function GuideEntriesManager({
         {region}
 
         {list.length === 0 ? (
-          <p className="rounded-card border border-line bg-surface/60 p-4 text-sm text-ink-muted">
+          <p className="border border-line bg-surface/60 p-4 text-sm text-ink-muted">
             No {noun.many} yet. Add the first one below.
           </p>
         ) : (
           <ol role="list" className="grid gap-3">
             {list.map((entry, i) => (
-              <li key={entry.id} className="rounded-card border border-line bg-surface/60 p-4">
+              <li key={entry.id} className="border border-line bg-surface/60 p-4">
                 {editing?.mode === "edit" && editing.id === entry.id ? (
                   <GuideEntryForm
                     key={`edit-${entry.id}`}
@@ -215,8 +215,8 @@ export function GuideEntriesManager({
                         <p className="flex flex-wrap items-center gap-2 font-semibold text-ink">
                           {entry.heading}
                           {entry.is_global && (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-brand-purple/50 bg-brand-purple/10 px-2 py-0.5 text-xs font-medium text-ink">
-                              <Globe aria-hidden="true" className="h-3 w-3 text-brand-cyan" />
+                            <span className="inline-flex items-center gap-1 border border-violet-ink/50 bg-violet/10 px-2 py-0.5 text-xs font-medium text-ink">
+                              <Globe aria-hidden="true" className="h-3 w-3 text-accent" />
                               Global
                             </span>
                           )}
@@ -258,7 +258,7 @@ export function GuideEntriesManager({
                           type="button"
                           disabled={pending}
                           onClick={() => onDelete(entry)}
-                          className="inline-flex min-h-[44px] items-center rounded-card border border-signal-danger bg-signal-danger/10 px-3 text-sm font-semibold text-ink hover:bg-signal-danger/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-50"
+                          className="inline-flex min-h-[44px] items-center border border-signal-danger bg-signal-danger/10 px-3 text-sm font-semibold text-ink hover:bg-signal-danger/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
                         >
                           Yes, delete
                         </button>
@@ -266,7 +266,7 @@ export function GuideEntriesManager({
                           type="button"
                           disabled={pending}
                           onClick={() => setConfirmingDelete(null)}
-                          className="inline-flex min-h-[44px] items-center rounded-card border border-line bg-base px-3 text-sm font-semibold text-ink hover:border-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-50"
+                          className="inline-flex min-h-[44px] items-center border border-line bg-ground px-3 text-sm font-semibold text-ink hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
                         >
                           Keep
                         </button>
@@ -281,7 +281,7 @@ export function GuideEntriesManager({
                             setConfirmingDelete(null);
                             setEditing({ mode: "edit", id: entry.id });
                           }}
-                          className="inline-flex min-h-[44px] items-center rounded-card border border-line bg-base px-3 text-sm font-semibold text-ink hover:border-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-50"
+                          className="inline-flex min-h-[44px] items-center border border-line bg-ground px-3 text-sm font-semibold text-ink hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
                         >
                           Edit
                         </button>
@@ -293,7 +293,7 @@ export function GuideEntriesManager({
                           disabled={pending}
                           aria-label={`Delete ${entry.heading}`}
                           onClick={() => setConfirmingDelete(entry.id)}
-                          className="inline-flex min-h-[44px] items-center rounded-card border border-line bg-base px-3 text-sm font-semibold text-ink hover:border-signal-danger focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-50"
+                          className="inline-flex min-h-[44px] items-center border border-line bg-ground px-3 text-sm font-semibold text-ink hover:border-signal-danger focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
                         >
                           Delete
                         </button>
@@ -302,7 +302,7 @@ export function GuideEntriesManager({
                           disabled={pending || i === 0}
                           aria-label={`Move ${entry.heading} up (currently position ${i + 1} of ${list.length})`}
                           onClick={() => onMove(entry, "up")}
-                          className="min-h-[44px] min-w-[44px] rounded-card border border-line bg-base px-3 text-sm font-semibold text-ink hover:border-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-40"
+                          className="min-h-[44px] min-w-[44px] border border-line bg-ground px-3 text-sm font-semibold text-ink hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40"
                         >
                           <span aria-hidden="true">Up</span>
                         </button>
@@ -311,7 +311,7 @@ export function GuideEntriesManager({
                           disabled={pending || i === list.length - 1}
                           aria-label={`Move ${entry.heading} down (currently position ${i + 1} of ${list.length})`}
                           onClick={() => onMove(entry, "down")}
-                          className="min-h-[44px] min-w-[44px] rounded-card border border-line bg-base px-3 text-sm font-semibold text-ink hover:border-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-40"
+                          className="min-h-[44px] min-w-[44px] border border-line bg-ground px-3 text-sm font-semibold text-ink hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40"
                         >
                           <span aria-hidden="true">Down</span>
                         </button>
@@ -326,7 +326,7 @@ export function GuideEntriesManager({
 
         <div className="mt-4">
           {editing?.mode === "create" ? (
-            <div className="rounded-card border border-brand-purple/40 bg-surface p-4">
+            <div className="border border-violet-ink/40 bg-surface p-4">
               <h3 className="text-base font-semibold text-ink">
                 Add a {isGlobalScope ? `global ${noun.one}` : noun.one}
               </h3>
@@ -350,7 +350,7 @@ export function GuideEntriesManager({
                 setConfirmingDelete(null);
                 setEditing({ mode: "create" });
               }}
-              className="inline-flex min-h-[44px] items-center rounded-card border border-brand-cyan bg-brand-cyan/10 px-4 text-sm font-semibold text-ink hover:bg-brand-cyan/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-50"
+              className="inline-flex min-h-[44px] items-center border border-accent bg-accent/10 px-4 text-sm font-semibold text-ink hover:bg-accent/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
             >
               Add a {isGlobalScope ? `global ${noun.one}` : noun.one}
             </button>
@@ -427,7 +427,7 @@ function GuideEntryForm({
       {error && (
         <p
           role="alert"
-          className="rounded-card border border-signal-danger bg-signal-danger/10 px-3 py-2 text-sm text-ink"
+          className="border border-signal-danger bg-signal-danger/10 px-3 py-2 text-sm text-ink"
         >
           {error}
         </p>
@@ -444,7 +444,7 @@ function GuideEntryForm({
           value={heading}
           maxLength={GUIDE_HEADING_MAX}
           onChange={(e) => setHeading(e.target.value)}
-          className="min-h-[44px] rounded-card border border-line bg-base px-3 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="min-h-[44px] border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         />
       </div>
 
@@ -458,11 +458,11 @@ function GuideEntryForm({
           maxLength={GUIDE_BODY_MAX}
           rows={4}
           onChange={(e) => setBody(e.target.value)}
-          className="min-h-[88px] rounded-card border border-line bg-base px-3 py-2 text-sm leading-relaxed text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="min-h-[88px] border border-line bg-ground px-3 py-2 text-sm leading-relaxed text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         />
       </div>
 
-      <div className="flex items-start gap-3 rounded-card border border-line bg-base/60 p-3">
+      <div className="flex items-start gap-3 border border-line bg-ground/60 p-3">
         <AdminSwitch
           checked={isGlobal}
           disabled={pending}
@@ -488,7 +488,7 @@ function GuideEntryForm({
           type="button"
           disabled={pending}
           onClick={submit}
-          className="inline-flex min-h-[44px] items-center rounded-card border border-brand-cyan bg-brand-cyan/10 px-4 text-sm font-semibold text-ink hover:bg-brand-cyan/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-50"
+          className="inline-flex min-h-[44px] items-center border border-accent bg-accent/10 px-4 text-sm font-semibold text-ink hover:bg-accent/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
         >
           {submitLabel}
         </button>
@@ -496,7 +496,7 @@ function GuideEntryForm({
           type="button"
           disabled={pending}
           onClick={onCancel}
-          className="inline-flex min-h-[44px] items-center rounded-card border border-line bg-base px-4 text-sm font-semibold text-ink hover:border-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-50"
+          className="inline-flex min-h-[44px] items-center border border-line bg-ground px-4 text-sm font-semibold text-ink hover:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
         >
           Cancel
         </button>
@@ -546,16 +546,16 @@ export function GuidePageMetaForm({
   };
 
   return (
-    <section aria-labelledby={headingId} className="rounded-card border border-line bg-surface/60 p-4">
+    <section aria-labelledby={headingId} className="border border-line bg-surface/60 p-4">
       {region}
-      <h2 id={headingId} className="text-xs font-semibold uppercase tracking-[0.16em] text-brand-cyan">
+      <h2 id={headingId} className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">
         Page details
       </h2>
 
       {error && (
         <p
           role="alert"
-          className="mt-3 rounded-card border border-signal-danger bg-signal-danger/10 px-3 py-2 text-sm text-ink"
+          className="mt-3 border border-signal-danger bg-signal-danger/10 px-3 py-2 text-sm text-ink"
         >
           {error}
         </p>
@@ -572,7 +572,7 @@ export function GuidePageMetaForm({
             value={title}
             maxLength={GUIDE_PAGE_TITLE_MAX}
             onChange={(e) => setTitle(e.target.value)}
-            className="min-h-[44px] rounded-card border border-line bg-base px-3 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="min-h-[44px] border border-line bg-ground px-3 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           />
         </div>
         <div className="grid gap-1">
@@ -585,7 +585,7 @@ export function GuidePageMetaForm({
             maxLength={GUIDE_PAGE_DESCRIPTION_MAX}
             rows={2}
             onChange={(e) => setDescription(e.target.value)}
-            className="min-h-[66px] rounded-card border border-line bg-base px-3 py-2 text-sm leading-relaxed text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="min-h-[66px] border border-line bg-ground px-3 py-2 text-sm leading-relaxed text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           />
         </div>
         <div>
@@ -593,7 +593,7 @@ export function GuidePageMetaForm({
             type="button"
             disabled={pending || !dirty}
             onClick={save}
-            className="inline-flex min-h-[44px] items-center rounded-card border border-brand-cyan bg-brand-cyan/10 px-4 text-sm font-semibold text-ink hover:bg-brand-cyan/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-50"
+            className="inline-flex min-h-[44px] items-center border border-accent bg-accent/10 px-4 text-sm font-semibold text-ink hover:bg-accent/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
           >
             Save page details
           </button>

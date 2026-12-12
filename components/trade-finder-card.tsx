@@ -223,7 +223,7 @@ export function TradeFinderCard({
     // along the top edge, and a corner glow. Everything around it is flat by
     // comparison, which is what makes this read as the thing to look at.
     <article
-      className="relative overflow-hidden rounded-modal border border-line-accent bg-surface/70 p-4 shadow-[0_0_70px_-45px_rgba(168,85,247,0.9)] sm:p-6"
+      className="relative overflow-hidden border border-line-accent bg-surface/70 p-4 sm:p-6"
       style={{
         backgroundImage:
           "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.14) 0%, transparent 58%), radial-gradient(ellipse at 100% 0%, rgba(34, 211, 238, 0.12) 0%, transparent 62%)",
@@ -241,7 +241,7 @@ export function TradeFinderCard({
       <div className="flex flex-wrap items-center gap-2">
         <AcceptanceBadge suggestion={suggestion} />
         {leagueLabel && (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-xs font-medium text-ink-muted">
+          <span className="inline-flex items-center gap-1.5 border border-line px-2.5 py-1 text-xs font-medium text-ink-muted">
             <Trophy aria-hidden="true" className="h-3 w-3" />
             {leagueLabel}
           </span>
@@ -254,7 +254,7 @@ export function TradeFinderCard({
           // Real text, not an aria-label on a span (which screen readers may
           // ignore): the words "Them:" are visible, so they name the chip for
           // everyone.
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-xs font-medium text-ink-muted">
+          <span className="inline-flex items-center gap-1.5 border border-line px-2.5 py-1 text-xs font-medium text-ink-muted">
             <Users aria-hidden="true" className="h-3 w-3" />
             Them: {suggestion.counterparty.statusLabel}
           </span>
@@ -277,7 +277,7 @@ export function TradeFinderCard({
                 <Link
                   href={`/tools/manager-pulse/${encodeURIComponent(suggestion.counterparty.ownerHandle)}`}
                   aria-label={`Full Manager Pulse report for ${suggestion.counterparty.teamName}`}
-                  className="inline-flex min-h-11 items-center font-semibold text-brand-cyan underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                  className="inline-flex min-h-11 items-center font-semibold text-accent underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   Full Manager Pulse report
                 </Link>
@@ -301,7 +301,7 @@ export function TradeFinderCard({
         <Link
           href={teamHref}
           aria-label={`Open ${suggestion.counterparty.teamName}`}
-          className="font-semibold text-brand-cyan underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="font-semibold text-accent underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           {suggestion.counterparty.teamName}
         </Link>
@@ -319,10 +319,10 @@ export function TradeFinderCard({
           replaces the "Why this one:" lead-in, which was three words spent
           saying what the box already says. */}
       {suggestion.rationale && (
-        <div className="mt-3 flex gap-2.5 rounded-card border border-brand-purple/30 bg-brand-purple/[0.06] p-3">
+        <div className="mt-3 flex gap-2.5 border border-violet-ink/30 bg-violet/[0.06] p-3">
           <ScanSearch
             aria-hidden="true"
-            className="mt-0.5 h-4 w-4 shrink-0 text-brand-purple"
+            className="mt-0.5 h-4 w-4 shrink-0 text-violet-ink"
           />
           <p className="text-sm leading-relaxed text-ink-muted">
             <span className="sr-only">Why this one: </span>
@@ -366,14 +366,14 @@ export function TradeFinderCard({
         <Link
           href={builderHref}
           aria-label="Open this trade in the builder to change any piece"
-          className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-card border border-line-accent bg-surface px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="mt-3 inline-flex min-h-11 items-center gap-2 border border-line-accent bg-surface px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-accent/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
-          <Wrench aria-hidden="true" className="h-4 w-4 text-brand-cyan" />
+          <Wrench aria-hidden="true" className="h-4 w-4 text-accent" />
           <span aria-hidden="true">Change a piece</span>
         </Link>
       )}
 
-      <h4 className="mt-5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.16em] text-brand-cyan">
+      <h4 className="mt-5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.16em] text-accent">
         <Target aria-hidden="true" className="h-3.5 w-3.5" />
         What it does
       </h4>
@@ -386,7 +386,7 @@ export function TradeFinderCard({
         const lineupDelta = simulated?.lineupDelta ?? suggestion.mine.lineupDelta;
         return (
           <>
-            <div className="mt-2 rounded-card border border-line-accent bg-base/40 px-3 py-3">
+            <div className="mt-2 border border-line-accent bg-ground/40 px-3 py-3">
               <p className="font-mono text-4xl font-black leading-none tabular-nums text-ink sm:text-5xl">
                 {hero.figure}
               </p>
@@ -450,7 +450,7 @@ export function TradeFinderCard({
       )}
 
       {suggestion.caveats.length > 0 && (
-        <div className="mt-4 rounded-card border border-line bg-base/40 p-3">
+        <div className="mt-4 border border-line bg-ground/40 p-3">
           <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.16em] text-ink-muted">
             <Info aria-hidden="true" className="h-3.5 w-3.5" />
             Worth knowing
@@ -469,11 +469,11 @@ export function TradeFinderCard({
           because the clipboard can be blocked, and without it a reader who
           cannot copy has no way to reach the message at all. */}
       <details className="mt-4 border-t border-line pt-3">
-        <summary className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-xs font-bold uppercase tracking-[0.16em] text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan">
+        <summary className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-xs font-bold uppercase tracking-[0.16em] text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
           <MessageSquareText aria-hidden="true" className="h-3.5 w-3.5" />
           The message
         </summary>
-        <p className="mt-1.5 whitespace-pre-line rounded-card border border-line bg-base/50 p-3 text-sm leading-relaxed text-ink-muted">
+        <p className="mt-1.5 whitespace-pre-line border border-line bg-ground/50 p-3 text-sm leading-relaxed text-ink-muted">
           {suggestion.pitch}
         </p>
       </details>
@@ -495,7 +495,7 @@ function AcceptanceBadge({ suggestion }: { suggestion: TradeSuggestion }) {
   const tone = likely
     ? "border-signal-success/50 bg-signal-success/10 text-signal-success"
     : worthAsking
-      ? "border-brand-cyan/50 bg-brand-cyan/10 text-brand-cyan"
+      ? "border-accent/50 bg-accent/10 text-accent"
       : "border-line text-ink-muted";
   // A third signal beside the word and the hue, so the three bands are told
   // apart with no color perception at all: a filled check for the one they
@@ -504,7 +504,7 @@ function AcceptanceBadge({ suggestion }: { suggestion: TradeSuggestion }) {
   const Icon = likely ? CheckCircle2 : worthAsking ? CircleHelp : CircleDashed;
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold ${tone}`}
+      className={`inline-flex items-center gap-1.5 border px-2.5 py-1 text-xs font-bold ${tone}`}
     >
       <Icon aria-hidden="true" className="h-3.5 w-3.5" />
       {ACCEPTANCE_LABEL[suggestion.acceptance]}
@@ -531,15 +531,15 @@ function AssetColumn({
     // read. The heading still says it, because a tint is not a label.
     <section
       aria-label={`${title}, ${assets.length} ${assets.length === 1 ? "asset" : "assets"}, worth ${fmtValue(total)} in total`}
-      className={`rounded-card border p-3 ${
+      className={`border p-3 ${
         incoming
-          ? "border-brand-cyan/30 bg-brand-cyan/[0.04]"
-          : "border-brand-purple/30 bg-brand-purple/[0.04]"
+          ? "border-accent/30 bg-accent/[0.04]"
+          : "border-violet-ink/30 bg-violet/[0.04]"
       }`}
     >
       <h4
         className={`flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.16em] ${
-          incoming ? "text-brand-cyan" : "text-brand-purple"
+          incoming ? "text-accent" : "text-violet-ink"
         }`}
       >
         <Icon aria-hidden="true" className="h-3.5 w-3.5" />
@@ -573,14 +573,14 @@ function AssetColumn({
  */
 function AssetRow({ asset }: { asset: SuggestionAsset }) {
   const shell =
-    "flex items-center gap-2.5 rounded-card border border-line bg-surface-elevated p-2";
+    "flex items-center gap-2.5 border border-line bg-surface-elevated p-2";
 
   if (asset.kind === "pick") {
     return (
       <div className={shell}>
         <span
           aria-hidden="true"
-          className={`flex h-10 w-10 shrink-0 items-center justify-center border border-brand-cyan/40 bg-brand-cyan/10 text-[11px] font-extrabold text-brand-cyan ${PLAYER_PHOTO_RADIUS}`}
+          className={`flex h-10 w-10 shrink-0 items-center justify-center border border-accent/40 bg-accent/10 text-[11px] font-extrabold text-accent ${PLAYER_PHOTO_RADIUS}`}
         >
           {ordinal(asset.round)}
         </span>
@@ -629,7 +629,7 @@ function AssetRow({ asset }: { asset: SuggestionAsset }) {
           {asset.position && (
             <span
               aria-hidden="true"
-              className={`rounded-md px-1.5 py-0.5 text-[10px] font-extrabold tracking-[0.1em] ${
+              className={`px-1.5 py-0.5 text-[10px] font-extrabold tracking-[0.1em] ${
                 colorKey ? POSITION_BADGE[colorKey] : POSITION_BADGE_FALLBACK
               }`}
             >
@@ -667,7 +667,7 @@ function Readout({
   positive: boolean;
 }) {
   return (
-    <div className="rounded-card border border-line bg-base/40 px-2.5 py-2">
+    <div className="border border-line bg-ground/40 px-2.5 py-2">
       <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
         {label}
       </dt>

@@ -112,10 +112,10 @@ export function MatchupRow({
 
   return (
     <article
-      className={`group relative overflow-hidden rounded-modal border bg-surface/50 p-3 transition-colors sm:p-4 ${
+      className={`group relative overflow-hidden border bg-surface/50 p-3 transition-colors sm:p-4 ${
         raised ? ELEVATED_BORDER : FLAT_BORDER
       } ${stateEdgeClass({ isFinal, isCurrent })} ${
-        away !== null ? "hover:border-brand-cyan/60 hover:bg-surface/80" : ""
+        away !== null ? "hover:border-accent/60 hover:bg-surface/80" : ""
       }`}
       style={raised ? ELEVATED_WASH : undefined}
     >
@@ -123,7 +123,7 @@ export function MatchupRow({
 
       <div className="flex flex-wrap items-center gap-2">
         {raised && (
-          <span className="rounded-full border border-brand-cyan/50 bg-brand-cyan/10 px-2.5 py-1 text-xs font-bold text-brand-cyan">
+          <span className="border border-accent/50 bg-accent/10 px-2.5 py-1 text-xs font-bold text-accent">
             This week
           </span>
         )}
@@ -139,7 +139,7 @@ export function MatchupRow({
         ) : (
           <Link
             href={href}
-            className="rounded-sm after:absolute after:inset-0 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="after:absolute after:inset-0 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <span className="sr-only">Week {week}: </span>
             {home.teamName} <span className="text-ink-muted">vs</span> {away.teamName}
@@ -167,7 +167,7 @@ export function MatchupRow({
       ) : (
         !isFinal &&
         homeProb !== null && (
-          <div className="mt-3 rounded-card border border-line bg-base/40 px-3 py-2.5">
+          <div className="mt-3 border border-line bg-ground/40 px-3 py-2.5">
             <WinProbBar
               homeName={home.teamName}
               awayName={away.teamName}
@@ -189,7 +189,7 @@ export function MatchupRow({
       {away !== null && (
         <p
           aria-hidden="true"
-          className="mt-3 flex items-center gap-1.5 border-t border-line/70 pt-2.5 text-xs font-semibold text-brand-cyan"
+          className="mt-3 flex items-center gap-1.5 border-t border-line/70 pt-2.5 text-xs font-semibold text-accent"
         >
           <Users className="h-3.5 w-3.5" />
           {isFinal ? "View both lineups and what sat on the bench" : "View both starting lineups"}
@@ -225,7 +225,7 @@ function SideRow({
       : null;
 
   return (
-    <div className="flex items-start gap-2.5 rounded-card border border-line bg-base/40 px-2.5 py-2 sm:px-3">
+    <div className="flex items-start gap-2.5 border border-line bg-ground/40 px-2.5 py-2 sm:px-3">
       <SleeperAvatar avatarId={side.ownerAvatarId} title={side.teamName} size={32} />
 
       <div className="min-w-0 flex-1">

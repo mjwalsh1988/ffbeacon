@@ -32,9 +32,9 @@ export function WeekStrip({ currentWeek, activeWeek }: { currentWeek: number; ac
               <Link
                 href={weekPath(week) as Route}
                 aria-current={active ? "page" : undefined}
-                className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border px-3.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
+                className={`inline-flex min-h-11 min-w-11 items-center justify-center border px-3.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                   active
-                    ? "border-brand-cyan bg-brand-cyan/15 text-brand-cyan underline decoration-2 underline-offset-4"
+                    ? "border-accent bg-accent/15 text-accent underline decoration-2 underline-offset-4"
                     : "border-line bg-surface/70 text-ink-muted hover:border-line-accent hover:text-ink"
                 }`}
               >

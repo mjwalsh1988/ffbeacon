@@ -45,9 +45,22 @@ import { OFFENSE_POSITIONS, type IdpPosition } from "@/lib/site";
 import type { ReactNode } from "react";
 import type { PulsePosition } from "@/lib/power-pulse/types";
 
-/** Player A is purple, player B is cyan, everywhere in the tool. */
-export const SERIES_A = "#A855F7";
-export const SERIES_B = "#22D3EE";
+/** Series colors are theme tokens as CSS variables, so a chart follows the edition. */
+const INK = "rgb(var(--c-ink))";
+const MUTED = "rgb(var(--c-ink-muted))";
+const SUBTLE = "rgb(var(--c-ink-subtle))";
+const VIOLET = "rgb(var(--c-violet-ink))";
+const ACCENT = "rgb(var(--c-accent))";
+const FLARE = "rgb(var(--c-flare-ink))";
+const INK_SOFT = "rgb(var(--c-ink) / 0.75)";
+const INK_FAINT = "rgb(var(--c-ink) / 0.55)";
+const MUTED_SOFT = "rgb(var(--c-ink-muted) / 0.7)";
+const VIOLET_SOFT = "rgb(var(--c-violet-ink) / 0.7)";
+const FLARE_SOFT = "rgb(var(--c-flare-ink) / 0.7)";
+
+/** Player A is solid with a circle marker (violet), player B dashed with a square (accent). */
+export const SERIES_A = VIOLET;
+export const SERIES_B = ACCENT;
 
 export function ChartFigure({
   title,
@@ -78,11 +91,11 @@ export function ChartFigure({
 }) {
   const Title = (`h${titleLevel}` as const) as "h3" | "h4" | "h5";
   return (
-    <figure className="rounded-card border border-line bg-base/40 p-4">
+    <figure className="border-t-3 border-line pt-3">
       <figcaption>
-        <Title className="text-sm font-semibold text-ink">{title}</Title>
+        <Title className="text-[17px] font-bold text-ink">{title}</Title>
         {description && (
-          <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">{description}</p>
+          <p className="mt-0.5 text-[15px] leading-normal text-ink-muted">{description}</p>
         )}
       </figcaption>
 
@@ -92,14 +105,14 @@ export function ChartFigure({
       <div className="mt-3">{children}</div>
 
       <details className="mt-3 group">
-        <summary className="inline-flex min-h-11 cursor-pointer items-center text-xs font-medium text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan">
+        <summary className="inline-flex min-h-11 cursor-pointer items-center text-[15px] font-bold text-ink underline underline-offset-2">
           {tableLabel}
         </summary>
         {/* Focusable and named: Chrome does not make a scroll container
             reachable by keyboard on its own, so without tabIndex the right-hand
             columns of a wide table are unreachable without a pointer. */}
         <div
-          className="mt-2 overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan"
+          className="ss-scroll mt-2 overflow-x-auto"
           tabIndex={0}
           role="region"
           aria-label={`${title}, the numbers`}
@@ -120,15 +133,15 @@ export function SeriesLegend({
   bName: string;
 }) {
   return (
-    <ul role="list" className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-medium">
-      <li className="flex items-center gap-1.5 text-brand-purple">
+    <ul role="list" className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] font-semibold">
+      <li className="flex items-center gap-1.5 text-ink">
         <svg aria-hidden="true" width="18" height="8" viewBox="0 0 18 8" className="pointer-events-none">
           <line x1="0" y1="4" x2="18" y2="4" stroke={SERIES_A} strokeWidth="2" />
           <circle cx="9" cy="4" r="3" fill={SERIES_A} />
         </svg>
         {aName}
       </li>
-      <li className="flex items-center gap-1.5 text-brand-cyan">
+      <li className="flex items-center gap-1.5 text-ink">
         <svg aria-hidden="true" width="18" height="8" viewBox="0 0 18 8" className="pointer-events-none">
           <line
             x1="0"
@@ -158,21 +171,19 @@ export function DataTable({
   children: ReactNode;
 }) {
   return (
-    <table className="w-full min-w-[18rem] border-collapse text-left text-xs">
+    <table className="ss-table min-w-[18rem] text-left">
       <caption className="sr-only">{caption}</caption>
       <thead>
-        <tr className="border-b border-line text-[10px] uppercase tracking-wide text-ink-subtle">
-          {head}
-        </tr>
+        <tr>{head}</tr>
       </thead>
-      <tbody className="divide-y divide-line/60">{children}</tbody>
+      <tbody>{children}</tbody>
     </table>
   );
 }
 
 export function Th({ children, numeric }: { children: ReactNode; numeric?: boolean }) {
   return (
-    <th scope="col" className={`py-1.5 pr-3 font-semibold ${numeric ? "text-right" : ""}`}>
+    <th scope="col" className={numeric ? "!text-right" : ""}>
       {children}
     </th>
   );
@@ -180,7 +191,7 @@ export function Th({ children, numeric }: { children: ReactNode; numeric?: boole
 
 export function Td({ children, numeric }: { children: ReactNode; numeric?: boolean }) {
   return (
-    <td className={`py-1.5 pr-3 text-ink-muted ${numeric ? "text-right tabular-nums" : ""}`}>
+    <td className={numeric ? "ss-fig !text-right" : ""}>
       {children}
     </td>
   );
@@ -218,7 +229,7 @@ export function makeScale(min: number, max: number, from: number, to: number) {
  */
 export function ChartEmpty({ children }: { children: ReactNode }) {
   return (
-    <p className="rounded-card border border-dashed border-line bg-base/40 px-4 py-6 text-sm text-ink-muted">
+    <p className="border-2 border-dashed border-line px-4 py-6 text-[15px] text-ink-muted">
       {children}
     </p>
   );
@@ -235,8 +246,10 @@ export function ChartEmpty({ children }: { children: ReactNode }) {
  * as distinct from its dash pattern and its marker.
  */
 export type SeriesStyle = {
-  /** Hex stroke/fill color. */
+  /** Stroke/fill color as a token CSS variable, e.g. rgb(var(--c-ink)). */
   color: string;
+  /** The same hue as a night-edition hex, for the share image (Satori reads no CSS variables). */
+  imageColor?: string;
   /** SVG stroke-dasharray, or null for a solid line. */
   dash: string | null;
   marker:
@@ -254,78 +267,31 @@ export type SeriesStyle = {
 };
 
 /**
- * The Positional WAR palette. Chosen per the dataviz skill's color formula:
- * a fixed categorical order (never cycled), each hue picked for the job of
- * carrying series identity, dash and marker carrying the same identity a
- * second way.
+ * The Positional WAR palette. Colors are Signal Sheet tokens written as CSS
+ * variables (rgb(var(--c-ink)) and friends), so a chart follows the reader's
+ * edition. Color is the weakest channel here: every series also carries its own
+ * dash pattern and marker shape (and the charts print direct labels or a
+ * legend), so remove color entirely (grayscale, forced colors, a printed page)
+ * and every series still reads as distinct. chart-kit.test.ts holds the
+ * pairwise-distinct rule for color, dash and marker.
  *
- * QB and RB are pinned to the two FF Beacon brand colors (purple, cyan) rather
- * than assigned by rank, so they never move between leagues. The other four
- * were chosen and verified with the skill's validator
- * (dataviz/scripts/validate_palette.js) against this project's actual dark
- * surface: bg-surface/50 (#0F0F1A at 50%) composited over bg-base (#07070D)
- * resolves to #0B0B14, which is the surface every ratio below is measured
- * against, not the validator's lighter #1a1a19 default.
- *
- * Contrast is checked at the plan's own bar (WCAG AA text contrast, 4.5:1
- * minimum, per docs/league-pulse/league-pulse-positional-war-plan.md section 11.4), which
- * is stricter than the dataviz skill's 3:1 mark-contrast relief band. All six
- * clear 4.5:1; five of six clear AAA (7:1). QB is brand-fixed purple and
- * clears AA only (4.95:1), which the plan anticipates ("AAA where the hue
- * allows").
- *
- * Validator results for this exact set, order QB/RB/WR/TE/K/DEF, adjacent
- * pairs (the skill's default pairing rule for line and bar charts):
- *   - CVD separation:      PASS, worst adjacent pair K<->TE, DeltaE 17.4 (protan),
- *                           target is 8.0
- *   - Normal-vision floor: PASS, worst adjacent pair K<->TE, DeltaE 26.9,
- *                           floor is 15.0
- *   - Chroma floor:        PASS, all six >= 0.10 OKLCH C
- *   - Lightness band:      FAIL against the skill's default dark band
- *                           (OKLCH L 0.48-0.67). This is a deliberate,
- *                           documented deviation: that band is tuned to the
- *                           skill's own #1a1a19 reference dark surface, and
- *                           this project's near-black composited panel
- *                           (#0B0B14) needs lighter, higher-L colors to clear
- *                           the plan's mandatory 4.5:1 AA text contrast. The
- *                           checks that actually predict confusability (CVD
- *                           separation, the normal-vision floor, chroma) all
- *                           pass with wide margins, which is why this
- *                           deviation is accepted rather than reworked.
- *   - All-pairs (informational only; the skill scopes line charts to adjacent
- *     pairs, not all-pairs): WR<->K sits at DeltaE 9.5 under simulated CVD
- *     (still above the 8.0 target) but 12.5 under normal vision (below the
- *     15.0 floor), since both are warm orange/rose hues and Positional WAR's
- *     six curves can cross so any two series can end up visually adjacent.
- *     Every attempted reassignment that fixed this pair broke an adjacent
- *     pair elsewhere (RB's cyan and TE's blue collapse together once TE
- *     moves), which matches the skill's own note that six-plus series rarely
- *     clear an all-pairs gate. The mandatory per-series dash pattern and
- *     marker shape below is the sanctioned mitigation for this residual risk
- *     ("legal only with secondary encoding"), and every series ships both.
+ * `imageColor` is the same hue as a plain night-edition hex, for the one place
+ * that cannot read CSS variables: the Satori-rendered share image, which draws
+ * on the night ground. The on-page charts use `color`.
  */
 export const POSITION_SERIES: Record<PulsePosition | IdpPosition, SeriesStyle> = {
-  // Brand purple, fixed. Contrast vs #0B0B14: 4.95:1 (AA).
-  QB: { color: "#A855F7", dash: null, marker: "circle" },
-  // Brand cyan, fixed. Contrast vs #0B0B14: 10.84:1 (AAA).
-  RB: { color: "#22D3EE", dash: "8 4", marker: "square" },
-  // Orange. Contrast vs #0B0B14: 8.65:1 (AAA).
-  WR: { color: "#FB923C", dash: "2 3", marker: "diamond" },
-  // Blue. Contrast vs #0B0B14: 7.70:1 (AAA).
-  TE: { color: "#60A5FA", dash: "6 2 2 2", marker: "triangle" },
-  // Rose. Contrast vs #0B0B14: 7.28:1 (AAA).
-  K: { color: "#FB7185", dash: "1 4", marker: "cross" },
-  // Yellow. Contrast vs #0B0B14: 14.86:1 (AAA).
-  DEF: { color: "#FDE047", dash: "10 3 2 3 2 3", marker: "star" },
+  QB: { color: INK, imageColor: "#EDEEE9", dash: null, marker: "circle" },
+  RB: { color: VIOLET, imageColor: "#B9A4FF", dash: "8 4", marker: "square" },
+  WR: { color: ACCENT, imageColor: "#EEF23B", dash: "2 3", marker: "diamond" },
+  TE: { color: FLARE, imageColor: "#FF8A73", dash: "6 2 2 2", marker: "triangle" },
+  K: { color: MUTED, imageColor: "#C4C6BF", dash: "1 4", marker: "cross" },
+  DEF: { color: SUBTLE, imageColor: "#A5A8A0", dash: "10 3 2 3 2 3", marker: "star" },
   // The three defensive curves draw on their OWN chart (plan R-10), so they
   // need to separate from each other first; they are also distinct from the
   // six above in color, dash and marker, which chart-kit.test.ts holds.
-  // Lime (tailwind position.dl). Contrast vs #0B0B14: 12.99:1 (AAA).
-  DL: { color: "#A3E635", dash: "4 2", marker: "pentagon" },
-  // Fuchsia (position.lb). Contrast vs #0B0B14: 7.96:1 (AAA).
-  LB: { color: "#E879F9", dash: "12 3", marker: "triangle-down" },
-  // Indigo (position.db). Contrast vs #0B0B14: 6.57:1 (AA).
-  DB: { color: "#818CF8", dash: "3 2 8 2", marker: "hourglass" },
+  DL: { color: INK_SOFT, imageColor: "#B2B3AF", dash: "4 2", marker: "pentagon" },
+  LB: { color: VIOLET_SOFT, imageColor: "#9C8AD6", dash: "12 3", marker: "triangle-down" },
+  DB: { color: FLARE_SOFT, imageColor: "#D97A66", dash: "3 2 8 2", marker: "hourglass" },
 };
 
 /**
@@ -335,37 +301,18 @@ export const POSITION_SERIES: Record<PulsePosition | IdpPosition, SeriesStyle> =
  * position: this palette carries no positional meaning.
  *
  * The first six entries are POSITION_SERIES's own six styles, read out in
- * OFFENSE_POSITIONS order, because that six-way set is already the validated
- * distinguishable set this file documents above (CVD separation, the
- * normal-vision floor, and chroma all hold, and every entry already carries
- * its own dash and marker). Two more are appended for players seven and
- * eight, per docs/seo/who-should-i-start-and-site-seo-plan.md section 2.7: a
- * solid gray with a plus marker, a dotted white with a hexagon marker. Both
- * reuse existing FF Beacon ink tokens rather than inventing new hex values,
- * and both are checked with this file's own contrast formula against the
- * same composited panel background the six above are checked against
- * (bg-surface/50 over bg-base resolves to #0B0B14). This project ships one
- * theme only (dark; there is no light `data-theme` anywhere in the app), so
- * there is no second background to re-check against:
- *   - Player 7, ink.muted  #A8A8B8: 8.35:1 (AAA)
- *   - Player 8, ink.DEFAULT #F4F4F8: 17.85:1 (AAA)
- * Both clear the plan's mandatory 4.5:1 AA bar with wide margin. Player 8's
- * dash ("1 3") is deliberately tighter than K's dotted rose ("1 4") so the
- * two dotted series in an eight-up chart do not read as one dash style in
- * two colors. The marker shapes are new paths in markerPath() below and are
- * geometrically distinct from all six above, including from "cross" (K's
- * marker, which despite its name already draws a blockier plus sign): the
- * new "plus" is a slimmer, larger cross than "cross" draws.
+ * OFFENSE_POSITIONS order. Players seven and eight add a solid muted line with
+ * a plus marker and a tight dotted ink line with a hexagon marker. Player 8's
+ * dash ("1 3") is deliberately tighter than K's dotted line ("1 4") so the two
+ * dotted series in an eight-up chart do not read as one dash style.
  */
 export const PLAYER_SERIES: SeriesStyle[] = [
   // The six offensive styles only: this palette is for an N-player comparison
   // of offensive players, and spreading the widened PULSE_POSITIONS would
   // silently shift players seven and eight (plan hazard E).
   ...OFFENSE_POSITIONS.map((position) => POSITION_SERIES[position]),
-  // Player 7. Solid gray (ink.muted). Contrast vs #0B0B14: 8.35:1 (AAA).
-  { color: "#A8A8B8", dash: null, marker: "plus" },
-  // Player 8. Dotted white (ink.DEFAULT). Contrast vs #0B0B14: 17.85:1 (AAA).
-  { color: "#F4F4F8", dash: "1 3", marker: "hexagon" },
+  { color: MUTED_SOFT, imageColor: "#9A9C96", dash: null, marker: "plus" },
+  { color: INK_FAINT, imageColor: "#CFD0CB", dash: "1 3", marker: "hexagon" },
 ];
 
 /**

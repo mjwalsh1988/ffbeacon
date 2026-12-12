@@ -127,14 +127,14 @@ export function StartSitBoard({
       {missingAlert && (
         <p
           role="alert"
-          className="rounded-card border border-signal-warning/40 bg-signal-warning/5 px-4 py-3 text-sm text-ink"
+          className="border border-signal-warning/40 bg-signal-warning/5 px-4 py-3 text-sm text-ink"
         >
           {missingAlert}
         </p>
       )}
 
       <div
-        className="relative overflow-hidden rounded-modal border border-brand-cyan/30 bg-gradient-to-br from-brand-purple/[0.16] via-surface/70 to-brand-cyan/[0.10] px-5 py-5 sm:px-6"
+        className="relative overflow-hidden border border-accent/30 px-5 py-5 sm:px-6"
         style={{ boxShadow: "0 0 90px -50px rgba(34, 211, 238, 0.6)" }}
       >
         <span
@@ -145,7 +145,7 @@ export function StartSitBoard({
         <div className="flex items-start gap-4">
           <FeatureIconTile icon={Sparkles} size="md" />
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-cyan">The verdict</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">The verdict</p>
             <p role="status" className="mt-1 text-lg font-semibold leading-snug text-ink sm:text-2xl">
               {verdict.verdictLine}
             </p>
@@ -214,7 +214,7 @@ export function StartSitBoard({
         <ConfidenceMeter verdict={verdict} candidateById={candidateById} />
 
         {hasReasons && (
-          <div className="rounded-modal border border-line bg-surface/40 p-4 sm:p-5">
+          <div className="border border-line bg-surface/40 p-4 sm:p-5">
             <div className="mb-3 flex items-center gap-3">
               <FeatureIconTile icon={ListChecks} tone="purple" size="sm" />
               <h3 className="text-sm font-bold uppercase tracking-wide text-ink">Why</h3>
@@ -222,7 +222,7 @@ export function StartSitBoard({
             <ul role="list" className="space-y-2.5">
               {verdict.reasons.map((reason) => (
                 <li key={reason} className="flex gap-2.5 text-sm leading-relaxed text-ink-muted">
-                  <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-cyan" />
+                  <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 bg-lamp" />
                   <span>{reason}</span>
                 </li>
               ))}
@@ -319,7 +319,7 @@ function CardRow({
       tabIndex={0}
       role="region"
       aria-label="Start/sit player cards"
-      className="overflow-x-auto rounded-modal border border-line bg-surface/20 p-1 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-cyan"
+      className="overflow-x-auto border border-line bg-surface/20 p-1 focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus"
     >
       <p className="sr-only">
         A horizontally scrolling row of {orderedIds.length} player cards, starters first. Use the &quot;Show as a
@@ -372,14 +372,14 @@ function ConfidenceMeter({
   const measured = verdict.confidence != null && lastStarter && firstBench;
 
   return (
-    <div className="rounded-modal border border-line bg-surface/40 p-4 sm:p-5">
+    <div className="border border-line bg-surface/40 p-4 sm:p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <FeatureIconTile icon={Gauge} size="sm" />
           <h3 className="text-sm font-bold uppercase tracking-wide text-ink">Confidence</h3>
         </div>
         {measured && (
-          <span className="rounded-full border border-line-accent/50 bg-base px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-ink">
+          <span className="border border-line-accent/50 bg-ground px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-ink">
             {START_SIT_CALL_LABEL_TEXT[verdict.callLabel]}
           </span>
         )}

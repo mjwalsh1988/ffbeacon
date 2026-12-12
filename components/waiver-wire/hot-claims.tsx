@@ -42,9 +42,9 @@ function RangeBar({ p25, p50, p75 }: { p25: number; p50: number; p75: number }) 
   const left = Math.max(0, Math.min(100, p25));
   const width = Math.max(1.5, Math.min(100, p75) - left);
   return (
-    <span aria-hidden="true" className="relative mt-2 block h-2 w-full rounded-full bg-ink/10">
+    <span aria-hidden="true" className="relative mt-2 block h-2 w-full bg-ink/10">
       <span
-        className="absolute inset-y-0 rounded-full"
+        className="absolute inset-y-0 "
         style={{
           left: `${left}%`,
           width: `${width}%`,
@@ -53,7 +53,7 @@ function RangeBar({ p25, p50, p75 }: { p25: number; p50: number; p75: number }) 
         }}
       />
       <span
-        className="absolute -top-0.5 h-3 w-0.5 rounded-full bg-ink"
+        className="absolute -top-0.5 h-3 w-0.5 bg-ink"
         style={{ left: `calc(${Math.max(0, Math.min(100, p50))}% - 1px)` }}
       />
     </span>
@@ -85,7 +85,7 @@ function NameLink({ claim, rank }: { claim: HotClaim; rank: number | null }) {
       {rank != null && <span className="sr-only">Number {rank}: </span>}
       <Link
         href={`/players/${claim.slug}`}
-        className="underline-offset-2 after:absolute after:inset-0 after:z-[1] after:rounded-2xl after:content-[''] hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="underline-offset-2 after:absolute after:inset-0 after:z-[1] after:content-[''] hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         {claim.name}
       </Link>
@@ -119,7 +119,7 @@ export function HotClaims({
   return (
     <section
       aria-labelledby={headingId}
-      className="relative overflow-hidden rounded-3xl border border-line bg-surface/40 p-4 sm:p-6"
+      className="relative overflow-hidden border border-line bg-surface/40 p-4 sm:p-6"
     >
       <span
         aria-hidden="true"
@@ -131,13 +131,13 @@ export function HotClaims({
       />
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute -right-20 -top-20 h-60 w-60 rounded-full opacity-15 blur-3xl"
+        className="pointer-events-none absolute -right-20 -top-20 h-60 w-60 opacity-15 blur-3xl"
         style={{ background: "#F59E0B" }}
       />
 
       <div className="relative flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-purple">
+          <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-violet-ink">
             <Flame aria-hidden="true" className="h-3.5 w-3.5" />
             Real claims, {weeks}
           </p>
@@ -157,25 +157,25 @@ export function HotClaims({
           return (
             <li
               key={claim.playerId}
-              className="relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-base/60 p-4 transition-colors hover:border-line-accent"
+              className="relative flex min-w-0 flex-col overflow-hidden border border-line bg-ground/60 p-4 transition-colors hover:border-line-accent"
             >
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full opacity-25 blur-2xl"
+                className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 opacity-25 blur-2xl"
                 style={{ background: hue }}
               />
               <div className="flex items-center gap-3">
                 <span aria-hidden="true" className="relative shrink-0">
                   <span
-                    className="block rounded-full p-[2px]"
+                    className="block p-[2px]"
                     style={{ backgroundImage: `linear-gradient(140deg, ${hue} 0%, ${hue}33 100%)` }}
                   >
-                    <span className="block overflow-hidden rounded-full bg-base">
+                    <span className="block overflow-hidden bg-ground">
                       <PlayerHeadshot sleeperId={claim.sleeperId} name="" size={48} />
                     </span>
                   </span>
                   <span
-                    className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border-2 border-base"
+                    className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center border-2 border-ground"
                     style={{ background: PODIUM_TONE[i] }}
                   >
                     <Medal className="h-3.5 w-3.5 text-[#07070D]" />
@@ -194,7 +194,7 @@ export function HotClaims({
               </div>
               <p className="relative mt-4 flex items-baseline gap-2">
                 <span
-                  className="bg-clip-text font-mono text-4xl font-bold tabular-nums text-transparent forced-colors:text-ink"
+                  className="font-mono text-4xl font-bold tabular-nums forced-colors:text-ink"
                   style={{ backgroundImage: "linear-gradient(120deg, #F4F4F8 0%, #FBBF24 50%, #A855F7 100%)" }}
                 >
                   {whole(claim.market.p50)}%
@@ -221,7 +221,7 @@ export function HotClaims({
             return (
               <li
                 key={claim.playerId}
-                className="relative grid grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-2xl border border-line/70 bg-base/40 px-3 py-2.5 transition-colors hover:border-line-accent"
+                className="relative grid grid-cols-[auto_minmax(0,1fr)] gap-3 border border-line/70 bg-ground/40 px-3 py-2.5 transition-colors hover:border-line-accent"
               >
                 <span className="flex items-center gap-2">
                   <span className="w-5 text-right font-mono text-xs font-bold text-ink-subtle">
@@ -230,10 +230,10 @@ export function HotClaims({
                   </span>
                   <span
                     aria-hidden="true"
-                    className="block rounded-full p-[1.5px]"
+                    className="block p-[1.5px]"
                     style={{ background: hue }}
                   >
-                    <span className="block overflow-hidden rounded-full bg-base">
+                    <span className="block overflow-hidden bg-ground">
                       <PlayerHeadshot sleeperId={claim.sleeperId} name="" size={32} />
                     </span>
                   </span>

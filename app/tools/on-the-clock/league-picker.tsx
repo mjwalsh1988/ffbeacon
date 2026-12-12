@@ -154,7 +154,7 @@ export function LeaguePicker({
           type="button"
           onClick={onRefresh}
           disabled={loading || refreshing}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-card border border-line bg-base px-3 py-2 text-sm font-semibold text-ink transition-colors hover:border-brand-cyan/60 hover:text-brand-cyan disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-3 py-2 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           <RefreshCw
             aria-hidden="true"
@@ -225,7 +225,7 @@ export function LeaguePicker({
               <section key={stage} aria-label={groupHeading}>
                 <h3 className="text-sm font-bold uppercase tracking-[0.14em] text-ink-muted">
                   {stage === "drafting" ? (
-                    <span className="text-brand-cyan">{groupHeading}</span>
+                    <span className="text-accent">{groupHeading}</span>
                   ) : (
                     groupHeading
                   )}
@@ -237,10 +237,10 @@ export function LeaguePicker({
                       <button
                         type="button"
                         onClick={() => onSelect(l)}
-                        className={`group flex w-full items-center justify-between gap-3 rounded-card border p-4 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
+                        className={`group flex w-full items-center justify-between gap-3 border p-4 text-left transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                           completed
-                            ? "border-line/70 bg-surface/30 opacity-80 hover:border-brand-cyan/50 hover:opacity-100"
-                            : "border-line bg-surface/60 hover:border-brand-cyan/60"
+                            ? "border-line/70 bg-surface/30 opacity-80 hover:border-accent/50 hover:opacity-100"
+                            : "border-line bg-surface/60 hover:border-accent/60"
                         }`}
                       >
                         {/* First child of the card, so every card in the grid
@@ -268,10 +268,10 @@ export function LeaguePicker({
                             <span
                               className={
                                 stage === "drafting"
-                                  ? "rounded-full border border-brand-cyan/40 px-2 py-0.5 font-medium text-brand-cyan"
+                                  ? "border border-accent/40 px-2 py-0.5 font-medium text-accent"
                                   : completed
-                                    ? "inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 font-medium text-ink-subtle"
-                                    : "rounded-full border border-line px-2 py-0.5 font-medium text-ink-muted"
+                                    ? "inline-flex items-center gap-1 border border-line px-2 py-0.5 font-medium text-ink-subtle"
+                                    : "border border-line px-2 py-0.5 font-medium text-ink-muted"
                               }
                             >
                               {completed && (
@@ -286,7 +286,7 @@ export function LeaguePicker({
                         </span>
                         <ArrowRight
                           aria-hidden="true"
-                          className="h-4 w-4 shrink-0 text-ink-subtle transition-colors group-hover:text-brand-cyan"
+                          className="h-4 w-4 shrink-0 text-ink-subtle transition-colors group-hover:text-accent"
                         />
                       </button>
                     </li>

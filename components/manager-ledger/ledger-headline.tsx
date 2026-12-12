@@ -43,7 +43,7 @@ function Tile({
 }) {
   return (
     <div
-      className={`rounded-card border bg-surface p-4 ${
+      className={`border bg-surface p-4 ${
         hero ? "border-line-accent sm:col-span-2" : "border-line"
       }`}
     >
@@ -76,14 +76,14 @@ export function LedgerHeadlineTiles({
         <Tile
           hero
           icon={CalendarCheck}
-          accent="text-brand-cyan"
+          accent="text-accent"
           label="Finished weeks"
           value={String(headline.gradedWeeks)}
           detail="Best ball sets every lineup itself, so this page grades waivers, trades and the draft."
         />
         <Tile
           icon={Users}
-          accent="text-brand-purple"
+          accent="text-violet-ink"
           label="Teams"
           value={String(teamCount)}
           detail="Every team in the league, graded on the same moves."
@@ -97,7 +97,7 @@ export function LedgerHeadlineTiles({
       <Tile
         hero
         icon={TrendingDown}
-        accent="text-brand-purple"
+        accent="text-violet-ink"
         label={words.winsLeftLabel}
         value={String(headline.winsLeftOnBench)}
         detail={
@@ -115,7 +115,7 @@ export function LedgerHeadlineTiles({
       />
       <Tile
         icon={Percent}
-        accent="text-brand-cyan"
+        accent="text-accent"
         label="Average started"
         value={
           headline.averageEfficiency === null

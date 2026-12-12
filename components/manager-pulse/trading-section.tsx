@@ -264,7 +264,7 @@ function AgeLean({ trading, lens }: { trading: ManagerTrading; lens: LeagueLens 
   const sampleNote = formatSample(trading.ageLeanSampleSize, "trade");
 
   return (
-    <div className="rounded-card border border-line bg-base/40 px-3 py-2.5">
+    <div className="border border-line bg-ground/40 px-3 py-2.5">
       <h3 className="text-sm font-semibold text-ink">
         Age lean, in years
         <span className="ml-2 text-xs font-normal text-ink-subtle">(Dynasty only)</span>
@@ -323,7 +323,7 @@ const VERDICT_BAR: Record<TradeVerdictBucket, string> = {
   slight_win: "bg-signal-success/55",
   even: "bg-ink-subtle/60",
   slight_loss: "bg-signal-warning/55",
-  clear_loss: "bg-signal-warning",
+  clear_loss: "bg-lamp",
   ungraded: "bg-line-accent",
 };
 
@@ -350,7 +350,7 @@ function VerdictChart({ counts }: { counts: TradeVerdictCounts }) {
     <div>
       {graded > 0 && (
         <p className="mb-2.5 flex items-baseline gap-2">
-          <span className="font-mono text-3xl font-extrabold tabular-nums text-brand-cyan">
+          <span className="font-mono text-3xl font-extrabold tabular-nums text-accent">
             {formatPercent(wins / graded)}
           </span>
           <span className="text-xs text-ink-muted">
@@ -501,12 +501,12 @@ function MiniFigure({
 }) {
   const toneClass =
     tone === "accent"
-      ? "text-brand-cyan"
+      ? "text-accent"
       : tone === "good"
         ? "text-signal-success"
         : "text-signal-warning";
   return (
-    <div className="rounded-card border border-line bg-surface/40 px-2.5 py-2">
+    <div className="border border-line bg-surface/40 px-2.5 py-2">
       <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">{label}</p>
       <p className={`mt-0.5 font-mono text-2xl font-extrabold tabular-nums ${toneClass}`}>
         {value}
@@ -547,7 +547,7 @@ function TradePartnerChart({ entries }: { entries: TradePartnerEntry[] }) {
       value: entry.tradeCount,
       display: `${entry.tradeCount}`,
       lead: index === 0,
-      barClass: index === 0 ? "bg-beacon" : "bg-brand-cyan/60",
+      barClass: index === 0 ? "bg-violet" : "bg-accent/60",
     };
   };
 
@@ -557,7 +557,7 @@ function TradePartnerChart({ entries }: { entries: TradePartnerEntry[] }) {
   return (
     <div>
       <p className="mb-2.5 flex items-baseline gap-2">
-        <span className="font-mono text-3xl font-extrabold tabular-nums text-brand-cyan">
+        <span className="font-mono text-3xl font-extrabold tabular-nums text-accent">
           {formatPercent(topThree / total)}
         </span>
         <span className="text-xs text-ink-muted">
@@ -570,7 +570,7 @@ function TradePartnerChart({ entries }: { entries: TradePartnerEntry[] }) {
 
       {rest.length > 0 && (
         <details className="group mt-2">
-          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center text-xs font-semibold text-brand-cyan transition-colors hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan">
+          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center text-xs font-semibold text-accent transition-colors hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
             <span className="group-open:hidden">Show the other {rest.length}</span>
             <span className="hidden group-open:inline">Show fewer</span>
           </summary>
@@ -656,7 +656,7 @@ function PatternGroup({
       </ul>
       {rest.length > 0 && (
         <details className="group mt-1.5">
-          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center text-xs font-semibold text-brand-cyan transition-colors hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan">
+          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center text-xs font-semibold text-accent transition-colors hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
             <span className="group-open:hidden">Show the other {rest.length}</span>
             <span className="hidden group-open:inline">Show fewer</span>
           </summary>
@@ -687,11 +687,11 @@ function PatternCard({
   const magnitude = formatPercent(Math.abs(entry.avgMarginPct) / 100, 0);
 
   return (
-    <li className="rounded-card border border-line bg-surface/40 px-3 py-2">
+    <li className="border border-line bg-surface/40 px-3 py-2">
       <div className="flex items-center gap-2">
         {entry.position && (
           <span
-            className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold ${badgeClass}`}
+            className={`shrink-0 px-1.5 py-0.5 text-[10px] font-bold ${badgeClass}`}
           >
             {entry.position}
           </span>

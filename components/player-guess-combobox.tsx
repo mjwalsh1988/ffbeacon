@@ -230,7 +230,7 @@ export function PlayerGuessCombobox({
 
   return (
     <div ref={wrapperRef} className="relative">
-      <label htmlFor={inputId} className="block text-sm font-medium text-ink">
+      <label htmlFor={inputId} className="ss-field-label">
         {label}
       </label>
       <input
@@ -254,9 +254,9 @@ export function PlayerGuessCombobox({
         onFocus={() => setOpen(true)}
         onKeyDown={onKeyDown}
         placeholder="Search for a player"
-        className="mt-2 min-h-11 w-full rounded-card border border-line bg-base px-3 py-2 text-base text-ink placeholder:text-ink-subtle caret-brand-purple focus:border-brand-purple focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm"
+        className="ss-field"
       />
-      <p id={helpId} className="mt-1 text-xs text-ink-subtle">
+      <p id={helpId} className="mt-1 text-[13px] text-ink-muted">
         {helpText}
       </p>
       <p id={statusId} aria-live="polite" className="sr-only">
@@ -268,7 +268,7 @@ export function PlayerGuessCombobox({
           id={listboxId}
           role="listbox"
           aria-label="Player search results"
-          className="absolute left-0 right-0 z-30 mt-1 max-h-72 overflow-y-auto rounded-card border border-line bg-surface shadow-2xl shadow-black/50"
+          className="absolute left-0 right-0 z-30 mt-1 max-h-72 ss-scroll overflow-y-auto border-2 border-line bg-ground"
         >
           {results.length === 0 ? (
             <li className="px-3 py-3 text-sm text-ink-subtle">
@@ -298,12 +298,12 @@ export function PlayerGuessCombobox({
                     e.preventDefault();
                     commit(r);
                   }}
-                  className={`flex min-h-11 items-center gap-3 px-3 py-2 text-sm transition-colors ${
+                  className={`flex min-h-11 items-center gap-3 border-b border-line px-3 py-2 text-[15px] ${
                     ruledOut
                       ? "cursor-not-allowed opacity-50"
                       : isActive
-                        ? "cursor-pointer bg-brand-purple/15 text-ink"
-                        : "cursor-pointer text-ink-muted"
+                        ? "cursor-pointer bg-ink text-ground"
+                        : "cursor-pointer text-ink hover:bg-wash"
                   }`}
                 >
                   <PlayerHeadshot sleeperId={r.sleeperId} name="" size={28} />
@@ -320,7 +320,7 @@ export function PlayerGuessCombobox({
                     </span>
                   </span>
                   {ruledOut && (
-                    <span className="shrink-0 rounded-full border border-line px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
+                    <span className="shrink-0 border border-line px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
                       Ruled out
                     </span>
                   )}

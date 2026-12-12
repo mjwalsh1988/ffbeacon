@@ -187,7 +187,7 @@ export default async function SleeperLeaguesPage() {
             We save your handle so every visit auto-loads your leagues, no
             re-typing, no re-pasting. Change it anytime.
           </p>
-          <div className="mt-6 rounded-card border border-line bg-surface p-5">
+          <div className="mt-6 border border-line bg-surface p-5">
             <SaveHandleForm submitLabel="Save username" />
           </div>
         </section>
@@ -216,14 +216,14 @@ export default async function SleeperLeaguesPage() {
           <div className="flex flex-col items-start gap-2 sm:items-end">
             <Link
               href="/tools/league-pulse"
-              className="inline-flex items-center gap-1 text-sm font-semibold text-brand-cyan hover:text-brand-purple"
+              className="inline-flex items-center gap-1 text-sm font-semibold text-accent hover:text-violet-ink"
             >
               Use the public League Pulse tool
               <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
             </Link>
             <Link
               href="/tools/trade-calculator#sleeper-import"
-              className="inline-flex items-center gap-1 text-sm font-semibold text-brand-cyan hover:text-brand-purple"
+              className="inline-flex items-center gap-1 text-sm font-semibold text-accent hover:text-violet-ink"
             >
               Analyze a completed trade in the Signal Check Trade Calculator
               <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -280,10 +280,10 @@ export default async function SleeperLeaguesPage() {
 
 function EmptyState({ title, body }: { title: string; body: string }) {
   return (
-    <div className="mt-6 flex items-start gap-4 rounded-card border border-dashed border-line bg-base/40 p-6">
+    <div className="mt-6 flex items-start gap-4 border border-dashed border-line bg-ground/40 p-6">
       <span
         aria-hidden="true"
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-card border border-line bg-surface text-brand-cyan"
+        className="flex h-11 w-11 shrink-0 items-center justify-center border border-line bg-surface text-accent"
       >
         <Trophy className="h-5 w-5" />
       </span>
@@ -297,7 +297,7 @@ function EmptyState({ title, body }: { title: string; body: string }) {
 
 function SectionEyebrow({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
       {children}
     </p>
   );

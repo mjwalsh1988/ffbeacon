@@ -1,118 +1,122 @@
 import type { Config } from "tailwindcss";
-import type { RecursiveKeyValuePair } from "tailwindcss/types/config";
+
+/**
+ * Signal Sheet theme.
+ *
+ * Every color is a CSS variable holding an RGB triple, set per edition on the
+ * root element in app/globals.css (night is the default, day is the visitor's
+ * choice). A utility such as `bg-violet/20` still works because each token is
+ * written as rgb(var(--c-x) / <alpha-value>). No component may write a color
+ * any other way: use a token here, or `currentColor`.
+ *
+ * Corner radius is zero across the site, so the radius scale is replaced (not
+ * extended) with zeros. A stray `rounded-*` class therefore draws nothing. The
+ * logo image is the one round thing, and it is round in its own pixels.
+ */
+const token = (name: string) => `rgb(var(--c-${name}) / <alpha-value>)`;
 
 const config: Config = {
-  darkMode: "class",
+  darkMode: ["selector", '[data-edition="night"]'],
   content: [
     "./app/**/*.{ts,tsx}",
     "./components/**/*.{ts,tsx}",
     "./lib/**/*.{ts,tsx}",
   ],
   theme: {
-    /**
-     * `text-base` means one size of type and nothing else.
-     *
-     * The palette below names a color `base` (the page background), and
-     * Tailwind turns every color into a `text-*` utility. That produced two
-     * different rules called `.text-base`, and the color one won inside a
-     * breakpoint, so anything written `text-sm sm:text-base` went from readable
-     * gray to #07070D against a #07070D page at the sm breakpoint: invisible
-     * text, and only above one screen width, which is exactly the kind of bug
-     * that survives review.
-     *
-     * Redefining `textColor` (outside `extend`, so it replaces rather than
-     * merges) drops that one entry. Every other color is still available as
-     * `text-*`, and `bg-base` and `border-base` are untouched, because only the
-     * text scale has a `base` of its own to collide with.
-     */
-    textColor: ({ theme }) => {
-      const { base: _base, ...colors } = theme("colors") as Record<
-        string,
-        RecursiveKeyValuePair<string, string> | string
-      >;
-      return colors;
+    borderRadius: {
+      none: "0",
+      sm: "0",
+      DEFAULT: "0",
+      md: "0",
+      lg: "0",
+      xl: "0",
+      "2xl": "0",
+      "3xl": "0",
+      full: "0",
     },
     extend: {
       colors: {
-        base: "#07070D",
+        // The page. `wash` is the one step off the ground, for a hovered row
+        // or a pressed control. `field` is anything you can type into, white
+        // in both editions, with `on-field` ink inside it.
+        ground: token("ground"),
+        wash: token("wash"),
+        field: token("field"),
+        "on-field": token("on-field"),
+        // Kept names from the old theme, so a class written before the
+        // redesign lands on the ground rather than on a card. Nothing is a
+        // card now: `surface` is the ground and `surface-elevated` is the wash.
         surface: {
-          DEFAULT: "#0F0F1A",
-          elevated: "#16162A",
+          DEFAULT: token("ground"),
+          elevated: token("wash"),
+        },
+        // Text and rules share one ink. A rule is `border-line`.
+        ink: {
+          DEFAULT: token("ink"),
+          muted: token("ink-muted"),
+          subtle: token("ink-subtle"),
         },
         line: {
-          DEFAULT: "#1F1F33",
-          accent: "#2A2A47",
+          DEFAULT: token("ink"),
+          accent: token("ink"),
         },
-        ink: {
-          DEFAULT: "#F4F4F8",
-          muted: "#A8A8B8",
-          // Raised from #6B6B7D, which measured about 3.8:1 against the page
-          // and failed AA everywhere it carried real text: the stat-tile labels
-          // in the masthead, the one-line hints in the navigation drawer, and
-          // the labels above the source and format controls. None of those are
-          // large enough to qualify for the 3:1 allowance. #8A8A9C is about
-          // 5.4:1 and still reads as the quietest tier of the three.
-          subtle: "#8A8A9C",
+        // Beacon violet. DEFAULT is the fill and always carries `on-violet`
+        // text. `violet-ink` is violet as text or as a thin line, a lighter
+        // shade on the night ground where the fill would fail contrast.
+        violet: {
+          DEFAULT: token("violet"),
+          ink: token("violet-ink"),
         },
-        brand: {
-          purple: "#A855F7",
-          // For small text on the elevated card surfaces. brand.purple on
-          // surface.elevated is 4.49:1, which an 11 px chip fails by a hair;
-          // this reads 6.7:1 there and stays the same hue.
-          "purple-light": "#C084FC",
-          "purple-deep": "#7C3AED",
-          cyan: "#22D3EE",
-          "cyan-deep": "#06B6D4",
+        "on-violet": token("on-violet"),
+        // Lamp yellow: the one highlight per screen, always with `on-lamp`.
+        lamp: token("lamp"),
+        "on-lamp": token("on-lamp"),
+        // Flare red. DEFAULT is the fill with `on-flare` text; `flare-ink` is
+        // red as text.
+        flare: {
+          DEFAULT: token("flare"),
+          ink: token("flare-ink"),
         },
+        "on-flare": token("on-flare"),
+        // The small label above a heading: violet by day, lamp by night.
+        accent: token("accent"),
+        // The focus outline, 3:1 or better against the ground in each edition.
+        focus: token("focus"),
         signal: {
-          success: "#10B981",
-          // "Up" on a trend, a rank gap or a value change. Seven components
-          // used this class before it existed, so every rising figure drew in
-          // the inherited text color. Same green as success on purpose.
-          positive: "#10B981",
-          warning: "#F59E0B",
-          danger: "#EF4444",
-          // The SOLID fill for a destructive button, and the only place it is
-          // used. #EF4444 reads well as danger TEXT on the dark page (about
-          // 5.3:1), but white on it is 3.76:1, and a confirm button's label is
-          // 14px semibold, which does not qualify as large text. So a filled
-          // danger control gets this instead, which carries white at about
-          // 6.4:1 in the same hue. Do not solve that with black text: it
-          // passes and it reads as a warning rather than as "this deletes
-          // something".
-          "danger-deep": "#B91C1C",
+          // Up, gained, saved. Ink, because movement is written in words and
+          // signs and never carried by a hue.
+          success: token("ink"),
+          positive: token("ink"),
+          warning: token("warning"),
+          // Red as TEXT. A filled destructive control uses danger-deep.
+          danger: token("flare-ink"),
+          "danger-deep": token("flare"),
         },
-        // Fantasy position palette: one distinct hue per positional group, used to
-        // color-code drafted picks (board + list) and position tags (rosters). Chosen
-        // to read clearly on the near-black base and to stay clear of the reserved
-        // brand colors (purple = "your pick", cyan = "on the clock") so position hue
-        // never reads as a state signal. Canonical source: lib/on-the-clock/position-colors.ts.
+        // Chart series by position. A series is also told apart by its dash
+        // pattern and its direct label, so these only need to be legible.
         position: {
-          qb: "#F87171",
-          rb: "#34D399",
-          wr: "#60A5FA",
-          te: "#FBBF24",
-          k: "#F472B6",
-          def: "#94A3B8",
-          // Individual defensive players (IDP). Lime, fuchsia and indigo: clear of
-          // the six above and of the reserved brand purple and cyan, and the same
-          // three hues POSITION_SERIES uses for the defensive curves.
-          dl: "#A3E635",
-          lb: "#E879F9",
-          db: "#818CF8",
+          qb: token("ink"),
+          rb: token("violet-ink"),
+          wr: token("ink-subtle"),
+          te: token("warning"),
+          k: token("ink-muted"),
+          def: token("ink-muted"),
+          dl: token("flare-ink"),
+          lb: token("ink-muted"),
+          db: token("ink-subtle"),
         },
       },
       fontFamily: {
-        sans: ["var(--font-geist-sans)", "system-ui", "-apple-system", "sans-serif"],
-        mono: ["var(--font-geist-mono)", "ui-monospace", "monospace"],
+        sans: ["var(--font-body)", "system-ui", "sans-serif"],
+        mono: ["var(--font-mono)", "ui-monospace", "monospace"],
+        display: ["var(--font-display)", "Arial Narrow", "sans-serif"],
       },
-      borderRadius: {
-        DEFAULT: "8px",
-        card: "12px",
-        modal: "16px",
+      borderWidth: {
+        3: "3px",
+        6: "6px",
       },
-      backgroundImage: {
-        beacon: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)",
+      outlineWidth: {
+        3: "3px",
       },
       transitionDuration: {
         DEFAULT: "180ms",

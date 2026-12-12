@@ -21,7 +21,7 @@ function text(v: unknown): string | null {
 }
 
 const LINK_CLASS =
-  "mt-1 inline-flex min-h-11 items-center gap-1 text-xs font-medium text-ink-subtle transition-colors hover:text-brand-cyan focus-visible:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+  "mt-1 inline-flex min-h-11 items-center gap-1 text-xs font-medium text-ink-subtle transition-colors hover:text-accent focus-visible:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 export function WeekAwardsBlock({
   id,
@@ -61,8 +61,8 @@ export function WeekAwardsBlock({
             ))}
           </ul>
           {bench.length > 0 && (
-            <div className="mt-4 rounded-2xl border border-brand-purple/40 bg-brand-purple/[0.07] p-3 sm:p-4">
-              <p id={`block-${id}-bench`} className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-purple-light">
+            <div className="mt-4 border border-violet-ink/40 bg-violet/[0.07] p-3 sm:p-4">
+              <p id={`block-${id}-bench`} className="text-[11px] font-semibold uppercase tracking-[0.14em] text-violet-ink">
                 From leagues synced to FF Beacon
               </p>
               {/* The two figures in display size; the costliest call is a
@@ -94,12 +94,12 @@ function Tile({ t, gameNames }: { t: Row; gameNames: Map<string, string> }) {
   const slug = text(t.slug);
   const game = text(t.game_key);
   return (
-    <li className="flex gap-3 rounded-2xl border border-line bg-surface/60 p-3 sm:p-4">
+    <li className="flex gap-3 border border-line bg-surface/60 p-3 sm:p-4">
       {text(t.player_id) ? (
         <PlayerHeadshot sleeperId={text(t.sleeper_id)} name="" size={56} className="shrink-0" />
       ) : (
-        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-md border border-line bg-base/60">
-          <Trophy aria-hidden="true" className="h-6 w-6 text-brand-cyan" />
+        <span className="flex h-14 w-14 shrink-0 items-center justify-center border border-line bg-ground/60">
+          <Trophy aria-hidden="true" className="h-6 w-6 text-accent" />
         </span>
       )}
       <div className="min-w-0">

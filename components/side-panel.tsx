@@ -142,13 +142,13 @@ export function SidePanel({
         type="button"
         aria-label="Close panel"
         onClick={onClose}
-        className={`absolute inset-0 bg-black/70 backdrop-blur-sm transition-opacity duration-200 motion-reduce:transition-none ${
+        className={`absolute inset-0 bg-ground/80 transition-opacity duration-200 motion-reduce:transition-none ${
           entered ? "opacity-100" : "opacity-0"
         }`}
       />
       <div
         ref={panelRef}
-        className={`relative flex max-h-[85vh] w-full max-w-2xl flex-col rounded-t-modal border-x border-t border-line bg-surface-elevated shadow-2xl shadow-black/60 transition-transform duration-300 ease-out motion-reduce:transition-none sm:h-full sm:max-h-none sm:rounded-none sm:rounded-l-modal sm:border-x-0 sm:border-t-0 sm:border-l ${DESKTOP_WIDTH[size]} ${
+        className={`relative flex max-h-[85vh] w-full max-w-2xl flex-col border-x-2 border-t-6 border-line bg-ground text-ink transition-transform duration-300 ease-out motion-reduce:transition-none sm:h-full sm:max-h-none sm:border-x-0 sm:border-t-0 sm:border-l-2 ${DESKTOP_WIDTH[size]} ${
           entered
             ? "translate-x-0 translate-y-0"
             : "translate-y-full sm:translate-y-0 sm:translate-x-full"
@@ -159,7 +159,7 @@ export function SidePanel({
         <div className="flex shrink-0 justify-center pt-2 sm:hidden">
           <span
             aria-hidden="true"
-            className="h-1.5 w-12 rounded-full bg-beacon opacity-60"
+            className="h-1.5 w-12 bg-violet opacity-60"
           />
         </div>
 
@@ -179,13 +179,13 @@ export function SidePanel({
             type="button"
             onClick={onClose}
             aria-label="Close panel"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-card border border-line text-ink-muted transition-colors hover:bg-surface hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center border-2 border-line text-ink hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <X aria-hidden="true" className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="beacon-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">
+        <div className="ss-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">
           {children}
         </div>
       </div>

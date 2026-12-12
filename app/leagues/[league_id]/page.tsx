@@ -392,17 +392,17 @@ export default async function LeagueDeepViewPage({
           {league.pulse_status === "error" && league.pulse_error ? (
             <p
               role="alert"
-              className="mb-4 rounded-card border border-signal-danger/40 bg-signal-danger/10 p-3 text-sm text-signal-danger"
+              className="mb-4 border border-signal-danger/40 bg-signal-danger/10 p-3 text-sm text-signal-danger"
             >
               Last refresh failed: {league.pulse_error}
             </p>
           ) : null}
           {isChoppedLeague ? (
-            <p className="mb-4 rounded-card border border-line bg-surface/60 p-3 text-sm text-ink-muted">
+            <p className="mb-4 border border-line bg-surface/60 p-3 text-sm text-ink-muted">
               New to chopped leagues?{" "}
               <Link
                 href="/guides/chopped-league-strategy"
-                className="font-medium text-brand-cyan underline underline-offset-2 hover:text-brand-cyan/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="font-medium text-accent underline underline-offset-2 hover:text-accent/80 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 Read the chopped league strategy guide
               </Link>
@@ -1076,7 +1076,7 @@ function ActivitySkeleton() {
   return (
     <div
       role="status"
-      className="h-64 animate-pulse motion-reduce:animate-none rounded-modal border border-line bg-surface/40"
+      className="h-64 animate-pulse motion-reduce:animate-none border border-line bg-surface/40"
     >
       <span className="sr-only">Loading league activity</span>
     </div>
@@ -1088,12 +1088,12 @@ function RankingsSkeleton() {
     <div
       role="status"
       aria-live="polite"
-      className="rounded-card border border-line bg-surface p-6"
+      className="border border-line bg-surface p-6"
     >
       <p className="text-sm text-ink-muted">Loading rankings</p>
       <div aria-hidden="true" className="mt-4 space-y-2">
         {[0, 1, 2, 3, 4, 5].map((i) => (
-          <div key={i} className="h-9 animate-pulse motion-reduce:animate-none rounded-card bg-base/60" />
+          <div key={i} className="h-9 animate-pulse motion-reduce:animate-none bg-ground/60" />
         ))}
       </div>
     </div>
@@ -1114,11 +1114,11 @@ function ExploreLink({
   return (
     <Link
       href={href}
-      className="group flex min-h-11 items-center gap-3 rounded-card border border-line bg-base/50 px-3 py-2.5 transition-colors hover:border-brand-cyan/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+      className="group flex min-h-11 items-center gap-3 border border-line bg-ground/50 px-3 py-2.5 transition-colors hover:border-accent/50 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
     >
       <span
         aria-hidden="true"
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-card border border-line bg-surface text-brand-cyan"
+        className="flex h-8 w-8 shrink-0 items-center justify-center border border-line bg-surface text-accent"
       >
         <Icon className="h-4 w-4" />
       </span>
@@ -1128,7 +1128,7 @@ function ExploreLink({
       </span>
       <ArrowRight
         aria-hidden="true"
-        className="h-4 w-4 shrink-0 text-ink-subtle transition-colors group-hover:text-brand-cyan"
+        className="h-4 w-4 shrink-0 text-ink-subtle transition-colors group-hover:text-accent"
       />
     </Link>
   );
@@ -1532,7 +1532,7 @@ async function PowerRankingsSection({
           // target has nothing to steal a tap from.
           <Link
             href={powerPulseHref}
-            className="relative inline-flex items-center gap-1 rounded-card border border-brand-cyan/45 bg-brand-cyan/10 px-2 py-1 text-[11px] font-semibold text-brand-cyan transition-colors after:absolute after:inset-x-0 after:-inset-y-3 after:content-[''] hover:bg-brand-cyan/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:px-3 sm:py-1.5 sm:text-xs sm:after:hidden"
+            className="relative inline-flex items-center gap-1 border border-accent/45 bg-accent/10 px-2 py-1 text-[11px] font-semibold text-accent transition-colors after:absolute after:inset-x-0 after:-inset-y-3 after:content-[''] hover:bg-accent/20 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:px-3 sm:py-1.5 sm:text-xs sm:after:hidden"
           >
             Full Power Pulse
             <span aria-hidden="true">→</span>

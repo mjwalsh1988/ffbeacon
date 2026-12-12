@@ -40,25 +40,23 @@ const BADGE_ICONS: Record<ToolBadgeIcon, LucideIcon> = {
 };
 
 /**
- * Black text on every fill. Measured: cyan 11.6:1, amber 9.8:1, green 8.3:1,
- * and 5.3:1 at the purple start of the beacon gradient. The 11px bold label is
- * not large text, so the beacon tags pass AA and not AAA; lifting them to AAA
- * would mean changing the brand gradient, which is a brand decision.
+ * Tag fills from the shared square tag: violet, lamp and ink all carry their
+ * own paired text color, so contrast is set once in app/globals.css.
  */
 const BADGE_TONE_CLASSES: Record<ToolBadgeTone, string> = {
-  beacon: "bg-beacon",
-  cyan: "bg-brand-cyan",
-  green: "bg-signal-success",
-  amber: "bg-signal-warning",
+  beacon: "ss-tag-violet",
+  cyan: "ss-tag-lamp",
+  green: "ss-tag-ink",
+  amber: "ss-tag-lamp",
 };
 
-/** A tag pill. The label is real text, so it is read with the card it sits on. */
+/** A square tag. The label is real text, so it is read with the card it sits on. */
 export function ToolBadgePill({ badge }: { badge: ToolBadgeKey }) {
   const definition = TOOL_BADGES[badge];
   const Icon = BADGE_ICONS[definition.icon];
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.1em] text-black ${BADGE_TONE_CLASSES[definition.tone]}`}
+      className={`ss-tag inline-flex items-center gap-1 uppercase ${BADGE_TONE_CLASSES[definition.tone]}`}
     >
       <Icon aria-hidden="true" className="h-3.5 w-3.5" />
       {definition.label}
@@ -66,27 +64,24 @@ export function ToolBadgePill({ badge }: { badge: ToolBadgeKey }) {
   );
 }
 
-/** Border, ring and shadow of a card, highlighted or not. */
+/**
+ * A card is a ruled row now, not a box: a 3 px top rule, and a highlighted one
+ * gets a wash behind it. Tool cards are told apart by their tag words.
+ */
 export const CARD_ACCENT_CLASSES: Record<HighlightColor | "none", string> = {
-  none: "border-line bg-surface-elevated shadow-black/20 hover:border-brand-purple/60 hover:shadow-brand-purple/10",
-  purple:
-    "border-brand-purple/60 bg-surface-elevated shadow-brand-purple/20 ring-1 ring-brand-purple/20 hover:border-brand-purple hover:shadow-brand-purple/30",
-  cyan: "border-brand-cyan/60 bg-surface-elevated shadow-brand-cyan/20 ring-1 ring-brand-cyan/20 hover:border-brand-cyan hover:shadow-brand-cyan/30",
-  green:
-    "border-signal-success/60 bg-surface-elevated shadow-signal-success/20 ring-1 ring-signal-success/20 hover:border-signal-success hover:shadow-signal-success/30",
-  amber:
-    "border-signal-warning/60 bg-surface-elevated shadow-signal-warning/20 ring-1 ring-signal-warning/20 hover:border-signal-warning hover:shadow-signal-warning/30",
+  none: "border-t-3 border-line hover:bg-wash",
+  purple: "border-t-3 border-line bg-wash hover:bg-wash",
+  cyan: "border-t-3 border-line bg-wash hover:bg-wash",
+  green: "border-t-3 border-line bg-wash hover:bg-wash",
+  amber: "border-t-3 border-line bg-wash hover:bg-wash",
 };
 
-/** The decorative glow wash in a highlighted card's corner. */
+/** The old decorative glow. The Signal Sheet has none, so every value is "none". */
 export const CARD_GLOW: Record<HighlightColor, string> = {
-  purple:
-    "radial-gradient(circle, rgba(168, 85, 247, 0.20) 0%, rgba(34, 211, 238, 0.09) 50%, transparent 72%)",
-  cyan: "radial-gradient(circle, rgba(34, 211, 238, 0.20) 0%, rgba(168, 85, 247, 0.09) 50%, transparent 72%)",
-  green:
-    "radial-gradient(circle, rgba(16, 185, 129, 0.20) 0%, rgba(34, 211, 238, 0.09) 50%, transparent 72%)",
-  amber:
-    "radial-gradient(circle, rgba(245, 158, 11, 0.20) 0%, rgba(168, 85, 247, 0.09) 50%, transparent 72%)",
+  purple: "none",
+  cyan: "none",
+  green: "none",
+  amber: "none",
 };
 
 /**

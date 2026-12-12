@@ -64,14 +64,14 @@ function parseInline(text: string, key: string): ReactNode[] {
     nodes.push(
       <code
         key={nodeKey}
-        className="rounded bg-base px-1.5 py-0.5 font-mono text-[0.85em] text-brand-cyan"
+        className="bg-ground px-1.5 py-0.5 font-mono text-[0.85em] text-accent"
       >
         {match[1]}
       </code>,
     );
   } else if (name === "link") {
     const href = safeHref(match[2]);
-    const inner = parseInline(match[1], `${nodeKey}-i`);
+    const inner = parseInline(match[1],`${nodeKey}-i`);
     if (href) {
       const external = /^https?:\/\//i.test(href);
       nodes.push(
@@ -85,7 +85,7 @@ function parseInline(text: string, key: string): ReactNode[] {
           // 1.4.1), so it keeps a thin, faint underline under body-colored
           // text, and turns cyan on hover and focus: the reading stays calm
           // and a link is still findable.
-          className="text-ink underline decoration-brand-cyan/70 decoration-1 underline-offset-[3px] transition-colors hover:text-brand-cyan hover:decoration-brand-cyan focus-visible:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="text-ink underline decoration-accent/70 decoration-1 underline-offset-[3px] transition-colors hover:text-accent hover:decoration-accent focus-visible:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           {inner}
           {external && <span className="sr-only"> (opens in a new tab)</span>}
@@ -218,7 +218,7 @@ function parseBlocks(
       out.push(
         <blockquote
           key={`b-${i}`}
-          className="my-5 border-l-2 border-brand-purple/60 bg-surface/40 py-2 pl-4 pr-3 text-ink-muted"
+          className="my-5 border-l-2 border-violet-ink/60 bg-surface/40 py-2 pl-4 pr-3 text-ink-muted"
         >
           {parseBlocks(quoteLines.join("\n"), usedIds)}
         </blockquote>,
@@ -235,7 +235,7 @@ function parseBlocks(
       out.push(
         <ul key={`b-${i}`} className="my-4 list-disc space-y-1.5 pl-6 text-ink">
           {items.map((item, idx) => (
-            <li key={idx} className="leading-relaxed marker:text-brand-cyan">
+            <li key={idx} className="leading-relaxed marker:text-accent">
               {parseInline(item, `b-${i}-${idx}`)}
             </li>
           ))}

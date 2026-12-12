@@ -66,7 +66,7 @@ export function DonateLauncher({
         // the project's mobile rule requires. WCAG measures the target, not the
         // paint, so this satisfies the rule without making one button in the
         // cluster taller than the other three.
-        className="relative inline-flex h-9 min-h-9 items-center justify-center gap-1.5 rounded-card border border-brand-cyan/50 bg-brand-cyan/10 px-2 text-sm font-semibold text-ink transition-colors before:absolute before:left-0 before:top-1/2 before:h-11 before:w-full before:-translate-y-1/2 before:content-[''] hover:border-brand-cyan hover:bg-brand-cyan/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:px-3"
+        className="relative inline-flex h-9 min-h-9 items-center justify-center gap-1.5 border border-accent/50 bg-accent/10 px-2 text-sm font-semibold text-ink transition-colors before:absolute before:left-0 before:top-1/2 before:h-11 before:w-full before:-translate-y-1/2 before:content-[''] hover:text-accent hover:bg-accent/20 sm:px-3"
       >
         <Heart
           aria-hidden="true"
@@ -93,7 +93,7 @@ export function DonateLauncher({
               role="dialog" div is none of those, so this panel would publish a
               second banner alongside the site header. */}
           <div className="border-b border-line pb-4">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-brand-cyan">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">
               Support the work
             </p>
             <h2 id={headingId} className="mt-0.5 text-lg font-bold tracking-tight text-ink">

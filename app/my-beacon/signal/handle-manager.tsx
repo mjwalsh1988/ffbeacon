@@ -100,7 +100,7 @@ export function HandleManager({ currentHandle }: { currentHandle: string | null 
   return (
     <form
       onSubmit={onSubmit}
-      className="rounded-card border border-line bg-surface p-5 sm:p-6"
+      className="border border-line bg-surface p-5 sm:p-6"
     >
       <label htmlFor={inputId} className="block text-sm font-medium text-ink">
         {isClaim ? "Choose your handle" : "Your handle"}
@@ -111,7 +111,7 @@ export function HandleManager({ currentHandle }: { currentHandle: string | null 
       </p>
 
       <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-start">
-        <div className="flex min-w-0 flex-1 items-center rounded-card border border-line bg-base focus-within:border-brand-purple">
+        <div className="flex min-w-0 flex-1 items-center border border-line bg-ground focus-within:border-violet-ink">
           <span aria-hidden="true" className="pl-3 text-ink-subtle">
             <AtSign className="h-4 w-4" />
           </span>
@@ -130,14 +130,14 @@ export function HandleManager({ currentHandle }: { currentHandle: string | null 
               availability.status === "reserved"
             }
             onChange={(e) => setValue(e.target.value)}
-            className="w-full bg-transparent px-2 py-2.5 text-base text-ink caret-brand-purple placeholder:text-ink-subtle focus:outline-none sm:text-sm"
+            className="w-full bg-transparent px-2 py-2.5 text-base text-ink caret-violet-ink placeholder:text-ink-subtle focus:outline-none sm:text-sm"
             placeholder="your_handle"
           />
         </div>
         <button
           type="submit"
           disabled={!canSubmit}
-          className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-card bg-beacon px-5 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-50"
+          className="inline-flex h-11 shrink-0 items-center justify-center gap-2 bg-violet px-5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
         >
           <Check aria-hidden="true" className="h-4 w-4" />
           {isClaim ? "Claim handle" : "Save handle"}

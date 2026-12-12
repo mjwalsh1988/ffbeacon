@@ -210,7 +210,7 @@ export function PlayerPackagePicker({
         // find out why the control vanished from their tab order. The sentence
         // that replaces it is also spoken by `add`, so a reader who never sees
         // this paragraph still hears what happened.
-        <p className="rounded-card border border-dashed border-line bg-base/40 px-3 py-2.5 text-sm text-ink-muted">
+        <p className="border border-dashed border-line bg-ground/40 px-3 py-2.5 text-sm text-ink-muted">
           {`That is ${max} players, which is as many as one side can name. Remove one to swap it for somebody else.`}
         </p>
       ) : (
@@ -251,7 +251,7 @@ export function PlayerPackagePicker({
           id={chipsId}
           ref={summaryRef}
           tabIndex={-1}
-          className="text-xs font-semibold text-ink-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+          className="text-xs font-semibold text-ink-muted focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           {chosen.length === 0
             ? emptyNote
@@ -263,7 +263,7 @@ export function PlayerPackagePicker({
           <ul className="mt-1.5 flex flex-wrap gap-1.5">
             {chosen.map((option) => (
               <li key={option.playerId}>
-                <span className="inline-flex items-center gap-1 rounded-card border border-brand-cyan/50 bg-brand-cyan/10 py-1 pl-2.5 pr-1 text-xs font-semibold text-ink">
+                <span className="inline-flex items-center gap-1 border border-accent/50 bg-accent/10 py-1 pl-2.5 pr-1 text-xs font-semibold text-ink">
                   {option.label}
                   <button
                     type="button"
@@ -276,7 +276,7 @@ export function PlayerPackagePicker({
                     // the player it drops rather than "Remove", which would give
                     // a screen reader four identical buttons in a row.
                     aria-label={`Remove ${option.label} from this package`}
-                    className="flex h-11 w-11 items-center justify-center rounded-card text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                    className="flex h-11 w-11 items-center justify-center text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                   >
                     <X aria-hidden="true" className="h-3.5 w-3.5" />
                   </button>

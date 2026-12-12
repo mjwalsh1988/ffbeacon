@@ -44,7 +44,7 @@ export function ManagerShell({
     <main id="main" className="w-full">
       <a
         href={`#${MANAGER_SHELL_MAIN_ID}`}
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-card focus:bg-beacon focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-black focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-brand-cyan"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-violet focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-on-violet focus:outline focus:outline-3 focus:outline-offset-2 focus:outline-focus"
       >
         Skip to {handle}&apos;s report
       </a>
@@ -55,7 +55,7 @@ export function ManagerShell({
 
       <div className="w-full">
         <div className="min-w-0 flex-1">
-          <div className="relative overflow-hidden border-b border-line bg-base/40">
+          <div className="relative overflow-hidden border-b border-line bg-ground/40">
             {/* Beacon-gradient accent bar, decorative. */}
             <span
               aria-hidden="true"
@@ -68,7 +68,7 @@ export function ManagerShell({
             <div className="px-4 py-4 sm:px-6 lg:px-8">
               <Link
                 href="/tools/manager-pulse"
-                className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand-cyan transition-colors hover:text-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent transition-colors hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 <ArrowLeft aria-hidden="true" className="h-4 w-4" />
                 Manager Pulse

@@ -63,11 +63,11 @@ export function NarrativeSection({ narrative }: { narrative: ManagerNarrative })
             return (
               <li
                 key={sentence.templateId}
-                className="relative overflow-hidden rounded-card border border-line bg-base/40 py-3 pl-4 pr-3"
+                className="relative overflow-hidden border border-line bg-ground/40 py-3 pl-4 pr-3"
               >
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 left-0 w-1 bg-beacon"
+                  className="pointer-events-none absolute inset-y-0 left-0 w-1 bg-violet"
                 />
                 <p className="text-base font-semibold leading-snug text-ink">{claim}</p>
                 {evidence && (

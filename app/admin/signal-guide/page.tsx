@@ -64,10 +64,10 @@ export default async function AdminSignalGuidePage() {
 
       <Link
         href="/admin/signal-guide/submissions"
-        className="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-card border border-brand-purple/40 bg-brand-purple/5 p-4 transition-colors hover:border-brand-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+        className="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border border-violet-ink/40 bg-violet/5 p-4 transition-colors hover:border-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         <div className="flex items-center gap-3">
-          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-purple/15 text-brand-cyan">
+          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center bg-violet/15 text-accent">
             <Inbox aria-hidden="true" className="h-5 w-5" />
           </span>
           <div className="min-w-0">
@@ -79,11 +79,11 @@ export default async function AdminSignalGuidePage() {
         </div>
         <span className="inline-flex items-center gap-2">
           {pending > 0 && (
-            <span className="inline-flex min-w-[1.75rem] items-center justify-center rounded-full bg-brand-purple px-2 py-0.5 text-sm font-semibold text-black">
+            <span className="inline-flex min-w-[1.75rem] items-center justify-center bg-violet px-2 py-0.5 text-sm font-semibold text-black">
               {pending}
             </span>
           )}
-          <span className="text-sm font-semibold text-brand-cyan">
+          <span className="text-sm font-semibold text-accent">
             {pending > 0 ? `${pending} pending` : "Review"}
           </span>
           <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-subtle" />
@@ -95,7 +95,7 @@ export default async function AdminSignalGuidePage() {
           <li key={p.id}>
             <Link
               href={`/admin/signal-guide/${encodeURIComponent(p.page_key)}`}
-              className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-card border border-line bg-surface p-4 transition-colors hover:border-brand-purple/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border border-line bg-surface p-4 transition-colors hover:border-violet-ink/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <div className="min-w-0">
                 <p className="font-semibold text-ink">{p.title}</p>
@@ -105,13 +105,13 @@ export default async function AdminSignalGuidePage() {
               </div>
               <div className="flex items-center gap-4">
                 <span className="inline-flex items-center gap-1.5 text-sm text-ink-muted">
-                  <HelpCircle aria-hidden="true" className="h-4 w-4 text-brand-cyan" />
+                  <HelpCircle aria-hidden="true" className="h-4 w-4 text-accent" />
                   <span>
                     {p.questions} {p.questions === 1 ? "question" : "questions"}
                   </span>
                 </span>
                 <span className="inline-flex items-center gap-1.5 text-sm text-ink-muted">
-                  <Sparkles aria-hidden="true" className="h-4 w-4 text-brand-cyan" />
+                  <Sparkles aria-hidden="true" className="h-4 w-4 text-accent" />
                   <span>
                     {p.terms} {p.terms === 1 ? "term" : "terms"}
                   </span>

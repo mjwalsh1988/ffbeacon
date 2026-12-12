@@ -250,7 +250,7 @@ export function WallComposer() {
   return (
     <form
       onSubmit={submit}
-      className="rounded-card border border-line bg-surface p-5 sm:p-6"
+      className="border border-line bg-surface p-5 sm:p-6"
     >
       <label htmlFor={fieldId} className="block text-sm font-medium text-ink">
         Write a post
@@ -269,7 +269,7 @@ export function WallComposer() {
         aria-invalid={overLength || overLinks}
         rows={4}
         placeholder="Share a take, a lineup call, or a link."
-        className="mt-2 w-full resize-y rounded-card border border-line bg-base px-3 py-2.5 text-base text-ink caret-brand-purple placeholder:text-ink-subtle focus:border-brand-purple focus:outline-none"
+        className="mt-2 w-full resize-y border border-line bg-ground px-3 py-2.5 text-base text-ink caret-violet-ink placeholder:text-ink-subtle focus:border-violet-ink focus:outline-none"
       />
 
       <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs">
@@ -287,13 +287,13 @@ export function WallComposer() {
           {images.map((img, index) => (
             <li
               key={img.key}
-              className="flex gap-3 rounded-card border border-line bg-base p-3"
+              className="flex gap-3 border border-line bg-ground p-3"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={img.url}
                 alt={img.alt.trim() ? img.alt : `Image ${index + 1}, awaiting a description`}
-                className="h-20 w-20 shrink-0 rounded-card object-cover"
+                className="h-20 w-20 shrink-0 object-cover"
               />
               <div className="min-w-0 flex-1">
                 <label className="block text-xs font-medium text-ink">
@@ -306,7 +306,7 @@ export function WallComposer() {
                     aria-invalid={img.alt.trim().length === 0}
                     aria-describedby={`alt-hint-${img.key}`}
                     placeholder="Who or what is in this image?"
-                    className="mt-1 w-full rounded-card border border-line bg-surface px-3 py-2 text-sm text-ink caret-brand-purple placeholder:text-ink-subtle focus:border-brand-purple focus:outline-none"
+                    className="mt-1 w-full border border-line bg-surface px-3 py-2 text-sm text-ink caret-violet-ink placeholder:text-ink-subtle focus:border-violet-ink focus:outline-none"
                   />
                 </label>
                 <p id={`alt-hint-${img.key}`} className="mt-1 text-xs text-ink-muted">
@@ -316,7 +316,7 @@ export function WallComposer() {
                 <button
                   type="button"
                   onClick={() => removeImage(img.key)}
-                  className="mt-2 inline-flex h-11 items-center gap-1.5 rounded-card px-2 text-xs font-medium text-ink-muted hover:text-signal-danger focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                  className="mt-2 inline-flex h-11 items-center gap-1.5 px-2 text-xs font-medium text-ink-muted hover:text-signal-danger focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
                   Remove image {index + 1}
@@ -328,7 +328,7 @@ export function WallComposer() {
       )}
 
       {gif && (
-        <div className="mt-4 rounded-card border border-line bg-base p-3">
+        <div className="mt-4 border border-line bg-ground p-3">
           <AnimatedGif
             gif={{
               giphyId: gif.giphy_id,
@@ -342,7 +342,7 @@ export function WallComposer() {
           <button
             type="button"
             onClick={removeGif}
-            className="mt-2 inline-flex h-11 items-center gap-1.5 rounded-card px-2 text-xs font-medium text-ink-muted hover:text-signal-danger focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+            className="mt-2 inline-flex h-11 items-center gap-1.5 px-2 text-xs font-medium text-ink-muted hover:text-signal-danger focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
             Remove GIF
@@ -379,7 +379,7 @@ export function WallComposer() {
           type="submit"
           disabled={disabled}
           aria-describedby={missingAlt ? "alt-required-hint" : undefined}
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-card bg-beacon px-5 text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-50"
+          className="inline-flex h-11 items-center justify-center gap-2 bg-violet px-5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
         >
           <Send aria-hidden="true" className="h-4 w-4" />
           {pending ? "Posting..." : "Post"}
@@ -388,7 +388,7 @@ export function WallComposer() {
           type="button"
           onClick={() => fileInputRef.current?.click()}
           disabled={pending || uploading || hasGif || images.length >= IMAGES_MAX}
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-card border border-line px-4 text-sm font-semibold text-brand-cyan hover:border-brand-cyan/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-40"
+          className="inline-flex h-11 items-center justify-center gap-2 border border-line px-4 text-sm font-semibold text-accent hover:border-accent/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40"
         >
           <ImagePlus aria-hidden="true" className="h-4 w-4" />
           {uploading ? "Uploading..." : "Add image"}
@@ -399,7 +399,7 @@ export function WallComposer() {
           onClick={toggleGifPicker}
           disabled={pending || uploading || hasImages || hasGif}
           aria-expanded={pickerOpen}
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-card border border-line px-4 text-sm font-semibold text-brand-cyan hover:border-brand-cyan/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-40"
+          className="inline-flex h-11 items-center justify-center gap-2 border border-line px-4 text-sm font-semibold text-accent hover:border-accent/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40"
         >
           <Film aria-hidden="true" className="h-4 w-4" />
           {hasGif ? "GIF added" : "Add GIF"}
@@ -410,7 +410,7 @@ export function WallComposer() {
           onClick={toggleEmojiPicker}
           disabled={pending}
           aria-expanded={emojiOpen}
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-card border border-line px-4 text-sm font-semibold text-brand-cyan hover:border-brand-cyan/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:opacity-40"
+          className="inline-flex h-11 items-center justify-center gap-2 border border-line px-4 text-sm font-semibold text-accent hover:border-accent/60 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40"
         >
           <Smile aria-hidden="true" className="h-4 w-4" />
           Insert emoji

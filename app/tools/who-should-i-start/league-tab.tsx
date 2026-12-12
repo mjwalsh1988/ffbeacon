@@ -52,7 +52,7 @@ export function LeagueTab({
     <div className="space-y-5">
       <div>
         <h3 className="flex items-center gap-1.5 text-lg font-semibold tracking-tight text-ink sm:text-xl">
-          <Users aria-hidden="true" className="h-4 w-4 text-brand-cyan" />
+          <Users aria-hidden="true" className="h-4 w-4 text-accent" />
           Where each one fits on {report.team.name}
         </h3>
         <p className="mt-1 text-sm text-ink-muted">
@@ -66,7 +66,7 @@ export function LeagueTab({
           {report.notices.map((notice) => (
             <li
               key={notice}
-              className="rounded-card border border-dashed border-line bg-surface/60 px-3 py-2 text-xs leading-relaxed text-ink-muted"
+              className="border border-dashed border-line bg-surface/60 px-3 py-2 text-xs leading-relaxed text-ink-muted"
             >
               {notice}
             </li>
@@ -112,7 +112,7 @@ function Headline({ sides }: { sides: Side[] }) {
 
     case "single":
       return (
-        <p className="rounded-modal border border-line bg-surface/60 p-4 text-sm leading-relaxed text-ink">
+        <p className="border border-line bg-surface/60 p-4 text-sm leading-relaxed text-ink">
           {plan.name} adds {signed(plan.net)} points a week to your starting lineup, starting for
           you in {plan.weeksStarting} of {plan.weeksConsidered} weeks.
         </p>
@@ -120,7 +120,7 @@ function Headline({ sides }: { sides: Side[] }) {
 
     case "all-bench":
       return (
-        <div className="rounded-modal border border-line bg-surface/60 p-4 sm:p-5">
+        <div className="border border-line bg-surface/60 p-4 sm:p-5">
           <p className="text-sm leading-relaxed text-ink sm:text-base">
             {plan.pairwise ? (
               <>
@@ -139,7 +139,7 @@ function Headline({ sides }: { sides: Side[] }) {
 
     case "pair-even":
       return (
-        <div className="rounded-modal border border-line bg-surface/60 p-4 sm:p-5">
+        <div className="border border-line bg-surface/60 p-4 sm:p-5">
           <p className="text-sm leading-relaxed text-ink sm:text-base">
             For your lineup they are effectively the same player: {signed(plan.leaderNet)}{" "}
             against {signed(plan.trailerNet)} points a week. Decide it on the rest of the
@@ -150,7 +150,7 @@ function Headline({ sides }: { sides: Side[] }) {
 
     case "pair-lead":
       return (
-        <div className="rounded-modal border border-line bg-surface/60 p-4 sm:p-5">
+        <div className="border border-line bg-surface/60 p-4 sm:p-5">
           <p className="text-sm leading-relaxed text-ink sm:text-base">
             <span className="font-semibold">{plan.leaderName}</span> is worth{" "}
             {plan.gap.toFixed(1)} more points a week to this roster: {signed(plan.leaderNet)}{" "}
@@ -163,7 +163,7 @@ function Headline({ sides }: { sides: Side[] }) {
 
     case "group-even":
       return (
-        <div className="rounded-modal border border-line bg-surface/60 p-4 sm:p-5">
+        <div className="border border-line bg-surface/60 p-4 sm:p-5">
           <p className="text-sm leading-relaxed text-ink sm:text-base">
             The top of this group is effectively even:{" "}
             <span className="font-semibold">{plan.leaderName}</span> and {plan.secondName} are
@@ -175,7 +175,7 @@ function Headline({ sides }: { sides: Side[] }) {
 
     case "group-lead":
       return (
-        <div className="rounded-modal border border-line bg-surface/60 p-4 sm:p-5">
+        <div className="border border-line bg-surface/60 p-4 sm:p-5">
           <p className="text-sm leading-relaxed text-ink sm:text-base">
             <span className="font-semibold">{plan.leaderName}</span> is worth the most to this
             roster, {signed(plan.leaderNet)} points a week, starting for you in{" "}
@@ -199,7 +199,7 @@ function ImpactCard({ side, measured }: { side: Side; measured: MeasuredSide[] }
     return (
       <section
         aria-label={`${player.name} league impact`}
-        className="rounded-card border border-line bg-base/40 p-4"
+        className="border border-line bg-ground/40 p-4"
       >
         <p className="text-sm font-semibold text-ink">{player.name}</p>
         <p className="mt-2 text-sm text-ink-muted">
@@ -220,25 +220,25 @@ function ImpactCard({ side, measured }: { side: Side; measured: MeasuredSide[] }
   return (
     <section
       aria-label={`${player.name} league impact`}
-      className={`rounded-card border p-4 ${isBest ? "border-brand-cyan/40" : "border-line"} bg-base/40`}
+      className={`border p-4 ${isBest ? "border-accent/40" : "border-line"} bg-ground/40`}
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className={`text-sm font-semibold ${isBest ? "text-brand-cyan" : "text-ink"}`}>
+        <p className={`text-sm font-semibold ${isBest ? "text-accent" : "text-ink"}`}>
           {player.name}
         </p>
         <div className="flex flex-wrap items-center gap-1.5">
           {isBest && (
-            <span className="rounded-full border border-brand-cyan/40 bg-brand-cyan/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand-cyan">
+            <span className="border border-accent/40 bg-accent/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-accent">
               Best fit
             </span>
           )}
           {impact.onYourRoster && (
-            <span className="rounded-full border border-line bg-surface px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-muted">
+            <span className="border border-line bg-surface px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-muted">
               On your roster
             </span>
           )}
           {!impact.onYourRoster && impact.rosteredBy && (
-            <span className="rounded-full border border-line bg-surface px-2 py-0.5 text-[10px] font-medium text-ink-muted">
+            <span className="border border-line bg-surface px-2 py-0.5 text-[10px] font-medium text-ink-muted">
               Rostered by {impact.rosteredBy}
             </span>
           )}
@@ -311,7 +311,7 @@ function Stat({
   const toneClass =
     tone === "good" ? "text-signal-success" : tone === "bad" ? "text-signal-danger" : "text-ink";
   return (
-    <div className="rounded-card border border-line/60 bg-surface/40 px-2.5 py-2">
+    <div className="border border-line/60 bg-surface/40 px-2.5 py-2">
       <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
         {label}
       </dt>
@@ -385,7 +385,7 @@ function WeeklyStartGrid({ sides }: { sides: Side[] }) {
                   the keyboard in Chrome otherwise, which would strand the
                   later weeks (WCAG 2.1.1). */}
               <div
-                className="mt-1 overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="mt-1 overflow-x-auto focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 tabIndex={0}
                 role="group"
                 aria-label={`${s.player.name} week by week lineup impact, scrollable`}
@@ -397,10 +397,10 @@ function WeeklyStartGrid({ sides }: { sides: Side[] }) {
                     return (
                       <li
                         key={week}
-                        className={`flex w-12 shrink-0 flex-col items-center rounded-sm border py-1 text-center ${
+                        className={`flex w-12 shrink-0 flex-col items-center border py-1 text-center ${
                           starts
-                            ? "border-brand-cyan/50 bg-brand-cyan/15"
-                            : "border-line/60 bg-base/40"
+                            ? "border-accent/50 bg-accent/15"
+                            : "border-line/60 bg-ground/40"
                         }`}
                       >
                         <span className="text-[9px] font-semibold text-ink-subtle">W{week}</span>

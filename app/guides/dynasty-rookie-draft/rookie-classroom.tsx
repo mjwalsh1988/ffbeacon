@@ -40,9 +40,9 @@ import {
  */
 
 const LABEL = "text-[10px] font-semibold uppercase tracking-wide text-ink-subtle";
-const BOX_TITLE = "text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-cyan";
+const BOX_TITLE = "text-[11px] font-semibold uppercase tracking-[0.14em] text-accent";
 const SELECT_CLASS =
-  "mt-1.5 block min-h-11 w-full rounded-card border border-line bg-base px-3 py-2 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan";
+  "mt-1.5 block min-h-11 w-full border border-line bg-ground px-3 py-2 text-sm text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 function RadioChips<T extends string | number>({
   legend,
@@ -66,10 +66,10 @@ function RadioChips<T extends string | number>({
           return (
             <label
               key={String(opt.value)}
-              className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-card border px-3 py-2 text-sm transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-cyan ${
+              className={`flex min-h-11 cursor-pointer items-center gap-2 border px-3 py-2 text-sm transition-colors focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus ${
                 checked
-                  ? "border-brand-cyan bg-brand-cyan/10 text-ink"
-                  : "border-line bg-base/60 text-ink-muted hover:border-line-accent"
+                  ? "border-accent bg-accent/10 text-ink"
+                  : "border-line bg-ground/60 text-ink-muted hover:border-line-accent"
               }`}
             >
               <input
@@ -81,7 +81,7 @@ function RadioChips<T extends string | number>({
                 className="sr-only"
               />
               {checked ? (
-                <CheckCircle2 aria-hidden="true" className="h-4 w-4 shrink-0 text-brand-cyan" />
+                <CheckCircle2 aria-hidden="true" className="h-4 w-4 shrink-0 text-accent" />
               ) : (
                 <Circle aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-subtle" />
               )}
@@ -98,10 +98,10 @@ function RadioChips<T extends string | number>({
 function TryBox({ title, intro, children }: { title: string; intro: string; children: React.ReactNode }) {
   return (
     <div
-      className="mt-6 rounded-card p-px"
+      className="mt-6 p-px"
       style={{ backgroundImage: "linear-gradient(135deg, #A855F7 0%, #22D3EE 100%)" }}
     >
-      <div className="rounded-card bg-surface-elevated p-4 sm:p-5">
+      <div className="bg-surface-elevated p-4 sm:p-5">
         <h3 className={BOX_TITLE}>{title}</h3>
         <p className="mt-1 text-xs leading-relaxed text-ink-subtle">{intro}</p>
         {children}
@@ -192,7 +192,7 @@ export function PickFinder() {
         </div>
       </div>
 
-      <div className="mt-5 rounded-card border-l-4 border-brand-cyan/60 bg-base/60 p-3 sm:p-4">
+      <div className="mt-5 border-l-4 border-accent/60 bg-ground/60 p-3 sm:p-4">
         <p className={LABEL}>Your picks</p>
         <p aria-live="polite" aria-atomic="true" className="mt-1 text-sm font-semibold text-ink">
           {order === "linear"
@@ -296,7 +296,7 @@ export function PickOdds() {
           <Meter id={`${groupId}-hit`} pct={rate.hit} label="Hit" tone="beacon" />
           <Meter id={`${groupId}-mid`} pct={rate.hitOrMid} label="Hit or mid" tone="purple" />
         </div>
-        <div className="rounded-card border-l-4 border-brand-cyan/60 bg-base/60 p-3 sm:p-4">
+        <div className="border-l-4 border-accent/60 bg-ground/60 p-3 sm:p-4">
           <p className={LABEL}>{rate.slot}</p>
           <p className="mt-1 text-base font-semibold text-ink">
             About {n} of every 10 picks here became a hit.
@@ -319,9 +319,9 @@ function BarCell({ pct, tone }: { pct: number; tone: "cyan" | "purple" }) {
     <span className="flex items-center justify-end gap-2">
       {/* The track is decoration; below sm the column is the number alone, so
           the table fits a phone without scrolling sideways. */}
-      <span aria-hidden="true" className="hidden h-3 min-w-0 flex-1 overflow-hidden rounded-sm bg-ink/[0.06] sm:block">
+      <span aria-hidden="true" className="hidden h-3 min-w-0 flex-1 overflow-hidden bg-ink/[0.06] sm:block">
         <span
-          className={`block h-full rounded-sm ${tone === "cyan" ? "bg-brand-cyan" : "bg-brand-purple"}`}
+          className={`block h-full ${tone === "cyan" ? "bg-lamp" : "bg-violet"}`}
           style={{ width: `${pct}%` }}
         />
       </span>
@@ -381,7 +381,7 @@ export function CapitalExplorer() {
       </div>
 
       <div
-        className="mt-5 overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan"
+        className="mt-5 overflow-x-auto focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
         tabIndex={0}
         role="region"
         aria-label={`${positionHeading(pos)}: rookie-season finishes by NFL draft round`}
@@ -470,11 +470,11 @@ export function RookieSorter() {
           onChange={setPath}
         />
       </div>
-      <div className="mt-5 rounded-card border-l-4 border-brand-cyan/60 bg-base/60 p-3 sm:p-4">
+      <div className="mt-5 border-l-4 border-accent/60 bg-ground/60 p-3 sm:p-4">
         <p className={LABEL}>He is a</p>
         <p aria-live="polite" aria-atomic="true" className="mt-1">
           <span className="block text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">{result.title}</span>
-          <span className="mt-1 block text-sm font-semibold text-brand-cyan">{result.move}.</span>
+          <span className="mt-1 block text-sm font-semibold text-accent">{result.move}.</span>
         </p>
         <p className="mt-2 text-sm leading-relaxed text-ink-muted">{result.body}</p>
       </div>
@@ -531,7 +531,7 @@ export function ClockCall() {
           onChange={setTier}
         />
       </div>
-      <div className="mt-5 rounded-card border-l-4 border-brand-cyan/60 bg-base/60 p-3 sm:p-4">
+      <div className="mt-5 border-l-4 border-accent/60 bg-ground/60 p-3 sm:p-4">
         <p className={LABEL}>The call</p>
         <p
           aria-live="polite"
@@ -565,7 +565,7 @@ export function PostDraftChecklist() {
   const fraction = count / AFTER_DRAFT.length;
 
   return (
-    <div className="mt-6 rounded-card border border-line bg-surface/60 p-4 sm:p-5">
+    <div className="mt-6 border border-line bg-surface/60 p-4 sm:p-5">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <div>
           <h3 className={BOX_TITLE}>The week after your draft</h3>
@@ -578,9 +578,9 @@ export function PostDraftChecklist() {
           <span className={`mt-1 block ${LABEL}`}>Done</span>
         </p>
       </div>
-      <span aria-hidden="true" className="mt-3 block h-1.5 w-full overflow-hidden rounded-full bg-ink/[0.08]">
+      <span aria-hidden="true" className="mt-3 block h-1.5 w-full overflow-hidden bg-ink/[0.08]">
         <span
-          className="block h-full rounded-full bg-beacon transition-[width] duration-300"
+          className="block h-full bg-violet transition-[width] duration-300"
           style={{ width: `${Math.round(fraction * 100)}%` }}
         />
       </span>
@@ -591,14 +591,14 @@ export function PostDraftChecklist() {
             <li key={item.id}>
               <label
                 htmlFor={`${groupId}-${item.id}`}
-                className="flex min-h-11 cursor-pointer items-start gap-3 py-2.5 text-sm leading-relaxed text-ink-muted focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-cyan"
+                className="flex min-h-11 cursor-pointer items-start gap-3 py-2.5 text-sm leading-relaxed text-ink-muted focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus"
               >
                 <input
                   id={`${groupId}-${item.id}`}
                   type="checkbox"
                   checked={!!done[item.id]}
                   onChange={(e) => setDone((d) => ({ ...d, [item.id]: e.target.checked }))}
-                  className="mt-0.5 h-5 w-5 shrink-0 rounded border-line bg-base accent-[#22D3EE]"
+                  className="mt-0.5 h-5 w-5 shrink-0 border-line bg-ground accent-[#22D3EE]"
                 />
                 <span className={done[item.id] ? "text-ink" : ""}>{item.label}</span>
               </label>

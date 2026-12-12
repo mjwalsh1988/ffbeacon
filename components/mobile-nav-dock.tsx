@@ -39,8 +39,8 @@ import { ChevronUp, X } from "lucide-react";
 import { BottomSheet } from "@/components/bottom-sheet";
 import { navIcon, type NavIconName } from "@/components/app-shell/nav-icons";
 
-/** Where the docked bar parks: the 4.5rem site header, plus breathing room. */
-const DOCK_TOP_REM = 5.5;
+/** Where the docked bar parks: the masthead is not sticky, so just below the top edge. */
+const DOCK_TOP_REM = 1;
 
 /**
  * The trigger line in pixels, read from the document rather than assumed to be
@@ -152,9 +152,8 @@ export function MobileNavDock({
    *
    * When the browser scrolls a newly focused control into view it honors
    * scroll-padding on the scrolling element, so one declaration covers every
-   * link and control on the page below. 8.5rem is the bar's bottom edge (5.5rem
-   * top plus its 3rem height), which also clears the 4.5rem site header
-   * underneath it. It lasts exactly as long as the bar is docked.
+   * link and control on the page below. 4rem is the bar's bottom edge (1rem
+   * top plus its 3rem height). It lasts exactly as long as the bar is docked.
    *
    * WCAG 2.2 AA, 2.4.11 Focus Not Obscured (Minimum).
    */
@@ -162,7 +161,7 @@ export function MobileNavDock({
     if (!docked) return;
     const root = document.documentElement;
     const previous = root.style.scrollPaddingTop;
-    root.style.scrollPaddingTop = "8.5rem";
+    root.style.scrollPaddingTop = "4rem";
     return () => {
       root.style.scrollPaddingTop = previous;
     };
@@ -196,24 +195,11 @@ export function MobileNavDock({
                   aria-label={`${menu.eyebrow}: ${menu.currentLabel}.${
                     menu.summary ? ` ${menu.summary}` : ""
                   } Change ${menu.eyebrow.toLowerCase()}.`}
-                  className="relative flex h-12 min-w-0 flex-1 items-center gap-2.5 overflow-hidden rounded-card border border-line-accent bg-surface-elevated px-4 text-left shadow-lg shadow-black/40 transition-colors hover:border-brand-cyan/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
-                  style={{
-                    backgroundImage:
-                      "radial-gradient(ellipse at 0% 0%, rgba(168, 85, 247, 0.14) 0%, transparent 60%), radial-gradient(ellipse at 100% 100%, rgba(34, 211, 238, 0.12) 0%, transparent 60%)",
-                  }}
+                  className="relative flex h-12 min-w-0 flex-1 items-center gap-2.5 overflow-hidden border-2 border-line bg-ground px-4 text-left hover:bg-wash"
                 >
-                  {/* Beacon hairline, matching the site's other elevated surfaces. */}
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-x-0 top-0 h-px"
-                    style={{
-                      backgroundImage:
-                        "linear-gradient(90deg, transparent 0%, #A855F7 30%, #22D3EE 70%, transparent 100%)",
-                    }}
-                  />
-                  <Icon aria-hidden="true" className="h-4 w-4 shrink-0 text-brand-cyan" />
+                  <Icon aria-hidden="true" className="h-4 w-4 shrink-0 text-accent" />
                   <span aria-hidden="true" className="min-w-0 flex-1 truncate">
-                    <span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-ink-muted">
+                    <span className="block ss-label text-ink-muted">
                       {menu.eyebrow}
                     </span>
                     <span className="block truncate text-sm font-semibold leading-tight text-ink">
@@ -262,7 +248,7 @@ export function MobileNavDock({
                 type="button"
                 onClick={() => setOpenKey(null)}
                 aria-label={`Close ${menu.heading}`}
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-card border border-line text-ink-muted transition-colors hover:border-line-accent hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line text-ink-muted transition-colors hover:border-line-accent hover:text-ink"
               >
                 <X aria-hidden="true" className="h-4 w-4" />
               </button>
@@ -280,18 +266,18 @@ export function MobileNavDock({
                           href={item.href}
                           onClick={() => setOpenKey(null)}
                           aria-current={isActive ? "page" : undefined}
-                          className={`flex min-h-[3.25rem] w-full items-center gap-3 rounded-card border px-3 py-2 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan ${
+                          className={`flex min-h-[3.25rem] w-full items-center gap-3 border px-3 py-2 text-left transition-colors ${
                             isActive
-                              ? "border-brand-cyan/40 bg-brand-cyan/10"
-                              : "border-line bg-base/60 hover:border-line-accent"
+                              ? "border-accent/40 bg-accent/10"
+                              : "border-line bg-ground/60 hover:border-line-accent"
                           }`}
                         >
                           {RowIcon && (
                             <span
                               aria-hidden="true"
-                              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-card border ${
+                              className={`flex h-9 w-9 shrink-0 items-center justify-center border ${
                                 isActive
-                                  ? "border-brand-cyan/40 text-brand-cyan"
+                                  ? "border-accent/40 text-accent"
                                   : "border-line text-ink-muted"
                               }`}
                             >
@@ -301,7 +287,7 @@ export function MobileNavDock({
                           <span className="min-w-0 flex-1">
                             <span
                               className={`block text-sm font-semibold ${
-                                isActive ? "text-brand-cyan" : "text-ink"
+                                isActive ? "text-accent" : "text-ink"
                               }`}
                             >
                               {item.label}
