@@ -392,7 +392,7 @@ export function LineupBoard({
                     {group.entries.length === 1 ? "slot" : "slots"}
                   </span>
                   {group.projected !== null && (
-                    <span className="ss-fig ml-2 text-[11px] font-semibold normal-case tracking-normal text-ink-muted">
+                    <span className="ss-fig ml-2 text-xs font-semibold normal-case tracking-normal text-ink-muted">
                       {fmtPoints(group.projected)}
                       <span className="sr-only"> projected points from this group</span>
                     </span>
@@ -727,7 +727,7 @@ function PlayerRow({
             <span className="block truncate text-xs font-semibold text-ink sm:text-sm">
               {player.name}
             </span>
-            <span className="mt-0.5 block truncate text-[11px] text-ink-muted">
+            <span className="mt-0.5 block truncate text-xs text-ink-muted">
               {player.position}
               {player.team ? `, ${player.team}` : ""}{" "}
               {opponentLabel(player.nflOpponent, player.nflIsHome)}
@@ -757,7 +757,7 @@ function PlayerRow({
         <span className="mt-2 flex flex-wrap gap-1 lg:hidden">
           {matchup && (
             <span
-              className={`${CHIP} ${matchupTone(player.opponentMultiplier)} !py-0.5 !text-[10px] sm:hidden`}
+              className={`${CHIP} ${matchupTone(player.opponentMultiplier)} !py-0.5 !text-[11px] sm:hidden`}
             >
               {matchup}
               <span className="sr-only"> against this week&apos;s opponent</span>
@@ -765,7 +765,7 @@ function PlayerRow({
           )}
           {tier && implied !== null && (
             <span
-              className={`${CHIP} ${ENVIRONMENT_TIER_CLASS[tier]} !py-0.5 !text-[10px] md:hidden`}
+              className={`${CHIP} ${ENVIRONMENT_TIER_CLASS[tier]} !py-0.5 !text-[11px] md:hidden`}
             >
               {implied.toFixed(1)}
               <span className="sr-only"> points expected from his offense,</span>{" "}
@@ -774,13 +774,13 @@ function PlayerRow({
             </span>
           )}
           {beat && (
-            <span className={`${CHIP} !py-0.5 !text-[10px]`}>
+            <span className={`${CHIP} !py-0.5 !text-[11px]`}>
               {beat}
               <span className="sr-only"> rate, {beatRateQualifier(player.beatRate)}</span>
             </span>
           )}
           {war && (
-            <span className={`${CHIP} !py-0.5 !text-[10px]`}>
+            <span className={`${CHIP} !py-0.5 !text-[11px]`}>
               {war}{" "}
               <span aria-hidden="true">Positional WAR</span>
               {/* The same rank the lg column carries, so the phone is not shown
@@ -807,7 +807,7 @@ function PlayerRow({
             hidden from the reader and the spoken one is off-screen. */}
         <span
           className={`block ss-fig font-bold ${
-            points === null ? "text-[11px] text-ink-subtle" : "text-base text-ink sm:text-lg"
+            points === null ? "text-xs text-ink-subtle" : "text-base text-ink sm:text-lg"
           }`}
         >
           {points === null ? (
@@ -833,7 +833,7 @@ function PlayerRow({
             dropped, and the color is reinforcement on top of a figure that
             already carries it. */}
         {shadow !== null && swing !== null && (
-          <span className="mt-0.5 block ss-fig text-[11px] leading-tight text-ink-subtle">
+          <span className="mt-0.5 block ss-fig text-xs leading-tight text-ink-subtle">
             {fmtPoints(shadow)}
             <span aria-hidden="true"> proj</span>
             <span className="sr-only"> projected,</span>{" "}
@@ -863,7 +863,7 @@ function PlayerRow({
         {matchup ? (
           <span className={`${CHIP} ${matchupTone(player.opponentMultiplier)}`}>{matchup}</span>
         ) : (
-          <span className="text-[11px] text-ink-subtle">Not available</span>
+          <span className="text-xs text-ink-subtle">Not available</span>
         )}
       </td>
 
@@ -883,7 +883,7 @@ function PlayerRow({
             <span className="sr-only">{ENVIRONMENT_TIER_SUFFIX[tier]}</span>
           </span>
         ) : (
-          <span className="text-[11px] text-ink-subtle">Not available</span>
+          <span className="text-xs text-ink-subtle">Not available</span>
         )}
       </td>
 
@@ -897,7 +897,7 @@ function PlayerRow({
             <span className="sr-only"> rate, {beatRateQualifier(player.beatRate)}</span>
           </span>
         ) : (
-          <span className="font-sans text-[11px] text-ink-subtle">Not enough weeks</span>
+          <span className="font-sans text-xs text-ink-subtle">Not enough weeks</span>
         )}
       </td>
 
@@ -918,7 +918,7 @@ function PlayerRow({
             </span>
           </span>
         ) : (
-          <span className="font-sans text-[11px] text-ink-subtle">Not built</span>
+          <span className="font-sans text-xs text-ink-subtle">Not built</span>
         )}
       </td>
     </tr>

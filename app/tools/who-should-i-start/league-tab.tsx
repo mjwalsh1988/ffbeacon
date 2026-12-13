@@ -301,7 +301,7 @@ function Stat({
     <div className="border-t border-line pt-2">
       <dt className="ss-label font-semibold text-ink-subtle">{label}</dt>
       <dd className={`ss-fig mt-0.5 text-sm font-bold ${toneClass}`}>{value}</dd>
-      {hint && <p className="mt-0.5 text-[10px] tabular-nums text-ink-subtle">{hint}</p>}
+      {hint && <p className="mt-0.5 text-[11px] tabular-nums text-ink-subtle">{hint}</p>}
     </div>
   );
 }
@@ -386,13 +386,13 @@ function WeeklyStartGrid({ sides }: { sides: Side[] }) {
                           starts ? "bg-ink text-ground" : "border-dashed"
                         }`}
                       >
-                        <span className={`text-[9px] font-semibold ${starts ? "" : "text-ink-subtle"}`}>
+                        <span className={`text-[11px] font-semibold ${starts ? "" : "text-ink-subtle"}`}>
                           W{week}
                         </span>
-                        <span className={`text-[10px] font-bold ${starts ? "" : "text-ink"}`}>
+                        <span className={`text-[11px] font-bold ${starts ? "" : "text-ink"}`}>
                           {starts ? "Start" : w ? "Bench" : "Bye"}
                         </span>
-                        <span className={`ss-fig text-[9px] ${starts ? "" : "text-ink-muted"}`}>
+                        <span className={`ss-fig text-[11px] ${starts ? "" : "text-ink-muted"}`}>
                           {w ? signed(w.pointsAdded) : ""}
                         </span>
                       </li>

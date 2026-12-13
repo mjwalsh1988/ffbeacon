@@ -181,7 +181,7 @@ export function GameList({
                 <p className="font-mono text-lg font-bold tabular-nums leading-none text-ink">
                   {pts(value)}
                 </p>
-                <p className="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
+                <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
                   {figure === "margin" ? "point margin" : "total"}
                   <span className="sr-only">, </span>
                 </p>
@@ -193,7 +193,7 @@ export function GameList({
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="inline-flex items-baseline gap-1 bg-wash px-2 py-0.5 font-mono text-xs font-bold tabular-nums text-ink sm:hidden">
                     {pts(value)}
-                    <span className="text-[9px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
+                    <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
                       {figure === "margin" ? "point margin" : "total"}
                     </span>
                   </span>

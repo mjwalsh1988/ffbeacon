@@ -68,7 +68,7 @@ function DivergenceChip({ team }: { team: PulseTeam }) {
         {ordinal(team.valueRank)}
       </span>
       <span
-        className={`font-mono text-[10px] font-semibold tabular-nums ${cls}`}
+        className={`font-mono text-[11px] font-semibold tabular-nums ${cls}`}
       >
         {word}
       </span>

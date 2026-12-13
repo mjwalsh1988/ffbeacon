@@ -189,7 +189,7 @@ function Stat({ label, value, suffix }: { label: string; value: string; suffix?:
       <dt className="ss-label font-semibold text-ink-subtle">{label}</dt>
       <dd className="ss-fig mt-0.5 text-base font-bold text-ink">
         {value}
-        {suffix && <span className="ml-1 font-sans text-[10px] font-medium text-ink-subtle">{suffix}</span>}
+        {suffix && <span className="ml-1 font-sans text-[11px] font-medium text-ink-subtle">{suffix}</span>}
       </dd>
     </div>
   );
@@ -469,11 +469,11 @@ function ScheduleStrip({ rows }: { rows: Row[] }) {
                           tone ? tone.cls : "border-dashed border-line text-ink"
                         }`}
                       >
-                        <span className="text-[9px] font-semibold">W{week}</span>
-                        <span className="text-[10px] font-bold">
+                        <span className="text-[11px] font-semibold">W{week}</span>
+                        <span className="text-[11px] font-bold">
                           {w ? (w.opponent ?? "-") : "Bye"}
                         </span>
-                        <span className="text-[9px]">{tone?.label ?? ""}</span>
+                        <span className="text-[11px]">{tone?.label ?? ""}</span>
                       </li>
                     );
                   })}

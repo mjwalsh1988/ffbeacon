@@ -42,7 +42,7 @@ export function PosChip({ position }: { position: LeaderboardPosition }) {
     `border-transparent ${key ? POSITION_BADGE[key] : POSITION_BADGE_FALLBACK}`;
   return (
     <span
-      className={`inline-flex shrink-0 items-center border px-1.5 py-0.5 font-mono text-xs font-bold ${tone}`}
+      className={`ss-tag shrink-0 ${tone}`}
     >
       {position}
       <span className="sr-only">{`, ${positionNoun(position)}`}</span>

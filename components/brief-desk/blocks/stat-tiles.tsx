@@ -40,13 +40,13 @@ export function StatTilesBlock({
       ) : (
         <ul role="list" className="grid grid-cols-2 gap-x-6 sm:grid-cols-3">
           {tiles.map((t) => (
-            <li key={t.label} className="border-b border-line-soft py-4">
+            <li key={t.label} className="min-w-0 border-b border-line-soft py-4">
               {/* One paragraph, read as "Label: value". The label is set small
                   and the value large, like the other figure blocks, and the
                   colon stays in the text for the ear. */}
               <p className="leading-snug">
                 <span className="ss-label block text-ink-subtle">{`${t.label}:`}</span>{" "}
-                <span className="mt-1 block font-mono text-3xl font-bold tabular-nums text-ink">{groupThousands(t.value)}</span>
+                <span className="mt-1 block break-words font-mono text-2xl font-bold tabular-nums text-ink sm:text-3xl">{groupThousands(t.value)}</span>
               </p>
               {t.detail && <p className="mt-1 text-xs leading-snug text-ink-subtle">{t.detail}</p>}
             </li>

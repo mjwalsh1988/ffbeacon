@@ -27,6 +27,7 @@ import {
 import { BriefShell } from "@/components/beacon-brief/brief-shell";
 import { BriefSidebar } from "@/components/beacon-brief/brief-sidebar";
 import { BriefRailSections } from "@/components/beacon-brief/brief-rail-sections";
+import { DeclineRailSections } from "@/components/app-shell/rail-sections";
 import { DiscordCtaSection } from "@/components/discord-cta-section";
 import { PreferredSourceLink } from "@/components/beacon-brief/preferred-source-link";
 import { SetBreadcrumbLabel } from "@/components/app-shell/breadcrumb-label";
@@ -293,6 +294,9 @@ function BriefEditionView({ slug, edition }: { slug: string; edition: Awaited<Re
   return (
     <main id="main">
       <script type="application/ld+json" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
+      {/* An edition brings no categories to the section sub menu, so it says
+          so and the sub menu holds no empty place beside the article. */}
+      <DeclineRailSections />
       <EditionPage edition={edition} />
     </main>
   );

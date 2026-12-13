@@ -58,7 +58,7 @@ export function SectionSubnav({
   sections: NavNode[];
 }) {
   const pathname = usePathname() ?? "/";
-  const { extra, active } = useRailSections();
+  const { extra, active, declined } = useRailSections();
   const listRef = useRef<HTMLUListElement>(null);
 
   const siteTrail = findActiveTrail(sections, pathname);
@@ -106,7 +106,8 @@ export function SectionSubnav({
   if (groups.length === 0) {
     // Holds the sidebar's column while a route's own sections are on their
     // way, so the page beside it does not jump when they arrive.
-    return routeBringsOwnSubmenu(pathname) ? <Placeholder /> : null;
+    // A route that has said it brings none holds nothing.
+    return routeBringsOwnSubmenu(pathname) && !declined ? <Placeholder /> : null;
   }
 
   const trail = findActiveTrail(groups, pathname);

@@ -230,7 +230,7 @@ export function TeamCard({
   // identity column had so little room left that team names and owner handles
   // both truncated to three characters.
   const statStrip =
-    "flex w-full items-stretch divide-x divide-line-soft border-y border-line-soft lg:inline-flex lg:w-auto";
+    "flex w-full flex-wrap items-stretch divide-x divide-line-soft border-y border-line-soft lg:inline-flex lg:w-auto";
 
   const HeaderInner = (
     <div className="relative flex w-full items-center gap-3 text-left">
@@ -248,7 +248,7 @@ export function TeamCard({
               <span className="sr-only">
                 Power ranking {displayOverallRank}
               </span>
-              <span aria-hidden="true" className="ss-label text-[9px] font-bold">
+              <span aria-hidden="true" className="ss-label text-[11px] font-bold">
                 Rank
               </span>
               <span
@@ -833,7 +833,7 @@ function PicksColumn({
  *  to fill below lg (flex-1) and sizes to content inline from lg. */
 function StatCell({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-0.5 px-3 py-2 lg:flex-none">
+    <div className="flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1.5 py-2 sm:px-3 lg:flex-none">
       <dt className="text-xs font-bold uppercase tracking-wider text-ink-subtle">
         {label}
       </dt>
@@ -882,7 +882,7 @@ function RankTile({
   // carries the tier color. Full "of N" + count detail lives in the aria-label.
   return (
     <li
-      className="flex flex-1 flex-col items-center justify-center gap-0.5 px-3 py-2 lg:flex-none"
+      className="flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1.5 py-2 sm:px-3 lg:flex-none"
       aria-label={`${label} rank ${rankFull}${ariaTier}${count != null ? `, ${count} ${countLabel}` : ""}`}
     >
       <span className="text-xs font-bold uppercase tracking-wider text-ink-subtle">

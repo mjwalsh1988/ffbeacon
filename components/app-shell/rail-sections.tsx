@@ -44,7 +44,14 @@ type RailSectionsState = {
    * tell those apart, so the league page states which one it is.
    */
   active: RailActive;
+  /**
+   * True when the route has said it brings no sections of its own, on a path
+   * where the sub menu would otherwise hold a place for them (a weekly edition
+   * under /brief). The sub menu then holds nothing.
+   */
+  declined: boolean;
   register: (sections: NavNode[], openId: string | null, active: RailActive) => void;
+  decline: () => void;
   clear: () => void;
 };
 
@@ -54,8 +61,9 @@ export function RailSectionsProvider({ children }: { children: ReactNode }) {
   const [extra, setExtra] = useState<NavNode[]>([]);
   const [openId, setOpenId] = useState<string | null>(null);
   const [active, setActive] = useState<RailActive>(null);
+  const [declined, setDeclined] = useState(false);
 
-  // Both are stable for the life of the provider, because the only things they
+  // All three are stable for the life of the provider, because the only things they
   // close over are React's own setters. That is what lets the registrar list
   // them as effect dependencies: rebuilding them on every state change would
   // mean register -> setState -> new identity -> effect re-runs, forever.
@@ -64,19 +72,28 @@ export function RailSectionsProvider({ children }: { children: ReactNode }) {
       setExtra(sections);
       setOpenId(nextOpenId);
       setActive(nextActive);
+      setDeclined(false);
     },
     [],
   );
+
+  const decline = useCallback(() => {
+    setExtra([]);
+    setOpenId(null);
+    setActive(null);
+    setDeclined(true);
+  }, []);
 
   const clear = useCallback(() => {
     setExtra([]);
     setOpenId(null);
     setActive(null);
+    setDeclined(false);
   }, []);
 
   const value = useMemo<RailSectionsState>(
-    () => ({ extra, openId, active, register, clear }),
-    [extra, openId, active, register, clear],
+    () => ({ extra, openId, active, declined, register, decline, clear }),
+    [extra, openId, active, declined, register, decline, clear],
   );
 
   return (
@@ -106,10 +123,26 @@ export function useRailSections(): RailSectionsState {
       extra: [],
       openId: null,
       active: null,
+      declined: false,
       register: () => {},
+      decline: () => {},
       clear: () => {},
     }
   );
+}
+
+/**
+ * Drop this inside a route that brings no sections of its own although its path
+ * is one where the sub menu waits for some. Renders nothing; the sub menu stops
+ * holding an empty place.
+ */
+export function DeclineRailSections() {
+  const { decline, clear } = useRailSections();
+  useEffect(() => {
+    decline();
+  }, [decline]);
+  useEffect(() => clear, [clear]);
+  return null;
 }
 
 /**

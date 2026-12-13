@@ -232,7 +232,10 @@ export function ValueTrendChart({
       )}
 
       {/* Screen-reader data table: the same series, non-visually. */}
-      <table className="sr-only">
+      {/* The wrapper is what hides this: a table ignores the 1 px width of
+          sr-only and would widen the page. */}
+      <div className="sr-only">
+      <table>
         <caption>{summary}</caption>
         <thead>
           <tr>
@@ -253,6 +256,7 @@ export function ValueTrendChart({
           ))}
         </tbody>
       </table>
+      </div>
     </figure>
   );
 }

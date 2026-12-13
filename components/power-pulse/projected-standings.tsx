@@ -191,7 +191,7 @@ export function ProjectedStandings({
                   {/* Points per week has its own column from sm up. Below that
                       it rides under the record, so a phone keeps every figure
                       the desktop table shows. */}
-                  <span className="mt-0.5 block text-[10px] text-ink-subtle sm:hidden">
+                  <span className="mt-0.5 block text-[11px] text-ink-subtle sm:hidden">
                     <span className="sr-only">, </span>
                     {team.expectedPointsPerWeek !== null && team.expectedPointsPerWeek !== undefined ? (
                       <>{team.expectedPointsPerWeek.toFixed(1)} pts a week</>

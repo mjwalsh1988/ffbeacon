@@ -53,21 +53,28 @@ export function PlayerHero({
   const crest = nflTeamLogoUrl(player.team);
 
   return (
-    <MastheadCard labelledBy="player-masthead-title">
+    <MastheadCard labelledBy="player-masthead-title" className="relative">
       {crest && (
-        // External CDN image; next/image buys nothing for a fixed-size
-        // decorative layer.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={crest}
-          alt=""
+        // The crest hangs past the top-right corner, so it sits in a box that
+        // clips it. Without the box it widens the page and the window scrolls
+        // sideways.
+        <div
           aria-hidden="true"
-          width={360}
-          height={360}
-          decoding="async"
-          loading="lazy"
-          className="player-hero-crest pointer-events-none absolute -right-10 -top-8 h-[230px] w-[230px] -rotate-[10deg] select-none object-contain sm:h-[360px] sm:w-[360px]"
-        />
+          className="pointer-events-none absolute inset-0 overflow-hidden"
+        >
+          {/* External CDN image; next/image buys nothing for a fixed-size
+              decorative layer. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={crest}
+            alt=""
+            width={360}
+            height={360}
+            decoding="async"
+            loading="lazy"
+            className="player-hero-crest absolute -right-10 -top-8 h-[230px] w-[230px] -rotate-[10deg] select-none object-contain sm:h-[360px] sm:w-[360px]"
+          />
+        </div>
       )}
 
       <div className="relative">

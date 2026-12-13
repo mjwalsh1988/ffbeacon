@@ -118,7 +118,7 @@ export function TradeResult({
                 type="button"
                 onClick={onCopy}
                 aria-label="Copy share link"
-                className="ss-btn-outline inline-flex w-11 shrink-0 items-center justify-center px-0"
+                className="ss-btn ss-btn-outline inline-flex w-11 shrink-0 items-center justify-center px-0"
               >
                 {copied ? (
                   <Check aria-hidden="true" className="h-4 w-4" />

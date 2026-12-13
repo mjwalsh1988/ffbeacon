@@ -63,7 +63,7 @@ export function PageMasthead({
 
   return (
     <MastheadCard labelledBy={titleId}>
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-12">
+      <div className="ss-masthead-grid">
         <div className="min-w-0">
           <p className="ss-kicker">{eyebrow}</p>
           <Heading
@@ -84,7 +84,7 @@ export function PageMasthead({
         </div>
 
         {stats.length > 0 && (
-          <dl className="flex flex-wrap gap-x-10 gap-y-6 lg:justify-end">
+          <dl className="ss-masthead-stats flex flex-wrap gap-x-10 gap-y-6">
             {stats.map((stat) => (
               <Stat key={stat.label} {...stat} />
             ))}

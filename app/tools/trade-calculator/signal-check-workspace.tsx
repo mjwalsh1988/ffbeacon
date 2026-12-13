@@ -101,7 +101,7 @@ export function SignalCheckWorkspace({
       ref={importButtonRef}
       type="button"
       onClick={openImport}
-      className="ss-btn-outline"
+      className="ss-btn ss-btn-outline"
     >
       <Download aria-hidden="true" className="h-4 w-4 shrink-0" />
       Import a trade from Sleeper

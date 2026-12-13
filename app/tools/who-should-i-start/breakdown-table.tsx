@@ -110,17 +110,17 @@ export function BreakdownTable({
                       <span className="sr-only"> toward the verdict for this lens</span>
                     </p>
                   ) : (
-                    <p className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
+                    <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">
                       Context only<span className="sr-only">, not counted toward the verdict</span>
                     </p>
                   )}
                   {!hasData && (
-                    <p className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
+                    <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">
                       No data
                     </p>
                   )}
                   {hasData && isEven && (
-                    <p className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
+                    <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">
                       Even
                     </p>
                   )}
@@ -157,17 +157,17 @@ export function BreakdownTable({
                 <span className="sr-only"> toward the verdict for this lens</span>
               </p>
             ) : (
-              <p className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
+              <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">
                 Context only<span className="sr-only">, not counted toward the verdict</span>
               </p>
             )}
             {!hasData && (
-              <p className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
+              <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">
                 No data
               </p>
             )}
             {hasData && isEven && (
-              <p className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
+              <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">
                 Even
               </p>
             )}
@@ -249,7 +249,7 @@ function MobileCell({
       {/* The player name is real, visible text here (not sr-only): on a
           phone there is no header row to attribute a cell to a player by
           column, so the name has to live in the cell itself. */}
-      <p className="truncate text-[10px] font-semibold uppercase tracking-wide text-ink-subtle" title={playerName}>
+      <p className="truncate text-[11px] font-semibold uppercase tracking-wide text-ink-subtle" title={playerName}>
         {playerName}
       </p>
       <p

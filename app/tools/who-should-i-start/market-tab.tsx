@@ -230,7 +230,7 @@ function Stat({
       >
         {value}
       </dd>
-      {hint && <p className="mt-0.5 text-[10px] text-ink-subtle">{hint}</p>}
+      {hint && <p className="mt-0.5 text-[11px] text-ink-subtle">{hint}</p>}
     </div>
   );
 }

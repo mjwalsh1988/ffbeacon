@@ -12,7 +12,7 @@ const ITEMS = [
 export function SignalCheckSubnav() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Signal Check sections" className="border-b border-line-soft">
+    <nav aria-label="Signal Check sections" className="mb-6 border-b border-line-soft">
       <div className="flex gap-x-6">
         {ITEMS.map((item) => {
           const active = pathname === item.href;

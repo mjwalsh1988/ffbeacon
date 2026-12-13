@@ -170,7 +170,7 @@ function TeamChip({ chip }: { chip: ActivityChip }) {
       <span className="min-w-0">
         <span className="block text-[12px] font-semibold text-ink">{chip.label}</span>
         {chip.owner && (
-          <span className="block text-[10px] text-ink-subtle">{chip.owner}</span>
+          <span className="block text-[11px] text-ink-subtle">{chip.owner}</span>
         )}
       </span>
     </>
@@ -225,7 +225,7 @@ function Columns({ columns }: { columns: ActivityColumn[] }) {
                     {col.chip.label}
                   </span>
                   {col.chip.owner && (
-                    <span className="block text-[10px] text-ink-subtle">
+                    <span className="block text-[11px] text-ink-subtle">
                       {col.chip.owner}
                     </span>
                   )}
@@ -317,7 +317,7 @@ function AssetRow({
       <span className="min-w-0 flex-1">
         <span className="block text-[13px] font-medium text-ink">{asset.label}</span>
         {asset.detail && (
-          <span className="block text-[10px] text-ink-subtle">{asset.detail}</span>
+          <span className="block text-[11px] text-ink-subtle">{asset.detail}</span>
         )}
       </span>
     </div>

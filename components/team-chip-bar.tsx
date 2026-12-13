@@ -66,7 +66,7 @@ export function TeamChipBar({
         className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 border px-3 py-1 text-[13px] font-bold ${chipClass(allOn)}`}
       >
         <span>{allOn ? "Hide all" : "Show all"}</span>
-        <span className="font-mono text-[10px] tabular-nums opacity-70">
+        <span className="font-mono text-[11px] tabular-nums opacity-70">
           {selectedCount}/{totalCount}
         </span>
       </button>
@@ -89,7 +89,7 @@ export function TeamChipBar({
             {rank != null && (
               <span
                 aria-hidden="true"
-                className={`font-mono text-[10px] font-bold tabular-nums ${
+                className={`font-mono text-[11px] font-bold tabular-nums ${
                   isOn ? "text-ground" : "text-ink-muted"
                 }`}
               >

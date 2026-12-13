@@ -126,7 +126,7 @@ export function ProjectionReportPanel({
         </p>
       )}
 
-      <div className="grid gap-4 2xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 2xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div
           role="region"
           aria-label={`${report.sourceName} projection accuracy by position`}

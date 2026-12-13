@@ -147,7 +147,7 @@ function RelayDisclosure({ relayId, relay }: { relayId: string; relay: CitedRela
           <p className="mt-2">
             <a
               href={`/brief/relay/${relay.slug}`}
-              className="font-semibold text-accent underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
+              className="break-words font-semibold text-accent underline [overflow-wrap:anywhere] focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
             >
               Permalink: {relay.headline}
             </a>
@@ -273,7 +273,7 @@ function SectionView({
                   href={c.url}
                   target="_blank"
                   rel="nofollow noopener noreferrer"
-                  className="font-semibold text-accent underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
+                  className="break-words font-semibold text-accent underline [overflow-wrap:anywhere] focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
                 >
                   {c.url}
                   <span className="sr-only"> (opens in a new tab)</span>
@@ -569,7 +569,7 @@ export function EditionReview({
       {isBackfill ? (
         <p className="text-sm text-ink-muted">
           This is a redo of the live edition at{" "}
-          <a href={`/brief/${backfillOf?.slug}`} className="font-semibold text-accent underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
+          <a href={`/brief/${backfillOf?.slug}`} className="break-words font-semibold text-accent underline [overflow-wrap:anywhere] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
             /brief/{backfillOf?.slug}
           </a>{" "}
           in the game-by-game format. It is private until you apply it below. Applying replaces the live page in place and posts nothing to Discord.

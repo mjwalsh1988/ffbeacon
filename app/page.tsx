@@ -246,7 +246,7 @@ function Hero({ memberContext }: { memberContext: Promise<MemberContext> }) {
           <h1
             id="hero-heading"
             aria-label="Your signal through the fantasy noise."
-            className="ss-display text-[clamp(60px,10.5vw,156px)] tracking-[-0.015em]"
+            className="ss-display text-[clamp(56px,10.5vw,120px)] tracking-[-0.015em]"
           >
             Your <span className="ss-mark">signal</span> through the fantasy
             noise.

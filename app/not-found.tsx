@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { DeclineRailSections } from "@/components/app-shell/rail-sections";
 
 /**
  * The site-wide 404 page.
@@ -45,6 +46,9 @@ const LINKS: { href: string; label: string; body: string }[] = [
 export default function NotFound() {
   return (
     <main id="main">
+      {/* A missing page under /brief or /players brings no sub menu links, so
+          the sub menu holds no empty place beside this page. */}
+      <DeclineRailSections />
       <div className="ss-page ss-page-y">
         <div>
           <p className="ss-kicker">Error 404</p>

@@ -136,7 +136,7 @@ function Para({ children }: { children: React.ReactNode }) {
 function KeyIdea({ children }: { children: React.ReactNode }) {
   return (
     <p className="mt-6 border-y border-line-soft py-4 text-sm leading-relaxed text-ink">
-      <span className="block text-[10px] font-semibold uppercase tracking-wide text-violet-ink">Key idea</span>
+      <span className="block text-[11px] font-semibold uppercase tracking-wide text-violet-ink">Key idea</span>
       <span className="mt-1 block">{children}</span>
     </p>
   );
@@ -210,7 +210,7 @@ function OffseasonTimeline() {
         <li key={s.when} className="grid gap-x-6 gap-y-1 py-3.5 sm:grid-cols-[11rem_minmax(0,1fr)]">
           <p>
             <span className="block font-mono text-lg font-black leading-tight text-ink">{s.when}</span>
-            <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-wide text-accent">
+            <span className="mt-0.5 block text-[11px] font-semibold uppercase tracking-wide text-accent">
               {s.what}
             </span>
           </p>

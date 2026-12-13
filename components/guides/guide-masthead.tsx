@@ -3,10 +3,10 @@
  * the full width, then the summary and the byline side by side under a rule.
  *
  * It takes the same props as PageMasthead so a guide page swaps one for the
- * other. The title is the page's h1. A short title runs at the full poster size
- * (clamp 56 to 144 px); a longer one steps down in two stages so a
- * sentence-length title still fits a line or two instead of filling the
- * screen. The summary is 22 px medium and the byline slot is set in the small
+ * other. The title is the page's h1. A guide sits in the 780 px reading column,
+ * so a short title runs at 48 to 96 px and a longer one steps down in two
+ * stages, and a sentence-length title fits two or three lines instead of
+ * filling the screen. The summary is 22 px medium and the byline slot is set in the small
  * mono label. Presentational server component.
  */
 
@@ -22,9 +22,9 @@ const CHIP_TONES: Record<NonNullable<MastheadChip["tone"]>, string> = {
 };
 
 function titleSize(title: string): string {
-  if (title.length <= 32) return "text-[clamp(56px,9.5vw,144px)]";
-  if (title.length <= 64) return "text-[clamp(44px,6.5vw,96px)]";
-  return "text-[clamp(38px,5vw,72px)]";
+  if (title.length <= 32) return "text-[clamp(48px,9.5vw,96px)]";
+  if (title.length <= 64) return "text-[clamp(40px,6.5vw,72px)]";
+  return "text-[clamp(34px,5vw,56px)]";
 }
 
 export function GuideMasthead({
@@ -82,7 +82,7 @@ export function GuideMasthead({
               <dt className="ss-label order-2 mt-1 text-ink-muted">{stat.label}</dt>
               <dd className="ss-display text-[44px] sm:text-[52px]">{stat.value}</dd>
               {stat.detail && (
-                <p className="mt-1 text-[13px] text-ink-muted">{stat.detail}</p>
+                <dd className="order-3 mt-1 text-[13px] text-ink-muted">{stat.detail}</dd>
               )}
             </div>
           ))}

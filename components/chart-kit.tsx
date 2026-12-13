@@ -171,6 +171,7 @@ export function DataTable({
   children: ReactNode;
 }) {
   return (
+    <div className="ss-scroll overflow-x-auto">
     <table className="ss-table min-w-[18rem] text-left">
       <caption className="sr-only">{caption}</caption>
       <thead>
@@ -178,6 +179,7 @@ export function DataTable({
       </thead>
       <tbody>{children}</tbody>
     </table>
+    </div>
   );
 }
 

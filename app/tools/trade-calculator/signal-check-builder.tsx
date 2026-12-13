@@ -336,7 +336,7 @@ export function SignalCheckBuilder({
             <button
               type="button"
               onClick={clearAll}
-              className="ss-btn-outline ss-btn-sm ml-auto min-h-11"
+              className="ss-btn ss-btn-outline ss-btn-sm ml-auto min-h-11"
             >
               <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
               Clear all
@@ -427,7 +427,7 @@ export function SignalCheckBuilder({
                             type="button"
                             onClick={() => removeAsset(side, a.id)}
                             aria-label={`Remove ${a.name} from Side ${side.toUpperCase()}`}
-                            className="ss-btn-outline ss-btn-sm shrink-0"
+                            className="ss-btn ss-btn-outline ss-btn-sm shrink-0"
                           >
                             Remove
                           </button>
@@ -483,7 +483,7 @@ export function SignalCheckBuilder({
               type="button"
               onClick={() => analyze(true)}
               disabled={isPending}
-              className="ss-btn-outline w-full sm:w-auto"
+              className="ss-btn ss-btn-outline w-full sm:w-auto"
             >
               Create share link
             </button>

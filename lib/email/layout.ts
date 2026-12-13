@@ -129,7 +129,7 @@ export function buildBrandedEmail(opts: {
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${C.ground}" style="background-color:${C.ground};">
     <tr>
       <td align="center" bgcolor="${C.ground}" style="background-color:${C.ground};padding:28px 12px;">
-        <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;">
+        <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;">
           <!-- Header / brand: 6 px ink rule, then the logo -->
           <tr>
             <td align="left" bgcolor="${C.ground}" style="background-color:${C.ground};border-top:6px solid ${C.ink};padding:24px 0 18px;">
