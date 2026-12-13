@@ -121,7 +121,7 @@ function RelayDisclosure({ relayId, relay }: { relayId: string; relay: CitedRela
   }
   return (
     <li>
-      <details className="border-t-3 border-line pt-4">
+      <details className="border-t border-line-soft pt-4">
         <summary className="min-h-[44px] cursor-pointer px-3 py-2 text-sm font-medium text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus">
           {relay.headline}
           {relay.status !== "published" ? ` (${relay.status})` : ""}
@@ -176,7 +176,7 @@ function BlockCard({
   const [conclusion, setConclusion] = useState(block.conclusion);
   const dirty = caption !== block.caption || conclusion !== block.conclusion;
   return (
-    <li className="border-t-3 border-line pt-4">
+    <li className="border-t border-line-soft pt-4">
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
         <dt className="text-ink-subtle">Block</dt>
         <dd className="font-mono text-ink">{block.id}</dd>
@@ -239,7 +239,7 @@ function SectionView({
   const [body, setBody] = useState(section.body_md);
   const dirty = body !== section.body_md;
   return (
-    <section aria-labelledby={`${id}-h`} className="border-t-3 border-line pt-4">
+    <section aria-labelledby={`${id}-h`} className="border-t border-line-soft pt-4">
       {section.eyebrow ? <p className="ss-kicker">{section.eyebrow}</p> : null}
       <h3 id={`${id}-h`} className="mt-1 text-xl font-semibold tracking-tight text-ink">
         {section.heading}
@@ -337,7 +337,7 @@ function HeadEditor({
   const dirty = title !== draft.title || meta !== draft.meta_description || tlDr !== draft.tl_dr;
   return (
     <form
-      className="space-y-2 border-t-3 border-line pt-4"
+      className="space-y-2 border-t border-line-soft pt-4"
       onSubmit={(e) => {
         e.preventDefault();
         run(
@@ -387,7 +387,7 @@ function EditorTakeEditor({
   const dirty = take !== (draft.editor_take ?? "");
   return (
     <form
-      className="space-y-2 border-t-3 border-line pt-3"
+      className="space-y-2 border-t border-line-soft pt-4"
       onSubmit={(e) => {
         e.preventDefault();
         run(() => saveEditionText(editionId, { editor_take: take }), take.trim() ? "Saved your take." : "Removed your take.");
@@ -431,7 +431,7 @@ function GameRecapEditor({
   return (
     <form
       aria-labelledby={`${id}-game`}
-      className="space-y-2 border-t-3 border-line pt-4"
+      className="space-y-2 border-t border-line-soft pt-4"
       onSubmit={(e) => {
         e.preventDefault();
         run(
@@ -587,7 +587,7 @@ export function EditionReview({
       ) : null}
 
       {reviewerNotes.length > 0 ? (
-        <section aria-labelledby={`${ids}-notes`} className="border-t-3 border-line pt-4">
+        <section aria-labelledby={`${ids}-notes`} className="border-t border-line-soft pt-4">
           <h2 id={`${ids}-notes`} className={h2Class}>
             Reviewer notes on record
           </h2>
@@ -600,7 +600,7 @@ export function EditionReview({
       ) : null}
 
       {/* 1. The validation report */}
-      <section aria-labelledby={`${ids}-val`} className="border-t-3 border-line pt-4">
+      <section aria-labelledby={`${ids}-val`} className="border-t border-line-soft pt-4">
         <h2 id={`${ids}-val`} className={h2Class}>
           Validation report
         </h2>
@@ -619,7 +619,7 @@ export function EditionReview({
         {validation.warnings.length > 0 ? (
           <fieldset className="mt-3" aria-busy={pending || undefined}>
             <legend className="text-sm font-medium text-ink">Warnings. Tick each one once you have looked at it; the tick is your own record and does not block approval.</legend>
-            <div className="divide-y divide-line">
+            <div className="divide-y divide-line-soft">
               {validation.warnings.map((w, i) => (
                 <TickBox key={i} tick={warningTick(w)} checked={tickSet.has(warningTick(w))} onToggle={toggleTick} pending={pending}>
                   {w}
@@ -633,7 +633,7 @@ export function EditionReview({
       </section>
 
       {/* 2. The research log */}
-      <section aria-labelledby={`${ids}-log`} className="border-t-3 border-line pt-4">
+      <section aria-labelledby={`${ids}-log`} className="border-t border-line-soft pt-4">
         <h2 id={`${ids}-log`} className={h2Class}>
           Research log ({researchLog.length})
         </h2>
@@ -642,7 +642,7 @@ export function EditionReview({
         ) : (
           <fieldset className="mt-2" aria-busy={pending || undefined}>
             <legend className="text-sm text-ink-muted">Each row is a claim the run checked and the page it read. Tick a row after reading the source yourself. Approval is allowed with unticked rows.</legend>
-            <div className="divide-y divide-line">
+            <div className="divide-y divide-line-soft">
               {researchLog.map((r, i) => (
                 <TickBox
                   key={i}
@@ -682,7 +682,7 @@ export function EditionReview({
           <h2 id={`${ids}-draft`} className={h2Class}>
             The draft
           </h2>
-          <div className="border-t-3 border-line pt-4">
+          <div className="border-t border-line-soft pt-4">
             <p className="ss-kicker">Title</p>
             <p className="mt-1 text-2xl font-bold tracking-tight text-ink">{draft.title}</p>
             <p className="mt-1 font-mono text-xs text-ink-subtle">/brief/{draft.slug}</p>
@@ -717,7 +717,7 @@ export function EditionReview({
               ) : (
                 <ul role="list" className="space-y-3">
                   {draft.games.map((g) => (
-                    <li key={g.game_key} className="border-t-3 border-line pt-4">
+                    <li key={g.game_key} className="border-t border-line-soft pt-4">
                       <p className="font-semibold text-ink">{`${g.game_key.replace("-", " at ")}: ${g.headline}`}</p>
                       <ArticleMarkdown content={g.recap_md} />
                     </li>
@@ -728,7 +728,7 @@ export function EditionReview({
           ) : null}
 
           {unreferencedBlocks.length > 0 ? (
-            <div className="border-t-3 border-line pt-4">
+            <div className="border-t border-line-soft pt-4">
               <h3 className="text-sm font-semibold text-ink">Blocks no section references ({unreferencedBlocks.length})</h3>
               <ul role="list" className="mt-2 space-y-2">
                 {unreferencedBlocks.map((b) => (
@@ -739,7 +739,7 @@ export function EditionReview({
           ) : null}
 
           {draft.faq.length > 0 ? (
-            <div className="border-t-3 border-line pt-4">
+            <div className="border-t border-line-soft pt-4">
               <h3 className="text-xl font-semibold tracking-tight text-ink">Questions people ask</h3>
               <dl className="mt-2 space-y-3">
                 {draft.faq.map((f, i) => (
@@ -755,7 +755,7 @@ export function EditionReview({
           ) : null}
         </section>
       ) : (
-        <section aria-labelledby={`${ids}-broken`} className="border-t-3 border-flare-ink pt-3">
+        <section aria-labelledby={`${ids}-broken`} className="border-t border-flare-ink pt-4">
           <h2 id={`${ids}-broken`} className={h2Class}>
             The stored draft does not parse
           </h2>
@@ -772,7 +772,7 @@ export function EditionReview({
 
         {inReview && draft ? (
           <form
-            className="space-y-3 border-t-3 border-line pt-4"
+            className="space-y-3 border-t border-line-soft pt-4"
             onSubmit={(e) => {
               e.preventDefault();
               if (needsTitle && titleChoice === null) {
@@ -841,7 +841,7 @@ export function EditionReview({
 
         {inReview ? (
           <form
-            className="space-y-3 border-t-3 border-line pt-4"
+            className="space-y-3 border-t border-line-soft pt-4"
             onSubmit={(e) => {
               e.preventDefault();
               if (!rejectNotes.trim()) {
@@ -898,7 +898,7 @@ export function EditionReview({
         ) : null}
 
         {status === "rejected" ? (
-          <div className="space-y-3 border-t-3 border-line pt-4">
+          <div className="space-y-3 border-t border-line-soft pt-4">
             <h3 className="text-sm font-semibold text-ink">Archive</h3>
             <p className="text-sm text-ink-muted">This edition was rejected. Archiving takes it out of the list; the period stays open for the next draft either way.</p>
             <button
@@ -913,7 +913,7 @@ export function EditionReview({
         ) : null}
 
         {isBackfill && draft ? (
-          <div className="space-y-3 border-t-3 border-line pt-4">
+          <div className="space-y-3 border-t border-line-soft pt-4">
             <h3 className="text-sm font-semibold text-ink">Apply this redo to the live edition</h3>
             <p className="text-sm text-ink-muted">
               Replaces the words, the blocks and the game cards on /brief/{backfillOf?.slug} in place. The address, the publish date and the Discord history stay as they are. Nothing is posted to Discord and no email is sent. A revision of the old text is kept.

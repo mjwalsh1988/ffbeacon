@@ -128,10 +128,10 @@ export default async function DonateThanksPage({
       {outcome === "paid" && amountCents !== null && isCheckoutSessionId(sessionId) && (
         <DonationCompleteTracker sessionId={sessionId} amountUsd={amountCents / 100} />
       )}
-      <PageBody width="reading">
+      <PageBody>
         <PageMasthead eyebrow="Donation" title={title} description={description} />
 
-        <div className="mt-8 grid gap-6">
+        <div className="ss-stack mt-8">
           <Panel
             eyebrow={outcome === "paid" ? "Received" : "Status"}
             title={

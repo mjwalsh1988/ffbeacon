@@ -41,7 +41,7 @@ export function AiModelField({ setting }: { setting: SettingRow }) {
     });
 
   return (
-    <div className="border-t-3 border-line pt-4">
+    <div className="border-t border-line-soft pt-4">
       <label htmlFor={id} className="block text-sm font-semibold text-ink">
         {setting.label}
       </label>

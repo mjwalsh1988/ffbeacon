@@ -51,8 +51,8 @@ export function StepRail({
             <li
               key={s.n}
               aria-current={active ? "step" : undefined}
-              className={`flex min-w-[8.5rem] flex-1 items-center gap-2.5 pb-2 pt-2.5 ${
-                active ? "border-t-6 border-line" : "border-t border-line"
+              className={`flex min-w-[8.5rem] flex-1 items-center gap-3 pb-2 pt-3 ${
+                active ? "border-t-[3px] border-line-strong" : "border-t border-line"
               }`}
             >
               <span
@@ -61,8 +61,8 @@ export function StepRail({
                   active
                     ? "bg-ink text-ground"
                     : done
-                      ? "border-2 border-line text-ink"
-                      : "border-2 border-dashed border-ink-subtle text-ink-subtle"
+                      ? "border border-line text-ink"
+                      : "border border-dashed border-ink-subtle text-ink-subtle"
                 }`}
               >
                 {done ? <Check className="h-3.5 w-3.5" /> : s.n}

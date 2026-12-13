@@ -143,7 +143,7 @@ export function BeamAliasesManager({ initial }: { initial: BeamAliasRow[] }) {
 
       <section
         aria-labelledby={`${uid}-add`}
-        className="border-t-3 border-line pt-4"
+        className="border-t border-line pt-6"
       >
         <h2 id={`${uid}-add`} className="text-base font-semibold text-ink">
           Add a nickname
@@ -236,7 +236,7 @@ export function BeamAliasesManager({ initial }: { initial: BeamAliasRow[] }) {
         </p>
 
         {visible.length === 0 ? (
-          <p className="mt-3 text-sm text-ink-muted border-t-3 border-line pt-4">
+          <p className="mt-4 text-sm text-ink-muted">
             No aliases match that filter.
           </p>
         ) : (
@@ -244,7 +244,7 @@ export function BeamAliasesManager({ initial }: { initial: BeamAliasRow[] }) {
             {visible.map((row) => (
               <li
                 key={row.id}
-                className="flex flex-wrap items-center justify-between gap-3 border-t-3 border-line pt-4"
+                className="flex flex-wrap items-center justify-between gap-3 border-t border-line-soft pt-4"
               >
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-ink">

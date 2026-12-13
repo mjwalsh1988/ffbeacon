@@ -79,7 +79,7 @@ export function LeagueMasthead({
   const statusLabel = humanizeLeagueStatus(status);
 
   return (
-    <section aria-labelledby="league-masthead-title" className="border-t-[3px] border-line pt-5">
+    <section aria-labelledby="league-masthead-title" >
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <div className="min-w-0">
           <p className="ss-kicker">
@@ -111,9 +111,9 @@ export function LeagueMasthead({
         {actions && <div className="flex w-full items-center gap-2 sm:w-auto">{actions}</div>}
       </div>
 
-      <p className="mt-4 text-base font-bold text-ink">{derivedLabel}</p>
+      <p className="mt-6 text-base font-bold text-ink">{derivedLabel}</p>
 
-      <div className="mt-4 grid gap-5 border-t border-line pt-4 md:grid-cols-2 md:gap-6">
+      <div className="mt-6 grid gap-6 md:grid-cols-2">
         <Section title="Roster">
           {rosterTags.length > 0 ? (
             <TagList tags={rosterTags} />
@@ -187,7 +187,7 @@ function MetaFooter({
   pickSourceDisplay: string | null;
 }) {
   return (
-    <div className="mt-4 border-t border-line pt-3">
+    <div className="mt-6 border-t border-line-soft pt-4">
       <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-ink-subtle">
         <span>
           Last updated {lastUpdatedLabel}
@@ -209,7 +209,7 @@ function MetaFooter({
       {coverage === "fallback" && fallbackDisplay && (
         <p
           role="status"
-          className="mt-2.5 border-l-[3px] border-line pl-3 text-sm leading-relaxed text-ink-muted"
+          className="mt-3 border-l-2 border-line pl-3 text-sm leading-relaxed text-ink-muted"
         >
           Showing values for {formatDisplay} because {sourceDisplay} doesn't publish
           data for {fallbackDisplay}. Pick a different source from the site header to
@@ -220,7 +220,7 @@ function MetaFooter({
       {coverage === "none" && (
         <p
           role="status"
-          className="mt-2.5 border-l-[3px] border-line pl-3 text-sm font-bold leading-relaxed text-ink"
+          className="mt-3 border-l-2 border-line pl-3 text-sm font-bold leading-relaxed text-ink"
         >
           No data source covers {derivedLabel} yet. Players still show with names;
           values are unavailable for this combination.

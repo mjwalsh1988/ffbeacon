@@ -369,7 +369,7 @@ export function LayoutBuilder({
 
       {/* Block list */}
       {blocks.length === 0 ? (
-        <p className="border-t-[3px] border-line pt-4 text-center text-sm text-ink-muted">
+        <p className="pt-4 text-sm text-ink-muted">
           No blocks yet. Add one above to start building your profile.
         </p>
       ) : (
@@ -564,7 +564,7 @@ function PickerPanel({
           onClose();
         }
       }}
-      className="border-t-[3px] border-line pt-3"
+      className="border-t border-line-soft pt-3"
     >
       <legend className="px-1 text-sm font-semibold text-ink">{legend}</legend>
       <ul role="list" className="mt-2 flex flex-col gap-1">
@@ -603,7 +603,7 @@ function LayoutRadio({
         : "Layout A (single column)";
   return (
     <label
-      className={`flex flex-1 cursor-pointer items-center gap-2 border-2 border-line px-3 py-2.5 text-sm font-medium ${
+      className={`flex flex-1 cursor-pointer items-center gap-2 border border-line px-3 py-3 text-sm font-medium ${
         checked ? "bg-wash text-ink" : "bg-ground text-ink-muted hover:bg-wash"
       }`}
     >

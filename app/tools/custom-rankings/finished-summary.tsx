@@ -87,7 +87,7 @@ export function FinishedSummary({
       </dl>
 
       {disagreements && (disagreements.higher.length > 0 || disagreements.lower.length > 0) && (
-        <div className="mt-4">
+        <div className="mt-6">
           <DisagreeFigure
             higher={disagreements.higher}
             lower={disagreements.lower}
@@ -98,7 +98,7 @@ export function FinishedSummary({
         </div>
       )}
 
-      <div className="mt-5 flex flex-wrap gap-3">
+      <div className="mt-6 flex flex-wrap gap-3">
         {canKeepGoing && !finished && (
           <button type="button" onClick={onKeepGoing} className={cta}>
             <Plus aria-hidden="true" className="h-4 w-4" />

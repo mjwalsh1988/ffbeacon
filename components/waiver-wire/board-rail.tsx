@@ -217,11 +217,11 @@ export function MethodRail({ board }: { board: WaiverBoard }) {
       eyebrow="Method"
       title="How these numbers are built"
       headingLevel={2}
-      bodyClassName="px-4 py-3.5"
+      bodyClassName="px-4 py-4"
     >
       <dl className="space-y-3 text-sm leading-relaxed">
         <div>
-          <dt className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-violet-ink">
+          <dt className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.12em] text-violet-ink">
             <Wallet aria-hidden="true" className="h-3 w-3" />
             The bids
           </dt>
@@ -238,7 +238,7 @@ export function MethodRail({ board }: { board: WaiverBoard }) {
           </dd>
         </div>
         <div>
-          <dt className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-violet-ink">
+          <dt className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.12em] text-violet-ink">
             <Info aria-hidden="true" className="h-3 w-3" />
             The points
           </dt>
@@ -249,7 +249,7 @@ export function MethodRail({ board }: { board: WaiverBoard }) {
           </dd>
         </div>
         <div>
-          <dt className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-violet-ink">
+          <dt className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.12em] text-violet-ink">
             <CalendarDays aria-hidden="true" className="h-3 w-3" />
             The availability
           </dt>
@@ -278,10 +278,10 @@ export function NextRail({ links }: { links: { href: string; title: string; body
           <li key={link.href}>
             <Link
               href={link.href}
-              className="flex min-h-11 flex-col justify-center border-b border-line px-3 py-2 hover:bg-wash"
+              className="flex min-h-11 flex-col justify-center border-b border-line-soft px-3 py-2 hover:bg-wash"
             >
               <span className="text-sm font-semibold text-ink">{link.title}</span>
-              <span className="mt-0.5 text-xs leading-relaxed text-ink-muted">{link.body}</span>
+              <span className="mt-1 text-xs leading-relaxed text-ink-muted">{link.body}</span>
             </Link>
           </li>
         ))}

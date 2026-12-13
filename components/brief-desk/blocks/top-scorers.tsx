@@ -96,11 +96,11 @@ export function TopScorersTable({
           {sorted.map((g) => (
             <div key={g.label ?? "all"} className="min-w-0">
               {g.label && (
-                <h4 id={`${id}-${g.label}`} className="border-b border-line pb-1.5 pt-3 text-xs font-semibold uppercase tracking-wide text-accent">
+                <h4 id={`${id}-${g.label}`} className="border-b border-line-soft pb-2 pt-3 text-xs font-semibold uppercase tracking-wide text-accent">
                   {g.label}
                 </h4>
               )}
-              <ol role="list" aria-labelledby={g.label ? `${id}-${g.label}` : undefined} aria-label={g.label ? undefined : "Top scorers"} className="divide-y divide-line/60">
+              <ol role="list" aria-labelledby={g.label ? `${id}-${g.label}` : undefined} aria-label={g.label ? undefined : "Top scorers"} className="divide-y divide-line-soft">
                 {g.rows.map((row, i) => {
                   const p = readPlayer(row);
                   const opponent = typeof row.opponent === "string" ? row.opponent : null;

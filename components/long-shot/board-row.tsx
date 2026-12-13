@@ -38,7 +38,7 @@ export function BoardRowItem({
   secondaryLabel: string | null;
 }) {
   return (
-    <li className={`flex items-center gap-3 border-b border-line py-2 pl-2 pr-1 ${row.isYou ? "ss-row-mine" : ""}`}>
+    <li className={`flex items-center gap-3 border-b border-line-soft py-4 pl-2 pr-1 ${row.isYou ? "ss-row-mine" : ""}`}>
       <span className="ss-display w-11 shrink-0 text-[30px] tabular-nums text-ink-muted">
         {row.rank}
         <span className="sr-only">. </span>

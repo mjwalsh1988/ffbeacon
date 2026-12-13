@@ -11,12 +11,12 @@ import type { YesterdayDto } from "@/lib/long-shot/types";
 export function YesterdayPanel({ yesterday }: { yesterday: YesterdayDto }) {
   const y = yesterday;
   return (
-    <section aria-labelledby="ls-yesterday" className="relative border-t-3 border-line pt-4">
+    <section aria-labelledby="ls-yesterday" className="relative border-t border-line pt-6">
       <div className="absolute right-4 top-4">
         <SettledStamp settled={y.settled} />
       </div>
       <p className="ss-kicker">Yesterday</p>
-      <h2 id="ls-yesterday" className="ss-display mt-1 pr-28 text-[32px] text-ink">
+      <h2 id="ls-yesterday" className="ss-display mt-2 pr-28 text-[28px] text-ink sm:text-[32px]">
         {y.settled ? "Your settled day" : "Your day, not yet settled"}
       </h2>
       <div className="mt-4 flex flex-wrap items-end gap-6">

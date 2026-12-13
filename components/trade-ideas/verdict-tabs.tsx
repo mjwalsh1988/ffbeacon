@@ -176,7 +176,7 @@ export function VerdictTabs({
                 // makes a reader pass through every tab to reach the panel.
                 tabIndex={selected ? 0 : -1}
                 onClick={() => setActive(key)}
-                className={`ss-seg h-auto flex-col items-start justify-center py-2.5 text-left sm:flex-1 ${
+                className={`ss-seg h-auto flex-col items-start justify-center py-3 text-left sm:flex-1 ${
                   index > 0 ? "-ml-0.5" : ""
                 }`}
               >
@@ -184,7 +184,7 @@ export function VerdictTabs({
                   <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
                   {label}
                 </span>
-                <span className="ss-label mt-0.5 font-normal normal-case leading-tight">
+                <span className="ss-label mt-0.5 font-normal normal-case">
                   {sub}
                 </span>
               </button>

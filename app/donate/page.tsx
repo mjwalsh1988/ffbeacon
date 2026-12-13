@@ -36,14 +36,14 @@ export const metadata: Metadata = {
 export default function DonatePage() {
   return (
     <main id="main">
-      <PageBody width="reading">
+      <PageBody>
         <PageMasthead
           eyebrow="Support"
           title="This is paid for by one person."
           description="FF Beacon has no subscription, no paywall and no locked tier. It runs on a personal card, and it stays free either way. A donation just means it costs that card less."
         />
 
-        <div className="mt-8 grid gap-6">
+        <div className="ss-stack mt-8">
           <Panel
             eyebrow="Give"
             title="Make a donation"
@@ -139,7 +139,7 @@ function CostItem({
   body: string;
 }) {
   return (
-    <li className="flex items-start gap-3 border-b border-line pb-3">
+    <li className="flex items-start gap-3 border-b border-line-soft py-4">
       <Icon aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-ink" />
       <span className="min-w-0">
         <span className="block text-sm font-semibold text-ink">{title}</span>

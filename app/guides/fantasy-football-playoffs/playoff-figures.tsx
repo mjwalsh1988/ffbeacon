@@ -115,7 +115,7 @@ export function BracketFigure() {
         {ROUNDS.map((r) => (
           <li
             key={r.name}
-            className="border-t-3 border-line pt-3"
+            className="border-t border-line pt-3"
           >
             <p className="text-sm font-semibold text-ink">{r.name}</p>
             <p className="text-xs text-ink-subtle">{r.weekNote}</p>
@@ -123,7 +123,7 @@ export function BracketFigure() {
               {r.games.map((g) => (
                 <li
                   key={g}
-                  className={`border-t border-line py-1.5 text-xs leading-relaxed ${
+                  className={`border-t border-line-soft py-2 text-xs leading-relaxed ${
                     g.includes("bye") ? "font-semibold text-ink" : "text-ink-muted"
                   }`}
                 >
@@ -270,7 +270,7 @@ export function SwingFigure() {
       </div>
       <ul
         role="list"
-        className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-medium text-ink-muted"
+        className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium text-ink-muted"
       >
         <li className="flex items-center gap-1.5">
           <span
@@ -341,7 +341,7 @@ export function LuckFigure() {
         {[a, b].map((t) => (
           <li
             key={t.name}
-            className="border-t-3 border-line pt-3"
+            className="border-t border-line pt-3"
           >
             <p className="text-sm font-semibold text-ink">
               {t.name}: {t.pointsFor} points, {rec(t.record)}
@@ -354,9 +354,9 @@ export function LuckFigure() {
               {t.weeks.map((w) => (
                 <li
                   key={w.week}
-                  className={`flex flex-wrap items-baseline justify-between gap-x-2 py-1.5 text-xs ${
+                  className={`flex flex-wrap items-baseline justify-between gap-x-2 py-2 text-xs ${
                     w.won
-                      ? "border-t-2 border-line"
+                      ? "border-t border-line-strong"
                       : "border-t border-dashed border-line"
                   }`}
                 >
@@ -379,8 +379,8 @@ export function LuckFigure() {
 /* ---------- Lesson 4: the deadline grid ---------- */
 
 const CALL_CELL: Record<string, string> = {
-  buy: "border-t-4 border-line",
-  "buy-small": "border-t-2 border-line",
+  buy: "border-t border-line-strong",
+  "buy-small": "border-t border-line",
   hold: "border-t border-line",
   sell: "border-t border-dashed border-line",
 };
@@ -429,7 +429,7 @@ export function DeadlineGridFigure() {
         {ODDS_BANDS.map((b) => (
           <li
             key={b.key}
-            className="border-t-3 border-line pt-2.5"
+            className="border-t border-line pt-3"
           >
             <p className="text-xs font-semibold text-ink">
               {b.label}{" "}
@@ -443,7 +443,7 @@ export function DeadlineGridFigure() {
                     key={w.key}
                     className={`pt-1.5 text-xs ${CALL_CELL[r.call]}`}
                   >
-                    <span className="block text-[11px] text-ink-subtle">
+                    <span className="block text-xs text-ink-subtle">
                       {w.label}
                     </span>
                     <span className="block font-semibold text-ink">
@@ -766,7 +766,7 @@ export function ConsolationFigure() {
         {BRACKETS.map((b) => (
           <li
             key={b.name}
-            className="border-t-3 border-line pt-3"
+            className="border-t border-line pt-3"
           >
             <p className="text-sm font-semibold text-ink">{b.name}</p>
             <p className="mt-1 text-xs leading-relaxed text-ink-muted">

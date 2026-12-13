@@ -82,17 +82,17 @@ export function FormatToggle({
               </caption>
               <thead>
                 <tr className="text-ink-subtle">
-                  <th scope="col" className="py-1.5 pr-3 font-semibold">
+                  <th scope="col" className="py-3.5 pr-5 font-semibold">
                     Player
                   </th>
-                  <th scope="col" className="py-1.5 pr-3 font-semibold">
+                  <th scope="col" className="py-3.5 pr-5 font-semibold">
                     Pos
                   </th>
-                  <th scope="col" className="py-1.5 pr-3 font-semibold">
+                  <th scope="col" className="py-3.5 pr-5 font-semibold">
                     Team
                   </th>
                   {columns.map((c) => (
-                    <th key={c.column} scope="col" className="py-1.5 pr-3 text-right font-semibold">
+                    <th key={c.column} scope="col" className="py-3.5 pr-5 text-right font-semibold">
                       {c.label}
                     </th>
                   ))}
@@ -103,7 +103,7 @@ export function FormatToggle({
                   const p = readPlayer(row);
                   return (
                     <tr key={`${p.id ?? p.slug ?? p.name}-${i}`} id={`${blockId}-row-${i}`}>
-                      <th scope="row" className="py-1.5 pr-3 font-normal text-ink">
+                      <th scope="row" className="py-3.5 pr-5 font-normal text-ink">
                         {p.slug ? (
                           <Link href={`/players/${p.slug}`} className={BLOCK_LINK_CLASS}>
                             {p.name}
@@ -112,10 +112,10 @@ export function FormatToggle({
                           p.name
                         )}
                       </th>
-                      <td className="py-1.5 pr-3 text-ink-muted">{p.position ?? "n/a"}</td>
-                      <td className="py-1.5 pr-3 text-ink-muted">{p.team ?? "n/a"}</td>
+                      <td className="py-3.5 pr-5 text-ink-muted">{p.position ?? "n/a"}</td>
+                      <td className="py-3.5 pr-5 text-ink-muted">{p.team ?? "n/a"}</td>
                       {columns.map((c) => (
-                        <td key={c.column} className="py-1.5 pr-3 text-right tabular-nums text-ink-muted">
+                        <td key={c.column} className="py-3.5 pr-5 text-right tabular-nums text-ink-muted">
                           {formatCell(row[c.column] ?? null, c.figure)}
                         </td>
                       ))}

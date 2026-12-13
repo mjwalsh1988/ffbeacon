@@ -45,14 +45,14 @@ const LINKS: { href: string; label: string; body: string }[] = [
 export default function NotFound() {
   return (
     <main id="main">
-      <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
-        <div className="border-t-6 border-line pt-4">
+      <div className="ss-page ss-page-y">
+        <div>
           <p className="ss-kicker">Error 404</p>
-          <h1 className="ss-display mt-3 text-[clamp(44px,6vw,84px)] text-ink">
+          <h1 className="ss-display mt-2 text-[clamp(44px,6vw,84px)] text-ink">
             We could not find that page
           </h1>
         </div>
-        <p className="mt-5 max-w-xl text-[17px] leading-normal text-ink-muted">
+        <p className="mt-4 max-w-xl text-[17px] leading-normal text-ink-muted">
           The address may be mistyped, or the page may have moved or been removed. To look for
           a player or a page by name, use the Search button in the header at the top of the
           page.
@@ -66,13 +66,13 @@ export default function NotFound() {
         <nav aria-labelledby="not-found-links" className="mt-12">
           <h2
             id="not-found-links"
-            className="ss-display border-t-3 border-line pt-3.5 text-[clamp(28px,4vw,40px)] text-ink"
+            className="ss-display text-[28px] text-ink sm:text-[32px]"
           >
             Or try one of these
           </h2>
-          <ul role="list" className="mt-4">
+          <ul role="list" className="mt-6">
             {LINKS.map((link) => (
-              <li key={link.href} className="border-b border-line">
+              <li key={link.href} className="border-b border-line-soft last:border-b-0">
                 <Link
                   href={link.href}
                   className="flex min-h-11 flex-col py-4 hover:bg-wash"

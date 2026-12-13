@@ -39,9 +39,9 @@ export function MyStatsPanel({
   return (
     <section
       aria-labelledby={headingId}
-      className="border-t-[3px] border-line pt-4"
+      className="border-t border-line pt-6"
     >
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-3">
         <span
           aria-hidden="true"
           className="flex h-9 w-9 shrink-0 items-center justify-center text-accent"
@@ -52,7 +52,7 @@ export function MyStatsPanel({
           <p className="ss-kicker">
             Your record
           </p>
-          <h3 id={headingId} className="ss-display text-[28px] text-ink">
+          <h3 id={headingId} className="ss-display text-[22px] text-ink sm:text-[24px]">
             My Scout Record
           </h3>
         </div>
@@ -79,7 +79,7 @@ export function MyStatsPanel({
         />
       </dl>
 
-      <p className="mt-2.5 text-[11px] leading-relaxed text-ink-subtle">
+      <p className="mt-3 text-xs leading-relaxed text-ink-subtle">
         {stats.roundsSolvedLate} solved late, {stats.roundsFailed} failed, {stats.roundsSkipped} skipped
       </p>
     </section>
@@ -88,15 +88,15 @@ export function MyStatsPanel({
 
 function WinRateTile({ winRate }: { winRate: number | null }) {
   return (
-    <div className="border-t border-line pt-2">
+    <div className="border-t border-line-soft pt-2">
       <dt className="ss-label text-ink-subtle">Win rate</dt>
       {winRate === null ? (
-        <dd className="ss-fig mt-0.5 text-lg font-bold text-ink-muted">
+        <dd className="ss-fig mt-1 text-lg font-bold text-ink-muted">
           <span aria-hidden="true">-</span>
           <span className="sr-only">no data</span>
         </dd>
       ) : (
-        <dd className="ss-fig mt-0.5 text-lg font-bold text-ink">{winRate}%</dd>
+        <dd className="ss-fig mt-1 text-lg font-bold text-ink">{winRate}%</dd>
       )}
     </div>
   );

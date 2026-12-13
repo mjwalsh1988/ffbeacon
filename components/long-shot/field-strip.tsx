@@ -229,7 +229,7 @@ export function FieldStrip({
         className={
           size === "small"
             ? "mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-muted"
-            : "mt-3 divide-y divide-line border-t-3 border-line"
+            : "mt-3 divide-y divide-line-soft"
         }
         aria-label="Your answers, prompt by prompt"
       >

@@ -52,7 +52,7 @@ export function Letterhead({
         <p className="ss-label text-ink-subtle">{view.season} season report</p>
       </div>
 
-      <div className="flex flex-wrap items-end gap-x-12 gap-y-6 border-b-[3px] border-line pb-5">
+      <div className="flex flex-wrap items-end gap-x-12 gap-y-6 border-b border-line pb-6">
         <GradeBox overall={view.standing.overall} />
         {status && (
           <div className="px-2 pb-4">

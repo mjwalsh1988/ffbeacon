@@ -31,18 +31,16 @@ export default async function BookmarksPage() {
   ]);
 
   return (
-    <div className="space-y-6">
+    <div className="ss-stack">
       <section aria-labelledby="bookmarks-intro-heading">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
-          Your bookmarks
-        </p>
+        <p className="ss-kicker">Your bookmarks</p>
         <h2
           id="bookmarks-intro-heading"
-          className="mt-2 text-xl font-semibold tracking-tight sm:text-2xl"
+          className="ss-display mt-2 text-[28px] sm:text-[32px]"
         >
           The pages you keep coming back to.
         </h2>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
+        <p className="mt-4 max-w-[65ch] text-[15px] leading-relaxed text-ink-muted">
           Press the bookmark button at the right of the breadcrumb bar on any
           page and it lands here. On a wide screen they sit in a bar under the
           header; on a phone they open from the bookmark button in the header.

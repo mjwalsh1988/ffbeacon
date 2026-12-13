@@ -366,7 +366,7 @@ export function LongShotClient({
           type="button"
           disabled={busy}
           onClick={() => goNext(a.attemptId)}
-          className="ss-btn ss-btn-lamp mt-5 min-h-14 w-full sm:w-auto"
+          className="ss-btn ss-btn-lamp mt-6 min-h-14 w-full sm:w-auto"
         >
           Continue
         </button>
@@ -386,7 +386,7 @@ export function LongShotClient({
             puzzle is a fresh start.
           </p>
         )}
-        <div className="mt-5">
+        <div className="mt-6">
           <ModePicker
             timerSeconds={timerSeconds}
             filmRoomEnabled={filmRoomEnabled}
@@ -413,8 +413,8 @@ export function LongShotClient({
             {leaderboardsEnabled ? (
               <LeaderboardPanel key={boardsKey} initialView={boardsKey === 0 ? initialBoardView : null} refresh={boardsKey > 0} />
             ) : (
-              <section aria-labelledby="ls-boards-paused" className="border-t-3 border-line pt-4">
-                <h2 id="ls-boards-paused" className="ss-display text-[32px] text-ink">
+              <section aria-labelledby="ls-boards-paused" className="border-t border-line pt-6">
+                <h2 id="ls-boards-paused" className="ss-display text-[28px] text-ink sm:text-[32px]">
                   Boards
                 </h2>
                 <p className="mt-3 text-sm text-ink-muted">Boards are paused.</p>

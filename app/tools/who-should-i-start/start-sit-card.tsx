@@ -155,9 +155,6 @@ const ENVIRONMENT_TONE: Record<EnvironmentTier, PillTone> = {
   low: "warn",
 };
 
-const START_SHELL = "border-t-6 border-line";
-const SIT_SHELL = "border-t-3 border-line";
-
 /** One decimal, for a points figure that is never negative. */
 function pts(value: number): string {
   return value.toFixed(1);
@@ -166,7 +163,7 @@ function pts(value: number): string {
 /** A labeled row with an icon tile: the matchup, the game environment, the small-sample sentence. */
 function MetricRow({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: ReactNode }) {
   return (
-    <div className="flex items-start gap-3 border-t border-line pt-2.5">
+    <div className="flex items-start gap-3 border-t border-line-soft pt-3">
       <Icon aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-ink" />
       <div className="min-w-0 flex-1">
         <p className="ss-label font-semibold text-ink-subtle">{label}</p>
@@ -179,7 +176,7 @@ function MetricRow({ icon: Icon, label, children }: { icon: LucideIcon; label: s
 /** A small figure with an icon: beat rate, availability, value, rank. */
 function MiniStat({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: ReactNode }) {
   return (
-    <div className="border-t border-line pt-2.5">
+    <div className="border-t border-line-soft pt-3">
       <p className="ss-label flex items-center gap-1.5 font-semibold text-ink-subtle">
         <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
         {label}
@@ -222,7 +219,7 @@ function CallBanner({
     const showRank = rank != null && total != null && total > 1;
     return (
       <p
-        className={`flex items-center justify-between gap-2 bg-ink px-4 py-2.5 text-ground ${className}`}
+        className={`flex items-center justify-between gap-2 bg-ink px-4 py-3 text-ground ${className}`}
       >
         <span className="flex items-center gap-2 text-sm font-extrabold uppercase tracking-[0.12em]">
           <CircleCheck aria-hidden="true" className="h-5 w-5 shrink-0" strokeWidth={2.5} />
@@ -239,7 +236,7 @@ function CallBanner({
   }
   return (
     <p
-      className={`flex items-center justify-between gap-2 border-b border-line px-0 py-2.5 text-ink-muted ${className}`}
+      className={`flex items-center justify-between gap-2 border-b border-line-soft px-0 py-3 text-ink-muted ${className}`}
     >
       <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em]">
         <CircleMinus aria-hidden="true" className="h-4 w-4 shrink-0" />
@@ -256,10 +253,9 @@ function CallBanner({
 }
 
 /** The headshot, or the team logo for a defense, in a frame that says which call it got. Decorative. */
-function Portrait({ candidate, isStart }: { candidate: StartSitCandidate; isStart: boolean }) {
-  const frame = isStart ? "border-3 border-line" : "border border-line";
+function Portrait({ candidate }: { candidate: StartSitCandidate }) {
   return (
-    <span aria-hidden="true" className={`block ${frame}`}>
+    <span aria-hidden="true" className="block border border-line">
       {candidate.position === "DEF" ? (
         <span className="flex h-16 w-16 items-center justify-center bg-ground">
           <NflTeamLogo team={candidate.team ?? candidate.sleeperId} size={48} />
@@ -328,9 +324,7 @@ export function StartSitCard({
 
   return (
     <article id={cardId} aria-labelledby={headingId} className="h-full">
-      <div
-        className={`relative flex h-full flex-col ${isStart ? START_SHELL : SIT_SHELL}`}
-      >
+      <div className="relative flex h-full flex-col">
         {/* Explicit grid rows: the banner is row 1 on screen and second in
             the DOM. See the header comment for why. */}
         <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3">
@@ -348,9 +342,9 @@ export function StartSitCard({
             className="[grid-column:1/-1] [grid-row:1]"
           />
           <div className="mt-4 self-start [grid-column:1] [grid-row:2/span_2]">
-            <Portrait candidate={candidate} isStart={isStart} />
+            <Portrait candidate={candidate} />
           </div>
-          <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs [grid-column:2] [grid-row:3]">
+          <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs [grid-column:2] [grid-row:3]">
             <span
               className={`inline-flex items-center uppercase ${positionClass}`}
             >
@@ -373,15 +367,15 @@ export function StartSitCard({
           </p>
         </div>
 
-        <div className="flex flex-1 flex-col gap-3 pb-4 pt-4">
+        <div className="flex flex-1 flex-col gap-4 pb-4 pt-4">
           {/* Projected points and their range, or the bye line in their place. */}
           {projection.onBye ? (
-            <p className="border-t border-line pt-3 text-base font-semibold text-ink-muted">
+            <p className="text-base font-semibold text-ink-muted">
               On bye
             </p>
           ) : (
             <>
-              <div className="border-t border-line pt-3">
+              <div>
                 <div className="flex items-center justify-between gap-2">
                   <p className="ss-label font-semibold text-ink-subtle">
                     Projected points
@@ -493,7 +487,7 @@ export function StartSitCard({
 
           {/* Market value and overall rank under the header source. Omitted when the page supplies none. */}
           {market && (
-            <div className="mt-auto grid grid-cols-2 gap-x-4 gap-y-2 border-t-3 border-line pt-3">
+            <div className="mt-auto grid grid-cols-2 gap-x-4 gap-y-2 border-t border-line-soft pt-3">
               <MiniStat icon={Gem} label={`Value (${market.sourceName})`}>
                 {market.value != null && market.value > 0 ? (
                   <BeaconValue show={market.isBeacon}>{market.value.toLocaleString()}</BeaconValue>

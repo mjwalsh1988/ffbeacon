@@ -236,7 +236,7 @@ function SyncNotice({
   return (
     <div
       role="note"
-      className="mb-5 flex items-start gap-3 border-t border-line px-4 py-3.5"
+      className="mb-6 flex items-start gap-3 border-t border-line px-4 py-4"
     >
       <span
         aria-hidden="true"
@@ -461,7 +461,7 @@ function PlayerCombobox({
           className="min-h-11 w-full border-t border-line py-2 pl-9 pr-3 text-base text-ink caret-violet-ink placeholder:text-ink-subtle focus:border-violet-ink focus:outline-none focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:text-sm"
         />
       </div>
-      <p id={helpId} className="mt-1.5 text-[11px] text-ink-subtle">
+      <p id={helpId} className="mt-2 text-xs text-ink-subtle">
         Type at least {MIN_QUERY} characters, then pick a player from the list
         to check him against every synced league.
       </p>
@@ -527,7 +527,7 @@ function SelectedPlayer({
   onClear: () => void;
 }) {
   return (
-    <div className="mt-3 flex items-center gap-3 border-t border-line px-3 py-2.5">
+    <div className="mt-3 flex items-center gap-3 border-t border-line px-3 py-3">
       <span
         aria-hidden="true"
         className="flex h-9 w-9 shrink-0 items-center justify-center bg-violet text-on-violet"
@@ -541,7 +541,7 @@ function SelectedPlayer({
         >
           {player.name}
         </Link>
-        <span className="block truncate text-[11px] text-ink-subtle">
+        <span className="block truncate text-xs text-ink-subtle">
           {[player.position, player.team].filter(Boolean).join(", ") ||
             "Position unknown"}
         </span>
@@ -729,7 +729,7 @@ function LeagueRow({
       <Link
         href={href}
         aria-label={`${league.leagueName}. ${playerName} is ${league.isFreeAgent ? "a free agent here" : detail.toLowerCase()}. Open this league.`}
-        className={`flex items-center gap-2.5 border px-3 py-2.5 transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:gap-3 ${
+        className={`flex items-center gap-3 border px-3 py-3 transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:gap-3 ${
           league.isFreeAgent
             ? "border-line bg-wash hover:border-line"
             : "border-line bg-ground hover:bg-wash"
@@ -759,7 +759,7 @@ function LeagueRow({
             {league.leagueName}
           </span>
           <span
-            className={`mt-0.5 block text-[11px] sm:truncate ${
+            className={`mt-1 block text-xs sm:truncate ${
               league.isFreeAgent
                 ? "font-semibold text-signal-success"
                 : "text-ink-subtle"

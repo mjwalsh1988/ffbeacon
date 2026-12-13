@@ -51,7 +51,6 @@ export function SourcesManager({ sources }: { sources: SourceView[] }) {
       </p>
 
       <form
-        className="border-t-3 border-line pt-4"
         onSubmit={(e) => {
           e.preventDefault();
           run(async () => {
@@ -116,7 +115,7 @@ export function SourcesManager({ sources }: { sources: SourceView[] }) {
             {sources.map((s) => (
               <li
                 key={s.id}
-                className="border-t-3 border-line pt-4"
+                className="border-t border-line-soft pt-4"
               >
                 {editId === s.id ? (
                   <div className="space-y-3">
@@ -173,7 +172,7 @@ export function SourcesManager({ sources }: { sources: SourceView[] }) {
                     <div>
                       <p className="font-medium text-ink">
                         {s.admin_label}{" "}
-                        <span className="ml-2 text-xs text-ink-muted border-t-3 border-line pt-4">
+                        <span className="ml-2 text-xs text-ink-muted">
                           {s.is_active ? "Active" : "Inactive"}
                         </span>
                       </p>

@@ -19,7 +19,7 @@ const VIEWS: Array<{ view: FeedView; label: string; icon: LucideIcon }> = [
 ];
 
 const linkBase =
-  "inline-flex min-h-11 items-center gap-1.5 border px-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "inline-flex min-h-11 items-center gap-2 border px-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 export function ViewSwitcher({ current, search }: { current: FeedView; search: FeedSearch }) {
   return (

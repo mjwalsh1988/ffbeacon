@@ -308,7 +308,7 @@ function Composer({
         aria-invalid={overLength || overLinks}
         rows={3}
         placeholder="Share your reply."
-        className="mt-2 ss-field resize-y py-2.5"
+        className="mt-2 ss-field resize-y py-3"
       />
       <div
         id={countId}
@@ -332,7 +332,7 @@ function Composer({
       </div>
 
       {gif && (
-        <div className="mt-3 border-t-3 border-line pt-3">
+        <div className="mt-3 border-t border-line-soft pt-3">
           <AnimatedGif gif={toWallGif(gif)} />
           <button
             type="button"
@@ -585,7 +585,7 @@ function CommentRow({
               </span>
             </div>
             {gifDraft && (
-              <div className="mt-2 border-t-3 border-line pt-3">
+              <div className="mt-3 border-t border-line-soft pt-3">
                 <AnimatedGif gif={toWallGif(gifDraft)} />
                 <button
                   type="button"

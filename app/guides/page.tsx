@@ -320,7 +320,7 @@ function GuidesSection() {
         can try for yourself.
       </p>
 
-      <ul className="mt-10 border-t-6 border-line" role="list">
+      <ul className="mt-8 border-t border-line-soft" role="list">
         {GUIDES.map((guide) => (
           <GuideCard key={guide.title} guide={guide} />
         ))}

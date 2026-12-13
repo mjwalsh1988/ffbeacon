@@ -153,7 +153,7 @@ export function BottomSheet({
       />
       <div
         ref={sheetRef}
-        className={`relative flex max-h-[85vh] w-full max-w-2xl flex-col border-x-2 border-t-6 border-line bg-ground text-ink transition-transform duration-300 ease-out motion-reduce:transition-none ${
+        className={`relative flex max-h-[85vh] w-full max-w-2xl flex-col border border-line bg-ground text-ink transition-transform duration-300 ease-out motion-reduce:transition-none ${
           entered ? "translate-y-0" : "translate-y-full"
         }`}
         style={{
@@ -164,7 +164,7 @@ export function BottomSheet({
             spacer on the left is what keeps the handle centered against the
             button's width without absolute positioning. */}
         <div
-          className={`flex shrink-0 items-center pt-2 ${showClose ? "gap-2 px-2 pb-1" : "justify-center"}`}
+          className={`flex shrink-0 items-center pt-2 ${showClose ? "gap-2 px-2 pb-2" : "justify-center"}`}
         >
           {showClose && <span aria-hidden="true" className="h-11 w-11 shrink-0" />}
           <span
@@ -176,7 +176,7 @@ export function BottomSheet({
               type="button"
               onClick={onClose}
               aria-label={closeLabel}
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center border-2 border-line text-ink hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line text-ink hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <X aria-hidden="true" className="h-4 w-4" />
             </button>

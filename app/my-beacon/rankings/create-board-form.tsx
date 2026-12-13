@@ -118,7 +118,7 @@ export function CreateBoardForm() {
       {scope === "overall" && (
         <label
           htmlFor={idpId}
-          className="mt-2 flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-ink"
+          className="mt-2 flex min-h-11 cursor-pointer items-center gap-3 text-sm text-ink"
         >
           <input
             id={idpId}

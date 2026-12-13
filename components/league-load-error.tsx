@@ -21,17 +21,17 @@ export function LeagueLoadError() {
 
   return (
     <main id="main">
-      <div className="mx-auto flex min-h-[60vh] max-w-2xl flex-col justify-center px-4 py-20 sm:px-6 lg:px-8">
-        <div role="alert" className="w-full border-t-6 border-line pt-4">
+      <div className="ss-page ss-page-y flex min-h-[60vh] flex-col justify-center">
+        <div role="alert" className="w-full">
           <p className="ss-kicker">League Pulse</p>
-          <h1 className="ss-display mt-3 text-[clamp(44px,6vw,84px)] text-ink">
+          <h1 className="ss-display mt-2 text-[clamp(40px,6vw,72px)] text-ink">
             We couldn&apos;t load this league
           </h1>
-          <p className="mt-5 max-w-md text-[17px] leading-normal text-ink-muted">
+          <p className="mt-4 max-w-md text-[17px] leading-relaxed text-ink-muted">
             Something went wrong while syncing from Sleeper. Try again, or head
             back to search.
           </p>
-          <div className="mt-7 flex flex-wrap items-center gap-3">
+          <div className="mt-6 flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={() => startTransition(() => router.refresh())}

@@ -21,7 +21,7 @@ export function PartnersList({ view, linkUsername }: { view: BlueprintView; link
         if (view.header.sourceSlug) qs.set("source", view.header.sourceSlug);
         const href = withUsername(`/leagues/${view.sleeperLeagueId}/trade-ideas?${qs.toString()}`, linkUsername);
         return (
-          <li key={p.rosterId} className={`border-t-2 pt-3 ${"border-line"}`}>
+          <li key={p.rosterId} className="border-t border-line-soft pt-3">
             <p className="text-sm font-semibold text-ink">
               <span className="mr-2 font-mono text-xs text-ink-subtle">{i + 1}.</span>
               {p.teamName}

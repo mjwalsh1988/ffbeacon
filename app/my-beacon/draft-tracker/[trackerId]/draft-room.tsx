@@ -511,7 +511,7 @@ export function DraftRoom({
         headingLevel={2}
       >
         {sourceFallback && (
-          <p className="mb-4 border-t-3 border-line pt-2 text-sm leading-relaxed text-ink">
+          <p className="mb-4 text-sm leading-relaxed text-ink">
             {sourceFallback.from} does not publish {tracker.formatLabel}, so this
             board is using {sourceFallback.to}. Your saved source has not been
             changed.
@@ -549,7 +549,7 @@ export function DraftRoom({
         {/* These buttons stay mounted whether or not they have anything to do.
             A button that disappears when the last pick is undone takes the
             reader's focus with it. */}
-        <div className="mt-4 flex flex-wrap gap-2 border-t-3 border-line pt-4">
+        <div className="mt-4 flex flex-wrap gap-3">
           <button
             type="button"
             aria-disabled={!lastPick}

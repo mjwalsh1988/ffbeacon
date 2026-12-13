@@ -71,16 +71,16 @@ export default async function LongShotPage() {
     body = (
       <Stage>
         <h2 className="ss-display text-[clamp(32px,4vw,44px)] text-ink">Long Shot is paused</h2>
-        <p className="mt-3 text-base text-ink-muted">Long Shot is paused. Check back soon.</p>
+        <p className="mt-4 text-base text-ink-muted">Long Shot is paused. Check back soon.</p>
       </Stage>
     );
   } else if (!user) {
     body = (
-      <div className="space-y-8">
+      <div className="ss-stack">
         <LongShotDemo />
-        <div className="mx-auto max-w-3xl border-t-3 border-line pt-5">
+        <div className="max-w-3xl">
           <p className="text-base text-ink">Today&apos;s five are waiting. An account is free.</p>
-          <Link href="/login?next=/games/long-shot" className="ss-btn ss-btn-lamp mt-4">
+          <Link href="/login?next=/games/long-shot" className="ss-btn ss-btn-lamp mt-6">
             Sign in to play
           </Link>
         </div>
@@ -122,8 +122,8 @@ export default async function LongShotPage() {
         suppressHydrationWarning
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(ld) }}
       />
-      <PageBody width="tool">
-        <div className="space-y-8">
+      <PageBody>
+        <div className="ss-stack">
           <LongShotHero dateLine={dateLine} streak={streak} />
           {body}
           {settings.game_enabled && <WrittenSections settings={settings} />}

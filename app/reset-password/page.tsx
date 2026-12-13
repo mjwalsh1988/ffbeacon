@@ -28,9 +28,9 @@ export default async function ResetPasswordPage() {
 
   return (
     <main id="main">
-      <PageBody width="reading">
+      <PageBody>
         <PageMasthead eyebrow="Account" title="Reset your password" />
-        <div className="mx-auto mt-8 ss-form-box max-w-xl">
+        <div className="mt-8 max-w-md">
           {/* Always the form, also for a link that cannot be used: saving
               clears the cookies read above and re-renders this page, and a
               form swapped out at that moment would lose its own result. */}

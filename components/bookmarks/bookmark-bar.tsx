@@ -152,10 +152,10 @@ export function BookmarkBar({ initial }: { initial: BookmarkInitial }) {
         inert={collapsed || undefined}
         aria-hidden={collapsed || undefined}
       >
-        <div className="bookmark-bar-inner">
+        <div className="bookmark-bar-inner ss-chrome">
           <ul
             ref={listRef}
-            className="ss-scroll flex items-center gap-0.5 overflow-x-auto px-3 py-1.5"
+            className="ss-scroll flex items-center gap-0.5 overflow-x-auto py-1.5"
           >
             {bookmarks.map((bookmark, index) => {
               const isCurrent = bookmark.path === currentPath;
@@ -238,7 +238,7 @@ export function BookmarkBar({ initial }: { initial: BookmarkInitial }) {
         // it has the breadcrumb bar and then scrolling content behind it. No top
         // border, so it joins the bar's bottom edge rather than drawing a second
         // line across itself.
-        className="absolute right-[5.5rem] top-full inline-flex h-6 w-11 items-center justify-center before:absolute before:inset-x-0 before:top-0 before:-bottom-5 before:content-[''] border-x-2 border-b-2 border-line bg-ground text-ink hover:bg-wash"
+        className="absolute right-[5.5rem] top-full inline-flex h-6 w-11 items-center justify-center before:absolute before:inset-x-0 before:top-0 before:-bottom-5 before:content-[''] border-x border-b border-line bg-ground text-ink hover:bg-wash"
       >
         {collapsed ? (
           <ChevronDown aria-hidden="true" className="h-3.5 w-3.5" />

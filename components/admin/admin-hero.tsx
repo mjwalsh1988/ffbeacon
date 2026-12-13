@@ -7,10 +7,10 @@
  */
 export function AdminHero() {
   // Rendered inside the admin content container, so this component does not
-  // re-apply width or horizontal padding. A 6 px page rule, a kicker, then the
-  // title set in the display face.
+  // re-apply width or horizontal padding. A kicker, then the title set in the
+  // display face (the heavy page rule is drawn once, under the masthead).
   return (
-    <header className="ss-rule-page pt-4">
+    <header>
       <p className="ss-kicker">Admin</p>
       <h1 className="ss-display mt-2 max-w-3xl text-[clamp(40px,5vw,64px)]">
         System control panel

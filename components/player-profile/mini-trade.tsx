@@ -22,8 +22,8 @@ export function MiniTrade({
   nowMs: number;
 }) {
   return (
-    <article className="border-t border-line pt-3">
-      <div className="mb-2 flex items-center justify-between gap-2 text-[11px] text-ink-subtle">
+    <article>
+      <div className="mb-2 flex items-center justify-between gap-2 text-xs text-ink-subtle">
         <span className="break-words">{trade.formatDisplay ?? "Unmatched format"}</span>
         {trade.createdAtSleeper && (
           <span className="shrink-0">{formatRelative(trade.createdAtSleeper, nowMs)}</span>
@@ -39,7 +39,7 @@ export function MiniTrade({
               </div>
             )}
             <div>
-              <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">
+              <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-subtle">
                 {side.sideLabel}
               </p>
               <ul className="flex flex-wrap gap-1">

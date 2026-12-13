@@ -125,7 +125,7 @@ export function EditionPage({ edition }: { edition: PublishedEdition }) {
             >
               <div className="p-4 sm:p-5">
                 <p
-                  className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em]"
+                  className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em]"
                 >
                   <Sparkles aria-hidden="true" className="h-3.5 w-3.5" />
                   The gist
@@ -145,7 +145,7 @@ export function EditionPage({ edition }: { edition: PublishedEdition }) {
                 const tone = i % 2 === 0 ? "cyan" : "purple";
                 const icon = sectionIcon(s.icon) ?? undefined;
                 return (
-                  <section key={s.id} aria-labelledby={s.id} className="mt-12 first:mt-10">
+                  <section key={s.id} aria-labelledby={s.id} className="mt-12 first:mt-12">
                     <GuideSectionHeader
                       id={s.id}
                       eyebrow={`${label}, part ${i + 1} of ${sections.length}`}
@@ -162,7 +162,7 @@ export function EditionPage({ edition }: { edition: PublishedEdition }) {
                 );
               })
             ) : (
-              <div className="mt-10">
+              <div className="mt-12">
                 {article.contentMd ? <ArticleMarkdown content={article.contentMd} /> : <p className="text-ink-muted">{article.tlDr}</p>}
               </div>
             )}
@@ -176,7 +176,7 @@ export function EditionPage({ edition }: { edition: PublishedEdition }) {
                   tone={sections.length % 2 === 0 ? "cyan" : "purple"}
                   icon={sectionIcon("faq") ?? undefined}
                 />
-                <div className="mt-5">
+                <div className="mt-6">
                   <FaqAccordion items={faq} />
                 </div>
               </section>
@@ -210,7 +210,7 @@ export function EditionPage({ edition }: { edition: PublishedEdition }) {
         eyebrow="Talk it through"
         heading="What does this week mean for your roster? Ask real people."
         body="Bring this edition into our Discord and real fantasy managers will help you work out what it means for your specific team, free. Curious what else FF Beacon is building? Read about the project."
-        className="mt-4 border-t border-line"
+        className="mt-4 border-t border-line-soft"
       />
     </>
   );

@@ -363,9 +363,10 @@ export function LoginForm({
           that must use the password, not send an email link in its place. */}
       <form
         onSubmit={usePassword ? submitPassword : sendMagicLink}
-        className="space-y-3"
+        className="space-y-6"
         noValidate
       >
+        <div className="space-y-2">
         <label htmlFor={emailId} className="ss-field-label">
           Email address
         </label>
@@ -388,6 +389,7 @@ export function LoginForm({
           placeholder="you@example.com"
           className="ss-field"
         />
+        </div>
 
         {usePassword && (
           <div className="space-y-2">
@@ -536,19 +538,19 @@ export function LoginForm({
         {status.kind === "error" && (
           <p
             role="alert"
-            className="border-l-4 border-flare-ink py-1 pl-3 font-semibold text-flare-ink"
+            className="border-l-2 border-flare-ink py-1 pl-3 font-semibold text-flare-ink"
           >
             {status.message}
           </p>
         )}
         {status.kind === "sent_magic" && (
-          <p className="border-l-4 border-ink py-1 pl-3">
-            Check <span className="font-semibold">{status.email}</span> for a
+          <p className="border-l-2 border-line py-1 pl-3">
+            Check<span className="font-semibold">{status.email}</span> for a
             sign-in link.
           </p>
         )}
         {status.kind === "sent_reset" && (
-          <p className="border-l-4 border-ink py-1 pl-3">
+          <p className="border-l-2 border-line py-1 pl-3">
             If an account exists for{" "}
             <span className="font-semibold">{status.email}</span>, a link to
             reset your password is on its way. It works once and expires in one
@@ -556,7 +558,7 @@ export function LoginForm({
           </p>
         )}
         {status.kind === "sent_confirm" && (
-          <p className="border-l-4 border-ink py-1 pl-3">
+          <p className="border-l-2 border-line py-1 pl-3">
             Almost there. We sent a confirmation link to{" "}
             <span className="font-semibold">{status.email}</span>. Click it to
             activate your account.
@@ -565,7 +567,7 @@ export function LoginForm({
       </div>
 
       {/* Mode toggle. Switches what "Use a password" submits as. */}
-      <p className="mt-6 border-t border-line pt-4 text-center text-sm text-ink-muted">
+      <p className="mt-6 border-t border-line pt-6 text-sm text-ink-muted">
         {/* Rule above the mode toggle. */}
         {mode === "signin" ? (
           <>

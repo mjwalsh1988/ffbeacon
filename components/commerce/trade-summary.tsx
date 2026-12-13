@@ -33,7 +33,7 @@ export function TradeSummary({ trade, compact = false }: { trade: PublicSharePay
           return (
             <div
               key={side}
-              className={`pt-3 ${winner ? "border-t-6" : "border-t-3"} border-line`}
+              className={`pt-3 ${winner ? "border-t border-line-strong" : "border-t border-line"}`}
             >
               <p className="flex items-center gap-2 text-sm font-semibold text-ink">
                 {tradeSideName(trade, side)}

@@ -50,7 +50,7 @@ export function DraftSettingsCard({
   const [editingOrder, setEditingOrder] = useState(false);
 
   return (
-    <div className="border-t-3 border-line pt-3">
+    <div>
       <dl className="grid gap-x-6 sm:grid-cols-2">
         <Fact label="Rules" value={formatLabel} hint={`Values from ${sourceLabel}`} />
         <Fact
@@ -64,7 +64,7 @@ export function DraftSettingsCard({
         />
 
         {/* Order: a fact, with a way in. */}
-        <div className="border-b border-line py-2 sm:col-span-2">
+        <div className="border-b border-line-soft py-3 sm:col-span-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
               <dt className="ss-label text-ink-subtle">Order</dt>
@@ -135,11 +135,11 @@ function Fact({
   hint: string;
 }) {
   return (
-    <div className="border-b border-line py-2">
+    <div className="border-b border-line-soft py-3">
       <dt className="ss-label text-ink-subtle">{label}</dt>
       <dd className="mt-0.5 text-base font-semibold text-ink">
         {value}
-        <span className="mt-0.5 block text-sm font-normal leading-tight text-ink-muted">
+        <span className="mt-0.5 block text-sm font-normal text-ink-muted">
           {hint}
         </span>
       </dd>

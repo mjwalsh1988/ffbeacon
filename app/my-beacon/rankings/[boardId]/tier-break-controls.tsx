@@ -167,7 +167,7 @@ export function TierBreakLineControls({
           Move to rank
         </summary>
         <form
-          className="absolute right-0 z-20 mt-1 w-72 border-2 border-line bg-ground p-3"
+          className="absolute right-0 z-20 mt-1 w-72 border border-line bg-ground p-3"
           onSubmit={(event) => {
             event.preventDefault();
             if (!canMove) return;

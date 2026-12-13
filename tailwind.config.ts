@@ -50,14 +50,23 @@ const config: Config = {
           DEFAULT: token("ground"),
           elevated: token("wash"),
         },
-        // Text and rules share one ink. A rule is `border-line`.
         ink: {
           DEFAULT: token("ink"),
           muted: token("ink-muted"),
           subtle: token("ink-subtle"),
         },
+        // Rules, in three strengths (the hierarchy is written out at the top
+        // of app/globals.css). `border-line` is the mid rule: it opens a
+        // section and bounds a control, and clears 3 to 1 in both editions.
+        // `border-line-soft` is the quiet one between rows of a list or table
+        // and must never be the only sign of anything. `border-line-strong`
+        // is full ink, for the one heavy rule under the masthead and a
+        // hovered or chosen control (`line-accent` is the same ink, the name
+        // older hover classes use).
         line: {
-          DEFAULT: token("ink"),
+          DEFAULT: token("rule"),
+          soft: token("rule-soft"),
+          strong: token("ink"),
           accent: token("ink"),
         },
         // Beacon violet. DEFAULT is the fill and always carries `on-violet`
@@ -110,6 +119,20 @@ const config: Config = {
         sans: ["var(--font-body)", "system-ui", "sans-serif"],
         mono: ["var(--font-mono)", "ui-monospace", "monospace"],
         display: ["var(--font-display)", "Arial Narrow", "sans-serif"],
+      },
+      // The small text steps are a touch larger and looser than Tailwind's
+      // own, so a caption or a table cell is never cramped: 13, 15, 16 and
+      // 18 px with 1.5 to 1.6 line height.
+      fontSize: {
+        xs: ["0.8125rem", { lineHeight: "1.5" }],
+        sm: ["0.9375rem", { lineHeight: "1.55" }],
+        base: ["1rem", { lineHeight: "1.6" }],
+        lg: ["1.125rem", { lineHeight: "1.55" }],
+      },
+      maxWidth: {
+        reading: "780px",
+        standard: "1200px",
+        wide: "1440px",
       },
       borderWidth: {
         3: "3px",

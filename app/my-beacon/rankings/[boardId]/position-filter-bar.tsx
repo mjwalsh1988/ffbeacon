@@ -63,7 +63,7 @@ export function PositionFilterBar({
             className="ss-seg gap-1.5"
           >
             <span>All</span>
-            <span className="ss-fig text-[11px]">{totalCount}</span>
+            <span className="ss-fig text-xs">{totalCount}</span>
           </button>
 
           {positions.map((pos) => {
@@ -80,7 +80,7 @@ export function PositionFilterBar({
                 className="ss-seg -ml-0.5 gap-1.5"
               >
                 <span>{pos}</span>
-                <span className="ss-fig text-[11px]">{count}</span>
+                <span className="ss-fig text-xs">{count}</span>
               </button>
             );
           })}

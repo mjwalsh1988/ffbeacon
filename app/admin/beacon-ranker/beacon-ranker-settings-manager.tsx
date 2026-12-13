@@ -75,7 +75,7 @@ function Field({
         }}
         className={inputCls}
       />
-      <p id={hintId} className="mt-1 text-[11px] leading-tight text-ink-subtle">
+      <p id={hintId} className="mt-1 text-xs leading-relaxed text-ink-subtle">
         {hint} Allowed {bound.min} to {bound.max}.
       </p>
     </div>
@@ -92,7 +92,7 @@ function Group({
   children: React.ReactNode;
 }) {
   return (
-    <fieldset className="border-t-3 border-line pt-4">
+    <fieldset className="border-t border-line pt-6">
       <legend className="px-1 text-sm font-semibold tracking-tight text-ink">{title}</legend>
       <p className="mt-1 text-xs leading-relaxed text-ink-muted">{description}</p>
       <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{children}</div>
@@ -308,7 +308,7 @@ export function BeaconRankerSettingsManager({
             />
             Offer community rankings as a data source (sourceEnabled)
           </label>
-          <p id={sourceHintId} className="mt-1 text-[11px] leading-tight text-ink-subtle">
+          <p id={sourceHintId} className="mt-1 text-xs leading-relaxed text-ink-subtle">
             Off at launch and cannot be turned on yet: the source half is a separate build (a
             registry row, supported formats, the rankings copy and the pairwise audit). The
             nightly build already writes rows shaped for it.

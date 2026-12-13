@@ -17,7 +17,7 @@ export function AuthorPortrait({
 }) {
   return (
     <div
-      className={`flex-shrink-0 border-2 border-line ${className}`}
+      className={`flex-shrink-0 border border-line ${className}`}
       style={{ width: size, height: size }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}

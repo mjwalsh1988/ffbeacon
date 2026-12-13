@@ -157,11 +157,11 @@ function SheetBody({
   }, [bookmarks]);
 
   return (
-    <div className="px-4 pb-4">
+    <div className="px-6 pb-6">
       <h2 id={headingId} className="text-lg font-semibold text-ink">
         Your bookmarks
       </h2>
-      <p className="mt-1 text-sm leading-relaxed text-ink-muted">
+      <p className="mt-2 text-sm leading-relaxed text-ink-muted">
         Pages you saved with the bookmark button. Tap one to go straight there.
       </p>
 
@@ -175,7 +175,7 @@ function SheetBody({
           of the breadcrumb bar and it will appear here.
         </p>
       ) : (
-        <ul ref={listRef} className="mt-4 space-y-2">
+        <ul ref={listRef} className="mt-6">
           {bookmarks.map((bookmark, index) => {
             const isCurrent = bookmark.path === currentPath;
             const busy = busyId === bookmark.id;
@@ -185,7 +185,7 @@ function SheetBody({
                 aria-busy={busy || undefined}
                 // Color is never the only channel: the current row is filled
                 // ink and also carries a heavier label than its neighbors.
-                className={`flex items-stretch gap-1 border-b border-line ${
+                className={`flex items-stretch gap-1 border-b border-line-soft last:border-b-0 ${
                   isCurrent ? "bg-ink text-ground" : ""
                 }`}
               >
@@ -195,7 +195,7 @@ function SheetBody({
                   data-row-link
                   onClick={onNavigate}
                   aria-current={isCurrent ? "page" : undefined}
-                  className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 px-3 py-2 focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus focus-visible:outline-offset-[-2px]"
+                  className="flex min-h-11 min-w-0 flex-1 items-center gap-3 px-3 py-2 focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus focus-visible:outline-offset-[-2px]"
                 >
                   <span
                     className={`flex shrink-0 items-center ${
@@ -217,7 +217,7 @@ function SheetBody({
                     {/* The destination, because a label the reader wrote a month
                         ago does not always say where it goes. */}
                     <span
-                      className={`block truncate text-[11px] ${
+                      className={`block truncate text-xs ${
                         isCurrent ? "text-ground" : "text-ink-subtle"
                       }`}
                     >
@@ -261,7 +261,7 @@ function SheetBody({
         ref={manageRef}
         href="/my-beacon/bookmarks"
         onClick={onNavigate}
-        className="mt-5 ss-btn ss-btn-outline ss-btn-sm"
+        className="mt-6 ss-btn ss-btn-outline ss-btn-sm"
       >
         <Settings aria-hidden="true" className="h-4 w-4" />
         Manage bookmarks

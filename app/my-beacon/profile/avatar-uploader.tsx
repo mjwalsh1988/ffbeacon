@@ -165,7 +165,7 @@ export function AvatarUploader({
   };
 
   return (
-    <div className="flex flex-col gap-4 border-b border-line pb-6 sm:flex-row sm:items-center sm:gap-6">
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
       <div className="flex items-center gap-4">
         <ImageWithFallback
           src={previewUrl}

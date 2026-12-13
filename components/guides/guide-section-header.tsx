@@ -31,17 +31,17 @@ export function GuideSectionHeader({
 }) {
   return (
     <>
-      <div aria-hidden="true" className="w-full border-t-[3px] border-line" />
+      <div aria-hidden="true" className="w-full border-t border-line-soft" />
       {eyebrow && (
-        <p className="ss-kicker mt-4 flex items-center gap-1.5 text-accent">
+        <p className="ss-kicker mt-6 flex items-center gap-1.5 text-accent">
           {Icon && <Icon aria-hidden="true" className="h-3.5 w-3.5" />}
           {eyebrow}
         </p>
       )}
       <h2
         id={id}
-        className={`scroll-mt-6 text-[32px] font-bold leading-[1.1] tracking-tight text-ink sm:text-[36px] ${
-          eyebrow ? "mt-1.5" : "mt-4"
+        className={`ss-display scroll-mt-6 text-[28px] text-ink sm:text-[32px] ${
+          eyebrow ? "mt-2" : "mt-6"
         }`}
       >
         {heading}
@@ -63,7 +63,7 @@ export function GuideSubheading({
   return (
     <h3
       id={id}
-      className={`scroll-mt-6 text-[22px] font-bold tracking-tight text-ink sm:text-2xl ${className}`}
+      className={`ss-display scroll-mt-6 text-[22px] text-ink sm:text-[24px] ${className}`}
     >
       {children}
     </h3>

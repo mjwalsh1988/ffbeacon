@@ -387,7 +387,7 @@ function ProjectedAgainstActual({
         viewedRow={points.findIndex((p) => p.week === viewedWeek)}
       />
 
-      <p className="mt-3 text-[11px] leading-relaxed text-ink-subtle">
+      <p className="mt-3 text-xs leading-relaxed text-ink-subtle">
         A past week&apos;s projection is rebuilt from the number published for that week,
         adjusted with today&apos;s opponent and reliability figures rather than the ones in
         force at the time, and resolved to one engine across the whole season rather than
@@ -404,7 +404,7 @@ function ChartLegend({ items }: { items: { swatch: string; label: string }[] }) 
   return (
     <ul role="list" className="flex flex-wrap gap-x-4 gap-y-1.5">
       {items.map((item) => (
-        <li key={item.label} className="flex items-center gap-1.5 text-[11px] text-ink-muted">
+        <li key={item.label} className="flex items-center gap-1.5 text-xs text-ink-muted">
           <span aria-hidden="true" className={`inline-block h-2.5 w-2.5 shrink-0 ${item.swatch}`} />
           {item.label}
         </li>
@@ -442,8 +442,8 @@ function ChartTable({
   viewedRow: number;
 }) {
   return (
-    <details className="mt-3 border-t border-line">
-      <summary className="flex min-h-11 cursor-pointer items-center gap-2 px-3 py-2 text-[12px] font-semibold text-ink-muted hover:text-ink">
+    <details className="mt-4 border-t border-line-soft">
+      <summary className="flex min-h-11 cursor-pointer items-center gap-2 px-3 py-2 text-xs font-semibold text-ink-muted hover:text-ink">
         <BarChart3 aria-hidden="true" className="h-3.5 w-3.5" />
         See the numbers
         <span className="sr-only"> {label}</span>
@@ -456,24 +456,24 @@ function ChartTable({
       >
         <table className="w-full text-xs">
           <caption className="sr-only">{summary}</caption>
-          <thead className="text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">
+          <thead className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">
             <tr>
               {head.map((h, i) => (
-                <th key={h} scope="col" className={i === 0 ? "px-2 py-1.5 text-left" : "px-2 py-1.5 text-right"}>
+                <th key={h} scope="col" className={i === 0 ? "py-3.5 pr-5 text-left" : "py-3.5 pr-5 text-right"}>
                   {h}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-line">
+          <tbody className="divide-y divide-line-soft">
             {rows.map((row, index) => (
               <tr key={row[0]} className={index === viewedRow ? "bg-wash" : ""}>
-                <th scope="row" className="px-2 py-1.5 text-left font-semibold text-ink">
+                <th scope="row" className="py-3.5 pr-5 text-left font-semibold text-ink">
                   {row[0]}
                   {index === viewedRow && <span className="sr-only">, the week you are viewing</span>}
                 </th>
                 {row.slice(1).map((cell, i) => (
-                  <td key={i} className="px-2 py-1.5 text-right ss-fig text-ink-muted">
+                  <td key={i} className="py-3.5 pr-5 text-right ss-fig text-ink-muted">
                     {cell}
                   </td>
                 ))}

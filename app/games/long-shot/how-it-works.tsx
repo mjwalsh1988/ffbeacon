@@ -8,11 +8,11 @@ import { TIERS, type LongShotSettings } from "@/lib/long-shot/types";
 
 export function HowItWorks({ settings, headingId = "ls-how-it-works" }: { settings: LongShotSettings; headingId?: string }) {
   return (
-    <section aria-labelledby={headingId} className="border-t-3 border-line pt-4">
-      <h2 id={headingId} className="ss-display text-[32px] text-ink">
+    <section aria-labelledby={headingId} className="border-t border-line pt-6">
+      <h2 id={headingId} className="ss-display text-[28px] text-ink sm:text-[32px]">
         How it works
       </h2>
-      <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-ink-muted">
+      <ol className="mt-6list-decimal space-y-2 pl-5 text-sm text-ink-muted">
         <li>Five prompts, the same for everyone, new every day at midnight Eastern.</li>
         <li>Name one player who fits each prompt. In Hurry-Up you have {settings.timer.seconds} seconds.</li>
         <li>

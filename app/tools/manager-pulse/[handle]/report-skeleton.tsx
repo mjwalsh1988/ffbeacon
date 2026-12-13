@@ -15,7 +15,7 @@ const SHIMMER = "motion-safe:animate-pulse bg-wash";
 
 export function ManagerReportSkeleton() {
   return (
-    <div className="px-4 pt-6 sm:px-6 lg:px-8">
+    <div className="ss-page ss-page-y">
       <p role="status" aria-live="polite" className="sr-only">
         Loading the manager report.
       </p>
@@ -45,7 +45,7 @@ export function ManagerReportSkeleton() {
 /** The avatar, the handle, the lens switch, and the five figure tiles. */
 function MastheadSkeleton() {
   return (
-    <div className="border-t border-line px-4 py-5 sm:px-6 sm:py-6">
+    <div className="py-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-center gap-4">
           <div className={`h-16 w-16 ${SHIMMER}`} />
@@ -57,7 +57,7 @@ function MastheadSkeleton() {
         </div>
         <div className={`h-11 w-64 ${SHIMMER}`} />
       </div>
-      <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
         {Array.from({ length: 5 }).map((_, i) => (
           <div key={i} className={`h-14 w-full ${SHIMMER}`} />
         ))}
@@ -70,10 +70,10 @@ function MastheadSkeleton() {
 function RailCardSkeleton({ rows = 4 }: { rows?: number }) {
   return (
     <div className="overflow-hidden border-t border-line">
-      <div className="border-b border-line px-4 py-3">
+      <div className="border-b border-line-soft py-3">
         <div className={`h-4 w-32 ${SHIMMER}`} />
       </div>
-      <div className="space-y-2 px-4 py-3.5">
+      <div className="space-y-2 py-4">
         {Array.from({ length: rows }).map((_, i) => (
           <div key={i} className={`h-5 w-full ${SHIMMER}`} />
         ))}

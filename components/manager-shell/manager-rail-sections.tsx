@@ -11,8 +11,8 @@
  * findActiveTrail, which only ever matches an href). `useManagerActiveSection`
  * below watches each section with an IntersectionObserver instead, and reports
  * whichever one is nearest the top of the viewport, so the rail (and the
- * mobile dock in manager-mobile-nav.tsx, which imports the same hook) agree on
- * one answer to "where am I".
+ * sub menu in components/app-shell/section-subnav.tsx, which renders the same
+ * sections) agree on one answer to "where am I".
  *
  * Renders a live region and nothing else, matching LeagueRailSections: the
  * rail itself paints from the registration this hands to
@@ -41,7 +41,7 @@ export const MANAGER_RAIL_SECTION_ID = "manager-pulse-sections";
 const SCROLL_SPY_ROOT_MARGIN = "-96px 0px -70% 0px";
 
 /** Which report section is nearest the top of the viewport right now. Shared
- *  by the rail and the mobile dock so the two never disagree. Defaults to the
+ *  by the rail and the sub menu so the two never disagree. Defaults to the
  *  first section (Overview) before the observer has measured anything, which
  *  is also the correct answer on first paint. */
 export function useManagerActiveSection(): ManagerSection {

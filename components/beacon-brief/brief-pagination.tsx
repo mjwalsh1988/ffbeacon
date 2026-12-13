@@ -100,7 +100,7 @@ export function BriefPagination({
   return (
     <nav
       aria-label="Article pages"
-      className="mt-8 border-t border-line pt-6"
+      className="mt-8"
     >
       <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-between">
         {hasPrev ? (

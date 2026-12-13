@@ -205,7 +205,7 @@ export function FieldShrinkFigure() {
       </div>
       <ul
         role="list"
-        className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-medium text-ink-muted"
+        className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium text-ink-muted"
       >
         <li className="flex items-center gap-1.5">
           <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12">
@@ -397,7 +397,7 @@ export function SurvivalFigure() {
       </div>
       <ul
         role="list"
-        className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-medium text-ink-muted"
+        className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium text-ink-muted"
       >
         <li className="flex items-center gap-1.5">
           <svg aria-hidden="true" width="18" height="8" viewBox="0 0 18 8">
@@ -517,7 +517,7 @@ export function ConsistencyFigure() {
               className="border-t border-line px-3 py-2"
               style={{ borderLeftWidth: 4, borderLeftColor: style.color }}
             >
-              <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
+              <dt className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-subtle">
                 {r.label}, {r.sigma} point spread
               </dt>
               <dd className="mt-0.5 font-mono text-base font-semibold tabular-nums text-ink">
@@ -595,7 +595,7 @@ export function ConsistencyFigure() {
 
       <ul
         role="list"
-        className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-medium text-ink-muted"
+        className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium text-ink-muted"
       >
         {rows.map((r) => {
           const style = CONSISTENCY_STYLE[r.key];
@@ -889,7 +889,7 @@ export function PriceDecayFigure() {
       </div>
       <ul
         role="list"
-        className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-medium text-ink-muted"
+        className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium text-ink-muted"
       >
         <li className="flex items-center gap-1.5">
           <svg aria-hidden="true" width="18" height="8" viewBox="0 0 18 8">
@@ -1029,7 +1029,7 @@ export function PaceFigure() {
       </div>
       <ul
         role="list"
-        className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-medium text-ink-muted"
+        className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium text-ink-muted"
       >
         <li className="flex items-center gap-1.5">
           <svg aria-hidden="true" width="18" height="8" viewBox="0 0 18 8">
@@ -1120,7 +1120,7 @@ export function DangerLadderFigure() {
         </DataTable>
       }
     >
-      <ol role="list" className="space-y-2.5">
+      <ol role="list" className="space-y-3">
         {rungs.map((r) => {
           const style = tone[r.key];
           return (
@@ -1265,7 +1265,7 @@ export function EndgameFigure() {
             key={b.label}
             className={`border p-3 ${ENDGAME_TONE[b.tone]}`}
           >
-            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-subtle">
               {b.label}
             </p>
             <p className="mt-0.5 font-mono text-xs tabular-nums text-ink-muted">{b.range}</p>
@@ -1275,7 +1275,7 @@ export function EndgameFigure() {
         ))}
       </ol>
 
-      <p className="mt-4 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
+      <p className="mt-4 text-xs font-semibold uppercase tracking-[0.12em] text-ink-subtle">
         The week your money expires
       </p>
       <ul role="list" className="mt-2 grid gap-2 sm:grid-cols-2">

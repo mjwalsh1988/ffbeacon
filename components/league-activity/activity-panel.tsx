@@ -113,7 +113,7 @@ export function LeagueActivityPanel({
      
       bodyClassName="p-0"
     >
-      <div className="border-b border-line py-3">
+      <div className="border-b border-line-soft py-3">
         <ActivityFilters state={filters} />
       </div>
 
@@ -245,7 +245,7 @@ export function LeagueActivityPanel({
  */
 function TimestampNote() {
   return (
-    <details className="group border-t border-line py-2.5">
+    <details className="group border-t border-line-soft py-3">
       {/* A HEADING INSIDE THE SUMMARY. These three explanations used to sit in
           a Panel with an h2 on the removed activity route. Without a heading
           they are the one block on the page documenting what the timestamps
@@ -262,7 +262,7 @@ function TimestampNote() {
           {"\u25BE"}
         </span>
       </summary>
-      <dl className="mt-2 space-y-2.5 pb-1 text-[12px] leading-relaxed">
+      <dl className="mt-2 space-y-3 pb-1 text-[12px] leading-relaxed">
         <div>
           <dt className="font-semibold text-ink">Timed to the second</dt>
           <dd className="mt-0.5 text-ink-muted">

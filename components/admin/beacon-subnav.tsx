@@ -12,7 +12,7 @@ export function BeaconSubNav() {
   const chip = () => "ss-subnav-link";
 
   return (
-    <nav aria-label="Values, Rankings, and Sources sections" className="ss-rule-section flex flex-wrap gap-x-6 gap-y-1 border-b border-line">
+    <nav aria-label="Values, Rankings, and Sources sections" className="ss-rule-section flex flex-wrap gap-x-6 gap-y-1 border-b border-line-soft">
       <Link
         href="/admin/beacon"
         aria-current={pathname === "/admin/beacon" ? "page" : undefined}

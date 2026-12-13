@@ -135,7 +135,7 @@ export function PlayerDetailDialog({
       closeLabel={`Close ${player.name}`}
     >
       <div className="px-5 pb-6 pt-1">
-        <header className="flex items-start gap-3 border-b border-line pb-4">
+        <header className="flex items-start gap-3 border-b border-line-soft pb-4">
           <PlayerHeadshot sleeperId={player.sleeperId} name="" size={48} className="shrink-0" />
           <div className="min-w-0 flex-1">
             <p className={EYEBROW}>Week {week}</p>
@@ -224,7 +224,7 @@ export function PlayerDetailDialog({
  */
 export function Row({ term, value }: { term: string; value: string }) {
   return (
-    <div className="border-t border-line pt-2.5">
+    <div className="border-t border-line-soft pt-3">
       <dt className="ss-label text-ink-subtle">
         {term}
       </dt>

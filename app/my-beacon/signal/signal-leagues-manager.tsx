@@ -84,7 +84,7 @@ export function SignalLeaguesManager({
 
   if (leagues.length === 0) {
     return (
-      <p className="border-t-[3px] border-line pt-4 text-sm text-ink-muted">
+      <p className="text-sm text-ink-muted">
         No synced leagues yet. Open a league from{" "}
         <Link
           href="/my-beacon/sleeper-leagues"
@@ -116,7 +116,7 @@ export function SignalLeaguesManager({
             On your profile
           </h3>
           {featured.length === 0 ? (
-            <p className="mt-3 border-t-[3px] border-line pt-4 text-sm text-ink-muted">
+            <p className="mt-3 text-sm text-ink-muted">
               No leagues featured yet. Add one from below.
             </p>
           ) : (

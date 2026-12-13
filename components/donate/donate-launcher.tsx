@@ -73,26 +73,26 @@ export function DonateLauncher({
         labelledBy={headingId}
         closeLabel="Close the donation panel"
       >
-        <div className="px-5 pb-6 pt-1">
+        <div className="px-6 pb-6 pt-1">
           {/* A div, not a header. An HTML `header` maps to the banner landmark
               unless it descends from article, aside, main, nav or section, and a
               role="dialog" div is none of those, so this panel would publish a
               second banner alongside the site header. */}
-          <div className="border-b border-line pb-4">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">
+          <div className="border-b border-line-soft pb-6">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
               Support the work
             </p>
-            <h2 id={headingId} className="mt-0.5 text-lg font-bold tracking-tight text-ink">
+            <h2 id={headingId} className="mt-2 text-lg font-bold tracking-tight text-ink">
               Donate to FF Beacon
             </h2>
-            <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
+            <p className="mt-2 text-sm leading-relaxed text-ink-muted">
               Every tool here is free and stays free. The servers, the data feeds and
               the domain are paid for out of one pocket, and a donation puts something
               back in it.
             </p>
           </div>
 
-          <DonateForm surface="header_modal" cardEnabled={cardEnabled} className="mt-5" />
+          <DonateForm surface="header_modal" cardEnabled={cardEnabled} className="mt-6" />
         </div>
       </SlideUpDialog>
     </>

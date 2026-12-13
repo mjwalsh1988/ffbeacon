@@ -187,9 +187,9 @@ export default async function ManagerPulseCachePage({
   return (
     <>
       <ManagerPulseSubnav />
-      <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
+      <div>
         <h1 className="ss-display text-[clamp(40px,5vw,64px)]">Manager Pulse cache</h1>
-        <p className="mt-2 max-w-2xl text-sm text-ink-muted">
+        <p className="mt-4 max-w-2xl text-sm text-ink-muted">
           What is stored, how old it is, and how to clear it. This page never reads the report or
           tendency documents themselves, only their metadata.
         </p>
@@ -198,8 +198,8 @@ export default async function ManagerPulseCachePage({
           <h2 id="mp-cache-overview" className="ss-display text-[clamp(24px,3vw,32px)]">
             What is stored
           </h2>
-          <div className="mt-3 grid gap-4 sm:grid-cols-2">
-            <div className="border-t-3 border-line pt-4">
+          <div className="mt-6 grid gap-6 sm:grid-cols-2">
+            <div className="border-t border-line-soft pt-4">
               <p className="text-xs font-medium uppercase tracking-wide text-ink-subtle">
                 Reports (manager_pulse_cache)
               </p>
@@ -208,7 +208,7 @@ export default async function ManagerPulseCachePage({
                 Oldest {formatEastern(reportSpan.oldest)}, newest {formatEastern(reportSpan.newest)}
               </p>
             </div>
-            <div className="border-t-3 border-line pt-4">
+            <div className="border-t border-line-soft pt-4">
               <p className="text-xs font-medium uppercase tracking-wide text-ink-subtle">
                 Tendencies (manager_pulse_tendencies)
               </p>

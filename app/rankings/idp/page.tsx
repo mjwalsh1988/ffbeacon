@@ -327,12 +327,12 @@ export default async function IdpRankingsPage() {
         )}
 
         {/* The page intro and the method sit under the tables. */}
-        <p className="max-w-[70ch] text-[17px] leading-normal text-ink">
+        <p className="max-w-[70ch] text-[17px] leading-relaxed text-ink">
           {data?.basisText ?? "Defensive players ranked for the rest of the season under Sleeper's default IDP scoring."}
         </p>
 
         <Panel eyebrow="Method" title="How this board is built" headingLevel={2}>
-          <ul role="list" className="space-y-2.5 text-base leading-relaxed text-ink-muted">
+          <ul role="list" className="space-y-3 text-base leading-relaxed text-ink-muted">
             <li>{scoringSentence()}</li>
             <li>
               No value source prices a defender, so there is no trade value column here; the board is projected points

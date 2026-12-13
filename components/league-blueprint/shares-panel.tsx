@@ -43,7 +43,7 @@ function Share({
             <div className="h-full bg-violet" style={{ width: `${width}%` }} />
             <span className="absolute top-0 h-full w-0.5 bg-ink" style={{ left: `${tick}%` }} />
           </div>
-          <p className="mt-1.5 text-[11px] text-ink-subtle">
+          <p className="mt-2 text-xs text-ink-subtle">
             {figure.pct >= even
               ? `${(figure.pct - even).toFixed(1)} percentage points above an even ${even.toFixed(1)}% share (the mark).`
               : `${(even - figure.pct).toFixed(1)} percentage points below an even ${even.toFixed(1)}% share (the mark).`}

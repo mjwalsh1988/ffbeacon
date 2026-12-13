@@ -453,10 +453,10 @@ function AvailableListInner({
                           <PlayerHeadshot sleeperId={p.sleeperId} name="" size={32} />
                         </span>
                         <span className="min-w-0">
-                          <span className="block font-semibold leading-tight text-ink">
+                          <span className="block font-semibold text-ink">
                             {p.name}
                           </span>
-                          <span className="block text-xs leading-tight text-ink-muted">
+                          <span className="block text-xs text-ink-muted">
                             {p.position}
                             {p.team ? `, ${p.team}` : ""}
                             {p.isRookie ? ", Rookie" : ""}
@@ -490,11 +490,11 @@ function AvailableListInner({
                     <td>
                       {typeof p.adp === "number" ? (
                         <span className="block">
-                          <span className="block font-mono leading-tight tabular-nums text-ink">
+                          <span className="block font-mono tabular-nums text-ink">
                             {p.adp.toFixed(1)}
                           </span>
                           {comparison.gap !== null ? (
-                            <span className="block leading-tight">
+                            <span className="block">
                               <ValueTooltip
                                 short={signedPicks(comparison.gap)}
                                 content={comparison.label}
@@ -522,11 +522,11 @@ function AvailableListInner({
                       <td className="!text-right">
                         {typeof p.projPointsPerWeek === "number" ? (
                           <span className="block">
-                            <span className="block font-mono leading-tight tabular-nums text-ink">
+                            <span className="block font-mono tabular-nums text-ink">
                               {p.projPointsPerWeek.toFixed(1)}
                             </span>
                             {typeof p.beatRate === "number" && (
-                              <span className="block leading-tight">
+                              <span className="block">
                                 <ValueTooltip
                                   short={`(${Math.round(p.beatRate * 100)}%)`}
                                   content={describeBeatRate(p.beatRate, p.accuracyWeeks)}

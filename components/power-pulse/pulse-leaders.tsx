@@ -80,7 +80,7 @@ export function PulseLeaders({
               </h3>
             </div>
 
-            <div className="mt-3 flex items-center gap-2.5">
+            <div className="mt-3 flex items-center gap-3">
               <SleeperAvatar
                 avatarId={leader.team.ownerAvatarId}
                 initial={leader.team.teamName.charAt(0)}

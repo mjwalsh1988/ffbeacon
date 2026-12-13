@@ -373,7 +373,7 @@ function BulletList({ items }: { items: React.ReactNode[] }) {
 /** The one sentence a lesson exists to leave behind. */
 function KeyIdea({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mt-6 border-y-[3px] border-line py-4">
+    <div className="mt-6 border-y border-line-soft py-4">
       <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-violet-ink">
         Key idea
       </p>
@@ -465,7 +465,7 @@ function TheShortVersion() {
   return (
     <section
       aria-labelledby="short-version"
-      className="border-t-3 border-line"
+      className="border-t border-line"
     >
       <div className="pt-4">
         <h2
@@ -729,7 +729,7 @@ function WhatSection() {
           <li key={s.href}>
             <a
               href={s.href}
-              className="flex min-h-11 items-center border-t-[3px] border-line px-3 py-2 text-sm leading-snug text-accent underline underline-offset-2 hover:text-accent/80 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="flex min-h-11 items-center border-t border-line-soft px-3 py-3 text-sm leading-snug text-accent underline underline-offset-2 hover:text-accent/80 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               {s.name}
             </a>
@@ -1246,7 +1246,7 @@ function DangerCheck() {
       action="/tools/faab/guillotine"
       method="get"
       aria-labelledby="danger-check-heading"
-      className="mt-6 border-t-3 border-line pt-4"
+      className="mt-6 border-t border-line pt-4"
     >
       <h4 id="danger-check-heading" className="text-sm font-semibold text-accent">
         Check where you stand

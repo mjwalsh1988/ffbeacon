@@ -37,7 +37,7 @@ function Tile({
   hero?: boolean;
 }) {
   return (
-    <div className={`border-t-3 border-line pt-3 ${hero ? "sm:col-span-2" : ""}`}>
+    <div className={`${hero ? "sm:col-span-2" : ""}`}>
       <h3 className="ss-label font-semibold text-ink-muted">{label}</h3>
       <p className={`mt-2 text-ink ${hero ? HERO : SECONDARY}`}>{value}</p>
       <p className="mt-2 text-sm leading-relaxed text-ink-muted">{detail}</p>

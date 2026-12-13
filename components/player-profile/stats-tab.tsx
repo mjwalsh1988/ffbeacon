@@ -270,9 +270,9 @@ export async function StatsTab({
       {/* grid-cols-1 caps the mobile track at the viewport; min-w-0 on each column
           lets it shrink below its content so inner tables/charts stay contained
           (scroll within) instead of forcing the whole page horizontally wide. */}
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
         {/* Main column: projections, career, weekly game log */}
-        <div className="min-w-0 space-y-6">
+        <div className="ss-stack min-w-0">
           {/* Weekly projections: a distinct ruled outlook, not a stat table. */}
           {hasProjections && (
             <WeeklyProjections
@@ -305,21 +305,21 @@ export async function StatsTab({
                 <table className="ss-table min-w-[640px] text-sm">
                   <thead className="text-left text-ink-subtle">
                     <tr>
-                      <th scope="col" className="px-4 py-2.5 font-semibold">
+                      <th scope="col" className="px-4 py-3.5 font-semibold">
                         Season
                       </th>
-                      <th scope="col" className="px-4 py-2.5 text-right font-semibold">
+                      <th scope="col" className="px-4 py-3.5 text-right font-semibold">
                         G
                       </th>
                       {cols.map((c) => (
-                        <th key={c.label} scope="col" className="px-4 py-2.5 text-right font-semibold">
+                        <th key={c.label} scope="col" className="px-4 py-3.5 text-right font-semibold">
                           {c.label}
                         </th>
                       ))}
-                      <th scope="col" className="px-4 py-2.5 text-right font-semibold">
+                      <th scope="col" className="px-4 py-3.5 text-right font-semibold">
                         PPR
                       </th>
-                      <th scope="col" className="px-4 py-2.5 text-right font-semibold">
+                      <th scope="col" className="px-4 py-3.5 text-right font-semibold">
                         PPR/G
                       </th>
                     </tr>
@@ -331,25 +331,25 @@ export async function StatsTab({
                         <tr key={s.season} className="hover:bg-wash">
                           <th
                             scope="row"
-                            className="whitespace-nowrap px-4 py-2.5 text-left font-mono font-medium text-ink"
+                            className="whitespace-nowrap px-4 py-3.5 text-left font-mono font-medium text-ink"
                           >
                             {s.season}
                           </th>
-                          <td className="px-4 py-2.5 text-right font-mono tabular-nums text-ink-muted">
+                          <td className="px-4 py-3.5 text-right font-mono tabular-nums text-ink-muted">
                             {s.games}
                           </td>
                           {cols.map((c) => (
                             <td
                               key={c.label}
-                              className="px-4 py-2.5 text-right font-mono tabular-nums text-ink-muted"
+                              className="px-4 py-3.5 text-right font-mono tabular-nums text-ink-muted"
                             >
                               {c.get(s.line)}
                             </td>
                           ))}
-                          <td className="px-4 py-2.5 text-right font-mono tabular-nums text-ink">
+                          <td className="px-4 py-3.5 text-right font-mono tabular-nums text-ink">
                             {s.line.pts_ppr.toFixed(1)}
                           </td>
-                          <td className="px-4 py-2.5 text-right font-mono font-semibold tabular-nums text-ink">
+                          <td className="px-4 py-3.5 text-right font-mono font-semibold tabular-nums text-ink">
                             {ppg !== null ? ppg.toFixed(1) : "-"}
                           </td>
                         </tr>
@@ -359,7 +359,7 @@ export async function StatsTab({
                 </table>
               </StatScroll>
             ) : (
-              <p className="px-4 py-6 text-sm text-ink-muted sm:px-5">
+              <p className="py-6 text-sm text-ink-muted">
                 No statistical history on file for this player.
               </p>
             )}

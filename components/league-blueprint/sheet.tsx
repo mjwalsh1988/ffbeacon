@@ -21,7 +21,7 @@ export function Sheet({ children, labelledBy }: { children: ReactNode; labelledB
   return (
     <article
       aria-labelledby={labelledBy}
-      className="mt-6 border-t-[6px] border-line"
+      className="mt-8"
     >
       {children}
     </article>
@@ -54,10 +54,10 @@ export function SheetSection({
     <section
       id={id}
       aria-labelledby={`${id}-title`}
-      className="grid gap-4 border-t-[3px] border-line py-6 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-8 lg:py-8"
+      className="grid gap-4 border-t border-line py-8 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-8"
     >
       <div className="min-w-0 lg:sticky lg:top-4 lg:self-start">
-        <h2 id={`${id}-title`} className="flex items-baseline gap-3 ss-display text-2xl">
+        <h2 id={`${id}-title`} className="flex items-baseline gap-3 ss-display text-[28px] sm:text-[32px]">
           <span className="ss-kicker">{number}</span>
           <span>{title}</span>
         </h2>
@@ -75,7 +75,7 @@ export function SheetSection({
  */
 export function Leader({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex items-baseline gap-2 py-1.5">
+    <div className="flex items-baseline gap-2 py-2">
       <dt className="flex min-w-0 flex-1 items-baseline ss-label font-semibold text-ink-subtle after:ml-2 after:min-w-6 after:flex-1 after:border-b after:border-dotted after:border-line after:content-['']">
         {label}
       </dt>
@@ -85,7 +85,7 @@ export function Leader({ label, children }: { label: string; children: ReactNode
 }
 
 /** A ruled list: rows divided by hairlines, no box around them. */
-export const RULED = "divide-y divide-line border-y border-line";
+export const RULED = "divide-y divide-line-soft";
 
 /** A thin drawn bar under a figure, filled to a fraction of its track. */
 export function Bar({ fraction, tone = "beacon", className = "" }: { fraction: number; tone?: "beacon" | "muted" | "warning" | "positive"; className?: string }) {

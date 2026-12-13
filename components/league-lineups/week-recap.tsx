@@ -88,7 +88,7 @@ export function WeekRecapPanel({
           comparison and printing one number would make a reader hunt for the
           other. */}
       {hasResult ? (
-        <div className="border-t border-line py-3">
+        <div className="border-t border-line-soft py-4">
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span
               className={`ss-tag inline-flex items-center gap-1.5 ${tone.chip}`}
@@ -124,7 +124,7 @@ export function WeekRecapPanel({
           </p>
         </div>
       ) : (
-        <p className="border-t border-line py-3 text-sm leading-relaxed text-ink-muted">
+        <p className="border-t border-line-soft py-4 text-sm leading-relaxed text-ink-muted">
           {recap.scored === null
             ? "This week has not settled, so there is no final score yet."
             : `You scored ${fmtPoints(recap.scored)}. Sleeper published no opponent for this week, so there is no result to report.`}
@@ -134,7 +134,7 @@ export function WeekRecapPanel({
       {/* THE FINDING, and it only appears when there is one. */}
       {recap.costTheGame && (
         <div
-          className="mt-3 flex items-start gap-3 border-t-3 border-line py-3"
+          className="mt-4 flex items-start gap-3 py-4"
         >
           <Flame aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-violet-ink" />
           <p className="text-sm leading-relaxed text-ink">
@@ -150,7 +150,7 @@ export function WeekRecapPanel({
       )}
 
       {recap.outcome === "loss" && !recap.costTheGame && recap.bestPossible !== null && (
-        <p className="mt-3 border-t border-line py-3 text-sm leading-relaxed text-ink-muted">
+        <p className="mt-4 border-t border-line-soft py-4 text-sm leading-relaxed text-ink-muted">
           Your best possible lineup scored {fmtPoints(recap.bestPossible)}, which still would
           not have caught {opponent?.teamName ?? "your opponent"}. This one was not about the
           lineup.
@@ -174,7 +174,7 @@ export function WeekRecapPanel({
       </div>
 
       {recap.measuredCount > 0 && (
-        <p className="mt-3 text-[12px] leading-relaxed text-ink-muted">
+        <p className="mt-3 text-xs leading-relaxed text-ink-muted">
           {recap.beatCount} of your {recap.measuredCount} measurable starters beat the number
           they were projected for.{" "}
           <a
@@ -206,7 +206,7 @@ function SwingList({
     <section aria-labelledby={headingId}>
       <h3
         id={headingId}
-        className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle"
+        className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-ink-subtle"
       >
         {tone === "up" ? (
           <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5 text-accent" />
@@ -216,13 +216,13 @@ function SwingList({
         {title}
       </h3>
       {swings.length === 0 ? (
-        <p className="mt-1.5 text-[12px] leading-relaxed text-ink-muted">{empty}</p>
+        <p className="mt-2 text-xs leading-relaxed text-ink-muted">{empty}</p>
       ) : (
-        <ul role="list" className="mt-1.5 space-y-1.5">
+        <ul role="list" className="mt-2 space-y-3">
           {swings.map((swing) => (
             <li
               key={swing.player.sleeperId}
-              className="flex items-center gap-2.5 border-t border-line py-3"
+              className="flex items-center gap-3 border-t border-line-soft py-4"
             >
               <span aria-hidden="true" className="shrink-0">
                 <PlayerHeadshot sleeperId={swing.player.sleeperId} name="" size={28} />
@@ -231,7 +231,7 @@ function SwingList({
                 <span className="block truncate text-[13px] font-semibold text-ink">
                   {swing.player.name}
                 </span>
-                <span className="block truncate ss-fig text-[11px] text-ink-muted">
+                <span className="block truncate ss-fig text-xs text-ink-muted">
                   {fmtPoints(swing.actual)}
                   <span className="sr-only"> points scored,</span>
                   <span aria-hidden="true"> from </span>

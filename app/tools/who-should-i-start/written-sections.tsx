@@ -269,7 +269,7 @@ export function WrittenSections({
 
       <FormatSection formatSlug={formatSlug} formatDisplay={formatDisplay} />
 
-      <div className="space-y-5">
+      <div className="space-y-12">
         <PositionJumpNav />
         {POSITION_ORDER.map((key) => (
           <PositionSection key={key} positionKey={key} closestCalls={closestCalls?.[key]} />
@@ -299,7 +299,7 @@ function StepCard({
   children: ReactNode;
 }) {
   return (
-    <li className="relative border-t-3 border-line pt-4">
+    <li className="relative border-t border-line-soft pt-4">
       <span
         aria-hidden="true"
         className="ss-display pointer-events-none absolute -top-1 right-0 select-none text-[56px] leading-none text-ink-subtle"
@@ -308,7 +308,7 @@ function StepCard({
       </span>
       <div className="relative flex items-center gap-3">
         <FeatureIconTile icon={icon} size="md" />
-        <h3 className="text-base font-bold leading-tight text-ink sm:text-lg">
+        <h3 className="text-base font-bold text-ink sm:text-lg">
           <span className="ss-kicker block">
             Step {step}
             <span className="sr-only">: </span>
@@ -356,7 +356,7 @@ function HowCalculatedSection({ projectionSourceName }: { projectionSourceName: 
       </ol>
 
       <div className="grid gap-x-8 gap-y-6 md:grid-cols-2">
-        <div className="flex items-start gap-3 border-t border-line pt-4">
+        <div className="flex items-start gap-3 border-t border-line-soft pt-4">
           <FeatureIconTile icon={Clock} size="sm" />
           <p className="text-sm leading-relaxed text-ink-muted">
             Projections and injury designations refresh once a day; the timestamp above the board is the exact time
@@ -412,15 +412,15 @@ function FormatSection({ formatSlug, formatDisplay }: { formatSlug: string; form
           </p>
         </div>
 
-        <div className="border-t-3 border-line pt-4">
+        <div>
           <p className="ss-label font-semibold text-ink-subtle">Your board is set to</p>
           <p className="ss-display mt-1 text-[28px] text-ink">{formatDisplay}</p>
           <p className="mt-1 text-xs leading-relaxed text-ink-muted">
             Change it from the format control in the site header.
           </p>
-          <ul role="list" aria-label="How the formats differ" className="mt-4 space-y-2.5 border-t border-line pt-4">
+          <ul role="list" aria-label="How the formats differ" className="mt-6 space-y-3 border-t border-line-soft pt-4">
             {FORMAT_NOTES.map(({ label, note }) => (
-              <li key={label} className="flex items-start gap-2.5 text-sm leading-snug">
+              <li key={label} className="flex items-start gap-3 text-sm leading-relaxed">
                 <span aria-hidden="true" className="mt-1.5 h-1.5 w-1.5 shrink-0 bg-ink" />
                 <span>
                   <span className="font-semibold text-ink">{label}</span>
@@ -439,7 +439,7 @@ function FormatSection({ formatSlug, formatDisplay }: { formatSlug: string; form
 
 function PositionJumpNav() {
   return (
-    <nav aria-label="Start/sit advice by position" className="border-t-3 border-line pt-4">
+    <nav aria-label="Start/sit advice by position">
       <p className="ss-kicker">Advice by position</p>
       <ul role="list" className="mt-3 flex flex-wrap gap-2">
         {POSITION_ORDER.map((key) => {
@@ -474,7 +474,7 @@ function PositionSection({
   return (
     <section
       aria-labelledby={meta.id}
-      className="scroll-mt-4 border-t-3 border-line pt-5"
+      className="scroll-mt-4 border-t border-line pt-6"
     >
       <div className="flex items-start gap-4">
         <span
@@ -506,7 +506,7 @@ function PositionSection({
       {/* max-w-3xl on the paragraph, because the grid is only applied when
           there are closest calls to sit beside it: a position with none left
           this body running the whole page width. */}
-      <div className={`mt-5 grid gap-6 ${closestCalls ? "lg:grid-cols-[minmax(0,1fr)_22rem]" : ""}`}>
+      <div className={`mt-6 grid gap-6${closestCalls ? "lg:grid-cols-[minmax(0,1fr)_22rem]" : ""}`}>
         <p className="max-w-3xl leading-relaxed text-ink-muted">{copy.body}</p>
         {closestCalls ? <div>{closestCalls}</div> : null}
       </div>
@@ -525,9 +525,9 @@ function MethodSection() {
         eyebrow="In order"
         title="How do I decide who to start in fantasy football?"
       />
-      <ol role="list" className="border-t-3 border-line">
+      <ol role="list">
         {METHOD_STEPS.map(({ icon: Icon, text }, index) => (
-          <li key={text} className="flex gap-4 border-b border-line py-4">
+          <li key={text} className="flex gap-4 border-b border-line-soft py-4 last:border-b-0">
             <span className="ss-fig flex h-9 w-9 shrink-0 items-center justify-center bg-ink text-sm font-extrabold text-ground">
               {index + 1}
             </span>
@@ -547,7 +547,7 @@ function MethodSection() {
 function FaqSection() {
   return (
     <section aria-labelledby="start-sit-faq" className="grid gap-8 lg:grid-cols-[18rem_minmax(0,1fr)]">
-      <div className="lg:sticky lg:top-4 lg:self-start">
+      <div className="lg:sticky lg:top-[calc(var(--subnav-h,0px)+0.5rem)] lg:self-start">
         <FeatureSectionHeader
           id="start-sit-faq"
           layout="stacked"
@@ -571,7 +571,7 @@ function SetLineupSection() {
   return (
     <section
       aria-labelledby="start-sit-lineup"
-      className="border-t-6 border-line pt-6"
+      className="border-t border-line pt-6"
     >
       <div className="grid items-center gap-6 md:grid-cols-[minmax(0,1fr)_auto]">
         <div>

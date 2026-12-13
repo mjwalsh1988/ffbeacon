@@ -86,7 +86,7 @@ export function TradeHistory({
   };
 
   return (
-    <section aria-labelledby="otc-history-title" className="space-y-5">
+    <section aria-labelledby="otc-history-title" className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h2
@@ -205,7 +205,7 @@ function TradeCard({ entry }: { entry: HistoryEntry }) {
   return (
     <article
       aria-labelledby={`${baseId}-label ${baseId}-verdict`}
-      className="border-t-3 border-line"
+      className="border-t border-line"
     >
       {/* Header: when + the verdict headline. */}
       <div className="flex flex-wrap items-start justify-between gap-2 py-3">
@@ -299,7 +299,7 @@ function SideCard({ side }: { side: HistorySide }) {
           {side.assets.map((asset) => (
             <li
               key={asset.key}
-              className="flex items-center justify-between gap-3 border-b border-line py-1.5"
+              className="flex items-center justify-between gap-3 border-b border-line-soft py-2"
             >
               <span className="min-w-0">
                 <span className="block truncate text-base font-medium text-ink">
@@ -325,7 +325,7 @@ function SideCard({ side }: { side: HistorySide }) {
             </li>
           ))}
           {side.faabIn > 0 && (
-            <li className="flex items-center justify-between gap-3 border-b border-dashed border-line py-1.5">
+            <li className="flex items-center justify-between gap-3 border-b border-dashed border-line-soft py-2">
               <span className="text-base font-medium text-ink-muted">FAAB received</span>
               <span className="ss-fig shrink-0 text-base font-bold text-ink-muted">
                 ${side.faabIn}

@@ -110,9 +110,9 @@ export default async function WouldYouRatherAdminPage() {
   const webhookLabels = new Map((webhookRows ?? []).map((w) => [w.id, w.label]));
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
+    <div>
       <h1 className="ss-display text-[clamp(40px,5vw,64px)]">Would You Rather</h1>
-      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
+      <p className="mt-4 max-w-2xl text-sm leading-relaxed text-ink-muted">
         The trade voting game at{" "}
         <span className="text-ink">/games/would-you-rather</span>. A real trade out of
         a synced league, with the managers anonymised, is put in front of a reader who
@@ -128,7 +128,7 @@ export default async function WouldYouRatherAdminPage() {
         <Stat label="Votes from Discord" value={discordVotes.toLocaleString()} />
       </dl>
 
-      <p className="mt-4 text-xs leading-relaxed text-ink-muted border-t-3 border-line pt-4">
+      <p className="mt-6 text-xs leading-relaxed text-ink-muted">
         <span className="font-medium text-ink">Discord poll: </span>
         {settings.discord.enabled
           ? describeSchedule(settings.discord.post_hours)
@@ -147,22 +147,22 @@ export default async function WouldYouRatherAdminPage() {
       </div>
 
       {/* ---------- Recently served ---------- */}
-      <section aria-labelledby="wyr-served-heading" className="mt-10">
-        <h2 id="wyr-served-heading" className="ss-display text-[clamp(24px,3vw,32px)]">
+      <section aria-labelledby="wyr-served-heading" className="mt-12 md:mt-16">
+        <h2 id="wyr-served-heading" className="ss-display text-[28px] sm:text-[32px]">
           Recently served trades
         </h2>
-        <p className="mt-1 max-w-2xl text-xs leading-relaxed text-ink-muted">
+        <p className="mt-4 max-w-2xl text-xs leading-relaxed text-ink-muted">
           The last ten trades the game showed anyone. Retiring one stops it being
           served again; the votes already cast on it are a record of what people
           did and are kept.
         </p>
 
         {(recentlyServed ?? []).length === 0 ? (
-          <p className="mt-4 border-dashed text-center text-sm text-ink-muted border-t-3 border-line pt-4">
+          <p className="mt-6 text-sm text-ink-muted">
             Nothing has been served yet.
           </p>
         ) : (
-          <ul role="list" className="mt-4 space-y-2">
+          <ul role="list" className="mt-6">
             {(recentlyServed ?? []).map((trade) => (
               <ServedTradeRow
                 key={trade.id}
@@ -178,11 +178,11 @@ export default async function WouldYouRatherAdminPage() {
       </section>
 
       {/* ---------- Recent polls ---------- */}
-      <section aria-labelledby="wyr-polls-heading" className="mt-10">
-        <h2 id="wyr-polls-heading" className="ss-display text-[clamp(24px,3vw,32px)]">
+      <section aria-labelledby="wyr-polls-heading" className="mt-12 md:mt-16">
+        <h2 id="wyr-polls-heading" className="ss-display text-[28px] sm:text-[32px]">
           Recent Discord polls
         </h2>
-        <p className="mt-1 max-w-2xl text-xs leading-relaxed text-ink-muted">
+        <p className="mt-4 max-w-2xl text-xs leading-relaxed text-ink-muted">
           One row per poll, keyed by the Eastern hour it was posted for, with the
           channel that hour's trade landed in. A poll sent by hand claims no hour,
           which is why that button is not rate limited. Results are read back
@@ -195,7 +195,7 @@ export default async function WouldYouRatherAdminPage() {
         </p>
 
         {(polls ?? []).length === 0 ? (
-          <p className="mt-4 border-dashed text-center text-sm text-ink-muted border-t-3 border-line pt-4">
+          <p className="mt-6 text-sm text-ink-muted">
             No poll has been posted yet.
           </p>
         ) : (
@@ -310,8 +310,8 @@ export default async function WouldYouRatherAdminPage() {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="border-t-3 border-line pt-4">
-      <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+    <div className="border-t border-line-soft pt-4">
+      <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-subtle">
         {label}
       </dt>
       <dd className="mt-1 font-mono text-xl font-bold tabular-nums text-ink">{value}</dd>
@@ -331,5 +331,5 @@ function Th({ children }: { children: React.ReactNode }) {
 }
 
 function Td({ children }: { children: React.ReactNode }) {
-  return <td className="py-2.5 align-top text-ink-muted">{children}</td>;
+  return <td className="py-3.5 pr-5 align-top text-ink-muted">{children}</td>;
 }

@@ -105,13 +105,13 @@ export function LeagueViewAlertSettingsForm({
 
   return (
     <form
-      className="space-y-5"
+      className="space-y-6"
       onSubmit={(e) => {
         e.preventDefault();
         save();
       }}
     >
-      <fieldset className="border-t-3 border-line pt-4">
+      <fieldset>
         <legend className="px-1 text-sm font-semibold tracking-tight text-ink">
           When to email
         </legend>

@@ -385,7 +385,7 @@ export function SleeperImportPanel({
           {loadingLeagues ? (
             <div
               role="status"
-              className="mt-2 flex items-center gap-2 border-t border-line py-4 text-sm text-ink-muted"
+              className="mt-2 flex items-center gap-2 py-4 text-sm text-ink-muted"
             >
               <Loader2
                 aria-hidden="true"
@@ -441,7 +441,7 @@ export function SleeperImportPanel({
 
         {/* Trade cards */}
         {loadedLeagueId && (
-          <div id={TRADE_LIST_ID} className="scroll-mt-24 border-t-3 border-line pt-4">
+          <div id={TRADE_LIST_ID} className="scroll-mt-24">
             <div className="flex items-center justify-between">
               <p className="ss-label text-ink">
                 Pick a trade to analyze
@@ -457,7 +457,7 @@ export function SleeperImportPanel({
             {loadingTrades ? (
               <div
                 role="status"
-                className="mt-2 flex items-center gap-2 border-t border-line py-4 text-sm text-ink-muted"
+                className="mt-2 flex items-center gap-2 py-4 text-sm text-ink-muted"
               >
                 <Loader2
                   aria-hidden="true"
@@ -468,14 +468,14 @@ export function SleeperImportPanel({
             ) : tradesError ? (
               <p
                 role="alert"
-                className="mt-2 border-t-3 border-flare py-3 text-sm font-semibold text-signal-danger"
+                className="mt-2 border-t border-flare py-3 text-sm font-semibold text-signal-danger"
               >
                 {tradesError}
               </p>
             ) : trades.length === 0 ? (
               <p
                 role="status"
-                className="mt-2 border-t border-line py-4 text-sm text-ink-muted"
+                className="mt-2 py-4 text-sm text-ink-muted"
               >
                 No completed trades found in this league yet.
               </p>
@@ -501,7 +501,7 @@ export function SleeperImportPanel({
                       aria-label={cardLabel}
                       onClick={() => pickTrade(t.sleeperTransactionId)}
                       disabled={analyzing}
-                      className={`min-h-11 w-full border-b border-line px-1 py-3 text-left disabled:cursor-not-allowed ${
+                      className={`min-h-11 w-full border-b border-line-soft px-1 py-4 text-left disabled:cursor-not-allowed ${
                         selected ? "bg-wash" : "hover:bg-wash"
                       }`}
                     >
@@ -563,7 +563,7 @@ export function SleeperImportPanel({
         {analyzeError && (
           <p
             role="alert"
-            className="border-t-3 border-flare py-3 text-sm font-semibold text-signal-danger"
+            className="border-t border-flare py-3 text-sm font-semibold text-signal-danger"
           >
             {analyzeError}
           </p>
@@ -663,7 +663,7 @@ function PanelShell({ children }: { children: React.ReactNode }) {
     <section
       id="sleeper-import"
       aria-label="Import a trade from Sleeper"
-      className="border-t-6 border-line pt-5 sm:pt-6"
+      className="border-t border-line pt-6"
     >
       <div>{children}</div>
     </section>

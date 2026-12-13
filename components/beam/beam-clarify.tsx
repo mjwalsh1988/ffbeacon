@@ -42,7 +42,7 @@ export function BeamClarify({
   return (
     <fieldset
       aria-disabled={disabled || undefined}
-      className="border-t-3 border-line pt-4 sm:p-5"
+      className="border-t border-line pt-4 sm:pt-6"
     >
       <legend className="px-1 text-base font-semibold text-ink">
         {clarification.prompt}

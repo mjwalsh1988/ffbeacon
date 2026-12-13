@@ -65,14 +65,14 @@ export function LeagueQuickLinks({
 
   return (
     <section aria-labelledby="quick-links-heading" className="mb-6">
-      <div className="border-t-3 border-line pt-3.5">
+      <div>
         <div className="flex items-center gap-2">
           <Zap aria-hidden="true" className="h-3.5 w-3.5 text-violet-ink" />
           <h2 id="quick-links-heading" className="ss-kicker">
             Quick links
           </h2>
         </div>
-        <p className="mt-1.5 text-base leading-normal text-ink-muted">
+        <p className="mt-2 text-base leading-relaxed text-ink-muted">
           Views across every league you have synced, rather than one at a time.
           None of these starts a sync.
         </p>
@@ -212,7 +212,7 @@ function QuickLinkButton({
       onClick={onClick}
       aria-haspopup="dialog"
       aria-label={ariaLabel}
-      className="group flex min-h-16 items-center gap-3 border-2 border-line px-4 py-3.5 text-left hover:bg-wash"
+      className="group flex min-h-16 items-center gap-3 border border-line px-4 py-4 text-left hover:bg-wash"
     >
       <span aria-hidden="true" className="flex shrink-0 items-center justify-center text-ink">
         {icon}

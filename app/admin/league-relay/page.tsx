@@ -122,7 +122,7 @@ export default async function LeagueRelayPage() {
           Settings
         </h2>
         {webhooks.length === 0 && (
-          <p className="text-sm text-ink-muted border-t-3 border-line pt-3">
+          <p className="text-sm text-ink-muted border-t border-line-soft pt-3">
             No Discord webhooks are configured yet. Add one at System Settings, Discord
             webhooks, then come back and point each message type at a channel.
           </p>
@@ -147,7 +147,7 @@ export default async function LeagueRelayPage() {
           about a writeup can be answered with what was actually said.
         </p>
         {posts.length === 0 ? (
-          <p className="text-sm text-ink-muted border-t-3 border-line pt-4">
+          <p className="text-sm text-ink-muted border-t border-line-soft pt-4">
             Nothing yet.
           </p>
         ) : (

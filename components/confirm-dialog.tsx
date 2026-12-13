@@ -115,7 +115,7 @@ export function ConfirmDialog({
       />
       <div
         ref={dialogRef}
-        className={`ss-scroll relative max-h-[85vh] w-full max-w-md overflow-y-auto border-2 border-line bg-ground p-6 text-ink motion-safe:transition-all motion-safe:duration-200 motion-safe:ease-out ${
+        className={`ss-scroll relative max-h-[85vh] w-full max-w-md overflow-y-auto border border-line bg-ground p-6 text-ink motion-safe:transition-all motion-safe:duration-200 motion-safe:ease-out ${
           shown
             ? "translate-y-0 opacity-100 sm:scale-100"
             : "translate-y-full opacity-0 sm:translate-y-2 sm:scale-95"
@@ -134,7 +134,7 @@ export function ConfirmDialog({
             <h2 id={titleId} className="ss-display text-[36px] text-ink">
               {title}
             </h2>
-            <div id={descId} className="mt-1.5 text-sm leading-relaxed text-ink-muted">
+            <div id={descId} className="mt-2 text-sm leading-relaxed text-ink-muted">
               {description}
             </div>
           </div>
@@ -151,7 +151,7 @@ export function ConfirmDialog({
           </button>
         </div>
 
-        <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <button
             type="button"
             onClick={() => close(onCancel)}

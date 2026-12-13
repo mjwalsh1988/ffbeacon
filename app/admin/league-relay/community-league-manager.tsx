@@ -76,7 +76,7 @@ export function CommunityLeagueManager({ leagues }: { leagues: CommunityLeagueVi
           Community leagues ({leagues.length})
         </h3>
         {leagues.length === 0 ? (
-          <p className="text-sm text-ink-muted border-t-3 border-line pt-4">
+          <p className="text-sm text-ink-muted border-t border-line-soft pt-4">
             None yet. Search above to nominate one. A nominated league resyncs every fifteen
             minutes and its activity gets written up.
           </p>
@@ -128,7 +128,7 @@ function AddLeague({
   }
 
   return (
-    <section aria-labelledby="add-league-heading" className="border-t-3 border-line pt-4">
+    <section aria-labelledby="add-league-heading" className="border-t border-line-soft pt-4">
       <h3 id="add-league-heading" className="text-sm font-semibold text-ink">
         Add a community league
       </h3>
@@ -177,7 +177,7 @@ function AddLeague({
               {hits.map((hit) => (
                 <li
                   key={hit.sleeperLeagueId}
-                  className="flex flex-wrap items-center justify-between gap-3 border-t-3 border-line pt-4"
+                  className="flex flex-wrap items-center justify-between gap-3 border-t border-line-soft pt-4"
                 >
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium text-ink">{hit.name}</p>
@@ -249,13 +249,13 @@ function LeagueRow({
     });
 
   return (
-    <div className="border-t-3 border-line pt-4">
+    <div className="border-t border-line-soft pt-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-ink">
             {league.label ?? league.name}
             {!league.isActive && (
-              <span className="ml-2 text-[11px] font-normal text-ink-subtle border-t-3 border-line pt-4">
+              <span className="ml-2 text-xs font-normal text-ink-subtle border-t border-line-soft pt-4">
                 Paused
               </span>
             )}
@@ -271,11 +271,11 @@ function LeagueRow({
               .filter(Boolean)
               .join(" | ")}
           </p>
-          <p className="mt-0.5 text-[11px] text-ink-subtle">
+          <p className="mt-0.5 text-xs text-ink-subtle">
             Nothing before {formatEastern(league.watermarkAt)} is written up.
           </p>
           {league.syncStatus === "error" && league.syncDetail && (
-            <p role="alert" className="mt-1 text-[11px] text-signal-danger">
+            <p role="alert" className="mt-1 text-xs text-signal-danger">
               Last sync failed: {league.syncDetail}
             </p>
           )}
@@ -357,7 +357,7 @@ function LeagueRow({
               return (
                 <label
                   key={type}
-                  className={`flex min-h-11 cursor-pointer items-center gap-2 border-2 border-line px-3 text-xs font-semibold transition-colors ${
+                  className={`flex min-h-11 cursor-pointer items-center gap-2 border border-line px-3 text-xs font-semibold transition-colors ${
                     on ? "bg-ink text-ground" : "hover:bg-wash"
                   }`}
                 >
@@ -401,7 +401,7 @@ function LeagueRow({
               {busy ? "Building" : "Preview"}
             </button>
           </div>
-          <p className="mt-1 text-[11px] leading-relaxed text-ink-subtle">
+          <p className="mt-1 text-xs leading-relaxed text-ink-subtle">
             Runs the real builders on the most recent real example of each type and shows
             the exact text a channel would get. It ignores the on/off switches and the
             watermark, claims nothing, and sends nothing.
@@ -411,19 +411,19 @@ function LeagueRow({
         {preview !== null && (
           <div id={previewId} className="mt-4 space-y-3">
             {previewNotes.map((note) => (
-              <p key={note} className="text-[11px] text-ink-subtle">
+              <p key={note} className="text-xs text-ink-subtle">
                 {note}
               </p>
             ))}
             {preview.map((message, index) => (
               <article
                 key={`${message.type}-${index}`}
-                className="border-t-3 border-line pt-4"
+                className="border-t border-line-soft pt-4"
               >
                 <h4 className="text-xs font-semibold uppercase tracking-wider text-accent">
                   {RELAY_MESSAGE_LABEL[message.type]}
                 </h4>
-                <p className="mt-0.5 text-[11px] text-ink-subtle">{message.note}</p>
+                <p className="mt-0.5 text-xs text-ink-subtle">{message.note}</p>
                 <pre className="mt-3 max-h-96 overflow-auto whitespace-pre-wrap break-words p-3 text-xs leading-relaxed text-ink">
                   {message.text}
                 </pre>

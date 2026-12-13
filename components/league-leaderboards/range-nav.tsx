@@ -76,7 +76,7 @@ export function RangeNav({
       </ul>
       {/* The key to the "P", for sighted readers; the ear hears "playoffs". */}
       {anyPlayoff && (
-        <p aria-hidden="true" className="mt-1 text-[11px] text-ink-subtle">
+        <p aria-hidden="true" className="mt-1 text-xs text-ink-subtle">
           P marks a playoff week.
         </p>
       )}

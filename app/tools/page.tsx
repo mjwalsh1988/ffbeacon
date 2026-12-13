@@ -56,8 +56,8 @@ export default async function ToolsPage() {
     <main id="main">
       <PageBody>
         <Masthead isMember={isMember} />
-        {/* The 6 px rule opens the list; each tool below opens on a 3 px rule. */}
-        <div className="border-t-6 border-line">
+        {/* Each tool after the first opens on a soft rule. */}
+        <div className="mt-8">
           {tools.map((tool) => (
             <ToolSection key={tool.href} tool={tool} />
           ))}
@@ -130,10 +130,10 @@ function ToolSection({ tool }: { tool: Tool }) {
   return (
     <section
       aria-labelledby={headingId}
-      className="border-t-3 border-line first:border-t-0"
+      className="border-t border-line-soft first:border-t-0"
     >
-      <div className="py-10 sm:py-12">
-        <div className="grid gap-8 md:grid-cols-[1fr_2fr] md:gap-12 lg:gap-16">
+      <div className="py-12">
+        <div className="grid gap-8 md:grid-cols-[1fr_2fr] md:gap-12">
           <div>
             <Icon aria-hidden="true" className="h-7 w-7 text-ink" />
             <p className="ss-kicker mt-4">{tool.eyebrow}</p>
@@ -145,7 +145,7 @@ function ToolSection({ tool }: { tool: Tool }) {
                 to anyone tabbing through links or pulling up a links list. */}
             <h2
               id={headingId}
-              className="ss-display mt-3 text-[clamp(32px,4vw,44px)]"
+              className="ss-display mt-2 text-[28px] sm:text-[32px]"
             >
               <Link href={tool.href} className="hover:underline">
                 {tool.title}
@@ -153,12 +153,12 @@ function ToolSection({ tool }: { tool: Tool }) {
             </h2>
           </div>
           <div className="space-y-6">
-            <p className="text-[17px] leading-normal text-ink-muted">{tool.pitch}</p>
-            <ul role="list" className="text-base leading-normal text-ink">
+            <p className="text-[17px] leading-relaxed text-ink-muted">{tool.pitch}</p>
+            <ul role="list" className="text-base leading-relaxed text-ink">
               {tool.bullets.map((bullet) => (
                 <li
                   key={bullet}
-                  className="flex gap-2.5 border-b border-line py-3 first:border-t"
+                  className="flex gap-3 border-b border-line-soft py-3 last:border-b-0"
                 >
                   <Check aria-hidden="true" className="mt-1 h-4 w-4 shrink-0" />
                   <span>{bullet}</span>
@@ -185,19 +185,19 @@ function PrinciplesSection() {
   return (
     <section
       aria-labelledby="principles-heading"
-      className="border-t-3 border-line"
+      className="border-t border-line"
     >
-      <div className="py-10 sm:py-12">
+      <div className="py-12">
         <SectionEyebrow>What every tool gets right</SectionEyebrow>
         <h2
           id="principles-heading"
-          className="ss-display mt-3 max-w-2xl text-[clamp(32px,4vw,44px)]"
+          className="ss-display mt-2 max-w-2xl text-[28px] sm:text-[32px]"
         >
           Different jobs. Same standards.
         </h2>
 
         <ul
-          className="mt-8 grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-3"
+          className="mt-6 grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-3"
           role="list"
         >
           <PrincipleCard
@@ -231,10 +231,10 @@ function PrincipleCard({
   body: string;
 }) {
   return (
-    <li className="border-t border-line pt-4">
+    <li>
       <Icon aria-hidden="true" className="h-5 w-5 text-ink" />
-      <h3 className="mt-3 text-base font-bold text-ink">{title}</h3>
-      <p className="mt-1.5 text-[15px] leading-normal text-ink-muted">{body}</p>
+      <h3 className="mt-3 text-[18px] font-bold text-ink">{title}</h3>
+      <p className="mt-2 text-[15px] leading-relaxed text-ink-muted">{body}</p>
     </li>
   );
 }
@@ -244,20 +244,20 @@ function PrincipleCard({
 function CtaSection({ isMember }: { isMember: boolean }) {
   return (
     <section aria-labelledby="cta-heading">
-      <div className="py-10 sm:py-12">
-        <div className="band p-8 sm:p-10">
+      <div className="py-12">
+        <div className="band p-6 sm:p-8">
           <SectionEyebrow>
             {isMember ? "New: free games" : "Help from real people"}
           </SectionEyebrow>
           <h2
             id="cta-heading"
-            className="ss-display mt-3 max-w-2xl text-[clamp(32px,4vw,44px)]"
+            className="ss-display mt-2 max-w-2xl text-[28px] sm:text-[32px]"
           >
             {isMember
               ? "Already in the Discord? Come play something."
               : "Stuck on a tool? Real people are a message away."}
           </h2>
-          <p className="mt-3 max-w-xl text-[17px] leading-normal text-ink-muted">
+          <p className="mt-4 max-w-xl text-[17px] leading-relaxed text-ink-muted">
             {isMember
               ? "You're already part of the crew, so we'll skip the invite. We just launched free fantasy games. Take a break from the tools and see how sharp your instincts really are."
               : "Drop into our Discord for free help from real fantasy players on any tool here. Want to know what shaped these ones and who is behind them? Read about FF Beacon."}

@@ -271,7 +271,7 @@ export default async function SeasonWeatherPage({
               </Panel>
             )}
             <Panel eyebrow="Sources" title="Where the forecasts come from" headingLevel={2}>
-              <ul role="list" className="space-y-2.5 text-sm leading-relaxed text-ink-muted">
+              <ul role="list" className="space-y-3 text-sm leading-relaxed text-ink-muted">
                 <li>
                   <a href={NWS_ATTRIBUTION_URL} {...EXTERNAL} className={`inline-flex min-h-11 items-center ${PULSE_LINK}`}>
                     {NWS_ATTRIBUTION}
@@ -328,9 +328,9 @@ export default async function SeasonWeatherPage({
                   ? ` ${unknown.length} ${unknown.length === 1 ? "has" : "have"} no forecast yet, which is not the same as fair weather.`
                   : ""}
               </p>
-              <ul role="list" className="mt-4 divide-y divide-line/60">
+              <ul role="list" className="mt-4 divide-y divide-line-soft">
                 {ordered.map(({ game, weather }) => (
-                  <li key={game.gameKey} className="flex flex-col gap-1.5 py-2.5 sm:flex-row sm:items-center sm:gap-3">
+                  <li key={game.gameKey} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:gap-3">
                     <a
                       href={`#game-${game.gameKey.toLowerCase()}`}
                       className={`inline-flex min-h-11 min-w-0 flex-1 items-center gap-2 text-sm ${PULSE_LINK}`}
@@ -385,8 +385,8 @@ export default async function SeasonWeatherPage({
           title="How weather moves fantasy scoring"
           helper="What the published studies measured. The bands on this page are ours; the numbers behind them are theirs."
         >
-          <div className="grid gap-3 md:grid-cols-2">
-            <div className="border border-line bg-ground/40 p-4">
+          <div className="grid gap-6 md:grid-cols-2">
+            <div>
               <h3 className="text-sm font-semibold text-ink">Wind is the one that matters</h3>
               <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
                 Across 7,276 games,{" "}
@@ -403,7 +403,7 @@ export default async function SeasonWeatherPage({
                 above, over 5,736 attempts.
               </p>
             </div>
-            <div className="border border-line bg-ground/40 p-4">
+            <div>
               <h3 className="text-sm font-semibold text-ink">At 20 miles per hour and above</h3>
               <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
                 <a
@@ -418,7 +418,7 @@ export default async function SeasonWeatherPage({
                 percent in wind of 20 miles per hour and above, with kickers already attempting shorter kicks.
               </p>
             </div>
-            <div className="border border-line bg-ground/40 p-4">
+            <div>
               <h3 className="text-sm font-semibold text-ink">Cold alone does almost nothing</h3>
               <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
                 <a
@@ -433,7 +433,7 @@ export default async function SeasonWeatherPage({
                 nflanalytic&apos;s figures agree: 43.4 points at 32 degrees or colder against 43.7 at 50 to 69.
               </p>
             </div>
-            <div className="border border-line bg-ground/40 p-4">
+            <div>
               <h3 className="text-sm font-semibold text-ink">A dome only takes the weather away</h3>
               <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
                 Dome games score more in the raw numbers, but better offenses play in domes. A roof means the wind,
@@ -459,26 +459,26 @@ export default async function SeasonWeatherPage({
             role="region"
             aria-label="Stadium roofs table"
             tabIndex={0}
-            className="ss-scroll overflow-x-auto border border-line focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="ss-scroll overflow-x-auto focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <table className="w-full border-collapse text-left text-sm">
               <caption className="sr-only">
                 Each NFL team&apos;s home stadium and whether it is open air, a dome, or has a retractable roof.
               </caption>
               <thead>
-                <tr className="ss-label border-b-[3px] border-line text-ink-subtle">
-                  <th scope="col" className="px-2 py-2.5 font-semibold sm:px-3">
+                <tr className="ss-label border-b border-line text-ink-subtle">
+                  <th scope="col" className="px-2 py-3.5 font-semibold sm:px-3">
                     Team
                   </th>
-                  <th scope="col" className="px-2 py-2.5 font-semibold sm:px-3">
+                  <th scope="col" className="px-2 py-3.5 font-semibold sm:px-3">
                     Stadium
                   </th>
-                  <th scope="col" className="px-2 py-2.5 font-semibold sm:px-3">
+                  <th scope="col" className="px-2 py-3.5 font-semibold sm:px-3">
                     Roof
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line/60">
+              <tbody className="divide-y divide-line-soft">
                 {homeRows.map(({ team, name, stadium }) => (
                     <tr key={`${stadium.id}-${team}`}>
                       <th scope="row" className="px-2 py-2 text-left font-normal sm:px-3">

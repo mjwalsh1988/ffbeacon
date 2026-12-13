@@ -210,7 +210,7 @@ export function ReplacementLineFigure() {
       </svg>
       <ul
         role="list"
-        className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-medium"
+        className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium"
       >
         <li className="flex items-center gap-1.5 text-violet-ink">
           <span
@@ -250,7 +250,7 @@ function valueText(v: number | null): string {
 export function PricePairsFigure({ pairs }: { pairs: SuperflexPricePairs }) {
   if (pairs.status !== "ok") {
     return (
-      <figure className="mt-6 border-t-3 border-line pt-4">
+      <figure className="mt-6 border-t border-line pt-4">
         <figcaption>
           <h3 className="text-sm font-semibold text-ink">
             The same quarterbacks, priced both ways
@@ -274,7 +274,7 @@ export function PricePairsFigure({ pairs }: { pairs: SuperflexPricePairs }) {
       : 0;
 
   return (
-    <figure className="mt-6 border-t-3 border-line pt-4">
+    <figure className="mt-6 border-t border-line pt-4">
       <figcaption>
         <h3 className="text-sm font-semibold text-ink">
           The same quarterbacks, priced both ways
@@ -458,7 +458,7 @@ function countBy(picks: Pos[]): Record<Pos, number> {
 function DraftStrip({ label, picks }: { label: string; picks: Pos[] }) {
   return (
     <div>
-      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-subtle">
         {label}
       </p>
       <ol role="list" className="mt-2 grid grid-cols-6 gap-1.5 sm:grid-cols-12">
@@ -518,7 +518,7 @@ export function EarlyRoundsFigure() {
           picks={SUPERFLEX_ROUNDS}
         />
       </div>
-      <p className="mt-4 border-t border-line pt-3 text-sm text-ink">
+      <p className="mt-4 border-t border-line-soft pt-3 text-sm text-ink">
         {superflex.QB} quarterbacks in two rounds instead of {oneQb.QB}. Every
         one of them is a running back or receiver somebody else did not take,
         and that player is still on the board in round three.
@@ -577,7 +577,7 @@ export function AgeCurveFigure() {
     >
       <ul
         role="list"
-        className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-medium"
+        className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium"
       >
         <li className="flex items-center gap-1.5 text-violet-ink">
           <svg aria-hidden="true" width="18" height="8" viewBox="0 0 18 8">
@@ -921,7 +921,7 @@ export function ByeGridFigure() {
                 {BYE_WEEKS.map((w) => (
                   <td
                     key={w}
-                    className={`!text-center !text-[11px] font-semibold ${
+                    className={`!text-center !text-xs font-semibold ${
                       q.bye === w ? "bg-wash text-ink" : "text-ink-muted"
                     }`}
                   >
@@ -939,7 +939,7 @@ export function ByeGridFigure() {
               {BYE_WEEKS.map((w, i) => (
                 <td
                   key={w}
-                  className={`!text-center !text-[11px] font-mono font-semibold ${
+                  className={`!text-center !text-xs font-mono font-semibold ${
                     startsByWeek[i] < 2 ? "bg-lamp text-on-lamp" : "text-ink-muted"
                   }`}
                 >
@@ -952,7 +952,7 @@ export function ByeGridFigure() {
           </tbody>
         </table>
       </div>
-      <p className="mt-4 border-t border-line pt-3 text-sm text-ink">
+      <p className="mt-4 border-t border-line-soft pt-3 text-sm text-ink">
         Week {BYE_ROSTER[0].bye}: one quarterback can start. The third
         quarterback was supposed to cover exactly this, and he cannot, because
         the two byes he needed to cover are the same week.

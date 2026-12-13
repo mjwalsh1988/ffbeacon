@@ -190,7 +190,7 @@ export function CaptureProgressPanel({
     progress.status !== "complete" && progress.status !== "error" && progress.status !== "throttled";
 
   return (
-    <div className="border-t border-line p-4 sm:p-5">
+    <div className="border-t border-line-soft py-4">
       <div role="status" aria-live="polite" className="sr-only">
         {announcement}
       </div>

@@ -87,11 +87,11 @@ export default async function MyRankingsPage() {
           <SectionEyebrow>Your boards</SectionEyebrow>
           <h2
             id="rankings-intro-heading"
-            className="ss-display mt-2 text-[clamp(36px,5vw,44px)]"
+            className="ss-display mt-2 text-[28px] sm:text-[32px]"
           >
             Rank players your way.
           </h2>
-          <p className="mt-3 text-[17px] leading-normal text-ink-muted">
+          <p className="mt-4 text-[17px] leading-relaxed text-ink-muted">
             Build an overall board ranking every active player, or position
             specific boards, or both. Drag players around or use the move
             buttons, and draw tier lines whenever you want them. Or skip the
@@ -115,7 +115,7 @@ export default async function MyRankingsPage() {
         <SectionEyebrow>Saved boards</SectionEyebrow>
         <h2
           id="board-list-heading"
-          className="ss-display mt-2 text-[clamp(36px,5vw,44px)]"
+          className="ss-display mt-2 text-[28px] sm:text-[32px]"
         >
           {boards.length === 0
             ? "No boards yet."
@@ -123,7 +123,7 @@ export default async function MyRankingsPage() {
         </h2>
 
         {boards.length === 0 ? (
-          <div className="mt-6 border-t border-line pt-4">
+          <div className="mt-6">
             <p className="text-[17px] font-bold text-ink">
               Create your first ranking board above.
             </p>
@@ -141,9 +141,9 @@ export default async function MyRankingsPage() {
             </p>
           </div>
         ) : (
-          <ul role="list" className="mt-6 border-t-[3px] border-line">
+          <ul role="list" className="mt-6">
             {boards.map((board) => (
-              <li key={board.id} className="border-b border-line py-4">
+              <li key={board.id} className="border-b border-line-soft py-4 last:border-b-0">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <span className="flex flex-wrap items-center gap-1.5">

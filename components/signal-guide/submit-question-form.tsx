@@ -166,7 +166,7 @@ export function SubmitQuestionForm({
           {error && (
             <p
               role="alert"
-              className="border-2 border-signal-danger px-3 py-2 text-sm text-ink"
+              className="border border-signal-danger px-3 py-3 text-sm text-ink"
             >
               {error}
             </p>

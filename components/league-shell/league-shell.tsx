@@ -26,7 +26,6 @@ import { BookmarkToggleSlot } from "@/components/bookmarks/bookmark-slots";
 import type { SwitcherLeague } from "@/components/league-switcher";
 import type { SleeperViewer } from "@/lib/sleeper-handle/types";
 import { LeagueRailSections } from "./league-rail-sections";
-import { LeagueMobileNav } from "./league-mobile-nav";
 import { LeagueMasthead, type LeagueMastheadProps } from "./league-masthead";
 import { LEAGUE_NAV_ITEMS, type LeagueTabId } from "./nav-items";
 
@@ -73,11 +72,11 @@ export function LeagueShell({
       />
       <div className="w-full">
         <div className="min-w-0 flex-1">
-          <div className="px-4 pt-4 sm:px-6 lg:px-8">
+          <div className="ss-page pt-2">
             <LeagueBreadcrumb homeHref={homeHref} crumbs={crumbs} />
           </div>
 
-          <div className="px-4 pb-12 pt-3 sm:px-6 lg:px-8 lg:pt-4">
+          <div className="ss-page pb-24 pt-6 lg:pt-8">
             {alert}
             <LeagueMasthead
               {...masthead}
@@ -100,16 +99,11 @@ export function LeagueShell({
                 </>
               }
             />
-            {/* Below lg there is no rail, so the sections keep a docking bar of
-                their own between the masthead and the section body. It carries
-                its own margins, and renders nothing at lg, so the desktop
-                spacing below is untouched. */}
-            <LeagueMobileNav
-              sleeperLeagueId={sleeperLeagueId}
-              activeTab={activeTab}
-              viewer={viewer}
-            />
-            <div className="mt-6">{children}</div>
+            {/* The league's sections are the section sub menu at every width
+                (components/app-shell/section-subnav.tsx): a sticky row across
+                the top below lg, a sticky sidebar from lg. There is no second
+                switcher here. */}
+            <div className="mt-8">{children}</div>
           </div>
         </div>
       </div>

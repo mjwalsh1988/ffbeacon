@@ -96,9 +96,9 @@ export function SectionNav({
     return (
       <nav
         aria-label={label}
-        className="sticky top-0 z-20 -mx-4 border-b border-line bg-ground px-4 py-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 xl:hidden"
+        className="sticky top-[calc(var(--subnav-h,0px)+0.5rem)] z-20 -mx-4 border-b border-line-soft bg-ground px-4 py-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 xl:hidden"
       >
-        <ul ref={barRef} role="list" className="ss-scroll flex gap-1.5 overflow-x-auto pb-1">
+        <ul ref={barRef} role="list" className="ss-scroll flex gap-2 overflow-x-auto pb-1">
           {items.map((item) => {
             const current = item.id === active;
             return (
@@ -130,7 +130,7 @@ export function SectionNav({
               <a
                 href={`#${item.id}`}
                 aria-current={current ? "location" : undefined}
-                className={`flex min-h-11 items-center gap-2.5 border-b border-line px-1 py-1.5 text-[15px] hover:bg-wash ${
+                className={`flex min-h-11 items-center gap-3 border-b border-line-soft px-1 py-2 text-[15px] hover:bg-wash ${
                   current ? "font-bold text-ink" : "text-ink-muted"
                 }`}
               >

@@ -66,7 +66,7 @@ function summarize(teams: TransactionVolumeTeam[], leagueTotal: number): string 
  */
 function LeagueStat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="min-w-0 border-t-3 border-line pt-2">
+    <div className="min-w-0 border-t border-line-soft pt-2">
       <dt className="ss-label truncate text-ink-subtle">
         {label}
       </dt>

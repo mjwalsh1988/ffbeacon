@@ -21,7 +21,7 @@ export function Stage({
   as?: "section" | "div";
 }) {
   return (
-    <Tag aria-labelledby={labelledBy} className="relative mx-auto w-full max-w-3xl border-t-6 border-line pt-6">
+    <Tag aria-labelledby={labelledBy} className="relative w-full max-w-3xl">
       {ribbon && <div className="ss-tag ss-tag-lamp absolute right-0 top-3 z-10 uppercase">{ribbon}</div>}
       <div className="relative">{children}</div>
     </Tag>

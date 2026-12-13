@@ -143,10 +143,10 @@ export function WhichLane() {
 
   return (
     <div
-      className="border-t-3 border-line"
+      className="border-t border-line"
     >
       <div className="pt-4">
-        <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
+        <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">
           Try it: which lane is your team in?
         </h3>
         <p className="mt-1 text-xs text-ink-subtle">
@@ -242,10 +242,10 @@ export function WhichLane() {
             on Windows fires a change per option, and a live region holding the
             whole paragraph would re-read a hundred words for every rank passed.
             The reason and advice sit right after it for a reader who wants them. */}
-        <div className="mt-4 border-y-[3px] border-line py-3">
+        <div className="mt-4 border-y border-line-soft py-3">
           {status && advice ? (
             <>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-subtle">
                 Your lane
               </p>
               <p
@@ -333,8 +333,8 @@ export function AgeClock() {
   ];
 
   return (
-    <div className="border-t-[3px] border-line pt-4">
-      <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-violet-ink">
+    <div className="border-t border-line pt-4">
+      <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-violet-ink">
         Try it: the age clock
       </h3>
       <p className="mt-1 text-xs text-ink-subtle">
@@ -391,7 +391,7 @@ export function AgeClock() {
               key={col.label}
               className="border-t border-line py-2"
             >
-              <dt className="text-[11px] uppercase tracking-[0.12em] text-ink-subtle">
+              <dt className="text-xs uppercase tracking-[0.12em] text-ink-subtle">
                 {col.label}
               </dt>
               <dd className="mt-0.5 text-sm text-ink-muted">
@@ -484,8 +484,8 @@ export function LaneQuiz() {
     : "";
 
   return (
-    <div className="border-t-[3px] border-line pt-4">
-      <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-violet-ink">
+    <div className="border-t border-line pt-4">
+      <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-violet-ink">
         Try it: whose move is this?
       </h3>
       <p className="mt-1 text-xs text-ink-subtle">
@@ -552,10 +552,10 @@ export function LaneQuiz() {
               >
                 {choice !== null && (
                   <p
-                    className={`border-l-4 bg-ground px-3 py-2 ${
+                    className={`border-l bg-ground px-3 py-2 ${
                       isRight
-                        ? "border-line"
-                        : "border-line"
+                        ? "border-line-soft"
+                        : "border-line-soft"
                     }`}
                   >
                     <span className="font-semibold text-ink">
@@ -615,7 +615,7 @@ export function DeadlineChecklist() {
   const done = checked.filter(Boolean).length;
 
   return (
-    <fieldset className="border-t-[3px] border-line pt-4">
+    <fieldset className="border-t border-line pt-4">
       <legend className="px-1 text-sm font-semibold text-ink">
         The eight questions
       </legend>

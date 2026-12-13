@@ -191,22 +191,22 @@ export function LeaguePicker({
       )}
 
       {loading ? (
-        <div className="mt-5">
+        <div className="mt-6">
           <LoadingCard label="Finding your drafts..." />
         </div>
       ) : error ? (
-        <div className="mt-5">
+        <div className="mt-6">
           <ErrorCard message={error} />
         </div>
       ) : leagues.length === 0 ? (
-        <div className="mt-5">
+        <div className="mt-6">
           <EmptyCard
             title="No leagues with a draft found."
             body="No leagues with a draft for this username and season. Check the season, or refresh once your draft opens."
           />
         </div>
       ) : filteredOut ? (
-        <div className="mt-5">
+        <div className="mt-6">
           {/* Names whichever half of the filter is actually on, because a
               reader who pressed a chip and typed nothing is owed the reason
               their drafts went away. */}
@@ -216,14 +216,14 @@ export function LeaguePicker({
           />
         </div>
       ) : (
-        <div className="mt-5 space-y-7">
+        <div className="mt-6 space-y-8">
           {GROUPS.map(({ stage, heading: groupHeading, hint }) => {
             const group = shown.filter((l) => stageOf(l) === stage);
             if (group.length === 0) return null;
             const completed = stage === "completed";
             return (
               <section key={stage} aria-label={groupHeading}>
-                <h3 className="ss-display border-t-3 border-line pt-3.5 text-[28px] text-ink">
+                <h3 className="ss-display text-[28px] text-ink sm:text-[32px]">
                   {groupHeading}
                 </h3>
                 <p className="mt-1 text-sm text-ink-subtle">{hint}</p>
@@ -233,7 +233,7 @@ export function LeaguePicker({
                       <button
                         type="button"
                         onClick={() => onSelect(l)}
-                        className="group flex w-full items-center justify-between gap-3 border-b border-line py-4 text-left hover:bg-wash"
+                        className="group flex w-full items-center justify-between gap-3 border-b border-line-soft py-4 text-left hover:bg-wash"
                       >
                         {/* First child of the card, so every card in the grid
                             starts on the same left edge whether or not the

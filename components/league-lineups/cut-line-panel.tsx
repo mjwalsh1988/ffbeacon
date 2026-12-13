@@ -49,7 +49,7 @@ export function CutLinePanel({
       helper="The lowest score in the league goes out, whoever it played."
       headingLevel={2}
     >
-      <div className="border-t border-line py-3">
+      <div className="border-t border-line-soft py-4">
         <p className="ss-kicker">
           {isFinal ? "Result" : "Chance to survive"}
         </p>
@@ -67,13 +67,13 @@ export function CutLinePanel({
 
         <dl className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div>
-            <dt className="text-[11px] font-semibold text-ink-subtle">Your score</dt>
+            <dt className="text-xs font-semibold text-ink-subtle">Your score</dt>
             <dd className="ss-fig text-2xl font-black text-ink">
               {chop.score === null ? <span className="font-sans text-sm font-normal text-ink-muted">No points yet</span> : fmtPoints(chop.score)}
             </dd>
           </div>
           <div>
-            <dt className="text-[11px] font-semibold text-ink-subtle">
+            <dt className="text-xs font-semibold text-ink-subtle">
               Lowest score{chop.lowestTeamName ? `, ${chop.lowestTeamName}` : ""}
             </dt>
             <dd className="ss-fig text-2xl font-black text-ink">
@@ -81,13 +81,13 @@ export function CutLinePanel({
             </dd>
           </div>
           <div>
-            <dt className="text-[11px] font-semibold text-ink-subtle">Your margin over it</dt>
+            <dt className="text-xs font-semibold text-ink-subtle">Your margin over it</dt>
             <dd className="ss-fig text-2xl font-black text-ink">
               {chop.margin === null ? <span className="font-sans text-sm font-normal text-ink-muted">No margin yet</span> : fmtSigned(chop.margin)}
             </dd>
           </div>
         </dl>
-        <p className="mt-3 text-[12px] text-ink-muted">
+        <p className="mt-3 text-xs text-ink-muted">
           {chop.aliveCount} teams were still in going into week {week}.
         </p>
       </div>

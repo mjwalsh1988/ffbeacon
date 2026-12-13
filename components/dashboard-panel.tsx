@@ -1,7 +1,9 @@
 /**
- * Dashboard Panel: a SECTION, not a card. A 3 px ink rule opens it, then a
- * header (kicker eyebrow, display-face heading, helper line, optional action at
- * the right) and the body below with no border, background or side padding.
+ * Dashboard Panel: a SECTION, not a card. One mid rule opens it (.ss-section,
+ * 24 px above the title), then a header (kicker eyebrow, display-face heading,
+ * helper line, optional action at the right) and the body 24 px below with no
+ * border, background or side padding. Panels stacked down a page sit 48 to
+ * 64 px apart (.ss-stack on their parent).
  * Headings are real <h2>/<h3>/<h4> elements so the dashboard keeps a correct,
  * navigable outline.
  *
@@ -14,10 +16,11 @@ import type { ReactNode } from "react";
 
 type HeadingLevel = 2 | 3 | 4;
 
+/** The one size each heading level is set at, wherever a Panel is used. */
 const HEADING_SIZE: Record<HeadingLevel, string> = {
-  2: "text-[32px] sm:text-[40px]",
-  3: "text-[26px] sm:text-[30px]",
-  4: "text-[22px] sm:text-[24px]",
+  2: "text-[28px] sm:text-[32px]",
+  3: "text-[22px] sm:text-[24px]",
+  4: "text-[18px] sm:text-[20px]",
 };
 
 export function Panel({
@@ -73,7 +76,7 @@ export function Panel({
       aria-labelledby={as === "section" ? titleId : undefined}
       className={`ss-section ${className}`}
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
           {eyebrow && <p className="ss-kicker">{eyebrow}</p>}
           <Heading
@@ -84,15 +87,15 @@ export function Panel({
             {title}
           </Heading>
           {helper && (
-            <p className="mt-2 max-w-[70ch] text-[15px] leading-normal text-ink-muted">
+            <p className="mt-3 max-w-[65ch] text-[15px] leading-relaxed text-ink-muted">
               {helper}
             </p>
           )}
         </div>
         {action && <div className="shrink-0">{action}</div>}
       </div>
-      {/* A supplied bodyClassName REPLACES the default spacing. */}
-      <div className={bodyClassName || "pt-4"}>{children}</div>
+      {/* A supplied bodyClassName REPLACES the default spacing (24 px). */}
+      <div className={bodyClassName || "pt-6"}>{children}</div>
     </Container>
   );
 }

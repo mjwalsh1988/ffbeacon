@@ -81,7 +81,7 @@ export function ManualComposer({
 
   return (
     <form
-      className="grid gap-4 border-t-3 border-line pt-4"
+      className="grid gap-6"
       onSubmit={(e) => {
         e.preventDefault();
         if (isPick && slots.length === 0) {
@@ -158,7 +158,7 @@ export function ManualComposer({
             </label>
           </div>
 
-          <fieldset className="border-t-3 border-line pt-4" aria-describedby="slots-hint">
+          <fieldset aria-describedby="slots-hint">
             <legend className="px-1 text-sm font-semibold text-ink">Draft slots</legend>
             <div className="mt-1 flex flex-wrap gap-4 text-sm">
               {PICK_SLOTS.map((slot) => (
@@ -215,11 +215,11 @@ export function ManualComposer({
       </div>
 
       {isPick ? (
-        <p className="text-sm text-ink-muted border-t-3 border-line pt-4">
+        <p className="text-sm text-ink-muted">
           Draft pick values carry no trend chips, so the silent option does not apply to them. A pick signal multiplies (or shifts, or sets) the FF Beacon pick value after the global multiplier in Settings has been applied.
         </p>
       ) : (
-        <fieldset className="border-t-3 border-line pt-4">
+        <fieldset>
           <legend className="px-1 text-sm font-semibold text-ink">Movement handling</legend>
           <div className="space-y-2 text-sm">
             <label className="flex items-start gap-2">

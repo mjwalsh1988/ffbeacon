@@ -110,7 +110,7 @@ export function RegressionManager({
 
       {/* Run */}
       <section aria-labelledby="run-heading">
-        <h2 id="run-heading" className="ss-display text-[clamp(24px,3vw,32px)]">
+        <h2 id="run-heading" className="ss-display text-[28px] sm:text-[32px]">
           Run regression
         </h2>
         <div className="mt-3 flex flex-wrap items-end gap-2">
@@ -183,17 +183,17 @@ export function RegressionManager({
 
       {/* Cases */}
       <section aria-labelledby="cases-heading">
-        <h2 id="cases-heading" className="ss-display text-[clamp(24px,3vw,32px)]">
+        <h2 id="cases-heading" className="ss-display text-[28px] sm:text-[32px]">
           Regression cases
         </h2>
-        <ul role="list" className="mt-3 space-y-2">
+        <ul role="list" className="mt-6">
           {cases.length === 0 ? (
-            <li className="border-dashed text-sm text-ink-subtle border-t-3 border-line pt-4">
+            <li className="py-4 text-sm text-ink-subtle">
               No cases yet.
             </li>
           ) : (
             cases.map((c) => (
-              <li key={c.id} className="flex items-center justify-between gap-3 border-t-3 border-line pt-4">
+              <li key={c.id} className="flex items-center justify-between gap-3 border-b border-line-soft py-4">
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-medium text-ink">{c.label}</span>
                   <span className="block text-xs text-ink-subtle">
@@ -230,7 +230,7 @@ export function RegressionManager({
               e.preventDefault();
               save();
             }}
-            className="mt-4 border-t-3 border-line pt-4"
+            className="mt-6"
           >
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="sm:col-span-2">

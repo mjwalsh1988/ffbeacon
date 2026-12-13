@@ -345,7 +345,7 @@ function TheShortVersion({ market, format }: { market: string; format: string })
     <section
       aria-labelledby="short-version"
       // No top margin: the shell's own padding is the gap under the masthead.
-      className="border-t-3 border-line"
+      className="border-t border-line"
     >
       <div className="pt-4">
         <h2
@@ -383,7 +383,7 @@ function FormatSwitcher({
   return (
     <nav
       aria-labelledby="format-switcher-heading"
-      className="border-t-[3px] border-line pt-3"
+      className="border-t border-line-soft pt-4"
     >
       <h2
         id="format-switcher-heading"
@@ -478,7 +478,7 @@ function BoardSection({
       <p className="mt-3 leading-relaxed text-ink-muted">{blurb}</p>
 
       {entries.length === 0 ? (
-        <p className="mt-6 border-t-[3px] border-line pt-4 text-sm text-ink-muted">
+        <p className="mt-6 border-t border-line-soft pt-4 text-sm text-ink-muted">
           {emptyText}
         </p>
       ) : (

@@ -81,7 +81,7 @@ export function RelayCalendar({
       </div>
 
       <div
-        className="ss-scroll overflow-x-auto border-t-3 border-line focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
+        className="ss-scroll overflow-x-auto focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
         tabIndex={0}
         role="region"
         aria-label={`${label}, calendar of reports`}
@@ -142,7 +142,7 @@ export function RelayCalendar({
                           </span>
                         )}
                         {dayItems.length > 0 && (
-                          <span className="inline-flex items-center font-mono text-[11px] font-semibold tabular-nums text-ink">
+                          <span className="inline-flex items-center font-mono text-xs font-semibold tabular-nums text-ink">
                             {dayItems.length}
                             <span className="sr-only"> {dayItems.length === 1 ? "report" : "reports"}</span>
                           </span>

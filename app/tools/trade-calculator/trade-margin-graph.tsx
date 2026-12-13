@@ -66,7 +66,7 @@ export function TradeMarginGraph({
         <div className="h-full bg-ink" style={{ width: `${shareA}%` }} />
         <div className="h-full bg-violet" style={{ width: `${shareB}%` }} />
       </div>
-      <p className="ss-fig mt-1.5 flex justify-between gap-3 text-xs uppercase">
+      <p className="ss-fig mt-2 flex justify-between gap-3 text-xs uppercase">
         <span>
           {sideALabel} {haveTotals ? (totalA as number).toLocaleString() : `${rA}%`}
         </span>

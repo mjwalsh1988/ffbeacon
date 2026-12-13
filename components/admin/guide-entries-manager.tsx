@@ -189,13 +189,13 @@ export function GuideEntriesManager({
         {region}
 
         {list.length === 0 ? (
-          <p className="text-sm text-ink-muted border-t-3 border-line pt-4">
+          <p className="text-sm text-ink-muted">
             No {noun.many} yet. Add the first one below.
           </p>
         ) : (
           <ol role="list" className="grid gap-3">
             {list.map((entry, i) => (
-              <li key={entry.id} className="border-t-3 border-line pt-4">
+              <li key={entry.id} className="border-t border-line-soft pt-4">
                 {editing?.mode === "edit" && editing.id === entry.id ? (
                   <GuideEntryForm
                     key={`edit-${entry.id}`}
@@ -427,7 +427,7 @@ function GuideEntryForm({
       {error && (
         <p
           role="alert"
-          className="text-sm text-ink border-t-3 border-flare-ink pt-3"
+          className="text-sm text-ink border-t border-flare-ink pt-3"
         >
           {error}
         </p>
@@ -462,7 +462,7 @@ function GuideEntryForm({
         />
       </div>
 
-      <div className="flex items-start gap-3 border-t-3 border-line pt-4">
+      <div className="flex items-start gap-3 border-t border-line-soft pt-4">
         <AdminSwitch
           checked={isGlobal}
           disabled={pending}
@@ -546,7 +546,7 @@ export function GuidePageMetaForm({
   };
 
   return (
-    <section aria-labelledby={headingId} className="border-t-3 border-line pt-4">
+    <section aria-labelledby={headingId} className="border-t border-line pt-6">
       {region}
       <h2 id={headingId} className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">
         Page details
@@ -555,7 +555,7 @@ export function GuidePageMetaForm({
       {error && (
         <p
           role="alert"
-          className="mt-3 text-sm text-ink border-t-3 border-flare-ink pt-3"
+          className="mt-3 text-sm text-ink border-t border-flare-ink pt-3"
         >
           {error}
         </p>

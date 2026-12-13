@@ -617,7 +617,7 @@ export function LeaguePanel({
   return (
     <section
       aria-labelledby={`${ids}-heading`}
-      className="relative border-t-6 border-line pt-6"
+      className="relative"
     >
       <div className="flex items-start gap-3">
         <Link2 aria-hidden="true" className="mt-2 h-5 w-5 shrink-0" />
@@ -635,7 +635,7 @@ export function LeaguePanel({
         </div>
       </div>
 
-      <div className={savedIdentity ? "mt-3 space-y-3" : "mt-5 space-y-5"}>
+      <div className={savedIdentity ? "mt-4 space-y-4" : "mt-6 space-y-6"}>
         {/* Step 1: who are you.
             The gate decides whether that is a question at all. A reader with a
             saved handle gets the identity card and their leagues; everyone else
@@ -762,7 +762,7 @@ export function LeaguePanel({
               e.preventDefault();
               priceOne();
             }}
-            className="scroll-mt-4 border-t-3 border-line pt-5"
+            className="scroll-mt-4 border-t border-line pt-6"
           >
             <div className="grid gap-5 lg:grid-cols-2 lg:gap-6">
               {/* Pick your league */}
@@ -878,7 +878,7 @@ export function LeaguePanel({
               </section>
             </div>
 
-            <div className="mt-5 flex flex-wrap gap-3 border-t border-line pt-5">
+            <div className="mt-6 flex flex-wrap gap-3 border-t border-line pt-6">
               {/* A real submit, styled like the hero's primary action, so the
                   one thing the reader came here to press looks like it. */}
               <button
@@ -985,7 +985,7 @@ function MultiLeagueList({
   return (
     <section
       aria-label={`${playerName ?? "This player"} across your leagues`}
-      className="border-t-3 border-line pt-4"
+      className="border-t border-line pt-6"
     >
       <h3 className="ss-display text-[28px] text-ink">
         {playerName ?? "This player"} across your leagues

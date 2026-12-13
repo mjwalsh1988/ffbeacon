@@ -39,10 +39,10 @@ export function SheetSkeleton({
 }) {
   return (
     <div
-      className="mt-6 border-t-[6px] border-line"
+      className="mt-8"
       aria-busy="true"
     >
-      <div className="px-5 pb-6 pt-7 sm:px-8 sm:pt-8">
+      <div className="pb-8 pt-0">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="flex items-center gap-2.5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -51,11 +51,11 @@ export function SheetSkeleton({
             <span aria-hidden="true" className="h-3.5 w-px bg-line-accent" />
             <span className="ss-kicker">Team Blueprint</span>
           </p>
-          <p className="font-mono text-[11px] uppercase tracking-wide text-ink-subtle">{season} season report</p>
+          <p className="font-mono text-xs uppercase tracking-wide text-ink-subtle">{season} season report</p>
         </div>
         <div className="mt-6 grid gap-6 sm:grid-cols-[minmax(0,1fr)_auto]">
           <div className="min-w-0">
-            <p className="break-words text-3xl font-extrabold leading-tight tracking-tight text-ink sm:text-4xl">{teamName}</p>
+            <p className="break-words text-3xl font-extrabold leading-snug tracking-tight text-ink sm:text-4xl">{teamName}</p>
             <p className="mt-2 text-sm text-ink-muted">Prepared for this team in {leagueName}.</p>
             <p role="status" className="mt-3 text-sm text-ink-muted">
               Building the blueprint: grades, calls and trade shapes from the league&apos;s own numbers.
@@ -66,11 +66,11 @@ export function SheetSkeleton({
               ))}
             </div>
           </div>
-          <div className={`h-40 w-full border-2 border-line sm:w-48 ${PULSE}`} />
+          <div className={`h-40 w-full border border-line sm:w-48 ${PULSE}`} />
         </div>
       </div>
       {(showCapital ? [...SECTIONS, CAPITAL_SECTION] : SECTIONS).map(([h, title]) => (
-        <div key={title} className="grid gap-4 border-t border-line px-5 py-6 sm:px-8 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-8 lg:py-8">
+        <div key={title} className="grid gap-4 border-t border-line py-8 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-8">
           <p className="text-sm font-bold uppercase tracking-[0.14em] text-ink-subtle">{title}</p>
           <div className={PULSE} style={{ height: h }} />
         </div>

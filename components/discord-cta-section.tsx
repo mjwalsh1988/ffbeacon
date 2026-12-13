@@ -60,27 +60,27 @@ export function DiscordCtaSection({
   const MemberIcon = MEMBER_ICONS[memberCtaIcon];
   return (
     <section aria-labelledby={headingId} className={className}>
-      <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
+      <div className="ss-page py-12 sm:py-16">
         <div
-          className="band p-8 sm:p-10"
+          className="band p-6 sm:p-8"
         >
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
+          <p className="ss-kicker">
             {isMember ? memberEyebrow : eyebrow}
           </p>
           <h2
             id={headingId}
-            className="mt-3 max-w-2xl text-3xl font-semibold tracking-tight sm:text-4xl"
+            className="ss-display mt-2 max-w-2xl text-[28px] sm:text-[32px]"
           >
             {isMember ? memberHeading : heading}
           </h2>
-          <p className="mt-3 max-w-xl text-base leading-relaxed text-ink-muted">
+          <p className="mt-4 max-w-xl text-base leading-relaxed text-ink-muted">
             {isMember ? memberBody : body}
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             {isMember ? (
               <Link
                 href={memberCtaHref}
-                className="inline-flex min-h-11 items-center gap-2 bg-violet px-4 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90"
+                className="ss-btn ss-btn-violet"
               >
                 <MemberIcon aria-hidden="true" className="h-4 w-4" />
                 {memberCtaLabel}
@@ -91,7 +91,7 @@ export function DiscordCtaSection({
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Join our Discord (opens in new tab)"
-                className="inline-flex min-h-11 items-center gap-2 bg-violet px-4 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90"
+                className="ss-btn ss-btn-violet"
               >
                 <DiscordGlyph className="h-4 w-4" />
                 Join our Discord
@@ -99,7 +99,7 @@ export function DiscordCtaSection({
             )}
             <Link
               href={secondaryHref}
-              className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-ground px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent"
+              className="ss-btn ss-btn-outline"
             >
               {secondaryLabel}
               <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />

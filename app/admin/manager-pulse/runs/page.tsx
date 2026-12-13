@@ -258,9 +258,9 @@ export default async function ManagerPulseRunsPage({
   return (
     <>
       <ManagerPulseSubnav />
-      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+      <div>
         <h1 className="ss-display text-[clamp(40px,5vw,64px)]">Manager Pulse runs</h1>
-        <p className="mt-2 max-w-2xl text-sm text-ink-muted">
+        <p className="mt-4 max-w-2xl text-sm text-ink-muted">
           Every requested lookup, newest first: who was looked up, how far the capture got, and what
           it says when something stalls.
         </p>
@@ -272,7 +272,7 @@ export default async function ManagerPulseRunsPage({
         </p>
 
         <section aria-labelledby="mp-runs-telemetry" className="mt-8">
-          <h2 id="mp-runs-telemetry" className="ss-display text-[clamp(24px,3vw,32px)]">
+          <h2 id="mp-runs-telemetry" className="ss-display text-[28px] sm:text-[32px]">
             Job telemetry, last 24 hours
           </h2>
           <p className="mt-2 max-w-2xl text-sm text-ink-muted">
@@ -280,7 +280,7 @@ export default async function ManagerPulseRunsPage({
             every job that finished in the last 24 hours.
           </p>
           {telemetry.capped ? (
-            <p className="mt-2 text-xs text-signal-warning border-t-3 border-line pt-3">
+            <p className="mt-2 text-xs text-signal-warning">
               This reads at most {TELEMETRY_ROW_CAP} finished jobs, newest first. On a day busier than
               that cap, the figures below reflect a shorter, more recent slice of the 24-hour window
               rather than all of it.
@@ -353,7 +353,7 @@ export default async function ManagerPulseRunsPage({
         </section>
 
         {error ? (
-          <p className="mt-6 text-sm text-signal-danger border-t-3 border-flare-ink pt-3">
+          <p className="mt-6 border-l-2 border-flare-ink pl-4 text-sm text-signal-danger">
             Could not load runs. {error.message}
           </p>
         ) : (
@@ -404,7 +404,7 @@ export default async function ManagerPulseRunsPage({
             </p>
 
             {leaguesCapped ? (
-              <p className="mt-2 text-xs text-signal-warning border-t-3 border-line pt-3">
+              <p className="mt-2 text-xs text-signal-warning">
                 This page reads at most {RUN_LEAGUE_ROW_CAP} league-season rows across the runs shown
                 below. Some runs&apos; league lists on this page may be incomplete; narrow the status
                 filter or move to a different page to see the rest.
@@ -412,7 +412,7 @@ export default async function ManagerPulseRunsPage({
             ) : null}
 
             {runs.length === 0 ? (
-              <p className="mt-4 text-sm text-ink-muted border-t-3 border-line pt-4">
+              <p className="mt-4 text-sm text-ink-muted">
                 No runs match that filter.
               </p>
             ) : (
@@ -513,7 +513,7 @@ export default async function ManagerPulseRunsPage({
                                     {leagues.map((lg) => (
                                       <li
                                         key={`${lg.run_id}-${lg.sleeper_league_id}-${lg.season}`}
-                                        className="border-t-3 border-line pt-4"
+                                        className="border-t border-line-soft pt-4"
                                       >
                                         <p className="text-xs font-medium text-ink">
                                           {lg.league_name ?? "Unnamed league"}{" "}
@@ -525,7 +525,7 @@ export default async function ManagerPulseRunsPage({
                                           {lg.status}
                                         </span>
                                         {lg.detail ? (
-                                          <p className="mt-1 text-[11px] text-ink-subtle">{lg.detail}</p>
+                                          <p className="mt-1 text-xs text-ink-subtle">{lg.detail}</p>
                                         ) : null}
                                       </li>
                                     ))}

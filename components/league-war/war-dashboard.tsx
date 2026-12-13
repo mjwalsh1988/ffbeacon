@@ -134,32 +134,32 @@ export function WarDashboard({
   return (
     <div className="space-y-6">
       <div>
-        <H className="text-sm font-semibold text-ink">Positions</H>
-        <p className="mt-0.5 text-xs text-ink-muted">
+        <H className="text-[18px] font-bold text-ink">Positions</H>
+        <p className="mt-1 text-sm leading-relaxed text-ink-muted">
           {isDefense ? "One filter for the chart and the table." : "One filter for both charts and the table."}{" "}
           Currently showing {activeList}.
         </p>
-        <div className="mt-2">
+        <div className="mt-3">
           <SeriesToggleLegend items={legendItems} onToggle={(id) => toggle(id as PulsePosition)} />
         </div>
       </div>
 
       {visible.size === 0 ? (
-        <p className="border-t-3 border-line pt-4 text-sm text-ink-muted">
+        <p className="text-sm leading-relaxed text-ink-muted">
           Every position is hidden. Turn one back on above to see the charts and the table.
         </p>
       ) : (
         <>
-          <div className={isDefense ? "grid gap-6" : "grid gap-6 xl:grid-cols-2"}>
-            <figure className="min-w-0 border-t-3 border-line pt-3">
+          <div className={isDefense ? "grid gap-8" : "grid gap-8 xl:grid-cols-2"}>
+            <figure className="min-w-0">
               <figcaption>
-                <H className="text-sm font-semibold text-ink">Wins over replacement</H>
-                <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
+                <H className="text-[18px] font-bold text-ink">Wins over replacement</H>
+                <p className="mt-1 text-sm leading-relaxed text-ink-muted">
                   How much each position drops off. A steep line runs out fast; a flat one means the
                   next player down is nearly as good.
                 </p>
               </figcaption>
-              <div className="mt-3">
+              <div className="mt-4">
                 <PositionalWarChart
                   curves={plottable}
                   axisMode={axisMode}
@@ -195,21 +195,21 @@ export function WarDashboard({
             </figure>
 
             {isDefense ? (
-              <p className="text-xs leading-relaxed text-ink-muted">
+              <p className="text-sm leading-relaxed text-ink-muted">
                 There is no trade value chart for defensive players. No value source prices
                 them, so every point would be missing. Their wins over replacement are in the
                 chart above and the table below.
               </p>
             ) : (
-            <figure className="min-w-0 border-t-3 border-line pt-3">
+            <figure className="min-w-0">
               <figcaption>
-                <H className="text-sm font-semibold text-ink">Trade value against wins</H>
-                <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
+                <H className="text-[18px] font-bold text-ink">Trade value against wins</H>
+                <p className="mt-1 text-sm leading-relaxed text-ink-muted">
                   What the market charges, against what a player is worth in this league. Value from{" "}
                   {sourceDisplay} at {formatDisplay}.
                 </p>
               </figcaption>
-              <div className="mt-3">
+              <div className="mt-4">
                 <WarScatterChart
                   rows={visibleRows}
                   summary={`One dot per player, ${scatterFacts.plotted} plotted. Left to right is trade value, bottom to top is wins over replacement. A player high and to the left wins games and costs little.`}
@@ -240,10 +240,10 @@ export function WarDashboard({
                 </DataTable>
               </ChartDisclosure>
               {scatterFacts.trend && (
-                <p className="mt-2 text-xs leading-relaxed text-ink-subtle">{scatterFacts.trend}</p>
+                <p className="mt-2 text-sm leading-relaxed text-ink-subtle">{scatterFacts.trend}</p>
               )}
               {scatterFacts.omitted > 0 && (
-                <p className="mt-1 text-xs leading-relaxed text-ink-subtle">
+                <p className="mt-2 text-sm leading-relaxed text-ink-subtle">
                   {scatterFacts.omitted} {scatterFacts.omitted === 1 ? "player has" : "players have"}{" "}
                   no current value from {sourceDisplay}, so {scatterFacts.omitted === 1 ? "he is" : "they are"}{" "}
                   not plotted here. {scatterFacts.omitted === 1 ? "He is" : "They are"} still in the
@@ -255,9 +255,9 @@ export function WarDashboard({
           </div>
 
           <div>
-            <H className="text-sm font-semibold text-ink">Every plotted player</H>
-            <p className="mt-0.5 text-xs text-ink-muted">{describeTierScale(tierScale)}</p>
-            <div className="mt-3">
+            <H className="text-[18px] font-bold text-ink">Every plotted player</H>
+            <p className="mt-1 text-sm leading-relaxed text-ink-muted">{describeTierScale(tierScale)}</p>
+            <div className="mt-4">
               <WarPlayerTable
                 rows={allRows}
                 positions={visible}
@@ -266,7 +266,7 @@ export function WarDashboard({
                 group={group}
               />
             </div>
-            <dl className="mt-4 grid gap-x-6 gap-y-1.5 text-xs sm:grid-cols-2">
+            <dl className="mt-6 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
               {WAR_TIERS.map((tier) => (
                 <div key={tier} className="flex flex-wrap items-baseline gap-x-2">
                   <dt className="font-semibold text-ink">{WAR_TIER_LABEL[tier]}</dt>
@@ -284,8 +284,8 @@ export function WarDashboard({
 /** A chart's numbers under a native disclosure, with a 44 px summary target. */
 function ChartDisclosure({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <details className="mt-3">
-      <summary className="flex min-h-11 cursor-pointer items-center text-xs font-semibold text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
+    <details className="mt-4">
+      <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
         {label}
       </summary>
       {/* Focusable with a name, so a keyboard can scroll it. */}

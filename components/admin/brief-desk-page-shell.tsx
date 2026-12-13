@@ -14,15 +14,15 @@ export function BriefDeskPageShell({
   children: ReactNode;
 }) {
   return (
-    <div className="space-y-6">
-      <div className="ss-rule-page pt-4">
+    <div className="space-y-8">
+      <div>
         <p className="ss-kicker">
           Beacon Desk
         </p>
         <h1 className="ss-display mt-2 text-[clamp(40px,5vw,64px)]">
           {title}
         </h1>
-        <p className="mt-3 max-w-3xl text-ink-muted">{description}</p>
+        <p className="mt-4 max-w-3xl text-ink-muted">{description}</p>
       </div>
       <BriefDeskSubNav />
       <div>{children}</div>

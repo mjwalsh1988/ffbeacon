@@ -13,7 +13,6 @@ export function TabLoading() {
       <div
         role="status"
         aria-live="polite"
-        className="border-t-3 border-line pt-6"
       >
         <span className="sr-only">Loading player data</span>
         <div aria-hidden="true" className="space-y-4">

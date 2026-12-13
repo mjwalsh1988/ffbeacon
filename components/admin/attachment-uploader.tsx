@@ -92,7 +92,7 @@ export function AttachmentUploader({
       <label htmlFor="attachment-file" className={ADMIN_LABEL}>
         {retryFor ? "Choose the file again" : "Attach a file"}
       </label>
-      <p id="attachment-hint" className="mt-0.5 text-[11px] text-ink-subtle">
+      <p id="attachment-hint" className="mt-1 text-xs text-ink-subtle">
         PDF, PNG, JPEG, WebP, plain text or Markdown, up to 10 MB
       </p>
       <input
@@ -111,7 +111,7 @@ export function AttachmentUploader({
       {pendingRows.length > 0 && (
         <ul role="list" className="mt-2 space-y-2">
           {pendingRows.map((row) => (
-            <li key={row.id} className="border-t-3 border-line pt-3">
+            <li key={row.id} className="border-t border-line-soft pt-4">
               <p className="break-all text-sm text-ink">
                 {row.file_name}: Upload did not finish
               </p>

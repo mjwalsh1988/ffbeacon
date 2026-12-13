@@ -99,7 +99,7 @@ function AddOverride({ formats }: { formats: Format[] }) {
 
   return (
     <form
-      className="flex flex-wrap items-end gap-3 border-t-3 border-line pt-4"
+      className="flex flex-wrap items-end gap-3 border-b border-line-soft py-4"
       onSubmit={(e) => {
         e.preventDefault();
         start(async () => {

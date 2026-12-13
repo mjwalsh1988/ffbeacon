@@ -288,7 +288,7 @@ export default async function SignalScoutPage() {
       {/* The masthead is rendered INSIDE the game column rather than above the
           whole page, because the game takes it away once a round is live and a
           page-level masthead could not be removed from in here. */}
-      <PageBody width="tool">
+      <PageBody>
         {railEnabled ? (
           <LeaderboardRail
             boards={enabledBoards}
@@ -335,11 +335,11 @@ export default async function SignalScoutPage() {
           <>
             {gameSection}
             {myStats && (
-              <div className="mt-6">
+              <div className="mt-12">
                 <MyStatsPanel stats={myStats} headingId="signal-scout-my-stats" />
               </div>
             )}
-            <div className="mt-6">
+            <div className="mt-12">
               <HowItWorks
                 {...howItWorksProps}
                 headingId="signal-scout-how-it-works"
@@ -347,6 +347,9 @@ export default async function SignalScoutPage() {
             </div>
           </>
         )}
+        {/* The three-point summary moved out of the masthead so nothing sits
+            between the title and the play button. It follows the game. */}
+        <HeroBullets />
         {/* The written explainer sits under the game and the rail, open by
             default, with every number read from the same live settings the
             rail's How It Works uses. */}
@@ -364,15 +367,15 @@ function SignalOfflineNotice() {
   return (
     <div
       role="status"
-      className="mx-auto max-w-2xl border-t-[3px] border-line pt-6 text-center sm:pt-8"
+      className="max-w-2xl py-12"
     >
       <p className="ss-kicker">
         Signal Scout
       </p>
-      <h2 className="ss-display mt-3 text-[clamp(32px,5vw,44px)] text-ink">
+      <h2 className="ss-display mt-2 text-[28px] text-ink sm:text-[32px]">
         Signal offline
       </h2>
-      <p className="mt-2 text-base leading-relaxed text-ink-muted">
+      <p className="mt-4 text-base leading-relaxed text-ink-muted">
         Signal Scout is taking a breather. Check back soon.
       </p>
     </div>
@@ -403,17 +406,21 @@ function Masthead() {
       eyebrow="Games"
       title="Signal Scout: decode the profile. Find the player."
       description="Every round hides a real NFL player behind a handful of starter clues. Buy hints across four signal tiers to reveal more, but each one burns your score, so read fast, guess smart, and name the player before the signal burns out."
+    />
+  );
+}
+
+function HeroBullets() {
+  return (
+    <ul
+      role="list"
+      aria-label="How Signal Scout works"
+      className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-3 md:mt-16"
     >
-      <ul
-        role="list"
-        aria-label="How Signal Scout works"
-        className="grid grid-cols-3 gap-2 sm:gap-4"
-      >
-        {HERO_BULLETS.map((bullet) => (
-          <HeroBullet key={bullet.title} {...bullet} />
-        ))}
-      </ul>
-    </PageMasthead>
+      {HERO_BULLETS.map((bullet) => (
+        <HeroBullet key={bullet.title} {...bullet} />
+      ))}
+    </ul>
   );
 }
 
@@ -427,17 +434,17 @@ function HeroBullet({
   body: string;
 }) {
   return (
-    <li className="flex flex-col items-center border-t-[3px] border-line pt-2.5 text-center sm:items-start sm:pt-4 sm:text-left">
+    <li className="flex flex-col items-start">
       <span
         aria-hidden="true"
-        className="flex h-7 w-7 items-center justify-center text-accent sm:h-9 sm:w-9"
+        className="flex h-9 w-9 items-center justify-center text-accent"
       >
-        <Icon className="h-5 w-5 sm:h-6 sm:w-6" />
+        <Icon className="h-6 w-6" />
       </span>
-      <p className="mt-2 text-xs font-bold leading-tight text-ink sm:mt-3 sm:text-sm">
+      <p className="mt-2 text-[18px] font-bold text-ink">
         {title}
       </p>
-      <p className="mt-1 text-[11px] leading-snug text-ink-muted sm:text-xs sm:leading-relaxed">
+      <p className="mt-1 text-base leading-relaxed text-ink-muted">
         {body}
       </p>
     </li>

@@ -205,13 +205,15 @@ export async function SiteHeaderControls() {
           value source in force and the edition switch on the right. No week
           number: the only current-week source in the codebase is a Sleeper
           request, which the header must not add to every page. */}
-      <div className="band ss-label hidden flex-wrap items-center justify-between gap-x-6 px-[clamp(16px,4vw,56px)] py-[9px] lg:flex">
-        <span>{DATE_FORMAT.format(new Date())}</span>
-        <div className="flex flex-wrap items-center gap-x-6">
-          <Suspense fallback={null}>
-            <PreferencesMenu {...preferencesProps} variant="strip" />
-          </Suspense>
-          <EditionSwitch className="ss-label inline-flex min-h-[44px] items-center font-semibold underline underline-offset-2" />
+      <div className="band ss-label hidden lg:block">
+        <div className="ss-chrome flex flex-wrap items-center justify-between gap-x-6">
+          <span>{DATE_FORMAT.format(new Date())}</span>
+          <div className="flex flex-wrap items-center gap-x-6">
+            <Suspense fallback={null}>
+              <PreferencesMenu {...preferencesProps} variant="strip" />
+            </Suspense>
+            <EditionSwitch className="ss-label inline-flex min-h-[44px] items-center font-semibold underline underline-offset-2" />
+          </div>
         </div>
       </div>
 
@@ -262,11 +264,11 @@ export async function SiteHeaderControls() {
       {/* Phone header: the compact band, then the format and values line. The
           navigation itself is the bottom tab bar and the drawer it opens. */}
       <div className="band lg:hidden">
-        <div className="flex items-center justify-between px-4">
+        <div className="ss-chrome flex items-center justify-between pt-1">
           <HeaderBrand compact />
           <SiteSearch />
         </div>
-        <div className="px-4 pb-2">
+        <div className="ss-chrome pb-2">
           <Suspense fallback={null}>
             <PreferencesMenu {...preferencesProps} variant="phone" />
           </Suspense>
@@ -315,13 +317,17 @@ export function HeaderControlsFallback({
     <>
       <div
         aria-hidden="true"
-        className="band hidden min-h-[40px] lg:block"
+        className="band hidden min-h-[44px] lg:block"
       />
-      <div className="hidden items-center border-b-6 border-line px-[clamp(16px,4vw,56px)] py-3 lg:flex">
-        <HeaderBrand />
+      <div className="hidden border-b-3 border-line-strong lg:block">
+        <div className="ss-chrome flex items-center py-4">
+          <HeaderBrand />
+        </div>
       </div>
-      <div className="band flex min-h-[48px] items-center px-4 lg:hidden">
-        <HeaderBrand compact />
+      <div className="band lg:hidden">
+        <div className="ss-chrome flex min-h-[48px] items-center pt-1">
+          <HeaderBrand compact />
+        </div>
       </div>
     </>
   );

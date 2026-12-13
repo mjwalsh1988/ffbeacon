@@ -36,7 +36,7 @@ function Bar({ grade, tone }: { grade: BlueprintGrade; tone: "weak" | "strong" |
 }
 
 const TH = "py-2 pr-3 text-left ss-label font-semibold text-ink-subtle";
-const TD = "py-2.5 pr-3 align-top text-sm";
+const TD = "py-3.5 pr-5align-top text-sm";
 
 export function GradeRings({ grades, teamCount, number }: { grades: BlueprintGrade[]; teamCount: number; number: string }) {
   const scores = grades.flatMap((g) => (g.grade === null ? [] : [g.grade]));
@@ -63,7 +63,7 @@ export function GradeRings({ grades, teamCount, number }: { grades: BlueprintGra
       >
         <table className="w-full border-collapse">
           <caption className="sr-only">The marks: grade, value rank, projected rank and the reason for each group</caption>
-          <thead className="border-b-[3px] border-line">
+          <thead className="border-b border-line">
             <tr>
               <th scope="col" className={TH}>Group</th>
               <th scope="col" className={`${TH} text-right`}>Grade</th>
@@ -72,7 +72,7 @@ export function GradeRings({ grades, teamCount, number }: { grades: BlueprintGra
               <th scope="col" className={`${TH} w-full`}>Because</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-line">
+          <tbody className="divide-y divide-line-soft">
             {grades.map((g) => (
               <tr key={g.key}>
                 <th scope="row" className={`${TD} whitespace-nowrap text-left font-semibold text-ink`}>

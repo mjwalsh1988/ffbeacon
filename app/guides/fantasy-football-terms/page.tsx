@@ -408,7 +408,7 @@ function TheShortVersion() {
     <aside
       aria-label="Summary"
       // No top margin: the shell's own padding is the gap under the masthead.
-      className="border-t-3 border-line"
+      className="border-t border-line"
     >
       <div className="pt-4">
         <p
@@ -719,7 +719,7 @@ function ClosingLink({
     <li>
       <Link
         href={href}
-        className="group flex h-full min-h-11 items-center gap-2 border-t-[3px] border-line px-4 py-3 transition-colors hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="group flex h-full min-h-11 items-center gap-2 border-t border-line-soft px-4 py-3 transition-colors hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         <span className="min-w-0 flex-1">
           <span className="block text-[15px] font-semibold text-ink">

@@ -79,7 +79,7 @@ const loadTeams = cache(async (leagueRowId: string): Promise<LineupTeamOption[]>
 function SheetHead({ blurb }: { blurb: string }) {
   return (
     <header className="px-5 pb-6 pt-7 sm:px-8 sm:pt-8">
-      <p className="flex items-center gap-2.5">
+      <p className="flex items-center gap-3">
         {/* The site's own mark, decorative: the words beside it name the author. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/img/ff-beacon-mark-96.png" alt="" width={28} height={28} className="h-7 w-7 shrink-0" />
@@ -87,10 +87,10 @@ function SheetHead({ blurb }: { blurb: string }) {
         <span aria-hidden="true" className="h-3.5 w-px bg-line-accent" />
         <span className="ss-kicker">Order form</span>
       </p>
-      <h2 id={TITLE_ID} className="mt-5 text-2xl font-extrabold leading-tight tracking-tight text-ink sm:text-3xl">
+      <h2 id={TITLE_ID} className="ss-display mt-4 text-[28px] text-ink sm:text-[32px]">
         Order a review
       </h2>
-      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">{blurb}</p>
+      <p className="mt-4 max-w-2xl text-sm leading-relaxed text-ink-muted">{blurb}</p>
     </header>
   );
 }
@@ -221,7 +221,7 @@ export default async function LeagueReviewPage({
             </p>
             <Link
               href={`/login?next=${encodeURIComponent(signInNext)}` as Route}
-              className="mt-4 inline-flex min-h-11 w-full items-center justify-center bg-violet px-5 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
+              className="mt-4 inline-flex min-h-11 w-full items-center justify-center bg-violet px-5 py-3 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
             >
               Sign in to order
             </Link>

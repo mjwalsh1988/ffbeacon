@@ -113,19 +113,19 @@ export function AccuracyStatCards({
 
   return (
     <dl className="mt-3 grid grid-cols-3 gap-x-4">
-      <div className="border-t-3 border-line pt-2">
+      <div className="border-t border-line-soft pt-3">
         <dt className="ss-label text-ink-subtle">
           Beat rate
         </dt>
         <dd className="mt-0.5 font-mono text-xl font-bold tabular-nums text-ink">
           {beatPct != null ? `${beatPct}%` : "--"}
         </dd>
-        <p className="mt-0.5 text-[11px] leading-tight text-ink-subtle">
+        <p className="mt-1 text-xs leading-relaxed text-ink-subtle">
           {resolvedBeat ? `${resolvedBeat.beats} of ${resolvedBeat.total} weeks over` : "no results yet"}
         </p>
       </div>
 
-      <div className="border-t-3 border-line pt-2">
+      <div className="border-t border-line-soft pt-3">
         <dt className="ss-label text-ink-subtle">
           Avg vs proj
         </dt>
@@ -136,17 +136,17 @@ export function AccuracyStatCards({
         >
           {avgDiff != null ? signed(avgDiff, 1) : "--"}
         </dd>
-        <p className="mt-0.5 text-[11px] leading-tight text-ink-subtle">points per week</p>
+        <p className="mt-1 text-xs leading-relaxed text-ink-subtle">points per week</p>
       </div>
 
-      <div className="border-t-3 border-line pt-2">
+      <div className="border-t border-line-soft pt-3">
         <dt className="ss-label text-ink-subtle">
           {thirdLabel}
         </dt>
         <dd className={`mt-0.5 font-mono text-xl font-bold tabular-nums ${thirdValueClass}`}>
           {thirdValue}
         </dd>
-        <p className="mt-0.5 text-[11px] leading-tight text-ink-subtle">{thirdSub}</p>
+        <p className="mt-1 text-xs leading-relaxed text-ink-subtle">{thirdSub}</p>
       </div>
     </dl>
   );

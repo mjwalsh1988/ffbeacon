@@ -24,9 +24,9 @@ export type FaqAccordionItem = {
 
 export function FaqAccordion({ items }: { items: FaqAccordionItem[] }) {
   return (
-    <div className="border-t-3 border-line">
+    <div className="border-t border-line-soft">
       {items.map((item, index) => (
-        <details key={item.question} className="group border-b border-line">
+        <details key={item.question} className="group border-b border-line-soft">
           <summary className="flex min-h-14 cursor-pointer list-none items-center gap-4 py-3 hover:bg-wash [&::-webkit-details-marker]:hidden">
             <span
               aria-hidden="true"
@@ -44,14 +44,14 @@ export function FaqAccordion({ items }: { items: FaqAccordionItem[] }) {
               <Plus className="h-5 w-5" />
             </span>
           </summary>
-          <div className="pb-5 sm:pl-[60px]">
+          <div className="pb-6 sm:pl-[60px]">
             {/* The MEASURE is capped, not the block. An answer sits in the
                 flexible column of its parent grid, so on a wide tool page it
                 would otherwise run to about 180 characters a line, which is
                 roughly twice a comfortable measure. Capping the block instead
                 would pull its left edge away from everything above it, which is
                 the thing that made these pages look like several pages. */}
-            <p className="max-w-[70ch] text-[17px] leading-normal text-ink">
+            <p className="max-w-[70ch] text-[17px] leading-relaxed text-ink">
               {item.answer}
             </p>
           </div>

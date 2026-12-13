@@ -191,7 +191,7 @@ export function AddPlayerCombobox({
 
       {showPanel && !showList && (
         // Sighted twin of the live status line; plain text, no listbox.
-        <div className="absolute left-0 right-0 z-30 mt-1 border-2 border-line bg-ground px-3 py-3 text-base text-ink-muted">
+        <div className="absolute left-0 right-0 z-30 mt-1 border border-line bg-ground px-3 py-3 text-base text-ink-muted">
           {loading ? "Searching..." : <>No active players match &quot;{trimmedQuery}&quot;.</>}
         </div>
       )}
@@ -201,7 +201,7 @@ export function AddPlayerCombobox({
           id={listboxId}
           role="listbox"
           aria-label="Player search results"
-          className="absolute left-0 right-0 z-30 mt-1 max-h-72 overflow-y-auto border-2 border-line bg-ground"
+          className="absolute left-0 right-0 z-30 mt-1 max-h-72 overflow-y-auto border border-line bg-ground"
         >
           {matches.map((p, i) => {
               const isActive = i === activeIdx;
@@ -216,7 +216,7 @@ export function AddPlayerCombobox({
                     event.preventDefault();
                     commit(p);
                   }}
-                  className={`flex min-h-11 cursor-pointer items-center gap-3 border-b border-line px-3 py-2 text-base ${
+                  className={`flex min-h-11 cursor-pointer items-center gap-3 border-b border-line-soft px-3 py-2 text-base ${
                     isActive ? "bg-wash text-ink" : "text-ink-muted"
                   }`}
                 >

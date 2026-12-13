@@ -95,7 +95,7 @@ function RadioChips<T extends string | number>({
 /** The ruled section every "try it" piece sits in. */
 function TryBox({ title, intro, children }: { title: string; intro: string; children: React.ReactNode }) {
   return (
-    <div className="mt-6 border-t-[3px] border-line">
+    <div className="mt-6 border-t border-line">
       <div className="pt-4">
         <h3 className={BOX_TITLE}>{title}</h3>
         <p className="mt-1 text-xs leading-relaxed text-ink-subtle">{intro}</p>
@@ -187,7 +187,7 @@ export function PickFinder() {
         </div>
       </div>
 
-      <div className="mt-5 border-y-[3px] border-line py-3">
+      <div className="mt-4 border-y border-line-soft py-3">
         <p className={LABEL}>Your picks</p>
         <p aria-live="polite" aria-atomic="true" className="mt-1 text-sm font-semibold text-ink">
           {order === "linear"
@@ -198,7 +198,7 @@ export function PickFinder() {
           {picks.map((p) => (
             <li key={p.round} className="border-t border-line pt-2">
               <span className="block font-mono text-2xl font-black leading-none tabular-nums text-ink">{p.label}</span>
-              <span className="mt-1 block font-mono text-[11px] tabular-nums text-ink-subtle">
+              <span className="mt-1 block font-mono text-xs tabular-nums text-ink-subtle">
                 Pick {p.overall} overall
               </span>
             </li>
@@ -262,13 +262,13 @@ export function PickOdds() {
           onChange={setKey}
         />
       </div>
-      <div className="mt-5 grid gap-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center">
+      <div className="mt-4 grid gap-6 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center">
         <div aria-live="polite" aria-atomic="true" className="flex flex-col gap-4 sm:min-w-[18rem]">
           <span className="sr-only">{rate.slot}: </span>
           <Meter id={`${groupId}-hit`} pct={rate.hit} label="Hit" tone="beacon" />
           <Meter id={`${groupId}-mid`} pct={rate.hitOrMid} label="Hit or mid" tone="purple" />
         </div>
-        <div className="border-y-[3px] border-line py-3">
+        <div className="border-y border-line-soft py-3">
           <p className={LABEL}>{rate.slot}</p>
           <p className="mt-1 text-base font-semibold text-ink">
             About {n} of every 10 picks here became a hit.
@@ -329,7 +329,7 @@ export function CapitalExplorer() {
         />
       </div>
 
-      <div className="mt-5 grid gap-4 sm:grid-cols-3">
+      <div className="mt-4 grid gap-4 sm:grid-cols-3">
         <p aria-live="polite" aria-atomic="true" className="border-t border-line pt-3">
           <span className="block font-mono text-4xl font-black leading-none tabular-nums text-ink sm:text-5xl">
             {r1.wide.toFixed(1)}%
@@ -353,7 +353,7 @@ export function CapitalExplorer() {
       </div>
 
       <div
-        className="ss-scroll mt-5 overflow-x-auto focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
+        className="ss-scroll mt-4 overflow-x-auto focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
         tabIndex={0}
         role="region"
         aria-label={`${positionHeading(pos)}: rookie-season finishes by NFL draft round`}
@@ -440,7 +440,7 @@ export function RookieSorter() {
           onChange={setPath}
         />
       </div>
-      <div className="mt-5 border-y-[3px] border-line py-3">
+      <div className="mt-4 border-y border-line-soft py-3">
         <p className={LABEL}>He is a</p>
         <p aria-live="polite" aria-atomic="true" className="mt-1">
           <span className="block text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">{result.title}</span>
@@ -501,7 +501,7 @@ export function ClockCall() {
           onChange={setTier}
         />
       </div>
-      <div className="mt-5 border-y-[3px] border-line py-3">
+      <div className="mt-4 border-y border-line-soft py-3">
         <p className={LABEL}>The call</p>
         <p
           aria-live="polite"
@@ -535,7 +535,7 @@ export function PostDraftChecklist() {
   const fraction = count / AFTER_DRAFT.length;
 
   return (
-    <div className="mt-6 border-t-[3px] border-line pt-4">
+    <div className="mt-6 border-t border-line pt-4">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <div>
           <h3 className={BOX_TITLE}>The week after your draft</h3>
@@ -556,12 +556,12 @@ export function PostDraftChecklist() {
       </span>
       <fieldset className="mt-4">
         <legend className="sr-only">Jobs for the week after your rookie draft</legend>
-        <ul role="list" className="divide-y divide-line border-y border-line">
+        <ul role="list" className="divide-y divide-line-soft border-y border-line-soft">
           {AFTER_DRAFT.map((item) => (
             <li key={item.id}>
               <label
                 htmlFor={`${groupId}-${item.id}`}
-                className="flex min-h-11 cursor-pointer items-start gap-3 py-2.5 text-sm leading-relaxed text-ink-muted focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus"
+                className="flex min-h-11 cursor-pointer items-start gap-3 py-3 text-sm leading-relaxed text-ink-muted focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus"
               >
                 <input
                   id={`${groupId}-${item.id}`}

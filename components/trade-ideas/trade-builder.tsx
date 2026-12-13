@@ -553,7 +553,7 @@ function DealSide({
   return (
     <section
       aria-labelledby={headingId}
-      className="border-t-3 border-line pt-3"
+      className="border-t border-line-soft pt-3"
     >
       <h3
         id={headingId}
@@ -572,7 +572,7 @@ function DealSide({
       )}
 
       {assets.length === 0 ? (
-        <p className="mt-3 border-b border-line py-4 text-sm text-ink-muted">
+        <p className="mt-3 border-b border-line-soft py-4 text-sm text-ink-muted">
           Nothing here yet.
         </p>
       ) : (
@@ -599,7 +599,7 @@ function DealSide({
         </ul>
       )}
 
-      <p className="mt-3 border-t border-line pt-2 text-xs font-semibold text-ink-muted">
+      <p className="mt-3 border-t border-line-soft pt-3 text-xs font-semibold text-ink-muted">
         Total value {fmtValue(total)}
       </p>
 
@@ -679,7 +679,7 @@ function AssetRow({
 }) {
   const sideWords = side === "in" ? "what you receive" : "what you send";
   const shell =
-    "flex items-center gap-2.5 border-b border-line py-2";
+    "flex items-center gap-3 border-b border-line-soft py-3";
 
   if (found === null) {
     const name =
@@ -745,7 +745,7 @@ function RemoveButton({ label, onClick }: { label: string; onClick: () => void }
       type="button"
       onClick={onClick}
       aria-label={label}
-      className="inline-flex h-11 w-11 shrink-0 items-center justify-center border-2 border-line text-ink-muted hover:bg-wash hover:text-ink"
+      className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line text-ink-muted hover:bg-wash hover:text-ink"
     >
       <X aria-hidden="true" className="h-4 w-4" />
     </button>
@@ -928,7 +928,7 @@ function AssetPickerPanel({
       </p>
 
       {atCap && (
-        <p className="mb-4 border-b border-line py-2 text-sm text-ink-muted">
+        <p className="mb-4 border-b border-line-soft py-3 text-sm text-ink-muted">
           That side already holds {MAX_BUILD_ASSETS_PER_SIDE} assets, which is the most
           one side can carry. Remove one below to add another.
         </p>
@@ -945,7 +945,7 @@ function AssetPickerPanel({
       )}
 
       {shown === 0 ? (
-        <p className="border-b border-line py-6 text-center text-sm text-ink-muted">
+        <p className="border-b border-line-soft py-6 text-center text-sm text-ink-muted">
           {query.trim()
             ? "Nothing on this roster matches that."
             : kind === "player"
@@ -1015,7 +1015,7 @@ function AssetPickerPanel({
       )}
 
       {kind === "pick" && shown > 0 && (
-        <p className="mt-4 border-t border-line pt-3 text-xs leading-relaxed text-ink-subtle">
+        <p className="mt-4 border-t border-line-soft pt-3 text-xs leading-relaxed text-ink-subtle">
           Early, Mid and Late come from where the pick&apos;s original owner is projected
           to finish, not from who holds it: a team near the bottom of the standings sends
           an early pick and a contender sends a late one. Where a league has already
@@ -1067,7 +1067,7 @@ function PickerRow({
   const disabled = atCap && !added;
   return (
     <div
-      className="flex items-center gap-3 border-b border-line py-2.5"
+      className="flex items-center gap-3 border-b border-line-soft py-3"
     >
       <span className="min-w-0 flex-1">{children}</span>
       <button

@@ -385,7 +385,7 @@ export function LeadersBoard({
                         <PositionBadge position={r.position} rank={r.rank} />
                       </td>
                       <th scope="row" className="align-top !py-1 font-normal">
-                        <span className="flex items-start gap-2.5">
+                        <span className="flex items-start gap-3">
                           <span className="mt-1.5 hidden sm:block">
                             <PlayerAvatar position={r.position} sleeperId={r.sleeperId} team={r.team} size={32} />
                           </span>
@@ -402,13 +402,13 @@ export function LeadersBoard({
                         <span className="ss-display text-[26px] text-ink">{points(r.total)}</span>
                         {/* On a phone the Games column lives here. Only one of
                             the two is ever displayed, so it is read once. */}
-                        <span className="block text-[11px] text-ink-subtle sm:hidden">
+                        <span className="block text-xs text-ink-subtle sm:hidden">
                           {r.games} {r.games === 1 ? "game" : "games"}
                         </span>
                       </td>
                       <td className="!text-right align-top">
                         <span className="font-mono tabular-nums text-ink-muted">{points(r.perGame)}</span>
-                        <span className="block text-[11px] text-ink-subtle sm:hidden">
+                        <span className="block text-xs text-ink-subtle sm:hidden">
                           {last === null ? "No game last week" : `Last ${points(last)}`}
                         </span>
                       </td>
@@ -479,7 +479,7 @@ export function LeadersBoard({
                       return (
                         <td key={week} className="!px-1 !py-1 !text-center">
                           {value === null ? (
-                            <span className="text-[11px] text-ink-subtle">
+                            <span className="text-xs text-ink-subtle">
                               {week === liveWeek ? "Not yet" : "DNP"}
                               <span className="sr-only">{week === liveWeek ? ", no game played yet" : ", did not play"}</span>
                             </span>
@@ -489,7 +489,7 @@ export function LeadersBoard({
                                 {points(value)}
                               </span>
                               {finish !== null && (
-                                <span className="block font-mono text-[10px] tabular-nums">
+                                <span className="block font-mono text-xs tabular-nums">
                                   {r.position}
                                   {finish}
                                 </span>

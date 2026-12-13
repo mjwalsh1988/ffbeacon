@@ -112,7 +112,7 @@ export function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
   };
 
   return (
-    <form onSubmit={submit} className="space-y-4" noValidate>
+    <form onSubmit={submit} className="space-y-6" noValidate>
       {hasPassword && (
         <PasswordField
           id={currentId}
@@ -192,13 +192,13 @@ export function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
         {status.kind === "error" && (
           <p
             role="alert"
-            className="border-l-4 border-flare-ink pl-3 font-semibold text-signal-danger"
+            className="border-l-2 border-flare-ink pl-3 font-semibold text-signal-danger"
           >
             {status.message}
           </p>
         )}
         {status.kind === "success" && (
-          <p className="border-l-4 border-line pl-3 font-semibold text-ink">
+          <p className="border-l-2 border-line pl-3 font-semibold text-ink">
             {status.message}
           </p>
         )}

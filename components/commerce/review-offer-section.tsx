@@ -60,8 +60,8 @@ export function ReviewOfferSection({
       aria-labelledby={`${REVIEW_SECTION_ID}-title`}
       className={`relative scroll-mt-20 py-8 lg:py-10 ${OFFER_SURFACE}`}
     >
-      <div className="grid gap-5 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-8">
-        <div className="min-w-0 lg:sticky lg:top-4 lg:self-start">
+      <div className="grid gap-6 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-8">
+        <div className="min-w-0 lg:sticky lg:top-[calc(var(--subnav-h,0px)+0.5rem)] lg:self-start">
           <h2
             id={`${REVIEW_SECTION_ID}-title`}
             className="flex items-baseline gap-3 text-sm font-bold uppercase tracking-[0.14em] text-ink"

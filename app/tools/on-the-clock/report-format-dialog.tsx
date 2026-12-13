@@ -206,7 +206,7 @@ export function ReportFormatDialog({
               A developer will review this and fix it within a day or two. We apologize for the
               inconvenience.
             </p>
-            <div className="mt-5">
+            <div className="mt-6">
               <button
                 ref={doneCloseRef}
                 type="button"
@@ -258,7 +258,7 @@ export function ReportFormatDialog({
             {error && (
               <div
                 role="alert"
-                className="mt-4 border-t-3 border-signal-danger pt-2 text-base font-semibold text-signal-danger"
+                className="mt-4 border-l-2 border-signal-danger pl-3 text-base font-semibold text-signal-danger"
               >
                 {error}
               </div>
@@ -327,7 +327,7 @@ export function ReportFormatDialog({
               />
             </div>
 
-            <div className="mt-5 flex flex-col gap-2 sm:flex-row-reverse">
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row-reverse">
               <button
                 type="submit"
                 disabled={submitting}
@@ -360,7 +360,7 @@ function DialogClose({ onClose, label }: { onClose: () => void; label: string })
       type="button"
       onClick={onClose}
       aria-label={label}
-      className="inline-flex h-11 w-11 shrink-0 items-center justify-center border-2 border-line text-ink hover:bg-wash"
+      className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line text-ink hover:bg-wash"
     >
       <X aria-hidden="true" className="h-4 w-4" />
     </button>

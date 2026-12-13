@@ -5,9 +5,9 @@
  * house `Panel` pattern (`components/dashboard-panel.tsx`) but built fresh for
  * this feature because Manager Pulse needs two things Panel does not carry:
  * a `typeExclusive` label that folds into the heading itself, and a
- * `scroll-margin-top` so the in-page section nav (`components/manager-shell/`,
- * built by another agent) lands a jumped-to section below the sticky header
- * rather than under it.
+ * `scroll-margin-top` so a jump from the section sub menu
+ * (`components/app-shell/section-subnav.tsx`) lands a section below the sticky
+ * row rather than under it.
  *
  * THERE IS NO SECTION NUMBER. Every card used to open with a "SECTION 5"
  * eyebrow above its own heading, which cost a line of vertical space per card
@@ -61,12 +61,12 @@ export function SectionFrame({
     <section
       id={id}
       aria-labelledby={headingId}
-      className="scroll-mt-6 border-t-3 border-line pt-3.5"
+      className="scroll-mt-6 border-t border-line pt-6"
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
         <h2
           id={headingId}
-          className="ss-display flex min-w-0 flex-wrap items-baseline gap-x-2 text-[clamp(28px,4vw,40px)] text-ink"
+          className="ss-display flex min-w-0 flex-wrap items-baseline gap-x-2 text-[28px] text-ink sm:text-[32px]"
         >
           {title}
           {typeExclusive && (
@@ -81,11 +81,11 @@ export function SectionFrame({
           )}
         </h2>
         {sampleNote && (
-          <p className="text-[11px] leading-relaxed text-ink-subtle">{sampleNote}</p>
+          <p className="text-xs leading-relaxed text-ink-subtle">{sampleNote}</p>
         )}
       </div>
 
-      <div className="space-y-4 pb-2 pt-4">{children}</div>
+      <div className="mt-6 space-y-6">{children}</div>
     </section>
   );
 }

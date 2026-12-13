@@ -108,7 +108,7 @@ export default async function TradeReviewPage({
           context && (
             <Sheet labelledBy={TITLE_ID}>
               <header className="px-5 pb-6 pt-7 sm:px-8 sm:pt-8">
-                <p className="flex items-center gap-2.5">
+                <p className="flex items-center gap-3">
                   {/* The site's own mark, decorative: the words beside it name the author. */}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src="/img/ff-beacon-mark-96.png" alt="" width={28} height={28} className="h-7 w-7 shrink-0" />
@@ -116,10 +116,10 @@ export default async function TradeReviewPage({
                   <span aria-hidden="true" className="h-3.5 w-px bg-line-accent" />
                   <span className="ss-kicker">Order form</span>
                 </p>
-                <h2 id={TITLE_ID} className="ss-display mt-5 text-[clamp(36px,5vw,52px)] text-ink">
+                <h2 id={TITLE_ID} className="ss-display mt-6 text-[clamp(36px,5vw,52px)] text-ink">
                   Order a Trade Review
                 </h2>
-                <p className="mt-3 max-w-2xl text-[17px] leading-normal text-ink">
+                <p className="mt-4 max-w-2xl text-[17px] leading-relaxed text-ink">
                   Written by hand, about the exact trade below. Signal Check stays free; the review is a person&apos;s
                   read on top of it.
                 </p>

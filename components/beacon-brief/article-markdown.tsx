@@ -122,11 +122,11 @@ const UL_RE = /^\s*[-*+]\s+(.*)$/;
 const OL_RE = /^\s*\d+\.\s+(.*)$/;
 
 const HEADING_CLASS: Record<number, string> = {
-  2: "mt-8 mb-3 text-2xl font-semibold tracking-tight text-ink",
-  3: "mt-6 mb-2.5 text-xl font-semibold tracking-tight text-ink",
-  4: "mt-5 mb-2 text-lg font-semibold text-ink",
-  5: "mt-4 mb-2 text-base font-semibold text-ink",
-  6: "mt-4 mb-2 text-sm font-semibold uppercase tracking-wide text-ink-muted",
+  2: "ss-display mt-12 mb-4 text-[28px] text-ink sm:text-[32px]",
+  3: "ss-display mt-8 mb-3 text-[22px] text-ink sm:text-[24px]",
+  4: "mt-8 mb-2 text-[18px] font-bold text-ink",
+  5: "mt-6 mb-2 text-base font-semibold text-ink",
+  6: "mt-6 mb-2 text-sm font-semibold uppercase tracking-wide text-ink-muted",
 };
 
 /**
@@ -183,7 +183,7 @@ function parseBlocks(
     }
 
     if (HR_RE.test(line)) {
-      out.push(<hr key={`b-${i}`} className="my-8 border-line" />);
+      out.push(<hr key={`b-${i}`} className="my-8 border-line-soft" />);
       i++;
       continue;
     }
@@ -218,7 +218,7 @@ function parseBlocks(
       out.push(
         <blockquote
           key={`b-${i}`}
-          className="my-5 border-y-[3px] border-line py-2 pl-4 pr-3 text-ink-muted"
+          className="my-6 border-l-2 border-line py-2 pl-4 pr-3 text-ink-muted"
         >
           {parseBlocks(quoteLines.join("\n"), usedIds)}
         </blockquote>,
@@ -233,7 +233,7 @@ function parseBlocks(
         i++;
       }
       out.push(
-        <ul key={`b-${i}`} className="my-4 list-disc space-y-1.5 pl-6 text-ink">
+        <ul key={`b-${i}`} className="my-4 list-disc space-y-2 pl-6 text-ink">
           {items.map((item, idx) => (
             <li key={idx} className="leading-relaxed marker:text-accent">
               {parseInline(item, `b-${i}-${idx}`)}
@@ -253,7 +253,7 @@ function parseBlocks(
       out.push(
         <ol
           key={`b-${i}`}
-          className="my-4 list-decimal space-y-1.5 pl-6 text-ink"
+          className="my-4 list-decimal space-y-2 pl-6 text-ink"
         >
           {items.map((item, idx) => (
             <li key={idx} className="leading-relaxed marker:text-ink-subtle">
@@ -284,5 +284,5 @@ function parseBlocks(
 
 export function ArticleMarkdown({ content }: { content: string }) {
   if (!content?.trim()) return null;
-  return <div className="text-[15px] sm:text-base">{parseBlocks(content)}</div>;
+  return <div className="text-[17px] leading-relaxed">{parseBlocks(content)}</div>;
 }

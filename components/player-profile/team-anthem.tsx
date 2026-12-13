@@ -31,7 +31,7 @@ export function TeamAnthem({ team }: { team: NflTeamRow }) {
     <section
       aria-label={`${team.name} team chant: ${team.chant}`}
       style={colorStyle}
-      className="team-anthem team-anthem-sweep relative isolate overflow-hidden border-2 border-line"
+      className="team-anthem team-anthem-sweep relative isolate overflow-hidden border border-line"
     >
       {crest && (
         // External CDN image; next/image buys nothing for a fixed-size
@@ -49,15 +49,15 @@ export function TeamAnthem({ team }: { team: NflTeamRow }) {
         />
       )}
 
-      <div className="relative px-5 py-4">
+      <div className="relative px-4 py-4">
         {/* A plate in the page's own colors keeps the chant legible over any
             team color. */}
-        <div className="min-w-0 max-w-full border-2 border-line bg-ground px-4 py-2.5 text-ink">
+        <div className="min-w-0 max-w-full border border-line bg-ground px-4 py-3 text-ink">
           <p className="ss-label text-ink-muted">Team chant</p>
           <p className="ss-display mt-1 truncate text-2xl sm:text-3xl">
             {team.chant}
           </p>
-          <p className="mt-0.5 text-sm text-ink-muted">{team.name}</p>
+          <p className="mt-1 text-sm text-ink-muted">{team.name}</p>
         </div>
       </div>
 

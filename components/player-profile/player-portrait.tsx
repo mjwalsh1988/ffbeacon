@@ -37,7 +37,7 @@ export function PlayerPortrait({
 
   return (
     <div
-      className={`relative h-[210px] w-[176px] overflow-hidden border-2 border-line bg-wash sm:h-[248px] sm:w-[208px] ${className}`}
+      className={`relative h-[210px] w-[176px] overflow-hidden border border-line bg-wash sm:h-[248px] sm:w-[208px] ${className}`}
     >
       {accentColor && (
         <span

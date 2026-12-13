@@ -89,7 +89,7 @@ export function HowItWorks({
       {/* Closed on arrival, in the rail and in the sheet alike. It is reference
           material: a player who wants the rules opens it, and one who does not
           should not have to scroll six sections of them to reach the boards. */}
-      <details className="group border-t-[3px] border-line">
+      <details className="group">
         {/* tabIndex={0} is load-bearing, not redundant: <summary> is already
             focusable, but the focus trap in components/slide-up-dialog.tsx
             enumerates focusables with
@@ -100,7 +100,7 @@ export function HowItWorks({
             making this disclosure unreachable by keyboard inside the modal. */}
         <summary
           tabIndex={0}
-          className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 py-3 [&::-webkit-details-marker]:hidden"
+          className="flex min-h-11 cursor-pointer list-none items-center gap-3 py-3 [&::-webkit-details-marker]:hidden"
         >
           <span
             aria-hidden="true"
@@ -112,7 +112,7 @@ export function HowItWorks({
             <span className="ss-kicker block">
               The rules
             </span>
-            <span className="ss-display block text-[26px] text-ink">
+            <span className="ss-display block text-[28px] text-ink sm:text-[32px]">
               How Signal Scout works
             </span>
           </span>
@@ -142,7 +142,7 @@ export function HowItWorks({
               {TIERS.map((tier) => (
                 <li
                   key={tier.key}
-                  className="border-t border-line py-2"
+                  className="border-t border-line-soft py-3"
                 >
                   <div className="flex flex-wrap items-center gap-2">
                     <span
@@ -152,7 +152,7 @@ export function HowItWorks({
                     </span>
                     <span className="ss-fig text-xs font-bold text-ink">
                       {tierCosts[tier.key]}
-                      <span className="ml-0.5 font-sans text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
+                      <span className="ml-0.5 font-sans text-xs font-semibold uppercase tracking-wide text-ink-subtle">
                         pts
                       </span>
                     </span>
@@ -202,7 +202,7 @@ function Rule({
   children: React.ReactNode;
 }) {
   return (
-    <div className="border-t border-line pt-3">
+    <div className="border-t border-line-soft pt-4">
       <div className="flex items-center gap-2">
         <span
           aria-hidden="true"

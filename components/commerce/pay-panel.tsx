@@ -121,7 +121,7 @@ export function PayPanel({
         {pending ? "Working on it." : ""}
       </p>
       {notice && (
-        <p role="status" className="mb-4 border-t-3 border-line py-3 text-sm font-semibold text-ink">
+        <p role="status" className="mb-4 border-t border-line py-3 text-sm font-semibold text-ink">
           {notice}
         </p>
       )}
@@ -153,7 +153,7 @@ export function PayPanel({
             )}
           </div>
           {switchTargets.length > 0 && (
-            <div className="mt-5">
+            <div className="mt-6">
               <p className="text-sm font-semibold text-ink">Or switch to PayPal or Venmo</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {switchTargets.map((m) => (
@@ -211,12 +211,12 @@ export function PayPanel({
           )}
 
           {reportedAt ? (
-            <p role="status" className="mt-5 border-t-3 border-line py-3 text-sm leading-relaxed text-ink">
+            <p role="status" className="mt-6 border-t border-line py-3 text-sm leading-relaxed text-ink">
               Thanks. We confirm PayPal and Venmo payments by hand, usually within a day. This page updates as soon
               as we do.
             </p>
           ) : (
-            <form onSubmit={report} className="mt-5 max-w-lg">
+            <form onSubmit={report} className="mt-6 max-w-lg">
               <label htmlFor="payment-reference" className="block text-sm font-semibold text-ink">
                 Transaction id or the name on your PayPal or Venmo account
               </label>
@@ -241,14 +241,14 @@ export function PayPanel({
       )}
 
       {error && (
-        <p role="alert" className="mt-4 border-3 border-flare-ink px-4 py-3 text-sm font-semibold text-ink">
+        <p role="alert" className="mt-4 border border-flare-ink px-4 py-3 text-sm font-semibold text-ink">
           {error}
         </p>
       )}
 
       {/* A reported payment may already be on its way, so the cancel waits for the admin. */}
       {!(manual && reportedAt) && (
-        <div className="mt-5 border-t border-line pt-2">
+        <div className="mt-6 border-t border-line pt-2">
           <CancelOrderButton orderId={orderId} orderNumber={orderNumber} />
         </div>
       )}

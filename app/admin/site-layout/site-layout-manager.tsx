@@ -175,11 +175,11 @@ function OrderList<T extends string>({
 }) {
   const move = useReorder(items, onChange, nameOf, (item) => item, idPrefix, announce);
   return (
-    <ol role="list" className="mt-4 grid gap-2">
+    <ol role="list" className="mt-4">
       {items.map((item, i) => (
         <li
           key={item}
-          className="flex flex-wrap items-center justify-between gap-3 border-t-3 border-line pt-4"
+          className="flex flex-wrap items-center justify-between gap-3 border-b border-line-soft py-4 last:border-b-0"
         >
           <span className="text-sm text-ink">
             <span className="font-mono text-ink-muted">{i + 1}.</span> {nameOf(item)}
@@ -212,14 +212,14 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} className="border-t-3 border-line pt-4">
+    <section aria-labelledby={id} className="border-t border-line pt-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <h2 id={id} className="ss-display text-[clamp(24px,3vw,32px)]">
+        <h2 id={id} className="ss-display text-[28px] sm:text-[32px]">
           {title}
         </h2>
         {action}
       </div>
-      <p className="mt-1 max-w-2xl text-sm leading-relaxed text-ink-muted">{note}</p>
+      <p className="mt-4 max-w-2xl text-sm leading-relaxed text-ink-muted">{note}</p>
       {children}
     </section>
   );
@@ -415,7 +415,7 @@ function GridPreview({
     <div>
       <h3 className="text-sm font-semibold text-ink">{heading}</h3>
       <p className="mt-1 text-xs text-ink-muted">{summary}</p>
-      <ol role="list" className="mt-3 space-y-2">
+      <ol role="list" className="mt-3 space-y-3">
         {rows.map((row, r) => (
           <li key={r}>
             <span className="sr-only">Row {r + 1}: </span>
@@ -444,7 +444,7 @@ function GridPreview({
               {row.empty > 0 && (
                 <div
                   style={{ gridColumn: `span ${row.empty}` }}
-                  className="border-dashed text-xs text-ink-muted border-t-3 border-line pt-4"
+                  className="border border-dashed border-line px-3 py-2 text-xs text-ink-muted"
                 >
                   <span className="sr-only">then </span>
                   {describeEmpty(row.empty, columns)}
@@ -628,7 +628,7 @@ export function SiteLayoutManager({
         />
       </Section>
 
-      <section aria-labelledby="layout-blueprint-strip" className="border-t-3 border-line pt-4">
+      <section aria-labelledby="layout-blueprint-strip" className="border-t border-line pt-6">
         <h2 id="layout-blueprint-strip" className="text-sm font-semibold tracking-tight text-ink">
           Homepage Team Blueprint strip
         </h2>
@@ -636,7 +636,7 @@ export function SiteLayoutManager({
           The short strip under the homepage hero that points to the Team Blueprint in League Pulse. Turn it off to
           retire it without a deploy.
         </p>
-        <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-medium text-ink">
+        <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium text-ink">
           <input
             type="checkbox"
             checked={settings.homepage.blueprintStrip.enabled}
@@ -652,7 +652,7 @@ export function SiteLayoutManager({
       <Section
         id="layout-homepage"
         title="Homepage tool cards"
-        note="The cards in the homepage Tools section, in reading order. The tag is the pill in the card's top corner. The highlight is the colored border and corner glow, and it is set separately from the tag. On a phone every card is full width whatever its width here."
+        note="The cards in the homepage Tools section, in reading order. The tag is the small square label on the card. The highlight marks a card out from the others, and it is set separately from the tag. On a phone every card is full width whatever its width here."
         action={matchMenuButton("the homepage cards", () => {
           patch((s) => ({
             ...s,
@@ -675,25 +675,23 @@ export function SiteLayoutManager({
           ))}
         </ol>
 
-        <div className="mt-6 grid gap-6 lg:grid-cols-2 border-t-3 border-line pt-4">
+        <div className="mt-6 grid gap-6 lg:grid-cols-2">
           <GridPreview cards={cards} columns={3} heading="Preview on a wide screen, three columns" />
           <GridPreview cards={cards} columns={2} heading="Preview on a tablet, two columns" />
         </div>
       </Section>
 
-      <section aria-labelledby="layout-save" className="border-t-3 border-line pt-4">
-        <h2 id="layout-save" className="ss-display text-[clamp(24px,3vw,32px)]">
+      <section aria-labelledby="layout-save" className="border-t border-line pt-6">
+        <h2 id="layout-save" className="ss-display text-[28px] sm:text-[32px]">
           Save layout
         </h2>
-        <p className="mt-1 text-sm text-ink-muted">
+        <p className="mt-4 text-sm text-ink-muted">
           {dirty ? "You have unsaved changes." : "Everything on this page is saved."}
         </p>
         {status && (
           <p
-            className={`mt-3 border-t-3 pt-2 text-sm font-semibold ${
-              status.tone === "ok"
-                ? "border-line text-ink"
-                : "border-flare-ink text-signal-danger"
+            className={`mt-3 text-sm font-semibold ${
+              status.tone === "ok" ? "text-ink" : "text-signal-danger"
             }`}
           >
             {status.text}

@@ -60,7 +60,7 @@ export default async function FaabAdminPage() {
   ]);
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div>
       <h1 className="ss-display text-[clamp(40px,5vw,64px)]">
         FAAB Calculator
       </h1>

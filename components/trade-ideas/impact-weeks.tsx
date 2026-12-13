@@ -97,7 +97,7 @@ export function ImpactWeeks({
     <div>
       <section
         aria-hidden="true"
-        className="border-t-3 border-line pt-3"
+        className="border-t border-line-soft pt-3"
       >
         <p className="ss-display text-2xl text-ink">
           Points gained or lost, week by week

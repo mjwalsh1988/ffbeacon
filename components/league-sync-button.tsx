@@ -32,8 +32,8 @@ import { useLeagueSync, useStartLeagueSync } from "@/lib/league-sync-queue";
  */
 
 const SIZE = {
-  sm: { pill: "gap-1 px-2 py-0.5 text-[10px]", icon: "h-2.5 w-2.5" },
-  md: { pill: "gap-1.5 px-2.5 py-1 text-[11px]", icon: "h-3 w-3" },
+  sm: { pill: "gap-1 px-2 py-0.5 text-xs", icon: "h-2.5 w-2.5" },
+  md: { pill: "gap-2 px-3 py-1 text-xs", icon: "h-3 w-3" },
 } as const;
 
 export function LeagueSyncButton({
@@ -129,7 +129,7 @@ export function LeagueSyncButton({
         id={statusId}
         className={
           error
-            ? "block max-w-[14rem] text-[10px] leading-snug text-signal-danger"
+            ? "block max-w-[14rem] text-xs leading-snug text-signal-danger"
             : "sr-only"
         }
       >

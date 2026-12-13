@@ -198,7 +198,7 @@ export default async function SignalScoutAdminPage({
 
   return (
     <>
-      <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
+      <div>
         <h1 className="ss-display text-[clamp(40px,5vw,64px)]">Signal Scout</h1>
         <p className="mt-2 max-w-2xl text-sm text-ink-muted">
           Activity, difficulty, and clue usage for the Signal Scout guessing game. Integrity,
@@ -208,23 +208,23 @@ export default async function SignalScoutAdminPage({
 
       <SignalScoutSubnav />
 
-      <div className="mx-auto max-w-5xl space-y-12 px-4 py-8 sm:px-6 lg:px-8">
+      <div className="space-y-12">
         <section aria-labelledby="signal-scout-stats-heading">
           <h2
             id="signal-scout-stats-heading"
-            className="ss-display text-[clamp(24px,3vw,32px)]"
+            className="ss-display text-[28px] sm:text-[32px]"
           >
             At a glance
           </h2>
           <ul role="list" className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
             {stats.map((stat) => (
-              <li key={stat.label} className="border-t-3 border-line pt-4">
+              <li key={stat.label}>
                 <p
                   className="font-mono text-2xl font-bold tabular-nums sm:text-3xl"
                 >
                   {stat.value}
                 </p>
-                <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+                <p className="mt-1 text-xs font-semibold uppercase tracking-[0.14em] text-ink-subtle">
                   {stat.label}
                 </p>
                 <p className="mt-2 text-xs leading-relaxed text-ink-muted">{stat.caption}</p>
@@ -247,7 +247,7 @@ export default async function SignalScoutAdminPage({
         <section aria-labelledby="signal-scout-clue-usage-heading">
           <h2
             id="signal-scout-clue-usage-heading"
-            className="ss-display text-[clamp(24px,3vw,32px)]"
+            className="ss-display text-[28px] sm:text-[32px]"
           >
             Clue usage by tier
           </h2>
@@ -289,14 +289,14 @@ export default async function SignalScoutAdminPage({
         </section>
 
         <section aria-labelledby="recent-rounds">
-          <h2 id="recent-rounds" className="ss-display text-[clamp(24px,3vw,32px)]">
+          <h2 id="recent-rounds" className="ss-display text-[28px] sm:text-[32px]">
             Recent rounds
           </h2>
           <RecentRoundsTable page={roundsPageNum} />
         </section>
 
         <section aria-labelledby="recent-guesses">
-          <h2 id="recent-guesses" className="ss-display text-[clamp(24px,3vw,32px)]">
+          <h2 id="recent-guesses" className="ss-display text-[28px] sm:text-[32px]">
             Recent guesses
           </h2>
           <RecentGuessesTable page={guessesPageNum} />

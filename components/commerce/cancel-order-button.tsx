@@ -64,7 +64,7 @@ export function CancelOrderButton({
               {error}
             </p>
           )}
-          <div className="mt-5 flex flex-col gap-2 sm:flex-row">
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             <button
               type="button"
               onClick={confirm}

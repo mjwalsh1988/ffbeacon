@@ -92,11 +92,11 @@ export function ReportQueue({ groups }: { groups: ReportGroup[] }) {
       </div>
 
       {groups.length === 0 ? (
-        <p className="border-dashed text-sm text-ink-muted border-t-3 border-line pt-4">
+        <p className="text-sm text-ink-muted">
           No open reports. New reports appear here for review.
         </p>
       ) : (
-        <ul role="list" className="flex flex-col gap-5">
+        <ul role="list" className="flex flex-col gap-6">
           {groups.map((group) => (
             <GroupCard
               key={`${group.kind}:${groupKey(group)}`}
@@ -153,7 +153,7 @@ function GroupCard({
   const kindLabel = group.kind === "post" ? "post" : "comment";
 
   return (
-    <li className="border-t-3 border-line pt-4">
+    <li className="border-t border-line-soft pt-4">
       <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
         <span className="ss-kicker">
           {kindLabel}
@@ -183,7 +183,7 @@ function GroupCard({
       </div>
 
       {group.kind === "comment" && (
-        <div className="mt-3 border-dashed border-t-3 border-line pt-4">
+        <div className="mt-3">
           <p className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">
             On post
           </p>
@@ -193,7 +193,7 @@ function GroupCard({
         </div>
       )}
 
-      <div className="mt-3 border-t-3 border-line pt-4">
+      <div className="mt-3">
         <PostBody body={group.body} />
       </div>
 
@@ -201,7 +201,7 @@ function GroupCard({
         {group.reports.map((report) => (
           <li
             key={report.id}
-            className="text-sm border-t-3 border-line pt-4"
+            className="text-sm"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-medium text-ink">
@@ -249,7 +249,7 @@ function GroupCard({
         ))}
       </ul>
 
-      <div className="mt-4 border-t border-line pt-4">
+      <div className="mt-4 border-t border-line-soft pt-4">
         {group.hidden ? (
           <button
             type="button"

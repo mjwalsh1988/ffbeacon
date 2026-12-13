@@ -121,7 +121,7 @@ export function PoolNotice({
         aria-modal="true"
         aria-labelledby="otc-pool-notice-title"
         aria-describedby="otc-pool-notice-body"
-        className="relative w-full max-w-md border-2 border-t-6 border-line bg-ground p-5 sm:p-6"
+        className="relative w-full max-w-md border border-line bg-ground p-6"
       >
         <div className="flex items-start gap-3">
           <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center text-ink">
@@ -139,7 +139,7 @@ export function PoolNotice({
             type="button"
             onClick={onClose}
             aria-label="Close this notice"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center border-2 border-line text-ink hover:bg-wash"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line text-ink hover:bg-wash"
           >
             <X aria-hidden="true" className="h-4 w-4" />
           </button>
@@ -151,7 +151,7 @@ export function PoolNotice({
             is set automatically from your Sleeper league and draft settings.
           </p>
         </div>
-        <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <button
             ref={closeButtonRef}
             type="button"

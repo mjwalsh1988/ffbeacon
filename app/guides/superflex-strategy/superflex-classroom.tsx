@@ -97,11 +97,9 @@ export function QbRosterPlanner() {
   const target = rosterTarget(teams, slot, kind);
 
   return (
-    <div
-      className="border-t-3 border-line"
-    >
+    <div className="border-t border-line">
       <div className="pt-4">
-        <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
+        <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">
           Try it: how many quarterbacks does this league need?
         </h3>
         <p className="mt-1 text-xs text-ink-subtle">
@@ -148,9 +146,9 @@ export function QbRosterPlanner() {
         <div
           aria-live="polite"
           aria-atomic="true"
-          className="mt-4 border-y-[3px] border-line py-3"
+          className="mt-4 border-y border-line-soft py-3"
         >
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-subtle">
             {teams}-team {slot === "2qb" ? "2QB" : "superflex"},{" "}
             {KIND_LABEL[kind].toLowerCase()}
           </p>
@@ -203,8 +201,8 @@ function Readout({
         ? "text-violet-ink"
         : "text-ink";
   return (
-    <div className="border-t border-line pt-2">
-      <dt className="text-[11px] uppercase tracking-[0.12em] text-ink-subtle">
+    <div className="border-t border-line-soft pt-2">
+      <dt className="text-xs uppercase tracking-[0.12em] text-ink-subtle">
         {label}
       </dt>
       <dd className={`font-mono text-base font-semibold tabular-nums ${color}`}>
@@ -326,8 +324,8 @@ export function DraftSlotPlan() {
   const plan = PLANS[pick];
 
   return (
-    <div className="border-t-[3px] border-line pt-4">
-      <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-violet-ink">
+    <div className="border-t border-line pt-4">
+      <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-violet-ink">
         Try it: where do you pick?
       </h3>
       <p className="mt-1 text-xs text-ink-subtle">
@@ -379,11 +377,11 @@ export function DraftSlotPlan() {
           words, and re-reading all of it on every arrow key would bury the
           change; a reader hears which seat is selected and reads the plan at
           their own pace. */}
-      <div className="mt-4 border-y-[3px] border-line py-3">
+      <div className="mt-4 border-y border-line-soft py-3">
         <p
           aria-live="polite"
           aria-atomic="true"
-          className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle"
+          className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-subtle"
         >
           Plan for {plan.label.toLowerCase()}
         </p>
@@ -433,7 +431,7 @@ export function DraftChecklist() {
   const done = checked.filter(Boolean).length;
 
   return (
-    <fieldset className="border-t-[3px] border-line pt-4">
+    <fieldset className="border-t border-line pt-4">
       <legend className="px-1 text-sm font-semibold text-ink">
         Before your superflex draft
       </legend>

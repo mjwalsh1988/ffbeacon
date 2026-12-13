@@ -70,7 +70,7 @@ export function RailFigure({
   emptyReason?: string;
 }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 border-b border-line py-2 last:border-b-0">
+    <div className="flex items-baseline justify-between gap-3 border-b border-line-soft py-3 last:border-b-0">
       <dt className="min-w-0 text-xs text-ink-muted">{label}</dt>
       <dd
         className={`shrink-0 font-mono text-sm font-bold tabular-nums ${

@@ -37,18 +37,18 @@ export default async function BeaconRunsPage() {
       title="Runs & monitoring"
       description="Observability for recompute runs and the live status of every scheduled job. No controls here, just the truth about what ran."
     >
-      <div className="space-y-10">
+      <div className="ss-stack">
         <section aria-labelledby="runs-h">
           <h3 id="runs-h" className="mb-4 text-lg font-semibold tracking-tight text-ink">Recompute runs</h3>
           {(runs ?? []).length === 0 ? (
-            <p className="text-sm text-ink-muted border-t-3 border-line pt-4">No recompute runs recorded yet.</p>
+            <p className="text-sm text-ink-muted">No recompute runs recorded yet.</p>
           ) : (
             <ul role="list" className="grid gap-3">
               {(runs as RunRow[]).map((r) => {
                 const fresh = Array.isArray(r.source_freshness) ? (r.source_freshness as Array<Record<string, unknown>>) : [];
                 const dropped = fresh.filter((f) => f.droppedForStaleness === true).map((f) => String(f.source));
                 return (
-                  <li key={r.id} className="border-t-3 border-line pt-4">
+                  <li key={r.id} className="border-t border-line-soft pt-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <p className="text-sm font-semibold text-ink" title={formatEastern(r.started_at)}>{formatRelative(r.started_at, nowMs)}</p>
                       <CronStatusBadge status={r.status} />
@@ -61,12 +61,12 @@ export default async function BeaconRunsPage() {
                       <RunField label="AI calls">{r.ai_calls ?? "n/a"}</RunField>
                     </dl>
                     {dropped.length > 0 && (
-                      <p className="mt-2 text-xs text-signal-warning border-t-3 border-line pt-3">
+                      <p className="mt-3 text-xs text-signal-warning">
                         Sources dropped for staleness: {dropped.join(", ")}
                       </p>
                     )}
                     {Number(r.factor_saturated ?? 0) > 0 && (
-                      <p className="mt-2 text-xs text-signal-warning border-t-3 border-line pt-3">
+                      <p className="mt-3 text-xs text-signal-warning">
                         {r.factor_saturated} players hit the factor clamp. Weights may be too hot.
                       </p>
                     )}
@@ -86,7 +86,7 @@ export default async function BeaconRunsPage() {
             {CRON_JOBS.map((j) => {
               const run = latestCronByJob.get(j.name);
               return (
-                <li key={j.name} className="flex flex-wrap items-center justify-between gap-3 border-t-3 border-line pt-4">
+                <li key={j.name} className="flex flex-wrap items-center justify-between gap-3 border-t border-line-soft pt-4">
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-ink">{j.label} <span className="font-mono text-xs text-ink-subtle">{j.name}</span></p>
                     <p className="text-xs text-ink-subtle">{describeCronSchedule(j.schedule, nowMs)}{run ? `, last ${formatRelative(run.started_at, nowMs)}` : ", no runs yet"}</p>
@@ -105,8 +105,8 @@ export default async function BeaconRunsPage() {
 function RunField({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">{label}</dt>
-      <dd className="mt-0.5 font-mono tabular-nums text-ink">{children}</dd>
+      <dt className="ss-label">{label}</dt>
+      <dd className="mt-1 font-mono tabular-nums text-ink">{children}</dd>
     </div>
   );
 }

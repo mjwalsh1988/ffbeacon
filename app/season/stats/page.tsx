@@ -201,7 +201,7 @@ export default async function SeasonStatsPage({
               </Panel>
             )}
             <Panel eyebrow="Method" title="Where these come from" headingLevel={2}>
-              <ul role="list" className="space-y-2.5 text-sm leading-relaxed text-ink-muted">
+              <ul role="list" className="space-y-3 text-sm leading-relaxed text-ink-muted">
                 <li>Totals are added up from every box score of the regular season so far.</li>
                 <li>
                   Points allowed use <strong className="font-semibold text-ink">{scoringLabel}</strong> scoring, from

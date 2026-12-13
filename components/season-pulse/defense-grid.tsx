@@ -139,7 +139,7 @@ export function DefenseGrid({ rows, scoringLabel }: { rows: DefenseVsPositionRow
           <tbody>
             {sorted.map((row) => (
               <tr key={row.team}>
-                <th scope="row" className="!py-1.5 !pr-2 font-normal">
+                <th scope="row" className="!py-2 !pr-2 font-normal">
                   <span className="flex items-center gap-2">
                     <NflTeamLogo team={row.team} size={22} />
                     {/* The nickname from sm up, the code on a phone. One is displayed, so one is read. */}
@@ -155,11 +155,11 @@ export function DefenseGrid({ rows, scoringLabel }: { rows: DefenseVsPositionRow
                   return (
                     <td key={position} className="!p-0 !text-right">
                       {cell ? (
-                        <span className={`block h-full px-2 py-1.5 ${tint(cell.rank, teams)}`}>
+                        <span className={`block h-full px-2 py-2${tint(cell.rank, teams)}`}>
                           <span className="block font-mono text-sm tabular-nums">
                             {cell.perGame.toFixed(1)}
                           </span>
-                          <span className="block font-mono text-[11px] tabular-nums">
+                          <span className="block font-mono text-xs tabular-nums">
                             <span className="sr-only">rank </span>#{cell.rank}
                           </span>
                         </span>

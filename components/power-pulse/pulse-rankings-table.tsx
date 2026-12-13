@@ -63,7 +63,7 @@ function DivergenceChip({ team }: { team: PulseTeam }) {
   // The word carries the meaning; color only reinforces it.
   const word = even ? "even" : better ? `up ${d}` : `down ${Math.abs(d)}`;
   return (
-    <span className="inline-flex flex-col items-end leading-tight">
+    <span className="inline-flex flex-col items-end leading-snug">
       <span className="font-mono text-xs tabular-nums text-ink">
         {ordinal(team.valueRank)}
       </span>
@@ -228,18 +228,18 @@ export function PulseRankingsTable({
               return (
                 <Fragment key={team.rosterRowId}>
                   <tr className="hover:bg-wash">
-                    <td className="w-px whitespace-nowrap px-2 py-2.5 text-center ss-display text-3xl">
+                    <td className="w-px whitespace-nowrap px-2 py-3.5 text-center ss-display text-3xl">
                       {team.pulseRank ?? "Unranked"}
                     </td>
 
-                    <td className="px-3 py-2.5">
+                    <td className="px-3 py-3.5">
                       {/* Mobile: open the sheet. Desktop: go to the roster. */}
                       <button
                         type="button"
                         onClick={() => setSheetTeam(team)}
                         aria-haspopup="dialog"
                         aria-label={`Open the Power Pulse breakdown for ${team.teamName}, ranked ${team.pulseRank ?? "unranked"} of ${teamCount} with a Power Pulse of ${team.powerPulse}`}
-                        className="flex w-full min-h-11 items-center gap-2.5 text-left transition-colors hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus md:hidden"
+                        className="flex w-full min-h-11 items-center gap-3 text-left transition-colors hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus md:hidden"
                       >
                         <TeamIdentity
                           team={team}
@@ -248,13 +248,13 @@ export function PulseRankingsTable({
                       </button>
                       <Link
                         href={hrefFor(team)}
-                        className="hidden items-center gap-2.5 hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus md:flex"
+                        className="hidden items-center gap-3 hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus md:flex"
                       >
                         <TeamIdentity team={team} />
                       </Link>
                     </td>
 
-                    <td className="px-3 py-2.5 text-center">
+                    <td className="px-3 py-3.5 text-center">
                       <span
                         className={`inline-flex h-11 w-11 items-center justify-center border font-mono text-base font-extrabold tabular-nums ${tone.text} ${tone.ring}`}
                       >
@@ -265,7 +265,7 @@ export function PulseRankingsTable({
                       </span>
                     </td>
 
-                    <td className="hidden px-3 py-2.5 md:table-cell">
+                    <td className="hidden px-3 py-3.5 md:table-cell">
                       {team.status ? (
                         <TeamStatusBadge
                           status={team.status}
@@ -277,11 +277,11 @@ export function PulseRankingsTable({
                       )}
                     </td>
 
-                    <td className="hidden px-3 py-2.5 text-right md:table-cell">
+                    <td className="hidden px-3 py-3.5 text-right md:table-cell">
                       <DivergenceChip team={team} />
                     </td>
 
-                    <td className="hidden px-3 py-2.5 text-center font-mono text-xs tabular-nums text-ink-muted lg:table-cell">
+                    <td className="hidden px-3 py-3.5 text-center font-mono text-xs tabular-nums text-ink-muted lg:table-cell">
                       {chopped
                         ? team.expectedWeeksAlive !== null
                           ? team.expectedWeeksAlive.toFixed(1)
@@ -291,7 +291,7 @@ export function PulseRankingsTable({
                           : playedRecordText(team.record)}
                     </td>
 
-                    <td className="hidden px-3 py-2.5 text-center md:table-cell">
+                    <td className="hidden px-3 py-3.5 text-center md:table-cell">
                       {chopped ? (
                         <ChopRiskCell odds={team.chopOddsThisWeek} />
                       ) : (
@@ -302,7 +302,7 @@ export function PulseRankingsTable({
                       )}
                     </td>
 
-                    <td className="hidden px-3 py-2.5 text-center md:table-cell">
+                    <td className="hidden px-3 py-3.5 text-center md:table-cell">
                       <TitleCell
                         text={titleFigure(team, phase)}
                         odds={chopped ? team.surviveAllOdds : team.titleOdds}
@@ -310,13 +310,13 @@ export function PulseRankingsTable({
                       />
                     </td>
 
-                    <td className="hidden px-3 py-2.5 text-center font-mono text-xs tabular-nums text-ink-muted lg:table-cell">
+                    <td className="hidden px-3 py-3.5 text-center font-mono text-xs tabular-nums text-ink-muted lg:table-cell">
                       {team.lineupEfficiency === null
                         ? "No lineup data"
                         : pct(team.lineupEfficiency)}
                     </td>
 
-                    <td className="w-px px-2 py-2.5">
+                    <td className="w-px px-2 py-3.5">
                       <button
                         type="button"
                         onClick={() =>
@@ -360,7 +360,7 @@ export function PulseRankingsTable({
       <p className="mt-3 text-xs leading-relaxed text-ink-muted">
         {phaseLine(phase, chopped)}
       </p>
-      <details className="mt-4 border-t-3 border-line pt-1">
+      <details className="mt-6 border-t border-line pt-1">
         <summary className="min-h-11 cursor-pointer py-2 text-xs font-semibold text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
           What the columns mean
         </summary>
@@ -454,7 +454,7 @@ export function PulseRankingsTable({
               </button>
             </header>
             {sheetTeam.status && (
-              <div className="mt-4 border-t-3 border-line pt-3">
+              <div className="mt-4 border-t border-line-soft pt-4">
                 <span className="ss-kicker block">
                   Outlook
                 </span>

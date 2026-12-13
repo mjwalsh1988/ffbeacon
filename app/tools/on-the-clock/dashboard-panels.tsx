@@ -67,7 +67,7 @@ export function DraftRoomStatus({
     <section
       id={instanceId}
       aria-labelledby={`${instanceId}-heading`}
-      className="scroll-mt-4 border-t-6 border-line pt-4"
+      className="scroll-mt-4"
     >
       <StatusHeading id={`${instanceId}-heading`} className="sr-only">
         Room status
@@ -171,7 +171,7 @@ export function BestRemainingByPosition({
         {best.map(({ pos, top }) => (
           <li
             key={pos}
-            className="flex items-center justify-between gap-3 border-b border-line py-2.5"
+            className="flex items-center justify-between gap-3 border-b border-line-soft py-3"
           >
             <span className="flex items-center gap-2">
               <span className={`${POSITION_BADGE[pos]} w-10 shrink-0 text-center`}>{pos}</span>

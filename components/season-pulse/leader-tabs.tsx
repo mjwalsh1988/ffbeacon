@@ -65,7 +65,7 @@ export function LeaderTabs({
       ) : (
         <ol role="list" className="ss-rule-section mt-2 grid gap-x-6 md:grid-cols-2">
           {group.rows.map((r, i) => (
-            <li key={r.id} className="relative flex items-center gap-3 border-b border-line py-2">
+            <li key={r.id} className="relative flex items-center gap-3 border-b border-line-soft py-3">
               <span
                 aria-hidden="true"
                 className="pointer-events-none absolute bottom-0 left-0 h-[3px] bg-ink"
@@ -92,7 +92,7 @@ export function LeaderTabs({
                   {r.value}
                   <span className="sr-only"> {group.unit}</span>
                 </span>
-                {r.detail && <span className="block text-[11px] text-ink-subtle">{r.detail}</span>}
+                {r.detail && <span className="block text-xs text-ink-subtle">{r.detail}</span>}
               </span>
             </li>
           ))}

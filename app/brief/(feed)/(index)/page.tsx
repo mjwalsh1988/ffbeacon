@@ -178,7 +178,7 @@ export default async function BriefIndexPage({ searchParams }: PageProps) {
       <>
         <WeekRail weeks={weekCounts} selected={week} search={search} />
         {feed.relays.length === 0 ? (
-          <p className="border-y border-line py-10 text-sm text-ink-muted">
+          <p className="py-12 text-[17px] leading-relaxed text-ink-muted">
             No reports match these filters in week {week}.
           </p>
         ) : (

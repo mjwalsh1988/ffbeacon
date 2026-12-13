@@ -203,7 +203,7 @@ export function AssetAutocomplete({
         <div
           role="note"
           aria-live="polite"
-          className="mt-2 flex items-start gap-2 border-t border-line py-2 text-xs leading-relaxed text-ink-muted"
+          className="mt-2 flex items-start gap-2 py-3 text-xs leading-relaxed text-ink-muted"
         >
           <Info aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
           <span>
@@ -241,7 +241,7 @@ export function AssetAutocomplete({
                     e.preventDefault();
                     commit(r);
                   }}
-                  className={`flex min-h-11 cursor-pointer items-center gap-3 border-b border-line px-3 py-2 text-sm last:border-b-0 ${
+                  className={`flex min-h-11 cursor-pointer items-center gap-3 border-b border-line-soft px-3 py-2 text-sm last:border-b-0 ${
                     isActive ? "bg-wash text-ink" : "text-ink-muted"
                   }`}
                 >

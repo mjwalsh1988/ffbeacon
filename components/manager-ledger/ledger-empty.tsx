@@ -159,11 +159,11 @@ export function LedgerEmpty({ state }: { state: LedgerEmptyState }) {
       <Panel title={state.title} headingLevel={2}>
         <p className="max-w-2xl text-base leading-relaxed text-ink-muted">{state.body}</p>
         {state.next ? (
-          <p className="mt-2 max-w-2xl text-base leading-relaxed text-ink-muted">{state.next}</p>
+          <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-muted">{state.next}</p>
         ) : null}
 
         {state.showPreview ? (
-          <ul className="mt-5 grid gap-x-8 gap-y-5 sm:grid-cols-2 xl:grid-cols-4">
+          <ul className="mt-6 grid gap-x-8 gap-y-6 sm:grid-cols-2 xl:grid-cols-4">
             {LEDGERS.map((ledger) => (
               <li
                 key={ledger.name}
@@ -188,7 +188,7 @@ function LedgerPreview() {
   return (
     <section
       aria-labelledby="ledger-preview-heading"
-      className="border-t-3 border-dashed border-line pt-4"
+      className="border-t border-line pt-6"
     >
       <p className="ss-tag ss-tag-dashed">
         Sample

@@ -196,7 +196,7 @@ export function InfoTooltip({
           aria-hidden="true"
           role="presentation"
           style={bubbleStyle}
-          className={`absolute z-50 w-64 max-w-[calc(100vw-1rem)] border-2 border-line bg-ground px-3 py-2 text-xs leading-relaxed text-ink ${bridgeClass(placement, "2")} ${alignClass} ${placementClass}`}
+          className={`absolute z-50 w-64 max-w-[calc(100vw-1rem)] border border-line bg-ground px-3 py-2 text-xs leading-relaxed text-ink ${bridgeClass(placement, "2")} ${alignClass} ${placementClass}`}
         >
           {content}
         </span>
@@ -292,7 +292,7 @@ export function ValueTooltip({
           aria-hidden="true"
           role="presentation"
           style={bubbleStyle}
-          className={`absolute z-50 w-56 max-w-[calc(100vw-1rem)] border-2 border-line bg-ground px-3 py-2 text-left text-xs font-normal normal-case leading-relaxed tracking-normal text-ink ${bridgeClass(placement, "1.5")} ${alignClass} ${placementClass}`}
+          className={`absolute z-50 w-56 max-w-[calc(100vw-1rem)] border border-line bg-ground px-3 py-2 text-left text-xs font-normal normal-case leading-relaxed tracking-normal text-ink ${bridgeClass(placement, "1.5")} ${alignClass} ${placementClass}`}
         >
           {content}
         </span>

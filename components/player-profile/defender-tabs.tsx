@@ -171,8 +171,8 @@ export async function DefenderOverviewTab({
     <PageBody>
       {summary && <p className="mb-6 text-sm leading-relaxed text-ink-muted">{summary}</p>}
       <DefenderScoringProvider leagues={leagues} seasonTotal={seasonTotalOf(data)}>
-        <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
-          <div className="min-w-0 space-y-6">
+        <div className="mt-6 grid gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="ss-stack min-w-0">
             <QuickNews article={article} playerName={playerName} />
             <InjuryStatus player={player} playerName={playerName} />
             {/* Under Suspense so the rankings read can never hold up the profile. */}
@@ -200,7 +200,7 @@ export async function DefenderOverviewTab({
           <aside
             aria-label="Player highlights"
             tabIndex={0}
-            className="min-w-0 space-y-5 xl:sticky xl:top-4 xl:max-h-[calc(100dvh-2rem)] xl:self-start xl:overflow-y-auto xl:pr-1 ss-scroll"
+            className="ss-stack min-w-0 xl:sticky xl:top-4 xl:max-h-[calc(100dvh-2rem)] xl:self-start xl:overflow-y-auto xl:pr-1 ss-scroll"
           >
             <DefenderThisWeek
               next={data.nextWeek}
@@ -244,8 +244,8 @@ export async function DefenderStatsTab({ player }: { player: PlayerRow }) {
   return (
     <PageBody>
       <DefenderScoringProvider leagues={leagues} seasonTotal={seasonTotalOf(data)}>
-        <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
-          <div className="min-w-0 space-y-6">
+        <div className="mt-6 grid gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="ss-stack min-w-0">
             <DefenderThisWeek
               next={data.nextWeek}
               accuracy={data.accuracy}
@@ -278,11 +278,11 @@ export async function DefenderStatsTab({ player }: { player: PlayerRow }) {
               {data.finishes.length === 0 ? (
                 <p className="text-sm text-ink-muted">No ranked seasons among {noun} yet.</p>
               ) : (
-                <ol className="space-y-2">
+                <ol>
                   {data.finishes.map((f) => (
                     <li
                       key={f.season}
-                      className="flex items-center justify-between gap-3 border-b border-line py-2"
+                      className="flex items-center justify-between gap-3 border-b border-line-soft py-4 last:border-b-0"
                     >
                       <span className="font-mono text-sm font-semibold tabular-nums text-ink">
                         {f.season}

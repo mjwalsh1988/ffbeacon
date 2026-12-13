@@ -165,7 +165,7 @@ export function CheckoutForm({
       </Fieldset>
 
       <Fieldset number="03" title="Tell us about your situation">
-        <div className="max-w-2xl space-y-5">
+        <div className="max-w-2xl space-y-6">
           <fieldset className="min-w-0">
             <legend className="text-sm font-semibold text-ink">
               {TEAM_REVIEW_QUESTIONS.direction.legend}

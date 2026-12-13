@@ -19,7 +19,7 @@ export function RelayGrid({
   labelledBy?: string;
 }) {
   return (
-    <ul role="list" aria-labelledby={labelledBy} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <ul role="list" aria-labelledby={labelledBy} className="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
       {relays.map((relay) => (
         <li key={relay.id} className="min-w-0">
           <RelayCard relay={relay} headingLevel={headingLevel} variant="compact" />

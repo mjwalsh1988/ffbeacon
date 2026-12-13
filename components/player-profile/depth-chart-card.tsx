@@ -38,11 +38,11 @@ export function DepthChartCard({
       }
       action={viewedRole ? <RoleBadge role={viewedRole} /> : undefined}
     >
-      <ol className="space-y-1.5">
+      <ol>
         {room.map((e) => (
           <li
             key={e.slug}
-            className={`flex items-center gap-3 border-b border-line px-1 py-2 ${
+            className={`flex items-center gap-3 border-b border-line-soft px-1 py-4 ${
               e.isViewed ? "bg-wash" : ""
             }`}
           >

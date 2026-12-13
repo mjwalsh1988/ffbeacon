@@ -31,16 +31,16 @@ export function GuideToc({
     <nav aria-labelledby={headingId}>
       <h2
         id={headingId}
-        className="ss-label border-b-[3px] border-line pb-2 font-semibold text-ink"
+        className="ss-label border-b border-line-soft pb-2 font-semibold text-ink"
       >
         {heading}
       </h2>
       <ol role="list">
         {items.map((item, index) => (
-          <li key={item.id} className="border-b border-line">
+          <li key={item.id} className="border-b border-line-soft last:border-b-0">
             <a
               href={`#${item.id}`}
-              className="flex min-h-11 items-center gap-3 px-1 py-2 text-[15px] font-medium hover:bg-wash"
+              className="flex min-h-11 items-center gap-3 px-1 py-3 text-[16px] font-medium hover:bg-wash"
             >
               <span aria-hidden="true" className="ss-fig text-xs text-ink-subtle">
                 {String(index + 1).padStart(2, "0")}

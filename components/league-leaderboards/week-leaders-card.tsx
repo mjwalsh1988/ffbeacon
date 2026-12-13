@@ -58,7 +58,7 @@ export function WeekLeadersCard({
           under them. A narrow third column was too tight for two team names. */}
       <div className="space-y-4">
         <div className="min-w-0">
-          <h3 className="mb-2 text-[11px] font-bold uppercase tracking-[0.14em] text-ink-subtle">
+          <h3 className="mb-2 text-xs font-bold uppercase tracking-[0.14em] text-ink-subtle">
             Top player games
           </h3>
           <ol role="list" aria-label={`Top player games, week ${week}`} className={LIST_CLASS}>
@@ -76,7 +76,7 @@ export function WeekLeadersCard({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {high.length > 0 && (
             <div className="min-w-0">
-              <h3 className="mb-2 text-[11px] font-bold uppercase tracking-[0.14em] text-ink-subtle">
+              <h3 className="mb-2 text-xs font-bold uppercase tracking-[0.14em] text-ink-subtle">
                 High score
               </h3>
               <TeamScoreList
@@ -89,7 +89,7 @@ export function WeekLeadersCard({
           )}
           {closest.length > 0 && (
             <div className="min-w-0">
-              <h3 className="mb-2 text-[11px] font-bold uppercase tracking-[0.14em] text-ink-subtle">
+              <h3 className="mb-2 text-xs font-bold uppercase tracking-[0.14em] text-ink-subtle">
                 Closest game
               </h3>
               <GameList

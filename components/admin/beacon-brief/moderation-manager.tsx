@@ -116,7 +116,7 @@ export function PostContext({
   const contextLabel = post.retweeted ? "Retweeted post" : "Quoted post";
 
   return (
-    <figure className="mb-3 border-t-3 border-line pt-4">
+    <figure className="mb-3">
       <figcaption className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-subtle">
         <span className="font-semibold text-ink-muted">{label}</span>
         {post.authorHandle ? (
@@ -584,7 +584,7 @@ export function ModerationManager({
         {items.map((m) => (
           <li
             key={m.id}
-            className="border-t-3 border-line pt-4"
+            className="border-t border-line-soft pt-4"
           >
             <PostContext post={m.post} />
             {m.type === "deletion" ? (

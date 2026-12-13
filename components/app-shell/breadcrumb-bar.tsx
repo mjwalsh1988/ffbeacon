@@ -1,9 +1,10 @@
 "use client";
 
 /**
- * The breadcrumb bar that runs across the top of every page, directly under the
- * header, with the beacon hairline along its top edge. It is the same bar
- * League Pulse introduced; this is the version that appears everywhere else.
+ * The breadcrumb trail that runs across the top of every page, directly under
+ * the masthead, on the same left edge as the page (.ss-chrome). It is the same
+ * trail League Pulse introduced; this is the version that appears everywhere
+ * else.
  *
  * The trail is computed from the pathname (see lib/breadcrumbs.ts) rather than
  * passed down from each page, so a new route gets a breadcrumb the moment it
@@ -68,8 +69,12 @@ export function BreadcrumbBar({
   }
 
   return (
-    <div className="border-b border-line">
-      <div className="flex flex-wrap items-center justify-between gap-3 px-[clamp(16px,4vw,56px)] py-1">
+    <div>
+      {/* No rule under the trail: the heavy rule of the masthead is directly
+          above it, and the page title below needs only the space. The home
+          mark is pulled left by its own padding so the mark itself, and not
+          its 44 px target, sits on the page's left edge. */}
+      <div className="ss-chrome flex flex-wrap items-center justify-between gap-3 pt-2">
         <nav aria-label="Breadcrumb" className="min-w-0">
           <ol className="ss-label flex flex-wrap items-center gap-x-2">
             <li className="flex items-center">
@@ -79,7 +84,7 @@ export function BreadcrumbBar({
                 title="FF Beacon home"
                 // The mark stays 20px; the target around it is 44x44, which is
                 // the floor for anything you are expected to tap.
-                className="inline-flex h-11 w-11 items-center justify-center hover:opacity-80"
+                className="-ml-3 inline-flex h-11 w-11 items-center justify-center hover:opacity-80"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img

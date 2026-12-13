@@ -19,7 +19,7 @@ function StatCard({
   tone?: "danger";
 }) {
   return (
-    <div className="border-t-3 border-line pt-4">
+    <div className="border-t border-line-soft pt-4">
       <p className="text-xs font-medium uppercase tracking-wide text-ink-subtle">
         {label}
       </p>
@@ -131,7 +131,7 @@ export default async function BeaconBriefOverviewPage() {
       title="Pipeline health"
       description="The curation pipeline that feeds the desk: source and article counts, queue health, the X API, and recent activity. Curation runs every 5 minutes; the worker drains the queue every minute."
     >
-      <div className="space-y-8">
+      <div className="ss-stack">
         <section aria-labelledby="bb-stats">
           <h2 id="bb-stats" className="sr-only">
             Counts
@@ -180,12 +180,12 @@ export default async function BeaconBriefOverviewPage() {
         <section aria-labelledby="bb-runs">
           <h2
             id="bb-runs"
-            className="ss-display text-[clamp(24px,3vw,32px)]"
+            className="ss-display text-[28px] sm:text-[32px]"
           >
             Last cron runs
           </h2>
-          <dl className="mt-3 grid gap-3 sm:grid-cols-2">
-            <div className="border-t-3 border-line pt-4">
+          <dl className="mt-6 grid gap-6 sm:grid-cols-2">
+            <div>
               <dt className="text-sm font-medium text-ink">
                 Curation (every 5 min)
               </dt>
@@ -193,7 +193,7 @@ export default async function BeaconBriefOverviewPage() {
                 {lastRun(curateRun)}
               </dd>
             </div>
-            <div className="border-t-3 border-line pt-4">
+            <div>
               <dt className="text-sm font-medium text-ink">
                 Worker (every minute)
               </dt>
@@ -210,13 +210,13 @@ export default async function BeaconBriefOverviewPage() {
         <section aria-labelledby="bb-integrations">
           <h2
             id="bb-integrations"
-            className="ss-display text-[clamp(24px,3vw,32px)]"
+            className="ss-display text-[28px] sm:text-[32px]"
           >
             Source integration
           </h2>
           <div
-            className={`mt-3 border-t-3 pt-4 ${
-              xHealthDown ? "border-flare-ink" : "border-line"
+            className={`mt-6 ${
+              xHealthDown ? "border-l-2 border-flare-ink pl-4" : ""
             }`}
           >
             <p className="text-sm font-medium text-ink">
@@ -244,18 +244,18 @@ export default async function BeaconBriefOverviewPage() {
         <section aria-labelledby="bb-activity">
           <h2
             id="bb-activity"
-            className="ss-display text-[clamp(24px,3vw,32px)]"
+            className="ss-display text-[28px] sm:text-[32px]"
           >
             Recent activity
           </h2>
           {logs.length === 0 ? (
-            <p className="mt-3 text-sm text-ink-muted">No activity yet.</p>
+            <p className="mt-6 text-sm text-ink-muted">No activity yet.</p>
           ) : (
-            <ul className="mt-3 border-t-3 border-line">
+            <ul className="mt-6">
               {logs.map((l) => (
                 <li
                   key={l.id}
-                  className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-line py-3 text-sm"
+                  className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-line-soft py-4 text-sm"
                 >
                   <span className="font-mono text-xs text-ink-subtle">
                     {formatEastern(l.created_at)}

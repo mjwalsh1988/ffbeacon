@@ -74,7 +74,7 @@ export function PlayerHero({
 
         {/* Square headshot beside the identity; the Team Anthem band sits below.
             On a phone the name and tags sit to the right of a smaller photo. */}
-        <div className="mt-3 flex items-center gap-4 sm:gap-7">
+        <div className="mt-4 flex items-center gap-4 sm:gap-8">
           <PlayerPortrait
             sleeperId={sleeperId}
             name=""
@@ -101,14 +101,14 @@ export function PlayerHero({
 
             <h1
               id="player-masthead-title"
-              className="ss-display text-[clamp(44px,6vw,84px)]"
+              className="ss-display break-words text-[clamp(36px,5vw,60px)]"
             >
               {fullName}
             </h1>
 
             {/* Finishes sit in the identity column beside the photo at every
                 breakpoint. */}
-            <div className="mt-4">
+            <div className="mt-6">
               <p className="ss-kicker mb-2">
                 Last 3 finishes
                 <span className="ml-1.5 normal-case tracking-normal text-ink-subtle">

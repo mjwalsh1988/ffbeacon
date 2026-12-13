@@ -55,7 +55,7 @@ export function CouponField({
   };
 
   return (
-    <details className="border-t-3 border-line py-4">
+    <details className="border-t border-line py-4">
       <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-ink">
         Have a code?
       </summary>

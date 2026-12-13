@@ -271,7 +271,6 @@ export default async function DecisionsPage({
       <div className="mt-6 space-y-6">
         <section
           aria-labelledby="ledger-intro"
-          className="border-t-[3px] border-line pt-4"
         >
           <p className="ss-kicker">
             Good, lucky, or carried
@@ -280,10 +279,10 @@ export default async function DecisionsPage({
               leaderboard Panel below is called. Two h2s with identical text
               give a reader jumping by heading no way to tell the explainer from
               the table. */}
-          <h2 id="ledger-intro" className="mt-1 text-xl font-semibold text-ink sm:text-2xl">
+          <h2 id="ledger-intro" className="ss-display mt-2 text-[28px] text-ink sm:text-[32px]">
             What this page measures
           </h2>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
+          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-ink-muted">
             Every other page here grades your roster. This one grades what you did with it.
           </p>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
@@ -484,7 +483,7 @@ async function LedgerSection({
         }
       >
         <LedgerTable teams={tableTeams} words={words} />
-        <p className="mt-3 border-t border-line pt-3 text-xs leading-relaxed text-ink-muted">
+        <p className="mt-3 border-t border-line-soft pt-3 text-xs leading-relaxed text-ink-muted">
           {words.gradesLineups && worstOffender.pointsLeft > 0
             ? `${worstOffender.teamName} has left the most behind: ${pts(worstOffender.pointsLeft)} points${
                 worstOffender.pointsLeftPerWeek === null
@@ -529,12 +528,12 @@ function YourFigure({
 }) {
   return (
     <div className={hero ? "col-span-2 sm:col-span-4" : undefined}>
-      <dt className="text-[11px] uppercase tracking-wide text-ink-subtle">{label}</dt>
+      <dt className="text-xs uppercase tracking-wide text-ink-subtle">{label}</dt>
       <dd>
         <span className={`block ${hero ? HERO_FIGURE : SECONDARY_FIGURE} ${accent}`}>
           {value}
         </span>
-        <span className="mt-1 block text-[11px] text-ink-muted">{line}</span>
+        <span className="mt-1 block text-xs text-ink-muted">{line}</span>
       </dd>
     </div>
   );
@@ -623,7 +622,6 @@ function LedgerSkeleton() {
     <div
       role="status"
       aria-live="polite"
-      className="border-t-3 border-line pt-4"
     >
       <p className="text-sm text-ink-muted">Grading this league</p>
       <div aria-hidden="true" className="mt-4 h-72 animate-pulse motion-reduce:animate-none bg-ground" />

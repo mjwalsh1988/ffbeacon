@@ -222,7 +222,7 @@ async function ManagerReportBoundary({
     </p>
   ) : null;
   const coverageNote = coverage.sentence ? (
-    <p className="border-t-3 border-line pt-2 text-sm text-ink">
+    <p className="text-sm text-ink">
       <span className="font-semibold">Partial report. </span>
       {coverage.sentence}
     </p>
@@ -452,23 +452,23 @@ function StatePage({
 }) {
   return (
     <main id="main">
-      <div className="mx-auto flex min-h-[60vh] max-w-2xl flex-col items-center justify-center px-4 py-20 text-center sm:px-6 lg:px-8">
-        <div className="w-full border-t-3 border-line px-8 py-10">
+      <div className="ss-page ss-page-y flex min-h-[60vh] flex-col justify-center">
+        <div className="w-full max-w-2xl py-12">
           <span
             aria-hidden="true"
-            className="mx-auto flex h-12 w-12 items-center justify-center border-2 border-line bg-ground text-ink"
+            className="flex h-12 w-12 items-center justify-center border border-line bg-ground text-ink"
           >
             <Icon className="h-6 w-6" />
           </span>
           <p className="mt-4 text-sm font-medium uppercase tracking-wider text-accent">
             {eyebrow}
           </p>
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+          <h1 className="ss-display mt-2 text-[clamp(32px,5vw,52px)] text-ink">
             {title}
           </h1>
           <p
             role={isError ? "alert" : undefined}
-            className="mx-auto mt-3 max-w-md text-sm text-ink-muted"
+            className="mt-4 max-w-md text-sm text-ink-muted"
           >
             {body}
           </p>

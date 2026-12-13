@@ -59,18 +59,18 @@ export function PercentExplainer({
       {eyebrow && <p className="ss-kicker">{eyebrow}</p>}
       <Heading
         id={headingId}
-        className="ss-display mt-1 text-[clamp(28px,4vw,40px)] text-ink"
+        className="ss-display mt-2 text-[28px] text-ink sm:text-[32px]"
       >
         Why we give FAAB bids as a percentage of your budget
       </Heading>
-      <p className="mt-3 max-w-3xl text-[17px] leading-normal text-ink-muted">
+      <p className="mt-4 max-w-3xl text-[17px] leading-relaxed text-ink-muted">
         A $20 bid is a fifth of the budget in one league and a fiftieth of it in another, so a
         dollar amount on a page like this is only right for readers whose league happens to
         match it. A percentage of the season budget is right in every league. That is how the
         FAAB calculator works internally, and it is how every bid on this page is written.
       </p>
 
-      <div className="mt-5 grid gap-5 lg:grid-cols-2">
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <div>
           <Sub className="text-base font-bold text-ink">
             {spread.total > 0
@@ -78,7 +78,7 @@ export function PercentExplainer({
               : "Season budgets in the leagues we sync"}
           </Sub>
           {spread.total > 0 ? (
-            <ul role="list" className="mt-3 space-y-2.5">
+            <ul role="list" className="mt-3 space-y-3">
               {[
                 ...spread.buckets.map((b) => ({ label: money(b.budget), leagues: b.leagues })),
                 ...(spread.otherLeagues > 0
@@ -126,7 +126,7 @@ export function PercentExplainer({
           <Sub className="text-base font-bold text-ink">
             One bid, {EXAMPLE_PCT}% of budget, in {examples.length} common leagues
           </Sub>
-          <ul role="list" className="mt-3 grid grid-cols-3 gap-4 border-t border-line pt-3">
+          <ul role="list" className="mt-3 grid grid-cols-3 gap-4 border-t border-line-soft pt-3">
             {examples.map((budget) => (
               <li key={budget}>
                 <span className="ss-display block text-[clamp(26px,4vw,34px)] text-ink">
@@ -138,7 +138,7 @@ export function PercentExplainer({
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-[17px] leading-normal text-ink-muted">
+          <p className="mt-3 text-[17px] leading-relaxed text-ink-muted">
             Same decision, same share of what you started with. Two more things to adjust for:
             if you have already spent some of your budget, a bid is a bigger share of what is
             left, so treat the range as a share of the full season budget. And bid a number that

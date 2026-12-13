@@ -67,7 +67,7 @@ export function CopyTextButton({
         type="button"
         onClick={handleClick}
         aria-label={ariaLabel}
-        className={`inline-flex min-h-11 items-center justify-center gap-1.5 border-2 px-4 text-sm font-semibold hover:bg-wash ${
+        className={`inline-flex min-h-11 items-center justify-center gap-2 border px-4 text-sm font-semibold hover:bg-wash ${
           status === "copied" ? "border-line bg-ink text-ground" : "border-line text-ink"
         }`}
       >

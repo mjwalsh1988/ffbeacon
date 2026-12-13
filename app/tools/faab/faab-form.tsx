@@ -207,7 +207,7 @@ export function FaabForm({
     // spacing instead.
     <>
       {!selectedPlayer && masthead}
-      {/* No width here. The page's own column (PageBody width="tool") sets it,
+      {/* No width here. The page's own column (PageBody) sets it,
           so the form, the explainer and the market tables below all share one
           measure. An earlier version capped this block at 88rem while the
           sections under it ran wider, which is what made the page look like two
@@ -244,7 +244,7 @@ export function FaabForm({
 
       <form
         onSubmit={(event) => event.preventDefault()}
-        className="relative space-y-6 border-t-6 border-line pt-6"
+        className="relative space-y-6"
         aria-labelledby="faab-form-heading"
       >
       {/* The form is a ruled section, not a box, and intentionally avoids
@@ -306,8 +306,8 @@ export function FaabForm({
           league, how it is shaped, what the money is, how the room bids, and
           only then what this particular claim is worth to them. */}
       <fieldset className="min-w-0 border-0 p-0">
-        <legend className="ss-kicker w-full border-t-3 border-line pt-3">League setup</legend>
-        <div className="mt-3 space-y-5">
+        <legend className="ss-kicker w-full">League setup</legend>
+        <div className="mt-6 space-y-6">
           <ChoiceGroup
             label="What kind of league?"
             help="A chopped or guillotine league eliminates the lowest score every week, which changes what a claim is worth and what it costs."
@@ -350,7 +350,7 @@ export function FaabForm({
             onChange={setStarters}
           />
 
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid gap-6 sm:grid-cols-2">
             <div>
               <label htmlFor="faab-budget" className="ss-field-label">
                 Your remaining FAAB
@@ -456,7 +456,7 @@ export function FaabForm({
             </div>
           </fieldset>
           {isChopped && (
-            <div className="space-y-5 border-t-3 border-line pt-4">
+            <div className="space-y-6 border-t border-line pt-6">
               {!onGuillotinePage && (
                 <p className="text-base leading-normal text-ink-muted">
                   This mode has its own page:{" "}
@@ -472,7 +472,7 @@ export function FaabForm({
               <p className="ss-kicker">
                 Your chopped league, this week
               </p>
-              <div className="grid gap-5 sm:grid-cols-2">
+              <div className="grid gap-6 sm:grid-cols-2">
                 <div>
                   <label htmlFor="faab-start-count" className="ss-field-label">
                     Teams at the start
@@ -802,7 +802,7 @@ function SourceContextBar({
   valueSourceName: string | null;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-y border-line py-2.5 text-sm text-ink-muted">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 text-sm text-ink-muted">
       <ContextChip icon={Trophy} label="Format" value={formatName} />
       <ContextChip
         icon={BarChart3}
@@ -864,10 +864,7 @@ function SelectedPlayerCard({
   valueSourceIsBeacon: boolean;
 }) {
   return (
-    <section
-      aria-label="Selected player"
-      className="border-t-3 border-line pt-4"
-    >
+    <section aria-label="Selected player">
       <div className="flex flex-wrap items-start gap-4">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <PlayerHeadshot
@@ -960,7 +957,7 @@ function Metric({
   attribution: string;
 }) {
   return (
-    <div className="border-t border-line pt-2">
+    <div className="border-t border-line-soft pt-3">
       <dt className="ss-label text-ink-subtle">{label}</dt>
       <dd className="ss-fig mt-0.5 text-xl font-semibold text-ink">{value}</dd>
       <p className="mt-0.5 text-sm text-ink-subtle">via {attribution}</p>

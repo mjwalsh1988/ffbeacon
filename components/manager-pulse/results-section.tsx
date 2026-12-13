@@ -133,7 +133,7 @@ function ResultRow({
       <dt className="min-w-0 text-xs text-ink-muted">
         {label}
         {sub && (
-          <p id={subId} className="mt-0.5 text-[11px] text-ink-subtle">
+          <p id={subId} className="mt-1 text-xs text-ink-subtle">
             {sub}
           </p>
         )}

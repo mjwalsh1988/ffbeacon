@@ -187,7 +187,7 @@ export function CopyLinkButton({
         onFocus={prewarm}
         aria-label={ariaLabel}
         title={iconOnly ? ariaLabel : undefined}
-        className={`inline-flex items-center justify-center gap-1.5 border-2 font-bold hover:bg-wash ${
+        className={`inline-flex items-center justify-center gap-2 border font-bold hover:bg-wash ${
           confirmInPlace
             ? "border-line bg-ink text-ground"
             : "border-line text-ink"

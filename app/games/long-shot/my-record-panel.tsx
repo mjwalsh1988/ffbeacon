@@ -21,8 +21,8 @@ function Figure({ value, unit, label }: { value: number; unit: string; label: st
 
 export function MyRecordPanel({ stats }: { stats: StatsDto | null }) {
   return (
-    <section aria-labelledby="ls-my-record" className="border-t-3 border-line pt-4">
-      <h2 id="ls-my-record" className="ss-display text-[32px] text-ink">
+    <section aria-labelledby="ls-my-record" className="border-t border-line pt-6">
+      <h2 id="ls-my-record" className="ss-display text-[28px] text-ink sm:text-[32px]">
         My record
       </h2>
       {!stats ? (
@@ -40,13 +40,13 @@ export function MyRecordPanel({ stats }: { stats: StatsDto | null }) {
           <p className="mt-4 text-sm text-ink-muted">
             Lone Signals: <span className="font-mono font-bold tabular-nums text-ink">{stats.loneSignals}</span>
           </p>
-          <h3 className="ss-kicker mt-5">Last seven days</h3>
-          <ol className="mt-3 grid grid-cols-7 gap-1.5">
+          <h3 className="ss-kicker mt-6">Last seven days</h3>
+          <ol className="mt-3 grid grid-cols-7 gap-2">
             {stats.lastSeven.map((d) => (
               <li key={d.gameDate} className="flex flex-col items-center gap-1">
-                <span className="text-[11px] text-ink-subtle">{shortWeekday(d.gameDate)}</span>
+                <span className="text-xs text-ink-subtle">{shortWeekday(d.gameDate)}</span>
                 <span
-                  className={`flex h-9 min-w-9 items-center justify-center border px-1 font-mono text-[11px] font-bold leading-tight tracking-tight ${
+                  className={`flex h-9 min-w-9 items-center justify-center border px-1 font-mono text-xs font-bold tracking-tight ${
                     d.status === "completed"
                       ? "border-line bg-ink text-ground"
                       : d.status === "abandoned"

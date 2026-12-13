@@ -55,7 +55,7 @@ export function BlueprintSettingsManager({ initialSettings }: { initialSettings:
   };
 
   return (
-    <div className="mt-6 space-y-5">
+    <div className="mt-6 space-y-6">
       <SettingsSection
         title="Rebuilds and cache"
         description="The version is part of every stored blueprint's fingerprint. Bump it to rebuild every blueprint on its next view; saving anything else here rebuilds nothing on its own."

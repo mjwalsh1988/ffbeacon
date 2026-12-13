@@ -24,7 +24,7 @@ export async function SiteFooterWithLayout() {
  * order for a moment.
  */
 export function SiteFooterFallback() {
-  return <div aria-hidden="true" className="mt-24 min-h-[20rem] border-t-3 border-line" />;
+  return <div aria-hidden="true" className="mt-24 min-h-[20rem] border-t border-line" />;
 }
 
 /**
@@ -52,8 +52,8 @@ function columnLinks(
 export function SiteFooter({ toolOrder }: { toolOrder?: readonly string[] } = {}) {
   const year = new Date().getFullYear();
   return (
-    <footer className="mt-24 border-t-3 border-line">
-      <div className="px-[clamp(16px,4vw,56px)] py-12">
+    <footer className="mt-24 border-t border-line">
+      <div className="ss-chrome py-16">
         {/* Top grid: About column (wider) on the left, the navigational
             columns on the right. Mobile stacks them linearly, sm pairs
             them 2-up, md fits three across, lg lays out the full row. */}
@@ -97,7 +97,7 @@ export function SiteFooter({ toolOrder }: { toolOrder?: readonly string[] } = {}
           ))}
         </div>
 
-        <div className="ss-label mt-12 border-t border-line pt-6 text-ink-muted">
+        <div className="ss-label mt-12 text-ink-muted">
           <p>
             © {year} {SITE.name}
           </p>
@@ -125,7 +125,7 @@ function AboutColumn() {
               <span
                 aria-disabled="true"
                 aria-label={`${SITE.name} on ${link.label} (no link)`}
-                className="inline-flex h-11 w-11 cursor-default items-center justify-center border-2 border-line text-ink-subtle"
+                className="inline-flex h-11 w-11 cursor-default items-center justify-center border border-dashed border-line text-ink-subtle"
               >
                 <SocialIcon name={link.label} className="h-4 w-4" />
               </span>
@@ -136,7 +136,7 @@ function AboutColumn() {
                   ? { target: "_blank", rel: "noopener noreferrer" }
                   : {})}
                 aria-label={`${SITE.name} on ${link.label}${link.external ? " (opens in new tab)" : ""}`}
-                className="inline-flex h-11 w-11 items-center justify-center border-2 border-line text-ink hover:bg-wash"
+                className="inline-flex h-11 w-11 items-center justify-center border border-line text-ink hover:bg-wash"
               >
                 <SocialIcon name={link.label} className="h-4 w-4" />
               </a>

@@ -202,7 +202,7 @@ export function ProductsManager({ products }: { products: Product[] }) {
               <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 py-3 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-semibold text-ink">{product.name}</span>
-                  <span className="block break-all font-mono text-[11px] text-ink-muted">{product.slug}</span>
+                  <span className="block break-all font-mono text-xs text-ink-muted">{product.slug}</span>
                 </span>
                 <span className="font-mono text-sm font-bold tabular-nums text-ink">
                   {formatMoney(product.price_cents)}

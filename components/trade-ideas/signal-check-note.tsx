@@ -14,7 +14,7 @@ import type { SuggestionGrade } from "@/lib/trade-finder-grade";
  */
 export function SignalCheckNote({ grade }: { grade: SuggestionGrade }) {
   return (
-    <div className="border-t-3 border-line pt-3">
+    <div className="border-t border-line-soft pt-3">
       {/* The verdict sits ON the heading row rather than under it. As its own
           line it read as a second, shorter explanation of the paragraph below;
           beside the source of the opinion it reads as the opinion. */}

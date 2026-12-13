@@ -33,7 +33,7 @@ export function StandingPanel({ view, number }: { view: BlueprintView; number: s
       ) : (
         <p className="max-w-2xl text-sm leading-relaxed text-ink-muted">{s.standingNote}</p>
       )}
-      <dl className="mt-5 grid gap-4 sm:grid-cols-3">
+      <dl className="mt-6 grid gap-4 sm:grid-cols-3">
         <Readout
           label="Team direction"
           value={s.valueArchetype ?? "Not computed yet"}

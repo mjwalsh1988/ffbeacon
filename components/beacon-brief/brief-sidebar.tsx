@@ -66,7 +66,7 @@ export function BriefSidebar({
   const { tags, players, teams } = data;
 
   return (
-    <nav aria-label="Filter The Beacon Brief" className="space-y-7">
+    <nav aria-label="Filter The Beacon Brief" className="space-y-8">
       <div>
         <Link
           href="/brief"
@@ -95,7 +95,7 @@ export function BriefSidebar({
                 >
                   <span className="truncate">{p.name}</span>
                   {(p.position || p.team) && (
-                    <span className="shrink-0 text-[11px] text-ink-subtle">
+                    <span className="shrink-0 text-xs text-ink-subtle">
                       {[p.position, p.team].filter(Boolean).join(", ")}
                     </span>
                   )}
@@ -120,7 +120,7 @@ export function BriefSidebar({
                   className={`${linkBase} ${isActive(active, "team", t.abbreviation) ? linkActive : linkIdle}`}
                 >
                   <span className="truncate">{t.name}</span>
-                  <span className="shrink-0 text-[11px] font-medium text-ink-subtle">
+                  <span className="shrink-0 text-xs font-medium text-ink-subtle">
                     {t.abbreviation}
                   </span>
                 </Link>
@@ -141,7 +141,7 @@ export function BriefSidebar({
                 <Link
                   href={`/brief/tag/${encodeURIComponent(t.tag)}`}
                   aria-current={isActive(active, "tag", t.tag) ? "page" : undefined}
-                  className={`inline-flex items-center border px-2.5 py-1 text-xs transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
+                  className={`inline-flex min-h-11 items-center border px-3 text-xs transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                     isActive(active, "tag", t.tag)
                       ? "border-violet-ink bg-wash text-ink"
                       : "border-line bg-ground text-ink-muted hover:bg-wash hover:text-ink"

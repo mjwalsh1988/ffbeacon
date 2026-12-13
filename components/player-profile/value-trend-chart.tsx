@@ -55,7 +55,7 @@ export function ValueTrendChart({
 
   if (points.length < 2) {
     return (
-      <p className="border-y border-line py-6 text-sm text-ink-muted">
+      <p className="py-6 text-sm text-ink-muted">
         Not enough value history yet to chart. Check back as more daily values are captured for{" "}
         {formatDisplay}.
       </p>
@@ -202,7 +202,7 @@ export function ValueTrendChart({
             <p className="font-mono text-sm font-bold tabular-nums text-ink">
               {Math.round(activePoint.value).toLocaleString()}
             </p>
-            <p className="text-[10px] text-ink-subtle">{shortDate(activePoint.t)}</p>
+            <p className="text-xs text-ink-subtle">{shortDate(activePoint.t)}</p>
           </div>
         )}
       </div>
@@ -220,13 +220,13 @@ export function ValueTrendChart({
         </span>
       </figcaption>
       {bandPath && (
-        <p className="mt-1 flex items-center gap-1.5 text-[11px] text-ink-subtle">
+        <p className="mt-1 flex items-center gap-2 text-xs text-ink-subtle">
           <span aria-hidden="true" className="inline-block w-4 border-t border-dashed border-ink-muted" />
           {bandWindowDays}-day band
         </p>
       )}
       {!windowed && (
-        <p className="mt-1 text-[11px] text-ink-subtle">
+        <p className="mt-1 text-xs text-ink-subtle">
           Showing all available history (under 30 days captured).
         </p>
       )}

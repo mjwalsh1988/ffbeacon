@@ -218,7 +218,7 @@ export default async function SignalScoutIntegrityPage() {
 
   return (
     <>
-      <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
+      <div>
         <h1 className="ss-display text-[clamp(40px,5vw,64px)]">Integrity</h1>
         <p className="mt-2 max-w-2xl text-sm text-ink-muted">
           Suspicious activity patterns for the Signal Scout guessing game: heavy burnout and
@@ -229,9 +229,9 @@ export default async function SignalScoutIntegrityPage() {
 
       <SignalScoutSubnav />
 
-      <div className="mx-auto max-w-5xl space-y-12 px-4 py-8 sm:px-6 lg:px-8">
+      <div className="space-y-12">
         <section aria-labelledby="burnout-heading">
-          <h2 id="burnout-heading" className="ss-display text-[clamp(24px,3vw,32px)]">
+          <h2 id="burnout-heading" className="ss-display text-[28px] sm:text-[32px]">
             Burnout and late solves
           </h2>
           <p className="mt-1 max-w-2xl text-sm text-ink-muted">
@@ -241,7 +241,7 @@ export default async function SignalScoutIntegrityPage() {
           {burnoutFailed ? (
             <ErrorBox message="Could not load burnout and late-solve data." />
           ) : burnoutRows.length === 0 ? (
-            <p className="mt-4 text-sm text-ink-muted border-t-3 border-line pt-4">
+            <p className="mt-4 text-sm text-ink-muted">
               No users with 3 or more burned rounds or late solves yet.
             </p>
           ) : (
@@ -305,7 +305,7 @@ export default async function SignalScoutIntegrityPage() {
         </section>
 
         <section aria-labelledby="rapid-guesses-heading">
-          <h2 id="rapid-guesses-heading" className="ss-display text-[clamp(24px,3vw,32px)]">
+          <h2 id="rapid-guesses-heading" className="ss-display text-[28px] sm:text-[32px]">
             Rapid guesses
           </h2>
           <p className="mt-1 max-w-2xl text-sm text-ink-muted">
@@ -317,7 +317,7 @@ export default async function SignalScoutIntegrityPage() {
           {rapidGuessesFailed ? (
             <ErrorBox message="Could not load rapid-guess data." />
           ) : rapidPairs.length === 0 ? (
-            <p className="mt-4 text-sm text-ink-muted border-t-3 border-line pt-4">
+            <p className="mt-4 text-sm text-ink-muted">
               No sub-2-second guess pairs in the most recent 2000 guesses.
             </p>
           ) : (
@@ -382,7 +382,7 @@ export default async function SignalScoutIntegrityPage() {
         </section>
 
         <section aria-labelledby="search-volume-heading">
-          <h2 id="search-volume-heading" className="ss-display text-[clamp(24px,3vw,32px)]">
+          <h2 id="search-volume-heading" className="ss-display text-[28px] sm:text-[32px]">
             Search volume
           </h2>
           <p className="mt-1 max-w-2xl text-sm text-ink-muted">
@@ -392,7 +392,7 @@ export default async function SignalScoutIntegrityPage() {
           {searchVolumeFailed ? (
             <ErrorBox message="Could not load search volume data." />
           ) : searchVolumeRows.length === 0 ? (
-            <p className="mt-4 text-sm text-ink-muted border-t-3 border-line pt-4">
+            <p className="mt-4 text-sm text-ink-muted">
               No unusually high search volume in the last 7 days.
             </p>
           ) : (
@@ -452,7 +452,7 @@ export default async function SignalScoutIntegrityPage() {
           )}
         </section>
 
-        <div className="text-sm text-ink-muted border-t-3 border-line pt-4">
+        <div className="text-sm text-ink-muted">
           <p>
             <strong className="text-ink">How to act on this:</strong> these tables surface
             signals, not verdicts. A high count here does not by itself mean a scout is cheating;
@@ -473,7 +473,7 @@ export default async function SignalScoutIntegrityPage() {
 
 function ErrorBox({ message }: { message: string }) {
   return (
-    <p className="mt-4 text-sm text-signal-danger border-t-3 border-flare-ink pt-3">
+    <p className="mt-4 text-sm text-signal-danger">
       {message}
     </p>
   );

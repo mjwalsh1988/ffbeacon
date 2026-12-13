@@ -1,12 +1,11 @@
 /**
  * The player profile's four sections, in one place.
  *
- * Two things read this list: the site navigation rail, which a profile
- * contributes its sections to (player-rail-sections.tsx), and the compact
- * switcher the profile carries below lg where there is no rail
- * (player-tabs.tsx). Keeping the list here is what stops a section appearing in
- * one and going missing from the other, the same way League Pulse keeps its
- * five in components/league-shell/nav-items.ts.
+ * The list is read by the section sub menu, which a profile contributes its
+ * sections to (player-rail-sections.tsx): a sticky sidebar from lg and a sticky
+ * row below it. Keeping the list in one place is what stops a section going
+ * missing from either, the same way League Pulse keeps its five in
+ * components/league-shell/nav-items.ts.
  *
  * Every section is a route: `?tab=` on the profile, server-rendered, so each one
  * fetches only its own data. The global source and format params ride along on

@@ -82,10 +82,10 @@ export function DeepRead({
   return (
     <div className="space-y-10">
       {hasPlayers && (
-        <section aria-labelledby="wyr-players-heading" className="border-t-[3px] border-line pt-3.5">
+        <section aria-labelledby="wyr-players-heading">
           <h3
             id="wyr-players-heading"
-            className="ss-display flex items-center gap-2 text-[clamp(24px,3vw,32px)] text-ink"
+            className="ss-display flex items-center gap-2 text-[22px] text-ink sm:text-[24px]"
           >
             <LineChart aria-hidden="true" className="h-5 w-5" />
             Every player in the deal, in this league
@@ -120,10 +120,10 @@ export function DeepRead({
       )}
 
       {hasTeams && (
-        <section aria-labelledby="wyr-teams-heading" className="border-t-[3px] border-line pt-3.5">
+        <section aria-labelledby="wyr-teams-heading" className="mt-12">
           <h3
             id="wyr-teams-heading"
-            className="ss-display flex items-center gap-2 text-[clamp(24px,3vw,32px)] text-ink"
+            className="ss-display flex items-center gap-2 text-[22px] text-ink sm:text-[24px]"
           >
             <Users2 aria-hidden="true" className="h-5 w-5" />
             Where the two teams stand now
@@ -162,7 +162,7 @@ function PlayerRow({
   leagueHasWar: boolean;
 }) {
   return (
-    <li className="border-b border-line py-3.5">
+    <li className="border-b border-line-soft py-3.5">
       <div className="flex items-start gap-3">
         <span aria-hidden="true" className="inline-flex shrink-0">
           <PlayerHeadshot sleeperId={asset.sleeperId} name="" size={40} />
@@ -287,11 +287,11 @@ function TeamCard({ team, isYours }: { team: WyrTeamNote; isYours: boolean }) {
   return (
     <section
       aria-labelledby={`wyr-team-${team.side}`}
-      className="border-t-[3px] border-line pt-3.5"
+      className="mt-12"
     >
       <h4
         id={`wyr-team-${team.side}`}
-        className="ss-display flex flex-wrap items-center gap-x-2 gap-y-1 text-[clamp(24px,3vw,32px)] text-ink"
+        className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[18px] font-bold text-ink"
       >
         {label}
         {isYours && (

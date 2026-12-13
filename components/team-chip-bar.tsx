@@ -63,7 +63,7 @@ export function TeamChipBar({
             ? `Hide all teams. Currently showing ${selectedCount} of ${totalCount}.`
             : `Show all teams. Currently showing ${selectedCount} of ${totalCount}.`
         }
-        className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 border-2 px-3 py-1 text-[13px] font-bold ${chipClass(allOn)}`}
+        className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 border px-3 py-1 text-[13px] font-bold ${chipClass(allOn)}`}
       >
         <span>{allOn ? "Hide all" : "Show all"}</span>
         <span className="font-mono text-[10px] tabular-nums opacity-70">
@@ -84,7 +84,7 @@ export function TeamChipBar({
             onClick={() => onToggleRoster(t.rosterId)}
             aria-pressed={isOn}
             aria-label={`${t.teamName}${ariaRank}, ${ariaState}. Toggle to ${isOn ? "hide" : "show"} this team.`}
-            className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 border-2 px-3 py-1 text-[13px] font-bold ${chipClass(isOn)}`}
+            className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 border px-3 py-1 text-[13px] font-bold ${chipClass(isOn)}`}
           >
             {rank != null && (
               <span

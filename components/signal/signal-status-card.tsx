@@ -107,7 +107,7 @@ function CardFrame({
     // a complementary reads as two of the same thing in a landmark list.
     <section
       aria-label={ariaLabel}
-      className="border-t-3 border-line pt-4"
+      className="border-t border-line pt-6"
     >
       <div>{children}</div>
     </section>
@@ -216,7 +216,7 @@ function PitchBody({ onClaimClick }: { onClaimClick?: () => void }) {
       <Link
         href="/my-beacon/signal#claim-handle"
         onClick={handleClaim}
-        className="mt-5 inline-flex h-11 w-full items-center justify-center gap-1.5 bg-violet px-4 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="mt-6 inline-flex h-11 w-full items-center justify-center gap-1.5 bg-violet px-4 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         Claim your handle
         <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -285,7 +285,7 @@ function Stat({
 }) {
   const word = value === 1 ? singular : plural;
   return (
-    <div className="flex items-center gap-2.5">
+    <div className="flex items-center gap-3">
       <Icon aria-hidden="true" className="h-4 w-4 shrink-0 text-ink" />
       <p className="ss-label text-ink">
         <span className="ss-fig text-sm font-semibold">{value.toLocaleString()}</span>{" "}
@@ -307,7 +307,7 @@ function ClaimedBody({ signal }: { signal: NonNullable<SignalStatus> }) {
       <div className="flex items-center justify-between gap-3">
         <Eyebrow />
         <span
-          className={`inline-flex items-center gap-1.5 border px-2.5 py-1 text-[11px] font-semibold ${state.pill}`}
+          className={`inline-flex items-center gap-1.5 border px-3 py-1 text-xs font-semibold ${state.pill}`}
         >
           <span aria-hidden="true" className={`h-1.5 w-1.5 ${state.dot}`} />
           <span className="sr-only">Status: </span>
@@ -391,7 +391,7 @@ function CompactCard({ signal }: { signal: SignalStatus }) {
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={triggerAria}
-        className="flex min-h-11 w-full items-center gap-3 border-t-3 border-line py-3 text-left hover:bg-wash"
+        className="flex min-h-11 w-full items-center gap-3 border-t border-line-soft py-3 text-left hover:bg-wash"
       >
         <Emblem size="sm" avatarUrl={claimed ? signal.avatarUrl : null} />
         <span className="min-w-0 flex-1">

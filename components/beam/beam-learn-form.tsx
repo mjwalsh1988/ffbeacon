@@ -90,7 +90,7 @@ export function BeamLearnForm({
     // a focus change already announces it; a live region as well would speak the
     // same sentence twice.
     return (
-      <div className="border-t-3 border-line pt-5 text-center">
+      <div className="border-t border-line pt-6 text-center">
         <span className="inline-flex h-12 w-12 items-center justify-center text-ink">
           <CheckCircle2 aria-hidden="true" className="h-6 w-6" />
         </span>
@@ -118,7 +118,7 @@ export function BeamLearnForm({
   }
 
   return (
-    <div className="border-t-3 border-line pt-4 sm:p-5">
+    <div className="border-t border-line pt-4 sm:pt-6">
       <div className="flex items-start justify-between gap-3">
         <h3 id={headingId} className="text-base font-semibold text-ink">
           Help BEAM learn this
@@ -127,7 +127,7 @@ export function BeamLearnForm({
           type="button"
           onClick={onCancel}
           aria-label="Close the BEAM feedback form"
-          className="inline-flex h-11 w-11 shrink-0 items-center justify-center border-2 border-line text-ink hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line text-ink hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           <X aria-hidden="true" className="h-5 w-5" />
         </button>
@@ -144,7 +144,7 @@ export function BeamLearnForm({
         {error && (
           <p
             role="alert"
-            className="border-2 border-signal-danger px-3 py-2 text-sm text-ink"
+            className="border border-signal-danger px-3 py-2 text-sm text-ink"
           >
             {error}
           </p>
@@ -161,7 +161,7 @@ export function BeamLearnForm({
           <div
             role="group"
             aria-labelledby={`${uid}-q-label`}
-            className="border-2 border-line px-3 py-2 text-sm leading-relaxed text-ink-muted"
+            className="border border-line px-3 py-2 text-sm leading-relaxed text-ink-muted"
           >
             {question}
           </div>

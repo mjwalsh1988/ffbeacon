@@ -31,15 +31,15 @@ export function MissionHeader({ variant }: { variant: keyof typeof VARIANTS }) {
   const v = VARIANTS[variant];
   const Icon = v.icon;
   return (
-    <header className="border-t-[6px] border-line pt-4 sm:pt-5">
+    <header>
       <div className="flex items-start gap-3 sm:items-center sm:gap-4">
         <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center text-accent sm:h-12 sm:w-12">
           <Icon className="h-8 w-8" />
         </span>
         <div className="min-w-0">
           <p className="ss-kicker">{v.eyebrow}</p>
-          <h1 className="ss-display mt-1 text-[clamp(44px,6vw,84px)]">{v.title}</h1>
-          <p className="mt-2 max-w-2xl text-base text-ink-muted">{v.body}</p>
+          <h1 className="ss-display mt-2 text-[clamp(36px,5vw,60px)]">{v.title}</h1>
+          <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-muted">{v.body}</p>
         </div>
       </div>
     </header>

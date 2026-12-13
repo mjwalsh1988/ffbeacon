@@ -234,8 +234,8 @@ const HERO_FEATURES: HeroFeature[] = [
 
 function Hero({ memberContext }: { memberContext: Promise<MemberContext> }) {
   return (
-    <header className="ss-rule-page">
-      <div className="mx-auto flex max-w-[1440px] flex-wrap items-end gap-x-14 gap-y-8 px-4 pb-12 pt-10 sm:px-6 lg:px-8">
+    <header>
+      <div className="ss-page flex flex-wrap items-end gap-x-12 gap-y-8 pb-12 pt-8">
         {/* Left: the headline at poster size, then the copy and the buttons. */}
         <div className="min-w-0 flex-[999_1_600px]">
           {/* aria-label gives the h1 a single accessible name covering the
@@ -251,7 +251,7 @@ function Hero({ memberContext }: { memberContext: Promise<MemberContext> }) {
             Your <span className="ss-mark">signal</span> through the fantasy
             noise.
           </h1>
-          <p className="mt-6 max-w-xl text-[17px] leading-normal text-ink-muted">
+          <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-ink-muted">
             We are a community first, and everything we build grows out of that.
             Our mission is simple: keep sharp fantasy football help free for
             everyone. The heart of it lives in our Discord, where real people
@@ -444,7 +444,7 @@ function DiscordCommunityCard({
           </div>
         </dl>
       ) : (
-        <p className="mt-6 text-base leading-normal text-ink-muted">
+        <p className="mt-6 text-base leading-relaxed text-ink-muted">
           Real people answering real fantasy questions, every day. Lineup calls,
           trade gut-checks, and draft help, all free.
         </p>
@@ -452,7 +452,7 @@ function DiscordCommunityCard({
 
       <p
         aria-hidden="true"
-        className="mt-5 text-[15px] font-semibold text-ink"
+        className="mt-6 text-[15px] font-semibold text-ink"
       >
         Real people. Real answers. Real results.
       </p>
@@ -460,7 +460,7 @@ function DiscordCommunityCard({
       {/* Membership-aware footer CTA. Non-members see the Join invite; confirmed
           members get a welcome-back note instead of a redundant invite. */}
       {isMember ? (
-        <div className="mt-5 flex items-center gap-2 border-t border-line pt-4 text-[15px] font-semibold text-ink">
+        <div className="mt-6 flex items-center gap-2 text-[15px] font-semibold text-ink">
           <CheckCircle2 aria-hidden="true" className="h-4 w-4 shrink-0" />
           You are in the crew. Thanks for being here.
         </div>
@@ -470,7 +470,7 @@ function DiscordCommunityCard({
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Join our Discord (opens in new tab)"
-          className="ss-btn mt-5 w-full"
+          className="ss-btn mt-6 w-full"
         >
           <DiscordGlyph className="h-5 w-5" />
           Join our Discord
@@ -493,16 +493,13 @@ function formatCount(n: number): string {
  *  card widths and highlight colors no longer apply to a row. */
 function ToolsSection({ cards }: { cards: HomepageToolCard[] }) {
   return (
-    <section
-      aria-labelledby="tools-heading"
-      className="mx-auto max-w-[1440px] px-4 pb-4 pt-14 sm:px-6 lg:px-8"
-    >
+    <section aria-labelledby="tools-heading" className="ss-page pt-12 md:pt-16">
       <div className="ss-section">
         <SectionEyebrow>Free tools, no signup</SectionEyebrow>
         <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3">
           <h2
             id="tools-heading"
-            className="ss-display text-[clamp(32px,4vw,44px)]"
+            className="ss-display text-[28px] sm:text-[32px]"
           >
             Read your league, ace your draft, win your week.
           </h2>
@@ -512,7 +509,7 @@ function ToolsSection({ cards }: { cards: HomepageToolCard[] }) {
           </Link>
         </div>
 
-        <div className="mt-2 grid gap-x-14 md:grid-cols-2">
+        <div className="mt-6 grid gap-x-12 md:grid-cols-2">
           {cards.map((card, i) => (
             <ToolCard key={card.href} card={card} index={i} />
           ))}
@@ -538,7 +535,7 @@ function ToolCard({ card, index }: { card: HomepageToolCard; index: number }) {
           <strong className="text-[19px] group-hover:underline">{title}</strong>
           {badge && <ToolBadgePill badge={badge} />}
         </span>
-        <span className="mt-1 block text-[15px] leading-normal text-ink-muted">
+        <span className="mt-1 block text-[15px] leading-relaxed text-ink-muted">
           {description}
         </span>
         <span className="mt-2 inline-flex items-center gap-1.5 text-[15px] font-bold text-ink underline">
@@ -597,16 +594,13 @@ const FEATURED_GAMES: FeaturedGame[] = [
 
 function GamesSection() {
   return (
-    <section
-      aria-labelledby="games-heading"
-      className="mx-auto max-w-[1440px] px-4 pb-4 pt-14 sm:px-6 lg:px-8"
-    >
+    <section aria-labelledby="games-heading" className="ss-page pt-12 md:pt-16">
       <div className="ss-section">
         <SectionEyebrow>Free games, real data</SectionEyebrow>
         <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3">
           <h2
             id="games-heading"
-            className="ss-display text-[clamp(32px,4vw,44px)]"
+            className="ss-display text-[28px] sm:text-[32px]"
           >
             Guess the player. Pick a side.
           </h2>
@@ -616,7 +610,7 @@ function GamesSection() {
           </Link>
         </div>
 
-        <div className="mt-2">
+        <div className="mt-6">
           {FEATURED_GAMES.map((game) => (
             // Keyed by title, not href: an unbuilt game has no href yet.
             <GameCard key={game.title} game={game} />
@@ -658,7 +652,7 @@ function GameCard({ game }: { game: FeaturedGame }) {
       <strong className="min-w-[190px] text-[22px] group-hover:underline">
         {title}
       </strong>
-      <span className="min-w-0 flex-1 text-[15px] leading-normal">
+      <span className="min-w-0 flex-1 text-[15px] leading-relaxed">
         {description}
       </span>
       <span className="ss-tag ss-tag-lamp">{status}</span>
@@ -721,16 +715,16 @@ function SourcesFormatsSection({
   const otherSources = sources.filter((s) => s.slug !== BEACON_SOURCE_SLUG);
 
   return (
-    <section aria-labelledby="data-heading" className="ss-rule-section">
-      <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
+    <section aria-labelledby="data-heading" className="ss-page pt-12 md:pt-16">
+      <div className="ss-section">
         <SectionEyebrow>Rankings for your league</SectionEyebrow>
         <h2
           id="data-heading"
-          className="ss-display text-[clamp(32px,4vw,44px)]"
+          className="ss-display mt-2 text-[28px] sm:text-[32px]"
         >
           However your league scores, we have rankings to match.
         </h2>
-        <p className="mt-3 max-w-2xl text-base leading-relaxed text-ink-muted">
+        <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-muted">
           Compare {sources.length} trusted ranking source
           {sources.length === 1 ? "" : "s"} side by side, or just trust our own
           FF Beacon number. Every set of rankings is tuned to your exact
@@ -741,7 +735,7 @@ function SourcesFormatsSection({
         {/* --- Sources --- */}
         <h3
           id="sources-subheading"
-          className="mt-12 text-xs font-semibold uppercase tracking-[0.18em] text-ink-subtle"
+          className="mt-12 text-[18px] font-bold text-ink"
         >
           Where the numbers come from
         </h3>
@@ -768,7 +762,7 @@ function SourcesFormatsSection({
         {/* --- Formats --- */}
         <h3
           id="formats-subheading"
-          className="mt-14 text-xs font-semibold uppercase tracking-[0.18em] text-ink-subtle"
+          className="mt-12 text-[18px] font-bold text-ink"
         >
           Pick your scoring ({formats.length} league types)
         </h3>
@@ -785,7 +779,7 @@ function SourcesFormatsSection({
                   equity on a URL that consolidates elsewhere. */}
               <Link
                 href={`/rankings/${format.slug}`}
-                className="group flex h-full flex-col border-t border-line py-3"
+                className="group flex h-full flex-col border-t border-line-soft py-4"
               >
                 <span className="flex items-center justify-between gap-2">
                   <span className="text-base font-medium text-ink">
@@ -840,12 +834,12 @@ function FeaturedSourceCard({ source }: { source: SourceRow }) {
   return (
     <Link
       href={`/rankings?source=${source.slug}`}
-      className="group relative mt-4 flex flex-col border-t-[3px] border-line py-6"
+      className="group relative mt-6 flex flex-col border-t border-line-soft py-6"
     >
       <div className="relative flex flex-wrap items-center gap-3">
         <span
           aria-hidden="true"
-          className="flex h-12 w-12 items-center justify-center border-2 border-line"
+          className="flex h-12 w-12 items-center justify-center border border-line"
         >
           <Radar className="h-6 w-6" />
         </span>
@@ -859,7 +853,7 @@ function FeaturedSourceCard({ source }: { source: SourceRow }) {
         </div>
       </div>
 
-      <p className="relative mt-4 max-w-2xl text-sm leading-relaxed text-ink-muted">
+      <p className="relative mt-4 max-w-2xl text-base leading-relaxed text-ink-muted">
         Our own number, and we keep the recipe behind the counter. A proprietary
         model does the heavy number-crunching, AI-powered analytics sweat the
         close calls, and our founder and team add the human read that pure math
@@ -867,7 +861,7 @@ function FeaturedSourceCard({ source }: { source: SourceRow }) {
         through the noise instead of echoing it.
       </p>
 
-      <div className="relative mt-5 flex flex-wrap items-center gap-2">
+      <div className="relative mt-6 flex flex-wrap items-center gap-2">
         <MetaPill>
           {source.update_cadence.charAt(0).toUpperCase() +
             source.update_cadence.slice(1)}{" "}
@@ -903,12 +897,12 @@ function SourceCard({
   return (
     <Link
       href={`/rankings?source=${source.slug}`}
-      className="group flex h-full flex-col border-t border-line py-4"
+      className="group flex h-full flex-col border-t border-line-soft py-4"
     >
       <div className="flex items-center gap-2">
         <span
           aria-hidden="true"
-          className="flex h-9 w-9 items-center justify-center border-2 border-line"
+          className="flex h-9 w-9 items-center justify-center border border-line"
         >
           <Layers className="h-4 w-4" />
         </span>
@@ -922,7 +916,7 @@ function SourceCard({
         )}
       </div>
       {source.description && (
-        <p className="mt-3 flex-1 text-sm leading-relaxed text-ink-muted">
+        <p className="mt-4 flex-1 text-sm leading-relaxed text-ink-muted">
           {source.description}
         </p>
       )}
@@ -963,16 +957,13 @@ function ArticlesSection({
   relays: RelayCardData[];
 }) {
   return (
-    <section
-      aria-labelledby="articles-heading"
-      className="ss-rule-section"
-    >
-      <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
+    <section aria-labelledby="articles-heading" className="ss-page pt-12 md:pt-16">
+      <div className="ss-section">
         <SectionEyebrow>The Beacon Brief</SectionEyebrow>
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
           <h2
             id="articles-heading"
-            className="ss-display text-[clamp(32px,4vw,44px)]"
+            className="ss-display text-[28px] sm:text-[32px]"
           >
             What changed this week, and what to do about it.
           </h2>
@@ -986,10 +977,10 @@ function ArticlesSection({
         </div>
 
         {relays.length === 0 && !latestBrief ? (
-          <div className="mt-10 flex flex-col items-center border-y border-line px-6 py-12 text-center">
+          <div className="mt-6 flex flex-col items-start py-12">
             <span
               aria-hidden="true"
-              className="flex h-12 w-12 items-center justify-center border-2 border-line"
+              className="flex h-12 w-12 items-center justify-center border border-line"
             >
               <BookOpen className="h-6 w-6" />
             </span>
@@ -999,14 +990,14 @@ function ArticlesSection({
             </p>
           </div>
         ) : (
-          <div className="mt-10 space-y-10">
+          <div className="mt-6 space-y-12">
             {latestBrief && <LatestBriefPanel brief={latestBrief} headingLevel={3} />}
 
             {relays.length > 0 && (
               <div>
                 <h3
                   id="latest-relays-heading"
-                  className="mb-4 text-xs font-semibold uppercase tracking-[0.14em] text-ink-subtle"
+                  className="mb-4 text-[18px] font-bold text-ink"
                 >
                   Newest reports
                 </h3>
@@ -1202,18 +1193,13 @@ function GuidesSection() {
   const newestDate = guideDateLine(newest);
 
   return (
-    <section
-      aria-labelledby="guides-heading"
-      className="ss-rule-section"
-    >
-      {/* The same ambient wash the tools section carries, mirrored to the
-          right, so the shelf reads as lit rather than as a footer. Decorative. */}
-      <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
+    <section aria-labelledby="guides-heading" className="ss-page pt-12 md:pt-16">
+      <div className="ss-section relative">
         <SectionEyebrow>Learn the game</SectionEyebrow>
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
           <h2
             id="guides-heading"
-            className="ss-display text-[clamp(32px,4vw,44px)]"
+            className="ss-display text-[28px] sm:text-[32px]"
           >
             Guides written the way a good friend explains it.
           </h2>
@@ -1230,9 +1216,9 @@ function GuidesSection() {
             beside the pitch rather than under it. */}
         <article
           aria-labelledby="guide-spotlight-heading"
-          className="group relative mt-10 border-t-[3px] border-line focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus"
+          className="group relative mt-6 focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus"
         >
-          <div className="grid gap-8 p-6 sm:p-8 lg:grid-cols-2 lg:gap-12 lg:p-10">
+          <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
             <div className="flex min-w-0 flex-col">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <span className="ss-tag ss-tag-lamp">
@@ -1247,7 +1233,7 @@ function GuidesSection() {
                 <span className="text-xs text-ink-subtle">Free to read</span>
               </div>
 
-              <div className="mt-5 flex items-start gap-4">
+              <div className="mt-6 flex items-start gap-4">
                 <span
                   aria-hidden="true"
                   className="flex h-12 w-12 shrink-0 items-center justify-center bg-violet text-on-violet"
@@ -1256,7 +1242,7 @@ function GuidesSection() {
                 </span>
                 <h3
                   id="guide-spotlight-heading"
-                  className="min-w-0 text-2xl font-semibold tracking-tight text-ink sm:text-3xl"
+                  className="ss-display min-w-0 text-[22px] text-ink sm:text-[24px]"
                 >
                   {/* Stretched link: the heading is the accessible name and the
                       whole spotlight is clickable, one tab stop. */}
@@ -1285,15 +1271,15 @@ function GuidesSection() {
             </div>
 
             {spotlight.lessons && spotlight.lessons.length > 0 && (
-              <div className="min-w-0 lg:border-l lg:border-line lg:pl-12">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+              <div className="min-w-0">
+                <p className="ss-label text-ink-subtle">
                   Inside
                 </p>
-                <ol role="list" className="mt-3 grid gap-2">
+                <ol role="list" className="mt-2 grid">
                   {spotlight.lessons.map((lesson, i) => (
                     <li
                       key={lesson}
-                      className="flex items-start gap-3 border-b border-line py-3 text-sm leading-relaxed text-ink"
+                      className="flex items-start gap-3 border-b border-line-soft py-4 text-sm leading-relaxed text-ink"
                     >
                       <span
                         aria-hidden="true"
@@ -1312,32 +1298,32 @@ function GuidesSection() {
 
         {/* The shelf: every other guide as a card, in register order, which is
             also the order a new reader should take them in. */}
-        <div className="mt-14 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <div className="mt-12 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
           <h3
             id="guide-shelf-heading"
-            className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-subtle"
+            className="text-[18px] font-bold text-ink"
           >
             The rest of the shelf
           </h3>
           <dl className="flex flex-wrap items-center gap-2">
-            <div className="flex items-baseline gap-2 border-2 border-line px-3 py-1.5">
-              <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+            <div className="flex items-baseline gap-2 border border-line px-3 py-1.5">
+              <dt className="ss-label text-ink-subtle">
                 Guides
               </dt>
               <dd className="font-mono text-sm font-semibold tabular-nums text-accent">
                 {PUBLISHED_GUIDES.length}
               </dd>
             </div>
-            <div className="flex items-baseline gap-2 border-2 border-line px-3 py-1.5">
-              <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+            <div className="flex items-baseline gap-2 border border-line px-3 py-1.5">
+              <dt className="ss-label text-ink-subtle">
                 Terms defined
               </dt>
               <dd className="font-mono text-sm font-semibold tabular-nums text-violet-ink">
                 {TERM_COUNT}
               </dd>
             </div>
-            <div className="flex items-baseline gap-2 border-2 border-line px-3 py-1.5">
-              <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+            <div className="flex items-baseline gap-2 border border-line px-3 py-1.5">
+              <dt className="ss-label text-ink-subtle">
                 Cost to read
               </dt>
               <dd className="font-mono text-sm font-semibold text-ink">Free</dd>
@@ -1348,7 +1334,7 @@ function GuidesSection() {
         <ul
           aria-labelledby="guide-shelf-heading"
           role="list"
-          className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+          className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
         >
           {shelf.map((guide) => {
             const detail = guideDetail(guide.slug);
@@ -1358,15 +1344,15 @@ function GuidesSection() {
               <li key={guide.slug} className="flex">
                 <Link
                   href={`/guides/${guide.slug}`}
-                  className="group flex w-full flex-col gap-3 border-t border-line py-4"
+                  className="group flex w-full flex-col gap-3 border-t border-line-soft py-4"
                 >
                   <span
                     aria-hidden="true"
-                    className="flex h-10 w-10 shrink-0 items-center justify-center border-2 border-line"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center border border-line"
                   >
                     <Icon className="h-5 w-5" />
                   </span>
-                  <span className="flex flex-1 flex-col gap-1.5">
+                  <span className="flex flex-1 flex-col gap-2">
                     <span className="block text-base font-semibold leading-snug text-ink transition-colors group-hover:text-accent">
                       {guide.title}
                     </span>
@@ -1374,7 +1360,7 @@ function GuidesSection() {
                       {detail.hint || `${guide.summary}.`}
                     </span>
                   </span>
-                  <span className="mt-1 flex items-center justify-between gap-3 border-t border-line pt-3">
+                  <span className="mt-1 flex items-center justify-between gap-3">
                     <time
                       dateTime={date.iso}
                       className="text-xs text-ink-subtle"
@@ -1440,13 +1426,13 @@ const BUILD_RULES: BuildRule[] = [
 
 function FounderSection() {
   return (
-    <section aria-labelledby="founder-heading" className="ss-rule-section">
-      <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
+    <section aria-labelledby="founder-heading" className="ss-page pt-12 md:pt-16">
+      <div className="ss-section">
         <div
           className="relative"
         >
 
-          <div className="relative grid gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-14">
+          <div className="relative grid gap-12 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-12">
             {/* The story. */}
             <div className="min-w-0">
               <SectionEyebrow>
@@ -1454,20 +1440,20 @@ function FounderSection() {
               </SectionEyebrow>
               <h2
                 id="founder-heading"
-                className="ss-display text-[clamp(32px,4vw,44px)]"
+                className="ss-display mt-2 text-[28px] sm:text-[32px]"
               >
                 Hi, I&apos;m Michael. I built the fantasy site I couldn&apos;t
                 find anywhere else.{" "}
                 <span className="ss-mark">It reads by ear or by eye.</span>
               </h2>
-              <p className="mt-5 max-w-2xl text-base leading-relaxed text-ink-muted">
+              <p className="mt-6 max-w-2xl text-base leading-relaxed text-ink-muted">
                 I&apos;ve played fantasy football since 2006, twenty seasons of
                 redraft, dynasty, superflex and tight end premium. I&apos;m also
                 blind, and I run every one of my leagues with a screen reader.
                 For most of those years the tools everyone else loved were the
                 thing standing between me and my own lineup.
               </p>
-              <div className="mt-6 max-w-2xl border-l-4 border-line pl-5">
+              <div className="mt-6 max-w-2xl border-l-2 border-line pl-6">
                 <p className="text-base leading-relaxed text-ink sm:text-lg">
                   Every app I tried had friction sighted users never notice:
                   stats trapped inside an unlabeled chart, filters you can only
@@ -1490,7 +1476,7 @@ function FounderSection() {
                 </Link>
                 , I&apos;m in there too.
               </p>
-              <div className="mt-7 flex flex-wrap gap-3">
+              <div className="mt-8 flex flex-wrap gap-3">
                 <Link
                   href="/author/michael"
                   className="ss-btn"
@@ -1500,7 +1486,7 @@ function FounderSection() {
                 </Link>
                 <Link
                   href="/about"
-                  className="ss-btn ss-btn-outline ss-btn-sm"
+                  className="ss-btn ss-btn-outline"
                 >
                   <Accessibility aria-hidden="true" className="h-3.5 w-3.5" />
                   How I build for accessibility
@@ -1510,14 +1496,14 @@ function FounderSection() {
 
             {/* The person, and the rules. */}
             <div className="min-w-0">
-              <div className="flex items-center gap-5 border-t-[3px] border-line pt-5">
+              <div className="flex items-center gap-6">
                 <AuthorPortrait size={96} className="shrink-0" />
                 {/* Each pair is one div holding a dt then a dd, with the icon
                     inside the dt, the same shape lineup-summary.tsx uses. A div
                     between the dl and the pair is not a valid dl child. */}
-                <dl className="grid min-w-0 flex-1 gap-2.5">
+                <dl className="grid min-w-0 flex-1 gap-3">
                   <div className="min-w-0">
-                    <dt className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
+                    <dt className="ss-label flex items-center gap-1.5 text-ink-subtle">
                       <Trophy
                         aria-hidden="true"
                         className="h-3.5 w-3.5 shrink-0 text-accent"
@@ -1529,7 +1515,7 @@ function FounderSection() {
                     </dd>
                   </div>
                   <div className="min-w-0">
-                    <dt className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
+                    <dt className="ss-label flex items-center gap-1.5 text-ink-subtle">
                       <Layers
                         aria-hidden="true"
                         className="h-3.5 w-3.5 shrink-0 text-violet-ink"
@@ -1541,7 +1527,7 @@ function FounderSection() {
                     </dd>
                   </div>
                   <div className="min-w-0">
-                    <dt className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
+                    <dt className="ss-label flex items-center gap-1.5 text-ink-subtle">
                       <Headphones
                         aria-hidden="true"
                         className="h-3.5 w-3.5 shrink-0 text-accent"
@@ -1555,10 +1541,10 @@ function FounderSection() {
                 </dl>
               </div>
 
-              <h3 className="mt-6 text-xs font-semibold uppercase tracking-[0.18em] text-ink-subtle">
+              <h3 className="mt-8 text-[18px] font-bold text-ink">
                 The rules I ship every screen under
               </h3>
-              <ul role="list" className="mt-3 grid gap-3 sm:grid-cols-2">
+              <ul role="list" className="mt-4 grid gap-6 sm:grid-cols-2">
                 {BUILD_RULES.map((rule) => (
                   <BuildRuleCard key={rule.title} rule={rule} />
                 ))}
@@ -1574,16 +1560,15 @@ function FounderSection() {
 function BuildRuleCard({ rule }: { rule: BuildRule }) {
   const Icon = rule.icon;
   return (
-    <li className="border-t border-line pt-3">
-      {/* Left accent rail. Decorative. */}
+    <li className="border-t border-line-soft pt-4">
       <span
         aria-hidden="true"
-        className="flex h-9 w-9 items-center justify-center border-2 border-line"
+        className="flex h-9 w-9 items-center justify-center border border-line"
       >
         <Icon className="h-4 w-4" />
       </span>
-      <h4 className="mt-3 text-sm font-semibold text-ink">{rule.title}</h4>
-      <p className="mt-1 text-xs leading-relaxed text-ink-muted">{rule.body}</p>
+      <h4 className="mt-3 text-[18px] font-bold text-ink">{rule.title}</h4>
+      <p className="mt-1 text-sm leading-relaxed text-ink-muted">{rule.body}</p>
     </li>
   );
 }
@@ -1597,14 +1582,13 @@ function CtaSection({
 }) {
   return (
     <section aria-labelledby="cta-heading">
-      <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
+      <div className="ss-page pt-12 md:pt-16">
         <div
           className="relative"
         >
           {/* Nearly everything below (eyebrow, heading, copy, primary button) reads
               differently for a confirmed member, so the whole block sits behind one
-              Suspense boundary rather than three. The card's border, background wash
-              and hairline above are decorative and render immediately either way. */}
+              Suspense boundary rather than three. */}
           <Suspense fallback={<CtaContentFallback />}>
             <CtaContent memberContext={memberContext} />
           </Suspense>
@@ -1627,18 +1611,18 @@ async function CtaContent({
       </SectionEyebrow>
       <h2
         id="cta-heading"
-        className="ss-display text-[clamp(32px,4vw,44px)]"
+        className="ss-display mt-2 text-[28px] sm:text-[32px]"
       >
         {isMember
           ? "You're in the Discord. Now let the tools go to work."
           : "Real people in the Discord, real help on the clock."}
       </h2>
-      <p className="mt-3 max-w-2xl text-base leading-relaxed text-ink-muted">
+      <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-muted">
         {isMember
           ? "Thanks for being part of the crew, so we'll skip the invite. Everything we build is free and ready to use, from live draft help to trade grades and waiver bids. Drafting tonight? Connect your live Sleeper draft and let On The Clock call out your team's needs pick by pick."
           : "Jump into our Discord for free lineup, trade, and draft advice from real fantasy players, no matter how new you are. Drafting tonight? Connect your live Sleeper draft and let On The Clock call out your team's needs pick by pick. No paywall, ever."}
       </p>
-      <div className="mt-7 flex flex-wrap gap-3">
+      <div className="mt-8 flex flex-wrap items-center gap-3">
         <MemberHeroCta
           isMember={isMember}
           size="md"
@@ -1649,7 +1633,7 @@ async function CtaContent({
         />
         <Link
           href="/tools/on-the-clock"
-          className="ss-btn ss-btn-outline ss-btn-sm"
+          className="ss-btn ss-btn-outline"
         >
           <Timer aria-hidden="true" className="h-3.5 w-3.5" />
           Get live draft help
@@ -1660,14 +1644,14 @@ async function CtaContent({
             page. */}
         <Link
           href="/donate"
-          className="ss-btn ss-btn-outline ss-btn-sm"
+          className="ss-btn ss-btn-outline"
         >
           <HeartHandshake aria-hidden="true" className="h-3.5 w-3.5" />
           Support the site
         </Link>
         <Link
           href="/about"
-          className="inline-flex min-h-11 items-center gap-1.5 px-4 py-2.5 text-sm font-semibold text-ink-muted hover:text-ink"
+          className="inline-flex min-h-11 items-center gap-1.5 px-4 py-3 text-sm font-semibold text-ink-muted hover:text-ink"
         >
           Read about the project
         </Link>

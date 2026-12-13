@@ -35,7 +35,7 @@ export function RelayFilters({
       action={action}
       method="get"
       aria-label="Filter the reports"
-      className="mb-5 flex flex-wrap items-end gap-3 border-t border-line py-3"
+      className="mb-6 flex flex-wrap items-end gap-3 py-3"
     >
       {Object.entries(carry).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />

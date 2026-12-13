@@ -154,19 +154,19 @@ export default async function ManagerPulsePage() {
         {/* SignInCta carries its own <h2>, so this section is labeled by that
             heading rather than a second, redundant one wrapping it. */}
         <section aria-labelledby="mp-signin-heading" className="mt-8">
-          <div className="mx-auto max-w-2xl">
+          <div className="max-w-2xl">
             <SignInCta />
           </div>
         </section>
 
-        <section aria-labelledby="mp-sample-heading" className="mt-12">
+        <section aria-labelledby="mp-sample-heading" className="mt-12 md:mt-16">
           <h2
             id="mp-sample-heading"
-            className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl"
+            className="ss-display text-[28px] text-ink sm:text-[32px]"
           >
             What a report looks like
           </h2>
-          <p className="mt-2 max-w-2xl text-sm text-ink-muted">
+          <p className="mt-4 max-w-2xl text-sm text-ink-muted">
             Made-up numbers on a made-up manager, so you can see the shape of a
             real one before you sign in.
           </p>
@@ -174,7 +174,7 @@ export default async function ManagerPulsePage() {
             <SampleManagerReport />
           </div>
         </section>
-        <p className="mt-10 text-sm leading-relaxed text-ink-muted">
+        <p className="mt-12 text-sm leading-relaxed text-ink-muted">
           <Link
             href="/guides/how-ff-beacon-works"
             className="font-medium text-violet-ink underline-offset-4 hover:underline"

@@ -16,7 +16,7 @@ export default function LongShotError({ error, reset }: { error: Error & { diges
   return (
     <main id="main">
       <div className="mx-auto flex min-h-[60vh] max-w-2xl flex-col items-center justify-center px-4 py-20 sm:px-6 lg:px-8">
-        <div role="alert" className="w-full border-t-6 border-line pt-8 text-center">
+        <div role="alert" className="w-full py-12">
           <p className="ss-kicker mb-2">Long Shot</p>
           <h1 className="ss-display text-[clamp(32px,5vw,56px)] text-ink">The kick went wide</h1>
           <p className="mx-auto mt-3 max-w-md text-sm text-ink-muted">

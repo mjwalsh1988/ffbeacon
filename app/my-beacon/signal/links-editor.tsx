@@ -140,7 +140,6 @@ export function LinksEditor({ initialLinks }: { initialLinks: SignalLink[] }) {
     <form
       onSubmit={submit}
       aria-labelledby={headingId}
-      className="border-t-[3px] border-line pt-5"
     >
       <h3 id={headingId} className="sr-only">
         Custom links
@@ -156,7 +155,7 @@ export function LinksEditor({ initialLinks }: { initialLinks: SignalLink[] }) {
       </p>
 
       {rows.length === 0 ? (
-        <p className="mt-4 border-t-[3px] border-line pt-4 text-sm text-ink-muted">
+        <p className="mt-4 text-sm text-ink-muted">
           No links yet. Add your first one below.
         </p>
       ) : (
@@ -195,7 +194,7 @@ export function LinksEditor({ initialLinks }: { initialLinks: SignalLink[] }) {
         </span>
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center gap-4 border-t border-line pt-5">
+      <div className="mt-6 flex flex-wrap items-center gap-4">
         <button
           type="submit"
           disabled={pending || !dirty}

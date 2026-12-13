@@ -32,10 +32,10 @@ export default async function WebhooksPage() {
         <p className="ss-kicker">
           System Settings
         </p>
-        <h1 className="ss-display text-[clamp(40px,5vw,64px)] mt-1">
+        <h1 className="ss-display text-[clamp(40px,5vw,64px)] mt-2">
           Discord webhooks
         </h1>
-        <p className="mt-2 max-w-3xl text-sm text-ink-muted">
+        <p className="mt-4 max-w-3xl text-sm text-ink-muted">
           Manage the Discord incoming-webhook endpoints the site posts through
           (the Beacon Relay bot identity is applied automatically). Select which
           one the Beacon Brief uses on its Settings page. URLs are secret and

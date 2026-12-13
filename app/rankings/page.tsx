@@ -131,7 +131,7 @@ export default async function RankingsPage({
         {/* The page intro and the build-your-own link sit under the format
             list, which is the working control. */}
         <div className="mt-8 max-w-[70ch]">
-          <p className="text-[17px] leading-normal text-ink">
+          <p className="text-[17px] leading-relaxed text-ink">
             Pick your league&apos;s format to see every player ranked for its scoring, with the seven-day move beside each one. Every format has its own board, rebuilt nightly.
           </p>
           <div className="mt-4">
@@ -170,11 +170,11 @@ function FormatDirectory({
   return (
     <section
       aria-labelledby="format-directory-heading"
-      className="ss-rule-section mt-8 pt-4"
+      className="mt-8"
     >
       <h2
         id="format-directory-heading"
-        className="ss-display max-w-2xl text-[clamp(32px,4vw,44px)]"
+        className="ss-display max-w-2xl text-[28px] sm:text-[32px]"
       >
         Rankings built for your exact league.
       </h2>
@@ -183,7 +183,7 @@ function FormatDirectory({
         Each format below has its own page, with values priced for those rules.
       </p>
 
-      <div className="mt-10 grid gap-8 lg:grid-cols-2">
+      <div className="mt-8 grid gap-8 lg:grid-cols-2">
         <FormatGroup
           title="Dynasty and keeper"
           formats={dynasty}
@@ -203,12 +203,12 @@ function FormatDirectory({
       <div className="mt-8">
         <h3
           id="format-group-defenders"
-          className="ss-label ss-rule-section mb-0 pt-2 font-semibold text-ink-muted"
+          className="ss-label mb-2 font-semibold text-ink-muted"
         >
           Individual defensive players
         </h3>
         <ul aria-labelledby="format-group-defenders" role="list">
-          <li className="border-b border-line">
+          <li className="border-b border-line-soft">
             <Link
               href="/rankings/idp"
               className="flex min-h-11 items-center justify-between gap-4 py-3 text-base text-ink hover:bg-wash"
@@ -246,13 +246,13 @@ function FormatGroup({
     <div>
       <h3
         id={headingId}
-        className="ss-label ss-rule-section pt-2 font-semibold text-ink-muted"
+        className="ss-label mb-2 font-semibold text-ink-muted"
       >
         {title}
       </h3>
       <ul aria-labelledby={headingId} role="list">
         {formats.map((format) => (
-          <li key={format.slug} className="border-b border-line">
+          <li key={format.slug} className="border-b border-line-soft">
             <Link
               href={`/rankings/${format.slug}${linkQuery}`}
               aria-current={format.slug === currentSlug ? "true" : undefined}
@@ -284,15 +284,15 @@ function ChoosingAFormat() {
   return (
     <section
       aria-labelledby="choosing-a-format-heading"
-      className="ss-rule-section mt-12 max-w-3xl pt-4"
+      className="ss-section mt-12 max-w-3xl md:mt-16"
     >
       <h2
         id="choosing-a-format-heading"
-        className="ss-display text-[clamp(32px,4vw,44px)]"
+        className="ss-display text-[28px] sm:text-[32px]"
       >
         Which format is my league?
       </h2>
-      <div className="mt-4 space-y-4 text-base leading-relaxed text-ink-muted">
+      <div className="mt-6 space-y-4 text-base leading-relaxed text-ink-muted">
         <p>
           <strong className="font-semibold text-ink">Redraft, dynasty or best ball.</strong>{" "}
           A redraft league drafts a new team every season. A dynasty league keeps

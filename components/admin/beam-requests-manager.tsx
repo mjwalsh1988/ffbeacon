@@ -45,7 +45,7 @@ export function BeamRequestsManager({ initial }: { initial: BeamRequestRow[] }) 
 
   if (rows.length === 0) {
     return (
-      <p className="text-sm text-ink-muted border-t-3 border-line pt-4">
+      <p className="text-sm text-ink-muted">
         Nothing waiting. When someone uses the Help BEAM learn this button, it lands here.
       </p>
     );
@@ -94,7 +94,7 @@ export function BeamRequestsManager({ initial }: { initial: BeamRequestRow[] }) 
 
       <ul role="list" className="space-y-3">
         {rows.map((row) => (
-          <li key={row.id} className="border-t-3 border-line pt-4">
+          <li key={row.id} className="border-t border-line-soft pt-4">
             <p className="text-sm font-semibold text-ink">{row.question}</p>
             <p className="mt-1 text-xs text-ink-muted">
               {row.name}
@@ -112,7 +112,7 @@ export function BeamRequestsManager({ initial }: { initial: BeamRequestRow[] }) 
               {row.createdAtLabel}
             </p>
             {row.message && (
-              <p className="mt-2 text-sm leading-relaxed text-ink-muted border-t-3 border-line pt-4">
+              <p className="mt-2 text-sm leading-relaxed text-ink-muted">
                 {row.message}
               </p>
             )}

@@ -69,7 +69,7 @@ export function MarketCard({ view, market }: { view: BidView; market: MarketRead
   return (
     <section
       aria-labelledby={headingId}
-      className="border-t-3 border-line pt-4"
+      className="border-t border-line pt-6"
     >
       <h4
         id={headingId}
@@ -82,7 +82,7 @@ export function MarketCard({ view, market }: { view: BidView; market: MarketRead
         {lines.map((line) => (
           <li
             key={line}
-            className="border-b border-line py-2.5 text-base leading-normal text-ink-muted"
+            className="border-b border-line-soft py-3 text-base leading-normal text-ink-muted"
           >
             {line}
           </li>

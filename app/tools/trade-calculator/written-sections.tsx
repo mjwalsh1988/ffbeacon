@@ -124,7 +124,7 @@ function InfoCard({
   children: ReactNode;
 }) {
   return (
-    <div className="flex flex-col border-t-3 border-line pt-4">
+    <div className="flex flex-col border-t border-line pt-4">
       <h3 className="ss-display text-[26px] text-ink">{title}</h3>
       <div className="mt-4 flex-1 space-y-4 leading-relaxed text-ink-muted">{children}</div>
     </div>

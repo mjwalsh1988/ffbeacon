@@ -65,12 +65,12 @@ export function AssignTeamDialog({
     >
       {playerName && (
         <div className="px-4 pb-4 sm:px-6">
-          <div className="flex items-center gap-3 border-b border-line pb-4">
+          <div className="flex items-center gap-3 border-b border-line-soft pb-4">
             {player && (
               <PlayerHeadshot sleeperId={player.sleeperId} name="" size={44} />
             )}
             <div className="min-w-0">
-              <p className="text-base font-bold leading-tight text-ink">{playerName}</p>
+              <p className="text-base font-bold text-ink">{playerName}</p>
               {player && (
                 <p className="mt-0.5 text-xs text-ink-muted">
                   <span aria-hidden="true">
@@ -101,7 +101,7 @@ export function AssignTeamDialog({
                     type="button"
                     onClick={() => onAssign(slot)}
                     aria-current={current ? "true" : undefined}
-                    className={`ss-seg w-full justify-between gap-2 py-2.5 text-left ${
+                    className={`ss-seg w-full justify-between gap-2 py-3 text-left ${
                       mine && !current ? "ss-row-mine" : ""
                     }`}
                   >

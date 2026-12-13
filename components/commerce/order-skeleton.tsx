@@ -5,7 +5,7 @@
 
 export function OrderSkeleton({ label }: { label: string }) {
   return (
-    <div aria-busy="true" className="overflow-hidden border-t-3 border-line">
+    <div aria-busy="true" className="overflow-hidden border-t border-line">
       <p role="status" className="px-5 pt-7 text-sm text-ink-muted sm:px-8">
         {label}
       </p>

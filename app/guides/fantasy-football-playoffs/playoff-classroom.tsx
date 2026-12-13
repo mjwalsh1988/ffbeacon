@@ -149,10 +149,10 @@ export function OddsWorksheet() {
 
   return (
     <div
-      className="border-t-3 border-line"
+      className="border-t border-line"
     >
       <div className="pt-4">
-        <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
+        <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">
           Try it: the playoff odds worksheet
         </h3>
         <p className="mt-1 text-xs leading-relaxed text-ink-subtle">
@@ -266,8 +266,8 @@ export function OddsWorksheet() {
         {/* Only the one-line result is live. Arrowing through a closed select
             on Windows fires a change per option, and a region holding the
             whole panel would re-read it for every value passed. */}
-        <div className="mt-4 border-y-[3px] border-line py-3">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+        <div className="mt-4 border-y border-line-soft py-3">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-subtle">
             In this model
           </p>
           <p
@@ -345,8 +345,8 @@ export function FloorOrCeiling() {
   const complete = answered === QUIZ.length;
 
   return (
-    <div className="border-t-[3px] border-line pt-4">
-      <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-violet-ink">
+    <div className="border-t border-line pt-4">
+      <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-violet-ink">
         Try it: floor or ceiling?
       </h3>
       <p className="mt-1 text-xs text-ink-subtle">
@@ -413,10 +413,10 @@ export function FloorOrCeiling() {
                 className={`mt-2 min-h-[1.5rem] text-sm leading-relaxed ${
                   choice === null
                     ? ""
-                    : `border-l-4 bg-ground px-3 py-2 ${
+                    : `border-l bg-ground px-3 py-2 ${
                         isRight
-                          ? "border-line"
-                          : "border-line"
+                          ? "border-line-soft"
+                          : "border-line-soft"
                       }`
                 }`}
               >
@@ -474,7 +474,7 @@ export function PlayoffChecklist() {
   const done = checked.filter(Boolean).length;
 
   return (
-    <fieldset className="border-t-[3px] border-line pt-4">
+    <fieldset className="border-t border-line pt-4">
       <legend className="px-1 text-sm font-semibold text-ink">
         The eight checks
       </legend>

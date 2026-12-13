@@ -19,10 +19,10 @@ const STATE_WORD: Record<StepState, string> = {
 };
 
 const BAR: Record<StepState, string> = {
-  complete: "border-line",
-  current: "border-violet-ink",
-  upcoming: "border-dashed border-ink-subtle",
-  failed: "border-flare-ink",
+  complete: "border-l-3 sm:border-t-3 border-line",
+  current: "border-l-3 sm:border-t-3 border-violet-ink",
+  upcoming: "border-l sm:border-t border-dashed border-ink-subtle",
+  failed: "border-l-3 sm:border-t-3 border-flare-ink",
 };
 
 function Mark({ state }: { state: StepState }) {
@@ -49,7 +49,7 @@ export function OrderProgress({
         <li
           key={step.key}
           aria-current={step.state === "current" ? "step" : undefined}
-          className={`min-w-0 border-l-6 pb-4 pl-3 last:pb-0 sm:flex-1 sm:border-l-0 sm:border-t-6 sm:pb-0 sm:pl-0 sm:pr-4 sm:pt-2 sm:last:pr-0 ${BAR[step.state]}`}
+          className={`min-w-0 pb-4 pl-3 last:pb-0 sm:flex-1 sm:border-l-0 sm:pb-0 sm:pl-0 sm:pr-4 sm:pt-2 sm:last:pr-0 ${BAR[step.state]}`}
         >
           <p
             className={`flex items-center gap-1.5 text-sm font-semibold ${
@@ -63,7 +63,7 @@ export function OrderProgress({
             </span>
           </p>
           {times[step.key] && (
-            <p className="ss-fig mt-0.5 text-[11px] text-ink-muted">{times[step.key]}</p>
+            <p className="ss-fig mt-1 text-xs text-ink-muted">{times[step.key]}</p>
           )}
         </li>
       ))}

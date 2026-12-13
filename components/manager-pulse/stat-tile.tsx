@@ -56,7 +56,7 @@ export function StatTile({
         : "text-ink";
 
   return (
-    <div className={hero ? "border-t-3 border-line pt-3" : "pt-1"}>
+    <div>
       <p
         className={`ss-label font-semibold ${
           hero ? "text-accent" : "text-ink-subtle"

@@ -87,7 +87,7 @@ const EMPTY_COPY: Record<BoardEmptyReason, { heading: string; body: string }> = 
 function EmptyBoard({ reason }: { reason: BoardEmptyReason }) {
   const copy = EMPTY_COPY[reason];
   return (
-    <div className="border-t-3 border-line pt-4">
+    <div>
       <div className="flex items-start gap-3">
         <div className="min-w-0">
           <h3 className="text-[20px] font-bold text-ink">{copy.heading}</h3>
@@ -136,10 +136,10 @@ export function WaiverBoardPanel({
   if (board.emptyReason) {
     return (
       <section aria-labelledby={headingId}>
-        <h2 id={headingId} className="ss-display text-[34px] text-ink sm:text-[40px]">
+        <h2 id={headingId} className="ss-display text-[28px] text-ink sm:text-[32px]">
           {heading}
         </h2>
-        <div className="mt-5">
+        <div className="mt-6">
           <EmptyBoard reason={board.emptyReason} />
         </div>
       </section>
@@ -177,7 +177,7 @@ export function WaiverBoardPanel({
       content: (
         <>
           <div className="mb-2 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
-            <h3 className="ss-display text-[26px] text-ink">
+            <h3 className="ss-display text-[22px] text-ink sm:text-[24px]">
               {GROUP_HEADING[position]}
               <span className="ss-fig ml-2 text-[16px] font-semibold text-ink-muted">
                 {total}
@@ -204,12 +204,12 @@ export function WaiverBoardPanel({
   const initialKey = activePosition ?? tabs[0]?.key ?? "RB";
 
   return (
-    <section aria-labelledby={headingId} className="ss-rule-section pt-4">
+    <section aria-labelledby={headingId} className="ss-section">
       <div>
         <p className="ss-kicker">Week {board.week} board</p>
         <h2
           id={headingId}
-          className="ss-display mt-2 scroll-mt-4 text-[34px] text-ink sm:text-[44px]"
+          className="ss-display mt-2 scroll-mt-4 text-[28px] text-ink sm:text-[32px]"
         >
           {heading}
         </h2>

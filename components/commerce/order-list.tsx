@@ -63,7 +63,7 @@ function CustomerRow({ row }: { row: OrderListRow }) {
       <Link href={`/my-beacon/orders/${row.id}` as Route} className={ROW_LINK}>
         <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
           <span className="font-mono text-sm font-bold tabular-nums text-ink">{row.order_number}</span>
-          <span className="font-mono text-[11px] text-ink-muted">{formatEasternDate(row.created_at)}</span>
+          <span className="font-mono text-xs text-ink-muted">{formatEasternDate(row.created_at)}</span>
         </span>
         <span className="mt-1 block text-sm font-semibold text-ink">{row.product_name}</span>
         <span className="block break-words text-sm text-ink-muted">{listSubjectLine(row)}</span>

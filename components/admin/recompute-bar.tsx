@@ -14,7 +14,7 @@ export function RecomputeBar({ stale, lastRunLabel }: { stale: boolean; lastRunL
   const [msg, setMsg] = useState<string | null>(null);
 
   return (
-    <div className="sm:flex sm:items-center sm:justify-between sm:gap-4 border-t-3 border-line pt-4">
+    <div className="sm:flex sm:items-center sm:justify-between sm:gap-4 border-t border-line pt-4">
       <div className="min-w-0">
         <p className="font-semibold text-ink">Board recompute</p>
         <p className="mt-0.5 text-sm text-ink-muted">

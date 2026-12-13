@@ -100,18 +100,15 @@ export function BookmarksManager({
   const barBusy = busyId === "bar";
 
   return (
-    <div className="space-y-6">
-      <section
-        aria-labelledby="bookmark-bar-setting-heading"
-        className="border-t-3 border-line pt-4"
-      >
+    <div className="ss-stack">
+      <section aria-labelledby="bookmark-bar-setting-heading">
         <h3
           id="bookmark-bar-setting-heading"
-          className="text-base font-semibold text-ink"
+          className="ss-display text-[22px] text-ink sm:text-[24px]"
         >
           The bookmark bar
         </h3>
-        <p className="mt-1 max-w-2xl text-sm leading-relaxed text-ink-muted">
+        <p className="mt-4 max-w-[65ch] text-[15px] leading-relaxed text-ink-muted">
           When this is on, your bookmarks sit in a bar under the header on a
           wide screen. Turning it off hides the bar and keeps every bookmark:
           the bookmark button in the header opens the same list at any width.
@@ -129,7 +126,7 @@ export function BookmarksManager({
             if (barBusy) return;
             void setBarEnabled(!barEnabled);
           }}
-          className="mt-4 inline-flex min-h-11 items-center gap-3 border-2 border-line bg-ground px-3 text-sm font-semibold text-ink hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:opacity-60"
+          className="mt-6 inline-flex min-h-11 items-center gap-3 border border-line bg-ground px-3 text-sm font-semibold text-ink hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:opacity-60"
         >
           <span
             aria-hidden="true"
@@ -154,14 +151,14 @@ export function BookmarksManager({
       </section>
 
       {bookmarks.length === 0 ? (
-        <div className="flex items-start gap-4 border-y border-line py-5">
+        <div className="flex items-start gap-4 py-12">
           <Bookmark
             aria-hidden="true"
             className="h-5 w-5 shrink-0 text-accent"
           />
           <div>
-            <p className="text-base font-semibold text-ink">Nothing saved yet.</p>
-            <p className="mt-1 text-sm leading-relaxed text-ink-muted">
+            <p className="ss-display text-[22px] text-ink sm:text-[24px]">Nothing saved yet.</p>
+            <p className="mt-4 max-w-[65ch] text-[15px] leading-relaxed text-ink-muted">
               Go to a page you use often, a league, a draft, a player, and press
               the bookmark button at the right-hand end of the breadcrumb bar.
               You can also add one by hand below.
@@ -172,19 +169,19 @@ export function BookmarksManager({
         <section aria-labelledby="bookmark-list-heading">
           <h3
             id="bookmark-list-heading"
-            className="text-base font-semibold text-ink"
+            className="ss-display text-[22px] text-ink sm:text-[24px]"
           >
             {`${bookmarks.length} bookmark${bookmarks.length === 1 ? "" : "s"}, in bar order`}
           </h3>
 
-          <ul ref={listRef} role="list" className="mt-4 border-t-3 border-line">
+          <ul ref={listRef} role="list" className="mt-6">
             {bookmarks.map((bookmark, index) => {
               const busy = busyId === bookmark.id;
               return (
                 <li
                   key={bookmark.id}
                   aria-busy={busy || undefined}
-                  className="flex flex-wrap items-center gap-2 border-b border-line py-3"
+                  className="flex flex-wrap items-center gap-3 border-b border-line-soft py-4 last:border-b-0"
                 >
                   <span
                     aria-hidden="true"
@@ -206,7 +203,7 @@ export function BookmarksManager({
                     </span>
                   </span>
 
-                  <span className="flex shrink-0 items-center gap-1">
+                  <span className="flex shrink-0 items-center gap-2">
                     <RowButton
                       label={`Move ${bookmark.label} up, to position ${index}`}
                       icon={ArrowUp}
@@ -350,20 +347,20 @@ function AddBookmarkForm({
   const blocked = busy || full;
 
   return (
-    <section
-      aria-labelledby="add-bookmark-heading"
-      className="border-t-3 border-line pt-4"
-    >
-      <h3 id="add-bookmark-heading" className="text-base font-semibold text-ink">
+    <section aria-labelledby="add-bookmark-heading" className="ss-section">
+      <h3
+        id="add-bookmark-heading"
+        className="ss-display text-[22px] text-ink sm:text-[24px]"
+      >
         Add a bookmark by hand
       </h3>
-      <p className="mt-1 max-w-2xl text-sm leading-relaxed text-ink-muted">
+      <p className="mt-4 max-w-[65ch] text-[15px] leading-relaxed text-ink-muted">
         Paste an FF Beacon link, or type the part after the domain, like
         /tools/faab. Links to other sites are not accepted.
       </p>
 
       <form
-        className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
+        className="mt-6 grid gap-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
         onSubmit={async (event) => {
           event.preventDefault();
           if (blocked) return;
@@ -459,14 +456,14 @@ function AddBookmarkForm({
       </form>
 
       {full && (
-        <p id="add-bookmark-full" className="mt-3 text-sm text-ink-muted">
+        <p id="add-bookmark-full" className="mt-4 text-sm text-ink-muted">
           {`You have all ${MAX_BOOKMARKS} bookmarks. Remove one to make room.`}
         </p>
       )}
       <p
         id="add-bookmark-error"
         role="alert"
-        className={error ? "mt-3 text-sm text-signal-danger" : "sr-only"}
+        className={error ? "mt-4 text-sm text-signal-danger" : "sr-only"}
       >
         {error ?? ""}
       </p>
@@ -510,7 +507,7 @@ function RowButton({
       }}
       aria-disabled={unavailable || busy || undefined}
       aria-label={label}
-      className={`inline-flex h-11 w-11 shrink-0 items-center justify-center border-2 border-line hover:bg-wash aria-disabled:opacity-30 ${
+      className={`inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line hover:bg-wash aria-disabled:opacity-30 ${
         danger ? "text-signal-danger" : "text-ink-muted hover:text-ink"
       }`}
     >

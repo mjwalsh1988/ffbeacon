@@ -22,12 +22,12 @@ export function BeaconPageShell({
   return (
     <div className="space-y-8">
       <BeaconSubNav />
-      <header className="ss-rule-page pt-4">
+      <header>
         <p className="ss-kicker">
           Values, Rankings, & Sources
         </p>
         <h1 className="ss-display mt-2 text-[clamp(40px,5vw,64px)]">{title}</h1>
-        <p className="mt-3 max-w-2xl text-ink-muted">{description}</p>
+        <p className="mt-4 max-w-2xl text-ink-muted">{description}</p>
       </header>
       {recompute && <RecomputeBar stale={recompute.stale} lastRunLabel={recompute.lastRunLabel} />}
       {children}

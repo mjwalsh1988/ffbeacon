@@ -385,7 +385,7 @@ export function RankingsTable({
                     {positional ? row.position_rank : row.overall_rank}
                   </span>
                   {positional && (
-                    <span className="mt-0.5 block text-[11px] leading-tight text-ink-subtle md:hidden">
+                    <span className="mt-1 block text-xs leading-snug text-ink-subtle md:hidden">
                       OVR {row.overall_rank}
                     </span>
                   )}
@@ -402,7 +402,7 @@ export function RankingsTable({
                     onClick={() => setOpenRow(row)}
                     aria-haspopup="dialog"
                     aria-label={`Open details for ${row.name}`}
-                    className="flex w-full items-center gap-2.5 text-left md:hidden"
+                    className="flex w-full items-center gap-3 text-left md:hidden"
                   >
                     <PlayerHeadshot
                       sleeperId={row.sleeper_id}
@@ -449,7 +449,7 @@ export function RankingsTable({
                       </span>
                     )}
                   </div>
-                  <div className="hidden items-center gap-2.5 md:flex">
+                  <div className="hidden items-center gap-3 md:flex">
                     <PlayerHeadshot
                       sleeperId={row.sleeper_id}
                       position={row.position}
@@ -714,7 +714,7 @@ function PlayerDetailSheet({
     >
       {row && (
         <>
-          <header className="flex items-start gap-3 px-5 pt-4">
+          <header className="flex items-start gap-3 px-6 pt-6">
             <PlayerHeadshot
               sleeperId={row.sleeper_id}
               position={row.position}
@@ -751,7 +751,7 @@ function PlayerDetailSheet({
 
           <section
             aria-label="Player metrics"
-            className="grid grid-cols-2 gap-2 px-5 pt-5"
+            className="grid grid-cols-2 gap-3 px-6 pt-6"
           >
             <MetricTile label="Overall rank" value={`#${row.overall_rank}`} />
             <MetricTile
@@ -782,7 +782,7 @@ function PlayerDetailSheet({
               row.high_30d !== undefined &&
               row.low_30d !== null &&
               row.low_30d !== undefined && (
-                <div className="col-span-2 border-t border-line py-2.5">
+                <div className="col-span-2 border-t border-line-soft py-3">
                   <p className="ss-label font-semibold text-ink-subtle">
                     30-day range
                   </p>
@@ -799,7 +799,7 @@ function PlayerDetailSheet({
               )}
           </section>
 
-          <div className="mt-5 flex flex-col gap-2 px-5">
+          <div className="mt-6 flex flex-col gap-3 px-6 pb-6">
             <Link
               href={`/players/${row.slug}`}
               onClick={onClose}
@@ -829,7 +829,7 @@ function MetricTile({
   value: React.ReactNode;
 }) {
   return (
-    <div className="border-t border-line py-2.5">
+    <div className="border-t border-line-soft py-3">
       <p className="ss-label font-semibold text-ink-subtle">{label}</p>
       <p className="mt-1 font-mono text-base font-semibold tabular-nums text-ink">
         {value}

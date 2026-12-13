@@ -66,7 +66,7 @@ function MoverList({
                   <span className="block truncate text-base font-bold text-ink group-hover:underline">
                     {mover.name}
                   </span>
-                  <span className="block text-sm leading-tight text-ink-muted">
+                  <span className="block text-sm leading-snug text-ink-muted">
                     {mover.position}
                     {mover.team ? `, ${mover.team}` : ""}
                     {mover.rankChange !== null && mover.rankChange !== 0
@@ -103,16 +103,16 @@ function WindowColumn({
   return (
     <section
       aria-labelledby={`${idPrefix}-heading`}
-      className="ss-rule-section min-w-0 pt-3"
+      className="min-w-0"
     >
       <h3
         id={`${idPrefix}-heading`}
-        className="ss-display text-[34px] text-ink"
+        className="ss-display text-[22px] text-ink sm:text-[24px]"
       >
         {windowLabel}
       </h3>
-      <p className="mt-2 text-base leading-snug text-ink-muted">{note}</p>
-      <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-1 lg:gap-4">
+      <p className="mt-4 text-base leading-relaxed text-ink-muted">{note}</p>
+      <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-1">
         <MoverList
           movers={movers.risers}
           direction="up"
@@ -150,7 +150,7 @@ export function MarketMovers({
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2
           id="market-movers-heading"
-          className="ss-display text-[clamp(32px,4vw,44px)] text-ink"
+          className="ss-display text-[28px] text-ink sm:text-[32px]"
         >
           Market movers
         </h2>
@@ -160,7 +160,7 @@ export function MarketMovers({
         </p>
       </div>
 
-      <div className="mt-4 grid gap-8 lg:grid-cols-2">
+      <div className="mt-6 grid gap-8 lg:grid-cols-2">
         {week.considered > 0 && (
           <WindowColumn
             movers={week}

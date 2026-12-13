@@ -66,7 +66,7 @@ function DeltaLine({
   // aria-label stays terse; multi-stat columns (QB Cmp/Att) name each one.
   const multi = parts.length > 1;
   return (
-    <span className="mt-0.5 flex items-center justify-end gap-1 font-mono text-[10px] tabular-nums">
+    <span className="mt-1 flex items-center justify-end gap-1 font-mono text-xs tabular-nums">
       {parts.map(({ m, delta }, i) => {
         const tone = deltaTone(delta, m.digits, m.lowerIsBetter);
         return (
@@ -159,27 +159,27 @@ export function GameLogTable({
         <table className="ss-table min-w-[760px] text-sm">
           <thead className="text-left text-ink-subtle">
             <tr>
-              <th scope="col" className="px-3 py-2 font-semibold">
+              <th scope="col" className="font-semibold">
                 Wk
               </th>
-              <th scope="col" className="px-3 py-2 font-semibold">
+              <th scope="col" className="font-semibold">
                 Opp
               </th>
               {cols.map((c) => (
-                <th key={c.label} scope="col" className="px-3 py-2 text-right font-semibold">
+                <th key={c.label} scope="col" className="text-right font-semibold">
                   {c.label}
                 </th>
               ))}
-              <th scope="col" className="px-3 py-2 text-right font-semibold">
+              <th scope="col" className="text-right font-semibold">
                 Snap%
               </th>
-              <th scope="col" className="px-3 py-2 text-right font-semibold">
+              <th scope="col" className="text-right font-semibold">
                 {scoringLabel}
               </th>
-              <th scope="col" className="px-3 py-2 text-right font-semibold">
+              <th scope="col" className="text-right font-semibold">
                 Proj
               </th>
-              <th scope="col" className="px-3 py-2 text-right font-semibold">
+              <th scope="col" className="text-right font-semibold">
                 +/-
               </th>
             </tr>
@@ -193,30 +193,30 @@ export function GameLogTable({
                 <tr key={`${r.season}-${r.week}`} className="align-top hover:bg-wash">
                   <th
                     scope="row"
-                    className="whitespace-nowrap px-3 py-2 text-left font-mono font-medium text-ink"
+                    className="whitespace-nowrap text-left font-mono font-medium text-ink"
                   >
                     {r.week}
                   </th>
-                  <td className="px-3 py-2 text-ink-muted">{r.opponent ?? "-"}</td>
+                  <td className="text-ink-muted">{r.opponent ?? "-"}</td>
                   {cols.map((c) => (
-                    <td key={c.label} className="px-3 py-2 text-right">
+                    <td key={c.label} className="text-right">
                       <span className="block font-mono tabular-nums text-ink-muted">
                         {c.get(line)}
                       </span>
                       {compare && <DeltaLine col={c} actual={line} proj={r.proj_line} />}
                     </td>
                   ))}
-                  <td className="px-3 py-2 text-right font-mono tabular-nums text-ink-muted">
+                  <td className="text-right font-mono tabular-nums text-ink-muted">
                     {snap}
                   </td>
-                  <td className="px-3 py-2 text-right font-mono font-semibold tabular-nums text-ink">
+                  <td className="text-right font-mono font-semibold tabular-nums text-ink">
                     {r.pts_active.toFixed(1)}
                   </td>
-                  <td className="px-3 py-2 text-right font-mono tabular-nums text-ink-subtle">
+                  <td className="text-right font-mono tabular-nums text-ink-subtle">
                     {r.proj_active != null ? r.proj_active.toFixed(1) : "-"}
                   </td>
                   <td
-                    className={`px-3 py-2 text-right font-mono font-semibold tabular-nums ${
+                    className={`text-right font-mono font-semibold tabular-nums ${
                       delta == null
                         ? "text-ink-subtle"
                         : delta >= 0
@@ -260,17 +260,17 @@ export function GameLogTable({
                 >
                   <th
                     scope="row"
-                    className="whitespace-nowrap px-3 py-2 text-left font-mono font-medium text-ink-subtle"
+                    className="whitespace-nowrap text-left font-mono font-medium text-ink-subtle"
                   >
                     {p.week}
                   </th>
-                  <td className="px-3 py-2 text-ink-subtle">
+                  <td className="text-ink-subtle">
                     {p.isBye ? (
                       <span className="ss-label font-semibold text-ink-subtle">
                         Bye week
                       </span>
                     ) : (
-                      <span className="flex items-center gap-1.5">
+                      <span className="flex items-center gap-2">
                         {p.opponent ?? "-"}
                         {live && <LiveMarker />}
                         {!live && <span className="sr-only">, not played yet</span>}
@@ -284,7 +284,7 @@ export function GameLogTable({
                   {cols.map((c) => (
                     <td
                       key={c.label}
-                      className="px-3 py-2 text-right font-mono tabular-nums text-ink-subtle"
+                      className="text-right font-mono tabular-nums text-ink-subtle"
                     >
                       -
                     </td>
@@ -292,7 +292,7 @@ export function GameLogTable({
                   {[0, 1, 2, 3].map((i) => (
                     <td
                       key={`tail-${i}`}
-                      className="px-3 py-2 text-right font-mono tabular-nums text-ink-subtle"
+                      className="text-right font-mono tabular-nums text-ink-subtle"
                     >
                       -
                     </td>

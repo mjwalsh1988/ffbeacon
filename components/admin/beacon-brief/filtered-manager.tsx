@@ -113,7 +113,7 @@ export function FilteredManager({ items }: { items: FilteredItem[] }) {
           return (
             <li
               key={item.id}
-              className="border-t-3 border-line pt-4"
+              className="border-t border-line-soft pt-4"
             >
               <PostContext post={item.post} label="Filtered post" />
               <p className="font-medium text-ink">

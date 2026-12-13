@@ -90,9 +90,9 @@ export async function PlayerDetailPanel({
     return (
       <section
         aria-labelledby="player-detail-heading"
-        className="mt-6 border-t-3 border-line pt-4"
+        className="mt-6"
       >
-        <h2 id="player-detail-heading" className="ss-display text-[clamp(24px,3vw,32px)]">
+        <h2 id="player-detail-heading" className="ss-display text-[28px] sm:text-[32px]">
           Player not found
         </h2>
         <p className="mt-2 text-sm text-ink-muted">
@@ -159,11 +159,11 @@ export async function PlayerDetailPanel({
   return (
     <section
       aria-labelledby="player-detail-heading"
-      className="mt-6 border-t-3 border-line pt-4"
+      className="mt-6"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id="player-detail-heading" className="ss-display text-[clamp(24px,3vw,32px)]">
+          <h2 id="player-detail-heading" className="ss-display text-[28px] sm:text-[32px]">
             {displayName}
             <span className="ml-2 text-sm font-normal text-ink-muted">
               {player.position}
@@ -188,7 +188,7 @@ export async function PlayerDetailPanel({
       </h3>
       <ul role="list" className="mt-2 space-y-3">
         {result.checks.map((check) => (
-          <li key={check.key} className="border-t-3 border-line pt-4">
+          <li key={check.key} className="border-t border-line-soft pt-4 first:border-t-0 first:pt-0">
             <p className="text-sm text-ink">
               <span
                 className={`mr-2 ${checkChipClass(check.pass)}`}
@@ -219,7 +219,7 @@ export async function PlayerDetailPanel({
       <h3 className="mt-4 text-sm font-semibold uppercase tracking-wide text-ink-subtle">
         Admin hide state
       </h3>
-      <div className="mt-2 text-sm text-ink-muted border-t-3 border-line pt-4">
+      <div className="mt-2 text-sm text-ink-muted">
         <p>
           Hidden: <span className="font-semibold text-ink">{isHidden ? "Yes" : "No"}</span>
         </p>

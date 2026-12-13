@@ -20,7 +20,7 @@ import type { GuidePlayerLine } from "@/lib/guides/idp-seasons";
 import { MIN_GAMES, type StabilityFigure } from "@/lib/guides/idp-stability";
 import { REPEATS_AT, chaseOrIgnore } from "@/lib/guides/idp-scarcity";
 
-const PANEL = "mt-6 border-t-[3px] border-line pt-4";
+const PANEL = "mt-6 border-t border-line pt-4";
 const RADIO = (checked: boolean) =>
   `flex min-h-11 cursor-pointer items-center gap-2 border px-3 py-2 text-sm transition-colors focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus ${
     checked

@@ -77,13 +77,13 @@ export default async function RelayPermalinkPage({ params }: PageProps) {
       return (
         <main id="main">
           <PageBody>
-            <h1 className="ss-display text-[clamp(32px,4.5vw,56px)]">This report was retracted</h1>
-            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-muted">
+            <h1 className="ss-display text-[clamp(36px,5vw,60px)]">This report was retracted</h1>
+            <p className="mt-4 max-w-2xl text-[17px] leading-relaxed text-ink-muted">
               The original report was removed by its author, so it is no longer shown here.
             </p>
             <Link
               href="/brief"
-              className="ss-btn ss-btn-outline ss-btn-sm mt-6 gap-1.5"
+              className="ss-btn ss-btn-outline ss-btn-sm mt-6 gap-2"
             >
               <ArrowLeft aria-hidden="true" className="h-4 w-4" />
               Back to The Beacon Brief
@@ -101,8 +101,8 @@ export default async function RelayPermalinkPage({ params }: PageProps) {
     <main id="main">
       <SetBreadcrumbLabel value={relay.headline} />
       <PageBody>
-        <div className="mx-auto max-w-3xl">
-          <p className="mb-4 text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">
+        <div>
+          <p className="ss-kicker mb-4">
             The Beacon Brief, one report
           </p>
           {/* The card headline IS the page title, so it is the h1 itself. An
@@ -110,7 +110,7 @@ export default async function RelayPermalinkPage({ params }: PageProps) {
               the document's first heading below an h2. */}
           <RelayCard relay={relay} headingLevel={1} isPermalinkPage />
           <RelayChain earlier={chain.earlier} later={chain.later} />
-          <div className="mt-10">
+          <div className="mt-12">
             <Link
               href="/brief"
               className="ss-btn ss-btn-outline ss-btn-sm"

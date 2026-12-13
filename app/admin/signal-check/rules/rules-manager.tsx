@@ -207,7 +207,7 @@ export function RulesManager({
 
       {/* Rulesets */}
       <section aria-labelledby="rulesets-heading">
-        <h2 id="rulesets-heading" className="ss-display text-[clamp(24px,3vw,32px)]">
+        <h2 id="rulesets-heading" className="ss-display text-[28px] sm:text-[32px]">
           Rulesets
         </h2>
         <div className="mt-3 overflow-x-auto ss-scroll">
@@ -299,23 +299,23 @@ export function RulesManager({
 
       {/* Draft rules */}
       <section aria-labelledby="rules-heading">
-        <h2 id="rules-heading" className="ss-display text-[clamp(24px,3vw,32px)]">
+        <h2 id="rules-heading" className="ss-display text-[28px] sm:text-[32px]">
           Rules in the draft
         </h2>
         {!draft ? (
           <p className="mt-2 text-sm text-ink-muted">Create a draft ruleset above to add rules.</p>
         ) : (
-          <div className="mt-3 space-y-3">
-            <ul role="list" className="space-y-2">
+          <div className="mt-6 space-y-6">
+            <ul role="list">
               {draftRules.length === 0 ? (
-                <li className="border-dashed text-sm text-ink-subtle border-t-3 border-line pt-4">
+                <li className="py-4 text-sm text-ink-subtle">
                   No rules yet.
                 </li>
               ) : (
                 draftRules.map((r) => (
                   <li
                     key={r.id}
-                    className="flex items-center justify-between gap-3 border-t-3 border-line pt-4"
+                    className="flex items-center justify-between gap-3 border-b border-line-soft py-4"
                   >
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-medium text-ink">
@@ -410,7 +410,6 @@ function RuleForm({
         e.preventDefault();
         onSubmit();
       }}
-      className="border-t-3 border-line pt-4"
     >
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="sm:col-span-2">

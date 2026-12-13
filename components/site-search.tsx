@@ -311,14 +311,14 @@ export function SiteSearch() {
             />
             <div
               ref={dialogRef}
-              className="relative mt-[8vh] flex max-h-[80vh] w-full max-w-xl flex-col overflow-hidden border-2 border-line bg-ground"
+              className="relative mt-[8vh] flex max-h-[80vh] w-full max-w-xl flex-col overflow-hidden border border-line bg-ground"
             >
               <h2 id={titleId} className="sr-only">
                 Search FF Beacon
               </h2>
 
               {/* Search field row */}
-              <div className="flex items-center gap-2 border-b-2 border-line px-4 py-2">
+              <div className="flex items-center gap-3 border-b border-line-soft px-4 py-2">
                 <Search
                   aria-hidden="true"
                   className="h-5 w-5 shrink-0 text-ink-subtle"
@@ -515,7 +515,7 @@ function OptionRow({
           e.preventDefault();
           onNavigate();
         }}
-        className={`flex min-h-11 items-center gap-3 px-4 py-2.5 transition-colors ${
+        className={`flex min-h-11 items-center gap-3 px-4 py-3 transition-colors ${
           active ? "bg-wash" : ""
         }`}
       >

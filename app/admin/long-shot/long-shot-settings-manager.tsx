@@ -118,7 +118,7 @@ export function LongShotSettingsManager({ initialSettings }: { initialSettings: 
       }}
       className="space-y-6"
     >
-      <fieldset className="space-y-4 border-t-3 border-line pt-4">
+      <fieldset className="space-y-4 border-t border-line-soft pt-4">
         <legend className="px-1 text-sm font-semibold text-ink">Switches</legend>
         <Toggle label="Game on" help="Off shows a paused panel and every route answers 503." checked={s.game_enabled} onChange={(v) => set((d) => void (d.game_enabled = v))} />
         <Toggle label="Film Room on" help="Off hides the Film Room button and refuses Film Room starts." checked={s.film_room_enabled} onChange={(v) => set((d) => void (d.film_room_enabled = v))} />
@@ -126,13 +126,13 @@ export function LongShotSettingsManager({ initialSettings }: { initialSettings: 
         <Toggle label="Hide admins from the boards" help="Keep on: an admin who opens Today's room has seen answers." checked={s.leaderboards.hide_admin_users} onChange={(v) => set((d) => void (d.leaderboards.hide_admin_users = v))} />
       </fieldset>
 
-      <fieldset className="grid gap-4 sm:grid-cols-2 border-t-3 border-line pt-4">
+      <fieldset className="grid gap-4 sm:grid-cols-2 border-t border-line-soft pt-4">
         <legend className="px-1 text-sm font-semibold text-ink">Clock</legend>
         <NumberField label="Seconds per prompt" help={`${B.timer_seconds.min} to ${B.timer_seconds.max}. Frozen on each attempt when it starts.`} value={s.timer.seconds} onChange={(v) => set((d) => void (d.timer.seconds = v))} />
         <NumberField label="Grace seconds" help={`${B.grace_seconds.min} to ${B.grace_seconds.max}. Absorbs network latency; never shown to players.`} value={s.timer.grace_seconds} onChange={(v) => set((d) => void (d.timer.grace_seconds = v))} />
       </fieldset>
 
-      <fieldset className="grid gap-4 sm:grid-cols-2 border-t-3 border-line pt-4">
+      <fieldset className="grid gap-4 sm:grid-cols-2 border-t border-line-soft pt-4">
         <legend className="px-1 text-sm font-semibold text-ink">History pool</legend>
         <NumberField
           label="Oldest season asked about"
@@ -142,7 +142,7 @@ export function LongShotSettingsManager({ initialSettings }: { initialSettings: 
         />
       </fieldset>
 
-      <fieldset className="grid gap-4 sm:grid-cols-2 border-t-3 border-line pt-4">
+      <fieldset className="grid gap-4 sm:grid-cols-2 border-t border-line-soft pt-4">
         <legend className="px-1 text-sm font-semibold text-ink">Tiers</legend>
         {(["long_shot", "sleeper", "deep", "field"] as const).map((k) => (
           <NumberField
@@ -181,14 +181,14 @@ export function LongShotSettingsManager({ initialSettings }: { initialSettings: 
         />
       </fieldset>
 
-      <fieldset className="grid gap-4 sm:grid-cols-3 border-t-3 border-line pt-4">
+      <fieldset className="grid gap-4 sm:grid-cols-3 border-t border-line-soft pt-4">
         <legend className="px-1 text-sm font-semibold text-ink">Lone Signal bonus</legend>
         <NumberField label="Smallest room" help={`${B.min_room.min} to ${B.min_room.max} finished Hurry-Ups before any bonus is paid.`} value={s.bonus.min_room} onChange={(v) => set((d) => void (d.bonus.min_room = v))} />
         <NumberField label="Share under" help="Between 0 and 1. An answer given by less than this share qualifies." step={0.01} value={s.bonus.lone_share} onChange={(v) => set((d) => void (d.bonus.lone_share = v))} />
         <NumberField label="Bonus points" help={`${B.bonus_points.min} to ${B.bonus_points.max} per qualifying answer.`} value={s.bonus.points} onChange={(v) => set((d) => void (d.bonus.points = v))} />
       </fieldset>
 
-      <fieldset className="border-t-3 border-line pt-4">
+      <fieldset className="border-t border-line-soft pt-4">
         <legend className="px-1 text-sm font-semibold text-ink">Prompt families</legend>
         <p className="text-xs text-ink-subtle">
           Answer bounds: minimum {B.min_answers.min} to {B.min_answers.max}, maximum at least the minimum and at most {B.max_answers.max}. A set outside its bounds is redrawn, never truncated.
@@ -311,7 +311,7 @@ export function ModerationControls({ hidden }: { hidden: Array<{ userId: string;
       {hidden.length === 0 ? (
         <p className="mt-3 text-sm text-ink-muted">Nobody is hidden.</p>
       ) : (
-        <ul className="mt-3 divide-y divide-line border-y border-line">
+        <ul className="mt-3 divide-y divide-line-soft">
           {hidden.map((h) => (
             <li key={h.userId} className="flex flex-wrap items-center justify-between gap-3 p-3 text-sm">
               <span>

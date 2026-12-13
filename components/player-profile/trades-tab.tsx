@@ -127,16 +127,16 @@ export async function TradesTab({
               ? "Each trade is graded by Signal Check in its own league's format using FF Beacon values."
               : "Trades involving this player from every synced league."
           }
-          bodyClassName="p-4 sm:p-5"
+          bodyClassName="p-0"
         >
-          <ol className="space-y-5" role="list" aria-label={`Trades involving this player`}>
+          <ol className="space-y-8" role="list" aria-label={`Trades involving this player`}>
             {trades.map((t) => {
               const view = graded.get(t.transactionId);
               return (
                 <li key={`${t.leagueRowId}-${t.transactionId}`}>
                   {/* Format and season only. Naming the league would put the
                       managers back on the page by another route. */}
-                  <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-subtle">
+                  <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-relaxed text-ink-subtle">
                     <span className="font-medium text-ink-muted">
                       {t.formatDisplay ?? "Unmatched format"}
                     </span>
@@ -154,8 +154,8 @@ export async function TradesTab({
                       startup={view.startup}
                     />
                   ) : (
-                    <div className="border-t border-line pt-3">
-                      <p className="mb-2 flex items-center gap-1.5 text-[11px] font-medium text-ink-subtle">
+                    <div>
+                      <p className="mb-2 flex items-center gap-2 text-xs font-medium text-ink-subtle">
                         <AlertTriangle aria-hidden="true" className="h-3.5 w-3.5" />
                         Full grade unavailable for this trade{t.isTwoTeam ? "" : " (not a two-team trade)"}
                         {t.createdAtSleeper ? `, ${formatEastern(t.createdAtSleeper)}` : ""}
@@ -176,7 +176,7 @@ export async function TradesTab({
       <Shell>
         <div
           role="alert"
-          className="flex items-start gap-3 border-t-3 border-flare-ink pt-4 text-sm text-signal-danger"
+          className="flex items-start gap-3 border-l-2 border-flare-ink pl-4 text-sm text-signal-danger"
         >
           <AlertTriangle aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0" />
           <p>We could not load trades for this player right now. Please try again shortly.</p>
@@ -188,7 +188,7 @@ export async function TradesTab({
 
 function EmptyState({ message }: { message: string }) {
   return (
-    <div className="flex items-start gap-3 border-t border-line pt-4">
+    <div className="flex items-start gap-3 py-12">
       <ArrowLeftRight aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-ink" />
       <p className="text-sm leading-relaxed text-ink-muted">{message}</p>
     </div>

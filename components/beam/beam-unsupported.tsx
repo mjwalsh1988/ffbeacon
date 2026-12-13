@@ -29,7 +29,7 @@ export const BeamUnsupported = forwardRef<
   }
 >(function BeamUnsupported({ outcome, onSuggestion, onHelpBeamLearn, disabled }, ctaRef) {
   return (
-    <div className="border-t-3 border-line pt-4">
+    <div className="border-t border-line pt-4">
       <p className="text-base font-medium leading-relaxed text-ink">{outcome.message}</p>
 
       {outcome.links.length > 0 && (
@@ -49,7 +49,7 @@ export const BeamUnsupported = forwardRef<
       )}
 
       {outcome.suggestions.length > 0 && (
-        <div className="mt-5">
+        <div className="mt-6">
           {/* h3, matching the feedback heading below it: both sit under the
               turn's own h2, and jumping straight to h4 skips a level. */}
           <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">
@@ -73,7 +73,7 @@ export const BeamUnsupported = forwardRef<
         </div>
       )}
 
-      <div className="mt-5 border-t-3 border-line pt-4">
+      <div className="mt-6 border-t border-line pt-4">
         <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
           <MessageCirclePlus aria-hidden="true" className="h-4 w-4 text-accent" />
           Should BEAM know this?

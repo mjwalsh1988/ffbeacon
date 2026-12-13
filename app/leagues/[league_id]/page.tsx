@@ -392,13 +392,13 @@ export default async function LeagueDeepViewPage({
           {league.pulse_status === "error" && league.pulse_error ? (
             <p
               role="alert"
-              className="mb-4 border-t-3 border-line pt-3 text-sm text-signal-danger"
+              className="mb-4 text-sm text-signal-danger"
             >
               Last refresh failed: {league.pulse_error}
             </p>
           ) : null}
           {isChoppedLeague ? (
-            <p className="mb-4 border-t-3 border-line pt-3 text-sm text-ink-muted">
+            <p className="mb-4 text-sm text-ink-muted">
               New to chopped leagues?{" "}
               <Link
                 href="/guides/chopped-league-strategy"
@@ -1076,7 +1076,7 @@ function ActivitySkeleton() {
   return (
     <div
       role="status"
-      className="h-64 animate-pulse motion-reduce:animate-none border-t-3 border-line bg-wash"
+      className="h-64 animate-pulse motion-reduce:animate-none bg-wash"
     >
       <span className="sr-only">Loading league activity</span>
     </div>
@@ -1088,7 +1088,6 @@ function RankingsSkeleton() {
     <div
       role="status"
       aria-live="polite"
-      className="border-t-3 border-line pt-4"
     >
       <p className="text-sm text-ink-muted">Loading rankings</p>
       <div aria-hidden="true" className="mt-4 space-y-2">
@@ -1114,7 +1113,7 @@ function ExploreLink({
   return (
     <Link
       href={href}
-      className="group flex min-h-11 items-center gap-3 border-b border-line py-2.5 transition-colors hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      className="group flex min-h-11 items-center gap-3 border-b border-line-soft py-3 transition-colors hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
     >
       <span
         aria-hidden="true"
@@ -1233,7 +1232,7 @@ async function TeamsPanel({
   return (
     <section aria-labelledby="teams-heading" className="space-y-4">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h2 id="teams-heading" className="text-2xl font-semibold tracking-tight">
+        <h2 id="teams-heading" className="ss-display text-[28px] sm:text-[32px]">
           Teams ({teams.length})
         </h2>
         {searchedUsername && (
@@ -1532,7 +1531,7 @@ async function PowerRankingsSection({
           // target has nothing to steal a tap from.
           <Link
             href={powerPulseHref}
-            className="relative inline-flex items-center gap-1 border border-line bg-wash px-2 py-1 text-[11px] font-semibold text-ink transition-colors after:absolute after:inset-x-0 after:-inset-y-3 after:content-[''] hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:px-3 sm:py-1.5 sm:text-xs sm:after:hidden"
+            className="relative inline-flex items-center gap-1 border border-line bg-wash px-2 py-1 text-xs font-semibold text-ink transition-colors after:absolute after:inset-x-0 after:-inset-y-3 after:content-[''] hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:px-3 sm:py-2 sm:after:hidden"
           >
             Full Power Pulse
             <span aria-hidden="true">→</span>
@@ -1548,14 +1547,14 @@ async function PowerRankingsSection({
           competitive score that never counts a pick, so the switch would be a
           control with nothing to do while that mode is selected. It appears
           when the reader switches to team value. */}
-      <div className="flex items-stretch gap-2 border-b border-line px-4 py-3 sm:flex-wrap sm:items-center sm:gap-3 sm:px-5">
+      <div className="flex items-stretch gap-2 border-b border-line-soft px-4 py-3 sm:flex-wrap sm:items-center sm:gap-3 sm:px-5">
         <RankModeToggle mode={effectiveMode} pulseAvailable={pulseAvailable} />
         {showPicksToggle && effectiveMode === "value" && (
           <PicksToggle includePicks={includePicks} />
         )}
       </div>
       {seasonComplete && (
-        <div className="border-b border-line px-4 py-3 sm:px-5">
+        <div className="border-b border-line-soft px-4 py-3 sm:px-5">
           <FrozenValuesNote generatedAt={frozenAt} />
         </div>
       )}
@@ -1611,7 +1610,7 @@ async function PowerRankingsSection({
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-line">
+          <tbody className="divide-y divide-line-soft">
             {ranked.map((t, i) => (
               <PowerRankingsRow
                 key={t.rosterRowId}
@@ -1716,7 +1715,7 @@ async function PreDraftRoster({
             No rosters synced yet. Try refreshing in a moment.
           </p>
         ) : (
-          <ul role="list" className="divide-y divide-line">
+          <ul role="list" className="divide-y divide-line-soft">
             {[...teams]
               .sort((a, b) => a.teamName.localeCompare(b.teamName))
               .map((t) => (
@@ -1729,7 +1728,7 @@ async function PreDraftRoster({
                       {t.teamName}
                     </span>
                     {t.ownerSleeperUsername && (
-                      <span className="block truncate text-[11px] text-ink-subtle">
+                      <span className="block truncate text-xs text-ink-subtle">
                         @{t.ownerSleeperUsername}
                       </span>
                     )}

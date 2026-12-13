@@ -44,7 +44,7 @@ export const PromptCard = forwardRef<
           {Array.from({ length: prompt.promptCount }, (_, i) => i + 1).map((n) => (
             <span
               key={n}
-              className={`h-3 flex-1 border-2 ${n < prompt.position ? "border-line bg-ink" : n === prompt.position ? "border-accent" : "border-line"}`}
+              className={`h-3 flex-1 border ${n < prompt.position ? "border-line bg-ink" : n === prompt.position ? "border-accent" : "border-line"}`}
             />
           ))}
         </div>
@@ -66,7 +66,7 @@ export const PromptCard = forwardRef<
       )}
 
       {pastDay && (
-        <p className="mt-5 text-sm text-violet-ink">
+        <p className="mt-6 text-sm text-violet-ink">
           Film Room: {prompt.gameDate === addDays(today, -1) ? "yesterday's puzzle" : "a past puzzle"} ({longDayLabel(prompt.gameDate)}). Today&apos;s opens after your Hurry-Up.
         </p>
       )}
@@ -78,7 +78,7 @@ export const PromptCard = forwardRef<
         {prompt.promptText}
       </h2>
 
-      <div className="mt-6 border-t-3 border-line pt-6">
+      <div className="mt-6">
         <LongShotPlayerCombobox disabled={busy} chosen={chosen} onChoose={setChosen} />
         {error && (
           <p className="mt-3 text-sm font-medium text-signal-danger">
@@ -117,7 +117,7 @@ export const PromptCard = forwardRef<
         </div>
       </div>
 
-      <p className="mt-6 border-t border-line pt-4 text-base text-ink-muted">
+      <p className="mt-6 border-t border-line-soft pt-4 text-base text-ink-muted">
         Score so far: <span className="font-mono font-bold tabular-nums text-ink">{prompt.basePoints}</span> points
       </p>
     </div>

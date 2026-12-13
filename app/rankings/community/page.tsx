@@ -255,8 +255,8 @@ export default async function CommunityRankingsPage({ searchParams }: PageProps)
         )}
 
         {/* The page intro and the build-your-own link sit under the tables. */}
-        <div className="ss-rule-section mt-10 max-w-[70ch] pt-4">
-          <p className="text-[17px] leading-normal text-ink">
+        <div className="ss-section mt-12 max-w-[70ch] md:mt-16">
+          <p className="text-[17px] leading-relaxed text-ink">
             {`Every saved Beacon Ranker board in ${phrase} merged head to head into one ranking, rebuilt nightly. No single board is ever shown, and nobody who built one is named.`}
           </p>
           <div className="mt-4">
@@ -372,12 +372,12 @@ function BuildingState({
   return (
     <section
       aria-labelledby="community-building-heading"
-      className="ss-rule-section mt-10 max-w-2xl pt-4"
+      className="mt-8 max-w-2xl"
     >
-      <h2 id="community-building-heading" className="ss-display text-[clamp(32px,4vw,44px)]">
+      <h2 id="community-building-heading" className="ss-display text-[28px] sm:text-[32px]">
         Not enough people ranking {phrase} yet
       </h2>
-      <p id="community-building-count" className="mt-3 text-base leading-relaxed text-ink-muted">
+      <p id="community-building-count" className="mt-4 text-base leading-relaxed text-ink-muted">
         Boards from {people} of the {needed} people needed so far ({boards}{" "}
         {boards === 1 ? "board" : "boards"} counted). The community board for this
         format appears once {needed} different people each have a board that
@@ -426,10 +426,10 @@ function GroupTable({
 
   return (
     <section aria-labelledby={headingId} className="mt-8">
-      <h2 id={headingId} className="ss-display text-[clamp(32px,4vw,44px)]">
+      <h2 id={headingId} className="ss-display text-[28px] sm:text-[32px]">
         {heading}
       </h2>
-      <div className="ss-scroll mt-4 overflow-x-auto">
+      <div className="ss-scroll mt-6 overflow-x-auto">
         <table className="ss-table">
           <caption className="sr-only">
             {heading}. Rank, movement since the last rebuild, player, team, how many
@@ -469,7 +469,7 @@ function GroupTable({
                     ) : null}
                   </th>
                   <td>
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex items-center gap-3">
                       <PlayerHeadshot
                         sleeperId={r.sleeperId}
                         position={r.position}

@@ -124,7 +124,7 @@ export function BoardTabs({
               onKeyDown={onKeyDown}
               className={`ss-seg shrink-0 gap-1.5 ${tab.key === tabs[0]?.key ? "" : "-ml-0.5"}`}
             >
-              <span className="text-center leading-tight">
+              <span className="text-center">
                 {/* The visible text is the start of the accessible name, so a
                     voice-control user can say what they see. */}
                 <span className="sm:hidden">
@@ -133,7 +133,7 @@ export function BoardTabs({
                 </span>
                 <span className="max-sm:hidden">{tab.label}</span>
               </span>
-              <span className="ss-fig text-[12px]">
+              <span className="ss-fig text-xs">
                 {tab.count}
                 <span className="sr-only"> {countLabel}</span>
               </span>

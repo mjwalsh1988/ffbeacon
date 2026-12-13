@@ -50,7 +50,7 @@ export function BreakdownTabs({ tabs }: { tabs: BreakdownTab[] }) {
       <div
         role="tablist"
         aria-label="Breakdown views"
-        className="flex gap-6 overflow-x-auto border-b border-line border-t-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex gap-6 overflow-x-auto border-b border-line [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {tabs.map((tab, i) => {
           const selected = tab.id === active;
@@ -97,7 +97,7 @@ export function BreakdownTabs({ tabs }: { tabs: BreakdownTab[] }) {
           tabIndex={0}
           // The panel is a Tab stop, so it needs a ring a keyboard reader can
           // see when focus lands on it.
-          className="mt-5 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-focus"
+          className="mt-6 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-focus"
         >
           {tab.content}
         </div>

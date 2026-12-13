@@ -18,19 +18,19 @@ export function WhatYouGet() {
   return (
     <section
       aria-labelledby="mp-what-heading"
-      className="border-t-3 border-line pt-3.5"
+      className="border-t border-line pt-6"
     >
-      <h2 id="mp-what-heading" className="ss-display text-[clamp(28px,4vw,40px)] text-ink">
+      <h2 id="mp-what-heading" className="ss-display text-[28px] text-ink sm:text-[32px]">
         What the report reads
       </h2>
-      <p className="mt-2 text-base leading-relaxed text-ink-muted">
+      <p className="mt-4 text-base leading-relaxed text-ink-muted">
         Several seasons of their public Sleeper history, in eight sections.
       </p>
-      <ul className="mt-3">
+      <ul className="mt-6">
         {MANAGER_NAV_ITEMS.map((item) => {
           const Icon = navIcon(item.icon);
           return (
-            <li key={item.id} className="flex items-start gap-3 border-b border-line py-3">
+            <li key={item.id} className="flex items-start gap-3 border-b border-line-soft py-4 last:border-b-0">
               <Icon
                 aria-hidden="true"
                 className="mt-0.5 h-4 w-4 shrink-0 text-ink"

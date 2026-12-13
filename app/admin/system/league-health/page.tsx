@@ -83,10 +83,10 @@ export default async function LeagueHealthPage() {
         <p className="ss-kicker">
           System Settings
         </p>
-        <h1 className="ss-display text-[clamp(40px,5vw,64px)] mt-1">
+        <h1 className="ss-display text-[clamp(40px,5vw,64px)] mt-2">
           League health
         </h1>
-        <p className="mt-2 max-w-3xl text-sm text-ink-muted">
+        <p className="mt-4 max-w-3xl text-sm text-ink-muted">
           Power Pulse, Positional WAR and the Manager Ledger all refresh per
           league, on view, with their own backoff. This page shows whether that
           is working: counts by status, and every league whose refresh is either
@@ -97,16 +97,16 @@ export default async function LeagueHealthPage() {
       <section aria-labelledby="lh-counts">
         <h2
           id="lh-counts"
-          className="ss-display text-[clamp(24px,3vw,32px)]"
+          className="ss-display text-[28px] sm:text-[32px]"
         >
           Counts by status
         </h2>
-        <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <StatusCountCard title="Power Pulse" counts={powerPulseCounts} />
           <StatusCountCard title="Positional WAR" counts={positionalWarCounts} />
           <StatusCountCard title="Manager Ledger" counts={managerLedgerCounts} />
         </div>
-        <div className="mt-3 border-t-3 border-line pt-4">
+        <div className="mt-6 border-t border-line-soft pt-4">
           <p className="text-xs font-medium uppercase tracking-wide text-ink-subtle">
             Fingerprint collisions
           </p>
@@ -127,11 +127,11 @@ export default async function LeagueHealthPage() {
       <section aria-labelledby="lh-table">
         <h2
           id="lh-table"
-          className="ss-display text-[clamp(24px,3vw,32px)]"
+          className="ss-display text-[28px] sm:text-[32px]"
         >
           Leagues needing attention
         </h2>
-        <p className="mt-2 max-w-3xl text-sm text-ink-muted">
+        <p className="mt-4 max-w-3xl text-sm text-ink-muted">
           Every league where either feature is in <code>error</code>, or where
           a feature was attempted, has not succeeded in over 48 hours, and
           belongs to a league pulsed inside that window. A league a feature has
@@ -140,7 +140,7 @@ export default async function LeagueHealthPage() {
         </p>
 
         {rows.length === 0 ? (
-          <p className="mt-4 text-sm text-ink-muted border-t-3 border-line pt-4">
+          <p className="mt-4 text-sm text-ink-muted">
             No leagues currently match either signal.
           </p>
         ) : (
@@ -179,7 +179,7 @@ export default async function LeagueHealthPage() {
                       <p className="mt-0.5 text-xs text-ink-subtle">
                         {lg.season ?? "Unknown season"}
                       </p>
-                      <p className="mt-0.5 font-mono text-[11px] text-ink-subtle">
+                      <p className="mt-0.5 font-mono text-xs text-ink-subtle">
                         {lg.sleeper_league_id}
                       </p>
                     </td>
@@ -330,12 +330,12 @@ function StatusCountCard({
 }) {
   const order: Status[] = ["ok", "skipped", "settled", "error", "pending"];
   return (
-    <div className="border-t-3 border-line pt-4">
+    <div className="border-t border-line-soft pt-4">
       <p className="text-sm font-semibold text-ink">{title}</p>
       <dl className="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-5">
         {order.map((status) => (
           <div key={status}>
-            <dt className="text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-subtle">
+            <dt className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-subtle">
               {status}
             </dt>
             <dd
@@ -374,10 +374,10 @@ function FeatureCell({
       {detail ? (
         <p className="max-w-sm text-xs text-ink-muted">{detail}</p>
       ) : null}
-      <p className="text-[11px] text-ink-subtle">
+      <p className="text-xs text-ink-subtle">
         Attempted {formatEastern(attemptedAt)}
       </p>
-      <p className="text-[11px] text-ink-subtle">
+      <p className="text-xs text-ink-subtle">
         Succeeded {formatEastern(succeededAt)}
       </p>
     </div>

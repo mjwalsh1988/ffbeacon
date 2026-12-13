@@ -55,7 +55,7 @@ export function BidHero({ view, goal }: { view: BidView; goal: GoalKey }) {
       )}
 
       {view.ladder.priceAboveWorth && (
-        <p className="mt-3 flex items-start gap-2 border-t-3 border-line pt-3 text-base leading-normal text-ink">
+        <p className="mt-4 flex items-start gap-2 text-base leading-normal text-ink">
           <Target aria-hidden="true" className="mt-1 h-4 w-4 shrink-0" />
           <span>
             He will likely cost more than he is worth to you. Bid{" "}

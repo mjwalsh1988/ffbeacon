@@ -104,9 +104,9 @@ export function DraftGrades({
         )}
       </div>
 
-      <ul role="list" className="border-t-3 border-line">
+      <ul role="list">
         {grades.map((grade) => (
-          <li key={grade.rosterId} className="border-b border-line">
+          <li key={grade.rosterId} className="border-b border-line-soft">
             <details className="group">
               <summary className="flex min-h-11 cursor-pointer list-none items-center gap-4 py-3">
                 <span
@@ -147,12 +147,12 @@ export function DraftGrades({
                   </h3>
                   <ul role="list" className="mt-2">
                     {grade.components.map((c) => (
-                      <li key={c.key} className="border-t border-line py-2">
+                      <li key={c.key} className="border-t border-line-soft py-2">
                         <div className="flex items-baseline justify-between gap-3">
                           <span className="text-base font-semibold text-ink">{c.label}</span>
                           <span className="ss-fig shrink-0 text-base font-bold text-ink">
                             {c.score.toFixed(0)}
-                            <span className="ml-1 text-[11px] font-normal text-ink-subtle">
+                            <span className="ml-1 text-xs font-normal text-ink-subtle">
                               / 100, {Math.round(c.weight * 100)}% of the grade
                             </span>
                           </span>

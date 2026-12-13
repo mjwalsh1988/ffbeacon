@@ -30,13 +30,13 @@ export function ReportColumns({
   children: ReactNode;
 }) {
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
-      <div className="min-w-0 space-y-6">{children}</div>
+    <div className="grid gap-12 xl:grid-cols-[minmax(0,1fr)_340px] xl:gap-8">
+      <div className="ss-stack min-w-0">{children}</div>
 
       <aside
         aria-label={railLabel}
         tabIndex={0}
-        className="ss-scroll min-w-0 space-y-4 xl:sticky xl:top-4 xl:max-h-[calc(100dvh-2rem)] xl:self-start xl:overflow-y-auto xl:pr-1"
+        className="ss-scroll min-w-0 space-y-6 xl:sticky xl:top-4 xl:max-h-[calc(100dvh-2rem)] xl:self-start xl:overflow-y-auto xl:pr-1"
       >
         {rail}
       </aside>

@@ -130,7 +130,7 @@ export function HandleManager({ currentHandle }: { currentHandle: string | null 
               availability.status === "reserved"
             }
             onChange={(e) => setValue(e.target.value)}
-            className="w-full bg-transparent px-2 py-2.5 text-base text-on-field focus:outline-none"
+            className="w-full bg-transparent px-2 py-3 text-base text-on-field focus:outline-none"
             placeholder="your_handle"
           />
         </div>
@@ -155,10 +155,10 @@ export function HandleManager({ currentHandle }: { currentHandle: string | null 
           answers the button the reader just pressed. */}
       <div aria-live="assertive" aria-atomic="true" className="min-h-[1.25rem]">
         {result.kind === "saved" && (
-          <p className="border-l-4 border-line pl-3 text-sm font-semibold text-ink">{result.message}</p>
+          <p className="border-l-2 border-line pl-3 text-sm font-semibold text-ink">{result.message}</p>
         )}
         {result.kind === "error" && (
-          <p className="border-l-4 border-flare-ink pl-3 text-sm font-semibold text-signal-danger">{result.message}</p>
+          <p className="border-l-2 border-flare-ink pl-3 text-sm font-semibold text-signal-danger">{result.message}</p>
         )}
       </div>
     </form>

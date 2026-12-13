@@ -53,7 +53,7 @@ function SectionHeading({
   children: React.ReactNode;
 }) {
   return (
-    <Tag className="ss-label mb-2 border-t-3 border-line pt-2 font-semibold text-ink">
+    <Tag className="ss-label mb-2 font-semibold text-ink">
       {children}
     </Tag>
   );

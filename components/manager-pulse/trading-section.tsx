@@ -264,7 +264,7 @@ function AgeLean({ trading, lens }: { trading: ManagerTrading; lens: LeagueLens 
   const sampleNote = formatSample(trading.ageLeanSampleSize, "trade");
 
   return (
-    <div className="border-t border-line px-3 py-2.5">
+    <div className="border-t border-line-soft py-4">
       <h3 className="text-sm font-semibold text-ink">
         Age lean, in years
         <span className="ml-2 text-xs font-normal text-ink-subtle">(Dynasty only)</span>
@@ -288,7 +288,7 @@ function AgeLean({ trading, lens }: { trading: ManagerTrading; lens: LeagueLens 
               Positive means net value flows toward younger players.
             </span>
           </p>
-          {sampleNote && <p className="mt-1 text-[11px] text-ink-subtle">{sampleNote}</p>}
+          {sampleNote && <p className="mt-1 text-xs text-ink-subtle">{sampleNote}</p>}
         </>
       )}
     </div>
@@ -405,7 +405,7 @@ function PositionAppetiteChart({ shape }: { shape: PositionAppetite }) {
       {/* Plan IDP-208: the chart prices players, and nothing prices a
           defender, so a reader in an IDP league should not read an absent
           linebacker bar as "never trades for one". */}
-      <p className="mt-2 text-[11px] text-ink-subtle">
+      <p className="mt-2 text-xs text-ink-subtle">
         Defensive players are left out: no value source prices them.
       </p>
     </div>
@@ -464,7 +464,7 @@ function PickFlowPanel({ flow }: { flow: PickFlow }) {
 
       {rows.length > 0 ? (
         <div className="mt-3">
-          <h4 className="text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">
+          <h4 className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">
             By round, net
           </h4>
           <div className="mt-1.5">
@@ -481,7 +481,7 @@ function PickFlowPanel({ flow }: { flow: PickFlow }) {
       )}
 
       {roundsMissing > 0 && rows.length > 0 && (
-        <p className="mt-2 text-[11px] text-ink-subtle">
+        <p className="mt-2 text-xs text-ink-subtle">
           {formatCount(roundsMissing)} of these picks carried no round from Sleeper and are counted
           above but not in the split.
         </p>
@@ -507,7 +507,7 @@ function MiniFigure({
         : "text-signal-warning";
   return (
     <div className="border-t border-line px-2.5 py-2">
-      <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">{label}</p>
+      <p className="ss-label font-semibold text-ink-subtle">{label}</p>
       <p className={`mt-0.5 font-mono text-2xl font-extrabold tabular-nums ${toneClass}`}>
         {value}
       </p>
@@ -646,7 +646,7 @@ function PatternGroup({
 
   return (
     <div>
-      <h4 className="text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">
+      <h4 className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">
         {heading}
       </h4>
       <ul className="mt-1.5 space-y-1.5">
@@ -691,7 +691,7 @@ function PatternCard({
       <div className="flex items-center gap-2">
         {entry.position && (
           <span
-            className={`shrink-0 px-1.5 py-0.5 text-[10px] font-bold ${badgeClass}`}
+            className={`shrink-0 px-1.5 py-0.5 text-xs font-bold ${badgeClass}`}
           >
             {entry.position}
           </span>
@@ -707,7 +707,7 @@ function PatternCard({
           {magnitude}
         </span>
       </div>
-      <p className="mt-1 text-[11px] leading-relaxed text-ink-muted">
+      <p className="mt-1 text-xs leading-relaxed text-ink-muted">
         {direction === "overpay"
           ? `They come out ${magnitude} behind market when this is in the deal, across ${entry.sampleSize} graded trade${entry.sampleSize === 1 ? "" : "s"}. Good to offer them.`
           : `They come out ${magnitude} ahead of market when this is in the deal, across ${entry.sampleSize} graded trade${entry.sampleSize === 1 ? "" : "s"}. Be careful selling this cheaply.`}

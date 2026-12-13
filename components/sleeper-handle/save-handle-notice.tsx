@@ -32,7 +32,7 @@ export function SaveHandleNotice({
 
   return (
     <p
-      className={`mt-4 flex items-start gap-2.5 border-t border-line p-3 text-sm leading-relaxed text-ink-muted ${className}`}
+      className={`mt-4 flex items-start gap-3 border-t border-line-soft py-3 text-sm leading-relaxed text-ink-muted ${className}`}
     >
       <UserPlus
         aria-hidden="true"

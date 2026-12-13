@@ -14,11 +14,11 @@ export default async function PowerPulseAdminPage() {
   const settings = await loadPowerPulseSettings(admin);
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div>
       <h1 className="ss-display text-[clamp(40px,5vw,64px)]">
         Power Pulse model
       </h1>
-      <p className="mt-2 max-w-2xl text-sm text-ink-muted">
+      <p className="mt-4 max-w-2xl text-sm text-ink-muted">
         Every weight, cap, and toggle behind the Power Pulse score on the League
         Pulse deep view. Saving does not recompute existing leagues: each one
         rescores on its next view when its cache goes stale, or immediately if

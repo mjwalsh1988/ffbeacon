@@ -131,7 +131,7 @@ export function WeatherChip({ weather }: { weather: GameWeather | null }) {
 
 function WeatherStat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="min-w-0 border-t border-line pt-2">
+    <div className="min-w-0 border-t border-line-soft pt-3">
       <dt className="ss-label text-ink-subtle">{label}</dt>
       <dd className="ss-fig mt-0.5 text-sm font-bold text-ink">{value}</dd>
     </div>
@@ -249,7 +249,7 @@ export function ResultCard({ game, scoringLabel }: { game: GameResult; scoringLa
       className="scroll-mt-8"
     >
       <TeamStrip away={game.away} home={game.home} />
-      <div className="flex h-full flex-col border-b border-line pb-5 pt-4">
+      <div className="flex h-full flex-col border-b border-line-soft pb-6 pt-4">
         <h3 id={`${headingId}-h`} className="text-lg font-bold leading-snug text-ink">
           {game.recapHeadline ? (
             <>
@@ -299,9 +299,9 @@ export function ResultCard({ game, scoringLabel }: { game: GameResult; scoringLa
             >
               Top fantasy lines<span className="sr-only">{`, ${game.away.name} at ${game.home.name}`}</span>
             </p>
-            <ol role="list" aria-labelledby={`${headingId}-lines`} className="mt-1 divide-y divide-line">
+            <ol role="list" aria-labelledby={`${headingId}-lines`} className="mt-1 divide-y divide-line-soft">
               {game.topLines.map((p) => (
-                <li key={p.id} className="flex items-start gap-2.5 py-2">
+                <li key={p.id} className="flex items-start gap-3 py-3">
                   <span className="mt-1.5">
                     <PlayerAvatar position={p.position} sleeperId={p.sleeperId} team={p.gameTeam} size={32} />
                   </span>
@@ -376,7 +376,7 @@ export function UpcomingCard({
       className="scroll-mt-8"
     >
       <TeamStrip away={game.away} home={game.home} />
-      <div className="flex h-full flex-col border-b border-line pb-5 pt-4">
+      <div className="flex h-full flex-col border-b border-line-soft pb-6 pt-4">
         <h3 id={`${headingId}-h`} className="text-lg font-bold leading-snug text-ink">
           {game.away.name} at {game.home.name}
         </h3>
@@ -431,7 +431,7 @@ export function UpcomingCard({
             </p>
             <ul role="list" aria-labelledby={`${headingId}-watch`} className="mt-1 grid gap-x-4 sm:grid-cols-2">
               {game.toWatch.map((p) => (
-                <li key={p.id} className="flex items-center gap-2.5 border-b border-line py-1.5">
+                <li key={p.id} className="flex items-center gap-3 border-b border-line-soft py-3">
                   <PlayerAvatar position={p.position} sleeperId={p.sleeperId} team={p.gameTeam} size={28} />
                   <span className="min-w-0 flex-1">
                     <PlayerName slug={p.slug} name={p.name} />

@@ -245,7 +245,7 @@ export default async function SeasonWeekPage({
               <PulsePages current="week" />
             </Panel>
             <Panel eyebrow="Method" title="How to read this week" headingLevel={2}>
-              <ul role="list" className="space-y-2.5 text-sm leading-relaxed text-ink-muted">
+              <ul role="list" className="space-y-3 text-sm leading-relaxed text-ink-muted">
                 <li>
                   Fantasy points use <strong className="font-semibold text-ink">{scoringLabel}</strong> scoring, from
                   the format selected in the header.

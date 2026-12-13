@@ -44,7 +44,7 @@ export function OrderEmailComposer({ orderId }: { orderId: string }) {
         <label htmlFor="email-body" className={ADMIN_LABEL}>
           Message
         </label>
-        <p id="email-body-hint" className="mt-0.5 text-[11px] text-ink-subtle">
+        <p id="email-body-hint" className="mt-1 text-xs text-ink-subtle">
           Blank line for a paragraph, ## for a heading, - for a bullet
         </p>
         <textarea
@@ -62,7 +62,7 @@ export function OrderEmailComposer({ orderId }: { orderId: string }) {
           <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
             Preview
           </summary>
-          <div className="mt-1 border-t-3 border-line pt-4">
+          <div className="mt-1">
             <RichTextView text={body} headingLevel={3} />
           </div>
         </details>

@@ -265,14 +265,14 @@ export function DraftWizard({
   // The chosen option is filled ink. The second argument is kept for the
   // existing call sites; both kinds look the same now.
   const optionClass = (active: boolean, _kind: "cyan" | "purple") =>
-    `ss-seg h-auto w-full justify-start py-2.5 text-left ${
+    `ss-seg h-auto w-full justify-start py-3 text-left ${
       active ? "bg-ink text-ground" : ""
     }`;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {restored && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t-3 border-line pt-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-base text-ink">
             Picked up where you left off. Nothing has been created yet.
           </p>
@@ -294,7 +294,7 @@ export function DraftWizard({
             {settled.map((id) => (
               <div
                 key={id}
-                className="flex flex-wrap items-center justify-between gap-2 border-b border-line py-2"
+                className="flex flex-wrap items-center justify-between gap-2 border-b border-line-soft py-3"
               >
                 <div className="min-w-0">
                   <dt className="ss-label text-ink-subtle">{STEP_LABEL[id]}</dt>
@@ -378,7 +378,7 @@ export function DraftWizard({
                     >
                       {orderLabel(value, sourceLabel)}
                     </span>
-                    <span className="mt-0.5 block text-xs leading-tight text-ink-muted">
+                    <span className="mt-0.5 block text-xs text-ink-muted">
                       {orderHelp(value, sourceLabel)}
                     </span>
                   </button>
@@ -410,7 +410,7 @@ export function DraftWizard({
                     >
                       {TRACKING_TITLE[value]}
                     </span>
-                    <span className="mt-0.5 block text-xs leading-tight text-ink-muted">
+                    <span className="mt-0.5 block text-xs text-ink-muted">
                       {TRACKING_BODY[value]}
                     </span>
                   </button>
@@ -545,7 +545,7 @@ export function DraftWizard({
           </div>
         )}
 
-        <div className="mt-6 flex flex-wrap items-center gap-2 border-t-3 border-line pt-4">
+        <div className="mt-6 flex flex-wrap items-center gap-3">
           <button
             type="button"
             onClick={goBack}

@@ -24,13 +24,13 @@ const SHOWN_FIRST = 12;
 
 function RelayItem({ r }: { r: RelayCardData }) {
   return (
-    <li className="border-t border-line px-4 py-3">
+    <li className="border-t border-line-soft py-3">
       {/* A block link with its own padding, not min-h-11 with centering: a
           one-line headline and a two-line one then sit the same distance
           above the line under them. The padding keeps the 44px target. */}
       <Link
         href={`/brief/relay/${r.slug}`}
-        className="block py-2.5 font-medium text-ink underline decoration-ink-subtle/60 underline-offset-4 hover:text-accent hover:decoration-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="block py-3 font-medium text-ink underline decoration-ink-subtle/60 underline-offset-4 hover:text-accent hover:decoration-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         {r.headline}
       </Link>
@@ -54,7 +54,7 @@ export function RelaysCovered({ relays, eyebrow }: { relays: RelayCardData[]; ey
       <p className="mt-3 text-sm leading-relaxed text-ink-muted">
         The {sorted.length === 1 ? "report" : `${sorted.length} reports`} this edition drew on, newest first. Each one credits its original reporter.
       </p>
-      <ul role="list" className="mt-4 space-y-2">
+      <ul role="list" className="mt-4 space-y-3">
         {first.map((r) => (
           <RelayItem key={r.id} r={r} />
         ))}
@@ -64,7 +64,7 @@ export function RelaysCovered({ relays, eyebrow }: { relays: RelayCardData[]; ey
           <summary className="ss-btn ss-btn-outline ss-btn-sm">
             {`Show the other ${rest.length} ${rest.length === 1 ? "report" : "reports"}`}
           </summary>
-          <ul role="list" className="mt-3 space-y-2">
+          <ul role="list" className="mt-3 space-y-3">
             {rest.map((r) => (
               <RelayItem key={r.id} r={r} />
             ))}

@@ -69,7 +69,7 @@ function RankedAvatar({ rank, player }: { rank: number; player: LeaderboardPlaye
           size={40}
         />
         <span
-          className={`absolute -bottom-1.5 -left-1.5 inline-flex h-5 min-w-5 items-center justify-center border border-line bg-ground px-1 font-mono text-[10px] font-bold tabular-nums sm:hidden ${
+          className={`absolute -bottom-1.5 -left-1.5 inline-flex h-5 min-w-5 items-center justify-center border border-line bg-ground px-1 font-mono text-xs font-bold tabular-nums sm:hidden ${
             rank === 1 ? "ss-mark" : "text-ink-muted"
           }`}
         >
@@ -100,7 +100,7 @@ export function PlayerLink({ player }: { player: LeaderboardPlayer }) {
 function NflTeam({ code }: { code: string | null }) {
   if (!code) return null;
   return (
-    <span className="inline-flex shrink-0 items-center gap-1 text-[11px] text-ink-subtle">
+    <span className="inline-flex shrink-0 items-center gap-1 text-xs text-ink-subtle">
       <NflTeamLogo team={code} size={14} />
       {code}
     </span>
@@ -131,7 +131,7 @@ export function LeaderRow({
   const history = ownershipHistory(leader.ownership, teams, leader.currentRosterId);
   const mine = viewerRosterId !== null && leader.currentRosterId === viewerRosterId;
   return (
-    <li className={`flex items-center gap-2.5 px-3 py-2 sm:gap-3 sm:px-4 ${rowTone(mine)}`}>
+    <li className={`flex items-center gap-3 px-3 py-2 sm:gap-3 sm:px-4 ${rowTone(mine)}`}>
       <RankedAvatar rank={leader.rank} player={leader.player} />
       <div className="min-w-0 flex-1 md:flex md:items-center md:gap-6">
         <div className="min-w-0 md:w-80 md:shrink-0 lg:w-96">
@@ -141,14 +141,14 @@ export function LeaderRow({
             <NflTeam code={leader.player.nflTeam} />
             <OwnerTag team={owner} viewerRosterId={viewerRosterId} prefix="rostered by" />
           </div>
-          {history && <p className="mt-1 break-words text-[11px] text-ink-subtle">{history}</p>}
+          {history && <p className="mt-1 break-words text-xs text-ink-subtle">{history}</p>}
           {/* Under the name on a phone. Both strips are aria-hidden pictures
               of what the tags and the line above already say in words. */}
           <div className="mt-1 md:hidden">
             <OwnershipStrip ownership={leader.ownership} currentRosterId={leader.currentRosterId} />
           </div>
         </div>
-        <div aria-hidden="true" className="hidden min-w-0 flex-1 items-center gap-5 md:flex">
+        <div aria-hidden="true" className="hidden min-w-0 flex-1 items-center gap-6 md:flex">
           <OwnershipStrip ownership={leader.ownership} currentRosterId={leader.currentRosterId} size="lg" />
           <span className="block h-1.5 min-w-16 flex-1 overflow-hidden bg-wash">
             <span className="block h-full bg-violet" style={{ width: `${share * 100}%` }} />
@@ -160,7 +160,7 @@ export function LeaderRow({
           {pts(leader.points)}
           <span className="sr-only"> points</span>
         </p>
-        <p className="whitespace-nowrap font-mono text-[11px] tabular-nums text-ink-subtle">
+        <p className="whitespace-nowrap font-mono text-xs tabular-nums text-ink-subtle">
           {leader.perGame !== null ? pts(leader.perGame) : "0.0"}
           <span className="sr-only"> per game</span>
           <span aria-hidden="true">/g</span>
@@ -172,7 +172,7 @@ export function LeaderRow({
           </span>
         </p>
         {leader.gapAbove !== null && leader.gapAbove > 0 && (
-          <p className="whitespace-nowrap font-mono text-[10px] tabular-nums text-ink-subtle">
+          <p className="whitespace-nowrap font-mono text-xs tabular-nums text-ink-subtle">
             {pts(leader.gapAbove)} back
             <span className="sr-only"> of the player above</span>
           </p>
@@ -200,7 +200,7 @@ export function PlayerWeekRow({
   const team = item.rosterId !== null ? (teams[item.rosterId] ?? null) : null;
   const mine = viewerRosterId !== null && item.rosterId === viewerRosterId;
   return (
-    <li className={`flex items-center gap-2.5 px-3 py-2 sm:gap-3 sm:px-4 ${rowTone(mine)}`}>
+    <li className={`flex items-center gap-3 px-3 py-2 sm:gap-3 sm:px-4 ${rowTone(mine)}`}>
       <RankedAvatar rank={rank} player={item.player} />
       <div className="min-w-0 flex-1">
         <PlayerLink player={item.player} />
@@ -210,7 +210,7 @@ export function PlayerWeekRow({
           {item.playoff && <PlayoffTag />}
           <OwnerTag team={team} viewerRosterId={viewerRosterId} prefix="that week, rostered by" />
           {showStatus && team && (
-            <span className="text-[11px] text-ink-subtle">
+            <span className="text-xs text-ink-subtle">
               <span className="sr-only">, </span>
               {item.started ? "Started" : "On the bench"}
             </span>
@@ -226,4 +226,4 @@ export function PlayerWeekRow({
 }
 
 /** The list shell: an ordered list, named by the heading above it. */
-export const LIST_CLASS = "ss-rule-section divide-y divide-line";
+export const LIST_CLASS = "ss-rule-section divide-y divide-line-soft";

@@ -143,7 +143,7 @@ export function ToughestCalls({
       />
 
       {result.grid.length === 0 ? (
-        <p className="border-t border-line pt-4 leading-relaxed text-ink-muted">
+        <p className="border-t border-line-soft pt-4 leading-relaxed text-ink-muted">
           Week {week}&apos;s projections are not published yet, so there is nothing close enough to call a toughest
           matchup. Check back once this week&apos;s numbers are in, or put any two players into the board above.
         </p>
@@ -175,7 +175,7 @@ function ToughestCallCard({
 
   return (
     <article id={cardId} aria-labelledby={headingId} className="h-full">
-      <div className="relative flex h-full flex-col border-t-3 border-line pt-4">
+      <div className="relative flex h-full flex-col border-t border-line-soft pt-4">
         <div>
           <h3 id={headingId} className="ss-display text-[26px] text-ink">
             {pair.a.name} or {pair.b.name}?
@@ -185,7 +185,7 @@ function ToughestCallCard({
 
         <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2">
           <PlayerSide player={pair.a} points={pair.pointsA} call="start" />
-          <span className="ss-label mt-4 flex h-8 w-8 items-center justify-center border-2 border-line font-extrabold text-ink-subtle">
+          <span className="ss-label mt-4 flex h-8 w-8 items-center justify-center border border-line font-extrabold text-ink-subtle">
             vs
           </span>
           <PlayerSide player={pair.b} points={pair.pointsB} call="sit" />
@@ -193,7 +193,7 @@ function ToughestCallCard({
 
         <PointsSplit a={pair.pointsA} b={pair.pointsB} />
 
-        <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-line py-3">
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-line-soft py-3">
           <span className="ss-tag uppercase">{confidenceLabel}</span>
           <Link
             href={boardHref(basePath, pair)}
@@ -226,7 +226,7 @@ function PlayerSide({
   return (
     <div className="flex min-w-0 flex-col items-center text-center">
       <PlayerAvatar player={player} size={52} framed={call} />
-      <p className="mt-2 text-sm font-semibold leading-tight text-ink [overflow-wrap:anywhere]">{player.name}</p>
+      <p className="mt-2 text-sm font-semibold text-ink [overflow-wrap:anywhere]">{player.name}</p>
       <StartSitBadge call={call} size="sm" className="mt-1.5" />
       <p className="mt-1.5 flex flex-wrap items-center justify-center gap-1">
         <span
@@ -296,9 +296,9 @@ export function ClosestCallsList({
   if (pairs.length === 0) return null;
 
   return (
-    <ul role="list" className="space-y-2.5">
+    <ul role="list">
       {pairs.map((pair, index) => (
-        <li key={pairKey(pair)} className="flex gap-3 border-b border-line py-3">
+        <li key={pairKey(pair)} className="flex gap-3 border-b border-line-soft py-4 last:border-b-0">
           <span className="flex shrink-0 -space-x-2 pt-0.5">
             <PlayerAvatar player={pair.a} size={30} />
             <PlayerAvatar player={pair.b} size={30} />
@@ -342,7 +342,7 @@ function ClosestCallsSection({
 }) {
   const headingId = `closest-calls-${position.toLowerCase()}`;
   return (
-    <div className="border-t-3 border-line pt-4">
+    <div>
       <h3
         id={headingId}
         className="ss-label flex items-center gap-2 font-bold text-ink-subtle"

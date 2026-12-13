@@ -129,11 +129,9 @@ export function MoveTheLine() {
   const steeper = rbGap >= qbGap ? "running back" : "quarterback";
 
   return (
-    <div
-      className="border-t-3 border-line"
-    >
+    <div className="border-t border-line">
       <div className="pt-4">
-        <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
+        <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">
           Try it: move the line
         </h3>
         <p className="mt-1 text-xs text-ink-subtle">
@@ -178,13 +176,13 @@ export function MoveTheLine() {
         <div
           aria-live="polite"
           aria-atomic="true"
-          className="mt-4 border-y-[3px] border-line py-3"
+          className="mt-4 border-y border-line-soft py-3"
         >
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-subtle">
             Where the line lands
           </p>
           <dl className="mt-2 grid gap-3 sm:grid-cols-2">
-            <div className="border-t border-line pt-2">
+            <div className="border-t border-line-soft pt-2">
               <dt className="text-sm font-semibold text-ink">Quarterback</dt>
               <dd className="mt-1 text-sm leading-relaxed text-ink-muted">
                 The league starts {teams * qb} quarterbacks, so the replacement
@@ -203,7 +201,7 @@ export function MoveTheLine() {
                 .
               </dd>
             </div>
-            <div className="border-t border-line pt-2">
+            <div className="border-t border-line-soft pt-2">
               <dt className="text-sm font-semibold text-ink">Running back</dt>
               <dd className="mt-1 text-sm leading-relaxed text-ink-muted">
                 Counting a share of the flex, the replacement is about RB
@@ -280,8 +278,8 @@ export function WhichQuestion() {
   const correct = picked.filter((p, i) => p === QUIZ[i].answer).length;
 
   return (
-    <div className="border-t-[3px] border-line pt-4">
-      <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-violet-ink">
+    <div className="border-t border-line pt-4">
+      <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-violet-ink">
         Try it: which question am I asking?
       </h3>
       <p className="mt-1 text-xs text-ink-subtle">
@@ -348,7 +346,7 @@ export function WhichQuestion() {
               >
                 {choice !== null && (
                   <p
-                    className={`border-l-4 bg-ground px-3 py-2 ${
+                    className={`border-l-2 bg-ground px-3 py-2 ${
                       isRight
                         ? "border-line"
                         : "border-line"

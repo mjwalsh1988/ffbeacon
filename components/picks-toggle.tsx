@@ -50,7 +50,7 @@ export function PicksToggle({ includePicks }: { includePicks: boolean }) {
     >
       <span
         aria-hidden="true"
-        className={`relative inline-flex h-5 w-9 shrink-0 items-center border-2 border-current ${
+        className={`relative inline-flex h-5 w-9 shrink-0 items-center border border-current ${
           includePicks ? "bg-lamp" : "bg-transparent"
         }`}
       >

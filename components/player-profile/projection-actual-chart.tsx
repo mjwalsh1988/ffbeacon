@@ -75,7 +75,7 @@ export function ProjectionActualChart({
 
   if (drawable.length < 2) {
     return (
-      <p className="border-t border-line py-5 text-sm text-ink-muted">
+      <p className="py-6 text-sm text-ink-muted">
         Not enough projection data yet to chart {season}.
       </p>
     );
@@ -225,23 +225,23 @@ export function ProjectionActualChart({
 
         {activePoint && (activePoint.projected != null || activePoint.actual != null) && (
           <div
-            className="pointer-events-none absolute top-0 -translate-x-1/2 border-2 border-line bg-ground px-2 py-1 text-center"
+            className="pointer-events-none absolute top-0 -translate-x-1/2 border border-line bg-ground px-2 py-1 text-center"
             style={{ left: `${Math.max(16, Math.min(84, activeLeftPct))}%` }}
           >
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
+            <p className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">
               Wk {activePoint.week}
               {activePoint.opponent ? ` vs ${activePoint.opponent}` : ""}
             </p>
             {activePoint.actual != null ? (
               <p className="font-mono text-sm font-bold tabular-nums text-ink">
                 {activePoint.actual.toFixed(1)}
-                <span className="ml-1 text-[11px] font-normal text-ink-muted">act</span>
+                <span className="ml-1 text-xs font-normal text-ink-muted">act</span>
               </p>
             ) : (
               <p className="font-mono text-sm font-bold tabular-nums text-ink-subtle">not played</p>
             )}
             {activePoint.projected != null && (
-              <p className="font-mono text-[11px] tabular-nums text-ink-muted">
+              <p className="font-mono text-xs tabular-nums text-ink-muted">
                 {activePoint.projected.toFixed(1)} proj
                 {activePoint.actual != null && (
                   <>
@@ -262,7 +262,7 @@ export function ProjectionActualChart({
               </p>
             )}
             {activePoint.prior != null && (
-              <p className="font-mono text-[11px] tabular-nums" style={{ color: COLOR.prior }}>
+              <p className="font-mono text-xs tabular-nums" style={{ color: COLOR.prior }}>
                 {activePoint.prior.toFixed(1)} in {priorSeason}
               </p>
             )}
@@ -271,7 +271,7 @@ export function ProjectionActualChart({
       </div>
 
       {/* Legend + headline accuracy. */}
-      <figcaption className="mt-1.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-ink-muted">
+      <figcaption className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-ink-muted">
         <span className="flex items-center gap-3">
           {hasActual && (
             <span className="flex items-center gap-1.5">

@@ -44,17 +44,17 @@ export default async function BriefDeskSettingsPage() {
             Desk status
           </h2>
           <dl className="mt-3 grid gap-3 sm:grid-cols-3">
-            <div className={`border-t-3 pt-4 ${tokenSet ? "border-line" : "border-flare-ink"}`}>
+            <div className={`border-t pt-4 ${tokenSet ? "border-line-soft" : "border-flare-ink"}`}>
               <dt className="text-sm font-medium text-ink">BRIEF_DESK_TOKEN</dt>
               <dd className={`mt-1 text-sm ${tokenSet ? "text-ink-muted" : "text-signal-danger"}`}>
                 {tokenSet ? "Set: yes" : "Set: no. Both desk routes fail closed until it is."}
               </dd>
             </div>
-            <div className="border-t-3 border-line pt-4">
+            <div className="border-t border-line-soft pt-4">
               <dt className="text-sm font-medium text-ink">Last bundle request</dt>
               <dd className="mt-1 text-sm text-ink-muted">{entry(activity.lastBundle)}</dd>
             </div>
-            <div className="border-t-3 border-line pt-4">
+            <div className="border-t border-line-soft pt-4">
               <dt className="text-sm font-medium text-ink">Last draft received</dt>
               <dd className="mt-1 text-sm text-ink-muted">{entry(activity.lastDraft)}</dd>
             </div>

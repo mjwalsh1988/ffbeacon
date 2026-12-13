@@ -35,12 +35,12 @@ export default function GlobalError({
     <html lang="en" data-edition="night" className="dark">
       <body className="font-sans antialiased">
         <main className="mx-auto flex min-h-screen max-w-2xl flex-col justify-center px-4 py-20 sm:px-6">
-          <div role="alert" className="w-full border-t-6 border-line pt-4">
+          <div role="alert" className="w-full">
             <p className="ss-kicker">FF Beacon</p>
             <h1 className="ss-display mt-3 text-[clamp(44px,6vw,84px)] text-ink">
               The site hit an error
             </h1>
-            <p className="mt-5 max-w-md text-[17px] leading-normal text-ink-muted">
+            <p className="mt-4 max-w-md text-[17px] leading-normal text-ink-muted">
               Something failed before the page could render. Reloading usually
               clears it.
             </p>
@@ -50,7 +50,7 @@ export default function GlobalError({
                 <span className="ss-fig text-ink-muted">{error.digest}</span>
               </p>
             )}
-            <div className="mt-7 flex flex-wrap items-center gap-3">
+            <div className="mt-6 flex flex-wrap items-center gap-3">
               <button type="button" onClick={() => reset()} className="ss-btn">
                 Try again
               </button>

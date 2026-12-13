@@ -30,7 +30,7 @@ export function BadReads({ badReads }: BadReadsProps) {
           <li
             key={br.playerId}
             aria-label={`Ruled out: ${br.name} (${br.position}${br.team ? ", " + br.team : ""})`}
-            className="flex items-center gap-1.5 ss-tag ss-tag-dashed flex items-center gap-1.5 px-3 py-1.5 text-sm text-ink"
+            className="ss-tag ss-tag-dashed flex items-center gap-2 px-3 py-2 text-sm text-ink"
           >
             <X aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-signal-danger" />
             <span aria-hidden="true">

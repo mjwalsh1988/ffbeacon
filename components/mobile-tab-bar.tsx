@@ -50,7 +50,7 @@ export function MobileTabBar() {
       <div aria-hidden="true" className="h-[calc(56px+3px+env(safe-area-inset-bottom))]" />
       <nav
         aria-label="Main tabs"
-        className="fixed inset-x-0 bottom-0 z-40 flex border-t-3 border-line bg-ground pb-[env(safe-area-inset-bottom)]"
+        className="fixed inset-x-0 bottom-0 z-40 flex border-t border-line bg-ground pb-[env(safe-area-inset-bottom)]"
       >
         {TABS.map((tab) => {
           const current = !mobileOpen && tab.match(pathname);

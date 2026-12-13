@@ -72,9 +72,9 @@ export function ManagerMasthead({
     <section
       id="identity"
       aria-labelledby="manager-masthead-heading"
-      className="scroll-mt-6 border-t-6 border-line"
+      className="scroll-mt-6"
     >
-      <div className="py-5 sm:py-6">
+      <div className="pb-6">
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
           <div className="flex min-w-0 items-center gap-4">
             <ImageWithFallback
@@ -87,7 +87,7 @@ export function ManagerMasthead({
               <p className="ss-kicker">Manager Pulse</p>
               <Heading
                 id="manager-masthead-heading"
-                className="ss-display mt-1 break-words text-[clamp(36px,6vw,64px)] text-ink"
+                className="ss-display mt-2 break-words text-[clamp(36px,6vw,64px)] text-ink"
               >
                 {identity.handle}
                 {isSample && (
@@ -96,7 +96,7 @@ export function ManagerMasthead({
                   </span>
                 )}
               </Heading>
-              <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+              <p className="mt-4 text-sm leading-relaxed text-ink-muted">
                 {identity.firstSeasonSeen !== null && (
                   <>First seen in {identity.firstSeasonSeen}. </>
                 )}
@@ -109,7 +109,7 @@ export function ManagerMasthead({
         </div>
 
         {hasData && (
-          <dl className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+          <dl className="mt-6 grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3 lg:grid-cols-5">
             <MastheadFigure
               label="League-seasons"
               value={formatCount(identity.leagueSeasonsFound)}
@@ -138,10 +138,10 @@ function MastheadFigure({
   lead?: boolean;
 }) {
   return (
-    <div className={lead ? "border-t-3 border-line pt-2" : "pt-2"}>
+    <div>
       <dt className="ss-label font-semibold text-ink-subtle">{label}</dt>
       <dd
-        className={`ss-display mt-0.5 text-[clamp(28px,3.5vw,40px)] ${
+        className={`ss-display mt-1 text-[clamp(28px,3.5vw,40px)] ${
           lead ? "text-accent" : "text-ink"
         }`}
       >

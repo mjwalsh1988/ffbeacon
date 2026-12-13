@@ -198,7 +198,7 @@ export function DonateForm({
    */
   const choiceClass = (selected: boolean) =>
     [
-      "flex min-h-11 cursor-pointer items-center justify-center border-2 border-line px-3 py-2 text-base font-bold",
+      "flex min-h-11 cursor-pointer items-center justify-center border border-line px-3 py-2 text-base font-bold",
       selected
         ? "bg-ink text-ground forced-colors:outline forced-colors:outline-2 forced-colors:outline-offset-[-4px]"
         : "bg-ground text-ink hover:bg-wash",
@@ -207,7 +207,7 @@ export function DonateForm({
 
   return (
     <form
-      className={`grid gap-5 ${className}`}
+      className={`grid gap-6 ${className}`}
       // ENTER IN THE AMOUNT BOX HAS TO DO SOMETHING. A reader types 50 and
       // presses Enter, because that is what a text field means. Without a form
       // around it nothing happened and they had to Tab onward to discover that.
@@ -282,7 +282,7 @@ export function DonateForm({
             >
               Your amount, in dollars
             </label>
-            <div className="mt-1.5 flex items-center gap-2 border-2 border-line bg-field px-3 text-on-field focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus">
+            <div className="mt-1.5 flex items-center gap-2 border border-line bg-field px-3 text-on-field focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus">
               <span aria-hidden="true" className="text-base font-bold text-on-field">
                 $
               </span>
@@ -386,7 +386,7 @@ export function DonateForm({
             </p>
           </>
         ) : (
-          <p className="border-2 border-dashed border-line p-3 text-xs leading-relaxed text-ink-muted">
+          <p className="text-xs leading-relaxed text-ink-muted">
             Card and wallet donations are switched off at the moment. PayPal and Venmo
             work as normal and reach exactly the same place.
           </p>

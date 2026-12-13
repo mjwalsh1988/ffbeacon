@@ -134,7 +134,7 @@ export function BenchUpgrades({
             {upgrades.map((upgrade, index) => (
               <li
                 key={`${upgrade.inPlayer.sleeperId}-${upgrade.outPlayer.sleeperId}-${index}`}
-                className="border-t border-line pt-3"
+                className="border-t border-line-soft pt-3"
               >
                 {/* For the ear. Identical facts, sentence shape. */}
                 <p className="sr-only">{spokenUpgrade(upgrade, isFinal, isViewer)}</p>
@@ -239,10 +239,10 @@ function PlayerLine({
 
   return (
     <div
-      className="flex items-center gap-2.5 border-t border-line py-2"
+      className="flex items-center gap-3 border-t border-line-soft py-2"
     >
       {empty ? (
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center border border-dashed border-line text-[10px] font-bold text-ink-subtle">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center border border-dashed border-line text-xs font-bold text-ink-subtle">
           --
         </span>
       ) : (
@@ -261,7 +261,7 @@ function PlayerLine({
             {empty ? "Empty slot" : player.name}
           </span>
         </span>
-        <span className="mt-0.5 block truncate text-[11px] text-ink-muted">
+        <span className="mt-0.5 block truncate text-xs text-ink-muted">
           {empty
             ? "Nobody is in this slot"
             : `${player.position}${player.team ? `, ${player.team}` : ""} ${opponentLabel(
@@ -273,7 +273,7 @@ function PlayerLine({
 
       <span className="shrink-0 text-right">
         {points === null ? (
-          <span className="block text-[11px] text-ink-subtle">
+          <span className="block text-xs text-ink-subtle">
             {isFinal ? "No score" : "No proj"}
           </span>
         ) : (

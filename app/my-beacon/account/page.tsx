@@ -93,7 +93,7 @@ export default async function AccountSettingsPage() {
   const createdAt = user.created_at ?? null;
 
   return (
-    <div className="space-y-6">
+    <div className="ss-stack">
       <AccountOverviewSection
         email={user.email ?? null}
         emailConfirmedAt={emailConfirmedAt}
@@ -151,7 +151,7 @@ export default async function AccountSettingsPage() {
         {sessions.length > 0 ? (
           <SessionsList sessions={sessions} />
         ) : (
-          <p className="border-b border-line pb-4 text-base text-ink-muted">
+          <p className="text-base text-ink-muted">
             No active sessions visible. (You may need to sign in again on this
             device.)
           </p>
@@ -215,13 +215,13 @@ function AccountOverviewSection({
   ];
 
   return (
-    <section aria-labelledby="account-overview-heading" className="ss-section">
+    <section aria-labelledby="account-overview-heading">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <SectionEyebrow>Account</SectionEyebrow>
           <h2
             id="account-overview-heading"
-            className="ss-display mt-2 text-[clamp(30px,4vw,40px)]"
+            className="ss-display mt-2 text-[28px] sm:text-[32px]"
           >
             Account at a glance.
           </h2>
@@ -237,12 +237,12 @@ function AccountOverviewSection({
         className="mt-6 grid grid-cols-1 gap-x-8 sm:grid-cols-2 lg:grid-cols-4"
       >
         {cards.map((card) => (
-          <li key={card.label} className="border-b border-line py-4">
+          <li key={card.label} className="border-b border-line-soft py-4">
             <p className="ss-label text-ink-subtle">{card.label}</p>
-            <p className="mt-2 break-words text-base font-bold text-ink sm:text-lg">
+            <p className="mt-1 break-words text-base font-bold text-ink sm:text-lg">
               {card.value}
             </p>
-            <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
+            <p className="mt-1 text-sm leading-relaxed text-ink-muted">
               {card.caption}
             </p>
           </li>
@@ -280,11 +280,11 @@ function Section({
           </SectionEyebrow>
           <h2
             id={headingId}
-            className="ss-display mt-2 text-[clamp(30px,4vw,40px)]"
+            className="ss-display mt-2 text-[28px] sm:text-[32px]"
           >
             {heading}
           </h2>
-          <p className="mt-3 max-w-md text-base leading-relaxed text-ink-muted">
+          <p className="mt-4 max-w-md text-base leading-relaxed text-ink-muted">
             {description}
           </p>
         </div>

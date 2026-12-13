@@ -136,7 +136,7 @@ function DraftBoardInner({
       tabIndex={0}
       role="region"
       aria-label="Draft board, scrollable"
-      className="mx-auto w-full max-w-[2400px] overflow-x-auto border-t-3 border-line focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+      className="w-full overflow-x-auto focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus"
     >
       {/* Flat cells separated by 1 px rules (border-collapse).
           min-w-full lets the board stretch to fill wide viewports (no empty gutters on
@@ -152,18 +152,18 @@ function DraftBoardInner({
         </caption>
         <thead>
           <tr>
-            <th scope="col" className="sticky left-0 z-10 border-b border-line bg-ground px-2 py-2 text-left text-ink-subtle">
+            <th scope="col" className="sticky left-0 z-10 border-b border-line-soft bg-ground px-2 py-2 text-left text-ink-subtle">
               Round
             </th>
             {Array.from({ length: teams }, (_, i) => i + 1).map((seat) => (
               <th
                 key={seat}
                 scope="col"
-                className="min-w-[7.5rem] border-b border-line px-2 py-2 text-left font-semibold text-ink-muted"
+                className="min-w-[7.5rem] border-b border-line-soft px-2 py-2 text-left font-semibold text-ink-muted"
               >
                 {teamName(seat)}
                 {seat === connectedUserSlot && (
-                  <span className="ml-1 text-[10px] font-semibold text-accent">(You)</span>
+                  <span className="ml-1 text-xs font-semibold text-accent">(You)</span>
                 )}
               </th>
             ))}
@@ -172,7 +172,7 @@ function DraftBoardInner({
         <tbody>
           {Array.from({ length: rounds }, (_, r) => r + 1).map((round) => (
             <tr key={round}>
-              <th scope="row" className="sticky left-0 z-10 border-b border-line bg-ground px-2 py-2 text-left text-ink-subtle">
+              <th scope="row" className="sticky left-0 z-10 border-b border-line-soft bg-ground px-2 py-2 text-left text-ink-subtle">
                 R{round}
               </th>
               {Array.from({ length: teams }, (_, i) => i + 1).map((seat) => {
@@ -321,15 +321,15 @@ function DraftBoardInner({
                       // One big, centered ink label (no duplicate "On the clock"
                       // line); the heavy border around the cell is the CSS class above.
                       <div className="flex min-h-[3.25rem] flex-col items-center justify-center gap-1 text-center">
-                        <span className="text-sm font-extrabold uppercase leading-tight tracking-wide text-ink">
+                        <span className="text-sm font-extrabold uppercase tracking-wide text-ink">
                           On the clock
                         </span>
-                        <span className="text-[10px] font-medium text-ink-subtle">Pick #{pickNo}</span>
+                        <span className="text-[11px] font-medium text-ink-subtle">Pick #{pickNo}</span>
                         {newOwner && (
                           <span
                             aria-hidden="true"
                             title={`Traded pick, now owned by ${newOwner}`}
-                            className="flex min-w-0 items-center gap-1 border border-line px-1 py-px text-[9px] font-semibold text-ink"
+                            className="flex min-w-0 items-center gap-1 border border-line px-1 py-px text-[11px] font-semibold text-ink"
                           >
                             <ArrowLeftRight aria-hidden="true" className="h-2.5 w-2.5 shrink-0" />
                             <span className="truncate">{newOwner}</span>
@@ -344,7 +344,7 @@ function DraftBoardInner({
                             already highlighted) top-left, traded-owner flag top-right.
                             The cell is align-bottom, so the player content sits in the
                             bottom-left and the eye follows straight down a column. */}
-                        <span className="absolute left-1.5 top-1 flex items-center gap-1 text-[10px] font-medium text-ink-subtle">
+                        <span className="absolute left-1.5 top-1 flex items-center gap-1 text-[11px] font-medium text-ink-subtle">
                           #{pickNo}
                           {isYours && (
                             <User aria-hidden="true" className="h-3 w-3 text-ink" />
@@ -367,7 +367,7 @@ function DraftBoardInner({
                           <span
                             aria-hidden="true"
                             title={`Traded pick, now owned by ${newOwner}`}
-                            className="absolute right-1 top-1 flex min-w-0 max-w-[60%] items-center gap-1 border border-line px-1 py-px text-[9px] font-semibold text-ink"
+                            className="absolute right-1 top-1 flex min-w-0 max-w-[60%] items-center gap-1 border border-line px-1 py-px text-[11px] font-semibold text-ink"
                           >
                             <ArrowLeftRight aria-hidden="true" className="h-2.5 w-2.5 shrink-0" />
                             <span className="truncate">{newOwner}</span>
@@ -388,12 +388,12 @@ function DraftBoardInner({
                             </span>
                             <span className="min-w-0">
                               {posKey && (
-                                <span className={`${POSITION_BADGE[posKey]} mb-0.5 text-[10px]`}>
+                                <span className={`${POSITION_BADGE[posKey]} mb-0.5 text-[11px]`}>
                                   {pick.position}
                                 </span>
                               )}
                               <span className="block truncate font-medium text-ink">{stateText}</span>
-                              <span className="block truncate text-[10px] text-ink-subtle">
+                              <span className="block truncate text-[11px] text-ink-subtle">
                                 {subInfo}
                               </span>
                             </span>
@@ -402,7 +402,7 @@ function DraftBoardInner({
                           <span className="block font-medium text-ink">{stateText}</span>
                         )}
                         {isLast && (
-                          <span className="mt-1 block text-[10px] font-semibold text-accent">
+                          <span className="mt-1 block text-[11px] font-semibold text-accent">
                             Last pick
                           </span>
                         )}
@@ -417,7 +417,7 @@ function DraftBoardInner({
                     {placed && (
                       <span
                         title="Press to remove this pick from the trade"
-                        className={`absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 px-1.5 py-[3px] text-[9px] font-bold uppercase tracking-wide ${
+                        className={`absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 px-1.5 py-1 text-[11px] font-bold uppercase tracking-wide ${
                           placed.side === "a"
                             ? "bg-violet text-on-violet"
                             : "bg-lamp text-on-lamp"

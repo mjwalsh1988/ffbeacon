@@ -79,7 +79,7 @@ export function PlayerExposurePanel({
       ) : (
         <>
           {unsyncedLeagues > 0 && (
-            <p className="mb-4 border-b border-line py-2 text-xs leading-relaxed text-ink-muted">
+            <p className="mb-4 border-b border-line-soft py-3 text-xs leading-relaxed text-ink-muted">
               {unsyncedLeagues} of your {totalLeagues + unsyncedLeagues} leagues
               are not synced yet, so they are not counted here. Sync them and
               they join these numbers automatically.
@@ -105,12 +105,12 @@ export function PlayerExposurePanel({
               query, which is a different thing from a query that found nothing
               and must not borrow its wording. */}
           {rows.length === 0 ? (
-            <p className="border-b border-line py-5 text-sm text-ink-muted">
+            <p className="border-b border-line-soft py-4 text-sm text-ink-muted">
               Your rosters in these leagues are empty, so there is nothing to
               count yet.
             </p>
           ) : matches.length === 0 ? (
-            <p className="border-b border-line py-5 text-sm text-ink-muted">
+            <p className="border-b border-line-soft py-4 text-sm text-ink-muted">
               Nothing matches &quot;{query}&quot;. Try a surname, a position, or
               part of a league name.
             </p>
@@ -264,7 +264,7 @@ export function PlayerExposurePanel({
                       {isOpen && (
                         <tr>
                           <td colSpan={4} className="pb-3 pl-9 pr-2 pt-0">
-                            <div id={regionId} className="py-2.5">
+                            <div id={regionId} className="py-3">
                               <p className="ss-label text-ink-subtle">
                                 Owned in {row.leagueCount} of {totalLeagues}{" "}
                                 {totalLeagues === 1 ? "league" : "leagues"}
@@ -323,9 +323,9 @@ function leagueHref(
 
 function EmptyState() {
   return (
-    <div className="border-t-3 border-line py-5">
+    <div className="py-12">
       <p className="text-sm font-semibold text-ink">Nothing to count yet.</p>
-      <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
+      <p className="mt-2 text-sm leading-relaxed text-ink-muted">
         Exposure is built from the rosters we have already synced. Press Sync
         all, or open a league, and your players show up here. Nothing on this
         page starts a sync on its own.

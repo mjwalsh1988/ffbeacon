@@ -49,7 +49,7 @@ export function IdentityForm({
   };
 
   return (
-    <form onSubmit={submit} className="space-y-6 border-t-[3px] border-line pt-5">
+    <form onSubmit={submit} className="space-y-6">
       <div>
         <label htmlFor={nameId} className="ss-field-label">
           Display name

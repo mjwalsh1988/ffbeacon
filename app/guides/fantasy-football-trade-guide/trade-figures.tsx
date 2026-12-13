@@ -332,13 +332,13 @@ function PlayerChip({
   // three read apart without color.
   const border =
     tone === "out"
-      ? "border-t-2 border-line"
+      ? "border-t border-line-strong"
       : tone === "in"
         ? "border-t border-line"
         : "border-t border-dashed border-line";
   return (
     <li
-      className={`flex items-center justify-between gap-3 ${border} py-2.5`}
+      className={`flex items-center justify-between gap-3 ${border} py-3`}
     >
       <span className="text-sm text-ink">
         {player.label}
@@ -406,7 +406,7 @@ export function TwoForOneFigure() {
     >
       <div className="grid gap-3 sm:grid-cols-3">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-subtle">
             You send
           </p>
           <ul role="list" className="mt-2 space-y-2">
@@ -423,7 +423,7 @@ export function TwoForOneFigure() {
           </p>
         </div>
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-violet-ink">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-violet-ink">
             You receive
           </p>
           <ul role="list" className="mt-2 space-y-2">
@@ -433,7 +433,7 @@ export function TwoForOneFigure() {
           </ul>
         </div>
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">
             The empty spot
           </p>
           <ul role="list" className="mt-2 space-y-2">
@@ -514,7 +514,7 @@ export function PriceVsRoleFigure() {
     >
       <ul
         role="list"
-        className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-medium"
+        className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium"
       >
         <li className="flex items-center gap-1.5 text-violet-ink">
           <svg aria-hidden="true" width="18" height="8" viewBox="0 0 18 8">
@@ -837,8 +837,8 @@ const PHASES: Phase[] = [
 ];
 
 const PHASE_TONE: Record<Phase["tone"], string> = {
-  purple: "border-t-4 border-line",
-  cyan: "border-t-2 border-line",
+  purple: "border-t border-line-strong",
+  cyan: "border-t border-line",
   muted: "border-t border-line",
 };
 
@@ -877,7 +877,7 @@ export function TradeCalendarFigure() {
             key={p.name}
             className={`flex flex-col pt-3 ${PHASE_TONE[p.tone]}`}
           >
-            <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-subtle">
+            <span className="font-mono text-xs uppercase tracking-[0.14em] text-ink-subtle">
               <span className="sr-only">Stretch {i + 1}: </span>
               {p.weeks}
             </span>

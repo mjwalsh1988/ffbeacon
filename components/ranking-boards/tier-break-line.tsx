@@ -32,7 +32,7 @@ export function TierBreakLine({
     "ss-tag ss-tag-ink inline-flex shrink-0 items-center";
   const Heading = headingLevel ? (`h${headingLevel}` as const) : null;
   return (
-    <div className="flex flex-wrap items-center gap-2 py-1.5">
+    <div className="flex flex-wrap items-center gap-2 py-2">
       {Heading ? (
         <Heading id={id} className={pillClass}>
           {text}

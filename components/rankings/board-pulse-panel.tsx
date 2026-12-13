@@ -54,7 +54,7 @@ export function BoardPulsePanel({ pulse }: { pulse: BoardPulse }) {
   if (pulse.withWindow === 0 && !pulse.cliff) return null;
 
   return (
-    <dl className="ss-rule-section mb-6 grid grid-cols-2 gap-x-6 gap-y-5 pt-3 lg:grid-cols-4">
+    <dl className="mb-8 grid grid-cols-2 gap-x-6 gap-y-6 lg:grid-cols-4">
       {pulse.withWindow > 0 && (
         <>
           <Tile

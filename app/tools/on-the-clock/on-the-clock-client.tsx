@@ -216,7 +216,7 @@ function PanelLoading({
     <div
       aria-busy="true"
       style={{ minHeight }}
-      className="flex items-center gap-3 border-t-3 border-line py-6 text-sm text-ink-muted"
+      className="flex items-center gap-3 py-12 text-sm text-ink-muted"
     >
       <Loader2
         aria-hidden="true"
@@ -2116,11 +2116,9 @@ export function OnTheClockClient({
   // ----- Step 1: Connect -----
   if (step === "connect") {
     return beforeRoom(
-      <div className="mx-auto max-w-3xl">
-        <div
-          id={STEP_PANEL_ID}
-          className="scroll-mt-24 border-t-3 border-line pt-5 sm:pt-6"
-        >
+      <div className="max-w-3xl">
+        <div id={STEP_PANEL_ID} className="scroll-mt-24">
+          {/* The step rail sits under the intro; the setup control follows. */}
           <div className="flex items-center gap-3">
             <div className="min-w-0">
               <p className="ss-kicker">
@@ -2131,7 +2129,7 @@ export function OnTheClockClient({
                   first is what a heading-navigation reader hears otherwise.
                   It also closes a pre-existing h1-to-h3 skip under the page
                   masthead. */}
-              <h2 className="ss-display mt-1 text-[32px] text-ink sm:text-[40px]">
+              <h2 className="ss-display mt-2 text-[28px] text-ink sm:text-[32px]">
                 {savedIdentity ? "Your drafts" : "Connect your draft to begin"}
               </h2>
             </div>
@@ -2140,7 +2138,7 @@ export function OnTheClockClient({
               so telling them to enter a username would be describing somebody
               else's visit. What went wrong, if anything did, is the card's
               status line below. */}
-          <p className="mt-2 text-sm text-ink-muted">
+          <p className="mt-4 text-base leading-relaxed text-ink-muted">
             {savedIdentity
               ? "We load every draft on your saved Sleeper username, whether drafting now, pre-draft, or completed. Press Change to look up a different one."
               : "Enter your Sleeper username to load every draft you are in, whether drafting now, pre-draft, or completed, and step into the cockpit."}
@@ -2149,7 +2147,7 @@ export function OnTheClockClient({
           <div className="mt-6">
             <StepRail current={1} {...stepOneRailLabels} />
           </div>
-          <div className="mt-5">
+          <div className="mt-6">
             <SleeperHandleGate
               state={handleGate}
               toolName="On The Clock"
@@ -2204,7 +2202,7 @@ export function OnTheClockClient({
     // below, back button and all.
     if (savedIdentity) {
       return beforeRoom(
-        <div id={STEP_PANEL_ID} className="mx-auto max-w-4xl scroll-mt-24">
+        <div id={STEP_PANEL_ID} className="max-w-4xl scroll-mt-24">
           <SleeperHandleGate
             state={handleGate}
             toolName="On The Clock"
@@ -2231,17 +2229,14 @@ export function OnTheClockClient({
               />
             )}
           />
-          <div className="mt-3">{draftPicker}</div>
+          <div className="mt-4">{draftPicker}</div>
         </div>,
       );
     }
 
     return beforeRoom(
-      <div className="mx-auto max-w-4xl">
-        <div
-          id={STEP_PANEL_ID}
-          className="scroll-mt-24 border-t-3 border-line pt-5 sm:pt-6"
-        >
+      <div className="max-w-4xl">
+        <div id={STEP_PANEL_ID} className="scroll-mt-24">
           {/* This reader typed a username to get here, so they can go back to
               the screen they typed it on. */}
           <button
@@ -2257,12 +2252,12 @@ export function OnTheClockClient({
               <p className="ss-kicker">
                 Draft cockpit
               </p>
-              <h3 className="ss-display mt-1 text-[32px] text-ink sm:text-[40px]">
+              <h3 className="ss-display mt-2 text-[22px] text-ink sm:text-[24px]">
                 Choose your draft
               </h3>
             </div>
           </div>
-          <p className="mt-2 text-sm text-ink-muted">
+          <p className="mt-4 text-base leading-relaxed text-ink-muted">
             Actively drafting leagues lead the list, with pre-draft and
             completed drafts below. Open a completed draft to review its
             results, grades, trades, and awards.
@@ -2271,7 +2266,7 @@ export function OnTheClockClient({
           <div className="mt-6">
             <StepRail current={2} {...stepOneRailLabels} />
           </div>
-          <div className="mt-5">{draftPicker}</div>
+          <div className="mt-6">{draftPicker}</div>
         </div>
       </div>,
     );
@@ -2284,7 +2279,7 @@ export function OnTheClockClient({
       // Carries the room's id so the step change lands focus here while the
       // draft loads, rather than finding nothing and leaving focus adrift.
       // Only one of the three room branches renders, so the id stays unique.
-      <div id={ROOM_ID} className="mx-auto max-w-3xl scroll-mt-24">
+      <div id={ROOM_ID} className="max-w-3xl scroll-mt-24">
         <BackToLeagues onClick={() => setStep("pick-league")} />
         <div className="mt-4">
           <LoadingCard label="Loading the draft room..." />
@@ -2296,9 +2291,9 @@ export function OnTheClockClient({
   // guard narrows all three for the room below.
   if (!cache || !derivedState || !rec) {
     return beforeRoom(
-      <div id={ROOM_ID} className="mx-auto max-w-3xl scroll-mt-24">
+      <div id={ROOM_ID} className="max-w-3xl scroll-mt-24">
         <BackToLeagues onClick={() => setStep("pick-league")} />
-        <div className="mt-4 space-y-3">
+        <div className="mt-4 space-y-4">
           <ErrorCard message={draftError ?? "We could not load that draft."} />
           {league && (
             <button
@@ -2823,7 +2818,7 @@ export function OnTheClockClient({
           <p
             role="status"
             aria-live="polite"
-            className="mt-3 border-t-3 border-signal-warning py-2 text-sm text-ink"
+            className="mt-3 border-l-2 border-signal-warning py-3 pl-3 text-sm text-ink"
           >
             {snapshotWarning}
           </p>
@@ -2855,14 +2850,14 @@ export function OnTheClockClient({
         {/* Rosters & Rankings (and the full-width board view) stretch to the full
             container width: the right rail is hidden so the content has room. */}
         <div
-          className={`mt-4 grid gap-5 ${
+          className={`mt-4 grid gap-6 ${
             view === "rosters" || boardFull
               ? ""
               : "xl:grid-cols-[minmax(0,1fr)_360px]"
           }`}
         >
           {/* ---- Main content area: switches between views ---- */}
-          <div className="min-w-0 space-y-5">
+          <div className="min-w-0 space-y-6">
             {/* The side rail, on anything narrower than xl. It leads the
                 content column on EVERY view, including the two that hide the
                 desktop rail, because "who is on the clock" is worth the same on
@@ -2894,7 +2889,7 @@ export function OnTheClockClient({
               aria-labelledby="otc-view-pick-title"
               tabIndex={0}
               hidden={view !== "pick"}
-              className="xl:scroll-mt-24 space-y-5 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="xl:scroll-mt-24 space-y-6focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               {/* The region's accessible name, and the only one a screen
                   reader gets. It has to stop saying "Who to pick" the moment
@@ -3155,7 +3150,7 @@ export function OnTheClockClient({
                       {/* Row 1 stays within the container; only the board (Row 2)
                       breaks out to the full viewport width. */}
                       {/* Row 1: room status (1/3) beside best remaining (2/3, two-column). */}
-                      <div className="mb-5 grid gap-5 lg:grid-cols-3">
+                      <div className="mb-6 grid gap-6 lg:grid-cols-3">
                         <div className="lg:col-span-1">
                           <DraftRoomStatus
                             instanceId="room-status-board"
@@ -3423,11 +3418,11 @@ export function OnTheClockClient({
                           moved to h2 made the recap read as part of the grades. */}
                       <h2
                         id="otc-passed-on-title"
-                        className="ss-display border-t-3 border-line pt-3.5 text-[28px] text-ink"
+                        className="ss-display text-[28px] text-ink sm:text-[32px]"
                       >
                         What your picks cost you
                       </h2>
-                      <p className="mb-3 mt-1 max-w-2xl text-sm text-ink-muted">
+                      <p className="mb-6 mt-4 max-w-2xl text-sm leading-relaxed text-ink-muted">
                         Every pick of yours where a more valuable player was
                         still sitting there, measured at the values this draft
                         is graded against. Most drafts have several; the number
@@ -3440,11 +3435,11 @@ export function OnTheClockClient({
                   <section aria-labelledby="otc-recap-title">
                     <h2
                       id="otc-recap-title"
-                      className="ss-display border-t-3 border-line pt-3.5 text-[28px] text-ink"
+                      className="ss-display text-[28px] text-ink sm:text-[32px]"
                     >
                       Recap for the league chat
                     </h2>
-                    <p className="mb-3 mt-1 max-w-2xl text-sm text-ink-muted">
+                    <p className="mb-6 mt-4 max-w-2xl text-sm leading-relaxed text-ink-muted">
                       Plain text, sized for a message box.
                     </p>
                     <RecapBox text={recapText} />
@@ -3462,7 +3457,7 @@ export function OnTheClockClient({
           {!railInSheet && view !== "rosters" && !boardFull && (
             <aside
               aria-label="Draft room panels"
-              className="space-y-5 xl:sticky xl:top-4 xl:self-start"
+              className="space-y-6 xl:sticky xl:top-4 xl:self-start"
             >
               {renderSidebarPanels(2)}
             </aside>

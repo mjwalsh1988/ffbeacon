@@ -140,7 +140,7 @@ export function PlayerBoard({
       </div>
 
       {rows.length === 0 ? (
-        <p className="mt-3 border-t border-line py-6 text-sm text-ink-muted">
+        <p className="mt-3 border-t border-line-soft py-6 text-sm text-ink-muted">
           Nobody at this position has played a settled week yet.
         </p>
       ) : (

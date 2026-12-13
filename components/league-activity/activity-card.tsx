@@ -64,7 +64,7 @@ export function ActivityCard({
   return (
     <article
       aria-labelledby={titleId}
-      className="group relative border-t-3 border-line"
+      className="group relative border-t border-line-soft"
     >
       <div className="relative pt-3.5 sm:pt-4">
         <header className="flex items-start gap-3">
@@ -208,7 +208,7 @@ function TeamChip({ chip }: { chip: ActivityChip }) {
 function Columns({ columns }: { columns: ActivityColumn[] }) {
   return (
     <div
-      className={`mt-3 grid gap-2.5 ${columns.length === 2 ? "sm:grid-cols-2" : "sm:grid-cols-2 lg:grid-cols-3"}`}
+      className={`mt-3 grid gap-3${columns.length === 2 ? "sm:grid-cols-2" : "sm:grid-cols-2 lg:grid-cols-3"}`}
     >
       {columns.map((col, i) => {
         return (
@@ -334,7 +334,7 @@ function AssetRow({
  */
 function Changes({ changes }: { changes: ActivityChange[] }) {
   return (
-    <dl className="mt-3 divide-y divide-line border-t border-line">
+    <dl className="mt-3 divide-y divide-line-soft border-t border-line-soft">
       {changes.map((change, i) => (
         <div
           key={`${change.label}-${i}`}

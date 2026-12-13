@@ -199,7 +199,7 @@ export function Wizard({
                 key={s.n}
                 aria-current={active ? "step" : undefined}
                 className={`flex min-w-[8rem] flex-1 items-center gap-2.5 px-0 py-2 ${
-                  active ? "border-t-[6px] border-line" : "border-t-[3px] border-line"
+                  active ? "border-t-[3px] border-line-strong" : "border-t border-line"
                 } ${active ? "" : "text-ink-muted"}`}
               >
                 <span
@@ -238,7 +238,7 @@ export function Wizard({
         </h2>
 
         {step === 1 && (
-          <div className="mt-4 space-y-5">
+          <div className="mt-6 space-y-6">
             {signedIn && boards.length > 0 && (
               <fieldset>
                 <legend className="text-sm font-medium text-ink">What are you building?</legend>
@@ -264,7 +264,7 @@ export function Wizard({
               </fieldset>
             )}
 
-            <div className="border-t border-line pt-4">
+            <div>
               <p className="text-base text-ink">
                 Starting from{" "}
                 <span className="font-semibold">{source?.displayName ?? "our rankings"}</span>,{" "}
@@ -303,7 +303,7 @@ export function Wizard({
         )}
 
         {step === 2 && (
-          <div className="mt-4">
+          <div className="mt-6">
             {board ? (
               <p className="text-sm text-ink-muted">
                 {board.name} ranks {scopeDescription(board.scope, board.includesDefenders).replace(/^Ranks /, "").replace(/\.$/, "")}.
@@ -321,7 +321,7 @@ export function Wizard({
         )}
 
         {step === 3 && (
-          <div className="mt-4 space-y-5">
+          <div className="mt-6 space-y-6">
             {cap !== null ? (
               <p className="text-sm text-ink-muted">
                 Guests can rank their top {cap}. Sign up or log in to go deeper, add tiers and share
@@ -374,7 +374,7 @@ export function Wizard({
         )}
 
         {step === 4 && (
-          <div className="mt-4 space-y-4">
+          <div className="mt-6 space-y-4">
             <ul className="space-y-1 text-sm text-ink-muted">
               <li>
                 Board: {board ? board.name : `a new ${scopeLabel(effectiveScope, effectiveDefenders)} board`}
@@ -391,7 +391,7 @@ export function Wizard({
               Press 1 or 2 to choose with the keyboard.
             </p>
             {!signedIn && (
-              <p className="flex items-start gap-2 border-t border-line pt-3 text-sm text-ink">
+              <p className="flex items-start gap-2 text-sm text-ink">
                 <Clock aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-signal-warning" />
                 <span>
                   Guest boards are deleted {limits.retentionHours} hours after your last change.
@@ -456,7 +456,7 @@ function RadioTile({
   return (
     <label
       htmlFor={id}
-      className={`flex min-h-11 cursor-pointer items-start gap-3 border-2 border-line p-3 hover:bg-wash ${
+      className={`flex min-h-11 cursor-pointer items-start gap-3 border border-line p-3 hover:bg-wash ${
         checked ? "bg-wash" : ""
       }`}
     >
@@ -533,7 +533,7 @@ function SourceFormatPickers({
   const source = sources.find((s) => s.slug === sourceSlug);
   const available = formats.filter((f) => supports(source, f.slug));
   return (
-    <div className="mt-3 space-y-4 border-t border-line pt-3">
+    <div className="mt-4 space-y-4">
       <fieldset>
         <legend className="text-sm font-medium text-ink">Source</legend>
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -616,7 +616,7 @@ function SourceRadio({
   return (
     <label
       htmlFor={id}
-      className={`relative flex min-h-11 flex-wrap items-center gap-3 border-2 border-line p-3 ${
+      className={`relative flex min-h-11 flex-wrap items-center gap-3 border border-line p-3 ${
         disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer hover:bg-wash"
       } ${checked ? "bg-wash" : ""}`}
     >
@@ -682,7 +682,7 @@ function ScopePicker({
         ))}
       </div>
       {scope === "overall" && (
-        <div className="border-t border-line pt-3">
+        <div>
           <label htmlFor={idpId} className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-medium text-ink">
             <input
               id={idpId}

@@ -136,7 +136,7 @@ export function LongShotDemo() {
           <button
             type="button"
             onClick={() => setTimed(true)}
-            className="group flex min-h-[120px] w-full flex-col items-start gap-2 border-2 border-line bg-ground p-5 text-left hover:bg-wash"
+            className="group flex min-h-[120px] w-full flex-col items-start gap-2 border border-line bg-ground p-6 text-left hover:bg-wash"
           >
             <Clock aria-hidden="true" className="h-7 w-7 text-accent" />
             <span className="ss-display text-[32px] text-ink">With the clock</span>
@@ -145,7 +145,7 @@ export function LongShotDemo() {
           <button
             type="button"
             onClick={() => setTimed(false)}
-            className="group flex min-h-[120px] w-full flex-col items-start gap-2 border-2 border-line bg-ground p-5 text-left hover:bg-wash"
+            className="group flex min-h-[120px] w-full flex-col items-start gap-2 border border-line bg-ground p-6 text-left hover:bg-wash"
           >
             <Hourglass aria-hidden="true" className="h-7 w-7 text-violet-ink" />
             <span className="ss-display text-[32px] text-ink">No clock</span>
@@ -196,7 +196,7 @@ export function LongShotDemo() {
                 <PlayerHeadshot sleeperId={last.sleeperId} name="" size={72} className="block" />
               </span>
             ) : (
-              <span className="h-[78px] w-[78px] border-2 border-dashed border-line" />
+              <span className="h-[78px] w-[78px] border border-dashed border-line" />
             )}
             <div>
               <p className={`ss-display text-[clamp(88px,22vw,144px)] tabular-nums ${last.tier ? TIER_STYLE[last.tier].text : "text-ink-subtle"}`}>
@@ -209,13 +209,13 @@ export function LongShotDemo() {
             </div>
           </div>
           <p className="mt-3 text-base text-ink">{sentence(last)}</p>
-          <div className="mt-5">
+          <div className="mt-6">
             <FieldStrip records={records} total={total} flight={last.tier ? { position: last.position, tier: last.tier, team: null } : null} />
           </div>
           <p className="mt-4 text-sm text-ink-muted">
             In the real game this line shows how many players gave the same answer today.
           </p>
-          <div className="mt-5 flex sm:justify-end">
+          <div className="mt-6 flex sm:justify-end">
             <button
               type="button"
               onClick={next}
@@ -249,7 +249,7 @@ export function LongShotDemo() {
           >
             {prompt.text}
           </h3>
-          <div className="mt-6 border-t-3 border-line pt-6">
+          <div className="mt-6">
             <PlayerGuessCombobox
               key={`demo-picker-${index}`}
               disabled={false}

@@ -33,7 +33,7 @@ export async function BeaconBriefTab({
         helper={`The newest reports that mention ${playerName}`}
       >
         {relays.length > 0 ? (
-          <ul role="list" className="space-y-4">
+          <ul role="list" className="space-y-6">
             {relays.map((relay) => (
               <li key={relay.id}>
                 <RelayCard relay={relay} headingLevel={3} />
@@ -41,7 +41,7 @@ export async function BeaconBriefTab({
             ))}
           </ul>
         ) : (
-          <div className="flex items-start gap-3 border-t border-line pt-4">
+          <div className="flex items-start gap-3 py-12">
             <Newspaper aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-ink" />
             <div>
               <p className="text-base font-semibold text-ink">No reports yet</p>

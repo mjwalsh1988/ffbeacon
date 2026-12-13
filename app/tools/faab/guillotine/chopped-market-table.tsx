@@ -105,7 +105,7 @@ export function ChoppedMarketTable({ market }: { market: ChoppedMarket }) {
         </p>
       </div>
 
-      <div className="mt-10">
+      <div className="mt-12">
         <h3
           id={PLATFORM_TABLE_ID}
           className="ss-display scroll-mt-4 text-[28px] text-ink"

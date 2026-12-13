@@ -54,10 +54,10 @@ export function SameTradeTwoWays() {
 
   return (
     <div
-      className="border-t-3 border-line"
+      className="border-t border-line"
     >
       <div className="pt-4">
-        <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
+        <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">
           Try it: the same trade, graded both ways
         </h3>
         <p className="mt-1 text-xs text-ink-subtle">
@@ -66,7 +66,7 @@ export function SameTradeTwoWays() {
 
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <div className="border-t border-line pt-3">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-subtle">
               You send
             </p>
             <ul role="list" className="mt-1.5 space-y-1 text-sm text-ink">
@@ -76,7 +76,7 @@ export function SameTradeTwoWays() {
             </ul>
           </div>
           <div className="border-t border-line pt-3">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-subtle">
               You receive
             </p>
             <ul role="list" className="mt-1.5 space-y-1 text-sm text-ink">
@@ -89,7 +89,7 @@ export function SameTradeTwoWays() {
 
         <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
           <div className="border-t border-line pt-2">
-            <dt className="text-[11px] uppercase tracking-[0.12em] text-ink-subtle">
+            <dt className="text-xs uppercase tracking-[0.12em] text-ink-subtle">
               Value
             </dt>
             <dd className="font-mono text-base font-semibold tabular-nums text-violet-ink">
@@ -97,7 +97,7 @@ export function SameTradeTwoWays() {
             </dd>
           </div>
           <div className="border-t border-line pt-2">
-            <dt className="text-[11px] uppercase tracking-[0.12em] text-ink-subtle">
+            <dt className="text-xs uppercase tracking-[0.12em] text-ink-subtle">
               Wins
             </dt>
             <dd className="font-mono text-base font-semibold tabular-nums text-accent">
@@ -105,7 +105,7 @@ export function SameTradeTwoWays() {
             </dd>
           </div>
           <div className="col-span-2 border-t border-line pt-2 sm:col-span-1">
-            <dt className="text-[11px] uppercase tracking-[0.12em] text-ink-subtle">
+            <dt className="text-xs uppercase tracking-[0.12em] text-ink-subtle">
               Playoff odds
             </dt>
             <dd className="font-mono text-base font-semibold tabular-nums text-ink">
@@ -164,9 +164,9 @@ export function SameTradeTwoWays() {
         <div
           aria-live="polite"
           aria-atomic="true"
-          className={`mt-4 border-t-3 pt-3 ${verdict.tone}`}
+          className={`mt-4 border-t pt-3 ${verdict.tone}`}
         >
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-subtle">
             Verdict for{" "}
             {who === "contender" ? "the contender" : "the rebuilder"}
           </p>
@@ -203,7 +203,7 @@ export function SendChecklist() {
   const done = checked.filter(Boolean).length;
 
   return (
-    <fieldset className="border-t-[3px] border-line pt-4">
+    <fieldset className="border-t border-line pt-4">
       <legend className="px-1 text-sm font-semibold text-ink">
         The eight questions
       </legend>

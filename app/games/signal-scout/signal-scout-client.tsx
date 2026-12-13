@@ -544,7 +544,7 @@ export function SignalScoutClient({
       {startError && (
         <div
           role="alert"
-          className="flex items-start gap-2 border-2 border-signal-danger px-4 py-3 text-sm text-signal-danger"
+          className="flex items-start gap-2 border border-signal-danger px-4 py-3 text-sm text-signal-danger"
         >
           <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{startError}</span>
@@ -553,26 +553,24 @@ export function SignalScoutClient({
 
       {phase === "idle" && (
         <div className="space-y-6">
-          <div
-            className="border-t-[3px] border-line pt-5 sm:pt-6"
-          >
+          <div>
             <div className="flex items-center gap-3">
               <span
                 aria-hidden="true"
-                className="flex h-11 w-11 shrink-0 items-center justify-center border-2 border-line text-accent"
+                className="flex h-11 w-11 shrink-0 items-center justify-center text-accent"
               >
-                <Radar className="h-5 w-5" />
+                <Radar className="h-6 w-6" />
               </span>
               <div className="min-w-0">
                 <p className="ss-kicker">
                   Ready when you are
                 </p>
-                <h3 className="ss-display text-[clamp(32px,5vw,44px)] text-ink">
+                <h3 className="ss-display mt-2 text-[22px] text-ink sm:text-[24px]">
                   Lock onto a signal
                 </h3>
               </div>
             </div>
-            <p className="mt-2 text-sm text-ink-muted">
+            <p className="mt-4 text-base leading-relaxed text-ink-muted">
               Every round hides one player behind a handful of starter clues. Buy hints
               to reveal more, then name the player before the signal burns out.
             </p>
@@ -620,7 +618,7 @@ export function SignalScoutClient({
           {hintError && (
             <div
               role="alert"
-              className="mt-4 flex items-start gap-2 border-2 border-signal-danger px-4 py-3 text-sm text-signal-danger"
+              className="mt-4 flex items-start gap-2 border border-signal-danger px-4 py-3 text-sm text-signal-danger"
             >
               <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{hintError}</span>
@@ -649,7 +647,7 @@ export function SignalScoutClient({
               it. */}
           <section
             aria-labelledby="signal-scout-answer-heading"
-            className="relative mt-6 border-t-[3px] border-line pt-4 sm:pt-5"
+            className="relative mt-12"
           >
             <ScoutSectionHead
               icon={Crosshair}
@@ -662,7 +660,7 @@ export function SignalScoutClient({
             {guessError && (
               <div
                 role="alert"
-                className="mt-3 flex items-start gap-2 border-2 border-signal-danger px-4 py-3 text-sm text-signal-danger"
+                className="mt-3 flex items-start gap-2 border border-signal-danger px-4 py-3 text-sm text-signal-danger"
               >
                 <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{guessError}</span>
@@ -691,7 +689,7 @@ export function SignalScoutClient({
               styled as the destructive action it is (flare outline, never the
               lamp play button). It opens a confirmation instead of firing
               the skip on click. */}
-          <div className="mt-6 flex flex-wrap items-center gap-3 border-t-[3px] border-line pt-5">
+          <div className="mt-12 flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={() => setSkipDialogOpen(true)}
@@ -713,13 +711,11 @@ export function SignalScoutClient({
       )}
 
       {phase === "guest_limit" && (
-        <div
-          className="border-t-[3px] border-line pt-5 sm:pt-6"
-        >
-          <h3 className="ss-display text-[clamp(32px,5vw,44px)] text-ink">
+        <div>
+          <h3 className="ss-display text-[22px] text-ink sm:text-[24px]">
             You are out of signals for today
           </h3>
-          <p className="mt-2 text-sm text-ink-muted">
+          <p className="mt-4 text-base leading-relaxed text-ink-muted">
             Guests get {guestDailyLimit} rounds per day (Eastern Time). An account is
             free and unlocks unlimited rounds, saved streaks, and leaderboards.
           </p>
@@ -743,18 +739,18 @@ export function SignalScoutClient({
       {phase === "offline" && (
         <div
           role="status"
-          className="mx-auto max-w-2xl border-t-[3px] border-line pt-6 text-center sm:pt-8"
+          className="max-w-2xl py-12"
         >
           <p className="ss-kicker">Signal Scout</p>
-          <h3 className="ss-display mt-3 text-[clamp(32px,5vw,44px)] text-ink">Signal offline</h3>
-          <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+          <h3 className="ss-display mt-2 text-[22px] text-ink sm:text-[24px]">Signal offline</h3>
+          <p className="mt-4 text-base leading-relaxed text-ink-muted">
             Signal Scout is taking a breather. Check back soon.
           </p>
         </div>
       )}
 
       {phase === "completed" && completedRound && (
-        <div className="space-y-4">
+        <div className="space-y-6">
           <ResultCard
             round={completedRound}
             showPlayerImages={showPlayerImages}
@@ -762,13 +758,11 @@ export function SignalScoutClient({
           />
 
           {!isAuthenticated && guestRoundsLeft === 0 ? (
-            <div
-              className="border-t-[3px] border-line pt-5 sm:pt-6"
-            >
-              <h3 className="ss-display text-[clamp(32px,5vw,44px)] text-ink">
+            <div>
+              <h3 className="ss-display text-[22px] text-ink sm:text-[24px]">
                 That is it for today, scout
               </h3>
-              <p className="mt-2 text-sm text-ink-muted">
+              <p className="mt-4 text-base leading-relaxed text-ink-muted">
                 Guests get {guestDailyLimit} rounds per day (Eastern Time). A free account
                 unlocks unlimited rounds, saved streaks, and leaderboards.
               </p>

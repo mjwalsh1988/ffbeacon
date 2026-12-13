@@ -111,8 +111,8 @@ function SaveLeague({
             ? // 36px box with a 44px target around it, the same trick the
               // header controls use to meet the target-size rule without
               // spending the width.
-              `relative inline-flex h-11 w-11 items-center justify-center border-2 border-line aria-disabled:opacity-60 ${tone}`
-            : `flex min-h-11 w-full items-center justify-center gap-2 border-2 border-line px-4 py-2.5 text-sm font-bold aria-disabled:opacity-60 ${tone}`
+              `relative inline-flex h-11 w-11 items-center justify-center border border-line aria-disabled:opacity-60 ${tone}`
+            : `flex min-h-11 w-full items-center justify-center gap-2 border border-line px-4 py-3 text-sm font-bold aria-disabled:opacity-60 ${tone}`
         }
       >
         <Icon aria-hidden="true" className="h-4 w-4" />

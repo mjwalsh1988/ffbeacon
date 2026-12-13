@@ -73,7 +73,7 @@ export function ShareStrip({
         {heading}
       </Heading>
       <p className="mt-2 text-[15px] leading-normal text-ink-muted">{helper}</p>
-      <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-start">
+      <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start">
         <CopyImageButton imageHref={imageHref} description={imageDescription} ariaLabel={imageAriaLabel} />
         <CopyLinkButton
           href={imageHref}

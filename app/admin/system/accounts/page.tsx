@@ -44,7 +44,7 @@ function viewHref(view: View, older: boolean): string {
   return query ? `${PAGE}?${query}` : PAGE;
 }
 
-const emptyBox = "mt-4 text-sm text-ink-muted border-t-3 border-line pt-3";
+const emptyBox = "mt-4 text-sm text-ink-muted";
 
 export default async function AccountsPage({
   searchParams,
@@ -97,8 +97,8 @@ export default async function AccountsPage({
         <p className="ss-kicker">
           System Settings
         </p>
-        <h1 className="ss-display text-[clamp(40px,5vw,64px)] mt-1">Accounts</h1>
-        <p className="mt-2 max-w-3xl text-sm text-ink-muted">
+        <h1 className="ss-display text-[clamp(40px,5vw,64px)] mt-2">Accounts</h1>
+        <p className="mt-4 max-w-3xl text-sm text-ink-muted">
           What the site saw when each account signed up, how it has used league pages since, and
           the signals that make an account look fake or abusive. The signals are advisory: nothing
           blocks an account because of them. Suspending an account closes league pages for it and
@@ -108,10 +108,10 @@ export default async function AccountsPage({
       </div>
 
       <section aria-labelledby="accounts-backfill">
-        <h2 id="accounts-backfill" className="ss-display text-[clamp(24px,3vw,32px)]">
+        <h2 id="accounts-backfill" className="ss-display text-[28px] sm:text-[32px]">
           Accounts from before tracking
         </h2>
-        <p className="mt-2 max-w-3xl text-sm text-ink-muted">
+        <p className="mt-4 max-w-3xl text-sm text-ink-muted">
           An account gets its record when it next signs in or opens a league page. This creates the
           record for every account that has none yet, from its sign-up date, sign-in method and
           email domain. Where it signed up from is not known and stays blank.
@@ -122,7 +122,7 @@ export default async function AccountsPage({
       </section>
 
       <section aria-labelledby="accounts-list">
-        <h2 id="accounts-list" className="ss-display text-[clamp(24px,3vw,32px)]">
+        <h2 id="accounts-list" className="ss-display text-[28px] sm:text-[32px]">
           {active.heading}
         </h2>
 
@@ -148,7 +148,7 @@ export default async function AccountsPage({
         {failed || !result ? (
           <p
             role="alert"
-            className="mt-4 text-sm text-signal-danger border-t-3 border-flare-ink pt-3"
+            className="mt-4 text-sm text-signal-danger"
           >
             The account records could not be read. Reload the page to try again.
           </p>

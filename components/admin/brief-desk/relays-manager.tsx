@@ -74,7 +74,7 @@ function weekLabel(week: number | null, season: string): string {
 function FailureList({ failures }: { failures: GroundingFailure[] }) {
   if (failures.length === 0) return null;
   return (
-    <div className="mt-2 border-t-3 border-line pt-3">
+    <div className="mt-2">
       <p className="text-sm font-medium text-ink">
         Still hidden: {failures.length} {failures.length === 1 ? "token" : "tokens"} the source post does not contain.
       </p>
@@ -117,7 +117,7 @@ function ReasonPanel({
   return (
     <form
       id={panelId}
-      className="mt-3 space-y-2 border-t-3 border-line pt-4"
+      className="mt-3 space-y-2"
       onSubmit={(e) => {
         e.preventDefault();
         if (!reason.trim()) {
@@ -214,7 +214,7 @@ function EditPanel({
   return (
     <form
       id={panelId}
-      className="mt-3 space-y-3 border-t-3 border-line pt-4"
+      className="mt-3 space-y-3"
       onSubmit={(e) => {
         e.preventDefault();
         const h = headline.trim();
@@ -308,7 +308,7 @@ function EditPanel({
  */
 function ReviewContext({ review }: { review: RelayReview }) {
   return (
-    <div className="mt-3 space-y-2 border-t-3 border-line pt-3">
+    <div className="mt-3 space-y-2">
       <p className="text-sm font-medium text-ink">
         Held for review {formatEastern(review.heldAt)}.
         {review.failures.length > 0
@@ -376,7 +376,7 @@ function RelayRow({
   };
 
   return (
-    <li className="border-t-3 border-line pt-4">
+    <li className="border-t border-line-soft pt-4">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs">
         <span
           className={`border px-2 py-0.5 ${
@@ -389,7 +389,7 @@ function RelayRow({
         >
           {statusLabel(relay.status)}
         </span>
-        <span className="text-ink-muted border-t-3 border-line pt-4">{kindLabel}</span>
+        <span className="text-ink-muted">{kindLabel}</span>
         <span className="text-ink-subtle">{weekLabel(relay.week, relay.season)}</span>
       </div>
       <p id={`${rowId}-headline`} className="mt-2 font-medium text-ink">{relay.headline}</p>

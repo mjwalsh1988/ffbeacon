@@ -56,8 +56,8 @@ function FeatureCard({
   sourceName: string;
 }) {
   return (
-    <div className="border-b border-line">
-      <div className="flex h-full gap-3 pb-4">
+    <div className="border-b border-line-soft">
+      <div className="flex h-full gap-3 pb-6">
         <PlayerAvatar position={p.position} sleeperId={p.sleeperId} team={p.gameTeam ?? p.team} size={64} />
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-x-2">
@@ -84,7 +84,7 @@ function FeatureCard({
 
 function CompactRow({ p, sourceName }: { p: WeekPerformance; sourceName: string }) {
   return (
-    <li className="flex items-start gap-3 py-2.5">
+    <li className="flex items-start gap-3 py-3">
       <span className="mt-1.5">
         <PlayerAvatar position={p.position} sleeperId={p.sleeperId} team={p.gameTeam ?? p.team} size={36} />
       </span>
@@ -144,7 +144,7 @@ function Group({
             <FeatureCard p={lead} scoringLabel={scoringLabel} sourceName={sourceName} />
           </div>
           {rest.length > 0 && (
-            <ol role="list" aria-label={`${title}, the rest`} className="mt-1 divide-y divide-line">
+            <ol role="list" aria-label={`${title}, the rest`} className="mt-1 divide-y divide-line-soft">
               {rest.map((p) => (
                 <CompactRow key={p.id} p={p} sourceName={sourceName} />
               ))}
@@ -242,7 +242,7 @@ export function TopScorersByPosition({
             {items.length === 0 ? (
               <p className="mt-2 text-sm text-ink-muted">No scores in yet.</p>
             ) : (
-              <ol role="list" className="mt-1 divide-y divide-line">
+              <ol role="list" className="mt-1 divide-y divide-line-soft">
                 {items.map((p) => (
                   <CompactRow key={p.id} p={p} sourceName={sourceName} />
                 ))}

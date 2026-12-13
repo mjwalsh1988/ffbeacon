@@ -99,7 +99,7 @@ export function MatchupRow({
 
   return (
     <article
-      className={`group relative border-b border-line py-4 ${away !== null ? "hover:bg-wash" : ""}`}
+      className={`group relative border-b border-line-soft py-4 ${away !== null ? "hover:bg-wash" : ""}`}
     >
       <div className="flex flex-wrap items-center gap-2">
         {raised && (
@@ -205,13 +205,13 @@ function SideRow({
       : null;
 
   return (
-    <div className="flex items-start gap-2.5 border-t border-line py-2">
+    <div className="flex items-start gap-3 border-t border-line-soft py-2">
       <SleeperAvatar avatarId={side.ownerAvatarId} title={side.teamName} size={32} />
 
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold text-ink">{side.teamName}</p>
         {ownerLine(side.teamName, side.ownerHandle) && (
-          <p className="truncate text-[11px] text-ink-subtle">
+          <p className="truncate text-xs text-ink-subtle">
             {ownerLine(side.teamName, side.ownerHandle)}
           </p>
         )}
@@ -238,12 +238,12 @@ function SideRow({
       <div className="shrink-0 text-right">
         <ScoreFigure side={side} basis={basis} />
         {basis === "final" && side.roundTotal != null && (
-          <p className="mt-1 font-mono text-[11px] tabular-nums text-ink-muted">
+          <p className="mt-1 font-mono text-xs tabular-nums text-ink-muted">
             {fmtPoints(side.roundTotal)} over both legs
           </p>
         )}
         {basis === "final" && !chopped && side.won && (
-          <p className="mt-1 flex items-center justify-end gap-1 text-[11px] font-bold text-ink">
+          <p className="mt-1 flex items-center justify-end gap-1 text-xs font-bold text-ink">
             <Trophy aria-hidden="true" className="h-3.5 w-3.5" />
             Won
           </p>
@@ -292,7 +292,7 @@ function ScoreFigure({ side, basis }: { side: ScheduleMatchupSide; basis: Figure
         <span className="sr-only"> points</span>
       </p>
       {basis === "live" && side.projectedSet != null && (
-        <p className="mt-1 font-mono text-[11px] tabular-nums text-ink-muted">
+        <p className="mt-1 font-mono text-xs tabular-nums text-ink-muted">
           {fmtPoints(side.projectedSet)} projected
         </p>
       )}

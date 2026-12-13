@@ -150,7 +150,7 @@ export function DefenderScoringProvider({
   return (
     <ScoringContext.Provider value={{ option }}>
       <fieldset
-        className="border-0 border-t-3 border-line p-0 pt-4"
+        className="border-0 border-t border-line p-0 pt-6"
         aria-describedby={`${groupId}-help`}
       >
         <legend className="pr-2 text-sm font-semibold text-ink">Score this player as</legend>
@@ -158,13 +158,13 @@ export function DefenderScoringProvider({
           Every point figure below is worked out from the stat line under the scoring you pick.
           Tackle and sack values differ a lot between leagues.
         </p>
-        <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {options.map((o) => {
             const checked = o.id === option.id;
             return (
               <label
                 key={o.id}
-                className={`flex min-h-11 cursor-pointer items-center gap-2 border-2 border-line px-3 py-2 text-sm focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus ${
+                className={`flex min-h-11 cursor-pointer items-center gap-2 border border-line px-3 py-3 text-sm focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus ${
                   checked
                     ? "bg-wash font-bold text-ink"
                     : "text-ink-muted hover:bg-wash"
@@ -184,7 +184,7 @@ export function DefenderScoringProvider({
                       <span className="block break-words font-medium">
                         {o.label.replace(/^your league's scoring \((.*)\)$/, "$1")}
                       </span>
-                      <span className="block text-[11px] text-ink-subtle">Your league</span>
+                      <span className="block text-xs text-ink-subtle">Your league</span>
                     </>
                   ) : (
                     <span className="font-medium">{o.label}</span>
@@ -234,9 +234,9 @@ function TackleCell({ line }: { line: StatLine }) {
   const solo = line.idp_tkl_solo ?? 0;
   const ast = line.idp_tkl_ast ?? 0;
   return (
-    <td className="px-3 py-2 text-right">
+    <td className="text-right">
       <span className="block font-mono tabular-nums text-ink">{fmt(totalTackles(line))}</span>
-      <span className="block font-mono text-[10px] tabular-nums text-ink-subtle">
+      <span className="block font-mono text-xs tabular-nums text-ink-subtle">
         {fmt(solo)} solo, {fmt(ast)} asst
       </span>
     </td>
@@ -251,7 +251,7 @@ function Th({ children, numeric = true, title }: { children: ReactNode; numeric?
     <th
       scope="col"
       aria-label={title}
-      className={`px-3 py-2 font-semibold ${numeric ? "text-right" : "text-left"}`}
+      className={`font-semibold ${numeric ? "text-right" : "text-left"}`}
     >
       {children}
     </th>
@@ -308,27 +308,27 @@ export function DefenderGameLog({
               const delta = proj !== null ? pts - proj : null;
               return (
                 <tr key={w.week} className="align-top hover:bg-wash">
-                  <th scope="row" className="whitespace-nowrap px-3 py-2 text-left font-mono font-medium text-ink">
+                  <th scope="row" className="whitespace-nowrap text-left font-mono font-medium text-ink">
                     {w.week}
                   </th>
-                  <td className="px-3 py-2 text-ink-muted">{w.opponent ?? "-"}</td>
-                  <td className="px-3 py-2 text-right font-mono tabular-nums text-ink-muted">
+                  <td className="text-ink-muted">{w.opponent ?? "-"}</td>
+                  <td className="text-right font-mono tabular-nums text-ink-muted">
                     {w.snapPct !== null ? `${Math.round(w.snapPct * 100)}%` : "-"}
                   </td>
                   <TackleCell line={w.line} />
                   {cols.map((c) => (
-                    <td key={c.label} className="px-3 py-2 text-right font-mono tabular-nums text-ink-muted">
+                    <td key={c.label} className="text-right font-mono tabular-nums text-ink-muted">
                       {c.get(w.line)}
                     </td>
                   ))}
-                  <td className="px-3 py-2 text-right font-mono font-semibold tabular-nums text-ink">
+                  <td className="text-right font-mono font-semibold tabular-nums text-ink">
                     {pts.toFixed(1)}
                   </td>
-                  <td className="px-3 py-2 text-right font-mono tabular-nums text-ink-subtle">
+                  <td className="text-right font-mono tabular-nums text-ink-subtle">
                     {proj !== null ? proj.toFixed(1) : "-"}
                   </td>
                   <td
-                    className={`px-3 py-2 text-right font-mono font-semibold tabular-nums ${
+                    className={`text-right font-mono font-semibold tabular-nums ${
                       delta === null
                         ? "text-ink-subtle"
                         : delta >= 0
@@ -350,17 +350,17 @@ export function DefenderGameLog({
                     : ""
                 }`}
               >
-                <th scope="row" className="whitespace-nowrap px-3 py-2 text-left font-mono font-medium text-ink-subtle">
+                <th scope="row" className="whitespace-nowrap text-left font-mono font-medium text-ink-subtle">
                   {w.week}
                 </th>
-                <td className="px-3 py-2 text-ink-subtle">{w.opponent ?? "-"}</td>
-                <td colSpan={cols.length + 3} className="px-3 py-2 text-xs uppercase tracking-wider text-ink-subtle">
+                <td className="text-ink-subtle">{w.opponent ?? "-"}</td>
+                <td colSpan={cols.length + 3} className="text-xs uppercase tracking-wider text-ink-subtle">
                   {STATUS_WORDS[w.status]}
                 </td>
-                <td className="px-3 py-2 text-right font-mono tabular-nums text-ink-subtle">
+                <td className="text-right font-mono tabular-nums text-ink-subtle">
                   {proj !== null ? proj.toFixed(1) : "-"}
                 </td>
-                <td className="px-3 py-2 text-right font-mono text-ink-subtle">-</td>
+                <td className="text-right font-mono text-ink-subtle">-</td>
               </tr>
             );
           })}
@@ -415,25 +415,25 @@ export function DefenderCareerTable({
             const pts = pointsFor(s.line, option.map);
             return (
               <tr key={s.season} className="align-top hover:bg-wash">
-                <th scope="row" className="whitespace-nowrap px-3 py-2 text-left font-mono font-medium text-ink">
+                <th scope="row" className="whitespace-nowrap text-left font-mono font-medium text-ink">
                   {s.season}
                 </th>
-                <td className="px-3 py-2 text-ink-muted">{s.position}</td>
-                <td className="px-3 py-2 text-right font-mono tabular-nums text-ink-muted">{s.games}</td>
-                <td className="px-3 py-2 text-right font-mono tabular-nums text-ink-muted">{s.games20}</td>
-                <td className="px-3 py-2 text-right font-mono tabular-nums text-ink-muted">
+                <td className="text-ink-muted">{s.position}</td>
+                <td className="text-right font-mono tabular-nums text-ink-muted">{s.games}</td>
+                <td className="text-right font-mono tabular-nums text-ink-muted">{s.games20}</td>
+                <td className="text-right font-mono tabular-nums text-ink-muted">
                   {s.avgSnapPct !== null ? `${Math.round(s.avgSnapPct * 100)}%` : "-"}
                 </td>
                 <TackleCell line={s.line} />
                 {DEFENDER_COLUMNS.map((c) => (
-                  <td key={c.label} className="px-3 py-2 text-right font-mono tabular-nums text-ink-muted">
+                  <td key={c.label} className="text-right font-mono tabular-nums text-ink-muted">
                     {c.get(s.line)}
                   </td>
                 ))}
-                <td className="px-3 py-2 text-right font-mono font-semibold tabular-nums text-ink">
+                <td className="text-right font-mono font-semibold tabular-nums text-ink">
                   {pts.toFixed(1)}
                 </td>
-                <td className="px-3 py-2 text-right font-mono tabular-nums text-ink-muted">
+                <td className="text-right font-mono tabular-nums text-ink-muted">
                   {s.games > 0 ? (pts / s.games).toFixed(1) : "-"}
                 </td>
               </tr>
@@ -505,13 +505,13 @@ export function DefenderThisWeek({
         </p>
       )}
       {accuracy && (
-        <p className="mt-3 border-t border-line pt-3 text-sm text-ink-muted">
+        <p className="mt-4 text-sm leading-relaxed text-ink-muted">
           Beat the {engineDisplay} projection in {accuracy.weeksBeat} of {accuracy.weeksPlayed} games (
           {Math.round(accuracy.beatRate * 100)}%), measured in Sleeper default IDP scoring.
         </p>
       )}
       {leagueLinks.length > 0 && (
-        <ul className="mt-3 space-y-1 border-t border-line pt-3 text-sm">
+        <ul className="mt-4 space-y-2 text-sm">
           {leagueLinks.map((link) => (
             <li key={link.href}>
               <a

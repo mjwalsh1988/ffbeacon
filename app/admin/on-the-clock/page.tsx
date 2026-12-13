@@ -23,9 +23,9 @@ export default async function OnTheClockAdminPage() {
     .maybeSingle();
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div>
       <h1 className="ss-display text-[clamp(40px,5vw,64px)]">On The Clock Settings</h1>
-      <p className="mt-2 max-w-2xl text-sm text-ink-muted">
+      <p className="mt-4 max-w-2xl text-sm text-ink-muted">
         Control the live draft helper at <span className="text-ink">/tools/on-the-clock</span>: turn
         the tool on or off, set how often it can refresh from Sleeper, and tune the Best Available and
         Team Need recommendations. Changes apply immediately. If a value is ever missing or invalid,

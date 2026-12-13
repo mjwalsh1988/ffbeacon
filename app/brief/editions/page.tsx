@@ -122,22 +122,22 @@ export default async function BriefEditionsPage() {
         />
 
         {briefs.length === 0 ? (
-          <p className="mt-6 border-y border-line py-10 text-sm text-ink-muted">
+          <p className="mt-6 py-12 text-[17px] leading-relaxed text-ink-muted">
             No edition has been published yet. The latest reports are on <Link href="/brief" className="font-semibold text-accent underline underline-offset-2">the Brief hub</Link>.
           </p>
         ) : (
           groups.map((g) => (
-            <section key={g.season} aria-labelledby={`season-${g.season}`} className="ss-section mt-8">
-              <h2 id={`season-${g.season}`} className="ss-display text-[clamp(28px,3.5vw,40px)]">
+            <section key={g.season} aria-labelledby={`season-${g.season}`} className="ss-section mt-12">
+              <h2 id={`season-${g.season}`} className="ss-display text-[28px] sm:text-[32px]">
                 {g.season === "Undated" ? "Undated" : `${g.season} season`}
               </h2>
-              <ul role="list" className="mt-3 space-y-3">
+              <ul role="list" className="mt-6">
                 {g.briefs.map((b) => {
                   const period = formatPeriod(b.periodStart, b.periodEnd);
                   return (
-                    <li key={b.slug} className="border-b border-line py-4 sm:py-5">
+                    <li key={b.slug} className="border-b border-line-soft py-4">
                       <p className="ss-kicker">{periodLabel(b.week, b.phase)}</p>
-                      <h3 className="mt-1 text-base font-semibold leading-snug text-ink sm:text-lg">
+                      <h3 className="mt-2 min-w-0 break-words text-[18px] font-bold leading-snug text-ink">
                         <Link
                           href={`/brief/${b.slug}`}
                           className="hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
@@ -145,7 +145,7 @@ export default async function BriefEditionsPage() {
                           {b.title}
                         </Link>
                       </h3>
-                      <p className="mt-1 text-xs text-ink-subtle">
+                      <p className="mt-2 text-xs text-ink-subtle">
                         {b.publishedAt && (
                           <>
                             Published <time dateTime={b.publishedAt}>{formatEasternDate(b.publishedAt)}</time>.{" "}
@@ -153,7 +153,7 @@ export default async function BriefEditionsPage() {
                         )}
                         {period && <>Covers {period}.</>}
                       </p>
-                      {b.tlDr && <p className="mt-2 text-sm leading-relaxed text-ink-muted">{b.tlDr}</p>}
+                      {b.tlDr && <p className="mt-3 text-[17px] leading-relaxed text-ink-muted">{b.tlDr}</p>}
                     </li>
                   );
                 })}

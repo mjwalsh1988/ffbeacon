@@ -117,7 +117,7 @@ export default async function OnTheClockPage({
         suppressHydrationWarning
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(webApplicationLd) }}
       />
-      <PageBody width="board">
+      <PageBody>
         {/* The hero belongs to the steps before a draft is open, so it is handed
             to the client rather than rendered here. Once you are inside a room,
             the first thing under the breadcrumbs is the room itself, with the
@@ -182,21 +182,21 @@ export default async function OnTheClockPage({
 
 function FeatureOffNotice() {
   return (
-    <div className="max-w-2xl border-t-6 border-line pt-5">
+    <div className="max-w-2xl py-12">
       <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center text-ink">
         <Clock className="h-7 w-7" />
       </span>
       <h2 className="ss-display mt-2 text-[clamp(32px,4vw,44px)] text-ink">
         On The Clock is switched off right now.
       </h2>
-      <p className="mt-3 text-base leading-normal text-ink-muted">
+      <p className="mt-4 text-base leading-relaxed text-ink-muted">
         The live draft room is closed for the moment. Sleeper League Pulse reads the
         same leagues, so you can still go through your rosters and your draft picks
         there.
       </p>
       <Link
         href="/tools/league-pulse"
-        className="ss-btn ss-btn-violet mt-5"
+        className="ss-btn ss-btn-violet mt-6"
       >
         Open Sleeper League Pulse
       </Link>
@@ -266,7 +266,7 @@ function FeatureList() {
         <li key={f.title} className="otc-feature-item flex items-center gap-3">
           <f.icon aria-hidden="true" className="h-5 w-5 shrink-0 text-ink" />
           <span className="min-w-0">
-            <span className="block text-base font-bold leading-tight text-ink">{f.title}</span>
+            <span className="block text-base font-bold leading-snug text-ink">{f.title}</span>
             <span className="mt-0.5 block text-sm leading-snug text-ink-muted">{f.body}</span>
           </span>
         </li>

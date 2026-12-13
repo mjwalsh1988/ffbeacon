@@ -102,7 +102,7 @@ export function SourcesManager({ sources }: { sources: ManagedSource[] }) {
         {list.map((s, i) => (
           <li
             key={s.slug}
-            className="border-t-3 border-line pt-4"
+            className="border-t border-line-soft pt-4"
           >
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="min-w-0">
@@ -134,7 +134,7 @@ export function SourcesManager({ sources }: { sources: ManagedSource[] }) {
               {/* Default source: a static badge for the current default, a
                   promote button for the rest (only when active). */}
               {s.is_default ? (
-                <span className="inline-flex min-h-[44px] items-center text-sm font-semibold text-ink border-t-3 border-line pt-3">
+                <span className="inline-flex min-h-[44px] items-center text-sm font-semibold text-ink">
                   Default source
                 </span>
               ) : (

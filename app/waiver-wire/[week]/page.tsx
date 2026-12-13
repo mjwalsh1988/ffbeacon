@@ -454,7 +454,7 @@ export default async function WaiverWeekPage({
         {phase === "past" && (
           <p
             role="status"
-            className="mt-6 border-t-3 border-line pt-3 text-base leading-normal text-ink-muted"
+            className="mt-6 border-l-2 border-line pl-4 text-base leading-relaxed text-ink-muted"
           >
             <span className="font-medium text-ink">Week {week} has been played.</span>{" "}
             Availability and usage below are current, but the projection column describes a
@@ -551,11 +551,11 @@ export default async function WaiverWeekPage({
               </p>
               <h2
                 id="week-faq-heading"
-                className="ss-display mt-1 text-[clamp(32px,4vw,44px)] text-ink"
+                className="ss-display mt-2 text-[28px] text-ink sm:text-[32px]"
               >
                 Week {week} waiver questions, answered
               </h2>
-              <div className="mt-5">
+              <div className="mt-6">
                 <FaqAccordion items={faq} />
               </div>
             </section>
@@ -565,15 +565,15 @@ export default async function WaiverWeekPage({
             {/* Pinned only on a screen tall enough to show all four links: a
                 sticky block taller than the viewport hides its last link. */}
             <div className="space-y-4 xl:top-4 xl:[@media(min-height:800px)]:sticky">
-              <section className="border-t-3 border-line pt-4">
-                <h2 id="week-next-heading" className="ss-display text-[clamp(28px,3vw,34px)] text-ink">
+              <section>
+                <h2 id="week-next-heading" className="ss-display text-[28px] text-ink sm:text-[32px]">
                   Before you put the claim in
                 </h2>
-                <p className="mt-2 text-base leading-normal text-ink-muted">
+                <p className="mt-4 text-base leading-relaxed text-ink-muted">
                   This board prices what it takes to win each player, not what he is worth to
                   your roster. Four things take it the rest of the way to yours.
                 </p>
-                <ul role="list" className="mt-4 grid gap-x-8 border-t border-line sm:grid-cols-2 xl:grid-cols-1">
+                <ul role="list" className="mt-6 grid gap-x-8 sm:grid-cols-2 xl:grid-cols-1">
                   {[
                     {
                       href: "/tools/faab",
@@ -605,14 +605,14 @@ export default async function WaiverWeekPage({
                       <li key={link.href}>
                         <Link
                           href={link.href}
-                          className="group flex h-full min-h-11 items-start gap-3 border-b border-line py-3.5 hover:bg-wash"
+                          className="group flex h-full min-h-11 items-start gap-3 border-b border-line-soft py-4 hover:bg-wash"
                         >
                           <Icon aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-ink" />
                           <span className="min-w-0">
                             <span className="block text-base font-bold text-ink group-hover:underline">
                               {link.title}
                             </span>
-                            <span className="mt-0.5 block text-base leading-normal text-ink-muted">
+                            <span className="mt-1 block text-base leading-relaxed text-ink-muted">
                               {link.body}
                             </span>
                           </span>

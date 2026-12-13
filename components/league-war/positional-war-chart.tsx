@@ -453,7 +453,7 @@ export function PositionalWarChart({
               type="button"
               aria-pressed={overlayOn}
               onClick={() => setOverlayOn((v) => !v)}
-              className="flex min-h-11 min-w-11 items-center gap-2 border-b border-line px-3 py-2 text-left text-xs font-medium text-ink hover:bg-wash aria-[pressed=false]:opacity-60"
+              className="flex min-h-11 min-w-11 items-center gap-2 border-b border-line-soft px-3 py-3 text-left text-xs font-medium text-ink hover:bg-wash aria-[pressed=false]:opacity-60"
             >
               {/* pointer-events-none so a hover lands on the BUTTON, not on a
                   decorative graphic that is not in the accessibility tree. A

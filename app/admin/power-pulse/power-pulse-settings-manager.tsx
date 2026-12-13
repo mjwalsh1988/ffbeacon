@@ -108,7 +108,7 @@ function Field({
         describedBy={hint ? hintId : undefined}
       />
       {hint && (
-        <p id={hintId} className="mt-1 text-[11px] leading-tight text-ink-subtle">
+        <p id={hintId} className="mt-1 text-xs text-ink-subtle">
           {hint}
         </p>
       )}
@@ -134,11 +134,11 @@ function Toggle({
         role="switch"
         aria-checked={checked}
         onClick={() => onChange(!checked)}
-        className="inline-flex min-h-11 items-center gap-2.5 text-sm font-medium text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="inline-flex min-h-11 items-center gap-3 text-sm font-medium text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         <span
           aria-hidden="true"
-          className={`relative inline-flex h-5 w-9 shrink-0 items-center border-2 border-line transition-colors ${
+          className={`relative inline-flex h-5 w-9 shrink-0 items-center border border-line transition-colors ${
             checked ? "bg-lamp" : "bg-ground"
           }`}
         >
@@ -150,7 +150,7 @@ function Toggle({
         </span>
         {label}
       </button>
-      {hint && <p className="mt-1 text-[11px] leading-tight text-ink-subtle">{hint}</p>}
+      {hint && <p className="mt-1 text-xs text-ink-subtle">{hint}</p>}
     </div>
   );
 }
@@ -177,7 +177,7 @@ function Checkbox({
   return (
     <label
       htmlFor={id}
-      className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-medium text-ink"
+      className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium text-ink"
     >
       <input
         id={id}
@@ -202,7 +202,7 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="border-t-3 border-line pt-4">
+    <section className="border-t border-line pt-6">
       <h2 className="text-sm font-semibold tracking-tight text-ink">{title}</h2>
       <p className="mt-1 text-xs leading-relaxed text-ink-muted">{description}</p>
       <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{children}</div>
@@ -267,7 +267,7 @@ export function PowerPulseSettingsManager({
     : " Has no effect until the checkbox above is on.";
 
   return (
-    <div className="mt-6 space-y-5">
+    <div className="mt-6 space-y-6">
       <Section
         title="Component weights"
         description={`How the four parts combine into the headline score. They do not have to sum to 1, they are normalized. Current total: ${weightTotal.toFixed(2)}. When no games have been played, the form weight is redistributed across the other three.`}
@@ -643,7 +643,7 @@ export function PowerPulseSettingsManager({
             onChange={(v) => patch("idp", { enabled: v })}
             describedBy="pp-idp-hint"
           />
-          <p id="pp-idp-hint" className="mt-1 text-[11px] leading-tight text-ink-subtle">
+          <p id="pp-idp-hint" className="mt-1 text-xs text-ink-subtle">
             Turning this on recomputes every league on its next view. Only leagues that
             start defenders get a different answer.
           </p>
@@ -661,7 +661,7 @@ export function PowerPulseSettingsManager({
             onChange={(v) => patch("lineupRealism", { enabled: v })}
             describedBy="pp-realism-hint"
           />
-          <p id="pp-realism-hint" className="mt-1 text-[11px] leading-tight text-ink-subtle">
+          <p id="pp-realism-hint" className="mt-1 text-xs text-ink-subtle">
             Off keeps the current behavior exactly: every team is projected as if their
             manager sets a perfect lineup every week. Bump the model version below after
             changing this, so every league rescores instead of serving a mix of both.
@@ -751,7 +751,7 @@ export function PowerPulseSettingsManager({
             onChange={(e) => setSettings((s) => ({ ...s, modelVersion: e.target.value }))}
             className={inputCls}
           />
-          <p className="mt-1 text-[11px] leading-tight text-ink-subtle">
+          <p className="mt-1 text-xs text-ink-subtle">
             Change this to force every league to rescore on its next view.
           </p>
         </div>
@@ -795,7 +795,7 @@ export function PowerPulseSettingsManager({
             onChange={(v) => patch("war", { clampBelowReplacement: v })}
             describedBy="war-clamp-hint"
           />
-          <p id="war-clamp-hint" className="mt-1 text-[11px] leading-tight text-ink-subtle">
+          <p id="war-clamp-hint" className="mt-1 text-xs text-ink-subtle">
             When on, a player below replacement level scores zero rather than a negative. Turn it
             off to let the chart show negative wins, and the y-axis then starts below zero.
           </p>
@@ -813,7 +813,7 @@ export function PowerPulseSettingsManager({
             onChange={(e) => patch("war", { modelVersion: e.target.value })}
             className={inputCls}
           />
-          <p id="war-model-version-hint" className="mt-1 text-[11px] leading-tight text-ink-subtle">
+          <p id="war-model-version-hint" className="mt-1 text-xs text-ink-subtle">
             Bump this by hand to force every league to recompute, for a change the fields above
             do not otherwise capture.
           </p>

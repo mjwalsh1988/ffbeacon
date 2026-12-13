@@ -230,7 +230,7 @@ export function TeamCard({
   // identity column had so little room left that team names and owner handles
   // both truncated to three characters.
   const statStrip =
-    "flex w-full items-stretch divide-x divide-line border-y border-line lg:inline-flex lg:w-auto";
+    "flex w-full items-stretch divide-x divide-line-soft border-y border-line-soft lg:inline-flex lg:w-auto";
 
   const HeaderInner = (
     <div className="relative flex w-full items-center gap-3 text-left">
@@ -287,7 +287,7 @@ export function TeamCard({
         {/* Right: the two stat panels. Full width and stacked below lg (they
             span the whole card since the toggle is floated out of flow);
             content-sized inline from lg, pushed right by the flex-1 identity. */}
-        <div className="flex w-full flex-wrap items-center gap-2.5 lg:w-auto lg:flex-nowrap">
+        <div className="flex w-full flex-wrap items-center gap-3 lg:w-auto lg:flex-nowrap">
           {/* Record & performance. */}
           <dl aria-label="Record and performance" className={statStrip}>
             <StatCell
@@ -357,7 +357,7 @@ export function TeamCard({
         // aren't shortened by it; back in the flow (centered) from lg.
         <span
           aria-hidden="true"
-          className={`absolute right-0 top-0 inline-flex h-8 w-8 shrink-0 items-center justify-center border-2 border-line text-ink transition-transform lg:static ${
+          className={`absolute right-0 top-0 inline-flex h-8 w-8 shrink-0 items-center justify-center border border-line text-ink transition-transform lg:static ${
             expanded ? "rotate-180" : ""
           }`}
         >
@@ -371,14 +371,14 @@ export function TeamCard({
     <article
       aria-labelledby={headingId}
       id={`team-${sleeperRosterId}`}
-      className="border-t-3 border-line"
+      className="border-t border-line-soft"
     >
       {/* Header. The identity block becomes an expand/collapse button when the
           parent supplies onToggleExpand; the share control sits outside it
           rather than inside it, since a button cannot nest in a button. */}
       <header
         className={`flex flex-wrap items-start ${
-          !collapsible || expanded ? "border-b border-line" : ""
+          !collapsible || expanded ? "border-b border-line-soft" : ""
         }`}
       >
         {collapsible ? (
@@ -403,10 +403,10 @@ export function TeamCard({
             card's full width instead of stopping short of the buttons. From lg
             the strip sits inline at the header's right edge, where the identity
             column has room to spare. */}
-        <div className="flex w-full shrink-0 items-center justify-between gap-2 border-t border-line px-4 py-2 sm:px-5 lg:w-auto lg:justify-end lg:border-t-0 lg:bg-transparent lg:px-5 lg:py-5 lg:pl-0">
+        <div className="flex w-full shrink-0 items-center justify-between gap-2 border-t border-line-soft px-4 py-2 sm:px-5 lg:w-auto lg:justify-end lg:border-t-0 lg:bg-transparent lg:px-5 lg:py-5 lg:pl-0">
           <span
             aria-hidden="true"
-            className="text-[11px] font-bold uppercase tracking-wider text-ink-subtle"
+            className="text-xs font-bold uppercase tracking-wider text-ink-subtle"
           >
             Share
           </span>
@@ -513,7 +513,7 @@ export function TeamCard({
 
           {/* Footer link */}
           {showViewTeamPageLink && (
-            <footer className="border-t border-line p-4 sm:p-5">
+            <footer className="border-t border-line-soft p-4 sm:p-5">
               <Link
                 href={
                   linkUsername
@@ -570,12 +570,12 @@ function PositionColumn({
   return (
     <section
       aria-label={headerAria}
-      className="flex min-w-0 flex-col border-t-3 border-line"
+      className="flex min-w-0 flex-col border-t border-line-soft"
     >
-      <header className="flex items-baseline justify-between gap-2 border-b border-line py-2">
+      <header className="flex items-baseline justify-between gap-2 border-b border-line-soft py-2">
         <h3 className="flex items-baseline gap-2 text-xs font-semibold uppercase tracking-wider">
           <span className={`ss-tag ${POSITION_TAG[position]}`}>{position}</span>
-          <span className="font-mono text-[11px] text-ink-subtle">
+          <span className="font-mono text-xs text-ink-subtle">
             {rankLabel}
             {denominator}
           </span>
@@ -591,14 +591,14 @@ function PositionColumn({
           No {position}s
         </p>
       ) : (
-        <ul className="divide-y divide-line">
+        <ul className="divide-y divide-line-soft">
           {players.map((p) => {
             const starter = starterSet.has(p.id);
             const posRank = playerPositionRanks[p.id] ?? null;
             const isTop = isTopAtPosition(posRank);
             const isDrop = dropIds.has(p.id);
             return (
-              <li key={p.id} className="flex items-center gap-2 py-1.5">
+              <li key={p.id} className="flex items-center gap-2 py-2">
                 {/* Decorative headshot: the name text beside it is the label. */}
                 <span aria-hidden="true" className="shrink-0">
                   <PlayerHeadshot
@@ -639,7 +639,7 @@ function PositionColumn({
                 {/* aria-label on a plain span is not read, so the spoken words
                     are text: the visible code, plus sr-only words in the same
                     element (never an aria-hidden twin). */}
-                <span className="flex-shrink-0 font-mono text-[11px] uppercase tracking-wider text-ink-subtle">
+                <span className="flex-shrink-0 font-mono text-xs uppercase tracking-wider text-ink-subtle">
                   <span className="sr-only normal-case">Team </span>
                   {p.team ?? "FA"}
                   {p.team ? null : <span className="sr-only normal-case"> (free agent)</span>}
@@ -673,17 +673,17 @@ function DefenseColumn({
   return (
     <section
       aria-label={`Defense: ${defenders.length} defensive ${defenders.length === 1 ? "player" : "players"}, no market value`}
-      className="flex min-w-0 flex-col border-t-3 border-line"
+      className="flex min-w-0 flex-col border-t border-line-soft"
     >
-      <header className="flex items-baseline justify-between gap-2 border-b border-line py-2">
+      <header className="flex items-baseline justify-between gap-2 border-b border-line-soft py-2">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-ink">Defense</h3>
-        <p className="text-[11px] text-ink-muted">No market value</p>
+        <p className="text-xs text-ink-muted">No market value</p>
       </header>
-      <ul className="divide-y divide-line">
+      <ul className="divide-y divide-line-soft">
         {defenders.map((p) => {
           const starter = starterSet.has(p.id);
           return (
-            <li key={p.id} className="flex items-center gap-2 py-1.5">
+            <li key={p.id} className="flex items-center gap-2 py-2">
               <span aria-hidden="true" className="shrink-0">
                 <PlayerHeadshot
                   sleeperId={p.sleeper_id}
@@ -698,7 +698,7 @@ function DefenseColumn({
               </span>
               {/* aria-label on a plain span is not read by every screen
                   reader, so the spoken words live in the element as text. */}
-              <span className="flex-shrink-0 font-mono text-[11px] uppercase tracking-wider text-ink-subtle">
+              <span className="flex-shrink-0 font-mono text-xs uppercase tracking-wider text-ink-subtle">
                 {p.team ? (
                   <>
                     <span className="sr-only">Team </span>
@@ -748,13 +748,13 @@ function PicksColumn({
   return (
     <section
       aria-label="Draft picks"
-      className="flex min-w-0 flex-col border-t-3 border-line"
+      className="flex min-w-0 flex-col border-t border-line-soft"
     >
-      <header className="flex items-baseline justify-between gap-2 border-b border-line py-2">
+      <header className="flex items-baseline justify-between gap-2 border-b border-line-soft py-2">
         <h3 className="flex items-baseline gap-2 text-xs font-semibold uppercase tracking-wider">
           <span className="ss-tag ss-tag-wash">PICKS</span>
         </h3>
-        <p className="font-mono text-[11px] text-ink-muted">
+        <p className="font-mono text-xs text-ink-muted">
           {picks.length} pick{picks.length === 1 ? "" : "s"}
         </p>
       </header>
@@ -762,7 +762,7 @@ function PicksColumn({
         <p className="py-3 text-sm italic text-ink-muted">No picks</p>
       ) : (
         <>
-          <ul id={listId} className="divide-y divide-line">
+          <ul id={listId} className="divide-y divide-line-soft">
             {visible.map((p, i) => {
               const isOwn = p.original_roster_id === ownRosterId;
               // Prefer the Sleeper username over team_name for attribution.
@@ -785,7 +785,7 @@ function PicksColumn({
               return (
                 <li
                   key={`${p.season}-${p.round}-${p.original_roster_id}-${i}`}
-                  className="flex items-baseline gap-2 py-1.5"
+                  className="flex items-baseline gap-2 py-2"
                 >
                   <span className="flex-shrink-0 font-mono text-sm font-medium text-ink">
                     {pickLabel}
@@ -795,7 +795,7 @@ function PicksColumn({
                         : ` (${p.season} round ${p.round})`}
                     </span>
                   </span>
-                  <span className="ml-auto truncate text-right text-[11px] text-ink-subtle">
+                  <span className="ml-auto truncate text-right text-xs text-ink-subtle">
                     {attribution}
                   </span>
                 </li>
@@ -833,8 +833,8 @@ function PicksColumn({
  *  to fill below lg (flex-1) and sizes to content inline from lg. */
 function StatCell({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-0.5 px-2.5 py-1.5 lg:flex-none">
-      <dt className="text-[11px] font-bold uppercase tracking-wider text-ink-subtle">
+    <div className="flex flex-1 flex-col items-center justify-center gap-0.5 px-3 py-2 lg:flex-none">
+      <dt className="text-xs font-bold uppercase tracking-wider text-ink-subtle">
         {label}
       </dt>
       <dd className="font-mono text-sm font-bold leading-none tabular-nums text-ink">
@@ -882,10 +882,10 @@ function RankTile({
   // carries the tier color. Full "of N" + count detail lives in the aria-label.
   return (
     <li
-      className="flex flex-1 flex-col items-center justify-center gap-0.5 px-2.5 py-1.5 lg:flex-none"
+      className="flex flex-1 flex-col items-center justify-center gap-0.5 px-3 py-2 lg:flex-none"
       aria-label={`${label} rank ${rankFull}${ariaTier}${count != null ? `, ${count} ${countLabel}` : ""}`}
     >
-      <span className="text-[11px] font-bold uppercase tracking-wider text-ink-subtle">
+      <span className="text-xs font-bold uppercase tracking-wider text-ink-subtle">
         {label}
       </span>
       <span

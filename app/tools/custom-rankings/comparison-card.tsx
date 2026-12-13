@@ -43,7 +43,7 @@ export const ComparisonCard = forwardRef<
       disabled={disabled}
       aria-label={cardSentence(player)}
       aria-keyshortcuts={String(digit)}
-      className={`group relative flex w-full flex-col overflow-hidden border-t-[6px] border-line p-4 pl-0 text-left hover:bg-wash disabled:opacity-60 sm:p-5 sm:pl-0 ${
+      className={`group relative flex w-full flex-col overflow-hidden border-t border-line p-4 pl-0 text-left hover:bg-wash disabled:opacity-60 sm:p-6 sm:pl-0 ${
         lifted ? "ranker-lift" : ""
       }`}
     >
@@ -72,7 +72,7 @@ export const ComparisonCard = forwardRef<
             </span>
           </span>
         </span>
-        <span className="flex flex-wrap gap-1.5">
+        <span className="flex flex-wrap gap-2">
           {player.finishes.length === 0 ? (
             <span className="text-sm text-ink-muted">
               {player.rookie ? "Rookie, no NFL finishes" : "No finishes in the last three seasons"}
@@ -90,7 +90,7 @@ export const ComparisonCard = forwardRef<
           )}
         </span>
       </span>
-      <span className="ss-btn mt-4 self-start group-focus-visible:outline group-focus-visible:outline-3 group-focus-visible:outline-offset-2 group-focus-visible:outline-focus">
+      <span className="ss-btn mt-6 self-start group-focus-visible:outline group-focus-visible:outline-3 group-focus-visible:outline-offset-2 group-focus-visible:outline-focus">
         Choose {player.name}
       </span>
     </button>

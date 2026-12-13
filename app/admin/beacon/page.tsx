@@ -33,7 +33,7 @@ export default async function BeaconOverviewPage() {
             <li key={p.href}>
               <Link
                 href={p.href}
-                className="group flex h-full items-start justify-between gap-4 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus border-t-3 border-line pt-3"
+                className="group flex h-full items-start justify-between gap-4 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus border-t border-line-soft pt-3"
               >
                 <span className="min-w-0">
                   <span className="block font-semibold text-ink">{p.label}</span>

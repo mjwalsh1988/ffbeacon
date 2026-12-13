@@ -26,7 +26,7 @@ export function SignInGate({ votesUsed }: { votesUsed: number }) {
   const played = votesUsed === 1 ? "one trade" : `${votesUsed} trades`;
 
   return (
-    <div className="border-t-[3px] border-line pt-6">
+    <div>
       <span
         aria-hidden="true"
         className="flex h-12 w-12 items-center justify-center bg-violet text-on-violet"
@@ -36,7 +36,7 @@ export function SignInGate({ votesUsed }: { votesUsed: number }) {
 
       {/* h3 because the Panel wrapping this renders the h2. Level, not size:
           the type scale is set by the class, so the outline stays correct. */}
-      <h3 className="ss-display mt-4 text-[clamp(32px,5vw,56px)] text-ink">
+      <h3 className="ss-display mt-4 text-[22px] text-ink sm:text-[24px]">
         That is your free run. Sign in to keep going.
       </h3>
 
@@ -52,7 +52,7 @@ export function SignInGate({ votesUsed }: { votesUsed: number }) {
         called, and how often you landed on the same side as Signal Check.
       </p>
 
-      <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+      <div className="mt-6 flex flex-col gap-3 sm:flex-row">
         <Link
           href={`/login?next=${next}`}
           className="ss-btn ss-btn-violet w-full sm:w-auto"

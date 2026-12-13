@@ -51,7 +51,7 @@ export function TradeFinderPanel({
       subtitle={`One trade at a time, across ${syncedLeagueCount} synced ${syncedLeagueCount === 1 ? "league" : "leagues"}`}
       size="lg"
     >
-      <div className="space-y-4">
+      <div className="space-y-6">
         {/* The subtitle already says "one trade at a time, across N leagues",
             so this only has to say the part it does not: that a press covers
             some of them and the button is how you reach the rest. */}
@@ -60,7 +60,7 @@ export function TradeFinderPanel({
         </p>
 
         {unsynced > 0 && (
-          <p className="border-b border-line py-3 text-sm text-ink-muted">
+          <p className="border-b border-line-soft py-3 text-sm text-ink-muted">
             {unsynced} of your {sleeperLeagueIds.length} leagues{" "}
             {unsynced === 1 ? "is" : "are"} not synced, so{" "}
             {unsynced === 1 ? "it is" : "they are"} skipped. Open one to bring it
@@ -69,7 +69,7 @@ export function TradeFinderPanel({
         )}
 
         {!sleeperUserId ? (
-          <p className="border-b border-line py-4 text-sm text-ink-muted">
+          <p className="border-b border-line-soft py-4 text-sm text-ink-muted">
             Save your Sleeper username above to use this.
           </p>
         ) : (

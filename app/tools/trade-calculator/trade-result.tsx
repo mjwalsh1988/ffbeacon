@@ -82,7 +82,7 @@ export function TradeResult({
   }, [shareUrl]);
 
   return (
-    <div className="space-y-6">
+    <div className="ss-stack">
       <ResultHero view={view}>
         {/* No verdict, no margin: a 0% bar would read as an even trade. */}
         {view.graded !== false && (
@@ -97,14 +97,14 @@ export function TradeResult({
           />
         )}
         {shareUrl && (
-          <div className="mt-5 max-w-[720px]">
+          <div className="mt-6 max-w-[720px]">
             <label htmlFor="sc-share-url" className="ss-field-label">
               Share this verdict
             </label>
-            <p className="mb-2 text-xs">
+            <p className="mb-3 text-xs">
               Send this link to your league. It shows only the trade summary, nothing private.
             </p>
-            <div className="flex gap-2">
+            <div className="flex gap-3">
               <input
                 ref={shareInputRef}
                 id="sc-share-url"
@@ -135,14 +135,14 @@ export function TradeResult({
       </ResultHero>
 
       {/* Per-side breakdown */}
-      <div className="grid grid-cols-1 gap-x-10 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-12 gap-y-12 sm:grid-cols-2">
         {view.sides.map((s) => {
           const meta = assetMeta?.[s.side];
           const isWinner = view.winnerSide === s.side;
           return (
-            <div key={s.side} className="border-t-[3px] border-line pt-3">
-              <div className="flex items-baseline justify-between gap-2">
-                <h3 className="ss-display text-[28px]">
+            <div key={s.side}>
+              <div className="flex items-baseline justify-between gap-3">
+                <h3 className="ss-display text-[22px] sm:text-[24px]">
                   {sideLabel(view, s.side)}
                   {isWinner && <span className="ss-tag ml-3 align-middle">Winner</span>}
                 </h3>
@@ -151,14 +151,14 @@ export function TradeResult({
                 )}
               </div>
 
-              <ul role="list" className="mt-2 border-t border-line">
+              <ul role="list" className="mt-4">
                 {s.assets.map((a, i) => {
                   const m = meta?.[i];
                   const kind: "player" | "pick" =
                     m?.kind ??
                     (a.detail?.toLowerCase().startsWith("draft pick") ? "pick" : "player");
                   return (
-                    <li key={i} className="flex min-h-11 items-center gap-2.5 border-b border-line py-1.5">
+                    <li key={i} className="flex min-h-11 items-center gap-3 border-b border-line-soft py-2 last:border-b-0">
                       <AssetAvatar
                         kind={kind}
                         sleeperId={m?.sleeperId ?? null}
@@ -200,7 +200,7 @@ export function TradeResult({
       </div>
 
       {/* Plain-English explainers */}
-      <div className="grid grid-cols-1 gap-x-10 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-12 sm:grid-cols-2">
         <ExplainerCard title="What this means">{view.explanation}</ExplainerCard>
         <ExplainerCard title="How close is it">{closenessTip(view)}</ExplainerCard>
         <ExplainerCard title="Why format matters">{formatTip(view.formatDisplay)}</ExplainerCard>
@@ -223,30 +223,32 @@ function stampWord(view: BuilderView): string {
 /** The verdict band: tilted stamp, the verdict at poster size, then the children. */
 function ResultHero({ view, children }: { view: BuilderView; children?: React.ReactNode }) {
   return (
-    <section className="band flex flex-wrap items-center gap-x-14 gap-y-6 p-5 sm:p-10">
-      <div className="px-3 py-2">
-        <span className="ss-stamp ss-stamp-lg ss-stamp-accent">
-          {view.resultLabel}
-        </span>
-      </div>
-      <div className="min-w-0 flex-[999_1_420px]">
-        <h2 className="ss-display text-[clamp(48px,6vw,88px)]">{stampWord(view)}</h2>
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          {/* No verdict, no margin (plan R-19): a 0% would read as an even trade. */}
-          {view.graded !== false && (
-            <span className="ss-tag">
-              {view.isNeutral ? "Value spread" : "Value margin"} {view.marginPct}%
-            </span>
-          )}
-          <Chip label="Format" value={view.formatDisplay} />
-          {view.tradeShapeLabel && <Chip label="Trade shape" value={view.tradeShapeLabel} />}
-          {view.confidenceLabel && view.confidenceLevel && (
-            <Chip label="Confidence" value={view.confidenceLabel} />
-          )}
+    <>
+      <section className="band flex flex-wrap items-center gap-x-12 gap-y-6 p-6 sm:p-8">
+        <div className="px-3 py-2">
+          <span className="ss-stamp ss-stamp-lg ss-stamp-accent">
+            {view.resultLabel}
+          </span>
         </div>
-        <div className="mt-5">{children}</div>
-      </div>
-    </section>
+        <div className="min-w-0 flex-[999_1_420px]">
+          <h2 className="ss-display text-[clamp(48px,6vw,88px)]">{stampWord(view)}</h2>
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            {/* No verdict, no margin (plan R-19): a 0% would read as an even trade. */}
+            {view.graded !== false && (
+              <span className="ss-tag">
+                {view.isNeutral ? "Value spread" : "Value margin"} {view.marginPct}%
+              </span>
+            )}
+            <Chip label="Format" value={view.formatDisplay} />
+            {view.tradeShapeLabel && <Chip label="Trade shape" value={view.tradeShapeLabel} />}
+            {view.confidenceLabel && view.confidenceLevel && (
+              <Chip label="Confidence" value={view.confidenceLabel} />
+            )}
+          </div>
+        </div>
+      </section>
+      <div>{children}</div>
+    </>
   );
 }
 
@@ -260,7 +262,7 @@ function Chip({ label, value }: { label: string; value: string }) {
 
 function ExplainerCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="border-t border-line py-3">
+    <div className="border-t border-line-soft py-4">
       <p className="text-sm font-bold text-ink">{title}</p>
       <p className="mt-1 text-sm leading-relaxed text-ink-muted">{children}</p>
     </div>

@@ -92,7 +92,7 @@ function Field({
       </label>
       {children}
       {hint && (
-        <p id={hintId} className="mt-1 text-[11px] text-ink-subtle">
+        <p id={hintId} className="mt-1 text-xs text-ink-subtle">
           {hint}
         </p>
       )}
@@ -131,7 +131,7 @@ function Toggle({
         {label}
       </label>
       {hint && (
-        <p id={hintId} className="mt-1 text-[11px] text-ink-subtle">
+        <p id={hintId} className="mt-1 text-xs text-ink-subtle">
           {hint}
         </p>
       )}
@@ -152,9 +152,9 @@ function SectionCard({
   return (
     <section
       aria-labelledby={headingId}
-      className="border-t-3 border-line pt-4"
+      className="border-t border-line pt-6"
     >
-      <h2 id={headingId} className="ss-display text-[clamp(24px,3vw,32px)]">
+      <h2 id={headingId} className="ss-display text-[28px] sm:text-[32px]">
         {title}
       </h2>
       <p className="mt-1 text-sm text-ink-muted">{blurb}</p>
@@ -173,12 +173,12 @@ function CollapsibleSection({
   children: React.ReactNode;
 }) {
   return (
-    <details className="group border-t-3 border-line pt-4">
+    <details className="group border-t border-line pt-6">
       <summary className="flex cursor-pointer list-none items-start justify-between gap-3 p-4 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:p-5">
         <div className="min-w-0">
           {/* Real heading so screen-reader heading navigation reaches these
               sections; visually identical to the SectionCard h2s. */}
-          <h2 className="ss-display text-[clamp(24px,3vw,32px)]">{title}</h2>
+          <h2 className="ss-display text-[28px] sm:text-[32px]">{title}</h2>
           <p className="mt-1 text-sm text-ink-muted">{blurb}</p>
         </div>
         <ChevronDown
@@ -186,7 +186,7 @@ function CollapsibleSection({
           className="mt-1 h-5 w-5 shrink-0 text-ink-muted motion-safe:transition-transform group-open:rotate-180"
         />
       </summary>
-      <div className="border-t border-line p-4 sm:p-5">{children}</div>
+      <div className="border-t border-line-soft p-4 sm:p-5">{children}</div>
     </details>
   );
 }
@@ -621,7 +621,7 @@ export function SignalScoutSettingsManager({
 
           <div>
             <p className="text-sm font-semibold text-ink">Current settings (read-only)</p>
-            <pre className="mt-1 max-h-72 overflow-auto text-[11px] leading-relaxed text-ink-muted border-t-3 border-line pt-4">
+            <pre className="mt-1 max-h-72 overflow-auto text-xs leading-relaxed text-ink-muted">
               {JSON.stringify(settings, null, 2)}
             </pre>
           </div>
@@ -629,7 +629,7 @@ export function SignalScoutSettingsManager({
       </CollapsibleSection>
 
       {/* Actions */}
-      <div className="sticky bottom-[calc(56px+3px+env(safe-area-inset-bottom))] flex flex-wrap lg:bottom-0 gap-2 border-t-3 border-line bg-ground py-4">
+      <div className="sticky bottom-[calc(56px+3px+env(safe-area-inset-bottom))] flex flex-wrap lg:bottom-0 gap-3 border-t border-line bg-ground py-4">
         <button
           type="button"
           onClick={save}

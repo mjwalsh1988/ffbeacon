@@ -4,7 +4,6 @@ export {
   MANAGER_RAIL_SECTION_ID,
   useManagerActiveSection,
 } from "./manager-rail-sections";
-export { ManagerMobileNav } from "./manager-mobile-nav";
 export { LensSwitch } from "./lens-switch";
 // The pure helpers come from ./lens, NOT from ./lens-switch. That file carries
 // "use client", and every export of a client module becomes a throwing client

@@ -49,7 +49,7 @@ export function ProjectionRange({
   return (
     <div className="mt-4">
       <div aria-hidden="true" className="pointer-events-none relative h-2.5">
-        <span className="absolute inset-0 border-2 border-line bg-ground" />
+        <span className="absolute inset-0 border border-line bg-ground" />
         {GRID_LINES.map((t) => (
           <span key={t} className="absolute inset-y-0 w-px bg-line" style={{ left: `${t}%` }} />
         ))}

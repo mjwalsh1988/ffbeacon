@@ -156,7 +156,7 @@ export function VoteResults({
           const count = side === "a" ? tally.a : tally.b;
           const mine = side === yourSide;
           return (
-            <div key={side} className="border-t-[3px] border-line pt-3">
+            <div key={side} className="border-t border-line-soft pt-4">
               <p className="flex flex-wrap items-center gap-2 text-base font-bold text-ink">
                 {SIDE_LABEL[side]}
                 {mine && (
@@ -189,7 +189,7 @@ export function VoteResults({
       </div>
 
       {crowdVsModel && (
-        <p className="mt-5 border-t border-line pt-3 text-base leading-relaxed text-ink-muted">
+        <p className="mt-6 border-t border-line-soft pt-3 text-base leading-relaxed text-ink-muted">
           {crowdVsModel}
         </p>
       )}

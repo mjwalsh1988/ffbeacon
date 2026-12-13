@@ -25,7 +25,7 @@ export function OrderTimeline({
         {events.map((event) => (
           <li key={event.id} className="py-3">
             <p className="break-words text-sm font-semibold text-ink">{eventTitle(event)}</p>
-            <p className="ss-fig mt-0.5 text-[11px] text-ink-muted">{formatEastern(event.created_at)}</p>
+            <p className="ss-fig mt-1 text-xs text-ink-muted">{formatEastern(event.created_at)}</p>
             {event.body && (
               <p className="mt-1 whitespace-pre-line break-words text-sm leading-relaxed text-ink-muted">
                 {event.body}
@@ -43,7 +43,7 @@ export function OrderTimeline({
                 <details className="py-1">
                   <summary className="flex min-h-11 cursor-pointer flex-col justify-center text-sm">
                     <span className="break-words font-semibold text-ink">{message.subject}</span>
-                    <span className="ss-fig text-[11px] text-ink-muted">{formatEastern(message.created_at)}</span>
+                    <span className="ss-fig text-xs text-ink-muted">{formatEastern(message.created_at)}</span>
                   </summary>
                   <div className="pb-3 pt-2">
                     <RichTextView text={message.body_text} headingLevel={4} />

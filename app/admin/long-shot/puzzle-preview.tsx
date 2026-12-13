@@ -20,7 +20,7 @@ export function PuzzlePreview({ prompts, names }: { prompts: PreviewPrompt[]; na
   return (
     <ol className="space-y-4">
       {prompts.map((p) => (
-        <li key={p.position} className="border-t-3 border-line pt-4">
+        <li key={p.position} className="border-t border-line-soft pt-4">
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-subtle">
             Prompt {p.position}, {TEMPLATE_LABELS[p.templateKey as TemplateKey] ?? p.templateKey}, {p.answers.length} answers
           </p>

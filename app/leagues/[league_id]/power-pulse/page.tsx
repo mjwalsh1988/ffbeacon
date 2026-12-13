@@ -291,7 +291,6 @@ export default async function LeaguePowerPulsePage({
             the masthead above owns this page's h1 (the league name). */}
         <section
           aria-labelledby="pp-intro"
-          className="border-t-[3px] border-line pt-4"
         >
           {/* The masthead above already says League Pulse, so this eyebrow
               names what the section measures instead of repeating the brand. */}
@@ -300,11 +299,11 @@ export default async function LeaguePowerPulsePage({
           </p>
           <h2
             id="pp-intro"
-            className="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-3xl"
+            className="ss-display mt-2 text-[28px] text-ink sm:text-[32px]"
           >
             Power Pulse
           </h2>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
+          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-ink-muted">
             Other rankings add up what your roster is worth. This one projects
             what it will do: your best lineup each week, under your league's
             scoring, against your real schedule.
@@ -725,7 +724,7 @@ function PulseBodySkeleton() {
     <div
       role="status"
       aria-live="polite"
-      className="mt-6 border-t-3 border-line pt-4"
+      className="mt-6"
     >
       <p className="text-sm text-ink-muted">Loading Power Pulse</p>
       <div aria-hidden="true" className="mt-4 space-y-2">
@@ -906,7 +905,6 @@ function WarSkeleton() {
     <div
       role="status"
       aria-live="polite"
-      className="border-t-3 border-line pt-4"
     >
       <p className="text-sm text-ink-muted">Loading Positional WAR</p>
       <div

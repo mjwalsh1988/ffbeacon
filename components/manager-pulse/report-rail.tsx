@@ -177,7 +177,7 @@ function PartnersRail({ report, lens }: { report: ManagerReport; lens: LeagueLen
         {partners.slice(0, 6).map((entry) => (
           <li
             key={entry.sleeperUserId}
-            className="flex items-baseline justify-between gap-2 border-b border-line py-1.5 text-xs last:border-b-0"
+            className="flex items-baseline justify-between gap-2 border-b border-line-soft py-3 text-xs last:border-b-0"
           >
             <span className="min-w-0 truncate text-ink">
               {entry.handle ?? "Unknown Sleeper user"}
@@ -269,7 +269,7 @@ function CoverageRail({
           </h3>
           <ul className="mt-1.5 space-y-1.5">
             {notes.map((note) => (
-              <li key={note} className="text-[11px] leading-relaxed text-ink-muted">
+              <li key={note} className="text-xs leading-relaxed text-ink-muted">
                 {note}
               </li>
             ))}

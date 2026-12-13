@@ -143,17 +143,16 @@ export function CommandHeader({
   const PoolIcon = pool === "rookies" ? Baby : Users;
 
   return (
-    <div className="border-t-6 border-line">
+    <div>
 
       {/* Assertive channel: only the "your turn" alert speaks here. */}
       <div role="alert" aria-live="assertive" className="sr-only">
         {isYourTurn ? "You are now on the clock." : ""}
       </div>
 
-      {/* Gutters match the room's body below (px-4 sm:px-6) rather than capping
-          at max-w-7xl. The room is the widest column on the site, and the page
-          title sitting in here has to line up with the content under it. */}
-      <div className="px-4 py-4 sm:px-6 sm:py-5">
+      {/* No side padding of its own: the page column sets the gutters, so the
+          title lines up with the masthead edge and the content under it. */}
+      <div className="py-4 sm:py-6">
         {/* The way out, above the title it leaves. A back control belongs before
             the thing it backs out of, not below a header the reader has to
             scroll past first. */}
@@ -219,7 +218,7 @@ export function CommandHeader({
                 ref={closingNoteRef}
                 tabIndex={-1}
                 role="status"
-                className="w-full border-t-3 border-line pt-2.5 text-sm text-ink-muted sm:w-56"
+                className="w-full border-l-2 border-line pl-3 text-sm text-ink-muted sm:w-56"
               >
                 Draft complete. Locking final results.
               </p>
@@ -233,7 +232,7 @@ export function CommandHeader({
             ref={lockedNoteRef}
             tabIndex={-1}
             role="status"
-            className="mt-3 flex items-center gap-2.5 border-t-3 border-line py-2"
+            className="mt-4 flex items-center gap-3 border-l-2 border-line py-2 pl-3"
           >
             <Lock aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-ink" />
             <p className="text-sm text-ink">
@@ -243,8 +242,8 @@ export function CommandHeader({
           </div>
         ) : (
           <div
-            className={`mt-3 flex items-center gap-2.5 px-3 py-3 ${
-              isYourTurn ? "band" : "border-t-3 border-line px-0"
+            className={`mt-4 flex items-center gap-3 px-3 py-3 ${
+              isYourTurn ? "band" : "px-0"
             }`}
           >
             <span

@@ -215,7 +215,7 @@ export default async function AdminOverviewPage({
   ];
 
   return (
-    <div className="space-y-12">
+    <div className="ss-stack">
       <AdminHero />
       <StatsSection stats={stats} />
       <DataFreshnessSection results={freshness} nowMs={nowMs} />
@@ -249,25 +249,25 @@ function StatsSection({
       <SectionEyebrow>System</SectionEyebrow>
       <h2
         id="admin-stats-heading"
-        className="ss-display text-[clamp(24px,3vw,32px)] mt-2"
+        className="ss-display text-[28px] sm:text-[32px] mt-2"
       >
         At a glance
       </h2>
       <ul
         role="list"
-        className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5"
+        className="mt-6 grid grid-cols-2 gap-x-4 gap-y-6 lg:grid-cols-5"
       >
         {stats.map((stat) => (
           <li
             key={stat.label}
-            className="border-t-3 border-line pt-4"
+            className="min-w-0 border-t border-line-soft pt-4"
           >
             <p
-              className="font-mono text-2xl font-bold tabular-nums sm:text-3xl"
+              className="break-words font-mono text-2xl font-bold tabular-nums sm:text-3xl"
             >
               {stat.value}
             </p>
-            <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+            <p className="ss-label mt-1 font-semibold text-ink-subtle">
               {stat.label}
             </p>
             <p className="mt-2 text-xs leading-relaxed text-ink-muted">
@@ -300,16 +300,16 @@ function UsersSection({
       <SectionEyebrow>People</SectionEyebrow>
       <h2
         id="admin-users-heading"
-        className="ss-display text-[clamp(24px,3vw,32px)] mt-2"
+        className="ss-display text-[28px] sm:text-[32px] mt-2"
       >
         Users
       </h2>
-      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
+      <p className="mt-4 max-w-2xl text-sm leading-relaxed text-ink-muted">
         {fmtCount(totalUsers)} registered account{totalUsers === 1 ? "" : "s"}, newest first.
       </p>
 
       {users.length === 0 ? (
-        <p className="mt-6 text-sm text-ink-muted border-t-3 border-line pt-4">
+        <p className="mt-6 text-sm text-ink-muted">
           No registered users yet.
         </p>
       ) : (
@@ -339,7 +339,7 @@ function UsersSection({
               {users.map((u) => (
                 <tr key={u.id} className="last:border-b-0">
                   <td>
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex items-center gap-3">
                       <ImageWithFallback src={u.avatarUrl} alt="" size={32} />
                       <span className="font-medium text-ink">{u.displayName}</span>
                     </div>
@@ -427,7 +427,7 @@ function DataFreshnessSection({
           <SectionEyebrow>Health</SectionEyebrow>
           <h2
             id="admin-freshness-heading"
-            className="ss-display text-[clamp(24px,3vw,32px)] mt-2"
+            className="ss-display text-[28px] sm:text-[32px] mt-2"
           >
             Data freshness
           </h2>
@@ -435,10 +435,10 @@ function DataFreshnessSection({
       </div>
 
       <p
-        className={`mt-4 border-t-3 pt-3 text-sm ${
+        className={`mt-6 text-sm ${
           stale.length > 0
-            ? "border-flare-ink font-semibold text-signal-danger"
-            : "border-line text-ink"
+            ? "border-l-2 border-flare-ink pl-4 font-semibold text-signal-danger"
+            : "text-ink"
         }`}
         role={stale.length > 0 ? "alert" : undefined}
       >
@@ -451,15 +451,15 @@ function DataFreshnessSection({
           : "Every watched table has been written in the last 48 hours."}
       </p>
 
-      <ul role="list" className="mt-4 grid gap-3">
+      <ul role="list" className="mt-6">
         {results.map((result) => {
           const tone = freshnessTone(result);
           return (
-            <li key={result.label} className="border-t-3 border-line pt-4">
+            <li key={result.label} className="border-b border-line-soft py-4 last:border-b-0">
               <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
                 <div className="min-w-0">
                   <p className="font-semibold text-ink">{result.label}</p>
-                  <p className="mt-0.5 font-mono text-xs text-ink-subtle">{result.table}</p>
+                  <p className="mt-1 break-words font-mono text-xs text-ink-subtle">{result.table}</p>
                 </div>
                 <span
                   className={`inline-flex items-center gap-1.5 ${tone.className}`}
@@ -515,7 +515,7 @@ function CronHealthSection({
           <SectionEyebrow>Health</SectionEyebrow>
           <h2
             id="admin-cron-heading"
-            className="ss-display text-[clamp(24px,3vw,32px)] mt-2"
+            className="ss-display text-[28px] sm:text-[32px] mt-2"
           >
             Nightly crons
           </h2>
@@ -529,7 +529,7 @@ function CronHealthSection({
         </Link>
       </div>
 
-      <ul role="list" className="mt-6 grid gap-3">
+      <ul role="list" className="mt-6">
         {CRON_JOBS.map((job) => {
           const run = latestByJob.get(job.name);
           return (
@@ -562,11 +562,11 @@ function CronHealthRow({
 }) {
   const summary = run ? summarizeCronResult(run.result) : [];
   return (
-    <li className="border-t-3 border-line pt-4">
+    <li className="border-b border-line-soft py-4 last:border-b-0">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
           <p className="font-semibold text-ink">{label}</p>
-          <p className="mt-0.5 text-xs text-ink-subtle">{schedule}</p>
+          <p className="mt-1 text-xs text-ink-subtle">{schedule}</p>
         </div>
         <CronStatusBadge status={run?.status ?? "none"} />
       </div>
@@ -590,7 +590,7 @@ function CronHealthRow({
       </dl>
 
       {run?.error && (
-        <p className="mt-3 text-xs text-signal-danger border-t-3 border-flare-ink pt-3">
+        <p className="mt-3 break-words border-l-2 border-flare-ink pl-4 text-xs text-signal-danger">
           {run.error}
         </p>
       )}
@@ -618,21 +618,21 @@ function RecentLeaguesSection({
       <SectionEyebrow>Activity</SectionEyebrow>
       <h2
         id="admin-activity-heading"
-        className="ss-display text-[clamp(24px,3vw,32px)] mt-2"
+        className="ss-display text-[28px] sm:text-[32px] mt-2"
       >
         Recently pulsed leagues
       </h2>
 
       {leagues.length === 0 ? (
-        <p className="mt-6 text-sm text-ink-muted border-t-3 border-line pt-4">
+        <p className="mt-6 text-sm text-ink-muted">
           No leagues have been pulsed yet.
         </p>
       ) : (
-        <ul role="list" className="mt-6 grid gap-3">
+        <ul role="list" className="mt-6">
           {leagues.map((lg) => (
             <li
               key={lg.sleeper_league_id}
-              className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t-3 border-line pt-4"
+              className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line-soft py-4 last:border-b-0"
             >
               <div className="min-w-0">
                 <Link
@@ -641,7 +641,7 @@ function RecentLeaguesSection({
                 >
                   {lg.name ?? "Unnamed league"}
                 </Link>
-                <p className="mt-0.5 text-xs text-ink-subtle">
+                <p className="mt-1 text-xs text-ink-subtle">
                   {lg.season ?? "Unknown"} season
                   {lg.total_rosters ? `, ${lg.total_rosters} teams` : ""}
                 </p>
@@ -670,10 +670,10 @@ function Field({
 }) {
   return (
     <div>
-      <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
+      <dt className="ss-label font-semibold text-ink-subtle">
         {label}
       </dt>
-      <dd className="mt-0.5 text-ink">{children}</dd>
+      <dd className="mt-1 text-ink">{children}</dd>
     </div>
   );
 }

@@ -77,7 +77,7 @@ export function LeagueFormatSelector({
         }
       }}
     >
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-3">
         {leading}
         <button
           ref={buttonRef}
@@ -132,12 +132,12 @@ export function LeagueFormatSelector({
         >
           <section
             aria-labelledby={headingId}
-            className="mt-3 border-t-[3px] border-line pt-4"
+            className="mt-6"
           >
-            <h3 id={headingId} className="ss-display text-[28px] text-ink">
+            <h3 id={headingId} className="ss-display text-[22px] text-ink sm:text-[24px]">
               Pick your league format
             </h3>
-            <p id={noteId} className="mt-1 flex items-start gap-1.5 text-sm text-ink-muted">
+            <p id={noteId} className="mt-4 flex items-start gap-1.5 text-sm text-ink-muted">
               <Info aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
               <span>
                 League format changes what every player is worth. Make sure this matches your
@@ -153,14 +153,14 @@ export function LeagueFormatSelector({
               role="radiogroup"
               aria-label="League format"
               aria-describedby={noteId}
-              className="mt-4 grid grid-cols-1 gap-x-8 sm:grid-cols-2 lg:grid-cols-3"
+              className="mt-6 grid grid-cols-1 gap-x-8 sm:grid-cols-2 lg:grid-cols-3"
             >
               {formats.map((f) => {
                 const selected = f.slug === value;
                 return (
                   <label
                     key={f.slug}
-                    className={`group relative flex min-h-[64px] cursor-pointer flex-col justify-center border-b border-line px-1 py-3 ${
+                    className={`group relative flex min-h-[64px] cursor-pointer flex-col justify-center border-b border-line-soft px-1 py-3 ${
                       selected ? "bg-wash" : "hover:bg-wash"
                     } focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus`}
                   >
@@ -176,7 +176,7 @@ export function LeagueFormatSelector({
                       <span className="text-sm font-semibold text-ink">{f.display}</span>
                       <span
                         aria-hidden="true"
-                        className={`flex h-5 w-5 shrink-0 items-center justify-center border-2 border-line ${
+                        className={`flex h-5 w-5 shrink-0 items-center justify-center border border-line ${
                           selected ? "bg-ink" : ""
                         }`}
                       >

@@ -42,7 +42,7 @@ export function PosChip({ position }: { position: LeaderboardPosition }) {
     `border-transparent ${key ? POSITION_BADGE[key] : POSITION_BADGE_FALLBACK}`;
   return (
     <span
-      className={`inline-flex shrink-0 items-center border px-1.5 py-0.5 font-mono text-[10px] font-bold ${tone}`}
+      className={`inline-flex shrink-0 items-center border px-1.5 py-0.5 font-mono text-xs font-bold ${tone}`}
     >
       {position}
       <span className="sr-only">{`, ${positionNoun(position)}`}</span>
@@ -97,7 +97,7 @@ export function OwnerTag({
   const mine = viewerRosterId !== null && team.sleeperRosterId === viewerRosterId;
   return (
     <span
-      className={`inline-flex min-w-0 max-w-full items-center gap-1.5 py-0.5 pr-2 text-[11px] font-semibold ${
+      className={`inline-flex min-w-0 max-w-full items-center gap-1.5 py-0.5 pr-2 text-xs font-semibold ${
         mine ? "ss-row-mine pl-0.5" : "text-ink"
       }`}
     >

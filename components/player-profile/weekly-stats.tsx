@@ -133,7 +133,7 @@ export function WeeklyStats({
       </div>
 
       {compare && (
-        <p className="mb-4 text-[11px] leading-relaxed text-ink-subtle">
+        <p className="mb-4 text-xs leading-relaxed text-ink-subtle">
           The small number under each stat is that week&apos;s result versus its projection:{" "}
           <span className="font-semibold text-signal-success">green</span> beat it,{" "}
           <span className="font-semibold text-signal-danger">red</span> came up short.
@@ -141,7 +141,7 @@ export function WeeklyStats({
       )}
 
       {hasAccuracy && (
-        <div className="mb-5 border-t border-line pt-3">
+        <div className="mb-6">
           <p className="ss-label mb-2 font-semibold text-ink-subtle">
             {season} actual vs projection
           </p>

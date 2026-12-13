@@ -28,7 +28,7 @@ export function LedgerLeaders({ leaders }: { leaders: LedgerLeader[] }) {
   return (
     <ul className="grid gap-x-8 gap-y-8 sm:grid-cols-2 xl:grid-cols-3">
       {leaders.map((leader) => (
-        <li key={leader.id} className="border-t-3 border-line pt-3">
+        <li key={leader.id} className="border-t border-line-soft pt-4">
           <h3 className="ss-label font-semibold text-accent">{leader.title}</h3>
           <p className="ss-display mt-2 text-[clamp(44px,6vw,64px)] text-ink">{leader.value}</p>
 

@@ -82,13 +82,13 @@ export function BidResult({
   }, []);
 
   return (
-    <div className="space-y-4">
+    <div className="ss-stack">
       {/* The answer: a band, with the bid set huge inside it. A dump candidate
           also gets a heavy violet rule under the band, never color alone (the
           headline says it in words too). */}
       <div
-        className={`band px-5 py-6 sm:px-7 ${
-          view.isDumpCandidate ? "border-b-6 border-violet-ink" : ""
+        className={`band p-6 sm:p-8 ${
+          view.isDumpCandidate ? "border-b-2 border-violet-ink" : ""
         }`}
       >
         <div>
@@ -145,12 +145,12 @@ export function BidResult({
         view.notices.length > 0) && (
         <details
           ref={detailsRef}
-          className="border-t-3 border-line pt-3"
+          className="border-t border-line pt-6"
         >
           <summary className="inline-flex min-h-11 cursor-pointer items-center text-base font-bold text-ink underline underline-offset-2">
             More detail
           </summary>
-          <div className="mt-3 space-y-4">
+          <div className="mt-6 space-y-6">
             {view.marginal && view.marginal.weeks.length > 0 && (
               <WeekStrip weeks={view.marginal.weeks} mode={view.mode} />
             )}
@@ -158,7 +158,7 @@ export function BidResult({
             {view.notices.map((note) => (
               <p
                 key={note}
-                className="border-t border-line pt-3 text-base leading-normal text-ink-muted"
+                className="border-t border-line-soft pt-4 text-base leading-normal text-ink-muted"
               >
                 {note}
               </p>

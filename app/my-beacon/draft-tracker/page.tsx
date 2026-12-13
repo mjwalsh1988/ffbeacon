@@ -77,7 +77,7 @@ export default async function DraftTrackerPage() {
           come back to it.
         </p>
 
-        <ul className="mt-5 grid gap-x-6 gap-y-0 border-t-3 border-line sm:grid-cols-3">
+        <ul className="mt-6 grid gap-x-6 gap-y-0 sm:grid-cols-3">
           <HowItWorks
             icon={ListChecks}
             title="One list, your order"
@@ -111,7 +111,7 @@ function HowItWorks({
   body: string;
 }) {
   return (
-    <li className="border-b border-line py-3 sm:border-b-0">
+    <li className="border-b border-line-soft py-3 last:border-b-0 sm:border-b-0">
       <p className="flex items-center gap-2 text-sm font-semibold text-ink">
         <Icon aria-hidden="true" className="h-4 w-4 shrink-0 text-accent" />
         {title}

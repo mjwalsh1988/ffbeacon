@@ -30,10 +30,10 @@ export default function SignalScoutError({
 
   return (
     <main id="main">
-      <div className="mx-auto flex min-h-[60vh] max-w-2xl flex-col items-center justify-center px-4 py-20 sm:px-6 lg:px-8">
+      <div className="ss-page ss-page-y">
         <div
           role="alert"
-          className="w-full border-t-[6px] border-line pt-10 text-center"
+          className="max-w-2xl py-12"
         >
           <p className="ss-kicker mb-2">
             Signal Scout
@@ -41,11 +41,11 @@ export default function SignalScoutError({
           <h1 className="ss-display text-[clamp(44px,6vw,84px)] text-ink">
             We lost the signal
           </h1>
-          <p className="mx-auto mt-3 max-w-md text-base text-ink-muted">
+          <p className="mt-4 max-w-md text-base leading-relaxed text-ink-muted">
             Something went wrong loading Signal Scout. Retry, or head back and
             try again in a moment.
           </p>
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-6 flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={reset}

@@ -95,7 +95,7 @@ export function FreeAgentFinderDemo() {
   return (
     <div className="border border-dashed border-line bg-ground p-4 sm:p-6">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center border-t border-line px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-violet-ink">
+        <span className="inline-flex items-center border-t border-line px-2.5 py-1 text-xs font-bold uppercase tracking-[0.12em] text-violet-ink">
           Sample
         </span>
         <h3 id="faf-demo-heading" className="text-sm font-semibold text-ink">
@@ -113,7 +113,7 @@ export function FreeAgentFinderDemo() {
             return (
               <label
                 key={p.id}
-                className={`flex min-h-11 cursor-pointer items-center gap-3 border px-3 py-2.5 transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus ${
+                className={`flex min-h-11 cursor-pointer items-center gap-3 border px-3 py-3 transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus ${
                   checked
                     ? "border-violet-ink bg-wash"
                     : "border-line bg-ground/50 hover:border-line"
@@ -145,7 +145,7 @@ export function FreeAgentFinderDemo() {
         </div>
       </fieldset>
 
-      <div role="status" aria-live="polite" className="mt-5">
+      <div role="status" aria-live="polite" className="mt-6">
         <AvailabilityMeter
           playerName={name}
           freeCount={freeCount}
@@ -192,7 +192,7 @@ function SampleRow({
   const unknown = status === "unknown";
   return (
     <li
-      className={`flex items-center gap-3 border px-3 py-2.5 ${
+      className={`flex items-center gap-3 border px-3 py-3 ${
         free
           ? "border-line bg-wash"
           : unknown
@@ -223,7 +223,7 @@ function SampleRow({
           {league}
         </span>
         <span
-          className={`mt-0.5 block text-[11px] ${
+          className={`mt-1 block text-xs ${
             free ? "font-semibold text-signal-success" : "text-ink-subtle"
           }`}
         >

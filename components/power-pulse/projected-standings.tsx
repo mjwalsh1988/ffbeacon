@@ -92,24 +92,24 @@ export function ProjectedStandings({
         </caption>
         <thead>
           <tr>
-            <th scope="col" className="w-px whitespace-nowrap px-3 py-2.5 text-center">
+            <th scope="col" className="w-px whitespace-nowrap px-3 py-3.5 text-center">
               {chopped ? "Pos." : phase === "complete" ? "Place" : "Seed"}
             </th>
-            <th scope="col" className="px-3 py-2.5">
+            <th scope="col" className="px-3 py-3.5">
               Team
             </th>
-            <th scope="col" className="px-3 py-2.5 text-center">
+            <th scope="col" className="px-3 py-3.5 text-center">
               {chopped ? "Chop risk" : "Record"}
             </th>
-            <th scope="col" className="px-3 py-2.5 text-center">
+            <th scope="col" className="px-3 py-3.5 text-center">
               {chopped ? "Last standing" : regular ? "Playoffs" : "Seed"}
             </th>
             {!chopped && (
-              <th scope="col" className="px-3 py-2.5 text-center">
+              <th scope="col" className="px-3 py-3.5 text-center">
                 {phase === "complete" ? "Result" : phase === "playoffs" ? "Bracket odds" : "Title"}
               </th>
             )}
-            <th scope="col" className="hidden px-3 py-2.5 text-right sm:table-cell">
+            <th scope="col" className="hidden px-3 py-3.5 text-right sm:table-cell">
               Pts / wk
             </th>
           </tr>
@@ -216,7 +216,7 @@ export function ProjectedStandings({
           })}
         </tbody>
       </table>
-      <p className="py-2.5 text-[11px] text-ink-subtle">
+      <p className="py-3 text-[13px] text-ink-subtle">
         {chopped ? (
           <>
             No playoffs here: the lowest score in the league goes out every

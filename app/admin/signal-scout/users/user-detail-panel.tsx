@@ -130,9 +130,9 @@ export async function UserDetailPanel({ userId }: { userId: string }) {
     return (
       <section
         aria-labelledby="user-detail-heading"
-        className="border-t-3 border-line pt-4"
+        className="mt-6"
       >
-        <h2 id="user-detail-heading" className="ss-display text-[clamp(24px,3vw,32px)]">
+        <h2 id="user-detail-heading" className="ss-display text-[28px] sm:text-[32px]">
           User not found
         </h2>
         <p className="mt-2 text-sm text-ink-muted">
@@ -183,11 +183,11 @@ export async function UserDetailPanel({ userId }: { userId: string }) {
   return (
     <section
       aria-labelledby="user-detail-heading"
-      className="border-t-3 border-line pt-4"
+      className="mt-6"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id="user-detail-heading" className="ss-display text-[clamp(24px,3vw,32px)]">
+          <h2 id="user-detail-heading" className="ss-display text-[28px] sm:text-[32px]">
             {displayName}
           </h2>
           <p className="mt-1 text-sm text-ink-muted">
@@ -206,7 +206,7 @@ export async function UserDetailPanel({ userId }: { userId: string }) {
       </div>
 
       <h3 className="mt-4 text-sm font-semibold uppercase tracking-wide text-ink-subtle">Stats</h3>
-      <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 border-t-3 border-line pt-4">
+      <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
         <StatItem label="Total points" value={fmtCount(stats.total_points)} />
         <StatItem label="Rounds played" value={fmtCount(stats.rounds_played)} />
         <StatItem label="Wins" value={fmtCount(stats.rounds_won)} />
@@ -244,7 +244,7 @@ export async function UserDetailPanel({ userId }: { userId: string }) {
       </dl>
 
       <h3 className="mt-4 text-sm font-semibold uppercase tracking-wide text-ink-subtle">Moderation</h3>
-      <div className="mt-2 text-sm text-ink-muted border-t-3 border-line pt-4">
+      <div className="mt-2 text-sm text-ink-muted">
         <p>
           Hidden:{" "}
           <span className="font-semibold text-ink">{stats.hidden_from_leaderboards ? "Yes" : "No"}</span>
@@ -271,7 +271,7 @@ export async function UserDetailPanel({ userId }: { userId: string }) {
         Recent rounds
       </h3>
       {rounds.length === 0 ? (
-        <p className="mt-2 text-sm text-ink-muted border-t-3 border-line pt-4">
+        <p className="mt-2 text-sm text-ink-muted">
           No rounds played yet.
         </p>
       ) : (

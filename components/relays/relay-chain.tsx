@@ -14,11 +14,11 @@ export function RelayChain({ earlier, later }: { earlier: RelayCardData[]; later
   return (
     <>
       {earlier.length > 0 && (
-        <section aria-labelledby="relay-earlier-heading" className="mt-10">
-          <h2 id="relay-earlier-heading" className="mb-4 text-lg font-semibold tracking-tight text-ink">
+        <section aria-labelledby="relay-earlier-heading" className="mt-12">
+          <h2 id="relay-earlier-heading" className="ss-display mb-6 text-[28px] text-ink sm:text-[32px]">
             Earlier reports on this story
           </h2>
-          <ul role="list" className="space-y-4">
+          <ul role="list">
             {earlier.map((r) => (
               <li key={r.id}>
                 <RelayCard relay={r} />
@@ -28,11 +28,11 @@ export function RelayChain({ earlier, later }: { earlier: RelayCardData[]; later
         </section>
       )}
       {later.length > 0 && (
-        <section aria-labelledby="relay-later-heading" className="mt-10">
-          <h2 id="relay-later-heading" className="mb-4 text-lg font-semibold tracking-tight text-ink">
+        <section aria-labelledby="relay-later-heading" className="mt-12">
+          <h2 id="relay-later-heading" className="ss-display mb-6 text-[28px] text-ink sm:text-[32px]">
             Later reports on this story
           </h2>
-          <ul role="list" className="space-y-4">
+          <ul role="list">
             {later.map((r) => (
               <li key={r.id}>
                 <RelayCard relay={r} />

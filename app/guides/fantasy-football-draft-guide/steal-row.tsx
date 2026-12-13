@@ -151,7 +151,7 @@ function Headline({
  */
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="border-t border-line py-2.5 pr-3">
+    <div className="border-t border-line py-3 pr-3">
       <p className="ss-label text-ink-muted">
         {label}
       </p>
@@ -170,7 +170,7 @@ export function StealRow({ entry, rank }: { entry: BoardEntry; rank: number }) {
   const accent = readableAccent(entry.teamColor);
 
   return (
-    <article className="relative overflow-hidden border-t-3 border-line">
+    <article className="relative overflow-hidden border-t border-line-soft">
       {/* The team's own color, as a spine down the left edge. Decorative: the
           team is also named in text beside it. */}
       <span
@@ -194,7 +194,7 @@ export function StealRow({ entry, rank }: { entry: BoardEntry; rank: number }) {
               >
                 {rank}.
               </span>
-              <h3 className="text-lg font-semibold leading-tight text-ink sm:text-xl">
+              <h3 className="text-lg font-semibold text-ink sm:text-xl">
                 {entry.slug ? (
                   <Link
                     href={`/players/${entry.slug}`}

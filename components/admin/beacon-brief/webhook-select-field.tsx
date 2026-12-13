@@ -35,7 +35,7 @@ export function WebhookSelectField({
     });
 
   return (
-    <div className="sm:col-span-2 border-t-3 border-line pt-4">
+    <div className="sm:col-span-2">
       <label htmlFor={id} className="block text-sm font-semibold text-ink">
         {label}
       </label>

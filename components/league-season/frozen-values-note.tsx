@@ -28,7 +28,7 @@ export function FrozenValuesNote({
 }) {
   return (
     <p
-      className={`border-t-3 border-line pt-3 text-xs leading-relaxed text-ink-muted ${className}`}
+      className={`border-t border-line-soft pt-3 text-xs leading-relaxed text-ink-muted ${className}`}
     >
       <span className="font-medium text-ink">This season is finished.</span>{" "}
       Player values kept moving after it ended, so these are frozen at what they

@@ -26,7 +26,7 @@ export default async function AdminSignalPage() {
         <li>
           <Link
             href="/admin/signal/reports"
-            className="flex h-full flex-col focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus border-t-3 border-line pt-3"
+            className="flex h-full flex-col focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus border-t border-line-soft pt-4"
           >
             <span className="flex items-center gap-2 text-accent">
               <Flag aria-hidden="true" className="h-5 w-5" />
@@ -46,7 +46,7 @@ export default async function AdminSignalPage() {
         <li>
           <Link
             href="/admin/signal/reactions"
-            className="flex h-full flex-col focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus border-t-3 border-line pt-3"
+            className="flex h-full flex-col focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus border-t border-line-soft pt-4"
           >
             <span className="flex items-center gap-2 text-accent">
               <Smile aria-hidden="true" className="h-5 w-5" />

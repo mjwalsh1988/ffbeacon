@@ -40,7 +40,7 @@ function GuideLoadingFallback() {
       aria-label="Signal Guide"
       className="fixed inset-0 z-50 flex items-end justify-center bg-ground/80 sm:items-stretch sm:justify-end"
     >
-      <div className="flex h-[85vh] w-full max-w-2xl items-center justify-center border-2 border-line bg-ground text-ink sm:h-full sm:max-w-md sm:border-y-0 sm:border-r-0">
+      <div className="flex h-[85vh] w-full max-w-2xl items-center justify-center border border-line bg-ground text-ink sm:h-full sm:max-w-md sm:border-y-0 sm:border-r-0">
         <span className="sr-only">Loading the Signal Guide</span>
       </div>
     </div>

@@ -280,7 +280,7 @@ export function DynastySection({ facts }: { facts: MarketFacts | null }) {
 /** One of the three notes, set off by a top rule so the row reads as a set. */
 function Point({ heading, children }: { heading: string; children: React.ReactNode }) {
   return (
-    <div className="border-t-3 border-line pt-3">
+    <div className="border-t border-line-soft pt-3">
       <h4 className="text-base font-bold text-ink">{heading}</h4>
       <p className="mt-1.5 text-base leading-normal text-ink-muted">{children}</p>
     </div>

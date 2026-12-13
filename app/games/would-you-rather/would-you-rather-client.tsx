@@ -516,7 +516,7 @@ function outcomeSentence(review: WyrReview): string {
 /** How many free rounds a guest has left. Shown from the first round, not sprung. */
 function GuestAllowance({ remaining }: { remaining: number }) {
   return (
-    <p className="flex flex-wrap items-center gap-2 border-b border-line pb-3 text-sm text-ink-muted">
+    <p className="flex flex-wrap items-center gap-2 border-b border-line-soft pb-3 text-sm text-ink-muted">
       <Gauge aria-hidden="true" className="h-4 w-4 shrink-0" />
       <span>
         {remaining === 0
@@ -542,7 +542,7 @@ function GuestAllowance({ remaining }: { remaining: number }) {
  */
 function FailureNote({ onRetry, retrying }: { onRetry: () => void; retrying: boolean }) {
   return (
-    <div role="alert" className="border-t-[3px] border-line pt-3.5">
+    <div role="alert" className="py-6">
       <p className="flex items-start gap-2 text-base font-bold leading-relaxed text-ink">
         <AlertTriangle aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-flare-ink" />
         <span>

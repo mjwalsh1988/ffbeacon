@@ -40,10 +40,10 @@ export default async function LeagueViewAlertsPage() {
         <p className="ss-kicker">
           System Settings
         </p>
-        <h1 className="ss-display text-[clamp(40px,5vw,64px)] mt-1">
+        <h1 className="ss-display text-[clamp(40px,5vw,64px)] mt-2">
           League view alerts
         </h1>
-        <p className="mt-2 max-w-3xl text-sm text-ink-muted">
+        <p className="mt-4 max-w-3xl text-sm text-ink-muted">
           League pages have caps on how often they can be loaded. When a cap is spent, the reader
           gets a short page that says to wait or sign in. This alert emails you when one cap has
           turned readers away many times in an hour, so you can check the request log for a crawl.
@@ -52,10 +52,10 @@ export default async function LeagueViewAlertsPage() {
       </div>
 
       <section aria-labelledby="lva-settings">
-        <h2 id="lva-settings" className="ss-display text-[clamp(24px,3vw,32px)]">
+        <h2 id="lva-settings" className="ss-display text-[28px] sm:text-[32px]">
           Alert settings
         </h2>
-        <div className="mt-3">
+        <div className="mt-6">
           <LeagueViewAlertSettingsForm
             initialSettings={settings}
             defaultRecipient={resolveLeagueViewAlertRecipient("")}
@@ -64,23 +64,23 @@ export default async function LeagueViewAlertsPage() {
       </section>
 
       <section aria-labelledby="lva-sends">
-        <h2 id="lva-sends" className="ss-display text-[clamp(24px,3vw,32px)]">
+        <h2 id="lva-sends" className="ss-display text-[28px] sm:text-[32px]">
           Last alert per cap
         </h2>
         {sendsError ? (
-          <p className="mt-3 text-sm text-ink-muted border-t-3 border-line pt-4">
+          <p className="mt-6 text-sm text-ink-muted">
             The alert history could not be read. The settings above are not affected.
           </p>
         ) : sends.length === 0 ? (
-          <p className="mt-3 text-sm text-ink-muted border-t-3 border-line pt-4">
+          <p className="mt-6 text-sm text-ink-muted">
             No alert has been sent yet.
           </p>
         ) : (
-          <ul role="list" className="mt-3 space-y-2">
+          <ul role="list" className="mt-6">
             {sends.map((send) => (
               <li
                 key={send.capKey}
-                className="text-sm border-t-3 border-line pt-4"
+                className="border-b border-line-soft py-4 text-sm last:border-b-0"
               >
                 <p className="font-medium text-ink">{send.label}</p>
                 <p className="mt-0.5 text-ink-muted">Last emailed {formatEastern(send.sentAt)}</p>

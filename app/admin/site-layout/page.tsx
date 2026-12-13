@@ -26,9 +26,9 @@ export default async function SiteLayoutAdminPage() {
   const stored = await readSiteLayout(createAdminClient());
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
+    <div>
       <h1 className="ss-display text-[clamp(40px,5vw,64px)]">Site Layout</h1>
-      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
+      <p className="mt-4 max-w-2xl text-sm leading-relaxed text-ink-muted">
         The order of the main menu and its Tools submenu, the order of the all tools page,
         and the homepage tool cards: their order, how wide each one is, which tag it
         carries and whether its border is highlighted. Nothing changes on the site until
@@ -39,7 +39,7 @@ export default async function SiteLayoutAdminPage() {
       {stored.status === "error" ? (
         <p
           role="alert"
-          className="mt-6 text-sm text-signal-danger border-t-3 border-flare-ink pt-3"
+          className="mt-6 text-sm text-signal-danger"
         >
           The saved layout could not be read just now, so the form is not shown. A form drawn
           without it would start from the shipped layout, and saving it would replace
@@ -47,7 +47,7 @@ export default async function SiteLayoutAdminPage() {
         </p>
       ) : (
         <>
-          <p className="mt-2 text-xs text-ink-muted">{savedLine(stored)}</p>
+          <p className="mt-4 text-xs text-ink-muted">{savedLine(stored)}</p>
           <div className="mt-8">
             <SiteLayoutManager
               initialSettings={stored.settings}

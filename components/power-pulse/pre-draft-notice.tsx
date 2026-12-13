@@ -62,14 +62,14 @@ export function PreDraftNotice({
           <CalendarClock className="h-5 w-5" />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="ss-display text-3xl text-ink sm:text-4xl">
+          <h2 className="ss-display text-[28px] text-ink sm:text-[32px]">
             {heading}
           </h2>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
+          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-ink-muted">
             {gap} Power Pulse needs a real lineup and a real schedule, so there
             is nothing to rank yet.
           </p>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-muted">
             {variant === "full"
               ? `Once your ${season ?? ""} draft wraps and the schedule posts, every team gets a score, projected record, and playoff odds.`
               : "The teams below are listed for reference. The order is not a ranking."}
@@ -92,7 +92,7 @@ export function PreDraftNotice({
             {teams.map((team) => (
               <li
                 key={team.rosterRowId}
-                className="flex items-center gap-2.5 border-b border-line py-2.5"
+                className="flex items-center gap-3 border-b border-line-soft py-3.5"
               >
                 <SleeperAvatar
                   avatarId={team.ownerAvatarId}

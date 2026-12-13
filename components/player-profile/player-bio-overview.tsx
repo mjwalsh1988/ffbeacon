@@ -125,7 +125,7 @@ export function PlayerBioOverview({ player }: { player: PlayerRow }) {
         {facts.map((f) => {
           const Icon = f.icon;
           return (
-            <div key={f.label} className="border-t border-line pt-2">
+            <div key={f.label} className="border-t border-line-soft pt-3">
               <dt className="ss-label flex items-center gap-1.5 font-semibold text-ink-subtle">
                 <Icon aria-hidden="true" className="h-3.5 w-3.5" />
                 {f.label}

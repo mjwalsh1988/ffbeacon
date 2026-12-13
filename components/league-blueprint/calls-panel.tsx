@@ -51,7 +51,7 @@ function CallList({
           {entries.map(({ id, call }) => {
             const p = view.players[id];
             return (
-              <li key={id} className="break-inside-avoid py-2.5">
+              <li key={id} className="break-inside-avoid py-3">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <span className="min-w-0 flex-1 basis-32 break-words text-sm font-medium text-ink">{p.name}</span>
                   <PositionChip position={p.position} />
@@ -192,7 +192,7 @@ export function CallsPanel({
                 {g.targets.length === 0 ? (
                   <p className="mt-2 text-sm text-ink-muted">No owner holds one inside the value window.</p>
                 ) : (
-                  <ul role="list" className="mt-2 divide-y divide-line">
+                  <ul role="list" className="mt-2 divide-y divide-line-soft">
                     {g.targets.map((t) => {
                       const p = view.players[t.playerId];
                       if (!p) return null;

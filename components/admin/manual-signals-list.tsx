@@ -73,7 +73,7 @@ export function ManualSignalsList({ signals }: { signals: ManualSignalItem[] }) 
         <p
           ref={emptyRef}
           tabIndex={-1}
-          className="text-sm text-ink-muted focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus border-t-3 border-line pt-4"
+          className="text-sm text-ink-muted focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           No active manual signals.
         </p>
@@ -82,7 +82,7 @@ export function ManualSignalsList({ signals }: { signals: ManualSignalItem[] }) 
           {items.map((s) => (
             <li
               key={s.id}
-              className="flex flex-wrap items-center justify-between gap-3 border-t-3 border-line pt-4"
+              className="flex flex-wrap items-center justify-between gap-3 border-b border-line-soft py-4"
             >
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-ink">

@@ -24,7 +24,7 @@ export function SpotlightCard({ view, number }: { view: BlueprintView; number: s
           <div className="min-w-0">
             <p className={HERO_LABEL}>{s.label}</p>
             <p className="mt-1 break-words text-base font-bold text-ink">{p.name}</p>
-            <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-ink-subtle">
+            <p className="mt-0.5 flex items-center gap-1.5 text-xs text-ink-subtle">
               <PositionChip position={p.position} />
               <span>{p.team ?? "Free agent"}</span>
             </p>

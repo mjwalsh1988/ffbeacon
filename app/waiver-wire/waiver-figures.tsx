@@ -281,14 +281,14 @@ export function PriorityVsFaabFigure() {
       }
     >
       <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
-        <div className="border-t-3 border-line pt-3">
-          <h4 className="ss-display text-[26px] text-ink">Waiver priority</h4>
-          <p className="mt-2 text-sm leading-relaxed text-ink-subtle">
+        <div>
+          <h4 className="text-[18px] font-bold text-ink">Waiver priority</h4>
+          <p className="mt-1 text-sm leading-relaxed text-ink-subtle">
             A queue. Also called rolling waivers or the waiver order.
           </p>
-          <ul role="list" className="mt-3 border-t border-line">
+          <ul role="list" className="mt-4">
             {COMPARISON.map((row) => (
-              <li key={row.question} className="border-b border-line py-3 text-base leading-normal">
+              <li key={row.question} className="border-b border-line-soft py-4 text-base leading-relaxed">
                 <span className="ss-label block font-semibold text-ink-subtle">
                   {row.question}
                 </span>
@@ -297,14 +297,14 @@ export function PriorityVsFaabFigure() {
             ))}
           </ul>
         </div>
-        <div className="border-t-3 border-line pt-3">
-          <h4 className="ss-display text-[26px] text-ink">FAAB</h4>
-          <p className="mt-2 text-sm leading-relaxed text-ink-subtle">
+        <div>
+          <h4 className="text-[18px] font-bold text-ink">FAAB</h4>
+          <p className="mt-1 text-sm leading-relaxed text-ink-subtle">
             A blind auction. Free agent acquisition budget.
           </p>
-          <ul role="list" className="mt-3 border-t border-line">
+          <ul role="list" className="mt-4">
             {COMPARISON.map((row) => (
-              <li key={row.question} className="border-b border-line py-3 text-base leading-normal">
+              <li key={row.question} className="border-b border-line-soft py-4 text-base leading-relaxed">
                 <span className="ss-label block font-semibold text-ink-subtle">
                   {row.question}
                 </span>
@@ -401,9 +401,9 @@ export function ProcessingFigure({ rows = PROCESSING_ROWS }: { rows?: Processing
     >
       <ul role="list" className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
         {rows.map((row) => (
-          <li key={row.platform} className="border-t-3 border-line pt-3">
+          <li key={row.platform} className="border-t border-line-soft pt-4">
             <div className="flex items-baseline justify-between gap-3">
-              <h4 className="ss-display text-[26px] text-ink">{row.platform}</h4>
+              <h4 className="text-[18px] font-bold text-ink">{row.platform}</h4>
               <span className="ss-label font-semibold text-ink-muted">{row.day}</span>
             </div>
             <p className="mt-2 text-sm font-semibold text-ink-muted">{row.defaultSystem}</p>

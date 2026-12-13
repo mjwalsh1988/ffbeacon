@@ -199,7 +199,7 @@ export function WarScatterChart({
 
   if (geometry.points.length === 0) {
     return (
-      <p className="border-t border-line pt-3 text-sm text-ink-muted">
+      <p className="border-t border-line-soft pt-4 text-sm text-ink-muted">
         No current trade values for the players on this chart, so there is nothing to plot against
         wins. Try a different value source.
       </p>

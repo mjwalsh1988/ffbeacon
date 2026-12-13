@@ -69,15 +69,15 @@ export function PlayerLineRow({
           )}
           {meta && <span className="text-xs text-ink-subtle">{meta}</span>}
         </p>
-        {line && <p className="mt-0.5 text-xs leading-snug text-ink-muted">{line}</p>}
+        {line && <p className="mt-1 text-xs leading-snug text-ink-muted">{line}</p>}
       </div>
       <div className="shrink-0 text-right">
         <p className="font-mono text-base font-bold tabular-nums text-ink">
           {figure}{" "}
           {/* A real space, so the text reads "35.3 PPR" rather than "35.3PPR". */}
-          <span className="font-sans text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">{figureLabel}</span>
+          <span className="font-sans text-xs font-semibold uppercase tracking-wide text-ink-subtle">{figureLabel}</span>
         </p>
-        {sub && <div className="mt-0.5 text-[11px] leading-tight text-ink-subtle">{sub}</div>}
+        {sub && <div className="mt-1 text-xs text-ink-subtle">{sub}</div>}
         {aside}
       </div>
     </li>

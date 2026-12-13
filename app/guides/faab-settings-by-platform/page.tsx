@@ -274,7 +274,7 @@ function BulletList({ items }: { items: React.ReactNode[] }) {
 
 function KeyIdea({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mt-6 border-y-[3px] border-line py-4">
+    <div className="mt-6 border-y border-line-soft py-4">
       <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-violet-ink">
         Key idea
       </p>
@@ -319,7 +319,7 @@ function SettingCard({
   matters: string;
 }) {
   return (
-    <div className="mt-5 border-t-[3px] border-line pt-4">
+    <div className="mt-6 border-t border-line-soft pt-4">
       {/* h3, not h4. The card sits directly under the section's h2, so an h4
           would skip a level and a reader navigating by heading would hit an
           unexplained jump. */}
@@ -346,7 +346,7 @@ function TheShortVersion() {
   return (
     <section
       aria-labelledby="short-version"
-      className="border-t-3 border-line"
+      className="border-t border-line"
     >
       <div className="pt-4">
         <h2

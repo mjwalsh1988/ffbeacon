@@ -148,12 +148,12 @@ export function BudgetConverter() {
     <div
       role="group"
       aria-labelledby={`${inputId}-heading`}
-      className="border-t-3 border-line pt-4 [container-type:inline-size]"
+      className="pt-0 [container-type:inline-size]"
     >
       {/* Side by side only when the converter itself has the room, which
           depends on the column it sits in rather than on the screen. */}
       <div className="flex flex-col gap-3 [@container(min-width:50rem)]:flex-row [@container(min-width:50rem)]:items-center [@container(min-width:50rem)]:justify-between">
-        <div className="flex min-w-0 items-start gap-2.5">
+        <div className="flex min-w-0 items-start gap-3">
           <div className="min-w-0">
             <p id={`${inputId}-heading`} className="text-base font-bold text-ink">
               See bids in your league&apos;s dollars
@@ -172,7 +172,7 @@ export function BudgetConverter() {
             </label>
             <div
               className={`flex items-center bg-field text-on-field ${
-                invalid ? "border-3 border-flare-ink" : "border-2 border-line"
+                invalid ? "border border-flare-ink" : "border border-line"
               }`}
             >
               <span aria-hidden="true" className="pl-3 font-mono text-sm text-on-field">

@@ -17,9 +17,9 @@ export default async function NewOrderPage() {
     (p) => p.intake_form === "team-review",
   );
   return (
-    <div className="mx-auto max-w-5xl">
+    <div>
       <h1 className="ss-display text-[clamp(40px,5vw,64px)]">Create an order for a customer</h1>
-      <p className="mt-2 max-w-2xl text-sm text-ink-muted">
+      <p className="mt-4 max-w-2xl text-sm text-ink-muted">
         A complimentary order: no payment, paid and queued the moment you create it. The customer gets an email and
         can add their questions from the order page.
       </p>

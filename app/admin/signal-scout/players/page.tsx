@@ -287,7 +287,7 @@ export default async function SignalScoutPlayersPage({
 
   return (
     <>
-      <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
+      <div>
         <h1 className="ss-display text-[clamp(40px,5vw,64px)]">Players</h1>
         <p className="mt-2 max-w-2xl text-sm text-ink-muted">
           Per-player eligibility checks for the Signal Scout target pool: why a player is in or
@@ -297,13 +297,13 @@ export default async function SignalScoutPlayersPage({
 
       <SignalScoutSubnav />
 
-      <div className="mx-auto max-w-5xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
+      <div className="space-y-8">
         {loadFailed ? (
           <ErrorBox message="Could not load the Signal Scout player pool." />
         ) : (
           <>
             {selectedPlayerInvalid ? (
-              <div className="border-t-3 border-line pt-4">
+              <div>
                 <p className="text-sm text-ink-muted">That player id is not valid.</p>
               </div>
             ) : selectedPlayerId ? (
@@ -355,7 +355,7 @@ export default async function SignalScoutPlayersPage({
               </p>
 
               {sorted.length === 0 ? (
-                <p className="mt-4 text-sm text-ink-muted border-t-3 border-line pt-4">
+                <p className="mt-4 text-sm text-ink-muted">
                   No players match that search.
                 </p>
               ) : (
@@ -461,7 +461,7 @@ export default async function SignalScoutPlayersPage({
 
 function ErrorBox({ message }: { message: string }) {
   return (
-    <p className="text-sm text-signal-danger border-t-3 border-flare-ink pt-3">
+    <p className="text-sm text-signal-danger">
       {message}
     </p>
   );

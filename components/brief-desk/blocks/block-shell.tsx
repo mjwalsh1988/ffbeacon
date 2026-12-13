@@ -45,7 +45,7 @@ export function BlockShell({
 }) {
   const headingId = `block-${id}-caption`;
   return (
-    <section aria-labelledby={headingId} className="my-8 border-t-3 border-line pt-3">
+    <section aria-labelledby={headingId} className="my-8 border-t border-line pt-6">
       <h3 id={headingId} className="text-sm font-semibold text-ink">
         {caption || dataset?.title || "Figure"}
       </h3>

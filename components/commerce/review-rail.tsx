@@ -63,8 +63,8 @@ export function ReviewRail({
                 <li key={product.slug}>
                   <Link
                     href={reviewHref({ sleeperLeagueId, rosterId, tier: tierOf(product), linkUsername }) as Route}
-                    className={`flex min-h-14 items-center justify-between gap-3 border-line py-3 hover:bg-wash ${
-                      lead ? "border-y-3" : "border-b"
+                    className={`flex min-h-14 items-center justify-between gap-3 border-b border-line-soft py-3 hover:bg-wash ${
+                      lead ? "border-t border-line" : ""
                     }`}
                   >
                     <span className="min-w-0">
@@ -91,7 +91,7 @@ export function ReviewRail({
           >
             See everything that is included
           </a>
-          <p className="mt-1 text-[11px] leading-relaxed text-ink-subtle">
+          <p className="mt-1 text-xs leading-relaxed text-ink-subtle">
             One-time payment. Delivered to your My Beacon portal.
           </p>
         </>

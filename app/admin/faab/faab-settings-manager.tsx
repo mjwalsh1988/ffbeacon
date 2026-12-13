@@ -104,7 +104,7 @@ function Field({
       </label>
       {described}
       {hint && (
-        <p id={hintId} className="mt-1 text-[11px] text-ink-subtle">
+        <p id={hintId} className="mt-1 text-xs text-ink-subtle">
           {hint}
         </p>
       )}
@@ -123,7 +123,7 @@ function ValidationNotes({ problems }: { problems: string[] }) {
   return (
     <div aria-live="polite" className="mt-3">
       {problems.length > 0 && (
-        <ul className="space-y-1 text-xs leading-relaxed text-signal-danger border-t-3 border-flare-ink pt-3">
+        <ul className="space-y-1 text-xs leading-relaxed text-signal-danger border-t border-flare-ink pt-3">
           {problems.map((problem) => (
             <li key={problem}>{problem}</li>
           ))}
@@ -320,9 +320,9 @@ function SignalRow({
   onMax: (pct: number) => void;
 }) {
   return (
-    <fieldset className="border-t-3 border-line pt-4">
+    <fieldset className="border-t border-line-soft pt-4">
       <legend className="px-1 text-xs font-semibold text-ink">{title}</legend>
-      <p className="mt-1 text-[11px] leading-relaxed text-ink-subtle">{hint}</p>
+      <p className="mt-1 text-xs leading-relaxed text-ink-subtle">{hint}</p>
       <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:items-end">
         <label className="flex min-h-11 items-center gap-2 text-sm text-ink">
           <input
@@ -378,7 +378,7 @@ function SectionCard({
   return (
     <section
       aria-labelledby={headingId}
-      className="border-t-3 border-line pt-4"
+      className="border-t border-line-soft pt-4"
     >
       <div className="flex flex-wrap items-center gap-2">
         <h2 id={headingId} className="ss-display text-[clamp(24px,3vw,32px)]">
@@ -406,7 +406,7 @@ function CollapsibleSection({
   children: React.ReactNode;
 }) {
   return (
-    <details className="group border-t-3 border-line pt-4">
+    <details className="group border-t border-line-soft pt-4">
       <summary className="flex cursor-pointer list-none items-start justify-between gap-3 p-4 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:p-5">
         <span className="min-w-0">
           <span className="flex flex-wrap items-center gap-2">
@@ -429,7 +429,7 @@ function CollapsibleSection({
 function IntroCard() {
   return (
     <div
-      className="border-t-3 border-line pt-4"
+      className="border-t border-line-soft pt-4"
     >
       <p className="text-sm leading-relaxed text-ink-muted">
         Use this page to tune how the FAAB calculator thinks. Most changes should
@@ -438,7 +438,7 @@ function IntroCard() {
         advanced math settings are available if you want deeper control, but the
         defaults are designed to be safe starting points.
       </p>
-      <p className="mt-3 text-sm leading-relaxed text-ink-muted border-t-3 border-line pt-4">
+      <p className="mt-3 text-sm leading-relaxed text-ink-muted border-t border-line-soft pt-4">
         <span className="font-semibold text-ink">Recommended workflow:</span> Start
         with the defaults, test 10-20 real waiver players, then adjust the main
         strategy controls if bids feel too high or too low.
@@ -1095,7 +1095,7 @@ export function FaabSettingsManager({
         badge={{ tone: "strategy", label: "Strategy" }}
         blurb="This controls the baseline bid before need, value, and league-depth adjustments are applied."
       >
-        <div className="text-xs leading-relaxed text-ink-muted border-t-3 border-line pt-4">
+        <div className="text-xs leading-relaxed text-ink-muted border-t border-line-soft pt-4">
           <p>
             Each tier covers a range of player importance. Lower numbers mean the
             player ranks closer to the weekly starter range. Higher numbers mean
@@ -1113,7 +1113,7 @@ export function FaabSettingsManager({
             return (
               <div
                 key={band.id}
-                className="border-t-3 border-line pt-4"
+                className="border-t border-line-soft pt-4"
               >
                 <Field label="Tier name" htmlFor={`${ids}-band-${i}-label`}>
                   <input
@@ -1124,8 +1124,8 @@ export function FaabSettingsManager({
                   />
                 </Field>
                 <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-3">
-                  <fieldset className="border-t-3 border-line pt-4">
-                    <legend className="px-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-subtle">
+                  <fieldset className="border-t border-line-soft pt-4">
+                    <legend className="px-1 text-xs font-semibold uppercase tracking-[0.1em] text-ink-subtle">
                       Player importance range
                     </legend>
                     <div className="grid grid-cols-2 gap-3">
@@ -1146,7 +1146,7 @@ export function FaabSettingsManager({
                         />
                       </Field>
                     </div>
-                    <label className="mt-2 flex items-center gap-2 text-[11px] text-ink-subtle">
+                    <label className="mt-2 flex items-center gap-2 text-xs text-ink-subtle">
                       <input
                         type="checkbox"
                         checked={noMax}
@@ -1158,8 +1158,8 @@ export function FaabSettingsManager({
                     </label>
                   </fieldset>
 
-                  <fieldset className="border-t-3 border-line pt-4">
-                    <legend className="px-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-subtle">
+                  <fieldset className="border-t border-line-soft pt-4">
+                    <legend className="px-1 text-xs font-semibold uppercase tracking-[0.1em] text-ink-subtle">
                       Starting bid range (% of budget)
                     </legend>
                     <div className="grid grid-cols-2 gap-3">
@@ -1182,8 +1182,8 @@ export function FaabSettingsManager({
                     </div>
                   </fieldset>
 
-                  <fieldset className="border-t-3 border-line pt-4">
-                    <legend className="px-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-subtle">
+                  <fieldset className="border-t border-line-soft pt-4">
+                    <legend className="px-1 text-xs font-semibold uppercase tracking-[0.1em] text-ink-subtle">
                       Max bid allowed for this tier
                     </legend>
                     <Field label="Cap %" htmlFor={`${ids}-band-${i}-cap`} hint="The bid can never exceed this, even with high need.">
@@ -1301,7 +1301,7 @@ export function FaabSettingsManager({
             <legend className="text-sm font-semibold text-ink">
               Who we will tell somebody to cut
             </legend>
-            <p className="mt-1 text-[11px] leading-relaxed text-ink-subtle">
+            <p className="mt-1 text-xs leading-relaxed text-ink-subtle">
               A full roster means a claim costs somebody their place. Ranking that
               cut on projected points alone names whoever is hurt, because an
               injured player projects zero and so looks free to release. These
@@ -1624,7 +1624,7 @@ export function FaabSettingsManager({
         badge={{ tone: "advanced", label: "Advanced" }}
         blurb="Each of these is one read the calculator makes about a player or about the competition. Turn any of them off, or cap how far it can move a bid."
       >
-        <div className="space-y-5">
+        <div className="space-y-6">
           <SignalRow
             id={`${ids}-sig-opportunity`}
             title="Snap share and role change"
@@ -1662,7 +1662,7 @@ export function FaabSettingsManager({
             onMax={(maxAdjustPct) => patchSignal("matchup", { maxAdjustPct })}
           />
 
-          <fieldset className="border-t-3 border-line pt-4">
+          <fieldset className="border-t border-line-soft pt-4">
             <legend className="px-1 text-xs font-semibold text-ink">
               Boom or bust (widens the range instead of moving it)
             </legend>
@@ -1708,7 +1708,7 @@ export function FaabSettingsManager({
             onMax={(maxAdjustPct) => patchMarket("rivalNeed", { maxAdjustPct })}
           />
 
-          <fieldset className="border-t-3 border-line pt-4">
+          <fieldset className="border-t border-line-soft pt-4">
             <legend className="px-1 text-xs font-semibold text-ink">
               What this league actually pays
             </legend>
@@ -1722,7 +1722,7 @@ export function FaabSettingsManager({
               Blend the recommendation toward the league&apos;s own winning
               bids (superseded)
             </label>
-            <p className="mt-2 text-[11px] leading-relaxed text-ink-subtle">
+            <p className="mt-2 text-xs leading-relaxed text-ink-subtle">
               SUPERSEDED, and the blend no longer runs. It pulled every
               recommendation toward the median of every priced claim the league
               had ever made, including the dollar cleanup adds and, in dynasty
@@ -1775,7 +1775,7 @@ export function FaabSettingsManager({
             </div>
           </fieldset>
 
-          <p className="text-xs leading-relaxed text-ink-subtle border-t-3 border-line pt-4">
+          <p className="text-xs leading-relaxed text-ink-subtle border-t border-line-soft pt-4">
             Time of season moved out of this list. It is now the calendar bands
             under Time of season, further down the page.
           </p>
@@ -1839,7 +1839,7 @@ export function FaabSettingsManager({
         badge={{ tone: "strategy", label: "League mode" }}
         blurb="Price is not worth. What it takes to win a player is set by how many other teams file a claim and how hard they bid, so the price side of the answer is a simulation of the other wallets in the room rather than a multiplier on the reader's own valuation."
       >
-        <div className="space-y-5">
+        <div className="space-y-6">
           <label className="flex min-h-11 items-center gap-2 text-sm text-ink">
             <input
               type="checkbox"
@@ -1979,11 +1979,11 @@ export function FaabSettingsManager({
             </Field>
           </div>
 
-          <fieldset className="border-t-3 border-line pt-4">
+          <fieldset className="border-t border-line-soft pt-4">
             <legend className="px-1 text-xs font-semibold text-ink">
               How far heat and habit may move a price
             </legend>
-            <p className="mt-1 text-[11px] leading-relaxed text-ink-subtle">
+            <p className="mt-1 text-xs leading-relaxed text-ink-subtle">
               Both are multipliers on a rival's bid, and both are clamped so a
               handful of loud auctions cannot double or halve a whole room.
             </p>
@@ -2053,7 +2053,7 @@ export function FaabSettingsManager({
             />
             Nudge a round recommended bid up by one dollar
           </label>
-          <p className="text-[11px] leading-relaxed text-ink-subtle">
+          <p className="text-xs leading-relaxed text-ink-subtle">
             Ties are common on round numbers, and in most leagues a tie is
             settled by waiver order rather than by money.
           </p>
@@ -2166,7 +2166,7 @@ export function FaabSettingsManager({
           Apply the calendar multiplier
         </label>
 
-        <p className="mt-3 text-xs leading-relaxed text-ink-muted border-t-3 border-line pt-4">
+        <p className="mt-3 text-xs leading-relaxed text-ink-muted border-t border-line-soft pt-4">
           The bands must cover every week with no gap and no overlap: they start
           at week 1, each one picks up where the last ended, and the final band
           runs to the end of the season. A multiplier of 1 leaves prices alone.
@@ -2178,7 +2178,7 @@ export function FaabSettingsManager({
             return (
               <div
                 key={`calendar-${i}`}
-                className="border-t-3 border-line pt-4"
+                className="border-t border-line-soft pt-4"
               >
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                   <Field label="From week" htmlFor={`${ids}-cal-${i}-from`}>
@@ -2223,7 +2223,7 @@ export function FaabSettingsManager({
                   </Field>
                 </div>
                 <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-                  <label className="flex min-h-11 items-center gap-2 text-[11px] text-ink-subtle">
+                  <label className="flex min-h-11 items-center gap-2 text-xs text-ink-subtle">
                     <input
                       type="checkbox"
                       checked={runsToEnd}
@@ -2260,7 +2260,7 @@ export function FaabSettingsManager({
         </div>
         <ValidationNotes problems={calendarIssues} />
 
-        <details className="mt-4 border-t-3 border-line pt-4">
+        <details className="mt-4 border-t border-line-soft pt-4">
           <summary className="flex min-h-11 cursor-pointer items-center gap-2 p-3 text-xs font-semibold text-ink-subtle focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
             Superseded: the old urgency settings
           </summary>
@@ -2377,11 +2377,11 @@ export function FaabSettingsManager({
           </Field>
         </div>
 
-        <fieldset className="mt-5 border-t-3 border-line pt-4">
+        <fieldset className="mt-6 border-t border-line-soft pt-4">
           <legend className="px-1 text-xs font-semibold text-ink">
             How hard the room bids
           </legend>
-          <p className="mt-1 text-[11px] leading-relaxed text-ink-subtle">
+          <p className="mt-1 text-xs leading-relaxed text-ink-subtle">
             Applied to the measured price when the reader has no league connected
             and has told us what kind of room they are in. 0.1 to 3.
           </p>
@@ -2431,7 +2431,7 @@ export function FaabSettingsManager({
           </div>
         </fieldset>
 
-        <div className="mt-5 border-t-3 border-line pt-4">
+        <div className="mt-6 border-t border-line-soft pt-4">
           <p className="text-sm text-ink-muted">
             {priorsStatus.builtAt
               ? `Last built ${formatEastern(priorsStatus.builtAt)}: ${priorsStatus.cells} cells across this season and last, the widest drawn from ${priorsStatus.leagues} leagues.`
@@ -2451,7 +2451,7 @@ export function FaabSettingsManager({
               ? "Reading every league of this season and last. This can take up to four minutes; anything left is finished by the hourly job."
               : priorsMessage}
           </p>
-          <p className="mt-2 text-[11px] leading-relaxed text-ink-subtle">
+          <p className="mt-2 text-xs leading-relaxed text-ink-subtle">
             The hourly job already keeps these current. A full rebuild is for a
             change to the build logic, or a league whose budget changed without
             any claim changing.
@@ -2542,7 +2542,7 @@ export function FaabSettingsManager({
             <legend className="text-sm font-semibold text-ink">
               Weight on market value, by team status
             </legend>
-            <p className="mt-1 text-[11px] leading-relaxed text-ink-subtle">
+            <p className="mt-1 text-xs leading-relaxed text-ink-subtle">
               0 prices purely on lineup points this season, 1 purely on what the
               market says he is worth.
             </p>
@@ -2612,7 +2612,7 @@ export function FaabSettingsManager({
         badge={{ tone: "advanced", label: "Advanced" }}
         blurb="Why a player is suddenly available usually matters more than what he did last Sunday. These control how an injury ahead of him, and a role that has just grown, move the bid."
       >
-        <div className="space-y-5">
+        <div className="space-y-6">
           <label className="flex min-h-11 items-center gap-2 text-sm text-ink">
             <input
               type="checkbox"
@@ -2623,7 +2623,7 @@ export function FaabSettingsManager({
             Carry an OUT week forward into weeks the source published nothing
             for (not active yet)
           </label>
-          <p className="text-[11px] leading-relaxed text-ink-subtle">
+          <p className="text-xs leading-relaxed text-ink-subtle">
             NOT ACTIVE YET. This switch is saved but nothing reads it. Carrying
             an injury forward means changing the shared projection path that
             Power Pulse, Lineups, Matchups and the Manager Ledger all run on,
@@ -2651,11 +2651,11 @@ export function FaabSettingsManager({
             }
           />
 
-          <fieldset className="border-t-3 border-line pt-4">
+          <fieldset className="border-t border-line-soft pt-4">
             <legend className="px-1 text-xs font-semibold text-ink">
               A role that has just grown
             </legend>
-            <p className="mt-1 text-[11px] leading-relaxed text-ink-subtle">
+            <p className="mt-1 text-xs leading-relaxed text-ink-subtle">
               A projection built on last month's usage understates a player who
               took over the job two weeks ago.
             </p>
@@ -2722,7 +2722,7 @@ export function FaabSettingsManager({
             <legend className="text-sm font-semibold text-ink">
               What survival is made of
             </legend>
-            <p className="mt-1 text-[11px] leading-relaxed text-ink-subtle">
+            <p className="mt-1 text-xs leading-relaxed text-ink-subtle">
               The three weights must sum to 1. Surviving this week is the
               immediate question, winning the league is the whole one, and
               expected weeks alive is the ground between them.
@@ -2842,7 +2842,7 @@ export function FaabSettingsManager({
             <legend className="text-sm font-semibold text-ink">
               Price as the field shrinks
             </legend>
-            <p className="mt-1 text-[11px] leading-relaxed text-ink-subtle">
+            <p className="mt-1 text-xs leading-relaxed text-ink-subtle">
               Rows run from the fullest field down, and the last row must start
               at 0 so every league is covered. The multiplier is applied to the
               measured price.
@@ -2851,7 +2851,7 @@ export function FaabSettingsManager({
               {settings.chopped.priceByAliveFraction.map((row, i) => (
                 <div
                   key={`alive-${i}`}
-                  className="grid grid-cols-2 gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end border-t-3 border-line pt-4"
+                  className="grid grid-cols-2 gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end border-t border-line-soft pt-4"
                 >
                   <Field
                     label="Share of teams still alive, from"
@@ -2908,7 +2908,7 @@ export function FaabSettingsManager({
             <legend className="text-sm font-semibold text-ink">
               How much budget to still be holding
             </legend>
-            <p className="mt-1 text-[11px] leading-relaxed text-ink-subtle">
+            <p className="mt-1 text-xs leading-relaxed text-ink-subtle">
               Rows run in week order. The page tells a reader whether they are
               ahead of, on, or behind this pace.
             </p>
@@ -2916,7 +2916,7 @@ export function FaabSettingsManager({
               {settings.chopped.paceTargets.map((row, i) => (
                 <div
                   key={`pace-${i}`}
-                  className="grid grid-cols-2 gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end border-t-3 border-line pt-4"
+                  className="grid grid-cols-2 gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end border-t border-line-soft pt-4"
                 >
                   <Field
                     label="Through week"
@@ -3037,7 +3037,7 @@ export function FaabSettingsManager({
             <legend className="text-sm font-semibold text-ink">
               Danger the reader tells us, with no league connected
             </legend>
-            <p className="mt-1 text-[11px] leading-relaxed text-ink-subtle">
+            <p className="mt-1 text-xs leading-relaxed text-ink-subtle">
               Manual mode has no roster to read, so the reader says how much
               trouble they are in and these multiply the bid. 0.1 to 3.
             </p>
@@ -3093,7 +3093,7 @@ export function FaabSettingsManager({
         badge={{ tone: "advanced", label: "Advanced" }}
         blurb="Run the price model against every settled auction of this season and last, the seasons the prices are built from, and see how often its recommended bid would have won. Reads only: nothing is written, nothing is synced, and no reader sees anything change."
       >
-        <p className="text-xs leading-relaxed text-ink-muted border-t-3 border-line pt-4">
+        <p className="text-xs leading-relaxed text-ink-muted border-t border-line-soft pt-4">
           Historical rosters are not stored, so the replay cannot apply the
           worth cap and does not know what the bidder had left to spend. The win
           shares below are an upper bound on the real ones. Read them as a
@@ -3122,7 +3122,7 @@ export function FaabSettingsManager({
           <>
             <ReplayTable summary={replay} />
             {(replay.valueAtBudgetCap > 0 || replay.sureAtBudgetCap > 0) && (
-              <p className="mt-2 text-[11px] leading-relaxed text-ink-subtle">
+              <p className="mt-2 text-xs leading-relaxed text-ink-subtle">
                 The target was out of reach at the whole budget on{" "}
                 {replay.valueAtBudgetCap} good-value bids and{" "}
                 {replay.sureAtBudgetCap} make-sure bids.
@@ -3166,7 +3166,7 @@ export function FaabSettingsManager({
       </SectionCard>
 
       {/* Actions */}
-      <div className="sticky bottom-[calc(56px+3px+env(safe-area-inset-bottom))] flex flex-wrap gap-2 border-t-3 border-line bg-ground py-4 lg:bottom-0">
+      <div className="sticky bottom-[calc(56px+3px+env(safe-area-inset-bottom))] flex flex-wrap gap-2 border-t border-line bg-ground py-4 lg:bottom-0">
         <button
           type="button"
           onClick={save}

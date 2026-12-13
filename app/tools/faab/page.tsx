@@ -94,12 +94,12 @@ export default async function FaabPage({
         suppressHydrationWarning
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(webApplicationLd) }}
       />
-      <PageBody width="tool">
+      <PageBody>
         <FormatFallbackBanner fallback={reconciled.fallback} />
         {fallbackBanner && (
           <p
             role="status"
-            className="mb-4 border-t border-line pt-2 text-base text-ink-muted"
+            className="mb-4 text-base leading-relaxed text-ink-muted"
           >
             <span className="font-medium text-ink">Heads up:</span> No{" "}
             {fallbackBanner.requested} data available for{" "}
@@ -113,29 +113,6 @@ export default async function FaabPage({
             title="Fantasy Football FAAB Calculator"
             description="What to bid, your chance to win, and when to walk away. Connect your Sleeper league, chopped leagues included, or enter your setup by hand."
             chips={mastheadChips}
-            actions={
-              <>
-                {/* Short labels on purpose: the hero shows two of these three
-                    buttons at once, and the longer wording pushed the pair onto
-                    two rows at phone width. */}
-                <MemberHeroCta
-                  isMember={isMember}
-                  size="lg"
-                  memberMode="scroll"
-                  memberScrollTargetId="faab-form-section"
-                  memberLabel="Get Bids"
-                  memberIcon="arrow-down"
-                  joinLabel="Join Discord"
-                />
-                <Link
-                  href="/rankings"
-                  className="ss-btn ss-btn-outline"
-                >
-                  Player Rankings
-                  <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
-                </Link>
-              </>
-            }
           />
           }
           players={players}
@@ -152,7 +129,25 @@ export default async function FaabPage({
           seed={manualSeed}
           onGuillotinePage={false}
         />
-        <p className="mt-8 text-base leading-normal text-ink-muted">
+        <div className="ss-stack mt-12 md:mt-16">
+        <div className="flex flex-wrap gap-3">
+          {/* Short labels on purpose: the two buttons stay on one row at phone
+              width with the shorter wording. */}
+          <MemberHeroCta
+            isMember={isMember}
+            size="lg"
+            memberMode="scroll"
+            memberScrollTargetId="faab-form-section"
+            memberLabel="Get Bids"
+            memberIcon="arrow-down"
+            joinLabel="Join Discord"
+          />
+          <Link href="/rankings" className="ss-btn ss-btn-outline">
+            Player Rankings
+            <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+        <p className="text-base leading-normal text-ink-muted">
           Playing in a chopped or guillotine league? The{" "}
           <Link
             href="/tools/faab/guillotine"
@@ -168,7 +163,7 @@ export default async function FaabPage({
         <Suspense fallback={null}>
           <ThisWeekWireForReader params={{ format: params.format, source: params.source }} />
         </Suspense>
-        <p className="mt-8 text-base leading-normal text-ink-muted">
+        <p className="text-base leading-normal text-ink-muted">
           Curious what these bids are actually built from?{" "}
           <Link
             href="/guides/how-ff-beacon-works"
@@ -178,6 +173,7 @@ export default async function FaabPage({
           </Link>
           .
         </p>
+        </div>
         {/* Outside FaabForm on purpose: the form unmounts the masthead once a
             player is picked, and these words must stay on the page.
             The market section follows the explainer rather than sitting inside

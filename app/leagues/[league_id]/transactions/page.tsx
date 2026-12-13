@@ -274,7 +274,7 @@ export default async function LeagueTransactionsPage({
               The rankings on the overview are frozen at the end of the season;
               these grades are not, because pricing a trade as of the day it was
               made needs a dated value lookup this page does not do yet. */}
-          <p className="border border-dashed border-line bg-ground px-3 py-2.5 text-xs leading-relaxed text-ink-muted">
+          <p className="text-xs leading-relaxed text-ink-muted">
             {seasonComplete ? (
               <span className="font-medium text-ink">This season is finished. </span>
             ) : null}
@@ -492,14 +492,14 @@ async function TransactionsFeed({
               {tradeAnalysis?.formatNotice && (
                 <p
                   role="status"
-                  className="mb-4 border-t-3 border-line pt-3 text-xs leading-relaxed text-ink-muted"
+                  className="mb-4 text-xs leading-relaxed text-ink-muted"
                 >
                   {tradeAnalysis.formatNotice}
                 </p>
               )}
 
               {rows.length === 0 ? (
-                <div className="border-t-3 border-line py-8 text-center">
+                <div className="py-12">
                   <p className="text-sm text-ink-muted">
                     {showingOnlyTrades
                       ? "No trades in this league yet. Uncheck Trade in the filters to see waivers and free agent moves."
@@ -510,7 +510,7 @@ async function TransactionsFeed({
                 // Wide gaps. Each entry opens on its own top rule, and the
                 // empty space between entries says one has ended.
                 <ol
-                  className="space-y-7 sm:space-y-8"
+                  className="space-y-8"
                   role="list"
                   aria-label={showingOnlyTrades ? "League trades" : "League transactions"}
                 >
@@ -551,7 +551,7 @@ async function TransactionsFeed({
               {(hasPrev || hasNext) && (
                 <nav
                   aria-label="Transactions pagination"
-                  className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line/70 pt-4"
+                  className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line-soft pt-4"
                 >
                   <p className="text-xs text-ink-subtle">
                     Showing {currentOffset + 1}-{currentOffset + rows.length} of {total}
@@ -583,12 +583,12 @@ async function TransactionsFeed({
 function FeedSkeleton() {
   return (
     <div role="status" aria-live="polite" className="space-y-6">
-      <div className="border-t-3 border-line pt-3">
+      <div>
         <p className="text-sm text-ink-muted">Loading filters</p>
       </div>
-      <div className="border-t-3 border-line pt-4">
+      <div>
         <p className="text-sm text-ink-muted">Loading transactions</p>
-        <div aria-hidden="true" className="mt-4 space-y-7">
+        <div aria-hidden="true" className="mt-4 space-y-8">
           {[0, 1, 2].map((i) => (
             <div key={i} className="h-40 animate-pulse motion-reduce:animate-none bg-wash" />
           ))}
@@ -612,7 +612,7 @@ function ExploreLink({
   return (
     <Link
       href={href}
-      className="group flex min-h-11 items-center gap-3 border-b border-line py-2.5 transition-colors hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      className="group flex min-h-11 items-center gap-3 border-b border-line-soft py-3 transition-colors hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
     >
       <span
         aria-hidden="true"

@@ -68,8 +68,8 @@ const VALUE_TONE: Record<"loaded" | "rebuilder", string> = {
 };
 
 const SIZE = {
-  sm: { pill: "gap-1 px-2 py-0.5 text-[10px]", icon: "h-3 w-3" },
-  md: { pill: "gap-1.5 px-2.5 py-1 text-[11px]", icon: "h-3.5 w-3.5" },
+  sm: { pill: "gap-1 px-2 py-0.5 text-xs", icon: "h-3 w-3" },
+  md: { pill: "gap-1.5 px-2.5 py-1 text-xs", icon: "h-3.5 w-3.5" },
 } as const;
 
 export function TeamStandingFigure({

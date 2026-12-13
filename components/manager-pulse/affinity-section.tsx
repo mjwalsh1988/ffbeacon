@@ -117,17 +117,17 @@ function PlayerTile({
   const theirShare = maxSeasons > 0 ? player.leagueSeasonsRostered / maxSeasons : 0;
 
   return (
-    <li className="border-t border-line px-3 py-2.5 transition-colors">
+    <li className="border-t border-line-soft py-4 transition-colors first:border-t-0">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           {/* WRAPPED, NEVER TRUNCATED. "TreVeyon Hen..." is not a player a
               reader can identify, and the name is the whole row. */}
-          <p className="line-clamp-2 break-words text-sm font-semibold leading-tight text-ink">
+          <p className="line-clamp-2 break-words text-sm font-semibold text-ink">
             {player.name}
           </p>
           <p className="mt-1">
             <span
-              className={`inline-block px-1.5 py-0.5 text-[10px] font-bold ${badgeClass}`}
+              className={`inline-block px-1.5 py-0.5 text-xs font-bold ${badgeClass}`}
             >
               {player.position ?? (
                 <>
@@ -146,7 +146,7 @@ function PlayerTile({
           >
             {leadValue}
           </p>
-          <p className="mt-0.5 text-[10px] uppercase tracking-wide text-ink-subtle">{leadLabel}</p>
+          <p className="ss-label mt-1 text-ink-subtle">{leadLabel}</p>
         </div>
       </div>
 
@@ -162,7 +162,7 @@ function PlayerTile({
         </span>
       )}
 
-      <p className="mt-1.5 text-[11px] leading-relaxed text-ink-muted">
+      <p className="mt-2 text-xs leading-relaxed text-ink-muted">
         {variant === "favorite"
           ? `Rostered in ${player.leagueSeasonsRostered} league-season${player.leagueSeasonsRostered === 1 ? "" : "s"}, against ${formatPercent(player.leagueWideRosterRate)} of leagues everywhere.`
           : `Rostered in ${formatPercent(player.leagueWideRosterRate)} of leagues everywhere, and never once by them.`}

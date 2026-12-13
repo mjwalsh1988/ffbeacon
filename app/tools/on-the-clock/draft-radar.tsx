@@ -139,7 +139,7 @@ export function DraftRadar({
               {alerts.map((alert) => (
                 <li
                   key={alert.id}
-                  className="flex items-start gap-2 border-b border-line py-2 text-base text-ink"
+                  className="flex items-start gap-2 border-b border-line-soft py-2 text-base text-ink"
                 >
                   <span aria-hidden="true" className="mt-0.5 shrink-0">
                     {alert.kind === "run" ? (
@@ -173,7 +173,7 @@ export function DraftRadar({
           ) : (
             <ul role="list" className="mt-1">
               {goneBefore.map((entry) => (
-                <li key={entry.player.playerId} className="flex items-center gap-2 border-b border-line py-1.5 text-base">
+                <li key={entry.player.playerId} className="flex items-center gap-2 border-b border-line-soft py-2 text-base">
                   <span aria-hidden="true" className="shrink-0">
                     <PlayerHeadshot
                       sleeperId={entry.player.sleeperId}
@@ -189,7 +189,7 @@ export function DraftRadar({
                   <span className="ss-fig shrink-0 text-sm text-ink-subtle">
                     #{entry.atPick}
                     {!entry.adpKnown && (
-                      <span className="ml-1 text-[11px] uppercase text-ink" title="No Sleeper ADP for this player, so this is placed by FF Beacon rank">
+                      <span className="ml-1 text-xs uppercase text-ink" title="No Sleeper ADP for this player, so this is placed by FF Beacon rank">
                         est
                       </span>
                     )}

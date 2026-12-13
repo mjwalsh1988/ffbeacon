@@ -27,7 +27,7 @@ export function HowPowerPulseWorks({
   chopped?: boolean;
 }) {
   return (
-    <details className="group border-t-3 border-line">
+    <details className="group border-t border-line">
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 py-3 text-sm font-semibold text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
         How Power Pulse works
         <svg
@@ -44,7 +44,7 @@ export function HowPowerPulseWorks({
         </svg>
       </summary>
 
-      <div className="space-y-4 border-t border-line py-4 text-xs leading-relaxed text-ink-muted">
+      <div className="space-y-4 border-t border-line-soft py-4 text-xs leading-relaxed text-ink-muted">
         <p>
           How many games a team should win from here, as a 1 to 99 score ranked
           inside this league only. A 70 is the seventieth percentile against

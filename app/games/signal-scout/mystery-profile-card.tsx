@@ -39,7 +39,7 @@ export function MysteryProfileCard({
       className={`band relative ${className ?? ""}`}
     >
       {/* Header strip: what this document is, and that it is sealed. */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-soft px-4 py-3">
         <p className="ss-kicker flex items-center gap-2">
           <Lock aria-hidden="true" className="h-3.5 w-3.5" />
           Scouting file
@@ -52,13 +52,13 @@ export function MysteryProfileCard({
       <div className="flex flex-col items-start gap-4 p-4 sm:flex-row sm:items-center sm:gap-6 sm:p-5">
         <div
           aria-hidden="true"
-          className="scout-scanline relative flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden border-2 border-line bg-wash sm:h-28 sm:w-28"
+          className="scout-scanline relative flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden border border-line bg-wash sm:h-28 sm:w-28"
         >
           <UserRound className="h-14 w-14 text-ink-subtle sm:h-16 sm:w-16" />
         </div>
 
         <div className="min-w-0 flex-1">
-          <h4 id={headingId} className="ss-display text-[32px] text-ink">
+          <h4 id={headingId} className="text-[18px] font-bold text-ink">
             Identity withheld
           </h4>
 

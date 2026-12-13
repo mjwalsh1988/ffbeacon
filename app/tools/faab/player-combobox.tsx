@@ -229,7 +229,7 @@ export function PlayerCombobox({
           id={listboxId}
           role="listbox"
           aria-label="Player suggestions"
-          className="ss-scroll absolute left-0 right-0 z-30 mt-1 max-h-72 overflow-y-auto border-2 border-line bg-ground"
+          className="ss-scroll absolute left-0 right-0 z-30 mt-1 max-h-72 overflow-y-auto border border-line bg-ground"
         >
           {matches.length === 0 ? (
             <li role="presentation" className="px-3 py-3 text-base text-ink-subtle">

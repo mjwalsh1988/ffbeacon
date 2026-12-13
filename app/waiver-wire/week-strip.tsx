@@ -29,7 +29,7 @@ export function WeekPager({
   return (
     <nav
       aria-label="Nearby weeks"
-      className="flex flex-wrap justify-between gap-3 border-t-3 border-line pt-4"
+      className="flex flex-wrap justify-between gap-3"
     >
       {prev != null ? (
         <Link href={weekPath(prev)} className={base}>

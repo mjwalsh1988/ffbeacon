@@ -89,13 +89,13 @@ export const ResultPanel = forwardRef<
         Result for prompt {result.position}
       </h2>
 
-      <div className="mt-5 flex items-center gap-4">
+      <div className="mt-6 flex items-center gap-4">
         {result.playerName ? (
           <span className="shrink-0 p-[3px]" style={{ background: style ? style.hex : MISS_STYLE.hex }}>
             <PlayerHeadshot sleeperId={result.sleeperId} name="" size={72} className="block" />
           </span>
         ) : (
-          <span className="h-[78px] w-[78px] shrink-0 border-2 border-dashed border-line" />
+          <span className="h-[78px] w-[78px] shrink-0 border border-dashed border-line" />
         )}
         <div className="min-w-0">
           <p className="truncate text-xl font-semibold text-ink">
@@ -110,7 +110,7 @@ export const ResultPanel = forwardRef<
         </div>
       </div>
 
-      <div className="mt-5 flex flex-wrap items-end gap-4">
+      <div className="mt-6 flex flex-wrap items-end gap-4">
         <p
           className={`ss-display text-[clamp(88px,22vw,144px)] tabular-nums ${style ? style.text : "text-ink-subtle"}`}
         >
@@ -131,7 +131,7 @@ export const ResultPanel = forwardRef<
         />
       </div>
 
-      <div className="mt-6 border-t-3 border-line pt-5">
+      <div className="mt-6">
         <h3 className="ss-kicker">The room</h3>
         <p className="mt-2 text-sm text-ink">{roomLine(result, prompt.mode)}</p>
         {result.mostGiven.length > 0 && <p className="mt-3 text-sm text-ink-muted">Most given so far:</p>}

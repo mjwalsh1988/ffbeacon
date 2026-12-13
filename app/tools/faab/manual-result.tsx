@@ -389,11 +389,11 @@ export function ManualResult({
       {!player ? (
         <EmptyState />
       ) : !budgetValid ? (
-        <p className="border-t-3 border-line pt-4 text-base text-ink-muted">
+        <p className="border-t border-line pt-6 text-base text-ink-muted">
           Enter your remaining FAAB budget to see a bid.
         </p>
       ) : loading ? (
-        <p className="flex items-center gap-2 border-t-3 border-line pt-4 text-base text-ink-muted">
+        <p className="flex items-center gap-2 border-t border-line pt-6 text-base text-ink-muted">
           <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none" />
           Reading his rest-of-season outlook.
         </p>
@@ -439,7 +439,7 @@ function FallbackResult({
     return (
       <p
         role="status"
-        className="border-t-3 border-line pt-4 text-base text-ink-muted"
+        className="border-t border-line pt-6 text-base text-ink-muted"
       >
         {error ?? "We could not price this player right now."}
       </p>
@@ -475,7 +475,7 @@ function FallbackResult({
 
 function EmptyState() {
   return (
-    <div className="flex items-start gap-3 border-t-3 border-line pt-4">
+    <div className="flex items-start gap-3 border-t border-line pt-6">
       <Sparkles aria-hidden="true" className="mt-1 h-5 w-5 shrink-0" />
       <div>
         <p className="ss-display text-[28px] text-ink">Pick a player to get a bid.</p>

@@ -190,7 +190,7 @@ export async function WarRailSummary({
           table below, and the table is what a screen reader reads. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none mt-3 border-b border-line"
+        className="pointer-events-none mt-4 border-b border-line-soft"
       >
         <svg
           viewBox={`0 0 ${RAIL_BOX.width} ${RAIL_BOX.height}`}
@@ -226,20 +226,20 @@ export async function WarRailSummary({
         </svg>
       </div>
 
-      <table className="mt-3 w-full border-collapse text-xs">
+      <table className="mt-4 w-full border-collapse text-xs">
         <caption className="sr-only">
           The best player at each position, in matchups over replacement, and how many of that
           position this league starts. Ordered by what the best one is worth.
         </caption>
         <thead>
-          <tr className="text-[10px] uppercase tracking-[0.1em] text-ink-subtle">
-            <th scope="col" className="pb-1 text-left font-semibold">
+          <tr className="text-xs uppercase tracking-[0.1em] text-ink-subtle">
+            <th scope="col" className="pb-2 text-left font-semibold">
               Position
             </th>
-            <th scope="col" className="pb-1 text-right font-semibold">
+            <th scope="col" className="pb-2 text-right font-semibold">
               Best one adds
             </th>
-            <th scope="col" className="pb-1 pl-2 text-right font-semibold">
+            <th scope="col" className="pb-2 pl-2 text-right font-semibold">
               <span aria-hidden="true">Start</span>
               <span className="sr-only">How many this league starts</span>
             </th>
@@ -255,7 +255,7 @@ export async function WarRailSummary({
             const fill = topWar > 0 ? Math.max(4, Math.round((row.war / topWar) * 100)) : 0;
             return (
               <tr key={row.position}>
-                <th scope="row" className="py-1 pr-2 text-left font-medium text-ink">
+                <th scope="row" className="py-2 pr-2 text-left font-medium text-ink">
                   <span className="flex items-center gap-1.5">
                     {/* The series marker, same shape and color the chart uses,
                         so the row and the line above it are recognizably the
@@ -273,10 +273,10 @@ export async function WarRailSummary({
                     {row.position}
                   </span>
                 </th>
-                <td className="py-1">
+                <td className="py-2">
                   {/* The bar sits behind the figure rather than beside it, so a
                       340px rail spends its width on the number. */}
-                  <span className="relative flex h-5 items-center justify-end overflow-hidden border-b border-line px-1.5">
+                  <span className="relative flex h-5 items-center justify-end overflow-hidden border-b border-line-soft px-1.5">
                     <span
                       aria-hidden="true"
                       className="pointer-events-none absolute inset-y-0 left-0 bg-wash"
@@ -287,19 +287,19 @@ export async function WarRailSummary({
                     </span>
                   </span>
                 </td>
-                <td className="py-1 pl-2 text-right tabular-nums text-ink-muted">{row.demand}</td>
+                <td className="py-2 pl-2 text-right tabular-nums text-ink-muted">{row.demand}</td>
               </tr>
             );
           })}
         </tbody>
       </table>
 
-      <p className="mt-2 text-[11px] leading-relaxed text-ink-subtle">
+      <p className="mt-2 text-xs leading-relaxed text-ink-subtle">
         Top {RAIL_MAX_RANK} at each position. The full chart runs to 36.
       </p>
 
       {yourBestLine && (
-        <p className="mt-2 border-t border-line pt-2 text-xs text-ink-muted">
+        <p className="mt-4 border-t border-line-soft pt-4 text-xs text-ink-muted">
           {yourBestLine}
         </p>
       )}

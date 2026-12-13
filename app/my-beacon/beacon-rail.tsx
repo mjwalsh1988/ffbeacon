@@ -107,7 +107,7 @@ export function BeaconRail({
 
         <Link
           href="/my-beacon/sleeper-leagues"
-          className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-[15px] font-bold text-ink underline underline-offset-4"
+          className="mt-4 inline-flex min-h-11 items-center gap-2 text-[15px] font-bold text-ink underline underline-offset-4"
         >
           {facts.sleeperUsername ? "Manage your leagues" : "Connect your Sleeper account"}
           <ArrowRight aria-hidden="true" className="h-4 w-4" />
@@ -119,7 +119,7 @@ export function BeaconRail({
           <p className="text-[15px] leading-normal text-ink-muted">
             System health, user activity, and every cron run are behind one door.
           </p>
-          <Link href="/admin" className="ss-btn ss-btn-violet ss-btn-sm mt-3">
+          <Link href="/admin" className="ss-btn ss-btn-violet ss-btn-sm mt-4">
             <ShieldCheck aria-hidden="true" className="h-4 w-4" />
             Open the admin panel
           </Link>
@@ -158,10 +158,10 @@ function RailFact({
         ? "text-ink"
         : "text-accent";
   return (
-    <div className="border-b border-line py-2.5">
+    <div className="border-b border-line-soft py-3">
       <dt className="ss-label text-ink-subtle">{label}</dt>
-      <dd className={`mt-0.5 text-[16px] font-bold ${color}`}>
-        <span className="flex items-center gap-1.5">
+      <dd className={`mt-1 text-[16px] font-bold ${color}`}>
+        <span className="flex items-center gap-2">
           {icon}
           <span className="min-w-0 break-words">
             {valueLabel ? (
@@ -175,7 +175,7 @@ function RailFact({
           </span>
         </span>
         {hint && (
-          <span className="mt-0.5 block text-[11px] font-normal leading-tight text-ink-muted">
+          <span className="mt-1 block text-[13px] font-normal leading-normal text-ink-muted">
             {hint}
           </span>
         )}

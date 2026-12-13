@@ -729,14 +729,13 @@ function MatchupHeader({
   return (
     <section
       aria-labelledby="matchup-header"
-      className="border-t-[3px] border-line pt-4"
     >
       <p className="ss-kicker">
         Week {week}, {state.toLowerCase()}
       </p>
       <h2
         id="matchup-header"
-        className="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-3xl"
+        className="ss-display mt-2 text-[28px] text-ink sm:text-[32px]"
       >
         {away ? `${home.teamName} vs ${away.teamName}` : home.teamName}
       </h2>
@@ -747,7 +746,7 @@ function MatchupHeader({
           a word, because a fill is not a label. `items-stretch` is the default
           in a grid, so two blocks on one row share a height however long a team
           name runs. */}
-      <div className="mt-5 grid gap-3 sm:grid-cols-2">
+      <div className="mt-6 grid gap-3 sm:grid-cols-2">
         <SideSummary
           side={home}
           total={homeTotal}
@@ -766,11 +765,11 @@ function MatchupHeader({
             leading={!chopped && leadingSide(homeTotal, awayTotal) === "away"}
           />
         ) : (
-          <div className="border-t-3 border-line pt-3">
+          <div className="border-t border-line-soft pt-4">
             <p className="text-sm font-semibold text-ink">
               {isPlayoffWeek ? "No playoff game" : "No opponent"}
             </p>
-            <p className="mt-1 text-[11px] leading-relaxed text-ink-muted">
+            <p className="mt-1 text-xs leading-relaxed text-ink-muted">
               {isPlayoffWeek
                 ? "This team has a bye or is out of the bracket this week."
                 : "Sleeper paired this roster with nobody this week."}
@@ -780,7 +779,7 @@ function MatchupHeader({
       </div>
 
       {away && homeProb !== null && !isFinal && (
-        <div className="mt-4 border-t-3 border-line pt-3">
+        <div className="mt-4 border-t border-line-soft pt-4">
           <p className="ss-kicker">
             Win chance
           </p>
@@ -890,7 +889,7 @@ function SideSummary({
 
   return (
     <div
-      className="relative flex h-full flex-col overflow-hidden border-t-3 border-line pt-3"
+      className="relative flex h-full flex-col overflow-hidden border-t border-line-soft pt-4"
     >
       <div className="flex items-start gap-3">
         <SleeperAvatar
@@ -903,14 +902,14 @@ function SideSummary({
             {side.teamName}
           </p>
           {ownerLine(side.teamName, side.ownerHandle) && (
-            <p className="truncate text-[11px] text-ink-subtle">
+            <p className="truncate text-xs text-ink-subtle">
               {ownerLine(side.teamName, side.ownerHandle)}
             </p>
           )}
         </div>
         {leading && (
           <span
-            className={`shrink-0 border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${leadChip}`}
+            className={`shrink-0 border px-2 py-0.5 text-xs font-bold uppercase tracking-wide ${leadChip}`}
           >
             {isFinal ? "Won" : "Ahead"}
           </span>
@@ -928,7 +927,7 @@ function SideSummary({
       </p>
 
       <div className="mt-auto pt-3">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-ink-subtle">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-subtle">
           {showsResults ? "Scored" : "Projected"}
         </p>
         {total === null ? (
@@ -1044,7 +1043,7 @@ function SeasonSeriesPanel({
               return (
                 <li
                   key={m.week}
-                  className="border-b border-line py-2"
+                  className="border-b border-line-soft py-2"
                 >
                   <p className="text-xs font-semibold text-ink">
                     <Link
@@ -1055,7 +1054,7 @@ function SeasonSeriesPanel({
                       {m.week === view.week ? " (this one)" : ""}
                     </Link>
                   </p>
-                  <p className="mt-0.5 text-[11px] leading-relaxed text-ink-muted">
+                  <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
                     {m.isFinal
                       ? selfSide?.actual === null ||
                         selfSide?.actual === undefined ||
@@ -1108,7 +1107,7 @@ function RecentFormPanel({
                 <dt className="truncate text-xs font-semibold text-ink">
                   {side.teamName}
                 </dt>
-                <dd className="mt-0.5 text-[11px] leading-relaxed text-ink-muted">
+                <dd className="mt-0.5 text-xs leading-relaxed text-ink-muted">
                   {results.length === 0
                     ? "No settled games on this roster's slate."
                     : results
@@ -1250,7 +1249,6 @@ function MatchupSkeleton({ week }: { week: number }) {
     <div
       role="status"
       aria-live="polite"
-      className="border-t-3 border-line pt-4"
     >
       <p className="text-sm text-ink-muted">Loading the week {week} matchup</p>
       <div aria-hidden="true" className="mt-4 space-y-2">

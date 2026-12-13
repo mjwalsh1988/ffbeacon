@@ -65,7 +65,7 @@ export function HintControls({
         id="hint-controls-heading"
         tone="purple"
       />
-      <ul role="list" className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 2xl:grid-cols-4">
+      <ul role="list" className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-4">
         {TIER_ORDER.map((tier) => {
           const tierName = TIER_DISPLAY_NAMES[tier];
           const cost = tierCosts[tier];
@@ -137,7 +137,7 @@ export function HintControls({
                 className={tierButtonClasses(isBurnWarning)}
               >
                 <span className="flex w-full items-start justify-between gap-2">
-                                    <span className="text-base font-bold leading-tight">
+                                    <span className="text-base font-bold">
                     {tierName}
                   </span>
                   {isBurnWarning && <Flame aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />}
@@ -149,13 +149,13 @@ export function HintControls({
                   <span className="ss-fig text-sm font-bold">
                     {cost}
                     <span
-                      className="ml-1 font-sans text-[10px] font-semibold uppercase tracking-wide"
+                      className="ml-1 font-sans text-xs font-semibold uppercase tracking-wide"
                     >
                       pts
                     </span>
                   </span>
                   <span
-                    className="text-[11px]"
+                    className="text-xs"
                   >
                     {signalsLeftText}
                   </span>

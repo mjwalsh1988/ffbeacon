@@ -42,11 +42,11 @@ export function StreakPrompt({
       desktopPlacement="center"
       closeLabel="Keep comparing"
     >
-      <div className="space-y-4 p-5 sm:p-6">
+      <div className="space-y-4 p-6">
         <h2 id={headingId} className="ss-display text-[clamp(26px,4vw,34px)] text-ink">
           {player.name} has won {streak} in a row. Place him at a rank, or keep comparing?
         </h2>
-        <div className="flex items-center gap-3 border-t border-line pt-3">
+        <div className="flex items-center gap-3">
           <PlayerHeadshot sleeperId={player.sleeperId} position={player.position} name={player.name} size={48} />
           <span className="min-w-0">
             <span className="block text-sm font-semibold text-ink">{player.name}</span>

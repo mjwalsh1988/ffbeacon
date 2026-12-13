@@ -140,7 +140,7 @@ export function RosterBadge({
             width: bubble.width,
             transform: bubble.above ? "translateY(-100%)" : undefined,
           }}
-          className="pointer-events-none fixed z-50 border-2 border-line bg-ground px-3 py-2 text-left text-xs font-normal normal-case leading-relaxed tracking-normal text-ink"
+          className="pointer-events-none fixed z-50 border border-line bg-ground px-3 py-2 text-left text-xs font-normal normal-case leading-relaxed tracking-normal text-ink"
         >
           {content}
         </span>

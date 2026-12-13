@@ -40,13 +40,13 @@ export function SkipConfirmDialog({ open, pending, onConfirm, onClose }: SkipCon
       closeLabel="Close without skipping the round"
       desktopPlacement="center"
     >
-      <div className="p-5 sm:p-6">
-        <h3 className="ss-display text-[32px] text-ink">Skip this round?</h3>
+      <div className="p-6">
+        <h3 className="ss-display text-[22px] text-ink sm:text-[24px]">Skip this round?</h3>
         <p className="mt-2 text-base text-ink-muted">
           The round ends right here. The player is revealed, you bank no points, and your Signal
           Streak resets to zero.
         </p>
-        <div className="mt-4 flex items-start gap-2 border-t-[3px] border-signal-danger pt-3 text-sm font-bold text-signal-danger">
+        <div className="mt-4 flex items-start gap-2 border-t border-line-soft pt-4 text-sm font-bold text-signal-danger">
           <OctagonX aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
           <span>This cannot be undone.</span>
         </div>

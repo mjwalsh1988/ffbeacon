@@ -83,7 +83,7 @@ export function WinProbBar({
         <span className="pointer-events-none absolute inset-y-0 left-1/2 w-px -translate-x-1/2 border-l-2 border-dashed border-ground" />
       </div>
 
-      <p className="mt-1.5 text-[11px] text-ink-subtle">
+      <p className="mt-2 text-xs text-ink-subtle">
         {even ? "Close to even. " : ""}
         <span aria-hidden="true">Dashed line marks an even matchup.</span>
       </p>

@@ -143,7 +143,7 @@ export function SlotSwapDialog({
       closeLabel={`Close the ${target.label} what-if`}
     >
       <div className="px-5 pb-6 pt-1">
-        <header className="border-b border-line pb-4">
+        <header className="border-b border-line-soft pb-4">
           <p className="ss-kicker">
             What if
           </p>
@@ -170,7 +170,7 @@ export function SlotSwapDialog({
             Starting there now
           </h3>
           {current ? (
-            <p className="mt-1.5 flex items-center gap-2.5 border-b border-line py-2.5">
+            <p className="mt-2 flex items-center gap-3 border-b border-line-soft py-3">
               <span className="shrink-0">
                 <PlayerHeadshot sleeperId={current.sleeperId} name="" size={32} />
               </span>
@@ -178,7 +178,7 @@ export function SlotSwapDialog({
                 <span className="block truncate text-sm font-semibold text-ink">
                   {current.name}
                 </span>
-                <span className="block truncate text-[11px] text-ink-muted">
+                <span className="block truncate text-xs text-ink-muted">
                   {current.position}
                   {current.team ? `, ${current.team}` : ""}{" "}
                   {opponentLabel(current.nflOpponent, current.nflIsHome)}
@@ -186,7 +186,7 @@ export function SlotSwapDialog({
               </span>
               <span className="shrink-0 text-right ss-fig text-sm font-bold text-ink">
                 {current.projected === null ? (
-                  <span className="font-sans text-[11px] text-ink-subtle">No projection</span>
+                  <span className="font-sans text-xs text-ink-subtle">No projection</span>
                 ) : (
                   <>
                     {fmtPoints(current.projected)}
@@ -196,7 +196,7 @@ export function SlotSwapDialog({
               </span>
             </p>
           ) : (
-            <p className="mt-1.5 border-b border-line py-2.5 text-sm text-ink-muted">
+            <p className="mt-2 border-b border-line-soft py-3 text-sm text-ink-muted">
               Nobody. The slot is empty, so anyone you start there adds his whole projection.
             </p>
           )}
@@ -231,7 +231,7 @@ export function SlotSwapDialog({
               >
                 What the change does
               </h3>
-              <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm leading-relaxed text-ink">
+              <p className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm leading-relaxed text-ink">
                 <span className="font-semibold">Start {selected.name}</span>
                 {current && (
                   <>
@@ -245,7 +245,7 @@ export function SlotSwapDialog({
                 </span>
               </p>
 
-              <dl className="mt-3 space-y-2">
+              <dl className="mt-3 space-y-3">
                 {/* THE DELTA IS COMPUTED FROM THE DISPLAYED FIGURES, not from
                     the raw ones. Rounding the three independently prints rows
                     that do not add up: 100.44 to 100.46 rendered as "100.4 to
@@ -320,13 +320,13 @@ export function SlotSwapDialog({
           </h3>
 
           {candidates.length === 0 ? (
-            <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
+            <p className="mt-2 text-sm leading-relaxed text-ink-muted">
               Nobody on your bench can hold this slot. It takes{" "}
               {eligibleWords(target.token, idpEnabled)}, and injured reserve and the taxi squad are left
               out because Sleeper will not let them start without a roster move.
             </p>
           ) : (
-            <ul role="list" className="mt-1.5 space-y-2">
+            <ul role="list" className="mt-2 space-y-3">
               {candidates.map((candidate) => {
                 const gain =
                   (candidate.projected ?? 0) - (current?.projected ?? 0);
@@ -340,7 +340,7 @@ export function SlotSwapDialog({
                       onClick={() =>
                         setSelectedId(isSelected ? null : candidate.sleeperId)
                       }
-                      className={`flex min-h-11 w-full items-center gap-2.5 border-2 px-3 py-2.5 text-left ${
+                      className={`flex min-h-11 w-full items-center gap-3 border px-3 py-3 text-left ${
                         isSelected
                           ? "border-accent bg-wash"
                           : "border-line bg-ground hover:bg-wash"
@@ -353,7 +353,7 @@ export function SlotSwapDialog({
                         <span className="block truncate text-sm font-semibold text-ink">
                           {candidate.name}
                         </span>
-                        <span className="block truncate text-[11px] text-ink-muted">
+                        <span className="block truncate text-xs text-ink-muted">
                           {candidate.position}
                           {candidate.team ? `, ${candidate.team}` : ""}{" "}
                           {opponentLabel(candidate.nflOpponent, candidate.nflIsHome)}
@@ -372,7 +372,7 @@ export function SlotSwapDialog({
                           <span className="sr-only"> projected points</span>
                         </span>
                         <span
-                          className={`block ss-fig text-[11px] font-semibold ${
+                          className={`block ss-fig text-xs font-semibold ${
                             gain > 0.05
                               ? "text-ink"
                               : gain < -0.05
@@ -476,13 +476,13 @@ function ImpactRow({
         : "text-ink-muted";
 
   return (
-    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-line pt-2 first:border-0 first:pt-0">
-      <dt className="text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-subtle">
+    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-line-soft pt-3 first:border-0 first:pt-0">
+      <dt className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-subtle">
         {term}
       </dt>
       <dd className="flex items-baseline gap-1.5 ss-fig text-sm text-ink">
         {before === null || after === null ? (
-          <span className="font-sans text-[11px] leading-relaxed text-ink-subtle">
+          <span className="font-sans text-xs leading-relaxed text-ink-subtle">
             {missingNote ?? "Not available"}
           </span>
         ) : (

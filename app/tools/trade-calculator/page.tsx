@@ -168,8 +168,8 @@ export default async function SignalCheckPage({
         suppressHydrationWarning
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(webApplicationLd) }}
       />
-      <PageBody width="tool">
-        <div className="pb-4 pt-6">
+      <PageBody>
+        <div className="pb-6 pt-6">
           <p className="ss-kicker">Tools</p>
           <h1
             id="page-masthead-title"
@@ -197,13 +197,13 @@ export default async function SignalCheckPage({
             {!settings.enabled || formats.length === 0 ? (
               <p
                 role="status"
-                className="border-t-[3px] border-line py-6 text-sm text-ink-muted"
+                className="py-6 text-sm text-ink-muted"
               >
                 {settings.publicLabel} is not available right now. Please check back soon.
               </p>
             ) : (
               <>
-              <p className="mb-3 text-sm leading-relaxed text-ink-muted">
+              <p className="mb-6 text-sm leading-relaxed text-ink-muted">
                 Every trade here is priced on {beaconValuesName} values.
                 {readerSourceName
                   ? ` Your selected source, ${readerSourceName}, is not used on this page.`
@@ -232,7 +232,7 @@ export default async function SignalCheckPage({
 
         <WrittenSections settings={settings} />
 
-        <p className="mt-10 text-sm leading-relaxed text-ink-muted">
+        <p className="mt-12 text-sm leading-relaxed text-ink-muted">
           <Link
             href="/guides/how-ff-beacon-works"
             className="ss-link"
@@ -272,11 +272,11 @@ function Masthead({
   // the phrase is already in the title, the description and the heading, and a
   // fourth run of it would read like it was written for a crawler.
   return (
-    <section aria-label="About this tool" className="mt-12 border-t-[3px] border-line pt-4">
+    <section aria-label="About this tool" className="mt-12 border-t border-line pt-6">
       <p className="max-w-[820px] text-[17px] leading-normal text-ink">
         {`Add players and draft picks to each side. ${featureLabel} weighs them with FF Beacon Values for your league format and returns the ${resultLabel}: who wins, the margin, and a plain-language reason, with no guesswork.`}
       </p>
-      <div className="mt-5 flex flex-wrap gap-3">
+      <div className="mt-6 flex flex-wrap gap-3">
         <MemberHeroCta
           isMember={isMember}
           size="lg"
@@ -294,7 +294,7 @@ function Masthead({
       <ul
         role="list"
         aria-label="How Signal Check works"
-        className="mt-5 grid gap-x-10 sm:grid-cols-3"
+        className="mt-6 grid gap-x-12 sm:grid-cols-3"
       >
         <HeroBullet title="FF Beacon Values" body="One trusted value scale, weighted for your format." />
         <HeroBullet title="Transparent reasons" body="Every adjustment is traced, not hand-waved." />
@@ -306,9 +306,9 @@ function Masthead({
 
 function HeroBullet({ title, body }: { title: string; body: string }) {
   return (
-    <li className="border-t border-line py-3.5">
+    <li className="border-t border-line-soft py-3.5">
       <p className="font-bold text-ink">{title}</p>
-      <p className="mt-1 text-[15px] leading-snug text-ink-muted">{body}</p>
+      <p className="mt-1 text-[15px] leading-relaxed text-ink-muted">{body}</p>
     </li>
   );
 }

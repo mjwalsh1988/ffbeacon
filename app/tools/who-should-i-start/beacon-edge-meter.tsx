@@ -84,7 +84,7 @@ export function BeaconEdgeMeter({
   return (
     <section
       aria-labelledby={headingId}
-      className="border-t-3 border-line pt-4"
+      className="border-t border-line pt-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="ss-kicker flex items-center gap-1.5">

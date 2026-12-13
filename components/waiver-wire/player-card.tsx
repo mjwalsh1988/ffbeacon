@@ -178,10 +178,10 @@ function StatTile({
   return (
     <div className="min-w-0">
       <dt className="ss-label text-ink-muted">{label}</dt>
-      <dd className="ss-fig mt-0.5 text-[16px] font-semibold leading-tight text-ink">
+      <dd className="ss-fig mt-1 text-[16px] font-semibold text-ink">
         {children}
         {sub && (
-          <span className="mt-0.5 block break-words font-sans text-[13px] font-normal leading-tight text-ink-muted">
+          <span className="mt-1 block break-words font-sans text-[13px] font-normal leading-snug text-ink-muted">
             {sub}
           </span>
         )}
@@ -210,7 +210,7 @@ export function WaiverPlayerCard({
   const highlights = cardHighlights(row);
 
   return (
-    <li className="min-w-0 border-b border-line">
+    <li className="min-w-0 border-b border-line-soft">
       <article aria-labelledby={`wire-${row.playerId}`} className="relative flex min-w-0 gap-3 py-4">
         <span aria-hidden="true" className="ss-display w-9 shrink-0 text-[30px] text-ink">
           {index}
@@ -261,7 +261,7 @@ export function WaiverPlayerCard({
                   <TierPill bid={bid} />
                 </div>
                 <BidMeter bid={bid} market={market} className="mt-2" />
-                <p className="mt-1.5 text-[13px] leading-snug text-ink-muted">
+                <p className="mt-2 text-[13px] leading-snug text-ink-muted">
                   of budget, {BIDDERS_TEXT[bid.bidders].toLowerCase()}
                   {bid.priorSeason ? `, priced from ${bid.priorSeason} claims` : ""}
                 </p>
@@ -272,14 +272,14 @@ export function WaiverPlayerCard({
                 />
               </>
             ) : (
-              <p className="border border-dashed border-line px-2.5 py-2 text-[14px] leading-snug text-ink-muted">
+              <p className="border border-dashed border-line px-3 py-2 text-[14px] leading-snug text-ink-muted">
                 No market read yet, so no bid.
               </p>
             )}
           </div>
 
           {highlights.length > 0 && (
-            <ul role="list" aria-label="Highlights" className="relative mt-2.5 flex flex-wrap gap-1.5">
+            <ul role="list" aria-label="Highlights" className="relative mt-3 flex flex-wrap gap-2">
               {highlights.map((h) => {
                 const style = HIGHLIGHT_STYLE[h.kind];
                 return (
@@ -380,7 +380,7 @@ export function WaiverPlayerCard({
           </dl>
 
           <details className="group/why relative z-10 mt-3">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 border-2 border-line px-3 text-[15px] font-bold text-ink hover:bg-wash [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 border border-line px-3 text-[15px] font-bold text-ink hover:bg-wash [&::-webkit-details-marker]:hidden">
               Why him
               <ChevronDown
                 aria-hidden="true"

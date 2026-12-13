@@ -42,7 +42,7 @@ type ToggleSize = keyof typeof SIZE;
 type ToggleVariant = "stack" | "list";
 
 const BASE =
-  "inline-flex shrink-0 items-center justify-center border-2";
+  "inline-flex shrink-0 items-center justify-center border";
 
 /** Off is an outlined square in ink on the ground, never a dimmed gray, so it
  *  reads as off rather than disabled; these are always operable. */

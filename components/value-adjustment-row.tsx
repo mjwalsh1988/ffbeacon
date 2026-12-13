@@ -42,10 +42,10 @@ export function ValueAdjustmentRow({
   const amount = hasPoints ? `+${points.toLocaleString()}` : `+${pct}%`;
 
   return (
-    <li className="flex items-center gap-2.5">
+    <li className="flex items-center gap-3">
       <span
         aria-hidden="true"
-        className={`flex shrink-0 items-center justify-center ${PLAYER_PHOTO_RADIUS} border-2 border-dashed border-line text-ink`}
+        className={`flex shrink-0 items-center justify-center ${PLAYER_PHOTO_RADIUS} border border-dashed border-line text-ink`}
         style={{ width: size, height: size }}
       >
         <Plus className="h-4 w-4" />

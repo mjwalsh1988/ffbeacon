@@ -757,11 +757,11 @@ export default async function WaiverWirePage({
                 </p>
                 <h2
                   id="faq-heading"
-                  className="ss-display mt-1 text-[clamp(32px,4vw,44px)] text-ink"
+                  className="ss-display mt-2 text-[28px] text-ink sm:text-[32px]"
                 >
                   Waiver wire questions, answered
                 </h2>
-                <div className="mt-5">
+                <div className="mt-6">
                   <FaqAccordion items={FAQ} />
                 </div>
               </section>
@@ -771,16 +771,16 @@ export default async function WaiverWirePage({
           <aside className="hidden xl:block">
             <div className="sticky top-4 space-y-4">
               <PlaybookNav items={PLAYBOOK_ITEMS} variant="rail" />
-              <div className="border-t-3 border-line pt-4">
+              <div className="border-t border-line pt-6">
                 <p className="ss-kicker flex items-center gap-2">
                   <Calculator aria-hidden="true" className="h-3.5 w-3.5" />
                   Put it to work
                 </p>
-                <p className="mt-2 text-base leading-normal text-ink-muted">
+                <p className="mt-2 text-base leading-relaxed text-ink-muted">
                   The calculator prices a claim against your own roster and what your rivals
                   can still spend.
                 </p>
-                <Link href="/tools/faab" className="ss-btn ss-btn-violet mt-3 w-full">
+                <Link href="/tools/faab" className="ss-btn ss-btn-violet mt-6 w-full">
                   Open the FAAB calculator
                 </Link>
               </div>
@@ -828,7 +828,7 @@ function Lesson({ lessonKey, children }: { lessonKey: LessonKey; children: React
 /** A heading inside a lesson, one level under the lesson's own. */
 function LessonSubheading({ children }: { children: React.ReactNode }) {
   return (
-    <h3 className="ss-display mt-8 text-[clamp(24px,3vw,30px)] text-ink">{children}</h3>
+    <h3 className="ss-display mt-8 text-[22px] text-ink sm:text-[24px]">{children}</h3>
   );
 }
 
@@ -865,7 +865,7 @@ function TheShortVersion() {
           return (
             <li
               key={step.title}
-              className="flex gap-3 border-t border-line pt-3 sm:flex-col sm:gap-2"
+              className="flex gap-3 border-t border-line-soft pt-3 sm:flex-col sm:gap-2"
             >
               <Icon aria-hidden="true" className="h-6 w-6 shrink-0 text-ink" />
               <div className="min-w-0">
@@ -876,13 +876,13 @@ function TheShortVersion() {
                   </span>
                   {step.title}
                 </h3>
-                <p className="mt-0.5 text-base leading-normal text-ink-muted">{step.body}</p>
+                <p className="mt-1 text-base leading-relaxed text-ink-muted">{step.body}</p>
               </div>
             </li>
           );
         })}
       </ol>
-      <p className="mt-4 text-[17px] leading-normal text-ink-muted">
+      <p className="mt-4 text-[17px] leading-relaxed text-ink-muted">
         The decision is simpler than the machinery. Add the player whose ROLE changed, not the
         one who had a good Sunday, and price him against the worst player you would actually
         start. The{" "}
@@ -911,7 +911,7 @@ function PlaybookIntro() {
           Everything around the claim, in {LESSONS.length} lessons.
         </p>
       </div>
-      <p className="max-w-sm text-base leading-normal text-ink-muted sm:text-right">
+      <p className="max-w-sm text-base leading-relaxed text-ink-muted sm:text-right">
         How the wire works, when it runs, who is worth it and what it costs. Jump to any lesson
         from the contents.
       </p>
@@ -1293,7 +1293,7 @@ function MistakesSection() {
       </Para>
 
       <LessonSubheading>Where to go from here</LessonSubheading>
-      <ul role="list" className="mt-4 grid gap-x-8 border-t border-line sm:grid-cols-2">
+      <ul role="list" className="mt-4 grid gap-x-8 sm:grid-cols-2">
         {[
           {
             href: "/guides/faab-strategy",
@@ -1325,7 +1325,7 @@ function MistakesSection() {
             <li key={link.href}>
               <Link
                 href={link.href}
-                className="group flex h-full min-h-11 items-start gap-3 border-b border-line py-4 hover:bg-wash"
+                className="group flex h-full min-h-11 items-start gap-3 border-b border-line-soft py-4 hover:bg-wash"
               >
                 <Icon aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-ink" />
                 <span className="min-w-0">
@@ -1333,7 +1333,7 @@ function MistakesSection() {
                     {link.title}
                     <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
                   </span>
-                  <span className="mt-0.5 block text-base leading-normal text-ink-muted">
+                  <span className="mt-1 block text-base leading-relaxed text-ink-muted">
                     {link.body}
                   </span>
                 </span>

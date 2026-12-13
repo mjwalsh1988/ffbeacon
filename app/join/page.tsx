@@ -83,7 +83,7 @@ export default function JoinDiscordPage() {
       />
 
       <main id="main">
-        <PageBody width="reading">
+        <PageBody>
           <PageMasthead
             eyebrow="Discord Invite"
             title="Redirecting you to the FF Beacon Discord..."

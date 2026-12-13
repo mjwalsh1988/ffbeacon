@@ -124,14 +124,14 @@ export function StartSitBoard({
       {missingAlert && (
         <p
           role="alert"
-          className="border-t-3 border-line pt-3 text-sm font-medium text-ink"
+          className="text-sm font-medium text-ink"
         >
           {missingAlert}
         </p>
       )}
 
       {/* The answer: set large in the display face on a band. */}
-      <div className="band px-5 py-6 sm:px-8 sm:py-8">
+      <div className="band p-6 sm:p-8">
         <p className="ss-kicker">The verdict</p>
         <p
           role="status"
@@ -202,16 +202,16 @@ export function StartSitBoard({
         <ConfidenceMeter verdict={verdict} candidateById={candidateById} />
 
         {hasReasons && (
-          <div className="border-t-3 border-line pt-3">
+          <div>
             <div className="mb-3 flex items-center gap-3">
               <ListChecks aria-hidden="true" className="h-5 w-5 text-ink" />
-              <h3 className="ss-display text-[28px] text-ink">Why</h3>
+              <h3 className="ss-display text-[22px] text-ink sm:text-[24px]">Why</h3>
             </div>
             <ul role="list">
               {verdict.reasons.map((reason) => (
                 <li
                   key={reason}
-                  className="flex gap-2.5 border-b border-line py-2.5 text-[15px] leading-normal text-ink-muted"
+                  className="flex gap-3 border-b border-line-soft py-3 text-[15px] leading-normal text-ink-muted"
                 >
                   <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 bg-ink" />
                   <span>{reason}</span>
@@ -299,7 +299,7 @@ function CardRow({
 
   if (layout === "stack") {
     return (
-      <ul role="list" className="mx-auto max-w-2xl space-y-4">
+      <ul role="list" className="max-w-2xl space-y-6">
         {items}
       </ul>
     );
@@ -363,11 +363,11 @@ function ConfidenceMeter({
   const measured = verdict.confidence != null && lastStarter && firstBench;
 
   return (
-    <div className="border-t-3 border-line pt-3">
+    <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Gauge aria-hidden="true" className="h-5 w-5 text-ink" />
-          <h3 className="ss-display text-[28px] text-ink">Confidence</h3>
+          <h3 className="ss-display text-[22px] text-ink sm:text-[24px]">Confidence</h3>
         </div>
         {measured && (
           <span className="ss-tag ss-tag-ink uppercase">

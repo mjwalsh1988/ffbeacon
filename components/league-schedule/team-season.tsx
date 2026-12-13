@@ -119,7 +119,7 @@ const CELL_PAD =
  * cell (borders set on a `tr` are not painted in the separate border model, so
  * the rule lives on the cells).
  */
-const ROW_RULE = "border-b border-line";
+const ROW_RULE = "border-b border-line-soft";
 
 /**
  * The cells of a week's MAIN row.
@@ -381,7 +381,7 @@ function StatTile({
   Icon: LucideIcon;
 }) {
   return (
-    <div className="border-t border-line pt-2.5">
+    <div className="border-t border-line-soft pt-3">
       <dt className={`${EYEBROW} flex items-center gap-1.5`}>
         <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
         {label}
@@ -390,7 +390,7 @@ function StatTile({
         <span className="block font-mono text-xl font-extrabold tabular-nums text-ink">
           {value}
         </span>
-        <span className="mt-1 block text-[11px] leading-relaxed text-ink-muted">
+        <span className="mt-1 block text-xs leading-relaxed text-ink-muted">
           {sub}
         </span>
       </dd>
@@ -481,7 +481,7 @@ function SeasonTableRow({
           <th
             scope="colgroup"
             colSpan={5}
-            className="px-2.5 py-2 text-left text-[11px] font-bold uppercase tracking-[0.16em] text-violet-ink"
+            className="px-2.5 py-2 text-left text-xs font-bold uppercase tracking-[0.16em] text-violet-ink"
           >
             <span className="flex items-center gap-1.5">
               <Trophy aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
@@ -521,7 +521,7 @@ function SeasonTableRow({
               />
             )}
           </span>
-          <span className="mt-0.5 block text-[11px] font-normal text-ink-subtle">
+          <span className="mt-0.5 block text-xs font-normal text-ink-subtle">
             {row.isCurrent
               ? "This week"
               : row.isFinal
@@ -540,7 +540,7 @@ function SeasonTableRow({
           {opponent === null ? (
             <>
               <span className="block text-ink">No opponent</span>
-              <span className="mt-0.5 block text-[11px] text-ink-subtle">
+              <span className="mt-0.5 block text-xs text-ink-subtle">
                 This roster sits out the week
               </span>
             </>
@@ -555,7 +555,7 @@ function SeasonTableRow({
                 </span>
                 {opponent.teamName}
               </Link>
-              <span className="mt-0.5 block text-[11px] text-ink-subtle">
+              <span className="mt-0.5 block text-xs text-ink-subtle">
                 {recordLabel(opponent.record)}
                 {opponent.pulseRank !== null && `, Pulse #${opponent.pulseRank}`}
               </span>
@@ -697,11 +697,11 @@ function WinChance({
   inline?: boolean;
 }) {
   if (isFinal) {
-    return <span className="text-[11px] text-ink-subtle">Game is final</span>;
+    return <span className="text-xs text-ink-subtle">Game is final</span>;
   }
   if (winProb === null) {
     return (
-      <span className="text-[11px] text-ink-subtle">
+      <span className="text-xs text-ink-subtle">
         {inline ? "Win chance not available" : "Not available"}
       </span>
     );
@@ -721,7 +721,7 @@ function WinChance({
           {!inline && <span className="sr-only"> to win</span>}
         </span>
         {inline && (
-          <span className="text-[11px] font-medium text-ink-muted">to win</span>
+          <span className="text-xs font-medium text-ink-muted">to win</span>
         )}
       </span>
       <span
@@ -822,7 +822,7 @@ function OutcomeLabel({
 
   return (
     <span
-      className={`${inline ? "inline-flex" : "mt-1 flex"} items-center gap-1 text-[11px] font-semibold ${tone}`}
+      className={`${inline ? "inline-flex" : "mt-1 flex"} items-center gap-1 text-xs font-semibold ${tone}`}
     >
       {Icon && <Icon aria-hidden="true" className="h-3 w-3 shrink-0" />}
       {word}
@@ -841,7 +841,7 @@ function OutcomeLabel({
 function SideFigure({ value }: { value: number | null }) {
   if (value === null) {
     return (
-      <span className="font-sans text-[11px] font-normal text-ink-subtle">
+      <span className="font-sans text-xs font-normal text-ink-subtle">
         Not available
       </span>
     );
@@ -880,7 +880,7 @@ function DifficultyChip({
         : "ss-tag";
 
   if (difficulty === "unknown") {
-    return <span className="text-[11px] text-ink-subtle">Not available</span>;
+    return <span className="text-xs text-ink-subtle">Not available</span>;
   }
 
   return (

@@ -111,7 +111,7 @@ export function LeagueKey({
         </h3>
       </div>
 
-      <div className="divide-y divide-line">
+      <div className="divide-y divide-line-soft">
         <Section title="Team tag">
           <dl className={`grid gap-2 ${tagGrid}`}>
             {TAG_ENTRIES.map((entry) => (
@@ -144,7 +144,7 @@ export function LeagueKey({
         <Section title="The figure beside it">
           <dl className={`grid gap-2 ${figureGrid}`}>
             {FIGURE_ENTRIES.map((entry) => (
-              <div key={entry.term} className="border-t border-line py-2">
+              <div key={entry.term} className="border-t border-line-soft py-2">
                 <dt className="text-[13px] font-bold text-ink">
                   {entry.term}
                 </dt>
@@ -157,7 +157,7 @@ export function LeagueKey({
         </Section>
       </div>
 
-      <p className="border-t border-line py-3 text-[13px] leading-relaxed text-ink-muted">
+      <p className="border-t border-line-soft py-3 text-[13px] leading-relaxed text-ink-muted">
         The ranking is Power Pulse, which projects the rest of the season. The
         cut lines follow your league&apos;s own playoff field. One league syncs
         at a time.
@@ -192,9 +192,9 @@ function Section({
  */
 function KeyCard({ badge, blurb }: { badge: React.ReactNode; blurb: string }) {
   return (
-    <div className="border-t border-line py-2">
+    <div className="border-t border-line-soft py-2">
       <dt>{badge}</dt>
-      <dd className="mt-1.5 text-[13px] leading-relaxed text-ink-muted">{blurb}</dd>
+      <dd className="mt-2 text-[13px] leading-relaxed text-ink-muted">{blurb}</dd>
     </div>
   );
 }

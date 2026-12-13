@@ -43,7 +43,7 @@ export function CapitalPanel({ view, number }: { view: BlueprintView; number: st
                     {s.picks.map((p) => `${p.label}${p.via ? ` ${p.via}` : ""}`).join(", ")}
                   </p>
                   {s.unpricedCount > 0 && (
-                    <p className="mt-0.5 text-[11px] text-ink-subtle">
+                    <p className="mt-0.5 text-xs text-ink-subtle">
                       {s.unpricedCount} {s.unpricedCount === 1 ? "pick" : "picks"} unpriced
                     </p>
                   )}

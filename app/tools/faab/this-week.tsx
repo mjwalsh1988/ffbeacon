@@ -170,7 +170,7 @@ export async function ThisWeekWire({
         ))}
       </ol>
 
-      <p className="mt-5">
+      <p className="mt-6">
         <Link
           href={weekPath(week)}
           className="ss-btn ss-btn-outline"
@@ -209,8 +209,8 @@ function Stat({
 }) {
   return (
     <div
-      className={`min-w-0 border-t border-line ${
-        row ? "flex items-start justify-between gap-2 py-1.5" : "pt-2"
+      className={`min-w-0 border-t border-line-soft ${
+        row ? "flex items-start justify-between gap-2 py-2" : "pt-2"
       }`}
     >
       <dt
@@ -219,17 +219,17 @@ function Stat({
         }`}
       >
         <Icon aria-hidden="true" className="h-3 w-3 shrink-0" />
-        <span className="min-w-0 leading-tight">{label}</span>
+        <span className="min-w-0">{label}</span>
       </dt>
       <dd
-        className={`ss-fig min-w-0 font-bold leading-tight ${
+        className={`ss-fig min-w-0 font-bold ${
           accent ? "text-accent" : "text-ink"
         } ${row ? "text-right text-[15px]" : "mt-0.5 text-lg"}`}
       >
         {value}
         {srSuffix && <span className="sr-only"> {srSuffix}</span>}
         {detail && (
-          <span className="mt-0.5 block font-sans text-[13px] font-normal leading-tight text-ink-subtle">
+          <span className="mt-0.5 block font-sans text-[13px] font-normal text-ink-subtle">
             {detail}
           </span>
         )}
@@ -247,14 +247,14 @@ function BudgetPanel({ row, featured }: { row: BoardRow; featured: boolean }) {
   const { bid, market } = row;
   if (!bid) {
     return (
-      <div className="border-t-3 border-dashed border-line pt-3 text-base leading-snug text-ink-muted">
+      <div className="border-t border-dashed border-line pt-3 text-base leading-snug text-ink-muted">
         No market read yet, so no bid estimate.
       </div>
     );
   }
   const claimed = market && market.auctions >= 2;
   return (
-    <div className="relative border-t-3 border-line pt-3">
+    <div className="relative border-t border-line-soft pt-3">
       {/* flex-wrap, so a narrow card drops the pill under the label rather
           than breaking "Suggested bid" across two lines. */}
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
@@ -262,7 +262,7 @@ function BudgetPanel({ row, featured }: { row: BoardRow; featured: boolean }) {
         <TierPill bid={bid} />
       </div>
       <p
-        className={`ss-display mt-2 leading-none text-ink ${
+        className={`ss-display mt-2 text-ink ${
           featured ? "text-[clamp(56px,8vw,88px)]" : "text-[48px]"
         }`}
       >
@@ -305,7 +305,7 @@ function WireCard({
         aria-labelledby={headingId}
         className="group relative h-full"
       >
-        <div className="relative h-full border-t-6 border-line pt-4">
+        <div className="relative h-full border-t border-line pt-4">
           {/* DOM order is name, bid, figures, reason on every card. The
               featured card moves the bid panel into a right-hand column from
               lg up with grid placement, so the spoken order never changes. */}

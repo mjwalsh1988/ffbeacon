@@ -434,7 +434,7 @@ export const PlayerPicker = memo(function PlayerPicker({
             // the page not move and the closed select still saying "Add a
             // player you want. The screen reader user was told and they were
             // not.
-            <p className="border-2 border-dashed border-line px-3 py-2.5 text-[15px] text-ink-muted">
+            <p className="py-3 text-[15px] text-ink-muted">
               No players match that. Try a surname, or a team.
             </p>
           ) : (
@@ -445,7 +445,7 @@ export const PlayerPicker = memo(function PlayerPicker({
               // buttons that happen to be near each other.
               role="list"
               aria-label={`Matches for ${filterLabel}`}
-              className="divide-y divide-line overflow-hidden border-y border-line"
+              className="divide-y divide-line-soft overflow-hidden border-y border-line-soft"
             >
               {shownResults.map((option) => {
                 const isCurrent = selected?.playerId === option.playerId;

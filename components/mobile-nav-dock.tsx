@@ -39,8 +39,13 @@ import { ChevronUp, X } from "lucide-react";
 import { BottomSheet } from "@/components/bottom-sheet";
 import { navIcon, type NavIconName } from "@/components/app-shell/nav-icons";
 
-/** Where the docked bar parks: the masthead is not sticky, so just below the top edge. */
-const DOCK_TOP_REM = 1;
+/**
+ * Where the docked bar parks: half a rem below the sticky section sub menu,
+ * whose height is --subnav-h (zero from lg, where the sub menu is a sidebar,
+ * and on a page that has none). The masthead is not sticky.
+ */
+const DOCK_TOP_REM = 0.5;
+const DOCK_TOP_CSS = `calc(var(--subnav-h, 0px) + ${DOCK_TOP_REM}rem)`;
 
 /**
  * The trigger line in pixels, read from the document rather than assumed to be
@@ -51,8 +56,13 @@ const DOCK_TOP_REM = 1;
  */
 function dockTopPx(): number {
   if (typeof window === "undefined") return DOCK_TOP_REM * 16;
-  const root = parseFloat(window.getComputedStyle(document.documentElement).fontSize);
-  return DOCK_TOP_REM * (Number.isFinite(root) && root > 0 ? root : 16);
+  const style = window.getComputedStyle(document.documentElement);
+  const root = parseFloat(style.fontSize);
+  const subnav = parseFloat(style.getPropertyValue("--subnav-h"));
+  return (
+    (Number.isFinite(subnav) ? subnav : 0) +
+    DOCK_TOP_REM * (Number.isFinite(root) && root > 0 ? root : 16)
+  );
 }
 
 /**
@@ -64,7 +74,8 @@ function dockTopPx(): number {
  * `lg:hidden` dock never meets the rail, and passing it a different inset is
  * what `insetClass` is for.
  */
-export const DOCK_INSET_PAGE = "px-4 sm:px-6 lg:pr-8 lg:pl-[calc(var(--app-rail-w)+2rem)]";
+export const DOCK_INSET_PAGE =
+  "px-[var(--page-pad)] lg:pl-[calc(var(--page-pad)+var(--subnav-w)+var(--subnav-gap))]";
 
 export type DockItem = {
   id: string;
@@ -161,7 +172,7 @@ export function MobileNavDock({
     if (!docked) return;
     const root = document.documentElement;
     const previous = root.style.scrollPaddingTop;
-    root.style.scrollPaddingTop = "4rem";
+    root.style.scrollPaddingTop = "calc(var(--subnav-h, 0px) + 4rem)";
     return () => {
       root.style.scrollPaddingTop = previous;
     };
@@ -176,7 +187,7 @@ export function MobileNavDock({
       <div ref={slotRef} className={`h-12 ${className}`}>
         <div
           className={docked ? `fixed inset-x-0 z-20 ${insetClass}` : "relative"}
-          style={docked ? { top: `${DOCK_TOP_REM}rem` } : undefined}
+          style={docked ? { top: DOCK_TOP_CSS } : undefined}
         >
           <div className="flex items-stretch gap-2">
             {menus.map((menu) => {
@@ -195,7 +206,7 @@ export function MobileNavDock({
                   aria-label={`${menu.eyebrow}: ${menu.currentLabel}.${
                     menu.summary ? ` ${menu.summary}` : ""
                   } Change ${menu.eyebrow.toLowerCase()}.`}
-                  className="relative flex h-12 min-w-0 flex-1 items-center gap-2.5 overflow-hidden border-2 border-line bg-ground px-4 text-left hover:bg-wash"
+                  className="relative flex h-12 min-w-0 flex-1 items-center gap-3 overflow-hidden border border-line bg-ground px-4 text-left hover:bg-wash"
                 >
                   <Icon aria-hidden="true" className="h-4 w-4 shrink-0 text-accent" />
                   <span aria-hidden="true" className="min-w-0 flex-1 truncate">

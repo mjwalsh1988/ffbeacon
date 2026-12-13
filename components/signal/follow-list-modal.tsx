@@ -154,7 +154,7 @@ export function FollowListModal({
       />
       <div
         ref={dialogRef}
-        className="relative flex max-h-[80vh] w-full max-w-md flex-col border-2 border-line bg-ground p-5"
+        className="relative flex max-h-[80vh] w-full max-w-md flex-col border border-line bg-ground p-6"
       >
         <div className="mb-3 flex items-center justify-between gap-3">
           <h2 id={titleId} className="text-base font-semibold text-ink">
@@ -165,7 +165,7 @@ export function FollowListModal({
             type="button"
             aria-label="Close"
             onClick={onClose}
-            className="inline-flex h-11 w-11 items-center justify-center border-2 border-line text-ink hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="inline-flex h-11 w-11 items-center justify-center border border-line text-ink hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <span aria-hidden="true">✕</span>
           </button>

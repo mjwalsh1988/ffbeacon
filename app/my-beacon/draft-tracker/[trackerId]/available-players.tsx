@@ -92,7 +92,7 @@ function MobileMeta({ player, hasAdp }: { player: TrackerPlayer; hasAdp: boolean
     typeof player.value === "number" ? `Value ${player.value.toLocaleString()}` : "No value",
   ];
   return (
-    <span className="mt-0.5 block text-xs leading-tight text-ink-muted sm:hidden">
+    <span className="mt-0.5 block text-xs text-ink-muted sm:hidden">
       {parts.join(", ")}
     </span>
   );
@@ -340,10 +340,10 @@ export const AvailablePlayers = memo(function AvailablePlayers({
                           <PlayerHeadshot sleeperId={player.sleeperId} name="" size={32} />
                         </span>
                         <span className="min-w-0">
-                          <span className="block font-semibold leading-tight text-ink">
+                          <span className="block font-semibold text-ink">
                             {player.name}
                           </span>
-                          <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs leading-tight text-ink-muted">
+                          <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
                             <PositionChip position={player.position} />
                             <span className="ss-display text-[20px]">
                               <span className="sr-only">rank </span>

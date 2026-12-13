@@ -241,7 +241,7 @@ export function TradeVerdict({
   );
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {/* THE ANSWER, THEN THE WORKING.
           Above the tabs on purpose, and outside them: the call is true of the
           whole evaluation rather than of one tab, and burying it inside either
@@ -386,7 +386,7 @@ function BeforeAfterTile({
         : "text-ink";
   const delta = after - before;
   return (
-    <div className="border-t-2 border-line py-2">
+    <div className="border-t border-line-soft py-3">
       <dt className="ss-label text-ink-subtle">
         {label}
       </dt>
@@ -399,7 +399,7 @@ function BeforeAfterTile({
         className={`ss-fig mt-0.5 text-lg font-bold ${color}`}
       >
         {before.toFixed(digits)} to {after.toFixed(digits)}
-        <span className="ss-fig mt-0.5 block text-xs font-normal leading-tight text-ink-muted">
+        <span className="ss-fig mt-0.5 block text-xs font-normal text-ink-muted">
           {fmtSigned(delta, digits)} {changeSuffix}
         </span>
       </dd>
@@ -437,7 +437,7 @@ function OddsTile({
         : "text-ink";
   const points = Math.round(after * 100) - Math.round(before * 100);
   return (
-    <div className="border-t-2 border-line py-2">
+    <div className="border-t border-line-soft py-3">
       <dt className="ss-label text-ink-subtle">
         {label}
       </dt>
@@ -445,7 +445,7 @@ function OddsTile({
         className={`ss-fig mt-0.5 text-lg font-bold ${color}`}
       >
         {fmtOdds(before)} to {fmtOdds(after)}
-        <span className="mt-0.5 block font-sans text-xs font-normal leading-tight text-ink-muted">
+        <span className="mt-0.5 block font-sans text-xs font-normal text-ink-muted">
           {points === 0 ? (
             "no change"
           ) : (
@@ -465,13 +465,13 @@ function OddsTile({
 /** A tile that says why it has nothing, rather than showing a zero. */
 function GapTile({ label, reason }: { label: string; reason: string }) {
   return (
-    <div className="border-t-2 border-line py-2">
+    <div className="border-t border-line-soft py-3">
       <dt className="ss-label text-ink-subtle">
         {label}
       </dt>
       <dd className="mt-0.5 text-sm font-semibold text-ink-subtle">
         {UNAVAILABLE}
-        <span className="mt-0.5 block text-xs font-normal leading-tight text-ink-subtle">
+        <span className="mt-0.5 block text-xs font-normal text-ink-subtle">
           {reason}
         </span>
       </dd>
@@ -614,7 +614,7 @@ function PlainTile({
         ? "text-accent"
         : "text-ink";
   return (
-    <div className="border-t-2 border-line py-2">
+    <div className="border-t border-line-soft py-3">
       <dt className="ss-label text-ink-subtle">
         {label}
       </dt>
@@ -623,7 +623,7 @@ function PlainTile({
       >
         {value}
         {sub && (
-          <span className="mt-0.5 block font-sans text-xs font-normal leading-tight text-ink-subtle">
+          <span className="mt-0.5 block font-sans text-xs font-normal text-ink-subtle">
             {sub}
           </span>
         )}
@@ -657,7 +657,7 @@ function AssetColumn({
       aria-label={`${title}, ${assets.length} ${
         assets.length === 1 ? "asset" : "assets"
       }, worth ${fmtValue(total)} in total`}
-      className="border-t-4 border-line pt-3"
+      className="border-t border-line-soft pt-3"
     >
       <h4
         className={`ss-label flex items-center gap-1.5 font-bold ${
@@ -698,7 +698,7 @@ function AssetColumn({
  * to be making the decision in the moment.
  */
 function AssetRow({ asset }: { asset: ResolvedAsset }) {
-  const shell = "flex items-center gap-3 border-b border-line py-2.5";
+  const shell = "flex items-center gap-3 border-b border-line-soft py-3";
 
   if (asset.kind === "pick") {
     return (
@@ -801,7 +801,7 @@ function TheirSide({ team, gaps }: { team: TeamImpact; gaps: ImpactGaps }) {
         {gaps.simulation ? (
           <GapTile label="Their playoff odds" reason={GAP_COPY.simulation} />
         ) : (
-          <div className="border-t-2 border-line py-2">
+          <div className="border-t border-line-soft py-3">
             <dt className="ss-label text-ink-subtle">
               Their playoff odds
             </dt>

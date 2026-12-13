@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { PageBody } from "@/components/app-shell/page-body";
 import { MobileNavDock, type DockMenu } from "@/components/mobile-nav-dock";
 import type { SidebarCategory } from "@/lib/beacon-brief-feed";
-import { CATEGORY_ICONS } from "./category-icons";
 
 /**
  * The two-column frame every Beacon Brief surface renders inside: the listing
@@ -13,11 +12,10 @@ import { CATEGORY_ICONS } from "./category-icons";
  * scrolling inside itself because it is longer than one. The content takes the
  * rest of the width.
  *
- * Below xl the rail collapses into the site's docking bar: two controls side by
- * side, Category and Filter, each opening a sheet. Category is the Brief's
- * structure and used to be reachable on a phone only through the site
- * navigation drawer; Filter is the same rail markup, so the links stay real,
- * tappable navigation. THE BAR FOLLOWS YOU DOWN. See
+ * Below xl the rail collapses into the site's docking bar: one control,
+ * Filter, opening a sheet of the same rail markup, so the links stay real,
+ * tappable navigation. The Brief's categories are the section sub menu, which
+ * is on the page at every width. THE BAR FOLLOWS YOU DOWN. See
  * components/mobile-nav-dock.tsx, which owns the docking, the sheets, the focus
  * handling, and closing on navigation.
  *
@@ -48,37 +46,13 @@ export function BriefShell({
   isIndex?: boolean;
   children: ReactNode;
 }) {
-  const activeCategory = categories.find((c) => c.slug === activeCategorySlug) ?? null;
-  // A player, team, or tag view spans every category, so "All articles" is the
-  // honest reading of the Browse control there, not a category name.
-  const currentCategoryLabel = activeCategory?.name ?? "All articles";
-
+  // The categories are the section sub menu at every width (a sticky row
+  // below lg, a sidebar from lg; see components/app-shell/section-subnav.tsx),
+  // so the dock carries the one thing that is not there: the filter rail.
+  void categories;
+  void activeCategorySlug;
+  void isIndex;
   const menus: DockMenu[] = [
-    {
-      key: "category",
-      eyebrow: "Browse",
-      currentLabel: currentCategoryLabel,
-      heading: "Browse by category",
-      summary: "Every kind of coverage in the Brief",
-      icon: "newspaper",
-      activeId: isIndex ? "all" : (activeCategorySlug ?? ""),
-      items: [
-        {
-          id: "all",
-          label: "All articles",
-          hint: "Everything, newest first",
-          icon: "newspaper" as const,
-          href: "/brief",
-        },
-        ...categories.map((category) => ({
-          id: category.slug,
-          label: category.name,
-          hint: `${category.count} ${category.count === 1 ? "article" : "articles"}`,
-          icon: CATEGORY_ICONS[category.slug] ?? ("newspaper" as const),
-          href: `/brief/category/${category.slug}`,
-        })),
-      ],
-    },
     {
       key: "filter",
       eyebrow: "Filter",
@@ -92,9 +66,9 @@ export function BriefShell({
 
   return (
     <PageBody>
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid gap-x-12 gap-y-8 xl:grid-cols-[minmax(0,1fr)_280px]">
         <div className="min-w-0">
-          <MobileNavDock menus={menus} hideAboveClass="xl:hidden" className="mb-5" />
+          <MobileNavDock menus={menus} hideAboveClass="xl:hidden" className="mb-6" />
           {children}
         </div>
 

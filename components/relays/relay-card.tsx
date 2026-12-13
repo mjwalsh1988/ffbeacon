@@ -68,7 +68,7 @@ const chipBase = chipShape;
 /** The Update chip is a link, so it takes the project's 44 px interactive floor. */
 const chipLinkBase = `${chipShape} min-h-11`;
 const pillBase =
-  "inline-flex min-h-11 items-center border-b border-line text-sm text-ink hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "inline-flex min-h-11 items-center text-sm underline underline-offset-2 text-ink hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 /** How many facts and pills a compact card shows before pointing at the permalink. */
 const COMPACT_FACTS = 2;
@@ -118,7 +118,7 @@ export function RelayCard({
   return (
     <article
       aria-labelledby={headingId}
-      className={`flex h-full flex-col border-t-3 border-line ${compact ? "py-4" : "py-5"}`}
+      className="flex h-full flex-col border-b border-line-soft py-4"
     >
       <header>
         <p className="flex flex-wrap items-center gap-2">
@@ -146,7 +146,7 @@ export function RelayCard({
         </p>
         <Heading
           id={headingId}
-          className={`mt-3 font-semibold leading-snug tracking-tight text-ink ${compact ? "text-base" : "text-lg"}`}
+          className={`mt-3 min-w-0 break-words font-semibold leading-snug tracking-tight text-ink ${headingLevel === 1 ? "text-[clamp(28px,4vw,40px)]" : compact ? "text-base" : "text-lg"}`}
         >
           {isPermalinkPage ? (
             relay.headline
@@ -162,7 +162,7 @@ export function RelayCard({
       </header>
 
       {facts.length > 0 && (
-        <dl className={`mt-3 grid gap-x-4 gap-y-1.5 text-sm ${compact ? "" : "sm:grid-cols-[auto_minmax(0,1fr)]"}`}>
+        <dl className={`mt-3 grid gap-x-4 gap-y-2 text-sm ${compact ? "" : "sm:grid-cols-[auto_minmax(0,1fr)]"}`}>
           {facts.map((fact, i) => (
             <div key={`${fact.label}-${i}`} className="contents">
               <dt className="text-xs font-semibold uppercase tracking-wide text-ink-subtle sm:pt-0.5">
@@ -195,7 +195,7 @@ export function RelayCard({
           {hiddenPills > 0 && (
             <Link
               href={`/brief/relay/${relay.slug}`}
-              className={`${pillBase} border-dashed border-t`}
+              className={pillBase}
             >
               {hiddenPills} more
               <span className="sr-only"> {hiddenPills === 1 ? "player or team" : "players or teams"} on the full report</span>
@@ -205,7 +205,7 @@ export function RelayCard({
       )}
 
       <footer
-        className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line pt-3 text-xs text-ink-subtle"
+        className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs text-ink-subtle"
       >
         <p>
           {compact ? "" : "Original report: "}

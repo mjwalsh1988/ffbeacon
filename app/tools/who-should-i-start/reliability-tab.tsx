@@ -113,7 +113,7 @@ export function ReliabilityTab({
 
   if (!anyWeeks && !anyGraded) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-6">
         <SectionHeading />
         <ChartEmpty>
           None of these players has enough graded games yet. Reliability needs projections and
@@ -124,7 +124,7 @@ export function ReliabilityTab({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <SectionHeading />
 
       {/*
@@ -154,7 +154,7 @@ export function ReliabilityTab({
 function SectionHeading() {
   return (
     <div>
-      <h3 className="ss-display flex items-center gap-2 text-[28px] text-ink">
+      <h3 className="ss-display flex items-center gap-2 text-[22px] text-ink sm:text-[24px]">
         <Activity aria-hidden="true" className="h-5 w-5" />
         Can you count on them?
       </h3>
@@ -173,7 +173,6 @@ function ReliabilityCard({ side, series }: { side: Side; series: SeriesStyle }) 
   return (
     <section
       aria-label={`${player.name} reliability`}
-      className="border-t-3 border-line pt-3"
     >
       {/* Per-player series style from PLAYER_SERIES rather than a fixed two-color
           pair, since the group can hold up to eight players. */}
@@ -227,7 +226,7 @@ function Stat({
   const toneClass =
     tone === "good" ? "text-signal-success" : tone === "bad" ? "text-signal-danger" : "text-ink";
   return (
-    <div className="border-t border-line pt-2">
+    <div className="border-t border-line-soft pt-3">
       <dt className="ss-label font-semibold text-ink-subtle">{label}</dt>
       <dd
         className={`ss-fig mt-0.5 font-bold ${small ? "text-sm" : "text-base"} ${toneClass}`}
@@ -444,10 +443,10 @@ function BoomBustBars({ players }: { players: Side[] }) {
       <ul role="list" className="space-y-3">
         {rows.map((r) => (
           <li key={r.side.player.slug}>
-            <p className="text-[11px] font-semibold text-ink">{r.side.player.name}</p>
+            <p className="text-xs font-semibold text-ink">{r.side.player.name}</p>
             <div
               aria-hidden="true"
-              className="mt-1 flex h-6 w-full overflow-hidden border-2 border-line"
+              className="mt-1 flex h-6 w-full overflow-hidden border border-line"
             >
               {BANDS.map((band) => {
                 const count = r.split[band.key];
@@ -456,7 +455,7 @@ function BoomBustBars({ players }: { players: Side[] }) {
                   <span
                     key={band.key}
                     // Each band is a flat token fill with its own text pair.
-                    className={`flex items-center justify-center text-[10px] font-bold ${band.fill}`}
+                    className={`flex items-center justify-center text-xs font-bold ${band.fill}`}
                     style={{ width: `${(count / r.split.total) * 100}%` }}
                   >
                     {count}
@@ -464,7 +463,7 @@ function BoomBustBars({ players }: { players: Side[] }) {
                 );
               })}
             </div>
-            <p className="mt-1 text-[11px] text-ink-subtle">
+            <p className="mt-1 text-xs text-ink-subtle">
               {BANDS.filter((band) => r.split[band.key] > 0)
                 .map((band) => `${band.label} ${r.split[band.key]}`)
                 .join(", ")}
@@ -473,7 +472,7 @@ function BoomBustBars({ players }: { players: Side[] }) {
         ))}
       </ul>
 
-      <ul role="list" className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-ink-subtle">
+      <ul role="list" className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-subtle">
         {BANDS.map((band) => (
           <li key={band.key} className="flex items-center gap-1.5">
             <span

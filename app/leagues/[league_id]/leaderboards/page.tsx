@@ -186,13 +186,12 @@ export default async function LeagueLeaderboardsPage({
             an h2. */}
         <section
           aria-labelledby="leaderboards-intro"
-          className="border-t-[3px] border-line pt-4"
         >
           <p className="ss-kicker">Bragging rights</p>
-          <h2 id="leaderboards-intro" className="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+          <h2 id="leaderboards-intro" className="ss-display mt-2 text-[28px] text-ink sm:text-[32px]">
             Leaderboards
           </h2>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
+          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-ink-muted">
             Every player who took the field, rostered or not, scored under your league&apos;s own settings.
             Each one says whose team he was on and when, so you can point at the one you got first.
           </p>
@@ -497,7 +496,7 @@ async function LeaderboardsBody({
             ).map((list) => (
               <div key={list.title} className="min-w-0">
                 <div className="mb-2 flex items-center justify-between gap-2">
-                  <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-subtle">{list.title}</h3>
+                  <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-ink-subtle">{list.title}</h3>
                   {shareButton(list.board, `the ${list.title.toLowerCase()}`)}
                 </div>
                 <GameList

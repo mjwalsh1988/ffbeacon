@@ -97,7 +97,7 @@ export function AddAssetDialog({
         tabIndex={-1}
         aria-labelledby="otc-add-asset-title"
         aria-describedby="otc-add-asset-desc"
-        className="w-full max-w-md border-2 border-t-6 border-line bg-ground p-5"
+        className="w-full max-w-md border border-line bg-ground p-6"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -111,7 +111,7 @@ export function AddAssetDialog({
             type="button"
             onClick={onClose}
             aria-label="Close without adding anything"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center border-2 border-line text-ink hover:bg-wash"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line text-ink hover:bg-wash"
           >
             <X aria-hidden="true" className="h-4 w-4" />
           </button>

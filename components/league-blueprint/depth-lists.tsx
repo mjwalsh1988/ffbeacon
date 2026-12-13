@@ -38,7 +38,7 @@ function Row({ p, view, starter }: { p: BlueprintPlayer; view: BlueprintView; st
         )}
       </span>
       {rank && (
-        <span className="whitespace-nowrap font-mono text-[11px] tabular-nums text-ink-subtle">
+        <span className="whitespace-nowrap font-mono text-xs tabular-nums text-ink-subtle">
           <span className="sr-only">position rank </span>
           {rank}
         </span>

@@ -159,7 +159,7 @@ export function TeamFilter({
   return (
     <div className="space-y-4">
       <div
-        className="border-y border-line py-2.5"
+        className="border-y border-line-soft py-3"
         aria-label="Filter visible teams"
       >
         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
@@ -182,7 +182,7 @@ export function TeamFilter({
       {visibleTeams.length === 0 ? (
         <div
           role="status"
-          className="border-2 border-dashed border-line p-8 text-center"
+          className="border border-dashed border-line p-8 text-center"
         >
           <h3 className="text-lg font-semibold text-ink">No teams selected</h3>
           <p className="mx-auto mt-2 max-w-md text-sm text-ink-muted">

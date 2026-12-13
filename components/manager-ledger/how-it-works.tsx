@@ -25,7 +25,7 @@ export function HowLedgerWorks({
         : `weeks ${gradedWeeks[0]} to ${gradedWeeks[gradedWeeks.length - 1]}`;
 
   return (
-    <details className="group border-t-3 border-line">
+    <details className="group border-t border-line">
       {/* The heading lives INSIDE the summary, which the HTML spec allows and
           which is what puts this block in the heading outline. Without it, the
           one section that documents what every figure on the page means is the

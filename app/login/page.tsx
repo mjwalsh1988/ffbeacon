@@ -24,11 +24,11 @@ export default function LoginPage({
 }) {
   return (
     <main id="main">
-      <PageBody width="reading">
+      <PageBody>
         <PageMasthead eyebrow="Account" title="Sign in or register" />
-        {/* The form card stays at its intended narrower width inside the
-            reading column. */}
-        <div className="mx-auto mt-8 max-w-xl">
+        {/* The form stays at its intended narrower width inside the
+            reading column, left aligned. */}
+        <div className="mt-8 max-w-md">
           <LoginForm searchParamsPromise={searchParams} />
         </div>
       </PageBody>

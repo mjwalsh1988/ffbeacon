@@ -171,12 +171,12 @@ export function LeagueViewRefused({
 
   return (
     <main id="main">
-      <div className="mx-auto flex min-h-[60vh] max-w-2xl flex-col justify-center px-4 py-20 sm:px-6 lg:px-8">
-        <div role="alert" className="w-full border-t-6 border-line pt-4">
+      <div className="ss-page ss-page-y flex min-h-[60vh] flex-col justify-center">
+        <div role="alert" className="w-full">
           <p className="ss-kicker">League Pulse</p>
-          <h1 className="ss-display mt-3 text-[clamp(40px,5.5vw,72px)] text-ink">{title}</h1>
-          <p className="mt-5 max-w-md text-[17px] leading-normal text-ink-muted">{body}</p>
-          <div className="mt-7 flex flex-wrap items-center gap-3">
+          <h1 className="ss-display mt-2 text-[clamp(40px,5.5vw,72px)] text-ink">{title}</h1>
+          <p className="mt-4 max-w-md text-[17px] leading-relaxed text-ink-muted">{body}</p>
+          <div className="mt-6 flex flex-wrap items-center gap-3">
             {offerSignIn && (
               <Link
                 href={`/login?next=${encodeURIComponent(leaguePath)}`}

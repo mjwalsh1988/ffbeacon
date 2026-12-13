@@ -93,7 +93,7 @@ export function LeaguePulseForm({
       onSubmit={submit}
       aria-describedby="league-pulse-help"
     >
-      <div className="grid gap-4 md:grid-cols-[1fr_140px_auto]">
+      <div className="grid gap-6 md:grid-cols-[1fr_140px_auto]">
         <div>
           <label htmlFor="sleeper-username" className="ss-field-label">
             Sleeper username
@@ -143,7 +143,7 @@ export function LeaguePulseForm({
       {showSaveOption && (
         // The row is 44 px tall and the label is part of the target, so the
         // checkbox itself never has to be hit at 16 px.
-        <div className="mt-4 flex min-h-11 items-center gap-2.5">
+        <div className="mt-6 flex min-h-11 items-center gap-3">
           <input
             id={checkboxId}
             type="checkbox"

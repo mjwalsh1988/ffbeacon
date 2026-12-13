@@ -150,7 +150,7 @@ export function RosterSheet({
                 className="mt-3 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 {shownGroups.length === 0 ? (
-                  <p className="border-t-3 border-line py-6 text-sm text-ink-muted">
+                  <p className="py-6 text-sm text-ink-muted">
                     Nobody is off the board yet.
                   </p>
                 ) : (

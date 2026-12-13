@@ -108,12 +108,12 @@ export default async function GuillotineFaabPage({
         suppressHydrationWarning
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(webApplicationLd) }}
       />
-      <PageBody width="tool">
+      <PageBody>
         <FormatFallbackBanner fallback={reconciled.fallback} />
         {fallbackBanner && (
           <p
             role="status"
-            className="mb-4 border-t border-line pt-2 text-base text-ink-muted"
+            className="mb-4 text-base leading-relaxed text-ink-muted"
           >
             <span className="font-medium text-ink">Heads up:</span> No{" "}
             {fallbackBanner.requested} data available for{" "}
@@ -127,26 +127,6 @@ export default async function GuillotineFaabPage({
             title="Guillotine and chopped league FAAB calculator"
             description="Every claim priced against your odds of being chopped this week. Tell it how many teams started, how many are left and where you stand, or connect your Sleeper chopped league."
             chips={mastheadChips}
-            actions={
-              <>
-                <MemberHeroCta
-                  isMember={isMember}
-                  size="lg"
-                  memberMode="scroll"
-                  memberScrollTargetId="faab-form-section"
-                  memberLabel="Get Bids"
-                  memberIcon="arrow-down"
-                  joinLabel="Join Discord"
-                />
-                <Link
-                  href="/guides/chopped-league-strategy"
-                  className="ss-btn ss-btn-outline"
-                >
-                  Chopped league strategy
-                  <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
-                </Link>
-              </>
-            }
           />
           }
           players={players}
@@ -164,16 +144,36 @@ export default async function GuillotineFaabPage({
           pagePath="/tools/faab/guillotine"
           onGuillotinePage
         />
-        <p className="mt-8 text-base leading-normal text-ink-muted">
-          Not in a chopped league? The{" "}
-          <Link
-            href="/tools/faab"
-            className="font-medium text-accent underline underline-offset-2 hover:text-accent/80"
-          >
-            FAAB calculator
-          </Link>{" "}
-          prices redraft and dynasty claims.
-        </p>
+        <div className="ss-stack mt-12 md:mt-16">
+          <div className="flex flex-wrap gap-3">
+            <MemberHeroCta
+              isMember={isMember}
+              size="lg"
+              memberMode="scroll"
+              memberScrollTargetId="faab-form-section"
+              memberLabel="Get Bids"
+              memberIcon="arrow-down"
+              joinLabel="Join Discord"
+            />
+            <Link
+              href="/guides/chopped-league-strategy"
+              className="ss-btn ss-btn-outline"
+            >
+              Chopped league strategy
+              <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+          <p className="text-base leading-normal text-ink-muted">
+            Not in a chopped league? The{" "}
+            <Link
+              href="/tools/faab"
+              className="font-medium text-accent underline underline-offset-2 hover:text-accent/80"
+            >
+              FAAB calculator
+            </Link>{" "}
+            prices redraft and dynasty claims.
+          </p>
+        </div>
         <GuillotineWrittenSections />
         <ChoppedMarketTable market={choppedMarket} />
       </PageBody>

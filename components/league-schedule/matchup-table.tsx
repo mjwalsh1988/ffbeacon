@@ -272,7 +272,7 @@ export function MatchupTable({
                 <th
                   scope="colgroup"
                   colSpan={colCount}
-                  className="px-2 py-1.5 text-left text-[11px] font-bold uppercase tracking-[0.16em] text-accent"
+                  className="px-2 py-2 text-left text-xs font-bold uppercase tracking-[0.16em] text-accent"
                 >
                   {SLOT_GROUP_LABEL[group]}
                 </th>
@@ -296,7 +296,7 @@ export function MatchupTable({
                     <th
                       id={slotId}
                       scope="row"
-                      className="w-14 px-1 py-2 text-center align-middle text-[11px] font-bold uppercase tracking-wide text-ink-muted"
+                      className="w-14 px-1 py-2 text-center align-middle text-xs font-bold uppercase tracking-wide text-ink-muted"
                     >
                       {/* SF AT EVERY WIDTH. SUPERFLEX is nine characters in a
                           column sized for four, and the phone was not the only
@@ -396,7 +396,7 @@ export function MatchupTable({
               <tr>
                 <td
                   colSpan={colCount}
-                  className="px-2 py-2 text-[11px] leading-relaxed text-ink-muted"
+                  className="px-2 py-2 text-xs leading-relaxed text-ink-muted"
                 >
                   This week is in progress, so the points above are live and a
                   player whose game has not kicked off reads 0.0. The best
@@ -410,7 +410,7 @@ export function MatchupTable({
               <tr>
                 <td
                   colSpan={colCount}
-                  className="px-2 py-2 text-[11px] leading-relaxed text-ink-muted"
+                  className="px-2 py-2 text-xs leading-relaxed text-ink-muted"
                 >
                   Totals exclude {unprojectableSlots}{" "}
                   {unprojectableSlots === 1 ? "slot" : "slots"} League Pulse does not
@@ -422,7 +422,7 @@ export function MatchupTable({
               <tr>
                 <td
                   colSpan={colCount}
-                  className="px-2 pb-2 text-[11px] leading-relaxed text-ink-muted"
+                  className="px-2 pb-2 text-xs leading-relaxed text-ink-muted"
                 >
                   {unprojectedNote}
                 </td>
@@ -467,13 +467,13 @@ function PlayerCell({
   onOpen: (player: SchedulePlayer) => void;
 }) {
   if (!entry) {
-    return <span className="block text-[11px] text-ink-subtle">No slot</span>;
+    return <span className="block text-xs text-ink-subtle">No slot</span>;
   }
   const player = entry.player;
   if (!player) {
     return (
       <span
-        className={`block min-h-11 py-1.5 text-xs text-ink-subtle ${
+        className={`block min-h-11 py-2 text-xs text-ink-subtle ${
           align === "end" ? "text-right" : ""
         }`}
       >
@@ -491,7 +491,7 @@ function PlayerCell({
       onClick={() => onOpen(player)}
       aria-haspopup="dialog"
       aria-label={spokenPlayer(player, showsResults)}
-      className={`flex min-h-11 w-full items-start gap-2 px-1 py-1.5 text-left transition-colors hover:bg-wash ${
+      className={`flex min-h-11 w-full items-start gap-2 px-1 py-2 text-left transition-colors hover:bg-wash ${
         align === "end" ? "flex-row-reverse text-right" : ""
       }`}
     >
@@ -526,12 +526,12 @@ function PlayerCell({
           {/* One string, not three spans in a wrapping row. Position, team and
               opponent belong together and the parentheses around the opponent
               are what keep "WR, BUF (@ HOU)" readable as one fact. */}
-          <span className="mt-0.5 block truncate text-[11px] text-ink-muted">
+          <span className="mt-0.5 block truncate text-xs text-ink-muted">
             {player.position}
             {player.team ? `, ${player.team}` : ""} {opponent}
           </span>
           {showsResults && player.projected !== null && (
-            <span className="mt-0.5 block truncate text-[11px] text-ink-subtle">
+            <span className="mt-0.5 block truncate text-xs text-ink-subtle">
               {fmtPoints(player.projected)} proj
             </span>
           )}
@@ -555,7 +555,7 @@ function PlayerCell({
       <span
         aria-hidden="true"
         className={`shrink-0 self-center font-mono font-bold tabular-nums ${
-          points === null ? "text-[10px] text-ink-subtle" : "text-lg text-ink sm:text-xl"
+          points === null ? "text-xs text-ink-subtle" : "text-lg text-ink sm:text-xl"
         }`}
       >
         {points === null
@@ -655,12 +655,12 @@ function TotalRow({
   const render = (value: number | null, align: "left" | "right") => (
     <td
       headers={`${align === "right" ? awayColId : homeColId} ${rowId}`}
-      className={`px-2 ${emphasis ? "py-2.5" : "py-1.5"} font-mono tabular-nums ${
+      className={`px-2 ${emphasis ? "py-3" : "py-2"} font-mono tabular-nums ${
         align === "right" ? "text-right" : "text-left"
       } ${figure}`}
     >
       {value === null ? (
-        <span className="font-sans text-[11px] font-normal text-ink-subtle">
+        <span className="font-sans text-xs font-normal text-ink-subtle">
           Not available
         </span>
       ) : (
@@ -677,8 +677,8 @@ function TotalRow({
         scope="row"
         className={`w-14 px-1 text-center font-bold uppercase tracking-wide ${
           emphasis
-            ? "py-2.5 text-[11px] text-accent"
-            : "py-1.5 text-[10px] text-ink-subtle"
+            ? "py-3 text-xs text-accent"
+            : "py-2 text-xs text-ink-subtle"
         }`}
       >
         {label}

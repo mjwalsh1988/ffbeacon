@@ -47,7 +47,7 @@ function FormatNameField({ format }: { format: FormatNameRow }) {
     });
 
   return (
-    <li className="border-t-3 border-line pt-4">
+    <li className="border-t border-line-soft pt-4">
       <label htmlFor={id} className="block text-sm font-semibold text-ink">
         Display name
       </label>

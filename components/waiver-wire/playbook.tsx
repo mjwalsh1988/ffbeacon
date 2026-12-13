@@ -77,7 +77,7 @@ export function LessonCard({
         </div>
       </div>
 
-      <div className="mt-5 text-base">{children}</div>
+      <div className="mt-6 text-base">{children}</div>
     </section>
   );
 }
@@ -90,7 +90,7 @@ export function Para({ children }: { children: React.ReactNode }) {
 /** The one sentence a lesson exists to leave behind. */
 export function KeyIdea({ children }: { children: React.ReactNode }) {
   return (
-    <div className="band mt-6 flex gap-3 px-4 py-4 sm:px-6 sm:py-5">
+    <div className="band mt-6 flex gap-3 px-4 py-4 sm:px-6 sm:py-6">
       <Lightbulb aria-hidden="true" className="mt-1 h-5 w-5 shrink-0 text-accent" />
       <div className="min-w-0">
         <p className="ss-kicker">Key idea</p>
@@ -111,7 +111,7 @@ export function TryIt({
   children: React.ReactNode;
 }) {
   return (
-    <div className="mt-6 flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
+    <div className="mt-6 flex flex-col gap-3 border-t border-line-soft pt-4 sm:flex-row sm:items-center sm:justify-between">
       <p className="text-base leading-relaxed text-ink-muted">
         <span className="font-bold text-ink">Try it. </span>
         {children}
@@ -158,13 +158,13 @@ export function TileGrid({
   const Title = headingLevel === 3 ? "h3" : "h4";
   const List = numbered ? "ol" : "ul";
   return (
-    <List role="list" className={`mt-5 grid gap-x-8 ${columns}`}>
+    <List role="list" className={`mt-6 grid gap-x-8 ${columns}`}>
       {tiles.map((tile, i) => {
         const Icon = tile.icon;
         return (
           <li
             key={tile.title}
-            className="flex min-w-0 gap-3 border-b border-line py-4"
+            className="flex min-w-0 gap-3 border-b border-line-soft py-4"
           >
             <span
               aria-hidden="true"

@@ -64,7 +64,7 @@ export function GlossaryFinder({ entries }: { entries: GlossarySearchEntry[] }) 
   }, [sentence, typed]);
 
   return (
-    <div className="border-t-3 border-line">
+    <div className="border-t border-line">
       {/* A search landmark, and Enter jumps to the best match. */}
       <form
         role="search"
@@ -97,7 +97,7 @@ export function GlossaryFinder({ entries }: { entries: GlossarySearchEntry[] }) 
             autoComplete="off"
             spellCheck={false}
             placeholder="OPRK, handcuff, W/R/T..."
-            className="min-h-11 w-full border-2 border-line bg-field text-on-field py-2 pl-9 pr-3 text-base focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:text-sm"
+            className="min-h-11 w-full border border-line bg-field text-on-field py-2 pl-9 pr-3 text-base focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:text-sm"
           />
         </div>
 
@@ -114,7 +114,7 @@ export function GlossaryFinder({ entries }: { entries: GlossarySearchEntry[] }) 
               <li key={r.id}>
                 <a
                   href={`#${r.id}`}
-                  className="group flex min-h-11 items-start gap-3 border-2 border-line bg-field text-on-field px-3 py-2 transition-colors hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  className="group flex min-h-11 items-start gap-3 border border-line bg-field text-on-field px-3 py-2 transition-colors hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-semibold text-on-field">
@@ -124,7 +124,7 @@ export function GlossaryFinder({ entries }: { entries: GlossarySearchEntry[] }) 
                       )}
                     </span>
                     <span className="mt-0.5 block text-xs leading-relaxed text-on-field">{r.gist}</span>
-                    <span className="mt-0.5 block text-[11px] text-on-field">In: {r.group}</span>
+                    <span className="mt-0.5 block text-xs text-on-field">In: {r.group}</span>
                   </span>
                   <ArrowRight
                     aria-hidden="true"
@@ -145,7 +145,7 @@ export function GlossaryFinder({ entries }: { entries: GlossarySearchEntry[] }) 
               <li key={link.id}>
                 <a
                   href={`#${link.id}`}
-                  className="inline-flex min-h-11 min-w-11 items-center justify-center border-2 border-line bg-field text-on-field px-3 font-mono text-sm transition-colors hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center border border-line bg-field text-on-field px-3 font-mono text-sm transition-colors hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   {link.label}
                 </a>

@@ -34,14 +34,14 @@ export function IntakeUpdateForm({ orderId }: { orderId: string }) {
   };
 
   return (
-    <form onSubmit={submit} className="ss-form-box max-w-2xl space-y-4">
+    <form onSubmit={submit} className="ss-form-box max-w-2xl space-y-6">
       <fieldset className="min-w-0">
         <legend className="text-sm font-semibold text-ink">{TEAM_REVIEW_QUESTIONS.direction.legend}</legend>
         <div className="mt-2 grid gap-2 sm:grid-cols-3">
           {TEAM_REVIEW_QUESTIONS.direction.options.map((option) => (
             <label
               key={option.value}
-              className="flex min-h-11 cursor-pointer items-center gap-3 border-2 border-line p-3 hover:bg-wash has-[:checked]:border-t-6 has-[:checked]:bg-wash has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus"
+              className="flex min-h-11 cursor-pointer items-center gap-3 border border-line p-3 hover:bg-wash has-[:checked]:border-line-strong has-[:checked]:bg-wash has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus"
             >
               <input
                 type="radio"

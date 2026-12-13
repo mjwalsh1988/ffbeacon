@@ -134,7 +134,7 @@ export default async function AdminBeamGapsPage() {
             {reasons.map(([reason, count]) => (
               <div
                 key={reason}
-                className="flex items-baseline justify-between gap-3 border-t-3 border-line pt-4"
+                className="flex items-baseline justify-between gap-3 border-t border-line-soft pt-4"
               >
                 <dt className="text-sm text-ink">{REASON_LABEL[reason] ?? reason}</dt>
                 <dd className="text-sm font-semibold text-ink">
@@ -154,15 +154,15 @@ export default async function AdminBeamGapsPage() {
           Most asked
         </h2>
         {questions.length === 0 ? (
-          <p className="mt-3 text-sm text-ink-muted border-t-3 border-line pt-4">
+          <p className="mt-6 text-sm text-ink-muted">
             Nothing yet. Either BEAM is answering everything, or nobody has asked.
           </p>
         ) : (
-          <ul role="list" className="mt-3 space-y-2">
+          <ul role="list" className="mt-6 space-y-3">
             {questions.map((entry) => (
               <li
                 key={entry.sample + entry.latest}
-                className="border-t-3 border-line pt-4"
+                className="border-t border-line-soft pt-4"
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <p className="text-sm font-medium text-ink">{entry.sample}</p>

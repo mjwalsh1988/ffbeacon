@@ -1,7 +1,7 @@
 /**
- * The League Pulse section list, in one place. Both the desktop rail
- * (league-side-nav.tsx) and the mobile sheet (league-mobile-nav.tsx) read from
- * here, so a section can never appear in one and go missing from the other.
+ * The League Pulse section list, in one place. The section sub menu (the
+ * sticky sidebar at lg and up, the sticky row below it) reads from here, so a
+ * section can never appear in one place and go missing from another.
  *
  * Overview and Teams are inline views on `/leagues/[id]`; Matchups, Lineups,
  * Power Pulse, Leaderboards, Trade Ideas, Transactions, Decisions, and

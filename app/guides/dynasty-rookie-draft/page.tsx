@@ -135,7 +135,7 @@ function Para({ children }: { children: React.ReactNode }) {
 /** The one sentence a lesson should leave behind, set apart from the prose. */
 function KeyIdea({ children }: { children: React.ReactNode }) {
   return (
-    <p className="mt-6 border-y-[3px] border-line py-3 text-sm leading-relaxed text-ink">
+    <p className="mt-6 border-y border-line-soft py-4 text-sm leading-relaxed text-ink">
       <span className="block text-[10px] font-semibold uppercase tracking-wide text-violet-ink">Key idea</span>
       <span className="mt-1 block">{children}</span>
     </p>

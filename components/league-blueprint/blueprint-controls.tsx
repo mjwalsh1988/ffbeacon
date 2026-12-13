@@ -13,7 +13,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { HAIRLINE_STYLE, withUsername } from "@/components/league-schedule/format";
+import { withUsername } from "@/components/league-schedule/format";
 import { RosterSelect } from "@/components/league-lineups/roster-select";
 import type { LineupTeamOption } from "@/lib/league-lineups/types";
 
@@ -38,9 +38,8 @@ export function BlueprintControls({
   };
 
   return (
-    <div className="sticky top-0 z-20 border-y-[3px] border-line bg-ground">
-      <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-px" style={HAIRLINE_STYLE} />
-      <div className="px-3 py-2 sm:px-4">
+    <div className="sticky top-[calc(var(--subnav-h,0px)+0.5rem)] z-20 border-b border-line-soft bg-ground lg:top-4">
+      <div className="py-2">
         <div className="sm:max-w-md">
           <RosterSelect
             id="blueprint-team-select"

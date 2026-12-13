@@ -85,9 +85,9 @@ export function SavedDraftsList({ drafts }: { drafts: SavedDraftRow[] }) {
           on any device.
         </p>
       ) : (
-        <ul className="border-t-3 border-line">
+        <ul>
           {drafts.map((draft) => (
-            <li key={draft.id} className="border-b border-line py-4">
+            <li key={draft.id} className="border-b border-line-soft py-4 last:border-b-0">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <h3 className="text-base font-semibold text-ink">

@@ -342,13 +342,13 @@ export function WarPlayerTable({
           </caption>
           <thead>
             <tr>
-              <th scope="col" className="px-3 py-2 text-left font-semibold">
+              <th scope="col" className="text-left font-semibold">
                 Player
               </th>
               <th
                 scope="col"
                 aria-sort={ariaSortFor(sortKey === "positionRank", sortDir)}
-                className="px-3 py-2 text-left"
+                className="text-left"
               >
                 <button
                   type="button"
@@ -366,13 +366,13 @@ export function WarPlayerTable({
                   <span className="sr-only">Sort by position rank</span>
                 </button>
               </th>
-              <th scope="col" className="px-3 py-2 text-left font-semibold">
+              <th scope="col" className="text-left font-semibold">
                 Team
               </th>
-              <th scope="col" className="px-3 py-2 text-left font-semibold">
+              <th scope="col" className="text-left font-semibold">
                 Manager
               </th>
-              <th scope="col" className="px-3 py-2 text-left font-semibold">
+              <th scope="col" className="text-left font-semibold">
                 Tier
               </th>
               {COLUMNS.map((column) => (
@@ -380,7 +380,7 @@ export function WarPlayerTable({
                   key={column.key}
                   scope="col"
                   aria-sort={ariaSortFor(sortKey === column.key, sortDir)}
-                  className="px-3 py-2 text-right"
+                  className="text-right"
                 >
                   <button
                     type="button"
@@ -400,7 +400,7 @@ export function WarPlayerTable({
                 key={row.playerId}
                 className={row.isYours ? "ss-row-mine" : undefined}
               >
-                <th scope="row" className="px-3 py-2 text-left font-medium text-ink">
+                <th scope="row" className="text-left font-medium text-ink">
                   <span className="flex flex-wrap items-baseline gap-x-2">
                     <span>{row.name}</span>
                     {row.isYours && (
@@ -418,19 +418,19 @@ export function WarPlayerTable({
                       phone has it without scrolling sideways. The standalone
                       columns still exist and still scroll into view; this
                       duplicates them rather than replacing them. */}
-                  <span className="mt-0.5 block text-[11px] font-normal text-ink-subtle sm:hidden">
+                  <span className="mt-1 block text-xs font-normal text-ink-subtle sm:hidden">
                     {row.position}
                     {row.positionRank}, {row.team ?? "no team"}, {ownerLabel(row.owner)},{" "}
                     {WAR_TIER_LABEL[row.tier]}
                   </span>
                 </th>
-                <td className="px-3 py-2 text-left tabular-nums text-ink-muted">
+                <td className="text-left tabular-nums text-ink-muted">
                   {row.position}
                   {row.positionRank}
                 </td>
-                <td className="px-3 py-2 text-left text-ink-muted">{row.team ?? "No team"}</td>
-                <td className="px-3 py-2 text-left text-ink-muted">{ownerLabel(row.owner)}</td>
-                <td className="px-3 py-2 text-left">
+                <td className="text-left text-ink-muted">{row.team ?? "No team"}</td>
+                <td className="text-left text-ink-muted">{ownerLabel(row.owner)}</td>
+                <td className="text-left">
                   <span
                     title={WAR_TIER_MEANING[row.tier]}
                     className={TIER_CLASS[row.tier]}
@@ -442,20 +442,20 @@ export function WarPlayerTable({
                 <td className="ss-fig text-right font-bold">
                   {row.war.toFixed(2)}
                 </td>
-                <td className="px-3 py-2 text-right tabular-nums text-ink-muted">
+                <td className="text-right tabular-nums text-ink-muted">
                   {row.pointsAboveReplacement.toFixed(1)}
                 </td>
-                <td className="px-3 py-2 text-right tabular-nums text-ink-muted">
+                <td className="text-right tabular-nums text-ink-muted">
                   {row.warPerWeek === null ? (
                     <span className="text-xs text-ink-subtle">Not projected</span>
                   ) : (
                     row.warPerWeek.toFixed(3)
                   )}
                 </td>
-                <td className="px-3 py-2 text-right tabular-nums text-ink-muted">
+                <td className="text-right tabular-nums text-ink-muted">
                   {row.projectedPointsPerWeek.toFixed(1)}
                 </td>
-                <td className="px-3 py-2 text-right tabular-nums text-ink">
+                <td className="text-right tabular-nums text-ink">
                   {/* Words, never a dash or a zero: no value is not the same
                       as saying he is worthless. A defender is priced by no
                       source at all (the premium standard, plan section 0). */}
@@ -469,7 +469,7 @@ export function WarPlayerTable({
             ))}
             {shown.length === 0 && (
               <tr>
-                <td colSpan={5 + COLUMNS.length} className="px-3 py-6 text-center text-sm text-ink-muted">
+                <td colSpan={5 + COLUMNS.length} className="py-12 text-left text-sm text-ink-muted">
                   No players match that search at the positions you have showing.
                 </td>
               </tr>

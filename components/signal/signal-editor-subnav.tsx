@@ -16,8 +16,8 @@ export function SignalEditorSubNav() {
   const chip = (active: boolean) =>
     `inline-flex min-h-[44px] shrink-0 items-center border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
       active
-        ? "border-line bg-ink text-ground"
-        : "border-line text-ink hover:bg-wash"
+        ? "border-line-soft bg-ink text-ground"
+        : "border-line-soft text-ink hover:bg-wash"
     }`;
 
   const overviewActive = pathname === "/my-beacon/signal";

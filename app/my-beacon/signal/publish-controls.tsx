@@ -55,7 +55,7 @@ export function PublishControls({
   const isLive = status === "published" && visibility === "public";
 
   return (
-    <div className="border-t-[3px] border-line pt-5">
+    <div>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <p className="text-sm font-medium text-ink">Publish status</p>
@@ -78,7 +78,7 @@ export function PublishControls({
         </button>
       </div>
 
-      <fieldset className="mt-5 border-t border-line pt-5">
+      <fieldset className="mt-6">
         <legend className="text-sm font-medium text-ink">Who can see it</legend>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           <VisibilityOption

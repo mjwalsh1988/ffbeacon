@@ -78,7 +78,7 @@ function ExternalLink({ href, children }: { href: string; children: ReactNode })
 export default function PrivacyPage() {
   return (
     <main id="main">
-      <PageBody width="reading">
+      <PageBody>
         <PageMasthead
           eyebrow="Legal"
           title="Privacy Policy"
@@ -88,7 +88,7 @@ export default function PrivacyPage() {
             </>
           }
         />
-        <article className="mt-10 max-w-[780px] space-y-12 text-[18px] leading-[1.6] text-ink-muted">
+        <article className="mt-8 space-y-12 text-[18px] leading-[1.6] text-ink-muted">
           <p>
             This Privacy Policy describes what information {SITE.name}, operated by{" "}
             {OPERATOR} (&quot;we&quot;, &quot;us&quot;), collects when you visit the
@@ -107,11 +107,11 @@ export default function PrivacyPage() {
           </p>
 
           <section className="ss-section" aria-labelledby="what">
-            <h2 id="what" className="ss-display text-[32px] text-ink sm:text-[40px]">
+            <h2 id="what" className="ss-display text-[28px] text-ink sm:text-[32px]">
               1. Information we collect
             </h2>
 
-            <h3 className="mt-8 text-[22px] font-bold leading-snug text-ink">
+            <h3 className="ss-display mt-8 text-[22px] text-ink sm:text-[24px]">
               Account information
             </h3>
             <p className="mt-2">
@@ -121,7 +121,7 @@ export default function PrivacyPage() {
               password.
             </p>
 
-            <h3 className="mt-8 text-[22px] font-bold leading-snug text-ink">
+            <h3 className="ss-display mt-8 text-[22px] text-ink sm:text-[24px]">
               Profile information
             </h3>
             <p className="mt-2">
@@ -133,7 +133,7 @@ export default function PrivacyPage() {
               calendar, contacts, or any Discord server or message content.
             </p>
 
-            <h3 className="mt-8 text-[22px] font-bold leading-snug text-ink">
+            <h3 className="ss-display mt-8 text-[22px] text-ink sm:text-[24px]">
               Preferences and product data
             </h3>
             <p className="mt-2">
@@ -143,7 +143,7 @@ export default function PrivacyPage() {
               and in the games, and email digest opt-in.
             </p>
 
-            <h3 className="mt-8 text-[22px] font-bold leading-snug text-ink">
+            <h3 className="ss-display mt-8 text-[22px] text-ink sm:text-[24px]">
               Content you post
             </h3>
             <p className="mt-2">
@@ -155,7 +155,7 @@ export default function PrivacyPage() {
               choose to include with them.
             </p>
 
-            <h3 className="mt-8 text-[22px] font-bold leading-snug text-ink">
+            <h3 className="ss-display mt-8 text-[22px] text-ink sm:text-[24px]">
               Sleeper league data
             </h3>
             <p className="mt-2">
@@ -168,7 +168,7 @@ export default function PrivacyPage() {
               public league data too; only do that where it is appropriate.
             </p>
 
-            <h3 className="mt-8 text-[22px] font-bold leading-snug text-ink">
+            <h3 className="ss-display mt-8 text-[22px] text-ink sm:text-[24px]">
               Ranking boards
             </h3>
             <p className="mt-2">
@@ -181,7 +181,7 @@ export default function PrivacyPage() {
               48 hours of their last change.
             </p>
 
-            <h3 className="mt-8 text-[22px] font-bold leading-snug text-ink">
+            <h3 className="ss-display mt-8 text-[22px] text-ink sm:text-[24px]">
               Assistant questions
             </h3>
             <p className="mt-2">
@@ -194,7 +194,7 @@ export default function PrivacyPage() {
               model provider.
             </p>
 
-            <h3 className="mt-8 text-[22px] font-bold leading-snug text-ink">
+            <h3 className="ss-display mt-8 text-[22px] text-ink sm:text-[24px]">
               Donations
             </h3>
             <p className="mt-2">
@@ -230,7 +230,7 @@ export default function PrivacyPage() {
               on the order.
             </p>
 
-            <h3 className="mt-8 text-[22px] font-bold leading-snug text-ink">
+            <h3 className="ss-display mt-8 text-[22px] text-ink sm:text-[24px]">
               Cookies and similar storage
             </h3>
             <p className="mt-2">
@@ -250,7 +250,7 @@ export default function PrivacyPage() {
               settings; clearing them signs you out and resets your preferences.
             </p>
 
-            <h3 id="advertising" className="mt-8 text-[22px] font-bold leading-snug text-ink">
+            <h3 id="advertising" className="ss-display mt-8 text-[22px] text-ink sm:text-[24px]">
               Advertising
             </h3>
             <p className="mt-2">
@@ -290,7 +290,7 @@ export default function PrivacyPage() {
               on.
             </p>
 
-            <h3 className="mt-8 text-[22px] font-bold leading-snug text-ink">
+            <h3 className="ss-display mt-8 text-[22px] text-ink sm:text-[24px]">
               Technical and abuse-prevention data
             </h3>
             <p className="mt-2">
@@ -307,7 +307,7 @@ export default function PrivacyPage() {
               reversed back to an IP.
             </p>
 
-            <h3 className="mt-8 text-[22px] font-bold leading-snug text-ink">
+            <h3 className="ss-display mt-8 text-[22px] text-ink sm:text-[24px]">
               Analytics
             </h3>
             <p className="mt-2">
@@ -352,7 +352,7 @@ export default function PrivacyPage() {
               either way.
             </p>
 
-            <h3 className="mt-8 text-[22px] font-bold leading-snug text-ink">
+            <h3 className="ss-display mt-8 text-[22px] text-ink sm:text-[24px]">
               Discord polls
             </h3>
             <p className="mt-2">
@@ -364,7 +364,7 @@ export default function PrivacyPage() {
           </section>
 
           <section className="ss-section" aria-labelledby="why">
-            <h2 id="why" className="ss-display text-[32px] text-ink sm:text-[40px]">
+            <h2 id="why" className="ss-display text-[28px] text-ink sm:text-[32px]">
               2. Why we collect it, and our legal basis
             </h2>
             <ul role="list" className="mt-4 list-none pl-0 [&>li]:border-b [&>li]:border-line [&>li]:py-3">
@@ -412,7 +412,7 @@ export default function PrivacyPage() {
           </section>
 
           <section className="ss-section" aria-labelledby="who">
-            <h2 id="who" className="ss-display text-[32px] text-ink sm:text-[40px]">
+            <h2 id="who" className="ss-display text-[28px] text-ink sm:text-[32px]">
               3. Who we share it with
             </h2>
             <p className="mt-3">
@@ -502,7 +502,7 @@ export default function PrivacyPage() {
           </section>
 
           <section className="ss-section" aria-labelledby="transfers">
-            <h2 id="transfers" className="ss-display text-[32px] text-ink sm:text-[40px]">
+            <h2 id="transfers" className="ss-display text-[28px] text-ink sm:text-[32px]">
               4. Where your data is processed
             </h2>
             <p className="mt-3">
@@ -516,7 +516,7 @@ export default function PrivacyPage() {
           </section>
 
           <section className="ss-section" aria-labelledby="google">
-            <h2 id="google" className="ss-display text-[32px] text-ink sm:text-[40px]">
+            <h2 id="google" className="ss-display text-[28px] text-ink sm:text-[32px]">
               5. Google API Services User Data Policy
             </h2>
             <p className="mt-3">
@@ -536,7 +536,7 @@ export default function PrivacyPage() {
           </section>
 
           <section className="ss-section" aria-labelledby="retention">
-            <h2 id="retention" className="ss-display text-[32px] text-ink sm:text-[40px]">
+            <h2 id="retention" className="ss-display text-[28px] text-ink sm:text-[32px]">
               6. How long we keep it
             </h2>
             <ul role="list" className="mt-4 list-none pl-0 [&>li]:border-b [&>li]:border-line [&>li]:py-3">
@@ -591,7 +591,7 @@ export default function PrivacyPage() {
           </section>
 
           <section className="ss-section" aria-labelledby="rights">
-            <h2 id="rights" className="ss-display text-[32px] text-ink sm:text-[40px]">
+            <h2 id="rights" className="ss-display text-[28px] text-ink sm:text-[32px]">
               7. Your rights and choices
             </h2>
             <p className="mt-3">Whoever and wherever you are, you can:</p>
@@ -636,7 +636,7 @@ export default function PrivacyPage() {
           </section>
 
           <section className="ss-section" aria-labelledby="security">
-            <h2 id="security" className="ss-display text-[32px] text-ink sm:text-[40px]">
+            <h2 id="security" className="ss-display text-[28px] text-ink sm:text-[32px]">
               8. Security
             </h2>
             <p className="mt-3">
@@ -657,7 +657,7 @@ export default function PrivacyPage() {
           </section>
 
           <section className="ss-section" aria-labelledby="children">
-            <h2 id="children" className="ss-display text-[32px] text-ink sm:text-[40px]">
+            <h2 id="children" className="ss-display text-[28px] text-ink sm:text-[32px]">
               9. Children
             </h2>
             <p className="mt-3">
@@ -669,7 +669,7 @@ export default function PrivacyPage() {
           </section>
 
           <section className="ss-section" aria-labelledby="changes">
-            <h2 id="changes" className="ss-display text-[32px] text-ink sm:text-[40px]">
+            <h2 id="changes" className="ss-display text-[28px] text-ink sm:text-[32px]">
               10. Changes to this Policy
             </h2>
             <p className="mt-3">
@@ -681,7 +681,7 @@ export default function PrivacyPage() {
           </section>
 
           <section className="ss-section" aria-labelledby="contact">
-            <h2 id="contact" className="ss-display text-[32px] text-ink sm:text-[40px]">
+            <h2 id="contact" className="ss-display text-[28px] text-ink sm:text-[32px]">
               11. Contact
             </h2>
             <p className="mt-3">

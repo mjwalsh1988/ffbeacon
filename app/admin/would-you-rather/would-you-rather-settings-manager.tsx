@@ -218,17 +218,17 @@ export function WouldYouRatherSettingsManager({
           onChange={(id) => patch({ discord: { ...settings.discord, webhook_id: id } })}
         />
 
-        <fieldset className="border-t-3 border-line pt-4">
+        <fieldset>
           <legend className="px-1 text-xs font-medium text-ink">
             A channel per league type
           </legend>
-          <p className="mb-3 text-[11px] leading-relaxed text-ink-subtle">
+          <p className="mb-3 text-xs leading-relaxed text-ink-subtle">
             Point each type at the room that plays it. A redraft manager reading a
             dynasty trade has no way to price it. Each scheduled time still posts
             one trade; this only decides where that trade lands. A type with no
             channel here and no fallback is never picked.
           </p>
-          <div className="space-y-4">
+          <div className="space-y-6">
             {WYR_ROUTE_CATEGORIES.map((category) => (
               <WebhookSelect
                 key={category}
@@ -248,7 +248,7 @@ export function WouldYouRatherSettingsManager({
               />
             ))}
           </div>
-          <p className="mt-4 text-[11px] leading-relaxed text-ink-subtle">
+          <p className="mt-4 text-xs leading-relaxed text-ink-subtle">
             Webhooks are added and edited at{" "}
             <span className="text-ink">/admin/system/webhooks</span>. The URL itself
             is a secret and is never sent to this page. A webhook switched off there
@@ -275,7 +275,7 @@ export function WouldYouRatherSettingsManager({
           onChange={(ids) => patch({ discord: { ...settings.discord, mention_role_ids: ids } })}
         />
 
-        <p className="text-xs leading-relaxed text-ink-muted border-t-3 border-line pt-4">
+        <p className="text-xs leading-relaxed text-ink-muted">
           <span className="font-medium text-ink">Current schedule: </span>
           {settings.discord.enabled
             ? describeSchedule(settings.discord.post_hours)
@@ -291,7 +291,7 @@ export function WouldYouRatherSettingsManager({
       </Group>
 
       {/* ---------- Save ---------- */}
-      <div className="flex flex-wrap items-center gap-3 border-t border-line pt-5">
+      <div className="flex flex-wrap items-center gap-3 border-t border-line pt-6">
         {/*
           Disabled only while the request is in flight, never merely because
           nothing has changed. Disabling on `!dirty` meant a successful save
@@ -334,10 +334,8 @@ export function WouldYouRatherSettingsManager({
 
       {status && (
         <p
-          className={`flex items-start gap-2 border-t-3 pt-3 text-sm font-semibold leading-relaxed ${
-            status.tone === "ok"
-              ? "border-line text-ink"
-              : "border-flare-ink text-signal-danger"
+          className={`flex items-start gap-2 text-sm font-semibold leading-relaxed ${
+            status.tone === "ok" ? "text-ink" : "text-signal-danger"
           }`}
         >
           {status.tone === "ok" ? (
@@ -406,7 +404,7 @@ export function WouldYouRatherSettingsManager({
             <Send aria-hidden="true" className="h-4 w-4" />
             {running ? "Working" : "Post a poll to Discord now"}
           </button>
-          <p className="mt-1.5 max-w-xl text-[11px] leading-relaxed text-ink-subtle">
+          <p className="mt-2 max-w-xl text-xs leading-relaxed text-ink-subtle">
             Sends a real poll, and is not rate limited: press it as many times as
             you want and each press sends a different trade. The once-per-hour rule
             applies to the scheduled post only. It needs posting turned on and
@@ -430,10 +428,10 @@ function Group({
   children: React.ReactNode;
 }) {
   return (
-    <fieldset className="border-t-3 border-line pt-4">
+    <fieldset className="border-t border-line pt-6">
       <legend className="px-1 text-sm font-semibold text-ink">{legend}</legend>
       {note && <p className="mb-4 max-w-2xl text-xs leading-relaxed text-ink-muted">{note}</p>}
-      <div className="space-y-4">{children}</div>
+      <div className="space-y-6">{children}</div>
     </fieldset>
   );
 }
@@ -465,7 +463,7 @@ function Toggle({
         <span className="text-sm text-ink">{label}</span>
       </label>
       {hint && (
-        <p id={hintId} className="ml-8 text-[11px] leading-relaxed text-ink-subtle">
+        <p id={hintId} className="ml-8 text-xs leading-relaxed text-ink-subtle">
           {hint}
         </p>
       )}
@@ -527,7 +525,7 @@ function NumberField({
         className={inputCls}
       />
       {hint && (
-        <p id={hintId} className="mt-1 text-[11px] leading-relaxed text-ink-subtle">
+        <p id={hintId} className="mt-1 text-xs leading-relaxed text-ink-subtle">
           {hint}
         </p>
       )}
@@ -581,7 +579,7 @@ function WebhookSelect({
           </option>
         ))}
       </select>
-      <p id={hintId} className="mt-1 text-[11px] leading-relaxed text-ink-subtle">
+      <p id={hintId} className="mt-1 text-xs leading-relaxed text-ink-subtle">
         {hint}
       </p>
     </div>
@@ -617,7 +615,7 @@ function PostHours({
       <legend className="text-xs font-medium text-ink-subtle">
         Times of day to post, Eastern
       </legend>
-      <p id={`${groupId}-hint`} className="mt-1 text-[11px] leading-relaxed text-ink-subtle">
+      <p id={`${groupId}-hint`} className="mt-1 text-xs leading-relaxed text-ink-subtle">
         Tick as many as you want. How many you tick is the frequency: three ticks is
         three posts a day, one tick is once a day at that time.
       </p>
@@ -710,7 +708,7 @@ function RoleIds({ ids, onChange }: { ids: string[]; onChange: (ids: string[]) =
         placeholder="e.g. 123456789012345678"
         className={inputCls}
       />
-      <p id={hintId} className="mt-1 text-[11px] leading-relaxed text-ink-subtle">
+      <p id={hintId} className="mt-1 text-xs leading-relaxed text-ink-subtle">
         Comma separated. Only the roles listed here can be pinged; @everyone and
         @here are refused by the client no matter what the message says.
       </p>
@@ -718,7 +716,7 @@ function RoleIds({ ids, onChange }: { ids: string[]; onChange: (ids: string[]) =
         <p
           id={errorId}
           role="alert"
-          className="mt-1 text-[11px] leading-relaxed text-signal-danger"
+          className="mt-1 text-xs leading-relaxed text-signal-danger"
         >
           {bad}
         </p>

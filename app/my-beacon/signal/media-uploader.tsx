@@ -168,7 +168,7 @@ export function MediaUploader({
   };
 
   return (
-    <div className="border-t-[3px] border-line pt-5">
+    <div>
       <p className="ss-field-label !mb-0">{label}</p>
       <p className="mt-1 text-sm text-ink-subtle">{hint}</p>
 
@@ -185,7 +185,7 @@ export function MediaUploader({
         ) : (
           <div
             aria-hidden="true"
-            className="h-28 w-full border-2 border-dashed border-line"
+            className="h-28 w-full border border-dashed border-line"
           />
         )}
       </div>

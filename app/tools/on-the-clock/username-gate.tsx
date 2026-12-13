@@ -148,7 +148,7 @@ export function UsernameGate({
         // the only way a 16px checkbox reaches the tap-target minimum.
         <label
           htmlFor={saveId}
-          className="mt-3 inline-flex min-h-11 cursor-pointer items-center gap-2.5 py-2 text-base text-ink"
+          className="mt-3 inline-flex min-h-11 cursor-pointer items-center gap-3 py-2 text-base text-ink"
         >
           <input
             id={saveId}

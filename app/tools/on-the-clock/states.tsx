@@ -53,7 +53,7 @@ export function EmptyCard({
 }) {
   const Heading = (`h${headingLevel}` as const) as "h2" | "h3" | "h4";
   return (
-    <div className="flex items-start gap-4 border-t-3 border-line py-6">
+    <div className="flex items-start gap-4 py-12">
       <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center text-ink">
         <Inbox className="h-6 w-6" />
       </span>
@@ -98,7 +98,7 @@ export function NotStartedCard({
   // the entire contents of a view.
   const Heading = (`h${headingLevel}` as const) as "h2" | "h3" | "h4";
   return (
-    <div className="border-t-3 border-line py-6 sm:py-8">
+    <div className="py-12">
       <div className="flex items-start gap-4">
         <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center text-ink">
           <Icon className="h-6 w-6" />

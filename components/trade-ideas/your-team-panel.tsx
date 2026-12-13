@@ -46,7 +46,7 @@ function Tile({
         ? "text-accent"
         : "text-ink";
   return (
-    <div className="border-t-2 border-line py-2">
+    <div className="border-t border-line-soft py-3">
       <dt className="ss-label text-ink-subtle">
         {label}
       </dt>
@@ -62,7 +62,7 @@ function Tile({
       >
         {value}
         {sub && (
-          <span className="mt-0.5 block font-sans text-xs font-normal leading-tight text-ink-subtle">
+          <span className="mt-0.5 block font-sans text-xs font-normal text-ink-subtle">
             {sub}
           </span>
         )}
@@ -129,7 +129,7 @@ export function YourTeamPanel({
           sub="From here on"
           accent="accent"
         />
-        <div className="col-span-2 border-t-2 border-line py-2">
+        <div className="col-span-2 border-t border-line-soft py-3">
           <dt className="ss-label text-ink-subtle">
             Weakest starting slot
           </dt>

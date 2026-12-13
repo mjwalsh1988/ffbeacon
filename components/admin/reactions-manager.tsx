@@ -127,7 +127,7 @@ export function ReactionsManager({ initial }: { initial: ReactionType[] }) {
       {region}
 
       {list.length === 0 ? (
-        <p className="text-sm text-ink-muted border-t-3 border-line pt-4">
+        <p className="text-sm text-ink-muted">
           No reactions yet. Add the first reaction below.
         </p>
       ) : (
@@ -135,7 +135,7 @@ export function ReactionsManager({ initial }: { initial: ReactionType[] }) {
           {list.map((rt, i) => (
             <li
               key={rt.id}
-              className="border-t-3 border-line pt-4"
+              className="border-t border-line-soft pt-4"
             >
               {editing?.mode === "edit" && editing.id === rt.id ? (
                 <ReactionForm
@@ -408,7 +408,7 @@ function ReactionForm({
       {error && (
         <p
           role="alert"
-          className="text-sm text-ink border-t-3 border-flare-ink pt-3"
+          className="text-sm text-ink border-l-2 border-flare-ink pl-3"
         >
           {error}
         </p>

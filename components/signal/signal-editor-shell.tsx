@@ -25,7 +25,7 @@ export function SignalEditorShell({
         <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
           {title}
         </h2>
-        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-muted">
+        <p className="mt-4 max-w-2xl text-sm leading-relaxed text-ink-muted">
           {description}
         </p>
       </header>

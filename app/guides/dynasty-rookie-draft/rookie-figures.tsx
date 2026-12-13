@@ -37,7 +37,7 @@ const CYAN = "rgb(var(--c-accent))";
 
 const HERO = "font-mono text-4xl font-black leading-none tabular-nums text-ink sm:text-5xl";
 const FIGURE = "font-mono text-2xl font-black leading-none tabular-nums text-ink sm:text-3xl";
-const LABEL = "text-[10px] font-semibold uppercase tracking-wide text-ink-subtle";
+const LABEL = "text-xs font-semibold uppercase tracking-wide text-ink-subtle";
 const NOTE = "text-xs leading-relaxed text-ink-muted";
 const LINK = "font-medium text-accent underline underline-offset-2 hover:text-accent/80";
 /** A player's name in a ruled row: a 44px target that still truncates. */
@@ -235,7 +235,7 @@ export function DraftMonthFigure({ facts }: { facts: RookieDraftFacts }) {
         </DataTable>
       }
     >
-      <div className="grid gap-5 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)] sm:items-end">
+      <div className="grid gap-6 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)] sm:items-end">
         <p>
           <span className={`block ${HERO}`}>{facts.byEndOfMayPct}%</span>
           <span className={`mt-2 block ${LABEL}`}>Started by May 31</span>
@@ -251,13 +251,13 @@ export function DraftMonthFigure({ facts }: { facts: RookieDraftFacts }) {
               <span className="whitespace-nowrap font-mono text-xs font-bold tabular-nums text-ink sm:text-sm">
                 {s.pct === 0 && s.count > 0 ? "<1%" : `${s.pct}%`}
               </span>
-              <span aria-hidden="true" className="mt-1 flex h-28 w-full items-end border-b-2 border-line sm:h-32">
+              <span aria-hidden="true" className="mt-1 flex h-28 w-full items-end border-b border-line sm:h-32">
                 <span
                   className={`block w-full ${s.pct === top ? "bg-lamp" : "bg-wash"}`}
                   style={{ height: `${top > 0 ? Math.max(2, (100 * s.pct) / top) : 0}%` }}
                 />
               </span>
-              <span className="mt-1.5 w-full truncate text-center text-[10px] font-medium text-ink-muted sm:text-[11px]">
+              <span className="mt-1.5 w-full truncate text-center text-xs font-medium text-ink-muted sm:text-xs">
                 {/* A phone has room for three letters. The short form is for
                     the eye only; a screen reader gets the whole month. */}
                 <span aria-hidden="true" className="sm:hidden">
@@ -450,7 +450,7 @@ export function PriceCalendarFigure() {
         </DataTable>
       }
     >
-      <div aria-hidden="true" className="grid grid-cols-12 gap-0.5 text-center font-mono text-[10px] text-ink-subtle">
+      <div aria-hidden="true" className="grid grid-cols-12 gap-0.5 text-center font-mono text-xs text-ink-subtle">
         {MONTH_INITIALS.map((m, i) => (
           <span key={i}>{m}</span>
         ))}
@@ -472,7 +472,7 @@ export function PriceCalendarFigure() {
               p.move === "Rising" ? "border-line bg-wash" : "border-line bg-wash"
             }`}
           >
-            <span className="block font-mono text-[11px] uppercase tracking-[0.14em] text-ink-subtle">{p.months}</span>
+            <span className="block font-mono text-xs uppercase tracking-[0.14em] text-ink-subtle">{p.months}</span>
             <span className="mt-1 flex flex-wrap items-baseline gap-x-2">
               <span className="text-lg font-black text-ink">{p.move}</span>
               <span className="text-xs font-semibold text-ink-muted">{p.name}</span>
@@ -572,7 +572,7 @@ export function PriceHistoryFigure({ market, history }: { market: PickMarket; hi
       <svg
         aria-hidden="true"
         viewBox={`0 0 ${W} ${H}`}
-        className="pointer-events-none mt-5 block h-auto w-full"
+        className="pointer-events-none mt-4 block h-auto w-full"
         preserveAspectRatio="xMidYMid meet"
       >
         {[0.25, 0.5, 0.75].map((f) => (
@@ -587,11 +587,11 @@ export function PriceHistoryFigure({ market, history }: { market: PickMarket; hi
           <rect x={secondPts[secondPts.length - 1].x - 5} y={secondPts[secondPts.length - 1].y - 5} width="10" height="10" fill={CYAN} />
         ) : null}
       </svg>
-      <div aria-hidden="true" className="mt-1 flex justify-between font-mono text-[10px] text-ink-subtle">
+      <div aria-hidden="true" className="mt-1 flex justify-between font-mono text-xs text-ink-subtle">
         <span>{weekDate(first.week)}</span>
         <span>{weekDate(last.week)}</span>
       </div>
-      <ul role="list" aria-hidden="true" className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-medium text-ink-muted">
+      <ul role="list" aria-hidden="true" className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium text-ink-muted">
         <li className="flex items-center gap-1.5">
           <svg width="18" height="8" viewBox="0 0 18 8" className="pointer-events-none">
             <line x1="0" y1="4" x2="18" y2="4" stroke={PURPLE} strokeWidth="2.5" />
@@ -678,15 +678,15 @@ export function ClassBoardFigure({ board }: { board: ClassBoard }) {
           <Readout key={b.label} value={b.stdev === null ? "Not measured" : `${b.stdev.toFixed(1)}`} label={b.label} />
         ))}
       </dl>
-      <ol role="list" className="mt-6 divide-y divide-line border-y border-line">
+      <ol role="list" className="mt-6 divide-y divide-line-soft border-y border-line-soft">
         {board.players.map((p) => {
           const lo = Math.max(1, p.adp - (p.stdev ?? 0));
           const hi = p.adp + (p.stdev ?? 0);
           return (
-            <li key={p.rank} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 py-1.5 sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)_5.5rem]">
+            <li key={p.rank} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 py-2 sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)_5.5rem]">
               <span className="flex min-w-0 items-center gap-2">
-                <span className="w-5 shrink-0 font-mono text-[11px] tabular-nums text-ink-subtle">{p.rank}</span>
-                <span className={`shrink-0 border px-1 font-mono text-[10px] font-bold ${POSITION_CHIP[p.position]}`}>
+                <span className="w-5 shrink-0 font-mono text-xs tabular-nums text-ink-subtle">{p.rank}</span>
+                <span className={`shrink-0 border px-1 font-mono text-xs font-bold ${POSITION_CHIP[p.position]}`}>
                   {p.position}
                 </span>
                 {p.slug ? (
@@ -701,7 +701,7 @@ export function ClassBoardFigure({ board }: { board: ClassBoard }) {
               </span>
               <span className="text-right sm:order-3">
                 <span className="block font-mono text-lg font-black leading-none tabular-nums text-ink">{pickLabel(p.adp)}</span>
-                <span className="mt-0.5 block whitespace-nowrap font-mono text-[10px] tabular-nums text-ink-subtle">
+                <span className="mt-0.5 block whitespace-nowrap font-mono text-xs tabular-nums text-ink-subtle">
                   {p.earliest} to {p.latest}
                 </span>
               </span>
@@ -768,7 +768,7 @@ export function QbGapFigure({ gap }: { gap: QbGap }) {
         </DataTable>
       }
     >
-      <ul role="list" className="divide-y divide-line border-y border-line">
+      <ul role="list" className="divide-y divide-line-soft border-y border-line-soft">
         {gap.rows.map((r) => (
           <li key={r.name} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5 py-2 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)_auto]">
             {r.slug ? (

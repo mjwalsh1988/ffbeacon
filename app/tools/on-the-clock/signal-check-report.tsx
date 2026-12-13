@@ -41,7 +41,7 @@ export function SignalCheckReport({
 }) {
   if (loading) {
     return (
-      <div className="flex items-center gap-2 border-t-3 border-line py-5 text-base text-ink-muted">
+      <div className="flex items-center gap-2 py-6 text-base text-ink-muted">
         <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none text-ink" />
         Running this trade through Signal Check.
       </div>
@@ -50,7 +50,7 @@ export function SignalCheckReport({
 
   if (error) {
     return (
-      <p className="border-t-3 border-line py-3 text-base font-semibold text-signal-danger">
+      <p className="border-l-2 border-line py-3 pl-3 text-base font-semibold text-signal-danger">
         {error}
       </p>
     );
@@ -60,7 +60,7 @@ export function SignalCheckReport({
 
   return (
     <div
-      className="border-t-6 border-line pt-4"
+      className="ss-section"
     >
       <p className="ss-kicker flex items-center gap-1.5">
         <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5" />
@@ -74,7 +74,7 @@ export function SignalCheckReport({
 
       <dl className="mt-4 grid gap-3 sm:grid-cols-2">
         {view.sides.map((side) => (
-          <div key={side.side} className="border-t-3 border-line pt-2.5">
+          <div key={side.side} className="border-t border-line-soft pt-3">
             <dt className="ss-label font-semibold text-ink-subtle">
               {side.teamLabel ?? (side.side === "a" ? "Side A" : "Side B")}
               {view.winnerSide === side.side ? " (wins the value)" : ""}

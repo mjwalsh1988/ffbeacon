@@ -29,7 +29,7 @@ function Price({ cents }: { cents: number }) {
   const dollars = Math.floor(cents / 100);
   const rest = String(cents % 100).padStart(2, "0");
   return (
-    <p className="ss-display leading-none tabular-nums text-ink">
+    <p className="ss-display tabular-nums text-ink">
       <span className="text-6xl">${dollars.toLocaleString("en-US")}</span>
       <span className="align-top text-3xl">.{rest}</span>
     </p>
@@ -47,7 +47,7 @@ function TierRow({
 }) {
   return (
     <li
-      className={`flex flex-col gap-4 pt-4 ${lead ? "border-t-6" : "border-t-3"} border-line`}
+      className={`flex flex-col gap-4 pt-4 ${lead ? "border-t border-line-strong" : "border-t border-line"}`}
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <p className="text-lg font-bold text-ink">{product.name}</p>
@@ -96,7 +96,7 @@ export function PostDraftOffer({
       {!booked && <OfferView placement="on-the-clock" />}
 
       <div className="relative">
-        <p className="ss-kicker flex items-center gap-2.5">
+        <p className="ss-kicker flex items-center gap-3">
           <PenLine aria-hidden="true" className="h-4 w-4 shrink-0" />
           Personal Team Review
         </p>
@@ -124,7 +124,7 @@ export function PostDraftOffer({
                 />
               ))}
             </ul>
-            <ul role="list" className="mt-5 grid gap-2 sm:grid-cols-3">
+            <ul role="list" className="mt-6 grid gap-2 sm:grid-cols-3">
               {[
                 "Written by hand from your league's own numbers",
                 "Delivered to your My Beacon portal, and you keep it for good",

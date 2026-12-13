@@ -15,9 +15,9 @@ export default async function CouponsPage() {
   const admin = createAdminClient();
   const [coupons, products] = await Promise.all([loadAllCoupons(admin), loadActiveProducts(admin)]);
   return (
-    <div className="mx-auto max-w-5xl">
+    <div>
       <h1 className="ss-display text-[clamp(40px,5vw,64px)]">Coupons</h1>
-      <p className="mt-2 max-w-2xl text-sm text-ink-muted">
+      <p className="mt-4 max-w-2xl text-sm text-ink-muted">
         A code a customer types at checkout. A code that covers the whole price makes the review free and skips
         payment.
       </p>

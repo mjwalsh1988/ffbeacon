@@ -91,7 +91,7 @@ export function ChartFigure({
 }) {
   const Title = (`h${titleLevel}` as const) as "h3" | "h4" | "h5";
   return (
-    <figure className="border-t-3 border-line pt-3">
+    <figure>
       <figcaption>
         <Title className="text-[17px] font-bold text-ink">{title}</Title>
         {description && (
@@ -229,7 +229,7 @@ export function makeScale(min: number, max: number, from: number, to: number) {
  */
 export function ChartEmpty({ children }: { children: ReactNode }) {
   return (
-    <p className="border-2 border-dashed border-line px-4 py-6 text-[15px] text-ink-muted">
+    <p className="py-12 text-[15px] text-ink-muted">
       {children}
     </p>
   );

@@ -98,7 +98,7 @@ export function FormatSpectrumFigure() {
             >
               {f.name}
             </a>
-            <span className="mt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+            <span className="mt-1 text-xs font-semibold uppercase tracking-[0.14em] text-ink-subtle">
               Kept: {f.kept}
             </span>
             {/* The meter repeats the words above it. Decorative. */}
@@ -145,7 +145,7 @@ const SLOTS: { slot: string; label: string; takes: Pos[]; href: string }[] = [
 
 export function LineupSlotsFigure() {
   return (
-    <figure className="border-t-3 border-line pt-4">
+    <figure className="border-t border-line pt-4">
       <figcaption>
         <h3 className="text-sm font-semibold text-ink">Which lineup slot takes which position</h3>
         <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
@@ -190,7 +190,7 @@ export function LineupSlotsFigure() {
                     className="inline-flex min-h-11 min-w-11 flex-col justify-center hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                   >
                     <span className="font-mono font-semibold text-ink">{s.slot}</span>
-                    <span className="text-[11px] text-ink-subtle">{s.label}</span>
+                    <span className="text-xs text-ink-subtle">{s.label}</span>
                   </a>
                 </th>
                 {POSITIONS.map((p) => {
@@ -199,7 +199,7 @@ export function LineupSlotsFigure() {
                     <td key={p} className="!text-center">
                       <span
                         aria-hidden="true"
-                        className={`inline-block h-3 w-3 border-2 border-line ${
+                        className={`inline-block h-3 w-3 border border-line ${
                           yes ? "bg-ink" : ""
                         }`}
                       />
@@ -293,7 +293,7 @@ export function SnakeDraftFigure() {
       <ol role="list" className="space-y-3">
         {rounds.map((r, i) => (
           <li key={r.label}>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-subtle">
               {r.label}
             </p>
             {/* The grid draws the order. It is aria-hidden because twelve cells
@@ -304,7 +304,7 @@ export function SnakeDraftFigure() {
                 return (
                   <span
                     key={team}
-                    className={`flex h-7 items-center justify-center font-mono text-[10px] tabular-nums sm:text-xs ${
+                    className={`flex h-7 items-center justify-center font-mono text-xs tabular-nums ${
                       mine
                         ? "bg-lamp font-bold text-on-lamp"
                         : i === 3

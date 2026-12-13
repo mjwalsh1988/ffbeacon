@@ -114,7 +114,7 @@ export function MyDraft({
                 <span className={badgeCls}>{pos}</span>
                 <span className="font-medium text-ink-muted">({items.length})</span>
               </h4>
-              <ul role="list" className="mt-1.5 border-t-3 border-line">
+              <ul role="list" className="mt-2">
                 {items.map((p) => {
                   // Name, then team and position as subtle inline text, all on one line
                   // (the sidebar is narrow, so the whole left side truncates together);
@@ -123,7 +123,7 @@ export function MyDraft({
                   return (
                     <li
                       key={p.pickNo}
-                      className="flex items-baseline justify-between gap-3 border-b border-line py-2.5"
+                      className="flex items-baseline justify-between gap-3 border-b border-line-soft py-3"
                     >
                       <span className="min-w-0 truncate">
                         <span className="font-semibold text-ink">{fullName(p)}</span>

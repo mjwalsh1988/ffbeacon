@@ -47,7 +47,7 @@ export function BoardSoFar({
     return (
       <li
         key={id}
-        className={`flex flex-wrap items-center gap-2 border-b border-line py-1.5 ${
+        className={`flex flex-wrap items-center gap-2 border-b border-line-soft py-2 last:border-b-0 ${
           isClimbing
             ? "border-l-[6px] border-l-lamp bg-wash pl-2"
             : isOpponent
@@ -79,7 +79,7 @@ export function BoardSoFar({
 
   if (!ranges) {
     return (
-      <ol className="flex flex-col gap-1">
+      <ol className="flex flex-col">
         {board.map(row)}
       </ol>
     );
@@ -89,7 +89,7 @@ export function BoardSoFar({
       {ranges.map((r) => (
         <div key={r.tier}>
           <TierBreakLine tier={r.tier} label={null} />
-          <ol start={r.start} className="flex flex-col gap-1">
+          <ol start={r.start} className="flex flex-col">
             {board.slice(r.start - 1, r.end).map((id, i) => row(id, r.start - 1 + i))}
           </ol>
         </div>

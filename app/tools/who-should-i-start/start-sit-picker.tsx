@@ -168,7 +168,7 @@ export function StartSitPicker({
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <ContextChip label="Format" value={formatDisplay} />
         <ContextChip label="Values" value={sourceDisplay ?? "-"} />
-        <p className="ml-auto text-[11px] text-ink-subtle">
+        <p className="ml-auto text-xs text-ink-subtle">
           Change format or source from the site header.
         </p>
       </div>
@@ -204,7 +204,7 @@ export function StartSitPicker({
         onCommit={addPlayer}
       />
 
-      <div className="mt-5 flex flex-wrap items-end gap-4">
+      <div className="mt-6 flex flex-wrap items-end gap-3">
         <div>
           <label htmlFor={startInputId} className="ss-field-label">
             How many of these do you start?
@@ -269,7 +269,7 @@ export function StartSitPicker({
       {/* Only rendered by a browser with scripting off. A scripted browser
           adds players through the combobox above and never needs this. */}
       <noscript>
-        <div className="mt-5 border-t border-line pt-5">
+        <div className="mt-6">
           <label htmlFor={noscriptPId} className="ss-field-label">
             Players (comma-separated names or slugs)
           </label>
@@ -314,7 +314,7 @@ function PlayerChip({
       type="button"
       onClick={onRemove}
       aria-label={`Remove ${player.name}${player.position ? `, ${positionNoun(player.position)},` : ""} from the comparison`}
-      className="group flex min-h-11 items-center gap-2 border-2 border-line py-1 pl-1 pr-3 text-sm text-ink hover:bg-wash"
+      className="group flex min-h-11 items-center gap-2 border border-line py-1 pl-1 pr-3 text-sm text-ink hover:bg-wash"
     >
       <PlayerHeadshot sleeperId={player.sleeperId} name="" size={28} />
       <span className="max-w-[10rem] truncate">
@@ -506,7 +506,7 @@ function AddPlayerCombobox({
 
       {showPanel && !showList && (
         // Sighted twin of the live status line above; plain text, no listbox.
-        <div className="absolute left-0 right-0 z-30 mt-1 flex items-center gap-2 border-2 border-line bg-field px-3 py-3 text-sm text-on-field">
+        <div className="absolute left-0 right-0 z-30 mt-1 flex items-center gap-2 border border-line bg-field px-3 py-3 text-sm text-on-field">
           {loading ? (
             <>
               <Loader2 aria-hidden="true" className="h-4 w-4 motion-safe:animate-spin" />
@@ -523,7 +523,7 @@ function AddPlayerCombobox({
           id={listboxId}
           role="listbox"
           aria-label="Player suggestions"
-          className="absolute left-0 right-0 z-30 mt-1 max-h-72 overflow-y-auto border-2 border-line bg-field text-on-field"
+          className="absolute left-0 right-0 z-30 mt-1 max-h-72 overflow-y-auto border border-line bg-field text-on-field"
         >
           {results.map((r, i) => {
               const isActive = i === activeIdx;
@@ -540,7 +540,7 @@ function AddPlayerCombobox({
                     e.preventDefault();
                     if (!isPicked) commit(r);
                   }}
-                  className={`flex items-center gap-3 border-b border-line px-3 py-2 text-sm ${
+                  className={`flex items-center gap-3 border-b border-line-soft px-3 py-2 text-sm ${
                     isPicked
                       ? "cursor-not-allowed opacity-40"
                       : isActive
@@ -558,7 +558,7 @@ function AddPlayerCombobox({
                     </span>
                   </span>
                   {isPicked && (
-                    <span className="shrink-0 text-[10px] uppercase tracking-wide text-ink-subtle">
+                    <span className="shrink-0 text-xs uppercase tracking-wide text-ink-subtle">
                       picked
                     </span>
                   )}

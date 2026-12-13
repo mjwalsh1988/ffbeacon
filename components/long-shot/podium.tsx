@@ -30,7 +30,7 @@ export function Podium({ rows }: { rows: BoardRow[] }) {
         return (
           <li
             key={row.rank}
-            className={`flex flex-col items-center justify-end gap-2 border-t-3 border-line px-3 py-4 text-center ${p.order} ${p.height}`}
+            className={`flex flex-col items-center justify-end gap-2 border-t-2 border-line px-3 py-4 text-center ${p.order} ${p.height}`}
           >
             <span
               style={{

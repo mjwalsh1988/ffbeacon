@@ -131,7 +131,7 @@ function PairChart({ sides, edge }: { sides: BreakdownPlayer[]; edge: GroupEdge 
       {/* Column key. Decorative: every row below also names its own player in text. */}
       <div
         aria-hidden="true"
-        className="ss-label grid grid-cols-2 gap-2 border-b-3 border-line pb-2 font-semibold"
+        className="ss-label grid grid-cols-2 gap-2 border-b border-line-soft pb-2 font-semibold"
       >
         <span className="text-right">&#9664; {a.name}</span>
         <span>{b.name} &#9654;</span>
@@ -143,7 +143,7 @@ function PairChart({ sides, edge }: { sides: BreakdownPlayer[]; edge: GroupEdge 
           const width = maxAbs > 0 ? (Math.abs(c.contribution) / maxAbs) * 100 : 0;
           const name = favorsA ? a.name : b.name;
           return (
-            <li key={c.key} className="border-b border-line py-2.5">
+            <li key={c.key} className="border-b border-line-soft py-3">
               <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
                 <p className="text-sm font-medium text-ink">{c.label}</p>
                 <p className="text-[11px] text-ink-subtle">
@@ -170,7 +170,7 @@ function PairChart({ sides, edge }: { sides: BreakdownPlayer[]; edge: GroupEdge 
                 <div className="flex h-4 flex-1 justify-start">
                   {!favorsA && (
                     <div
-                      className="h-full border-2 border-line bg-ground"
+                      className="h-full border border-line bg-ground"
                       style={{ width: `${width}%` }}
                     />
                   )}
@@ -215,7 +215,7 @@ function GroupChart({ sides, edge }: { sides: BreakdownPlayer[]; edge: GroupEdge
   // without a per-instance id three copies of this heading would collide.
   const headingId = useId();
   return (
-    <section aria-labelledby={headingId} className="border-t-3 border-line pt-4">
+    <section aria-labelledby={headingId} className="border-t border-line pt-6">
       <h3
         id={headingId}
         className="ss-display flex items-center gap-2 text-[28px] text-ink"

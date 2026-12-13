@@ -430,7 +430,7 @@ async function BlueprintBody({
   return (
     <>
       {result.kind === "stale" && (
-        <p role="status" className="mt-6 border-t-3 border-line pt-3 text-sm text-ink">
+        <p role="status" className="mt-6 text-sm text-ink">
           {result.reason === "failed"
             ? "The latest rebuild failed; showing the previous blueprint."
             : "Too many blueprints were built from here in the last minute; showing the previous blueprint."}{" "}

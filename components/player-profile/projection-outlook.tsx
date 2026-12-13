@@ -36,9 +36,9 @@ export function ProjectionOutlook({
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {ng && (
-        <div className="border-t-3 border-line pt-2.5">
+        <div>
           <p className="ss-label font-semibold text-ink-subtle">
             Next game
             <span className="ml-1 normal-case tracking-normal text-ink-muted">
@@ -49,13 +49,13 @@ export function ProjectionOutlook({
           <p className="mt-0.5 font-mono text-3xl font-bold tabular-nums text-ink">
             {fmtPts(summary.nextGamePoints)}
           </p>
-          <p className="text-[11px] text-ink-subtle">
+          <p className="text-xs text-ink-subtle">
             projected {scoringLabel} points
           </p>
         </div>
       )}
 
-      <dl className="grid grid-cols-2 gap-2">
+      <dl className="grid grid-cols-2 gap-3">
         <StatReadout
           label={`${totalLabel} pts`}
           value={summary.totalPoints.toFixed(1)}
@@ -68,7 +68,7 @@ export function ProjectionOutlook({
         />
       </dl>
 
-      <p className="text-[11px] leading-relaxed text-ink-subtle">
+      <p className="text-xs leading-relaxed text-ink-subtle">
         {summary.upcomingWeeks} projected {summary.upcomingWeeks === 1 ? "week" : "weeks"}{" "}
         remaining in {summary.season}, {scoringLabel} scoring.
         {tePremiumBonus > 0 && (

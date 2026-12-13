@@ -64,7 +64,7 @@ function GapCell({
     </span>
   );
   if (!gradesLineups || team.efficiencyRank === null) {
-    return <span className="inline-flex flex-col items-end leading-tight">{rank}</span>;
+    return <span className="inline-flex flex-col items-end">{rank}</span>;
   }
   // Positive means the manager ranks better on decisions than the roster ranks
   // on points, so they are getting more out of less.

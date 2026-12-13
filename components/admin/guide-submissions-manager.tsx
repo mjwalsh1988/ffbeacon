@@ -69,7 +69,7 @@ export function GuideSubmissionsManager({ initial }: { initial: PendingSubmissio
     return (
       <>
         {region}
-        <p className="text-sm text-ink-muted border-t-3 border-line pt-4">
+        <p className="text-sm text-ink-muted">
           No pending questions right now. When a visitor submits a question from a page's
           guide, it will appear here for review.
         </p>
@@ -84,7 +84,7 @@ export function GuideSubmissionsManager({ initial }: { initial: PendingSubmissio
         {list.map((sub) => (
           <li
             key={sub.id}
-            className="border-t-3 border-line pt-4"
+            className="border-t border-line-soft pt-4"
           >
             <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
               <div className="min-w-0">
@@ -111,7 +111,7 @@ export function GuideSubmissionsManager({ initial }: { initial: PendingSubmissio
               </span>
             </div>
 
-            <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-ink border-t-3 border-line pt-4">
+            <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-ink">
               {sub.question}
             </p>
 

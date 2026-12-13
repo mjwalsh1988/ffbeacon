@@ -236,7 +236,7 @@ export default async function WouldYouRatherPage() {
             </Panel>
 
             <Panel eyebrow="Playing" title="What an account changes" headingLevel={2}>
-              <ul role="list" className="space-y-2.5 text-base leading-relaxed text-ink-muted">
+              <ul role="list" className="space-y-3 text-base leading-relaxed text-ink-muted">
                 <li>
                   {settings.guest_vote_limit === 0
                     ? "An account is needed to vote."

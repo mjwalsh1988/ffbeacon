@@ -44,7 +44,7 @@ export function LensSwitch({
 
   return (
     <div>
-      <div className="border-t-3 border-line pt-4">
+      <div className="border-t border-line pt-6">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <h3 className="text-base font-bold text-ink" id={headingId}>
             What are you trying to decide?

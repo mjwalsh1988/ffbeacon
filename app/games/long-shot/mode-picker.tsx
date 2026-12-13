@@ -29,7 +29,7 @@ export function ModePicker({
   const huDesc = useId();
   const frDesc = useId();
   const ticket =
-    "group flex min-h-[120px] w-full flex-col items-start gap-2 border-2 border-line bg-ground p-5 text-left hover:bg-wash disabled:cursor-wait disabled:opacity-70";
+    "group flex min-h-[120px] w-full flex-col items-start gap-2 border border-line bg-ground p-6 text-left hover:bg-wash disabled:cursor-wait disabled:opacity-70";
   return (
     <div>
       <div role="group" aria-label="Choose a mode" className="grid gap-4 sm:grid-cols-2">

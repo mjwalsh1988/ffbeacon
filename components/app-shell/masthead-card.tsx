@@ -1,8 +1,9 @@
 /**
  * The block every page masthead sits in. It is not a card: no border, no wash,
- * no hairline. It opens a page, so it is plain ground with compact vertical
- * padding (about 28 px above, 22 px below) so a tool's control stays inside the
- * first phone screen. The page content under it starts with its own 3 px rule.
+ * no hairline and no rule. It opens a page, so it is plain ground: the page
+ * column above it already gives the room on top (32 px, 48 from lg), and it
+ * leaves 32 px before the page content. What follows it starts without a rule
+ * of its own, because the space is the separation.
  *
  * PageMasthead is the usual way in, and most pages should use that. This exists
  * for the one masthead that cannot: the player profile puts a headshot beside
@@ -27,12 +28,16 @@ export function MastheadCard({
   return (
     <section
       aria-labelledby={labelledBy}
-      className={`pb-[22px] pt-7 ${className}`}
+      className={`pb-8 ${className}`}
     >
       {children}
     </section>
   );
 }
 
-/** The size every masthead title is set at, so the two agree. */
-export const MASTHEAD_TITLE_SIZE = "text-[clamp(44px,6vw,84px)]";
+/**
+ * The size every masthead title is set at, so the two agree. A short title
+ * and one line under it: big enough to announce the page, small enough that a
+ * tool's control is still in the first phone screen.
+ */
+export const MASTHEAD_TITLE_SIZE = "text-[clamp(36px,5vw,60px)]";

@@ -31,13 +31,13 @@ export function CalloutBlock({
   return (
     <aside
       aria-labelledby={labelId}
-      className={`my-6 border-y-[3px] border-line py-4`}
+      className={`my-6 border-l-2 border-line py-4 pl-4`}
     >
       <p id={labelId} className={`flex items-center gap-2 text-sm font-semibold ${tone.text}`}>
         {Icon && <Icon aria-hidden="true" className="h-4 w-4" />}
         {caption || "Note"}
       </p>
-      {conclusion && <p className="mt-1.5 text-sm leading-relaxed text-ink-muted sm:text-base">{conclusion}</p>}
+      {conclusion && <p className="mt-2 text-sm leading-relaxed text-ink-muted sm:text-base">{conclusion}</p>}
     </aside>
   );
 }

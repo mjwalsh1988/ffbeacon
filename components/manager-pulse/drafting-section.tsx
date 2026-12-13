@@ -174,7 +174,7 @@ function PositionalShape({
         </ChartFigure>
       )}
       {sampleSize !== null && sampleSize > 0 && (
-        <p className="mt-1 text-[11px] text-ink-subtle">{formatSample(sampleSize, "draft")}</p>
+        <p className="mt-1 text-xs text-ink-subtle">{formatSample(sampleSize, "draft")}</p>
       )}
     </div>
   );
@@ -192,7 +192,7 @@ function RookieVeteranLean({
   const applies = lens !== "redraft";
   const sampleNote = formatSample(drafting.rookieVeteranLeanSampleSize, "startup");
   return (
-    <div className="border-t border-line px-3 py-2.5">
+    <div className="border-t border-line-soft py-4">
       <h3 className="text-sm font-semibold text-ink">
         Rookie vs veteran lean
         <span className="ml-2 text-xs font-normal text-ink-subtle">(Dynasty only)</span>
@@ -211,7 +211,7 @@ function RookieVeteranLean({
               Positive means more rookies than veterans in dynasty startups.
             </span>
           </p>
-          {sampleNote && <p className="mt-1 text-[11px] text-ink-subtle">{sampleNote}</p>}
+          {sampleNote && <p className="mt-1 text-xs text-ink-subtle">{sampleNote}</p>}
         </>
       )}
     </div>

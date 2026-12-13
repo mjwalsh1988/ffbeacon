@@ -168,11 +168,11 @@ export function ProfileBoardsManager({
       <SectionEyebrow>Public profile</SectionEyebrow>
       <h2
         id={headingId}
-        className="ss-display mt-2 text-[clamp(36px,5vw,44px)]"
+        className="ss-display mt-2 text-[28px] sm:text-[32px]"
       >
         Feature boards on your profile.
       </h2>
-      <p className="mt-3 max-w-2xl text-[17px] leading-normal text-ink-muted">
+      <p className="mt-4 max-w-2xl text-[17px] leading-relaxed text-ink-muted">
         Choose which boards appear on your public FF Beacon profile, pick one as
         the headline, and order the rest. Every board is private until you turn
         it on here.
@@ -204,11 +204,11 @@ export function ProfileBoardsManager({
           </div>
 
           {featuredCount === 0 ? (
-            <p className="mt-3 border-t-[3px] border-line pt-4 text-base text-ink-muted">
+            <p className="mt-4 text-base text-ink-muted">
               No boards on your profile yet. Turn on a board below to feature it.
             </p>
           ) : (
-            <ol role="list" className="mt-3 border-t-[3px] border-line">
+            <ol role="list" className="mt-4">
               {primary && (
                 <FeaturedRow
                   key={primary.id}
@@ -243,7 +243,7 @@ export function ProfileBoardsManager({
             <h3 className="ss-label font-semibold text-ink-muted">
               Not on your profile
             </h3>
-            <ul role="list" className="mt-3 border-t-[3px] border-line">
+            <ul role="list" className="mt-4">
               {hidden.map((board) => (
                 <HiddenRow
                   key={board.id}
@@ -291,7 +291,7 @@ function FeaturedRow({
     : SECONDARY_TOP_N_DEFAULT;
   return (
     <li
-      className="flex flex-col gap-3 border-b border-line py-3 sm:flex-row sm:items-center"
+      className="flex flex-col gap-3 border-b border-line-soft py-3 sm:flex-row sm:items-center"
     >
       {/* Rank / primary marker + identity */}
       <div className="flex min-w-0 flex-1 items-center gap-3">
@@ -411,7 +411,7 @@ function HiddenRow({
   onFeature: (board: ProfileBoard) => void;
 }) {
   return (
-    <li className="flex flex-col gap-3 border-b border-line py-3 sm:flex-row sm:items-center">
+    <li className="flex flex-col gap-3 border-b border-line-soft py-3 sm:flex-row sm:items-center">
       <div className="min-w-0 flex-1">
         <p className="truncate text-[17px] font-bold text-ink">{board.name}</p>
         <p className="truncate text-sm text-ink-muted">

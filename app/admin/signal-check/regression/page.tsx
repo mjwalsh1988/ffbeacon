@@ -47,7 +47,7 @@ export default async function SignalCheckRegressionPage() {
   return (
     <>
       <SignalCheckSubnav />
-      <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
+      <div>
         <h1 className="ss-display text-[clamp(40px,5vw,64px)]">Signal Check regression</h1>
       <p className="mt-2 max-w-2xl text-sm text-ink-muted">
         Store known trades with expected outcomes and re-run them against the active ruleset or a

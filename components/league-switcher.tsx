@@ -290,7 +290,7 @@ export function LeagueSwitcher({
             ref={panelRef}
             id={panelId}
             style={{ top: anchor.top, right: anchor.right, maxHeight: anchor.maxHeight }}
-            className="fixed z-50 flex w-80 max-w-[calc(100vw-2rem)] flex-col overflow-hidden border-2 border-line bg-ground"
+            className="fixed z-50 flex w-80 max-w-[calc(100vw-2rem)] flex-col overflow-hidden border border-line bg-ground"
           >
             <div className="shrink-0 border-b border-line p-3">
               <p id={listLabelId} className="mb-2 text-xs text-ink-muted">

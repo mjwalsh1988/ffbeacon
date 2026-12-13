@@ -47,7 +47,7 @@ export function TopTier({
         {cutoffs.map((c) => (
           <li
             key={c.position}
-            className="inline-flex items-center gap-1.5 border-b border-line py-0.5 pl-1 pr-2.5 text-[11px] text-ink-muted"
+            className="inline-flex items-center gap-2 border-b border-line-soft py-0.5 pl-1 pr-3 text-xs text-ink-muted"
           >
             <PosChip position={c.position} />
             <span className="font-semibold text-ink">Top {c.cutoff}</span>
@@ -76,7 +76,7 @@ export function TopTier({
           return (
             <li
               key={row.rosterId}
-              className={`flex items-center gap-2 px-3 py-2.5 sm:gap-3 sm:px-4 ${
+              className={`flex items-center gap-2 px-3 py-3 sm:gap-3 sm:px-4 ${
                 mine ? "ss-row-mine " : ""
               }`}
             >
@@ -100,7 +100,7 @@ export function TopTier({
                     return (
                       <li
                         key={c.position}
-                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums ${
+                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 font-mono text-xs font-semibold tabular-nums ${
                           n > 0 ? "bg-wash text-ink" : "text-ink-subtle"
                         }`}
                       >

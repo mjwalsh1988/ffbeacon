@@ -44,7 +44,7 @@ export function ScoutSectionHead({
 }) {
   const t = TONES[tone];
   return (
-    <div className="flex items-center gap-3 border-t-[3px] border-line pt-3">
+    <div className="flex items-center gap-3">
       <span
         aria-hidden="true"
         className={`flex h-9 w-9 shrink-0 items-center justify-center ${t.chip}`}
@@ -57,7 +57,7 @@ export function ScoutSectionHead({
         >
           {eyebrow}
         </p>
-        <h4 id={id} className="ss-display text-[28px] text-ink sm:text-[34px]">
+        <h4 id={id} className="mt-1 text-[18px] font-bold text-ink">
           {title}
         </h4>
       </div>

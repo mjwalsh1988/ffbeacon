@@ -89,12 +89,12 @@ export function LineupControls({
   };
 
   return (
-    <div className="ss-rule-section sticky top-0 z-20 bg-ground">
+    <div className="ss-rule-section sticky top-[calc(var(--subnav-h,0px)+0.5rem)] z-20 bg-ground">
       {/* One row from sm up, two on a phone, and nothing is dropped at either
           width. The labels are sr-only because each option already reads
           "Week 8 (this week)" and "Team name (6-2)", so a visible label above
           the control would repeat what the control says. */}
-      <div className="flex flex-wrap items-center gap-2 py-3 sm:gap-3">
+      <div className="flex flex-wrap items-center gap-3 py-3">
         <div className="min-w-0 flex-1 basis-full sm:basis-0">
           <RosterSelect id="lineup-team-select" rosterId={rosterId} teams={teams} onChange={goTeam} />
         </div>
@@ -169,12 +169,12 @@ export function LineupControls({
             Same shape and same reasoning as
             components/league-schedule/schedule-controls.tsx. */}
         {prevWeek === null && (
-          <p id={FIRST_NOTE_ID} className="text-sm leading-tight text-ink-muted">
+          <p id={FIRST_NOTE_ID} className="text-sm leading-relaxed text-ink-muted">
             Week {week} is the first week of this season.
           </p>
         )}
         {nextWeek === null && (
-          <p id={LAST_NOTE_ID} className="text-sm leading-tight text-ink-muted">
+          <p id={LAST_NOTE_ID} className="text-sm leading-relaxed text-ink-muted">
             Week {week} is the last week of this season.
           </p>
         )}

@@ -360,7 +360,7 @@ function YourPulseCard({
   return (
     <section
       aria-labelledby="otc-pulse-mine"
-      className="border-t-6 border-line pt-4"
+      className="ss-section"
     >
       <h3
         id="otc-pulse-mine"

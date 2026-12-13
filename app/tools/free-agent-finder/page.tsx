@@ -217,7 +217,7 @@ export default async function FreeAgentFinderPage() {
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
 
-      <PageBody width="tool">
+      <PageBody>
         <PageMasthead
           eyebrow="Tools"
           title="Free Agent Finder"
@@ -229,8 +229,8 @@ export default async function FreeAgentFinderPage() {
           description="Type one player's name and see every Sleeper league you are in where he is still unowned. The question you cannot answer from inside a single league."
         />
 
-        <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-          <div className="min-w-0 space-y-4">
+        <div className="mt-8 ss-stack">
+          <div className="min-w-0 space-y-6">
             {handle ? (
               <>
                 <SleeperIdentityCard
@@ -256,11 +256,11 @@ export default async function FreeAgentFinderPage() {
                 {ready && (
                   <section
                     aria-labelledby="faf-search-heading"
-                    className="ss-section"
+                    className="pt-2"
                   >
                     <h2
                       id="faf-search-heading"
-                      className="ss-display mb-4 text-[32px] sm:text-[40px]"
+                      className="ss-display mb-6 text-[28px] sm:text-[32px]"
                     >
                       Who are you looking for?
                     </h2>
@@ -286,16 +286,16 @@ export default async function FreeAgentFinderPage() {
         {!ready && (
           <section
             aria-labelledby="faf-sample-heading"
-            className="ss-section mt-12 scroll-mt-4"
+            className="ss-section mt-12 scroll-mt-4 md:mt-16"
             id="sample"
           >
             <h2
               id="faf-sample-heading"
-              className="ss-display text-[32px] sm:text-[40px]"
+              className="ss-display text-[28px] sm:text-[32px]"
             >
               See how it answers
             </h2>
-            <p className="mt-3 max-w-2xl text-[17px] leading-normal text-ink-muted">
+            <p className="mt-4 max-w-2xl text-[17px] leading-relaxed text-ink-muted">
               Pick a player below. This sample runs against invented leagues so
               you can see what a real search returns before you connect your
               own.
@@ -411,7 +411,7 @@ const SETUP_STEPS = [
 
 function SetupSteps({ doneThrough }: { doneThrough: number }) {
   return (
-    <ol className="mt-5 grid max-w-3xl gap-0 text-left sm:grid-cols-3 sm:gap-6">
+    <ol className="mt-6 grid max-w-3xl gap-0 text-left sm:grid-cols-3 sm:gap-6">
       {SETUP_STEPS.map((step, i) => {
         const done = i < doneThrough;
         const current = i === doneThrough;
@@ -419,7 +419,7 @@ function SetupSteps({ doneThrough }: { doneThrough: number }) {
           <li
             key={step}
             aria-current={current ? "step" : undefined}
-            className={`flex items-start gap-2.5 border-b border-line py-3 text-[15px] leading-normal sm:border-b-0 sm:border-t-3 sm:pt-3 ${
+            className={`flex items-start gap-3 border-b border-line-soft py-3 text-[15px] leading-relaxed last:border-b-0 sm:border-b-0 sm:pt-3 ${
               current ? "font-semibold text-ink" : "text-ink-muted"
             }`}
           >
@@ -430,7 +430,7 @@ function SetupSteps({ doneThrough }: { doneThrough: number }) {
                   ? "bg-ink text-ground"
                   : current
                     ? "bg-violet text-on-violet"
-                    : "border-2 border-line text-ink-subtle"
+                    : "border border-line text-ink-subtle"
               }`}
             >
               {done ? <CircleCheck className="h-3.5 w-3.5" /> : i + 1}
@@ -452,15 +452,14 @@ function SignInCard() {
   return (
     <section
       aria-labelledby="faf-signin-heading"
-      className="ss-section"
     >
       <h2
         id="faf-signin-heading"
-        className="ss-display text-[32px] sm:text-[40px]"
+        className="ss-display text-[28px] sm:text-[32px]"
       >
         Sign in to search your leagues.
       </h2>
-      <p className="mt-3 max-w-xl text-[17px] leading-normal text-ink-muted">
+      <p className="mt-4 max-w-xl text-[17px] leading-relaxed text-ink-muted">
         The finder checks the leagues tied to your Sleeper username, so it needs
         an account to know which ones are yours. It is free, and you only set it
         up once.
@@ -489,15 +488,14 @@ function ConnectCard() {
   return (
     <section
       aria-labelledby="faf-connect-heading"
-      className="ss-section"
     >
       <h2
         id="faf-connect-heading"
-        className="ss-display text-[32px] sm:text-[40px]"
+        className="ss-display text-[28px] sm:text-[32px]"
       >
         One step left: connect your Sleeper username.
       </h2>
-      <p className="mt-3 max-w-xl text-[17px] leading-normal text-ink-muted">
+      <p className="mt-4 max-w-xl text-[17px] leading-relaxed text-ink-muted">
         The finder searches the leagues tied to it. Save it here and the search
         box appears on this page straight away. Every other tool on the site
         stops asking for it too.
@@ -518,7 +516,6 @@ function SleeperUnavailable() {
   return (
     <section
       aria-labelledby="faf-unavailable-heading"
-      className="ss-section"
     >
       <h2
         id="faf-unavailable-heading"
@@ -526,11 +523,11 @@ function SleeperUnavailable() {
       >
         Sleeper did not send your league list just now.
       </h2>
-      <p className="mt-3 text-[17px] leading-normal text-ink-muted">
+      <p className="mt-4 text-[17px] leading-relaxed text-ink-muted">
         That usually clears within a minute. Nothing about your leagues has
         changed.
       </p>
-      <a href={PATH} className="ss-btn mt-4">
+      <a href={PATH} className="ss-btn mt-6">
         <RotateCw aria-hidden="true" className="h-4 w-4" />
         Try again
       </a>
@@ -548,19 +545,19 @@ function ReadingGuide() {
   const items = [
     {
       icon: CircleCheck,
-      tone: "border-2 border-line bg-ink text-ground",
+      tone: "border-line bg-ink text-ground",
       title: "Free agent",
       body: "On no roster in that league. Go claim him.",
     },
     {
       icon: CircleSlash,
-      tone: "border-2 border-line text-ink",
+      tone: "border-line text-ink",
       title: "Rostered",
       body: "Someone has him. The row names the team and whether he is starting, benched, on IR or on a taxi squad.",
     },
     {
       icon: Search,
-      tone: "border-2 border-dashed border-line text-ink-muted",
+      tone: "border-dashed border-line text-ink-muted",
       title: "Not answered",
       body: "We hold no rosters for that league yet. It is counted in a line under the list rather than called a yes.",
     },
@@ -568,15 +565,15 @@ function ReadingGuide() {
   return (
     <aside
       aria-labelledby="faf-guide-heading"
-      className="ss-section h-fit"
+      className="ss-section h-fit max-w-2xl"
     >
-      <h2 id="faf-guide-heading" className="ss-display text-[28px]">
+      <h2 id="faf-guide-heading" className="ss-display text-[28px] sm:text-[32px]">
         How to read a result
       </h2>
-      <p className="mt-2 text-[15px] leading-normal text-ink-muted">
+      <p className="mt-4 text-[15px] leading-relaxed text-ink-muted">
         One row per league, with the leagues where he is free at the top.
       </p>
-      <ul role="list" className="mt-4 space-y-3">
+      <ul role="list" className="mt-6 space-y-4">
         {items.map((item) => {
           const Icon = item.icon;
           return (
@@ -599,7 +596,7 @@ function ReadingGuide() {
           );
         })}
       </ul>
-      <p className="mt-4 flex items-start gap-2 border-t border-line pt-4 text-[15px] leading-normal text-ink-muted">
+      <p className="mt-6 flex items-start gap-2 text-[15px] leading-relaxed text-ink-muted">
         <DatabaseZap
           aria-hidden="true"
           className="mt-0.5 h-4 w-4 shrink-0 text-accent"
@@ -620,26 +617,26 @@ function LeagueByLeague() {
   return (
     <section
       aria-labelledby="faf-compare-heading"
-      className="ss-section mt-16"
+      className="ss-section mt-12 md:mt-16"
     >
       <h2
         id="faf-compare-heading"
-        className="ss-display text-[32px] sm:text-[40px]"
+        className="ss-display text-[28px] sm:text-[32px]"
       >
         Nine leagues, one Sunday morning
       </h2>
-      <p className="mt-3 max-w-2xl text-[17px] leading-normal text-ink-muted">
+      <p className="mt-4 max-w-2xl text-[17px] leading-relaxed text-ink-muted">
         A running back gets hurt in the early game and his backup is the name
         everyone is typing. Here is what finding out where he is free costs you.
       </p>
       <div className="mt-6 grid gap-8 md:grid-cols-2">
-        <div className="flex flex-col border-t border-line pt-4">
-          <h3 className="text-[19px] font-bold text-ink">Inside each app</h3>
-          <p className="mt-1 text-[15px] text-ink-muted">
+        <div className="flex flex-col">
+          <h3 className="text-[18px] font-bold text-ink">Inside each app</h3>
+          <p className="mt-1 text-[15px] leading-relaxed text-ink-muted">
             Nine leagues means nine waiver pages and the same name searched nine
             times.
           </p>
-          <div aria-hidden="true" className="mt-5 grid grid-cols-3 gap-2">
+          <div aria-hidden="true" className="mt-6 grid grid-cols-3 gap-2">
             {Array.from({ length: 9 }, (_, i) => (
               <div
                 key={i}
@@ -657,22 +654,22 @@ function LeagueByLeague() {
             <span className="text-lg font-bold text-ink">9</span> searches
           </p>
         </div>
-        <div className="flex flex-col border-t-3 border-line pt-4">
-          <h3 className="text-[19px] font-bold text-ink">
+        <div className="flex flex-col">
+          <h3 className="text-[18px] font-bold text-ink">
             With the Free Agent Finder
           </h3>
-          <p className="mt-1 text-[15px] text-ink-muted">
+          <p className="mt-1 text-[15px] leading-relaxed text-ink-muted">
             One search. The two leagues where he is free are already at the top.
           </p>
-          <div aria-hidden="true" className="mt-5 space-y-2">
-            <div className="flex items-center gap-2 border-2 border-line bg-field px-3 py-2.5 text-[13px] text-on-field">
+          <div aria-hidden="true" className="mt-6 space-y-2">
+            <div className="flex items-center gap-2 border border-line bg-field px-3 py-3 text-[13px] text-on-field">
               <Search className="h-3.5 w-3.5" />
               Backup running back
             </div>
             {[true, true, false, false, false].map((free, i) => (
               <div
                 key={i}
-                className={`flex items-center gap-2 border-b border-line px-1 py-2 text-[13px] ${
+                className={`flex items-center gap-2 border-b border-line-soft px-1 py-2 text-[13px] ${
                   free ? "font-bold text-ink" : "text-ink-muted"
                 }`}
               >

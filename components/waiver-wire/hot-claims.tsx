@@ -126,17 +126,17 @@ export function HotClaims({
         </p>
       </div>
 
-      <ol role="list" className="mt-5 grid gap-0 sm:grid-cols-3">
+      <ol role="list" className="mt-6 grid gap-0 sm:grid-cols-3">
         {podium.map((claim, i) => (
           <li
             key={claim.playerId}
-            className="relative flex min-w-0 flex-col border-b border-line py-4 sm:border-b-0 sm:border-r sm:px-4 sm:first:pl-0 sm:last:border-r-0 sm:last:pr-0"
+            className="relative flex min-w-0 flex-col border-b border-line-soft py-4 sm:border-b-0 sm:border-r sm:px-4 sm:first:pl-0 sm:last:border-r-0 sm:last:pr-0"
           >
             <div className="flex items-center gap-3">
               <span aria-hidden="true" className="ss-display w-9 shrink-0 text-[34px] text-accent">
                 {i + 1}
               </span>
-              <span aria-hidden="true" className="block shrink-0 overflow-hidden border-2 border-line bg-ground">
+              <span aria-hidden="true" className="block shrink-0 overflow-hidden border border-line bg-ground">
                 <PlayerHeadshot sleeperId={claim.sleeperId} name="" size={48} />
               </span>
               <div className="min-w-0">
@@ -169,14 +169,14 @@ export function HotClaims({
           {rest.map((claim, i) => (
             <li
               key={claim.playerId}
-              className="relative grid grid-cols-[auto_minmax(0,1fr)] gap-3 border-b border-line py-3"
+              className="relative grid grid-cols-[auto_minmax(0,1fr)] gap-3 border-b border-line-soft py-3"
             >
               <span className="flex items-center gap-2">
                 <span className="ss-display w-7 text-right text-[26px] text-ink-subtle">
                   {i + 4}
                   <span className="sr-only">.</span>
                 </span>
-                <span aria-hidden="true" className="block overflow-hidden border-2 border-line bg-ground">
+                <span aria-hidden="true" className="block overflow-hidden border border-line bg-ground">
                   <PlayerHeadshot sleeperId={claim.sleeperId} name="" size={32} />
                 </span>
               </span>

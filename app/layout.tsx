@@ -23,6 +23,9 @@ import { DiscordCta } from "@/components/discord-cta";
 import { SignalGuideMount } from "@/components/signal-guide/signal-guide-mount";
 import { RouteScrollReset } from "@/components/route-scroll-reset";
 import { AppShell } from "@/components/app-shell/app-shell";
+import { PageFrame } from "@/components/app-shell/page-frame";
+import { SectionSubnavSlot } from "@/components/app-shell/section-subnav-slot";
+import { SectionSubnavFallback } from "@/components/app-shell/section-subnav";
 import { RailSectionsProvider } from "@/components/app-shell/rail-sections";
 import { BreadcrumbLabelProvider } from "@/components/app-shell/breadcrumb-label";
 import { MobileNavProvider } from "@/components/app-shell/sidebar-state";
@@ -234,7 +237,7 @@ export default async function RootLayout({
         <MobileNavProvider>
           <RailSectionsProvider>
             <BreadcrumbLabelProvider>
-            <div className="flex min-h-screen flex-col">
+            <PageFrame>
               <SiteHeader />
               {/* The bookmark bar, full width directly under the masthead, the
                   way a browser draws one. Its own boundary: it needs an auth
@@ -251,6 +254,14 @@ export default async function RootLayout({
                     <BookmarkToggleSlot />
                   </Suspense>
                 }
+                // The section sub menu: its own boundary, because the tree it
+                // shows is cut down to the viewer and that needs the auth read.
+                // The fallback holds its place on routes that will have one.
+                subnav={
+                  <Suspense fallback={<SectionSubnavFallback />}>
+                    <SectionSubnavSlot />
+                  </Suspense>
+                }
               >
                 {children}
               </AppShell>
@@ -263,7 +274,7 @@ export default async function RootLayout({
               {/* Phone only: the five-tab bar, fixed to the bottom, with a
                   spacer so the footer is never covered. */}
               <MobileTabBar />
-            </div>
+            </PageFrame>
             </BreadcrumbLabelProvider>
           </RailSectionsProvider>
         </MobileNavProvider>

@@ -91,11 +91,11 @@ export function ReturnPlanner({
         {back.length > 0 && (
           <ul role="list" className="mt-2 grid gap-1.5 sm:grid-cols-2">
             {back.map((r, i) => (
-              <li key={`${r.slug ?? r.name}-${i}`} className="flex min-h-11 items-center gap-3 border-b border-line py-1.5">
+              <li key={`${r.slug ?? r.name}-${i}`} className="flex min-h-11 items-center gap-3 border-b border-line-soft py-2">
                 <span className="ss-tag">{`Week ${r.returnWeek}`}</span>
                 <span className="min-w-0">
                   <span className="block break-words text-sm">{playerCell(r)}</span>
-                  <span className="block text-[11px] text-ink-subtle">
+                  <span className="block text-xs text-ink-subtle">
                     {[[r.position, r.team].filter(Boolean).join(", "), r.timeline ? `reported as "${r.timeline}"` : null].filter(Boolean).join(", ")}
                   </span>
                 </span>

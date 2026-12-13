@@ -91,15 +91,15 @@ export default async function SignalCheckSharePage({
       <SetBreadcrumbLabel value={payload.verdictLabel} />
       <PageBody>
         {/* The verdict, set large inside a band like the calculator's own result. */}
-        <section aria-labelledby="share-verdict-title" className="band mt-7 p-5 sm:p-10">
+        <section aria-labelledby="share-verdict-title" className="band mt-6 p-6 sm:p-8">
           <p className="ss-kicker">{`${payload.featureLabel}, ${payload.resultLabel}`}</p>
           <h1
             id="share-verdict-title"
-            className="ss-display mt-3 text-[clamp(48px,6vw,88px)]"
+            className="ss-display mt-4 text-[clamp(48px,6vw,88px)]"
           >
             {payload.verdictLabel}
           </h1>
-          <div className="mt-4 flex flex-wrap items-center gap-2">
+          <div className="mt-4 flex flex-wrap items-center gap-3">
             {payload.marginPct !== null && (
               <span className="ss-tag">
                 {payload.winnerSide ? "Value margin" : "Value spread"} {payload.marginPct}%
@@ -114,7 +114,7 @@ export default async function SignalCheckSharePage({
         </section>
 
         <section aria-labelledby="verdict-detail">
-          <div className="mx-auto mt-8 max-w-3xl">
+          <div className="mt-8 max-w-3xl">
             <h2 id="verdict-detail" className="sr-only">
               Verdict detail
             </h2>
@@ -131,21 +131,18 @@ export default async function SignalCheckSharePage({
               />
             )}
 
-            <div className="mt-6 border-t-3 border-line pt-4">
+            <div className="mt-8">
               <p className="ss-kicker">What this means</p>
-              <p className="mt-2 text-[17px] leading-normal text-ink">{payload.explanation}</p>
+              <p className="mt-2 text-[17px] leading-relaxed text-ink">{payload.explanation}</p>
             </div>
 
-            <div className="mt-8 grid grid-cols-1 gap-x-10 gap-y-8 sm:grid-cols-2">
+            <div className="mt-8 grid grid-cols-1 gap-x-12 gap-y-12 sm:grid-cols-2">
               {payload.sides.map((s) => {
                 const isWinner = payload.winnerSide === s.side;
                 return (
-                  <div
-                    key={s.side}
-                    className={`pt-4 ${isWinner ? "border-t-6 border-line" : "border-t-3 border-line"}`}
-                  >
-                    <div className="flex items-baseline justify-between gap-2">
-                      <h3 className="ss-display flex items-center gap-2 text-[28px] text-ink">
+                  <div key={s.side}>
+                    <div className="flex items-baseline justify-between gap-3">
+                      <h3 className="ss-display flex items-center gap-3 text-[22px] text-ink sm:text-[24px]">
                         {sideName(s)}
                         {isWinner && (
                           <span className="ss-tag ss-tag-ink inline-flex items-center gap-1">
@@ -161,13 +158,13 @@ export default async function SignalCheckSharePage({
                       )}
                     </div>
 
-                    <ul role="list" className="mt-3">
+                    <ul role="list" className="mt-4">
                       {s.assets.map((a, i) => {
                         const kind: "player" | "pick" =
                           a.kind ??
                           (a.detail?.toLowerCase().startsWith("draft pick") ? "pick" : "player");
                         return (
-                          <li key={i} className="flex items-center gap-2.5 border-b border-line py-2">
+                          <li key={i} className="flex items-center gap-3 border-b border-line-soft py-2 last:border-b-0">
                             <AssetAvatar
                               kind={kind}
                               sleeperId={a.sleeperId ?? null}

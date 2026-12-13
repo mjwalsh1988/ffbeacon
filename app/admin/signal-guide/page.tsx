@@ -64,10 +64,10 @@ export default async function AdminSignalGuidePage() {
 
       <Link
         href="/admin/signal-guide/submissions"
-        className="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus border-t-3 border-line pt-3"
+        className="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus border-t border-line-soft pt-4"
       >
         <div className="flex items-center gap-3">
-          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center text-accent border-t-3 border-line pt-3">
+          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center text-accent">
             <Inbox aria-hidden="true" className="h-5 w-5" />
           </span>
           <div className="min-w-0">
@@ -95,7 +95,7 @@ export default async function AdminSignalGuidePage() {
           <li key={p.id}>
             <Link
               href={`/admin/signal-guide/${encodeURIComponent(p.page_key)}`}
-              className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus border-t-3 border-line pt-3"
+              className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus border-t border-line-soft pt-4"
             >
               <div className="min-w-0">
                 <p className="font-semibold text-ink">{p.title}</p>

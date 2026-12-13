@@ -23,7 +23,7 @@ function Tile({ tier }: { tier: Tier | null }) {
   const style = tier ? TIER_STYLE[tier] : null;
   return (
     <li
-      className={`ss-display flex h-14 w-14 items-center justify-center border-2 text-[32px] ${
+      className={`ss-display flex h-14 w-14 items-center justify-center border text-[32px] ${
         style ? `border-line ${tier === "long_shot" ? "bg-lamp text-on-lamp" : ""}` : "border-flare-ink"
       }`}
     >
@@ -93,7 +93,7 @@ export const CompletionPanel = forwardRef<
         <FieldStrip records={stripRecords(a.answers, a.promptCount)} total={a.basePoints} labelMarkers showHeadshots />
       </div>
 
-      <div className="mt-6 border-t-3 border-line pt-5">
+      <div className="mt-6">
         <h3 className="ss-kicker">Your letters</h3>
         <ol className="mt-3 flex flex-wrap gap-2" aria-label="Tier letters in prompt order">
           {tiers.map((t, i) => (
@@ -103,13 +103,13 @@ export const CompletionPanel = forwardRef<
       </div>
 
       {hurry ? (
-        <div className="mt-6 grid grid-cols-3 gap-4 border-t-3 border-line pt-5">
+        <div className="mt-6 grid grid-cols-3 gap-4">
           <Figure value={completed.rank ? `#${completed.rank}` : "-"} unit="today's rank" label="Today's rank" />
           <Figure value={String(completed.currentStreak ?? 0)} unit="day streak" label="Streak" />
           <Figure value={String(completed.bestDayPoints ?? a.basePoints)} unit="points, best day" label="Best day" />
         </div>
       ) : (
-        <p className="mt-6 border-t-3 border-line pt-5 text-sm text-ink-muted">Practice round. Nothing was recorded.</p>
+        <p className="mt-6 text-sm text-ink-muted">Practice round. Nothing was recorded.</p>
       )}
       {hurry && (
         <p className="mt-4 text-sm text-ink-muted">
@@ -117,7 +117,7 @@ export const CompletionPanel = forwardRef<
         </p>
       )}
 
-      <div className="mt-6 flex flex-wrap items-start gap-3 border-t-3 border-line pt-5">
+      <div className="mt-6 flex flex-wrap items-start gap-3">
         <CopyTextButton
           text={share}
           label="Copy result"

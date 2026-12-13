@@ -89,7 +89,7 @@ export function LeagueDetailSheet({
       <div className="flex h-full flex-col">
         {/* Header, name + close. The close button is the first focusable
             element so screen reader users can dismiss without tab-trawling. */}
-        <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4 sm:px-6 sm:py-5">
+        <div className="flex items-start justify-between gap-3 border-b border-line-soft p-6">
           {/* The same logo the reader tapped on the list, so the sheet is
               visibly the thing they opened. Decorative: the name is right
               beside it as the heading. */}
@@ -119,7 +119,7 @@ export function LeagueDetailSheet({
             type="button"
             onClick={onClose}
             aria-label="Close league details"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center border-2 border-line text-ink hover:bg-wash"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line text-ink hover:bg-wash"
           >
             <X aria-hidden="true" className="h-4 w-4" />
           </button>
@@ -127,7 +127,7 @@ export function LeagueDetailSheet({
 
         {/* Scrollable body, stays inside the sheet so the header and
             footer remain visible on small viewports. */}
-        <div className="ss-scroll min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6 sm:py-6">
+        <div className="ss-scroll min-h-0 flex-1 overflow-y-auto p-6">
           {/* First in the body, above the facts, because it is the only thing
               here you can change. The facts below are read-only. This is also
               the ONLY place these two controls exist on a phone: the desktop
@@ -215,7 +215,7 @@ export function LeagueDetailSheet({
             phone, where a button sharing a row with its own explanation ends up
             narrow, right-aligned, and awkward to hit one-handed. The helper text
             sits above it instead. */}
-        <div className="border-t border-line bg-ground px-5 py-4 sm:px-6 sm:py-5">
+        <div className="border-t border-line-soft bg-ground p-6">
           <p className="text-xs text-ink-muted">
             {teamStatus
               ? "Opens the deep view, including rosters, transactions, and power rankings."
@@ -229,7 +229,7 @@ export function LeagueDetailSheet({
                 ? `Open ${league.name} deep view`
                 : `Open ${league.name} deep view, which calculates this league for the first time`
             }
-            className="mt-3 flex min-h-11 w-full items-center justify-center gap-1.5 bg-violet px-4 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 bg-violet px-4 py-3 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             Open league
             <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />

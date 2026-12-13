@@ -288,12 +288,11 @@ function ProfileBody({
   const banner = signalMediaUrl(signal.banner_path);
   const isSidebar = bundle.layout === "sidebar";
   const isSpotlight = bundle.layout === "spotlight";
-  const headerWidth = isSidebar ? "max-w-6xl" : "max-w-3xl";
   // Spotlight centers the hero (avatar, name, headline) like a landing page;
   // Layouts A and B keep the avatar-left, text-right header.
   const heroInner = isSpotlight
-    ? "flex flex-col items-center gap-4 pb-8 pt-6 text-center"
-    : "flex flex-col gap-4 pb-8 pt-6 sm:flex-row sm:items-end";
+    ? "flex flex-col items-center gap-4 pb-8 text-center"
+    : "flex flex-col gap-4 pb-8 sm:flex-row sm:items-end";
 
   // The Wall is fixed below the blocks in the main column (Layout A and B alike):
   // it is not a builder block and is never reorderable.
@@ -309,7 +308,7 @@ function ProfileBody({
   );
 
   return (
-    <main id="main">
+    <main id="main" className="ss-page ss-page-y">
       <script
         type="application/ld+json"
         suppressHydrationWarning
@@ -319,7 +318,7 @@ function ProfileBody({
       {ownerPreview && (
         <div
           role="status"
-          className="border-b border-line px-4 py-2.5 text-center text-sm text-ink-muted"
+          className="mb-6 border-b border-line-soft pb-3 text-sm leading-relaxed text-ink-muted"
         >
           {signal.hidden
             ? "This profile has been hidden by a moderator and is not visible to anyone. "
@@ -333,15 +332,15 @@ function ProfileBody({
         </div>
       )}
 
-      <header className="relative border-t-6 border-line">
+      <header className="relative">
         {/* Banner: decorative, so the image carries empty alt. With no banner
-            set, the identity opens the page directly under the 6 px rule. */}
+            set, the identity opens the page directly. */}
         {banner && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={banner} alt="" className="h-40 w-full object-cover sm:h-56" />
+          <img src={banner} alt="" className="mb-6 h-40 w-full object-cover sm:h-56" />
         )}
 
-        <div className={`mx-auto ${headerWidth} px-4 sm:px-6`}>
+        <div>
           <div className={heroInner}>
             <div>
               <ImageWithFallback
@@ -358,7 +357,7 @@ function ProfileBody({
                 @{signal.handle}
               </p>
               {signal.headline && (
-                <p className="mt-2 text-base leading-relaxed text-ink-muted">
+                <p className="mt-4 text-base leading-relaxed text-ink-muted">
                   {signal.headline}
                 </p>
               )}
@@ -449,7 +448,7 @@ function FeedLayout({
   wall: React.ReactNode;
 }) {
   return (
-    <div className="mx-auto max-w-3xl px-4 sm:px-6">
+    <div>
       {blocks.map((block) => renderBlock(block, handle, accent))}
       {wall}
     </div>
@@ -491,7 +490,7 @@ function SidebarLayout({
   );
 
   return (
-    <div className="mx-auto max-w-6xl px-4 sm:px-6">
+    <div>
       {sidebarBlocks.length > 0 ? (
         <SidebarShell
           main={main}
@@ -542,9 +541,9 @@ function SpotlightLayout({
   const cardBlocks = blocks.filter((b) => b.type !== "about");
 
   return (
-    <div className="mx-auto max-w-2xl px-4 sm:px-6">
+    <div>
       {lede && (
-        <p className="mx-auto max-w-prose py-6 text-center text-lg leading-relaxed text-ink">
+        <p className="max-w-prose py-6 text-lg leading-relaxed text-ink">
           {lede}
         </p>
       )}
@@ -605,13 +604,10 @@ function StatsStrip({ stats }: { stats: SpotlightStats }) {
       <h2 id="signal-spotlight-stats" className="sr-only">
         Profile stats
       </h2>
-      <dl className="flex flex-wrap justify-center gap-3">
+      <dl className="flex flex-wrap gap-6">
         {items.map((item) => (
-          <div
-            key={item.label}
-            className="min-w-24 border-t-3 border-line px-4 pt-2 text-center"
-          >
-            <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
+          <div key={item.label} className="min-w-24">
+            <dt className="ss-label text-ink-muted">
               {item.label}
             </dt>
             <dd className="mt-1 text-lg font-semibold text-ink">{item.value}</dd>

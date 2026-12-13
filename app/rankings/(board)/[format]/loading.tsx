@@ -41,7 +41,7 @@ export default function Loading() {
       <div
         role="status"
         aria-live="polite"
-        className="flex flex-col items-center gap-5 px-10 py-12"
+        className="flex flex-col items-center gap-6 px-10 py-12"
       >
         <PulseLoader size={96} decorative />
         <div className="flex flex-col items-center gap-1.5 text-center">

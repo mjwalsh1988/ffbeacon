@@ -133,7 +133,7 @@ export function PreferencesMenu({
           ref={panelRef}
           role="dialog"
           aria-labelledby={headingId}
-          className={`absolute z-50 border-2 border-line bg-ground p-4 text-ink ${
+          className={`absolute z-50 border border-line bg-ground p-6 text-ink ${
             isPhone ? "inset-x-0 top-full mt-1" : "left-0 top-full mt-1 w-72"
           }`}
         >
@@ -141,7 +141,7 @@ export function PreferencesMenu({
             Value settings
           </h2>
 
-          <div className="space-y-4">
+          <div className="space-y-6">
             <div>
               <div className="mb-1.5 flex items-center gap-1.5">
                 <p className="ss-label font-semibold">Data source</p>

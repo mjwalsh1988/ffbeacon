@@ -17,7 +17,6 @@ import { loadPositionalFinishesCached } from "@/lib/player-profile-cache";
 import { PageBody } from "@/components/app-shell/page-body";
 import { SetBreadcrumbLabel } from "@/components/app-shell/breadcrumb-label";
 import { PlayerHero } from "@/components/player-profile/player-hero";
-import { PlayerTabs } from "@/components/player-profile/player-tabs";
 import { PlayerRailSections } from "@/components/player-profile/player-rail-sections";
 import {
   PLAYER_NAV_ITEMS,
@@ -401,7 +400,7 @@ async function PlayerPageBody({
           {!defender && context.fallbackBanner && (
             <p
               role="status"
-              className="mt-4 border-t border-line pt-2 text-sm text-ink-muted"
+              className="mt-4 text-sm leading-relaxed text-ink-muted"
             >
               <span className="font-medium text-ink">Heads up:</span> No{" "}
               {context.fallbackBanner.requested} data available for{" "}
@@ -411,14 +410,9 @@ async function PlayerPageBody({
           )}
         </PageBody>
 
-        {/* Below lg there is no rail, so the sections keep a strip of their
-            own here. See player-tabs.tsx. */}
-        <PlayerTabs
-          slug={player.slug}
-          activeTab={activeTab}
-          source={source}
-          format={format}
-        />
+        {/* The profile's sections are the section sub menu at every width
+            (components/app-shell/section-subnav.tsx), so there is no strip of
+            their own here. */}
 
         {/* Stream each section behind a skeleton so the masthead paints
             immediately instead of blocking on that section's data. */}

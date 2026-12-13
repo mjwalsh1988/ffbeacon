@@ -51,10 +51,10 @@ export function LeagueSignInNotice({
           viewer={null}
         />
       ) : null}
-      <div className="mx-auto flex min-h-[60vh] max-w-2xl flex-col items-center justify-center px-4 py-16 sm:px-6 lg:px-8">
+      <div className="ss-page ss-page-y flex min-h-[60vh] flex-col justify-center">
         <section
           aria-labelledby="league-sign-in-title"
-          className="ss-rule-page w-full pt-6 text-center"
+          className="w-full"
         >
           <p className="ss-kicker mb-2">
             {leagueName ?? "League Pulse"}
@@ -65,8 +65,8 @@ export function LeagueSignInNotice({
           >
             {title}
           </h1>
-          <p className="mx-auto mt-3 max-w-md text-sm text-ink-muted">{page.summary}</p>
-          <p className="mx-auto mt-3 max-w-md text-sm text-ink-muted">
+          <p className="mt-4 max-w-md text-[17px] leading-relaxed text-ink-muted">{page.summary}</p>
+          <p className="mt-4 max-w-md text-[17px] leading-relaxed text-ink-muted">
             This page needs a free FF Beacon account. Sign in or create one and
             you will come straight back here.
           </p>
@@ -81,14 +81,14 @@ export function LeagueSignInNotice({
               width={1200}
               height={630}
               unoptimized
-              className="mx-auto mt-6 h-auto w-full border border-line"
+              className="mt-6 h-auto w-full max-w-2xl border border-line"
             />
           ) : null}
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-6 flex flex-wrap items-center gap-3">
             <Link
               href={`/login?next=${encodeURIComponent(returnTo)}`}
               prefetch={false}
-              className="inline-flex min-h-11 items-center gap-1.5 bg-violet px-5 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="ss-btn ss-btn-violet"
             >
               Sign in or create a free account
             </Link>
@@ -99,7 +99,7 @@ export function LeagueSignInNotice({
               Teams and rosters
             </Link>
           </div>
-          <p className="mx-auto mt-5 max-w-md text-xs text-ink-subtle">
+          <p className="mt-6 max-w-md text-sm leading-relaxed text-ink-subtle">
             The league overview, every roster and the transaction log are open
             to everyone.
           </p>

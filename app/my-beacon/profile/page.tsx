@@ -42,16 +42,16 @@ export default async function ProfilePage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="ss-stack">
       <section aria-labelledby="profile-intro-heading">
         <SectionEyebrow>Your profile</SectionEyebrow>
         <h2
           id="profile-intro-heading"
-          className="mt-2 text-xl font-semibold tracking-tight sm:text-2xl"
+          className="ss-display mt-2 text-[28px] sm:text-[32px]"
         >
           Make it yours.
         </h2>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
+        <p className="mt-4 max-w-[65ch] text-[15px] leading-relaxed text-ink-muted">
           Your name, photo, and bio. This is the identity that will power your
           public FF Beacon profile once it ships, so set it up the way you want
           people to see you.
@@ -66,7 +66,7 @@ export default async function ProfilePage() {
         <SectionEyebrow>Details</SectionEyebrow>
         <h2
           id="profile-details-heading"
-          className="mt-2 text-xl font-semibold tracking-tight sm:text-2xl"
+          className="ss-display mt-2 text-[28px] sm:text-[32px]"
         >
           Name, handle, and bio.
         </h2>

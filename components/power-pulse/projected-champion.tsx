@@ -368,7 +368,7 @@ export function ProjectedChampion({
     >
       {/* The answer, and the only thing on this panel that needs to be seen
           from across the room. Trophy, name, handle, odds, in that order. */}
-      <div className="band px-4 py-5 sm:px-5">
+      <div className="band p-6 sm:p-8">
         <div className="flex flex-wrap items-center gap-3 sm:gap-4">
           <SleeperAvatar
             avatarId={favorite.ownerAvatarId}
@@ -415,7 +415,7 @@ export function ProjectedChampion({
 
       <div className="mt-6 grid gap-6 sm:grid-cols-2">
         {casesAgainst.length > 0 && (
-          <div className="border-t-3 border-line pt-3">
+          <div>
             <h3 className="ss-kicker">
               What could go wrong
             </h3>
@@ -428,7 +428,7 @@ export function ProjectedChampion({
         )}
 
         {chasers.length > 0 && (
-          <div className="border-t-3 border-line pt-3">
+          <div>
             <h3 className="ss-kicker">
               Also in the hunt
             </h3>
@@ -439,7 +439,7 @@ export function ProjectedChampion({
                 const width =
                   favoriteOdds > 0 ? Math.max(3, (odds / favoriteOdds) * 100) : 3;
                 return (
-                  <li key={team.rosterRowId} className="flex items-center gap-2.5">
+                  <li key={team.rosterRowId} className="flex items-center gap-3">
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-xs font-medium text-ink">
                         {team.teamName}
@@ -507,7 +507,7 @@ function FinalResult({ champion, teams }: { champion: PulseTeam; teams: PulseTea
       helper="The title game is played, so this is the final order."
      
     >
-      <div className="band flex flex-wrap items-center gap-3 px-4 py-5 sm:gap-4 sm:px-5">
+      <div className="band flex flex-wrap items-center gap-3 p-6 sm:gap-4 sm:p-8">
         <SleeperAvatar
           avatarId={champion.ownerAvatarId}
           initial={champion.teamName.charAt(0)}
@@ -537,9 +537,9 @@ function FinalResult({ champion, teams }: { champion: PulseTeam; teams: PulseTea
       <h3 className="ss-kicker mt-6">
         Final order
       </h3>
-      <ol className="mt-2 border-t-3 border-line">
+      <ol className="mt-2">
         {order.map((team) => (
-          <li key={team.rosterRowId} className="flex items-center gap-3 border-b border-line py-2">
+          <li key={team.rosterRowId} className="flex items-center gap-3 border-b border-line-soft py-3">
             <span className="w-14 shrink-0 font-mono text-base font-extrabold tabular-nums text-ink sm:text-lg">
               {team.playoff?.finalPlace != null
                 ? ordinal(team.playoff.finalPlace)

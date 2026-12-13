@@ -313,7 +313,7 @@ export function LeaguePanel({
     return (
       <section
         aria-label="Connected league"
-        className="border-t-3 border-line pt-4"
+        className="border-t border-line pt-6"
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 items-start gap-3">
@@ -461,7 +461,7 @@ export function LeaguePanel({
       {pickError && (
         <p
           role="alert"
-          className={`${resultsGap} border-t-3 border-line pt-2 text-sm font-medium text-ink`}
+          className={`${resultsGap} border-t border-line-soft pt-3 text-sm font-medium text-ink`}
         >
           {pickError}
         </p>
@@ -556,7 +556,7 @@ export function LeaguePanel({
   return (
     <section
       aria-labelledby={`${baseId}-heading`}
-      className="border-t-3 border-line pt-4"
+      className="border-t border-line pt-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
@@ -614,7 +614,7 @@ export function LeaguePanel({
             {connectError && (
               <p
                 role="alert"
-                className="mt-3 border-t-3 border-line pt-2 text-sm font-medium text-ink"
+                className="mt-3 border-t border-line-soft pt-3 text-sm font-medium text-ink"
               >
                 {connectError}
               </p>

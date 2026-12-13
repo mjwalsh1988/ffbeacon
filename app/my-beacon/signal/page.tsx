@@ -59,13 +59,10 @@ export default async function MySignalPage() {
 
 function ClaimView() {
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      {/* Intro: branded header card so the page opens with a clear anchor
+    <div className="max-w-2xl ss-stack">
+      {/* Intro: a lead block so the page opens with a clear anchor
           instead of loose text. */}
-      <section
-        aria-labelledby="signal-claim-intro"
-        className="border-t-[6px] border-line pt-6"
-      >
+      <section aria-labelledby="signal-claim-intro">
         <div className="relative">
           <div className="flex items-center gap-3">
             <ClaimEmblem />
@@ -73,18 +70,18 @@ function ClaimView() {
           </div>
           <h2
             id="signal-claim-intro"
-            className="mt-4 text-xl font-semibold tracking-tight sm:text-2xl"
+            className="ss-display mt-4 text-[28px] sm:text-[32px]"
           >
             Ready to boost your signal?
           </h2>
-          <p className="mt-3 text-sm leading-relaxed text-ink-muted">
+          <p className="mt-4 text-base leading-relaxed text-ink-muted">
             Your Signal is your home base on FF Beacon: one shareable page that
             pulls your rankings, leagues, links, and a Wall together so you can
             boost your signal and grow your audience. Claiming your handle is the
             first step, and nothing goes public until you hit publish.
           </p>
 
-          <ul role="list" className="mt-6 grid gap-3 sm:grid-cols-2">
+          <ul role="list" className="mt-6 grid gap-x-6 sm:grid-cols-2">
             <ClaimPoint
               icon={Radio}
               title="For creators"
@@ -103,7 +100,7 @@ function ClaimView() {
       <section
         id="claim-handle"
         aria-labelledby="signal-claim-heading"
-        className="scroll-mt-24 border-t-[3px] border-line pt-6"
+        className="ss-section scroll-mt-24"
       >
         <div className="flex items-center gap-3">
           <span
@@ -113,23 +110,23 @@ function ClaimView() {
             <AtSign className="h-5 w-5" />
           </span>
           <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-violet-ink">
+            <p className="ss-kicker">
               Step 1
             </p>
             <h2
               id="signal-claim-heading"
-              className="text-lg font-semibold tracking-tight text-ink"
+              className="ss-display mt-2 text-[28px] text-ink sm:text-[32px]"
             >
               Claim your handle
             </h2>
           </div>
         </div>
-        <p className="mt-3 text-sm leading-relaxed text-ink-muted">
+        <p className="mt-4 text-base leading-relaxed text-ink-muted">
           This is your public address, the short link you hand out to boost your
           signal. It cannot be one of our reserved words, and you can change it
           once every 30 days.
         </p>
-        <div className="mt-4">
+        <div className="mt-6">
           <HandleManager currentHandle={null} />
         </div>
       </section>
@@ -140,15 +137,15 @@ function ClaimView() {
           <Sparkles aria-hidden="true" className="h-4 w-4 text-violet-ink" />
           <h2
             id="signal-next-heading"
-            className="text-lg font-semibold tracking-tight text-ink"
+            className="ss-display text-[28px] text-ink sm:text-[32px]"
           >
             What comes next
           </h2>
         </div>
-        <p className="mt-1 text-sm leading-relaxed text-ink-muted">
+        <p className="mt-4 text-base leading-relaxed text-ink-muted">
           Once your handle is set, you will build out the rest, step by step.
         </p>
-        <ol role="list" className="mt-4 grid gap-3 sm:grid-cols-3">
+        <ol role="list" className="mt-6 grid gap-x-6 sm:grid-cols-3">
           <NextStep
             n={2}
             icon={IdCard}
@@ -195,7 +192,7 @@ function ClaimPoint({
   body: string;
 }) {
   return (
-    <li className="flex items-start gap-3 border-b border-line py-4">
+    <li className="flex items-start gap-3 border-b border-line-soft py-4">
       <span
         aria-hidden="true"
         className="flex h-9 w-9 shrink-0 items-center justify-center text-accent"
@@ -203,8 +200,8 @@ function ClaimPoint({
         <Icon className="h-4 w-4" />
       </span>
       <span className="min-w-0">
-        <span className="block text-sm font-semibold text-ink">{title}</span>
-        <span className="mt-0.5 block text-xs leading-relaxed text-ink-muted">
+        <span className="block text-base font-semibold text-ink">{title}</span>
+        <span className="mt-1 block text-sm leading-relaxed text-ink-muted">
           {body}
         </span>
       </span>
@@ -224,7 +221,7 @@ function NextStep({
   body: string;
 }) {
   return (
-    <li className="border-b border-line py-4">
+    <li className="border-b border-line-soft py-4">
       <div className="flex items-center gap-2">
         <span
           aria-hidden="true"
@@ -232,12 +229,12 @@ function NextStep({
         >
           <Icon className="h-4 w-4" />
         </span>
-        <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
+        <span className="ss-label text-ink-muted">
           Step {n}
         </span>
       </div>
-      <h3 className="mt-2 text-sm font-semibold text-ink">{title}</h3>
-      <p className="mt-1 text-xs leading-relaxed text-ink-muted">{body}</p>
+      <h3 className="mt-2 text-[18px] font-bold text-ink">{title}</h3>
+      <p className="mt-1 text-sm leading-relaxed text-ink-muted">{body}</p>
     </li>
   );
 }
@@ -257,21 +254,21 @@ function WizardView({ steps }: { steps: StepCompletion }) {
 
       <header>
         <SectionEyebrow>Setup</SectionEyebrow>
-        <h2 className="mt-2 text-xl font-semibold tracking-tight sm:text-2xl">
+        <h2 className="ss-display mt-2 text-[28px] sm:text-[32px]">
           Build your Signal, step by step.
         </h2>
-        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-muted">
+        <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-muted">
           Work through the steps below in any order. Each one is optional except
           your handle, which you already have. When you are happy with it, the
           last step publishes your profile to the web.
         </p>
-        <p className="mt-3 text-sm font-medium text-ink">
+        <p className="mt-4 text-base font-medium text-ink">
           <span className="text-accent">{doneCount}</span> of {total} steps
           started.
         </p>
       </header>
 
-      <ol role="list" className="space-y-3">
+      <ol role="list">
         {SIGNAL_SUBPAGES.map((page, i) => (
           <WizardStep
             key={page.key}
@@ -298,7 +295,7 @@ function WizardStep({
   isNext: boolean;
 }) {
   return (
-    <li className="border-b border-line py-5">
+    <li className="border-b border-line-soft py-4">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 items-start gap-3">
           <span
@@ -309,7 +306,7 @@ function WizardStep({
           </span>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-base font-semibold text-ink">
+              <h3 className="text-[18px] font-bold text-ink">
                 {page.wizardTitle}
               </h3>
               {done ? (
@@ -323,7 +320,7 @@ function WizardStep({
                 </span>
               ) : null}
             </div>
-            <p className="mt-1 text-sm leading-relaxed text-ink-muted">
+            <p className="mt-1 text-base leading-relaxed text-ink-muted">
               {page.wizardBody}
             </p>
           </div>
@@ -366,16 +363,16 @@ function HubGrid({
           <Sparkles aria-hidden="true" className="h-4 w-4 text-violet-ink" />
           <SectionEyebrow>Your Signal</SectionEyebrow>
         </div>
-        <h2 className="mt-2 text-xl font-semibold tracking-tight sm:text-2xl">
+        <h2 className="ss-display mt-2 text-[28px] sm:text-[32px]">
           Manage your profile.
         </h2>
-        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-muted">
+        <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-muted">
           Your Signal is live. Jump into any section to update it. Changes save
           as you go and appear on your public profile right away.
         </p>
       </header>
 
-      <ul role="list" className="grid gap-3 sm:grid-cols-2">
+      <ul role="list" className="grid gap-x-6 sm:grid-cols-2">
         {SIGNAL_SUBPAGES.map((page) => (
           <HubCard
             key={page.key}
@@ -406,7 +403,7 @@ function HubCard({
       <Link
         href={page.href}
         aria-label={`${page.label}. ${page.summary} Status: ${status.srLabel}.`}
-        className="group flex h-full items-start gap-4 border-b border-line py-5 hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="group flex h-full items-start gap-4 border-b border-line-soft py-4 hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         <span
           aria-hidden="true"

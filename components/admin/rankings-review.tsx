@@ -68,7 +68,7 @@ export function RankingsReview({
       </form>
 
       {isPlaceholder && (
-        <p className="text-sm text-signal-warning border-t-3 border-line pt-3">
+        <p className="text-sm text-signal-warning">
           Placeholder format: values are baselined from {baselineSlug ?? "a counterpart"} and not yet tuned for this format. Diverge with manual signals before relying on them.
         </p>
       )}
@@ -176,7 +176,7 @@ function Breakdown({ metadata }: { metadata: Record<string, unknown> | null }) {
       </dl>
       {contributions.length > 0 && (
         <div className="mt-2">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">Source contributions</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">Source contributions</p>
           <ul className="mt-1 space-y-0.5 text-xs text-ink-muted">
             {contributions.map((c, i) => (
               <li key={i} className="font-mono">

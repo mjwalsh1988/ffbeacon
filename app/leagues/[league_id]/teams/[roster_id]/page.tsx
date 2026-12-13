@@ -361,7 +361,7 @@ export default async function TeamDetailPage({
             the league and roster straight off the URL, so the comparison it runs
             is scored under this league's own rules and measured against this
             roster's remaining weeks rather than a generic format. */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t-3 border-line pt-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6">
           <Link
             href={`/tools/who-should-i-start?league=${encodeURIComponent(sleeperLeagueId)}&roster=${sleeperRosterId}`}
             className="ss-btn ss-btn-sm"
@@ -384,7 +384,7 @@ export default async function TeamDetailPage({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t-3 border-line pt-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             href={backToTeamsHref}
             className="ss-btn ss-btn-outline ss-btn-sm"

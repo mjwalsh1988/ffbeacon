@@ -22,7 +22,7 @@ export function BeaconCard({
 }) {
   const hex = accentInkColor(accent);
   return (
-    <div className="border-t-3 border-line" style={{ borderTopColor: hex }}>
+    <div className="border-t-2 border-line" style={{ borderTopColor: hex }}>
       {children}
     </div>
   );

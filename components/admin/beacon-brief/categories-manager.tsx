@@ -63,7 +63,6 @@ export function CategoriesManager({
       </p>
 
       <form
-        className="border-t-3 border-line pt-4"
         onSubmit={(e) => {
           e.preventDefault();
           run(async () => {
@@ -143,7 +142,7 @@ export function CategoriesManager({
             {categories.map((c) => (
               <li
                 key={c.id}
-                className="border-t-3 border-line pt-4"
+                className="border-t border-line-soft pt-4"
               >
                 {editId === c.id ? (
                   <div className="space-y-3">
@@ -226,7 +225,7 @@ export function CategoriesManager({
                         <span className="ml-2 font-mono text-xs text-ink-subtle">
                           {c.slug}
                         </span>
-                        <span className="ml-2 text-xs text-ink-muted border-t-3 border-line pt-4">
+                        <span className="ml-2 text-xs text-ink-muted">
                           {c.is_active ? "Active" : "Inactive"}
                         </span>
                       </p>

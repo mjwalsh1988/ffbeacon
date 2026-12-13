@@ -81,7 +81,7 @@ export function ProjectionsTab({
 
   if (!hasAny) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-6">
         <SectionHeading />
         <ChartEmpty>
           We hold no weekly projections for any of these players right now.{" "}
@@ -93,7 +93,7 @@ export function ProjectionsTab({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <SectionHeading />
 
       <div className="grid gap-x-6 gap-y-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -139,7 +139,7 @@ function SummaryCard({ row, style }: { row: Row; style: SeriesStyle }) {
     return (
       <section
         aria-label={`${player.name} projected outlook`}
-        className="border-t-3 border-line pt-3"
+        className="pt-3"
       >
         <p className="text-sm font-bold" style={text}>
           {player.name}
@@ -156,7 +156,7 @@ function SummaryCard({ row, style }: { row: Row; style: SeriesStyle }) {
   return (
     <section
       aria-label={`${player.name} projected outlook`}
-      className="border-t-3 border-line pt-3"
+      className="pt-3"
     >
       <p className="text-sm font-bold" style={text}>
         {player.name}
@@ -436,7 +436,7 @@ function ScheduleStrip({ rows }: { rows: Row[] }) {
         </DataTable>
       }
     >
-      <div className="space-y-3">
+      <div className="space-y-4">
         {withWeeks.map((r) => {
           const byWeek = new Map(r.projection!.weeks.map((w) => [w.week, w]));
           return (
@@ -465,7 +465,7 @@ function ScheduleStrip({ rows }: { rows: Row[] }) {
                     return (
                       <li
                         key={week}
-                        className={`flex w-11 shrink-0 flex-col items-center border-2 py-1 text-center ${
+                        className={`flex w-11 shrink-0 flex-col items-center border py-1 text-center ${
                           tone ? tone.cls : "border-dashed border-line text-ink"
                         }`}
                       >
@@ -551,7 +551,7 @@ function RangeBars({ rows }: { rows: Row[] }) {
               </div>
               <div
                 aria-hidden="true"
-                className="relative mt-1 h-5 w-full border-2 border-line bg-ground"
+                className="relative mt-1 h-5 w-full border border-line bg-ground"
               >
                 <span
                   className="absolute inset-y-0 bg-ink-subtle"

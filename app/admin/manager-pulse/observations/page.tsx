@@ -96,16 +96,16 @@ export default async function ManagerPulseObservationsPage() {
   return (
     <>
       <ManagerPulseSubnav />
-      <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
+      <div>
         <h1 className="ss-display text-[clamp(40px,5vw,64px)]">Manager Pulse draft clock</h1>
-        <p className="mt-2 max-w-2xl text-sm text-ink-muted">
+        <p className="mt-4 max-w-2xl text-sm text-ink-muted">
           Sleeper publishes no timestamp on a draft pick. This table is our own measurement, written
           only while a live draft is being watched, so it is the honest answer to whether the draft
           clock feature is working yet.
         </p>
 
         {totalPicks === 0 ? (
-          <div className="mt-8 border-t-3 border-line pt-4">
+          <div className="mt-8">
             <p className="text-sm text-ink">Nothing observed yet.</p>
             <p className="mt-2 text-sm text-ink-muted">
               Per-pick timing accumulates from the first live draft the On The Clock poller watches.
@@ -115,7 +115,7 @@ export default async function ManagerPulseObservationsPage() {
         ) : (
           <>
             {rowsCapped ? (
-              <p className="mt-4 text-xs text-signal-warning border-t-3 border-line pt-3">
+              <p className="mt-8 max-w-2xl text-xs leading-relaxed text-signal-warning">
                 Distinct drafts, the season breakdown and the median gap below are computed from the{" "}
                 {MAX_OBSERVATION_ROWS} most recent observations, not the full history. The counts above
                 the fold (total picks, null gaps, autopick coverage) are exact for every observation
@@ -123,11 +123,11 @@ export default async function ManagerPulseObservationsPage() {
               </p>
             ) : null}
 
-            <section aria-labelledby="mp-obs-totals" className="mt-6">
+            <section aria-labelledby="mp-obs-totals" className="mt-12">
               <h2 id="mp-obs-totals" className="ss-display text-[clamp(24px,3vw,32px)]">
                 Totals
               </h2>
-              <div className="mt-3 grid gap-4 sm:grid-cols-2">
+              <div className="mt-6 grid gap-6 sm:grid-cols-2">
                 <StatCard label="Picks observed" value={totalPicks} />
                 <StatCard
                   label={`Distinct drafts observed${rowsCapped ? " (recent)" : ""}`}
@@ -140,7 +140,7 @@ export default async function ManagerPulseObservationsPage() {
 
             <MedianGap rows={rows} rowsCapped={rowsCapped} />
 
-            <section aria-labelledby="mp-obs-gaps" className="mt-8">
+            <section aria-labelledby="mp-obs-gaps" className="mt-12">
               <h2 id="mp-obs-gaps" className="ss-display text-[clamp(24px,3vw,32px)]">
                 Observations with no measurable gap
               </h2>
@@ -153,7 +153,7 @@ export default async function ManagerPulseObservationsPage() {
               </p>
             </section>
 
-            <section aria-labelledby="mp-obs-autopick" className="mt-8">
+            <section aria-labelledby="mp-obs-autopick" className="mt-12">
               <h2 id="mp-obs-autopick" className="ss-display text-[clamp(24px,3vw,32px)]">
                 Autopick coverage
               </h2>
@@ -173,7 +173,7 @@ export default async function ManagerPulseObservationsPage() {
 
 function StatCard({ label, value }: { label: string; value: number }) {
   return (
-    <div className="border-t-3 border-line pt-4">
+    <div className="border-t border-line-soft pt-4">
       <p className="text-xs font-medium uppercase tracking-wide text-ink-subtle">{label}</p>
       <p className="mt-1 text-2xl font-bold text-ink">{value}</p>
     </div>

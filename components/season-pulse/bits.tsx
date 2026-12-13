@@ -141,7 +141,7 @@ export function TeamTag({ team, size = 16 }: { team: string | null; size?: numbe
 export function DiffChip({ value, context = "against the projection" }: { value: number; context?: string }) {
   return (
     <span
-      className={`inline-block font-mono text-[11px] font-semibold tabular-nums ${
+      className={`inline-block font-mono text-xs font-semibold tabular-nums ${
         value >= 0 ? "text-ink" : "text-flare-ink"
       }`}
     >

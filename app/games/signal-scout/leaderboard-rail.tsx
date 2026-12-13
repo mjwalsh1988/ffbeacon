@@ -242,9 +242,9 @@ export function LeaderboardRail({
         <div className="flex h-full flex-col">
           {/* Close is the first focusable element so screen reader users can
               dismiss without tabbing through the whole board. */}
-          <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
+          <div className="flex items-start justify-between gap-3 border-b border-line-soft px-6 py-4">
             <div className="min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
                 Signal Scout
               </p>
               <h2 className="mt-1 text-lg font-semibold tracking-tight text-ink">
@@ -258,7 +258,7 @@ export function LeaderboardRail({
               type="button"
               onClick={() => setOpen(false)}
               aria-label="Close leaderboards"
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center border-2 border-line text-ink hover:bg-wash"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line text-ink hover:bg-wash"
             >
               <X aria-hidden="true" className="h-4 w-4" />
             </button>

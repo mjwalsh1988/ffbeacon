@@ -53,15 +53,15 @@ export function LastThreeFinishes({
     return <p className="text-sm text-ink-muted">{emptyLabel}</p>;
   }
   return (
-    <ol className={compact ? "flex gap-1.5 sm:flex-wrap sm:gap-2" : "flex flex-wrap gap-2"}>
+    <ol className={compact ? "flex gap-2 sm:flex-wrap" : "flex flex-wrap gap-2"}>
       {finishes.map((f) => {
         const label = finishLabel(position, f.finish);
         return (
           <li
             key={`${f.season}-${f.scoring ?? "idp123"}`}
-            className={`border-t border-line text-center ${
+            className={`border-t border-line-soft text-center ${
               compact
-                ? "min-w-0 flex-1 px-2 py-1.5 sm:flex-none sm:px-3 sm:py-2"
+                ? "min-w-0 flex-1 px-2 py-2 sm:flex-none sm:px-3"
                 : "px-3 py-2"
             }`}
             aria-label={
@@ -72,7 +72,7 @@ export function LastThreeFinishes({
           >
             <p
               className={`font-semibold uppercase tracking-wide text-ink-subtle ${
-                compact ? "text-[9px] sm:text-[10px]" : "text-[10px]"
+                "text-xs"
               }`}
             >
               {f.season}
@@ -125,25 +125,25 @@ export function SeasonFinishesRail({
   }
 
   return (
-    <ul className="space-y-2.5">
+    <ul className="space-y-4">
       {seasons.map((season) => {
         const row = bySeason.get(season);
         return (
           <li
             key={season}
             aria-label={`${season} positional finishes`}
-            className="border-t-3 border-line pt-2.5"
+            className="border-t border-line-soft pt-3"
           >
             <p className="mb-2 font-mono text-sm font-semibold tabular-nums text-ink">
               {season}
             </p>
-            <dl className="grid grid-cols-3 gap-1.5">
+            <dl className="grid grid-cols-3 gap-2">
               {SCORING_KEYS.map((s) => {
                 const f = row?.get(s.key);
                 return (
                   <div
                     key={s.key}
-                    className="border-t border-line pt-1.5 text-center"
+                    className="pt-2 text-center"
                   >
                     <dt className="ss-label text-ink-subtle">
                       {s.short}

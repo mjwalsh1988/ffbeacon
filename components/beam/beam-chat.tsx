@@ -267,7 +267,7 @@ export function BeamChat({ starters }: { starters: string[] }) {
                     it is what every answer below it belongs to, and a screen
                     reader user navigates the transcript by heading. */}
                 <div className="flex justify-end">
-                  <h2 className="max-w-[85%] border-2 border-line bg-wash px-3.5 py-2 text-sm font-medium leading-relaxed text-ink">
+                  <h2 className="max-w-[85%] border border-line bg-wash px-4 py-2 text-sm font-medium leading-relaxed text-ink">
                     <span className="sr-only">You asked:</span>
                     {turn.question}
                   </h2>
@@ -279,7 +279,7 @@ export function BeamChat({ starters }: { starters: string[] }) {
                     {turn.pending && <Thinking />}
 
                     {turn.error && (
-                      <p className="border-2 border-signal-danger px-4 py-3 text-sm text-ink">
+                      <p className="border border-signal-danger px-4 py-3 text-sm text-ink">
                         {turn.error}
                       </p>
                     )}
@@ -354,7 +354,7 @@ export function BeamChat({ starters }: { starters: string[] }) {
       {/* Composer. Pinned under the transcript, not sticky inside it, so the
           panel's own scroll never moves it. */}
       <form
-        className="shrink-0 border-t-3 border-line bg-ground text-ink px-4 pb-[max(0.85rem,env(safe-area-inset-bottom))] pt-3 sm:px-5"
+        className="shrink-0 border-t border-line bg-ground text-ink px-4 pb-[max(0.85rem,env(safe-area-inset-bottom))] pt-3 sm:px-5"
         onSubmit={(e) => {
           e.preventDefault();
           void submit(value);
@@ -363,7 +363,7 @@ export function BeamChat({ starters }: { starters: string[] }) {
         <label htmlFor={inputId} className="sr-only">
           Ask BEAM a question
         </label>
-        <div className="flex items-end gap-2 border-2 border-line bg-field px-3 py-2 text-on-field focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus">
+        <div className="flex items-end gap-2 border border-line bg-field px-3 py-2 text-on-field focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus">
           <textarea
             ref={inputRef}
             id={inputId}
@@ -473,7 +473,7 @@ function Welcome({
                   disabled={disabled}
                   onClick={() => onPick(starter)}
                   aria-label={`Ask BEAM: ${starter}`}
-                  className="flex min-h-[44px] w-full items-center border-t-3 border-line px-3 py-2 text-left text-sm leading-snug text-ink hover:bg-wash disabled:opacity-60"
+                  className="flex min-h-[44px] w-full items-center border-t border-line-soft px-3 py-2 text-left text-sm leading-snug text-ink hover:bg-wash disabled:opacity-60"
                 >
                   {starter}
                 </button>

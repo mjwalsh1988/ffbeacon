@@ -110,7 +110,7 @@ function Field({
         describedBy={hint ? hintId : undefined}
       />
       {hint && (
-        <p id={hintId} className="mt-1 text-[11px] leading-tight text-ink-subtle">
+        <p id={hintId} className="mt-1 text-xs text-ink-subtle">
           {hint}
         </p>
       )}
@@ -139,7 +139,7 @@ function Checkbox({
     <div>
       <label
         htmlFor={id}
-        className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-medium text-ink"
+        className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium text-ink"
       >
         <input
           id={id}
@@ -152,7 +152,7 @@ function Checkbox({
         {label}
       </label>
       {hint && (
-        <p id={hintId} className="mt-1 text-[11px] leading-tight text-ink-subtle">
+        <p id={hintId} className="mt-1 text-xs text-ink-subtle">
           {hint}
         </p>
       )}
@@ -170,7 +170,7 @@ function Group({
   children: React.ReactNode;
 }) {
   return (
-    <fieldset className="border-t-3 border-line pt-4">
+    <fieldset className="border-t border-line pt-6">
       <legend className="px-1 text-sm font-semibold tracking-tight text-ink">{title}</legend>
       <p className="mt-1 text-xs leading-relaxed text-ink-muted">{description}</p>
       <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{children}</div>
@@ -207,7 +207,7 @@ export function ManagerPulseSettingsManager({
   };
 
   return (
-    <div className="mt-6 space-y-5">
+    <div className="mt-6 space-y-6">
       <Group
         title="Capture"
         description="How far back we look and how much work one lookup may queue."
@@ -829,7 +829,7 @@ export function ManagerPulseSettingsManager({
             onChange={(e) => setSettings((s) => ({ ...s, modelVersion: e.target.value }))}
             className={inputCls}
           />
-          <p id="mp-model-version-hint" className="mt-1 text-[11px] leading-tight text-ink-subtle">
+          <p id="mp-model-version-hint" className="mt-1 text-xs text-ink-subtle">
             Change this to force every report and tendency row to rebuild on next view. This is
             how a model change rolls out.
           </p>

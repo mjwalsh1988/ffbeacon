@@ -40,17 +40,17 @@ export function BlueprintCta({
   return (
     <section
       aria-labelledby="blueprint-cta-heading"
-      className="border-t-[3px] border-line py-4"
+      className="border-t border-line py-6"
     >
       <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
         <div>
           <p className="ss-kicker">
             {now < NEW_UNTIL ? "New: Team Blueprint" : "Team Blueprint"}
           </p>
-          <h2 id="blueprint-cta-heading" className="mt-1 text-[17px] font-bold leading-tight tracking-tight text-ink">
+          <h2 id="blueprint-cta-heading" className="mt-2 text-[18px] font-bold leading-snug tracking-tight text-ink">
             {viewerTeamName ? `${viewerTeamName}'s blueprint` : "A blueprint for every team"}
           </h2>
-          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-ink-muted">
+          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-ink-muted">
             Grades by position, buy and sell calls, three trade shapes with a grade on each, and the two best trade
             partners in this league, on one page you can share as a picture.
           </p>
@@ -58,12 +58,12 @@ export function BlueprintCta({
         <div className="flex flex-wrap items-center gap-4 sm:justify-end">
           {figure && (
             <div className="text-right">
-              <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">Overall grade</div>
+              <div className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">Overall grade</div>
               <div className="font-mono text-2xl font-black tabular-nums text-ink">
                 {figure.overall.toFixed(1)}
                 <span className="sr-only"> of 10</span>
               </div>
-              <div className="font-mono text-[11px] tabular-nums text-ink-subtle">{figure.statusLabel}</div>
+              <div className="font-mono text-xs tabular-nums text-ink-subtle">{figure.statusLabel}</div>
             </div>
           )}
           <Link

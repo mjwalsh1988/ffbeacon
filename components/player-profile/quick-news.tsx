@@ -21,10 +21,7 @@ export function QuickNews({
   playerName: string;
 }) {
   return (
-    <section
-      aria-labelledby="quick-news-title"
-      className="border-t-3 border-line pt-4"
-    >
+    <section aria-labelledby="quick-news-title">
       <div className="flex items-start gap-4">
         <Newspaper aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-ink" />
         <div className="min-w-0">
@@ -36,7 +33,7 @@ export function QuickNews({
           </p>
           {article ? (
             <>
-              <h2 className="mt-1 text-lg font-semibold leading-snug tracking-tight text-ink">
+              <h2 className="mt-1 text-lg font-semibold leading-snug tracking-tight text-ink break-words">
                 {article.href ? (
                   <Link
                     href={article.href}

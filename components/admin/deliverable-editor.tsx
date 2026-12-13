@@ -80,7 +80,7 @@ function SectionForm({
           onDone,
         );
       }}
-      className="space-y-3 border-t-3 border-line pt-3"
+      className="space-y-3 border-t border-line-soft pt-4"
     >
       <div>
         <label htmlFor={`section-title-${key}`} className={ADMIN_LABEL}>
@@ -106,7 +106,7 @@ function SectionForm({
         <label htmlFor={`section-body-${key}`} className={ADMIN_LABEL}>
           Body
         </label>
-        <p id={`section-hint-${key}`} className="mt-0.5 text-[11px] text-ink-subtle">
+        <p id={`section-hint-${key}`} className="mt-1 text-xs text-ink-subtle">
           {HINT}
         </p>
         <textarea
@@ -172,7 +172,7 @@ export function DeliverableEditor({
           : "";
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div>
         <h3 className="text-sm font-bold text-ink">Sections</h3>
         {sections.length === 0 ? (
@@ -298,7 +298,7 @@ export function DeliverableEditor({
           <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
             Preview what the customer sees
           </summary>
-          <div className="mt-2 space-y-6 border-t-3 border-line pt-4">
+          <div className="mt-2 space-y-6 border-t border-line-soft pt-4">
             {sections.map((section) => (
               <div key={section.id}>
                 <h3 className="text-base font-bold text-ink">{section.title}</h3>
@@ -311,9 +311,9 @@ export function DeliverableEditor({
         </details>
       )}
 
-      <div className="space-y-3 border-t border-line pt-4">
+      <div className="space-y-3 border-t border-line-soft pt-4">
         {disputeOpen && (
-          <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-medium text-ink">
+          <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium text-ink">
             <input
               type="checkbox"
               checked={acknowledged}
@@ -324,7 +324,7 @@ export function DeliverableEditor({
           </label>
         )}
         {everDelivered && (
-          <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-medium text-ink">
+          <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium text-ink">
             <input
               type="checkbox"
               checked={notify}

@@ -45,7 +45,7 @@ export function WallManager({ posts }: { posts: WallPost[] }) {
         <p aria-live="polite" role="status" className="sr-only">
           {announcement}
         </p>
-        <p className="border-t-[3px] border-line pt-4 text-sm text-ink-muted">
+        <p className="text-sm text-ink-muted">
           You have not posted yet. Your posts appear here and on your public
           profile.
         </p>

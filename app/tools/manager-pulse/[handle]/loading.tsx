@@ -16,7 +16,7 @@ import { ManagerReportSkeleton } from "./report-skeleton";
 export default function Loading() {
   return (
     <>
-      <p className="px-4 pt-4 text-sm font-medium tracking-wide text-ink-muted sm:px-6 lg:px-8">
+      <p className="ss-page pt-4 text-sm font-medium tracking-wide text-ink-muted">
         Loading this Sleeper manager's history report.
       </p>
       <ManagerReportSkeleton />

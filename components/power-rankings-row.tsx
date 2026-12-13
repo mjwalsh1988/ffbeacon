@@ -137,7 +137,7 @@ export function PowerRankingsRow({
             after the score. Two labeled lines, real text. */}
         <td className="px-2 py-2 text-left">
           {data.odds ? (
-            <span className="block font-mono text-[11px] tabular-nums leading-snug text-ink-muted">
+            <span className="block font-mono text-xs tabular-nums leading-snug text-ink-muted">
               <span className="block whitespace-nowrap">
                 {data.odds.primary.label}{" "}
                 <span className="text-sm font-extrabold text-accent">
@@ -182,7 +182,7 @@ export function PowerRankingsRow({
             <Missing words="No value yet" />
           )}
           {data.valueRank != null && (
-            <span className="block text-[11px] font-normal text-ink-subtle">
+            <span className="block text-xs font-normal text-ink-subtle">
               <span className="sr-only">, </span>
               {rankOrdinal(data.valueRank)}
               <span className="sr-only"> in the league by value</span>
@@ -218,7 +218,7 @@ function TeamIdentity({ data }: { data: PowerRankingsRowData }) {
           {data.teamName}
         </span>
         {ownerLine(data.teamName, data.ownerHandle) && (
-          <span className="block truncate text-[11px] text-ink-subtle">
+          <span className="block truncate text-xs text-ink-subtle">
             {ownerLine(data.teamName, data.ownerHandle)}
           </span>
         )}
@@ -399,7 +399,7 @@ function TeamRankSheet({
       />
       <div
         ref={sheetRef}
-        className={`relative w-full max-w-2xl border-x-2 border-t-6 border-line bg-ground text-ink transition-transform duration-300 ease-out motion-reduce:transition-none ${
+        className={`relative w-full max-w-2xl border border-line bg-ground text-ink transition-transform duration-300 ease-out motion-reduce:transition-none ${
           entered ? "translate-y-0" : "translate-y-full"
         }`}
         style={{
@@ -460,11 +460,11 @@ function TeamRankSheet({
         {/* Outlook, which the desktop table shows in its own column. Full
             label and the reasoning, since there is room here. */}
         {data.status && (
-          <div className="mx-5 mt-4 border-t-3 border-line py-3">
+          <div className="mx-6 mt-4 border-t border-line-soft py-3">
             <span className="ss-label block font-bold text-ink-subtle">
               Outlook
             </span>
-            <span className="mt-1.5 block">
+            <span className="mt-2 block">
               <TeamStatusBadge status={data.status} />
             </span>
             <p className="mt-2 text-xs leading-relaxed text-ink-muted">
@@ -475,11 +475,11 @@ function TeamRankSheet({
 
         {/* Power Pulse and total value side by side. The desktop table shows
             both, so the sheet must too. */}
-        <div className="mx-5 mt-4 grid grid-cols-2 gap-2">
+        <div className="mx-5 mt-4 grid grid-cols-2 gap-3">
           {/* Real text throughout: an aria-label on a plain div is dropped by
               most screen readers, and the rank lines used to be hidden. A
               missing figure says so in words a sighted reader sees too. */}
-          <div className="border-t-3 border-line py-3">
+          <div className="border-t border-line-soft py-3">
             <span className="ss-label block font-bold text-ink-subtle">
               Power Pulse
             </span>
@@ -491,13 +491,13 @@ function TeamRankSheet({
               <span className="mt-1 block text-xs text-ink-muted">Not calculated yet</span>
             )}
             {data.pulseRank != null && (
-              <span className="text-[11px] text-ink-subtle">
+              <span className="text-xs text-ink-subtle">
                 <span className="sr-only">, </span>
                 {rankOrdinal(data.pulseRank)} of {teamCount}
               </span>
             )}
           </div>
-          <div className="border-t-3 border-line py-3">
+          <div className="border-t border-line-soft py-3">
             <span className="ss-label block font-bold text-ink-subtle">
               Total value
             </span>
@@ -509,7 +509,7 @@ function TeamRankSheet({
               <span className="mt-1 block text-xs text-ink-muted">No value yet</span>
             )}
             {data.valueRank != null && (
-              <span className="text-[11px] text-ink-subtle">
+              <span className="text-xs text-ink-subtle">
                 <span className="sr-only">, </span>
                 {rankOrdinal(data.valueRank)} of {teamCount}
               </span>
@@ -540,7 +540,7 @@ function TeamRankSheet({
           />
         </section>
 
-        <div className="mt-5 flex flex-col gap-2 px-5">
+        <div className="mt-6 flex flex-col gap-3 px-6">
           <Link
             href={teamHref}
             className="ss-btn"
@@ -592,7 +592,7 @@ function RankTile({
   return (
     <div
       className={`flex flex-col items-center gap-0.5 py-3 text-center ${
-        emphasize ? "border-t-6" : "border-t-3"
+        emphasize ? "border-t border-line" : "border-t border-line-soft"
       }`}
       style={{ borderColor: accent.border }}
     >
@@ -607,7 +607,7 @@ function RankTile({
         {rank != null ? rankOrdinal(rank) : <Missing words="No rank" />}
       </span>
       {teamCount > 0 && (
-        <span className="text-[11px] tabular-nums text-ink-subtle">
+        <span className="text-xs tabular-nums text-ink-subtle">
           of {teamCount}
           {srTier && <span className="sr-only">{srTier}</span>}
         </span>

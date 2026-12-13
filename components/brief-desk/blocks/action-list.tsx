@@ -74,13 +74,13 @@ export function ActionListBlock({
           const bidLow = row && typeof row.bid_low === "number" ? row.bid_low : null;
           const bidHigh = row && typeof row.bid_high === "number" ? row.bid_high : null;
           return (
-            <li key={`${item.player_id}-${i}`} className="flex flex-col border-t border-line py-4">
+            <li key={`${item.player_id}-${i}`} className="flex flex-col border-t border-line-soft py-4">
               <p className="flex flex-wrap items-center gap-2">
                 <span className="ss-tag uppercase">
                   {ACTION_LABELS[item.action]}
                 </span>
                 {(position || team) && (
-                  <span className="text-[11px] text-ink-subtle">{[position, team].filter(Boolean).join(", ")}</span>
+                  <span className="text-xs text-ink-subtle">{[position, team].filter(Boolean).join(", ")}</span>
                 )}
               </p>
               <p className="mt-2 text-base font-semibold text-ink">

@@ -90,7 +90,7 @@ function ComponentBar({
           style={{ width: `${Math.max(2, Math.min(100, value))}%` }}
         />
       </div>
-      <p className="mt-1 text-[11px] leading-tight text-ink-subtle">{hint}</p>
+      <p className="mt-1 text-xs leading-snug text-ink-subtle">{hint}</p>
     </div>
   );
 }
@@ -120,7 +120,7 @@ export function PulseDetail({
   const phase = team.playoff?.phase ?? null;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {/* Why this score, in plain language. The most useful thing on the page
           for a screen reader, so it leads. */}
       {team.drivers.length > 0 && (
@@ -132,7 +132,7 @@ export function PulseDetail({
             {team.drivers.map((d, i) => {
               const tone = TONE[d.tone] ?? TONE.neutral;
               return (
-                <li key={i} className="flex gap-2.5">
+                <li key={i} className="flex gap-3">
                   <span
                     aria-hidden="true"
                     className={`mt-1.5 h-1.5 w-1.5 shrink-0 ${tone.dot}`}
@@ -154,7 +154,7 @@ export function PulseDetail({
         <h3 className="ss-kicker">
           What builds the score
         </h3>
-        <dl className="mt-2.5 space-y-3">
+        <dl className="mt-3 space-y-3">
           <ComponentBar
             label="Scoring"
             score={team.scorePoints}
@@ -340,16 +340,16 @@ export function PulseDetail({
               return (
                 <div
                   key={position}
-                  className="border-t-3 border-line pt-2 text-center"
+                  className="text-center"
                 >
-                  <dt className="text-[10px] font-bold uppercase tracking-wide text-ink-subtle">
+                  <dt className="text-xs font-bold uppercase tracking-wide text-ink-subtle">
                     {position}
                     <span className="sr-only">, {positionNoun(position, "plural")}</span>
                   </dt>
                   <dd className="mt-0.5 font-mono text-sm font-bold tabular-nums text-ink">
                     {num(points)}
                   </dd>
-                  <p className="text-[9px] tabular-nums text-ink-subtle">
+                  <p className="text-xs tabular-nums text-ink-subtle">
                     {rank !== null ? `${ordinal(rank)} of ${teamCount}` : "unranked"}
                   </p>
                 </div>
@@ -371,7 +371,7 @@ export function PulseDetail({
           <h3 className="ss-kicker">
             Next three weeks
           </h3>
-          <ul className="mt-2 border-t-3 border-line">
+          <ul className="mt-2">
             {nextThree.map((w) => {
               const opponentHandle =
                 w.opponentRosterId === null
@@ -440,14 +440,14 @@ function Tile({
         ? "text-ink"
         : "text-ink";
   return (
-    <div className="border-t-3 border-line pt-2">
+    <div>
       <dt className="ss-label text-ink-subtle">
         {label}
       </dt>
       <dd className={`mt-0.5 font-mono text-base font-bold tabular-nums ${color}`}>
         {value}
       </dd>
-      {sub && <p className="mt-0.5 text-[10px] leading-tight text-ink-subtle">{sub}</p>}
+      {sub && <p className="mt-1 text-xs leading-snug text-ink-subtle">{sub}</p>}
     </div>
   );
 }

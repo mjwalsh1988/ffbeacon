@@ -107,7 +107,7 @@ function Field({
         describedBy={hintId}
       />
       {hint && (
-        <p id={hintId} className="mt-1 text-[11px] leading-tight text-ink-muted">
+        <p id={hintId} className="mt-1 text-xs leading-relaxed text-ink-muted">
           {hint}
         </p>
       )}
@@ -136,11 +136,11 @@ function Toggle({
         aria-checked={checked}
         aria-describedby={hintId}
         onClick={() => onChange(!checked)}
-        className="inline-flex min-h-11 items-center gap-2.5 text-sm font-medium text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="inline-flex min-h-11 items-center gap-3 text-sm font-medium text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         <span
           aria-hidden="true"
-          className={`relative inline-flex h-5 w-9 shrink-0 items-center border-2 border-line transition-colors ${
+          className={`relative inline-flex h-5 w-9 shrink-0 items-center border border-line transition-colors ${
             checked ? "bg-lamp" : "bg-transparent"
           }`}
         >
@@ -153,7 +153,7 @@ function Toggle({
         {label}
       </button>
       {hint && (
-        <p id={hintId} className="mt-1 text-[11px] leading-tight text-ink-muted">
+        <p id={hintId} className="mt-1 text-xs leading-relaxed text-ink-muted">
           {hint}
         </p>
       )}
@@ -176,7 +176,7 @@ function Section({
   return (
     <section
       aria-labelledby={headingId}
-      className="border-t-3 border-line pt-4"
+      className="border-t border-line-soft pt-4"
     >
       <h2 id={headingId} className="text-sm font-semibold tracking-tight text-ink">
         {title}
@@ -239,7 +239,7 @@ export function DraftValueSettingsManager({
   };
 
   return (
-    <div className="mt-6 space-y-5">
+    <div className="mt-6 space-y-6">
       <Section
         title="League shape"
         description={`What a league is assumed to start, which is what sets the replacement level at each position. A superflex format adds one quarterback on top of this. Current starting lineup: ${starterTotal} slots.`}
@@ -525,7 +525,7 @@ export function DraftValueSettingsManager({
             onChange={(e) => setSettings((s) => ({ ...s, modelVersion: e.target.value }))}
             className={inputCls}
           />
-          <p className="mt-1 text-[11px] leading-tight text-ink-muted">
+          <p className="mt-1 text-xs leading-relaxed text-ink-muted">
             Stamped on every row, so an older model is identifiable after a change.
           </p>
         </div>

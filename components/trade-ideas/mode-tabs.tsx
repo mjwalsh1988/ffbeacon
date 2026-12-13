@@ -75,7 +75,7 @@ export function ModeTabs({
                   <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
                   {label}
                 </span>
-                <span className="ss-label mt-0.5 font-normal normal-case leading-tight">
+                <span className="ss-label mt-0.5 font-normal normal-case">
                   {sub}
                 </span>
               </Link>

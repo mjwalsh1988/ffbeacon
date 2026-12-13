@@ -139,7 +139,7 @@ export function StatusBandsFigure() {
             >
               {r}
               {r === playoffTeams && (
-                <span className="text-[11px] font-sans font-medium uppercase tracking-wide text-ink-subtle">
+                <span className="text-xs font-sans font-medium uppercase tracking-wide text-ink-subtle">
                   cut
                 </span>
               )}
@@ -150,7 +150,7 @@ export function StatusBandsFigure() {
       <ul
         role="list"
         aria-hidden="true"
-        className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[11px] font-medium text-ink-muted"
+        className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-xs font-medium text-ink-muted"
       >
         {(Object.keys(BAND_STYLE) as BandKey[]).map((k) => (
           <li key={k} className="flex items-center gap-1.5">
@@ -207,9 +207,9 @@ const PATHS: { name: string; blurb: string; seasons: Season[] }[] = [
 ];
 
 const SEASON_TONE: Record<Season["tone"], string> = {
-  win: "border-t-4 border-line",
-  mid: "border-t-2 border-line",
-  low: "border-t border-line",
+  win: "border-t border-line-strong",
+  mid: "border-t border-line",
+  low: "border-t border-line-soft",
 };
 
 export function ThreePathsFigure() {
@@ -247,7 +247,7 @@ export function ThreePathsFigure() {
     >
       <ul role="list" className="space-y-3">
         {PATHS.map((p) => (
-          <li key={p.name} className="border-t-3 border-line pt-3">
+          <li key={p.name} className="border-t border-line pt-3">
             <p className="text-sm font-semibold text-ink">{p.name}</p>
             <p className="text-xs text-ink-subtle">{p.blurb}</p>
             <ol role="list" className="mt-2 grid gap-2 sm:grid-cols-3">
@@ -256,7 +256,7 @@ export function ThreePathsFigure() {
                   key={i}
                   className={`pr-3 pt-2 ${SEASON_TONE[s.tone]}`}
                 >
-                  <span className="block font-mono text-[11px] uppercase tracking-[0.14em] text-ink-subtle">
+                  <span className="block font-mono text-xs uppercase tracking-[0.14em] text-ink-subtle">
                     Year {i + 1}
                   </span>
                   <span className="block font-mono text-base font-semibold tabular-nums text-ink">
@@ -370,7 +370,7 @@ export function ProductionCurveFigure() {
     >
       <div aria-hidden="true" className="overflow-x-auto">
         <div className="min-w-[30rem]">
-          <div className="grid grid-cols-[7.5rem_repeat(14,minmax(0,1fr))] gap-0.5 text-center text-[10px] text-ink-subtle">
+          <div className="grid grid-cols-[7.5rem_repeat(14,minmax(0,1fr))] gap-0.5 text-center text-xs text-ink-subtle">
             <span />
             {AGES.map((a) => (
               <span key={a} className="font-mono tabular-nums">
@@ -399,7 +399,7 @@ export function ProductionCurveFigure() {
       <ul
         role="list"
         aria-hidden="true"
-        className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[11px] font-medium text-ink-muted"
+        className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-xs font-medium text-ink-muted"
       >
         <li className="flex items-center gap-1.5">
           <span className="inline-block h-3 w-3 bg-wash" />
@@ -422,7 +422,7 @@ export function ProductionCurveFigure() {
       <ul
         role="list"
         aria-hidden="true"
-        className="mt-2 space-y-0.5 text-[11px] text-ink-subtle"
+        className="mt-2 space-y-0.5 text-xs text-ink-subtle"
       >
         {CURVES.map((c) => (
           <li key={c.position}>
@@ -451,7 +451,7 @@ const POSITION_NAME: Record<string, string> = positionNounMap(["QB", "RB", "WR",
 export function AgeMarketFigure({ market }: { market: DynastyAgeMarket }) {
   if (market.status !== "ok") {
     return (
-      <figure className="mt-6 border-t-3 border-line pt-4">
+      <figure className="mt-6 border-t border-line pt-4">
         <figcaption>
           <h3 className="text-sm font-semibold text-ink">
             Who the dynasty market pays for, by age
@@ -530,7 +530,7 @@ export function AgeMarketFigure({ market }: { market: DynastyAgeMarket }) {
       <ul
         role="list"
         aria-hidden="true"
-        className="flex flex-wrap gap-x-4 gap-y-1.5 text-[11px] font-medium text-ink-muted"
+        className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs font-medium text-ink-muted"
       >
         {AGE_BANDS.map((b) => (
           <li key={b.key} className="flex items-center gap-1.5">
@@ -570,14 +570,14 @@ export function AgeMarketFigure({ market }: { market: DynastyAgeMarket }) {
                 of the value
               </span>
             </div>
-            <div className="mt-1 flex h-7 w-full overflow-hidden border-2 border-line">
+            <div className="mt-1 flex h-7 w-full overflow-hidden border border-line">
               {AGE_BANDS.map((b) => {
                 const n = p.bands[b.key];
                 if (n === 0) return null;
                 return (
                   <span
                     key={b.key}
-                    className="flex items-center justify-center font-mono text-[11px] font-semibold tabular-nums text-on-lamp"
+                    className="flex items-center justify-center font-mono text-xs font-semibold tabular-nums text-on-lamp"
                     style={{
                       width: `${(100 * n) / Math.max(1, p.counted)}%`,
                       background: BAND_COLOR[b.key],
@@ -589,7 +589,7 @@ export function AgeMarketFigure({ market }: { market: DynastyAgeMarket }) {
               })}
               {p.unknownAge > 0 && (
                 <span
-                  className="flex items-center justify-center font-mono text-[11px] tabular-nums text-ink"
+                  className="flex items-center justify-center font-mono text-xs tabular-nums text-ink"
                   style={{
                     width: `${(100 * p.unknownAge) / Math.max(1, p.counted)}%`,
                     background: GREY,
@@ -600,7 +600,7 @@ export function AgeMarketFigure({ market }: { market: DynastyAgeMarket }) {
               )}
             </div>
             {/* The bands in words, so the bar never depends on color alone. */}
-            <p className="mt-1 text-[11px] text-ink-subtle">
+            <p className="mt-1 text-xs text-ink-subtle">
               {AGE_BANDS.map((b) => `${b.label}: ${p.bands[b.key]}`).join(", ")}
               {p.unknownAge > 0 ? `, age unknown: ${p.unknownAge}` : ""}
             </p>
@@ -688,7 +688,7 @@ export function HitRateFigure() {
       <ul
         role="list"
         aria-hidden="true"
-        className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[11px] font-medium text-ink-muted"
+        className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-xs font-medium text-ink-muted"
       >
         <li className="flex items-center gap-1.5">
           <span className="inline-block h-3 w-3 bg-lamp" />
@@ -807,7 +807,7 @@ export function DynastyYearFigure() {
             key={s.when}
             className={`flex flex-col border p-3 ${STRETCH_TONE[s.tone]}`}
           >
-            <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-subtle">
+            <span className="font-mono text-xs uppercase tracking-[0.14em] text-ink-subtle">
               <span className="sr-only">Stretch {i + 1}: </span>
               {s.when}
             </span>
@@ -890,10 +890,10 @@ export function ContenderDiscountFigure() {
         {[veteran, prospect].map((r, i) => (
           <div
             key={r.label}
-            className={`pt-3 ${i === 0 ? "border-t-4 border-line" : "border-t-2 border-line"}`}
+            className={`pt-3 ${i === 0 ? "border-t border-line-strong" : "border-t border-line"}`}
           >
             <p
-              className={`text-[11px] font-semibold uppercase tracking-[0.14em] ${
+              className={`text-xs font-semibold uppercase tracking-[0.14em] ${
                 i === 0 ? "text-accent" : "text-violet-ink"
               }`}
             >
@@ -901,13 +901,13 @@ export function ContenderDiscountFigure() {
             </p>
             <dl className="mt-2 grid grid-cols-2 gap-2">
               <div>
-                <dt className="text-[11px] text-ink-subtle">Points a week</dt>
+                <dt className="text-xs text-ink-subtle">Points a week</dt>
                 <dd className="font-mono text-lg font-semibold tabular-nums text-ink">
                   {r.ppg.toFixed(1)}
                 </dd>
               </div>
               <div>
-                <dt className="text-[11px] text-ink-subtle">Price</dt>
+                <dt className="text-xs text-ink-subtle">Price</dt>
                 <dd className="font-mono text-lg font-semibold tabular-nums text-ink">
                   {r.price}
                 </dd>
@@ -996,7 +996,7 @@ export function RebuildTimelineFigure() {
         {REBUILD_STEPS.map((s, i) => (
           <li
             key={s.when}
-            className="relative border-t-3 border-line pt-3"
+            className="relative border-t border-line pt-3"
           >
             <span
               aria-hidden="true"
@@ -1004,7 +1004,7 @@ export function RebuildTimelineFigure() {
             >
               {i + 1}
             </span>
-            <span className="mt-2 block font-mono text-[11px] uppercase tracking-[0.14em] text-ink-subtle">
+            <span className="mt-2 block font-mono text-xs uppercase tracking-[0.14em] text-ink-subtle">
               <span className="sr-only">Step {i + 1}: </span>
               {s.when}
             </span>

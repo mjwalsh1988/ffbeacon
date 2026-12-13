@@ -73,7 +73,7 @@ export function InjuryStatus({ player, playerName }: { player: PlayerRow; player
   return (
     <section
       aria-labelledby="injury-title"
-      className="border-t-3 border-line pt-4"
+      className="border-t border-line pt-6"
     >
       <div className="flex items-start gap-4">
         <HeartPulse aria-hidden="true" className={`mt-0.5 h-5 w-5 shrink-0 ${tone.icon}`} />
@@ -92,9 +92,9 @@ export function InjuryStatus({ player, playerName }: { player: PlayerRow; player
           </div>
 
           {facts.length > 0 && (
-            <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5 sm:grid-cols-3">
+            <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-3">
               {facts.map((f) => (
-                <div key={f.label} className="border-t border-line pt-2">
+                <div key={f.label}>
                   <dt className="ss-label text-ink-subtle">
                     {f.label}
                   </dt>

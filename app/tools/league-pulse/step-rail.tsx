@@ -29,7 +29,7 @@ export function StepRail({ current }: { current: 1 | 2 | 3 }) {
             <li
               key={s.n}
               aria-current={active ? "step" : undefined}
-              className="flex items-center gap-3 border-b border-line py-3 sm:border-b-0"
+              className="flex items-center gap-3 border-b border-line-soft py-4 last:border-b-0 sm:border-b-0"
             >
               <span
                 aria-hidden="true"

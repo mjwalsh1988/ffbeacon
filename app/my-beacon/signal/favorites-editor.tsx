@@ -124,7 +124,7 @@ export function FavoritesEditor({
         }}
       />
 
-      <div className="flex flex-wrap items-center gap-4 border-t-[3px] border-line pt-5">
+      <div className="flex flex-wrap items-center gap-4">
         <button
           type="submit"
           disabled={pending || !dirty}
@@ -147,7 +147,7 @@ export function FavoritesEditor({
       </p>
       <div aria-live="assertive" className="min-h-[1.25rem]">
         {error && (
-          <p role="alert" className="border-l-4 border-flare-ink pl-3 text-sm font-semibold text-signal-danger">
+          <p role="alert" className="border-l-2 border-flare-ink pl-3 text-sm font-semibold text-signal-danger">
             {error}
           </p>
         )}
@@ -355,7 +355,7 @@ function PlayerTypeahead({
 
           {showPanel && !showList && (
             // Sighted twin of the live status line; plain text, no listbox.
-            <div className="absolute left-0 right-0 z-30 mt-1 border-2 border-line bg-ground px-3 py-3 text-sm text-ink-muted">
+            <div className="absolute left-0 right-0 z-30 mt-1 border border-line bg-ground px-3 py-3 text-sm text-ink-muted">
               {loading ? "Searching..." : "No players match that name."}
             </div>
           )}
@@ -365,7 +365,7 @@ function PlayerTypeahead({
               id={listboxId}
               role="listbox"
               aria-label="Player results"
-              className="absolute left-0 right-0 z-30 mt-1 max-h-72 overflow-y-auto border-2 border-line bg-ground"
+              className="absolute left-0 right-0 z-30 mt-1 max-h-72 overflow-y-auto border border-line bg-ground"
             >
               {results.map((p, i) => {
                   const isActive = i === activeIdx;

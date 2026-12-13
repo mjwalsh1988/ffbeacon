@@ -123,7 +123,7 @@ export function PerTypePair<T>({
   const stacked = sides.length > 1;
 
   return (
-    <div className="border-t border-line px-3 py-2.5">
+    <div className="border-t border-line-soft py-4">
       <h3 className="text-sm font-semibold text-ink">{label}</h3>
       <div
         className={
@@ -139,7 +139,7 @@ export function PerTypePair<T>({
               className={stacked ? "border-t border-line px-3 py-2" : undefined}
             >
               {stacked && (
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
+                <p className="ss-label font-semibold text-ink-subtle">
                   {lensLabel(side.type)}
                 </p>
               )}
@@ -153,7 +153,7 @@ export function PerTypePair<T>({
               ) : (
                 <>
                   <div className="mt-1">{render(side.value as T)}</div>
-                  {sampleNote && <p className="mt-1 text-[11px] text-ink-subtle">{sampleNote}</p>}
+                  {sampleNote && <p className="mt-1 text-xs text-ink-subtle">{sampleNote}</p>}
                 </>
               )}
             </div>

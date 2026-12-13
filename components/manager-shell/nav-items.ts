@@ -1,8 +1,8 @@
 /**
  * The Manager Pulse section list, in one place. Both the desktop rail
- * (manager-rail-sections.tsx) and the mobile dock (manager-mobile-nav.tsx) read
- * from here, so a section can never appear in one and go missing from the
- * other.
+ * (manager-rail-sections.tsx) and the section sub menu
+ * (components/app-shell/section-subnav.tsx) read from here, so a section can
+ * never appear in one and go missing from the other.
  *
  * Manager Pulse is ONE page, not eight routes. League Pulse's rail links to a
  * separate URL per section; this one links to an in-page anchor instead, so
@@ -51,7 +51,7 @@ export const MANAGER_NAV_ITEMS: ManagerNavItem[] = [
   // this whole tool exists to produce: every other section is the evidence
   // behind it. It sat seventh, under everything that feeds it, which is the
   // order the plan document happens to list them in rather than the order a
-  // reader wants them. Moving it here moves it in the rail, the mobile dock,
+  // reader wants them. Moving it here moves it in the rail, the sub menu,
   // the capture progress list and the report body at once, because all four
   // read this one array.
   {
@@ -107,7 +107,7 @@ const ELEMENT_ID_OVERRIDES: Partial<Record<ManagerSection, string>> = {
 /** The DOM id a section's own container renders on. Its own `<section>`
  *  (via components/manager-pulse/section-frame.tsx) already carries
  *  `scroll-mt-24`, so a jump lands the heading clear of the site header and
- *  the mobile dock without this needing to add a wrapper of its own. */
+ *  the sub menu without this needing to add a wrapper of its own. */
 export function managerSectionElementId(id: ManagerSection): string {
   return ELEMENT_ID_OVERRIDES[id] ?? id;
 }

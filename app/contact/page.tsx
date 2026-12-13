@@ -281,19 +281,19 @@ export default function ContactPage() {
                 {AFTER.map((step, index) => (
                   <li
                     key={step.title}
-                    className="border-b border-line pb-3"
+                    className="border-b border-line-soft pb-3"
                   >
                     {/* One real text node for the step number. An aria-hidden
                         digit with an sr-only twin reads fine line by line and
                         goes quiet for a screen reader following the pointer. */}
-                    <span className="block font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-accent">
+                    <span className="block font-mono text-xs font-bold uppercase tracking-[0.14em] text-accent">
                       Step {index + 1}
                     </span>
                     <span className="mt-1 block text-sm font-semibold text-ink">
                       {step.title}
                       <span className="sr-only">. </span>
                     </span>
-                    <span className="mt-0.5 block text-xs leading-relaxed text-ink-muted">
+                    <span className="mt-1 block text-xs leading-relaxed text-ink-muted">
                       {step.body}
                     </span>
                   </li>
@@ -360,11 +360,10 @@ export default function ContactPage() {
           title="What makes a message easy to act on"
           helper="None of this is required. Each piece you include is one fewer question to send back."
         >
-          <ul role="list" className="grid gap-2 lg:grid-cols-2">
+          <ul role="list" className="grid gap-6 lg:grid-cols-2">
             {INCLUDE.map((item) => (
               <li
                 key={item.title}
-                className="border border-line bg-ground/40 p-3"
               >
                 <h3 className="text-sm font-semibold text-ink">{item.title}</h3>
                 <p className="mt-1 text-xs leading-relaxed text-ink-muted">{item.body}</p>
@@ -378,11 +377,11 @@ export default function ContactPage() {
           title="Answers to what people ask most"
           helper="The quickest reply is the one already on the page."
         >
-          <div className="divide-y divide-line">
+          <div className="divide-y divide-line-soft">
             {ANSWERS.map((item) => (
               <div key={item.question} className="py-4 first:pt-0 last:pb-0">
                 <h3 className="text-sm font-semibold text-ink">{item.question}</h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
+                <p className="mt-1 text-sm leading-relaxed text-ink-muted">
                   {item.answer}
                 </p>
                 {item.link && (
@@ -411,10 +410,10 @@ function RouteCard({ route }: { route: ContactRoute }) {
   const actionClass =
     "mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-violet-ink underline";
   return (
-    <li className="flex flex-col border-t-3 border-line pt-4">
+    <li className="flex flex-col border-t border-line-soft pt-4">
       <Icon aria-hidden="true" className="h-5 w-5 text-ink" />
       <h3 className="mt-3 text-base font-semibold text-ink">{route.title}</h3>
-      <p className="mt-1.5 flex-1 text-sm leading-relaxed text-ink-muted">{route.body}</p>
+      <p className="mt-1 flex-1 text-sm leading-relaxed text-ink-muted">{route.body}</p>
       {route.internal ? (
         <Link href={route.href as Route} className={actionClass}>
           {route.action}

@@ -128,7 +128,7 @@ export async function FeaturedBoardBlock({
         {players.map((p) => (
           <li
             key={p.playerId}
-            className="flex items-center gap-3 border-b border-line py-2"
+            className="flex items-center gap-3 border-b border-line-soft py-3"
           >
             <span className="w-6 shrink-0 text-center font-mono text-sm tabular-nums text-ink-muted">
               {p.rank}
@@ -234,7 +234,7 @@ export function LinksBlock({
               href={link.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex min-h-11 items-center justify-between gap-3 border-b border-line py-3 text-sm font-medium text-ink hover:bg-wash"
+              className="flex min-h-11 items-center justify-between gap-3 border-b border-line-soft py-3 text-sm font-medium text-ink hover:bg-wash"
             >
               <span className="min-w-0 truncate">{link.label}</span>
               <ExternalLink
@@ -272,7 +272,7 @@ export function FavoritesBlock({
       <dl className="flex flex-wrap gap-x-10 gap-y-5">
         {team && (
           <div>
-            <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
+            <dt className="ss-label text-ink-muted">
               Favorite team
             </dt>
             <dd className="mt-1.5">
@@ -289,7 +289,7 @@ export function FavoritesBlock({
 
         {player && (
           <div>
-            <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
+            <dt className="ss-label text-ink-muted">
               Favorite player
             </dt>
             <dd className="mt-1.5">

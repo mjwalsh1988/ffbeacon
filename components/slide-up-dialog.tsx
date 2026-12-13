@@ -192,8 +192,8 @@ export function SlideUpDialog({
     : "fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6";
 
   const panelClass = onRight
-    ? "relative flex w-full max-w-2xl flex-col border-x-2 border-t-6 border-line bg-ground text-ink transition-transform duration-300 ease-out motion-reduce:transition-none sm:h-full sm:max-w-xl sm:border-y-0 sm:border-l-2 sm:border-r-0"
-    : "relative flex w-full max-w-2xl flex-col border-x-2 border-t-6 border-line bg-ground text-ink transition-transform duration-300 ease-out motion-reduce:transition-none sm:border-2 sm:border-t-6";
+    ? "relative flex w-full max-w-2xl flex-col border border-line bg-ground text-ink transition-transform duration-300 ease-out motion-reduce:transition-none sm:h-full sm:max-w-xl sm:border-y-0 sm:border-r-0"
+    : "relative flex w-full max-w-2xl flex-col border border-line bg-ground text-ink transition-transform duration-300 ease-out motion-reduce:transition-none";
 
   // The bottom sheet always rises; the desktop panel slides in from the right
   // and must NOT also be offset vertically, or it arrives on a diagonal.
@@ -253,7 +253,7 @@ export function SlideUpDialog({
               type="button"
               onClick={onClose}
               aria-label={closeLabel}
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center border-2 border-line text-ink hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:ml-auto"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line text-ink hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:ml-auto"
             >
               <X aria-hidden="true" className="h-4 w-4" />
             </button>
@@ -269,7 +269,7 @@ export function SlideUpDialog({
         {/* Scroll content that outgrows the capped panel height. Callers that
             manage their own internal scroll (fixed header + scrollable body)
             still work: their region caps smaller, so this wrapper stays put. */}
-        <div className="ss-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div className="ss-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain p-6">
           {children}
         </div>
       </div>

@@ -65,15 +65,15 @@ export function ToolBadgePill({ badge }: { badge: ToolBadgeKey }) {
 }
 
 /**
- * A card is a ruled row now, not a box: a 3 px top rule, and a highlighted one
+ * A card is a ruled row now, not a box: a soft top rule, and a highlighted one
  * gets a wash behind it. Tool cards are told apart by their tag words.
  */
 export const CARD_ACCENT_CLASSES: Record<HighlightColor | "none", string> = {
-  none: "border-t-3 border-line hover:bg-wash",
-  purple: "border-t-3 border-line bg-wash hover:bg-wash",
-  cyan: "border-t-3 border-line bg-wash hover:bg-wash",
-  green: "border-t-3 border-line bg-wash hover:bg-wash",
-  amber: "border-t-3 border-line bg-wash hover:bg-wash",
+  none: "border-t border-line-soft hover:bg-wash",
+  purple: "border-t border-line-soft bg-wash hover:bg-wash",
+  cyan: "border-t border-line-soft bg-wash hover:bg-wash",
+  green: "border-t border-line-soft bg-wash hover:bg-wash",
+  amber: "border-t border-line-soft bg-wash hover:bg-wash",
 };
 
 /** The old decorative glow. The Signal Sheet has none, so every value is "none". */

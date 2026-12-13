@@ -268,22 +268,22 @@ export function LeagueSyncAll({
 
 const TONE = {
   info: {
-    box: "border-line",
+    box: "border-l border-line-soft",
     icon: "text-ink",
     Icon: Info,
   },
   success: {
-    box: "border-line",
+    box: "border-l border-line-soft",
     icon: "text-ink",
     Icon: CheckCircle2,
   },
   warning: {
-    box: "border-line",
+    box: "border-l-[3px] border-line",
     icon: "text-ink",
     Icon: AlertTriangle,
   },
   error: {
-    box: "border-signal-danger",
+    box: "border-l-[3px] border-signal-danger",
     icon: "text-signal-danger",
     Icon: AlertTriangle,
   },
@@ -315,7 +315,7 @@ function NoticeBox({
       id={id}
       role="region"
       aria-label={notice.title}
-      className={`mt-3 flex items-start gap-3 border-l-4 py-1 pl-3 ${tone.box}`}
+      className={`mt-3 flex items-start gap-3 py-1 pl-3 ${tone.box}`}
     >
       <span aria-hidden="true" className={`mt-0.5 shrink-0 ${tone.icon}`}>
         <Icon className="h-4 w-4" />

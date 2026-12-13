@@ -96,7 +96,7 @@ function LeagueStrip({ round }: { round: WyrRound }) {
       : `Week ${round.week}`;
 
   return (
-    <div className="border-b border-line pb-4">
+    <div className="border-b border-line-soft pb-4">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <p className="flex min-w-0 items-center gap-2 text-base font-bold text-ink">
           <Scale aria-hidden="true" className="h-4 w-4 shrink-0" />
@@ -205,7 +205,7 @@ function SideCard({
     <section aria-labelledby={sideHeadingId} className="flex flex-col border-[3px] border-line p-4 sm:p-5">
       <h3
         id={sideHeadingId}
-        className="ss-display text-[clamp(28px,4vw,40px)] text-ink"
+        className="ss-display text-[22px] text-ink sm:text-[24px]"
       >
         {label} receives
       </h3>
@@ -219,13 +219,13 @@ function SideCard({
         ))}
       </ul>
 
-      <div className="mt-5">
+      <div className="mt-6">
         {locked ? (
           <p
             className={`flex min-h-14 items-center justify-center gap-2 px-4 text-base font-bold ${
               isPick
-                ? "border-2 border-line bg-ink text-ground"
-                : "border-2 border-dashed border-ink-subtle text-ink-muted"
+                ? "border border-line bg-ink text-ground"
+                : "border border-dashed border-ink-subtle text-ink-muted"
             }`}
           >
             {isPick && <Check aria-hidden="true" className="h-4 w-4" />}
@@ -306,9 +306,9 @@ function AssetGlyph({ asset }: { asset: WyrAsset }) {
   return (
     <span
       aria-hidden="true"
-      className="inline-flex h-10 w-10 shrink-0 items-center justify-center border-2 border-line bg-wash text-ink"
+      className="inline-flex h-10 w-10 shrink-0 items-center justify-center border border-line bg-wash text-ink"
     >
-      <span className="ss-fig text-[11px] font-semibold leading-none">
+      <span className="ss-fig text-xs font-semibold leading-none">
         {asset.round ? (ORDINALS[asset.round] ?? `R${asset.round}`) : "PICK"}
       </span>
     </span>

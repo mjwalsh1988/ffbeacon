@@ -41,11 +41,11 @@ export async function DraftSnapshotsPanel() {
     .limit(20);
 
   return (
-    <section aria-labelledby="otc-snapshots-heading" className="mt-10">
-      <h2 id="otc-snapshots-heading" className="ss-display text-[clamp(24px,3vw,32px)]">
+    <section aria-labelledby="otc-snapshots-heading" className="mt-12">
+      <h2 id="otc-snapshots-heading" className="ss-display text-[28px] sm:text-[32px]">
         Completed-draft snapshots
       </h2>
-      <p className="mt-1 max-w-3xl text-sm text-ink-muted">
+      <p className="mt-4 max-w-3xl text-sm text-ink-muted">
         A completed draft opened in On The Clock locks its results into a snapshot on first open and
         renders in snapshot mode from then on (drafts not listed here render live). Each row shows
         which FF Beacon value date and Sleeper ADP date the draft was graded with and how those
@@ -54,11 +54,11 @@ export async function DraftSnapshotsPanel() {
       </p>
 
       {error ? (
-        <p className="mt-4 border-t-3 border-flare-ink pt-3 text-sm text-signal-danger">
+        <p className="mt-4 border-l-2 border-flare-ink pl-4 text-sm text-signal-danger">
           Could not load snapshots: {error.message}
         </p>
       ) : !rows || rows.length === 0 ? (
-        <p className="mt-4 text-sm text-ink-muted border-t-3 border-line pt-4">
+        <p className="mt-4 text-sm text-ink-muted">
           No completed-draft snapshots exist yet. One is created the first time a finished draft is
           opened in the tool.
         </p>
@@ -99,7 +99,7 @@ export async function DraftSnapshotsPanel() {
                       {r.season}, {r.format_label || "Unmatched format"},{" "}
                       {r.player_pool === "rookies" ? "Rookies only" : "All players"}
                     </span>
-                    <span className="block font-mono text-[11px] text-ink-subtle">
+                    <span className="block font-mono text-xs text-ink-subtle">
                       draft {r.sleeper_draft_id}
                     </span>
                   </th>

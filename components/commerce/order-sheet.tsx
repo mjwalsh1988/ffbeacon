@@ -85,9 +85,9 @@ function fileSize(bytes: number | null): string {
 
 function AmountBox({ order }: { order: Order }) {
   return (
-    <div className="flex flex-col items-center justify-center border-t-6 border-line px-0 py-4 text-center sm:w-56">
+    <div className="flex flex-col items-center justify-center border-t border-line px-0 py-4 text-center sm:w-56">
       <p className="ss-kicker">Amount</p>
-      <p className="ss-display mt-2 text-6xl leading-none tabular-nums sm:text-7xl">
+      <p className="ss-display mt-2 text-6xl tabular-nums sm:text-7xl">
         {formatMoney(order.amount_cents)}
       </p>
       <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
@@ -115,7 +115,7 @@ function ReviewSection({ order, sections, attachments }: { order: Order; section
                 <RichTextView text={section.body ?? ""} headingLevel={4} />
               </div>
               {updated && (
-                <p className="mt-2 font-mono text-[11px] text-ink-muted">Updated {formatEastern(section.updated_at)}</p>
+                <p className="mt-2 font-mono text-xs text-ink-muted">Updated {formatEastern(section.updated_at)}</p>
               )}
             </section>
           );
@@ -162,7 +162,7 @@ function IntakeSection({ order }: { order: Order }) {
       <SheetSection id="what-you-told" number="04" title="What you told us">
         <dl className="space-y-3 text-sm">
           <div>
-            <dt className="text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">
+            <dt className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">
               {TRADE_REVIEW_QUESTIONS.notes.label}
             </dt>
             <dd className="mt-0.5 whitespace-pre-line break-words text-ink">
@@ -189,19 +189,19 @@ function IntakeSection({ order }: { order: Order }) {
       ) : (
         <dl className="space-y-3 text-sm">
           <div>
-            <dt className="text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">
+            <dt className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">
               {TEAM_REVIEW_QUESTIONS.direction.legend}
             </dt>
             <dd className="mt-0.5 text-ink">{directionLabel}</dd>
           </div>
           <div>
-            <dt className="text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">
+            <dt className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">
               {TEAM_REVIEW_QUESTIONS.questions.label}
             </dt>
             <dd className="mt-0.5 whitespace-pre-line break-words text-ink">{intake.questions || "Nothing added."}</dd>
           </div>
           <div>
-            <dt className="text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">
+            <dt className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">
               {TEAM_REVIEW_QUESTIONS.offLimits.label}
             </dt>
             <dd className="mt-0.5 whitespace-pre-line break-words text-ink">{intake.offLimits || "Nothing added."}</dd>
@@ -237,7 +237,7 @@ export function OrderSheet({
   return (
     <Sheet labelledBy={TITLE_ID}>
       <header className="px-5 pb-6 pt-7 sm:px-8 sm:pt-8">
-        <p className="flex items-center gap-2.5">
+        <p className="flex items-center gap-3">
           {/* The site's own mark, decorative: the words beside it name the author. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/img/ff-beacon-mark-96.png" alt="" width={28} height={28} className="h-7 w-7 shrink-0" />
@@ -373,7 +373,7 @@ export function OrderSheet({
               Terms of Service
             </Link>
           </p>
-          <p className="font-mono text-[11px] text-ink-subtle">Placed {formatEasternDate(order.created_at)}, sold by FF Beacon.</p>
+          <p className="font-mono text-xs text-ink-subtle">Placed {formatEasternDate(order.created_at)}, sold by FF Beacon.</p>
         </div>
       </SheetSection>
     </Sheet>

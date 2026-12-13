@@ -166,9 +166,9 @@ export default async function AdminSignalGuidePageManage({
         <GuideEntriesManager pageKey={page.page_key} kind="term" initial={terms} />
 
         {(globalQuestions.length > 0 || globalTerms.length > 0) && (
-          <div className="space-y-10 border-t-3 border-line pt-3">
+          <div className="space-y-12 border-t border-line pt-6">
             <div>
-              <h2 className="ss-display text-[clamp(24px,3vw,32px)]">Global guide content</h2>
+              <h2 className="ss-display text-[28px] sm:text-[32px]">Global guide content</h2>
               <p className="mt-1 max-w-2xl text-sm leading-relaxed text-ink-muted">
                 Shown in the guide on every page, including this one. Changes here affect
                 all pages.

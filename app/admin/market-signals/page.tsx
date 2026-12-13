@@ -21,9 +21,9 @@ const SIZE_TABLES = [
   "league_roster_age_history",
 ] as const;
 
-const th = "px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-ink-subtle";
-const td = "px-3 py-2 text-sm text-ink";
-const tdNum = "px-3 py-2 text-right font-mono text-sm tabular-nums text-ink";
+const th = "px-3 py-3.5 text-left text-xs font-semibold uppercase tracking-wide text-ink-subtle";
+const td = "px-3 py-3.5 text-sm text-ink";
+const tdNum = "px-3 py-3.5 text-right font-mono text-sm tabular-nums text-ink";
 
 export default async function MarketSignalsAdminPage() {
   await requireAdmin("/admin/market-signals");
@@ -60,9 +60,9 @@ export default async function MarketSignalsAdminPage() {
   const runs = runsRes.data ?? [];
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div>
       <h1 className="ss-display text-[clamp(40px,5vw,64px)]">Market Signals</h1>
-      <p className="mt-2 max-w-2xl text-sm text-ink-muted">
+      <p className="mt-4 max-w-2xl text-sm text-ink-muted">
         The nightly engine that places each priced player&apos;s value inside a band built from
         his own last 30 days and labels him buy, near a buy window, hold, near a sell window or
         sell, per format and source. It runs at 10:30 and again at 10:50 UTC; the second run

@@ -32,7 +32,7 @@ export function PriceBlock({ cents }: { cents: number }) {
   const dollars = Math.floor(cents / 100);
   const rest = String(cents % 100).padStart(2, "0");
   return (
-    <p className="ss-display leading-none tabular-nums text-ink">
+    <p className="ss-display tabular-nums text-ink">
       <span className="text-6xl">${dollars.toLocaleString("en-US")}</span>
       <span className="align-top text-3xl">.{rest}</span>
       <span className="ss-label mt-2 block font-semibold normal-case tracking-normal text-ink-subtle">
@@ -83,7 +83,7 @@ export function TierChoiceCard({
 }) {
   return (
     <label
-      className={`${SHELL} group cursor-pointer border-2 border-line px-4 pb-4 hover:bg-wash has-[:checked]:border-t-6 has-[:checked]:bg-wash has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus`}
+      className={`${SHELL} group cursor-pointer border border-line px-4 pb-4 hover:bg-wash has-[:checked]:border-line-strong has-[:checked]:bg-wash has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus`}
     >
       <input
         type="radio"
@@ -104,7 +104,7 @@ export function TierChoiceCard({
 }
 
 /** The heavier rule for the review we point at (the one carrying a badge). */
-const HIGHLIGHT = "border-t-6 border-line";
+const HIGHLIGHT = "border-t border-line-strong";
 
 export function TierCardStatic({
   product,
@@ -117,7 +117,7 @@ export function TierCardStatic({
   highlight?: boolean;
 }) {
   return (
-    <div className={`${SHELL} flex flex-col ${highlight ? HIGHLIGHT : "border-t-3 border-line"}`}>
+    <div className={`${SHELL} flex flex-col ${highlight ? HIGHLIGHT : "border-t border-line"}`}>
       <CardBody product={product} />
       {footer && <div className="mt-auto pt-5">{footer}</div>}
     </div>

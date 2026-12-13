@@ -290,7 +290,7 @@ function TeamRosterCard({
     // spoke the whole thing and then read it again.
     <article
       aria-labelledby={headingId}
-      className="border-t-3 border-line"
+      className="border-t border-line"
     >
       {/* Stacked on phones, one row from lg up. The four numbers are ruled
           figures, each with its own icon and label at every width. */}
@@ -398,7 +398,7 @@ function StatTile({
   tone?: "ink" | "cyan";
 }) {
   return (
-    <div className="flex min-w-0 items-center gap-2 border-t border-line py-2 lg:min-w-[7rem]">
+    <div className="flex min-w-0 items-center gap-2 border-t border-line-soft py-2 lg:min-w-[7rem]">
       <Icon
         aria-hidden="true"
         className={`h-4 w-4 shrink-0 ${tone === "cyan" ? "text-accent" : "text-ink-subtle"}`}
@@ -414,7 +414,7 @@ function StatTile({
         >
           {value}
           {sub && (
-            <span className="mt-1 block truncate font-sans text-xs font-normal leading-none text-ink-subtle">
+            <span className="mt-1 block truncate font-sans text-xs font-normal text-ink-subtle">
               {sub}
             </span>
           )}
@@ -499,7 +499,7 @@ function PositionColumn({
       aria-label={`${position}: ${players.length} drafted, total value ${fmt(total)}`}
       className="flex min-w-0 flex-col border-t border-line"
     >
-      <header className="flex items-baseline justify-between gap-2 border-b border-line py-2">
+      <header className="flex items-baseline justify-between gap-2 border-b border-line-soft py-2">
         <span className={POSITION_BADGE[position]}>
           {position}
         </span>
@@ -514,7 +514,7 @@ function PositionColumn({
       ) : (
         <ul>
           {players.map((p) => (
-            <li key={p.pickNo} className="flex items-center gap-2 border-b border-line py-1.5">
+            <li key={p.pickNo} className="flex items-center gap-2 border-b border-line-soft py-2">
               <span aria-hidden="true" className="shrink-0">
                 <PlayerHeadshot
                   sleeperId={p.sleeperId}
@@ -588,7 +588,7 @@ function FuturePicksColumn({
       aria-label={`Future picks: ${picks.length}, estimated total value ${fmt(total)}`}
       className="flex min-w-0 flex-col border-t border-line"
     >
-      <header className="flex items-baseline justify-between gap-2 border-b border-line py-2">
+      <header className="flex items-baseline justify-between gap-2 border-b border-line-soft py-2">
         <span className="ss-tag ss-tag-wash">
           PICKS
         </span>
@@ -606,7 +606,7 @@ function FuturePicksColumn({
             {visible.map((p, i) => (
               <li
                 key={`${p.season}-${p.round}-${p.originalRosterId}-${i}`}
-                className="flex items-baseline gap-2 border-b border-line py-1.5"
+                className="flex items-baseline gap-2 border-b border-line-soft py-2"
               >
                 <span className="ss-fig shrink-0 text-sm font-medium text-ink">
                   {p.season} {ordinalRound(p.round)}
@@ -631,7 +631,7 @@ function FuturePicksColumn({
               onClick={() => setExpanded((v) => !v)}
               aria-expanded={expanded}
               aria-controls={listId}
-              className="flex min-h-11 items-center justify-center gap-1 border-b border-line py-2 text-sm font-semibold text-ink hover:bg-wash"
+              className="flex min-h-11 items-center justify-center gap-1 border-b border-line-soft py-2 text-sm font-semibold text-ink hover:bg-wash"
             >
               {expanded ? (
                 <>

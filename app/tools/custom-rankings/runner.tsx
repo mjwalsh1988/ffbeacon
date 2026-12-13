@@ -287,7 +287,7 @@ export function Runner({
 
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
-      <div className="min-w-0 space-y-5">
+      <div className="min-w-0 space-y-6">
         {/* The live region is always mounted, so its first message is heard. */}
         <p aria-live="polite" className="sr-only">
           {message}

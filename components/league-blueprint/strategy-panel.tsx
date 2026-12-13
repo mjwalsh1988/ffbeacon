@@ -27,7 +27,7 @@ function Assets({ label, assets }: { label: string; assets: StrategyAsset[] }) {
         {assets.map((a, i) => (
           <li key={`${a.label}-${i}`} className="break-words text-sm text-ink">
             {a.label}
-            {a.position && <span className="ml-1 font-mono text-[11px] text-ink-subtle">{a.position}</span>}
+            {a.position && <span className="ml-1 font-mono text-xs text-ink-subtle">{a.position}</span>}
           </li>
         ))}
       </ul>

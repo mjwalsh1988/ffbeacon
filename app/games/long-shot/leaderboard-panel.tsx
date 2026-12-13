@@ -69,8 +69,8 @@ export function LeaderboardPanel({
   const listRows = showPodium ? rows.slice(3) : rows;
 
   return (
-    <section aria-labelledby={headingId} className="border-t-3 border-line pt-4">
-      <h2 id={headingId} className="ss-display text-[32px] text-ink">
+    <section aria-labelledby={headingId} className="border-t border-line pt-6">
+      <h2 id={headingId} className="ss-display text-[28px] text-ink sm:text-[32px]">
         Boards
       </h2>
       <div role="group" aria-label="Choose a board" className="mt-3 flex flex-wrap gap-2">
@@ -119,7 +119,7 @@ export function LeaderboardPanel({
       )}
 
       {view?.yourRank && view.board === board && (
-        <div className="mt-4 border-t-3 border-line bg-wash">
+        <div className="mt-4 border-t border-line-soft bg-wash">
           <p className="ss-kicker px-3 pt-2">Your rank</p>
           <ol aria-label="Your rank">
             <BoardRowItem row={view.yourRank} figureUnit={meta.unit} secondaryLabel={meta.secondary} />

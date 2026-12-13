@@ -69,13 +69,13 @@ function HeroStat({
   accent?: "ink" | "cyan" | "purple";
 }) {
   return (
-    <div className="min-w-0 border-t border-line pt-2">
+    <div className="min-w-0 border-t border-line-soft pt-3">
       <dt className="ss-label text-ink-muted">{label}</dt>
       <dd className="ss-fig mt-1 text-[22px] font-bold text-ink">
         {value}
         {srSuffix && <span className="sr-only"> {srSuffix}</span>}
         {detail && (
-          <span className="mt-0.5 block font-sans text-[13px] font-normal leading-tight text-ink-muted">
+          <span className="mt-1 block font-sans text-[13px] font-normal leading-snug text-ink-muted">
             {detail}
           </span>
         )}
@@ -96,7 +96,7 @@ export function TopPickup({
   const { opportunity: o, projection, rosterRate, bid, market } = row;
 
   return (
-    <section aria-labelledby="top-pickup-heading" className="ss-rule-section pt-4">
+    <section aria-labelledby="top-pickup-heading" className="ss-section">
       <div>
         <div className="flex flex-wrap items-center gap-3">
           <span className="ss-tag border-lamp bg-lamp uppercase text-on-lamp">Top pickup</span>
@@ -105,7 +105,7 @@ export function TopPickup({
           </h2>
         </div>
 
-        <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1fr)_16rem] lg:items-start">
+        <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_16rem] lg:items-start">
           <div className="flex min-w-0 items-start gap-4">
             <span aria-hidden="true" className="shrink-0 overflow-hidden bg-wash">
               <PlayerHeadshot sleeperId={row.sleeperId} name="" size={84} />
@@ -169,7 +169,7 @@ export function TopPickup({
           )}
         </div>
 
-        <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 max-sm:[&>div:last-child]:col-span-2 sm:grid-cols-3 lg:grid-cols-5">
+        <dl className="mt-6 grid grid-cols-2 gap-x-4 gap-y-3 max-sm:[&>div:last-child]:col-span-2 sm:grid-cols-3 lg:grid-cols-5">
           <HeroStat
             label="Rostered"
             value={rosterRate?.pct == null ? "No data" : `${whole(rosterRate.pct)}%`}
@@ -234,7 +234,7 @@ export function TopPickup({
           />
         </dl>
 
-        <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+        <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
           <Link
             href="/tools/faab"
             className="ss-btn ss-btn-violet w-full sm:w-auto"

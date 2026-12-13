@@ -31,5 +31,5 @@ export function BuyTag({ strength }: { strength: CallStrength }) {
 
 /** A defender or specialist: no value, no call. */
 export function NoMarketValue() {
-  return <span className="text-[11px] font-medium text-ink-subtle">No market value</span>;
+  return <span className="text-xs font-medium text-ink-subtle">No market value</span>;
 }

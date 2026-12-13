@@ -4,4 +4,4 @@
  * module so a client component can use it without pulling in the server-only
  * offer loader.
  */
-export const OFFER_SURFACE = "border-t-3 border-line";
+export const OFFER_SURFACE = "border-t border-line";

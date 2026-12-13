@@ -28,7 +28,7 @@ export function InternalNotesPanel({
         <ul role="list" className={`mb-4 ${RULED}`}>
           {notes.map((note) => (
             <li key={note.id} className="py-2">
-              <p className="font-mono text-[11px] text-ink-muted">{formatEastern(note.created_at)}</p>
+              <p className="font-mono text-xs text-ink-muted">{formatEastern(note.created_at)}</p>
               <p className="mt-0.5 whitespace-pre-line break-words text-sm text-ink">{note.body ?? note.title}</p>
             </li>
           ))}

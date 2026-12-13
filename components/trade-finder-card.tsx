@@ -214,9 +214,9 @@ export function TradeFinderCard({
   })();
 
   return (
-    // The deal is the point of the page: a heavy rule opens it and the grade is
+    // The deal is the point of the page: a section rule opens it and the grade is
     // set huge in ss-display. Everything else is ruled rows.
-    <article className="border-t-4 border-line pt-4 sm:pt-5">
+    <article className="border-t border-line pt-6">
       <div className="flex flex-wrap items-center gap-2">
         <AcceptanceBadge suggestion={suggestion} />
         {leagueLabel && (
@@ -298,7 +298,7 @@ export function TradeFinderCard({
           replaces the "Why this one:" lead-in, which was three words spent
           saying what the rule already says. */}
       {suggestion.rationale && (
-        <div className="mt-3 flex gap-2.5 border-t border-line pt-3">
+        <div className="mt-3 flex gap-3 border-t border-line-soft pt-3">
           <ScanSearch
             aria-hidden="true"
             className="mt-0.5 h-4 w-4 shrink-0 text-violet-ink"
@@ -352,7 +352,7 @@ export function TradeFinderCard({
         </Link>
       )}
 
-      <h4 className="ss-kicker mt-5 flex items-center gap-1.5">
+      <h4 className="ss-kicker mt-6 flex items-center gap-1.5">
         <Target aria-hidden="true" className="h-3.5 w-3.5" />
         What it does
       </h4>
@@ -365,11 +365,11 @@ export function TradeFinderCard({
         const lineupDelta = simulated?.lineupDelta ?? suggestion.mine.lineupDelta;
         return (
           <>
-            <div className="mt-2 border-t-3 border-line pt-3">
+            <div className="mt-2 border-t border-line-soft pt-3">
               <p className="ss-display text-5xl text-accent sm:text-6xl">
                 {hero.figure}
               </p>
-              <p className="mt-1.5 text-xs text-ink-muted">{hero.caption}</p>
+              <p className="mt-2 text-xs text-ink-muted">{hero.caption}</p>
             </div>
             <dl className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
               {hero.kind !== "lineup" && (
@@ -434,7 +434,7 @@ export function TradeFinderCard({
             <Info aria-hidden="true" className="h-3.5 w-3.5" />
             Worth knowing
           </h4>
-          <ul className="mt-1.5 space-y-1">
+          <ul className="mt-2 space-y-1">
             {suggestion.caveats.map((caveat) => (
               <li key={caveat} className="text-sm leading-relaxed text-ink-muted">
                 {caveat}
@@ -447,12 +447,12 @@ export function TradeFinderCard({
       {/* Collapsed, so it costs one line until somebody wants it. It is here
           because the clipboard can be blocked, and without it a reader who
           cannot copy has no way to reach the message at all. */}
-      <details className="mt-4 border-t border-line pt-3">
+      <details className="mt-4 border-t border-line-soft pt-3">
         <summary className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 ss-label font-bold text-ink-muted hover:text-ink">
           <MessageSquareText aria-hidden="true" className="h-3.5 w-3.5" />
           The message
         </summary>
-        <p className="mt-1.5 whitespace-pre-line border-t border-line pt-3 text-sm leading-relaxed text-ink-muted">
+        <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-ink-muted">
           {suggestion.pitch}
         </p>
       </details>
@@ -509,7 +509,7 @@ function AssetColumn({
     // is not a label.
     <section
       aria-label={`${title}, ${assets.length} ${assets.length === 1 ? "asset" : "assets"}, worth ${fmtValue(total)} in total`}
-      className="border-t-4 border-line pt-3"
+      className="border-t border-line-soft pt-3"
     >
       <h4
         className={`ss-kicker flex items-center gap-1.5 ${
@@ -519,14 +519,14 @@ function AssetColumn({
         <Icon aria-hidden="true" className="h-3.5 w-3.5" />
         {title}
       </h4>
-      <ul className="mt-2.5 space-y-2">
+      <ul className="mt-3 space-y-2">
         {assets.map((asset) => (
           <li key={asset.kind === "player" ? asset.playerId : asset.key}>
             <AssetRow asset={asset} />
           </li>
         ))}
       </ul>
-      <p className="mt-2.5 border-t border-line pt-2 text-xs font-semibold text-ink-muted">
+      <p className="mt-3 border-t border-line-soft pt-3 text-xs font-semibold text-ink-muted">
         Total value {fmtValue(total)}
       </p>
     </section>
@@ -546,7 +546,7 @@ function AssetColumn({
  */
 function AssetRow({ asset }: { asset: SuggestionAsset }) {
   const shell =
-    "flex items-center gap-2.5 border-b border-line py-2";
+    "flex items-center gap-3 border-b border-line-soft py-3";
 
   if (asset.kind === "pick") {
     return (
@@ -634,7 +634,7 @@ function Readout({
   positive: boolean;
 }) {
   return (
-    <div className="border-t-2 border-line py-2">
+    <div className="border-t border-line-soft py-3">
       <dt className="ss-label text-ink-muted">
         {label}
       </dt>

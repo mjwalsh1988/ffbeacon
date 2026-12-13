@@ -52,7 +52,7 @@ export function FeatureIconTile({
   return (
     <span
       aria-hidden="true"
-      className={`pointer-events-none flex shrink-0 items-center justify-center border-2 border-line ${TONES[tone]} ${box}`}
+      className={`pointer-events-none flex shrink-0 items-center justify-center border border-line ${TONES[tone]} ${box}`}
     >
       <Icon className={glyph} strokeWidth={1.75} />
     </span>
@@ -91,7 +91,7 @@ export function FeatureSectionHeader({
         >
           {title}
         </h2>
-        {intro && <p className="mt-3 max-w-[70ch] text-[17px] leading-normal text-ink">{intro}</p>}
+        {intro && <p className="mt-4 max-w-[70ch] text-[17px] leading-relaxed text-ink">{intro}</p>}
       </div>
     </div>
   );

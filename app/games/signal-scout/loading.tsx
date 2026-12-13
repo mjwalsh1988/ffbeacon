@@ -18,11 +18,11 @@ import { PulseLoader } from "@/components/PulseLoader";
 export default function Loading() {
   return (
     <main id="main">
-      <div className="flex min-h-[60vh] items-center justify-center px-4 sm:px-6 lg:px-8">
+      <div className="ss-page ss-page-y flex min-h-[60vh] items-center">
         <div
           role="status"
           aria-live="polite"
-          className="flex flex-col items-center gap-4"
+          className="flex flex-col items-start gap-4"
         >
           <PulseLoader size={96} decorative />
           <p className="text-sm font-medium tracking-wide text-ink-muted">

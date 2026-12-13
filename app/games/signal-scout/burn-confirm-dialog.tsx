@@ -53,14 +53,14 @@ export function BurnConfirmDialog({
       closeLabel="Close without burning your signal"
       desktopPlacement="center"
     >
-      <div className="p-5 sm:p-6">
-        <h3 className="ss-display text-[32px] text-ink">Burn out your signal?</h3>
+      <div className="p-6">
+        <h3 className="ss-display text-[22px] text-ink sm:text-[24px]">Burn out your signal?</h3>
         <p className="mt-2 text-base text-ink-muted">
           This {tierName} hint costs {cost} points and you only have {score}. Buying it will burn
           out your signal. You can still solve the round, but it cannot score and your Signal
           Streak will reset.
         </p>
-        <div className="mt-4 flex items-start gap-2 border-t-[3px] border-line pt-3 text-sm font-bold text-ink">
+        <div className="mt-4 flex items-start gap-2 border-t border-line-soft pt-4 text-sm font-bold text-ink">
           <Flame aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-signal-danger" />
           <span>No points can be earned after burnout.</span>
         </div>

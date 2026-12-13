@@ -122,7 +122,7 @@ export function SeasonContextPanel({
       )}
 
       {words.gradesLineups && ledger.winsLeftOnBench > 0 && (
-        <p className="mt-3 border-t-3 border-line px-3 py-2.5 text-sm leading-relaxed text-ink">
+        <p className="mt-4 py-3 text-sm leading-relaxed text-ink">
           <span className="font-semibold">
             {chopped
               ? `${weeks(ledger.winsLeftOnBench)} below the cut your bench would have survived.`
@@ -156,7 +156,7 @@ export function SeasonContextPanel({
       <p className="mt-3">
         <Link
           href={decisionsHref}
-          className="inline-flex min-h-11 items-center gap-1.5 text-[12px] font-semibold text-accent hover:text-violet-ink sm:min-h-[32px]"
+          className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-accent hover:text-violet-ink sm:min-h-[32px]"
         >
           Every manager in this league, graded
           <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -206,7 +206,7 @@ function Figure({
         emphasis ? "border-line bg-wash" : "border-line"
       }`}
     >
-      <dt className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+      <dt className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-ink-subtle">
         <span className="text-accent">{icon}</span>
         {term}
       </dt>

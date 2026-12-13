@@ -362,7 +362,7 @@ export function TradeAnalyzer({
         : "";
 
   return (
-    <section aria-labelledby="otc-trade-title" className="space-y-5">
+    <section aria-labelledby="otc-trade-title" className="space-y-6">
       <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
         {reportAnnouncement}
       </p>
@@ -432,7 +432,7 @@ export function TradeAnalyzer({
             <div className="border-t border-line pt-3">
               <p className="mb-2 text-sm text-ink-muted">
                 Every cell is a button. Choose a pick and we will ask which side it belongs on. Picks
-                already in the trade are ringed in white and footed with their side; press one again
+                already in the trade are outlined and footed with their side; press one again
                 to take it out.
               </p>
               {/* What the last press did, or why it did nothing. Mounted empty
@@ -599,7 +599,7 @@ function TradeSide({
   return (
     <section
       aria-labelledby={`${selectId}-heading`}
-      className="border-t-3 border-line pt-4"
+      className="ss-section"
     >
       <div className="flex items-baseline justify-between gap-3">
         <h3 id={`${selectId}-heading`} className="ss-display text-3xl text-ink">
@@ -661,7 +661,7 @@ function TradeSide({
           {items.map((i) => (
             <li
               key={i.instanceId}
-              className="flex items-center justify-between gap-3 border-b border-line py-2"
+              className="flex items-center justify-between gap-3 border-b border-line-soft py-2"
             >
               <span className="min-w-0">
                 <span className="block truncate text-base font-semibold text-ink">

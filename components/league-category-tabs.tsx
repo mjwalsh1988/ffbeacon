@@ -85,7 +85,7 @@ export function LeagueCategoryTabs({
           <div
             role="tablist"
             aria-label={label}
-            className="flex min-w-max gap-5 sm:gap-6"
+            className="flex min-w-max gap-6"
           >
             {groups.map((group, i) => {
               const selected = group.key === activeKey;
@@ -148,7 +148,7 @@ export function LeagueCategoryTabs({
           tabIndex={0}
           // The panel is a Tab stop, so it needs a ring a keyboard reader can
           // see when focus lands on it.
-          className="mt-5 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-focus"
+          className="mt-6 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-focus"
         >
           {renderGroup(group)}
         </div>

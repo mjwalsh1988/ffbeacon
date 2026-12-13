@@ -80,11 +80,11 @@ export function WaiverPanel({
           deep and the waiver wire has been picked over.
         </p>
       ) : (
-        <ul role="list" className="space-y-2.5">
+        <ul role="list" className="space-y-4">
           {suggestions.map((suggestion) => (
             <li
               key={suggestion.player.sleeperId}
-              className="border-t border-line py-3"
+              className="border-t border-line-soft py-4"
             >
               <div className="flex items-start gap-3">
                 {/* Decorative: the name is right beside it. */}
@@ -101,13 +101,13 @@ export function WaiverPanel({
                       {WAIVER_FIT_LABEL[suggestion.fit]}
                     </span>
                   </p>
-                  <p className="mt-0.5 truncate text-[11px] text-ink-muted">
+                  <p className="mt-0.5 truncate text-xs text-ink-muted">
                     {suggestion.player.position}
                     {suggestion.player.team ? `, ${suggestion.player.team}` : ""}{" "}
                     {opponentLabel(suggestion.player.nflOpponent, suggestion.player.nflIsHome)}
                     {suggestion.overallRank !== null && `, ranked ${suggestion.overallRank}`}
                   </p>
-                  <p className="mt-1.5 text-[12px] leading-relaxed text-ink-muted">
+                  <p className="mt-2 text-xs leading-relaxed text-ink-muted">
                     {suggestion.note}
                   </p>
                 </div>
@@ -120,7 +120,7 @@ export function WaiverPanel({
                     </span>
                     <span
                       aria-hidden="true"
-                      className="block text-[11px] uppercase tracking-wide text-ink-subtle"
+                      className="block text-xs uppercase tracking-wide text-ink-subtle"
                     >
                       pts
                     </span>
@@ -135,7 +135,7 @@ export function WaiverPanel({
       <p className="mt-3">
         <Link
           href={faabHref}
-          className="inline-flex min-h-11 items-center gap-1.5 text-[12px] font-semibold text-accent hover:text-violet-ink sm:min-h-[32px]"
+          className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-accent hover:text-violet-ink sm:min-h-[32px]"
         >
           <Coins aria-hidden="true" className="h-3.5 w-3.5" />
           Work out what to bid
@@ -174,11 +174,11 @@ export function DropPanel({
       {options.length === 0 ? (
         <p className="text-sm leading-relaxed text-ink-muted">{note}</p>
       ) : (
-        <ul role="list" className="space-y-2">
+        <ul role="list" className="space-y-3">
           {options.map((option) => (
             <li
               key={option.player.sleeperId}
-              className="flex items-start gap-3 border-t border-line py-3"
+              className="flex items-start gap-3 border-t border-line-soft py-4"
             >
               <Scissors
                 aria-hidden="true"
@@ -187,12 +187,12 @@ export function DropPanel({
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold text-ink">
                   {option.player.name}
-                  <span className="ml-1.5 font-normal text-[11px] text-ink-muted">
+                  <span className="ml-1.5 font-normal text-xs text-ink-muted">
                     {option.player.position}
                     {option.player.team ? `, ${option.player.team}` : ""}
                   </span>
                 </p>
-                <p className="mt-0.5 text-[12px] leading-relaxed text-ink-muted">
+                <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
                   {option.note}
                 </p>
               </div>
@@ -207,7 +207,7 @@ export function DropPanel({
                   </span>
                   <span
                     aria-hidden="true"
-                    className="block text-[11px] uppercase tracking-wide text-ink-subtle"
+                    className="block text-xs uppercase tracking-wide text-ink-subtle"
                   >
                     per wk
                   </span>
@@ -219,10 +219,10 @@ export function DropPanel({
       )}
 
       {unjudged && (
-        <p className="mt-3 text-[12px] leading-relaxed text-ink-muted">{unjudged}</p>
+        <p className="mt-3 text-xs leading-relaxed text-ink-muted">{unjudged}</p>
       )}
 
-      <p className="mt-3 flex items-start gap-2 text-[11px] leading-relaxed text-ink-subtle">
+      <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-ink-subtle">
         <UserPlus aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
         <span>
           This is a list, not advice. It sees projected points and market value, and it

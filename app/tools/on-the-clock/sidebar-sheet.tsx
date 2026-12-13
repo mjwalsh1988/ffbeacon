@@ -45,8 +45,14 @@ const DOCK_TOP_REM = HEADER_HEIGHT_REM + DOCK_GAP_REM;
  */
 function dockTopPx(): number {
   if (typeof window === "undefined") return DOCK_TOP_REM * 16;
-  const root = parseFloat(window.getComputedStyle(document.documentElement).fontSize);
-  return DOCK_TOP_REM * (Number.isFinite(root) && root > 0 ? root : 16);
+  const style = window.getComputedStyle(document.documentElement);
+  const root = parseFloat(style.fontSize);
+  // Below lg the section sub menu is sticky across the top and sets --subnav-h.
+  const subnav = parseFloat(style.getPropertyValue("--subnav-h"));
+  return (
+    DOCK_TOP_REM * (Number.isFinite(root) && root > 0 ? root : 16) +
+    (Number.isFinite(subnav) && subnav > 0 ? subnav : 0)
+  );
 }
 
 /**
@@ -150,7 +156,11 @@ export function SidebarSheet({
       <div ref={slotRef} className="h-12">
         <div
           className={docked ? `fixed inset-x-0 z-20 ${DOCK_INSET}` : "relative"}
-          style={docked ? { top: `${DOCK_TOP_REM}rem` } : undefined}
+          style={
+            docked
+              ? { top: `calc(var(--subnav-h, 0px) + ${DOCK_TOP_REM}rem)` }
+              : undefined
+          }
         >
           <div className="flex items-stretch gap-2">
           {leading}
@@ -164,7 +174,7 @@ export function SidebarSheet({
             // layout that this button does not keep.
             aria-haspopup="dialog"
             aria-label={`${label}. ${summary}`}
-            className="flex min-h-12 min-w-0 flex-1 items-center gap-2.5 border-t-3 border-line bg-ground px-4 text-left hover:bg-wash"
+            className="flex min-h-12 min-w-0 flex-1 items-center gap-3 border-t border-line bg-ground px-4 text-left hover:bg-wash"
           >
             <PanelRight aria-hidden="true" className="h-4 w-4 shrink-0 text-ink" />
             <span aria-hidden="true" className="min-w-0 flex-1 truncate text-sm font-bold text-ink">
@@ -201,7 +211,7 @@ export function SidebarSheet({
             type="button"
             onClick={close}
             aria-label={`Close ${label}`}
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center border-2 border-line text-ink hover:bg-wash"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line text-ink hover:bg-wash"
           >
             <X aria-hidden="true" className="h-4 w-4" />
           </button>

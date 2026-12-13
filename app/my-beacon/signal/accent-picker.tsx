@@ -76,7 +76,7 @@ export function AccentPicker({ initialAccent }: { initialAccent: SignalAccent })
             return (
               <label
                 key={slug}
-                className="group flex cursor-pointer items-center gap-2 border-2 border-line bg-ground p-2 has-[:checked]:bg-wash has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus"
+                className="group flex cursor-pointer items-center gap-2 border border-line bg-ground p-2 has-[:checked]:border-line-strong has-[:checked]:bg-wash has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus"
               >
                 <input
                   type="radio"
@@ -124,7 +124,7 @@ export function AccentPicker({ initialAccent }: { initialAccent: SignalAccent })
           </span>
           <span
             style={{ borderColor: accentInkColor(selected) }}
-            className="inline-flex h-11 items-center border-2 px-4 text-sm font-semibold text-ink"
+            className="inline-flex h-11 items-center border px-4 text-sm font-semibold text-ink"
           >
             {preview.label} outline
           </span>
@@ -136,7 +136,7 @@ export function AccentPicker({ initialAccent }: { initialAccent: SignalAccent })
       </p>
       <div aria-live="assertive" className="min-h-[1.25rem]">
         {error && (
-          <p role="alert" className="mt-3 border-l-4 border-flare-ink pl-3 text-sm font-semibold text-signal-danger">
+          <p role="alert" className="mt-3 border-l-2 border-flare-ink pl-3 text-sm font-semibold text-signal-danger">
             {error}
           </p>
         )}

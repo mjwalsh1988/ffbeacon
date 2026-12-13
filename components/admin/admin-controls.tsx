@@ -39,7 +39,7 @@ export function AdminSwitch({
     >
       <span
         aria-hidden="true"
-        className={`relative inline-flex h-7 w-12 items-center border-2 border-line ${checked ? "bg-lamp" : "bg-ground"}`}
+        className={`relative inline-flex h-7 w-12 items-center border border-line ${checked ? "bg-lamp" : "bg-ground"}`}
       >
         <span
           className={`inline-block h-4 w-4 transform ${checked ? "translate-x-6 bg-on-lamp" : "translate-x-1 bg-ink"}`}

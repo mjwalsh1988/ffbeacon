@@ -178,7 +178,7 @@ export function BeamPanel({
       <div
         ref={panelRef}
         style={{ willChange: "transform", contain: "layout paint" }}
-        className={`relative flex h-[88vh] w-full max-w-2xl transform-gpu flex-col overflow-hidden border-2 border-line bg-ground text-ink transition-transform duration-300 ease-out motion-reduce:transition-none sm:h-full sm:max-w-3xl sm:border-y-0 sm:border-r-0 ${panelTransform}`}
+        className={`relative flex h-[88vh] w-full max-w-2xl transform-gpu flex-col overflow-hidden border border-line bg-ground text-ink transition-transform duration-300 ease-out motion-reduce:transition-none sm:h-full sm:max-w-3xl sm:border-y-0 sm:border-r-0 ${panelTransform}`}
       >
         {/* Mobile drag handle (decorative). */}
         <div className="flex justify-center pt-2 sm:hidden">
@@ -188,14 +188,14 @@ export function BeamPanel({
           />
         </div>
 
-        <div className="flex shrink-0 items-start justify-between gap-3 border-b-3 border-line px-4 pb-3 pt-3 sm:px-5 sm:pt-4">
-          <div className="flex min-w-0 items-center gap-2.5">
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-line-soft px-6 pb-4 pt-4">
+          <div className="flex min-w-0 items-center gap-3">
             <BeamAvatar size={36} />
             <div className="min-w-0">
               <p id={labelId} className="text-base font-semibold text-ink">
                 Ask BEAM
               </p>
-              <p id={descId} className="mt-0.5 text-xs text-ink-muted">
+              <p id={descId} className="mt-1 text-xs text-ink-muted">
                 Answers from FF Beacon&apos;s own data
               </p>
             </div>
@@ -205,7 +205,7 @@ export function BeamPanel({
             type="button"
             onClick={onClose}
             aria-label="Close Ask BEAM"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center border-2 border-line text-ink hover:bg-wash"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line text-ink hover:bg-wash"
           >
             <X aria-hidden="true" className="h-5 w-5" />
           </button>

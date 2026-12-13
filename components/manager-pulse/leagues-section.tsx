@@ -139,14 +139,14 @@ export function LeaguesSection({
                       a reader unable to say which year they are looking at. */}
                   <h3
                     id={`mp-leagues-${season}`}
-                    className="sticky top-0 z-10 -mx-1 flex items-baseline gap-2 bg-ground px-1 py-1.5 text-sm font-bold text-ink"
+                    className="sticky top-[calc(var(--subnav-h,0px)+0.5rem)] z-10 -mx-1 flex items-baseline gap-2 bg-ground px-1 py-2 text-sm font-bold text-ink"
                   >
                     {season}
-                    <span className="text-[11px] font-medium text-ink-subtle">
+                    <span className="text-xs font-medium text-ink-subtle">
                       {inSeason.length} league{inSeason.length === 1 ? "" : "s"}
                     </span>
                   </h3>
-                  <ul className="mt-1.5 grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
+                  <ul className="mt-2 grid grid-cols-1 gap-x-6 md:grid-cols-2 xl:grid-cols-3">
                     {inSeason.map((row) => (
                       <LeagueCard
                         key={row.leagueId ?? `${row.sleeperLeagueId}-${row.season}`}
@@ -203,7 +203,7 @@ function LeagueCard({ row }: { row: ManagerLeagueRow }) {
   const nameText = row.leagueName;
 
   return (
-    <li className="flex flex-col border-t border-line px-3 py-2.5 transition-colors">
+    <li className="flex flex-col border-t border-line-soft py-4 transition-colors">
       <div className="flex items-start justify-between gap-2">
         {/* The logo is decorative and sits beside the name, which is the label.
             It renders at every width; nothing about the card is dropped on a
@@ -251,13 +251,13 @@ function LeagueCard({ row }: { row: ManagerLeagueRow }) {
           {categoryLabel}
         </span>
         {row.finish !== null && (
-          <span className="bg-wash px-1.5 py-0.5 text-[10px] font-semibold text-ink-muted">
+          <span className="bg-wash px-1.5 py-0.5 text-xs font-semibold text-ink-muted">
             Finished {row.finish}
           </span>
         )}
         <ResultBadge row={row} />
         {share === null && (
-          <span className="text-[10px] text-ink-subtle">Not played yet</span>
+          <span className="text-xs text-ink-subtle">Not played yet</span>
         )}
       </div>
     </li>
@@ -284,7 +284,7 @@ function LeaguesTable({ rows, isSample }: { rows: ManagerLeagueRow[]; isSample?:
         champion and the runner-up; every other row leaves it blank rather than guess a rank we do
         not hold.
       </caption>
-      <thead className="sticky top-0 z-10 border-b-3 border-line bg-ground text-left text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
+      <thead className="ss-label sticky top-[calc(var(--subnav-h,0px)+0.5rem)] z-10 border-b border-line bg-ground text-left font-semibold text-ink-subtle">
         <tr>
           <th scope="col" className="py-2 pr-3">
             Season and league

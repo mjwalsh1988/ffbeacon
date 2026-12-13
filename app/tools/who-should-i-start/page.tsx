@@ -494,20 +494,11 @@ export default async function WhoShouldIStartPage({
         suppressHydrationWarning
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
-      <PageBody width="tool">
+      <PageBody>
         <PageMasthead
           eyebrow="Tools"
           title={START_SIT_H1}
           description="Put your players in and get a start/sit verdict built from this week's projections and matchups, with a confidence figure to back it."
-          actions={
-            <Link
-              href="/rankings"
-              className="ss-btn ss-btn-outline"
-            >
-              Player Rankings
-              <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
-            </Link>
-          }
         />
 
         <FormatFallbackBanner fallback={reconciled.fallback} className="mt-6" />
@@ -522,7 +513,7 @@ export default async function WhoShouldIStartPage({
         <section
           id="start-sit-board-section"
           aria-labelledby="start-sit-board-heading"
-          className="mt-8 scroll-mt-4 border-t-6 border-line pt-6"
+          className="mt-8 scroll-mt-4"
         >
           <div>
             <h2
@@ -532,7 +523,7 @@ export default async function WhoShouldIStartPage({
               Who should I start in Week {selectedWeek}?
             </h2>
 
-            <div className="mt-4 mx-auto max-w-5xl space-y-6">
+            <div className="mt-6 space-y-6">
               <StartSitPicker
                 // Remounted when the resolved list changes, so a chip the
                 // server refused (another side of the ball) cannot linger in
@@ -550,7 +541,7 @@ export default async function WhoShouldIStartPage({
             </div>
 
             {hasPlayers && (
-              <div className="mt-4">
+              <div className="mt-8">
                 <Suspense fallback={<AnalysisSkeleton />}>
                   <BoardSection
                     finalSlugs={finalSlugs}
@@ -565,7 +556,7 @@ export default async function WhoShouldIStartPage({
 
             {/* Outside the hasPlayers branch so the indexed empty state links
                 the weather page too. */}
-            <p className="mx-auto mt-4 max-w-5xl text-sm leading-relaxed text-ink-muted">
+            <p className="mt-6 text-sm leading-relaxed text-ink-muted">
               Before you lock in a kicker or a quarterback, check{" "}
               <Link
                 href="/season/weather"
@@ -575,13 +566,19 @@ export default async function WhoShouldIStartPage({
               </Link>
               .
             </p>
+
+            {/* The rankings link sits below the tool: nothing but the title
+                and the picker comes before the working control. */}
+            <Link href="/rankings" className="ss-btn ss-btn-outline mt-6">
+              Player Rankings
+              <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+            </Link>
           </div>
         </section>
 
-        {/* Both of these used to cap themselves at max-w-5xl inside a 90rem
-            board, which left the page with a wide tool and two narrower blocks
-            under it. The page's column is the one measure now. */}
-        <div className="mt-16">
+        {/* The page's column is the one measure for the tool and the blocks
+            under it. */}
+        <div className="mt-12 md:mt-16">
           <ToughestCalls result={toughestCalls} basePath={TOOL_PATH} week={clock.currentWeek} />
         </div>
 
@@ -649,9 +646,9 @@ function AnalysisSkeleton() {
         Working out who to start.
       </p>
       <div aria-hidden="true" className="space-y-6">
-        <div className="h-24 animate-pulse motion-reduce:animate-none border-t-3 border-line bg-wash" />
-        <div className="h-48 animate-pulse motion-reduce:animate-none border-t-3 border-line bg-wash" />
-        <div className="h-96 animate-pulse motion-reduce:animate-none border-t-3 border-line bg-wash" />
+        <div className="h-24 animate-pulse motion-reduce:animate-none bg-wash" />
+        <div className="h-48 animate-pulse motion-reduce:animate-none bg-wash" />
+        <div className="h-96 animate-pulse motion-reduce:animate-none bg-wash" />
       </div>
     </div>
   );
@@ -920,7 +917,7 @@ async function BoardSection({
         {leagueMode.notice && (
           <p
             role="status"
-            className="border-t-3 border-line pt-3 text-sm text-ink-muted"
+            className="text-sm leading-relaxed text-ink-muted"
           >
             {leagueMode.notice}
           </p>
@@ -954,7 +951,7 @@ async function BoardSection({
         basePath={basePath}
       />
       {board.side === "defense" && board.candidates.length >= MIN_START_SIT_PLAYERS && (
-        <p className="border-t border-line pt-3 text-sm leading-relaxed text-ink-muted">
+        <p className="text-sm leading-relaxed text-ink-muted">
           Defensive players are scored here under the {board.scoringLabel}, not under your format, so a
           league with its own IDP scoring will see different totals. The comparison tabs and the league
           view cover offensive players only.
@@ -986,8 +983,8 @@ function HeadToHeadPanel({
         <EdgeContributionChart sides={sides} edge={edge} />
       </div>
 
-      <div className="border-t-3 border-line pt-4">
-        <h3 className="ss-display mb-4 text-[28px] text-ink">Category comparison</h3>
+      <div>
+        <h3 className="ss-display mb-6 text-[22px] text-ink sm:text-[24px]">Category comparison</h3>
         <BreakdownTable sides={metricSides} edge={edge} valueIsBeacon={valueIsBeacon} />
       </div>
 
@@ -1028,19 +1025,19 @@ function PackageHandoff() {
   return (
     <section
       aria-labelledby="package-heading"
-      className="border-t-3 border-line pt-4"
+      className="border-t border-line pt-6"
     >
-      <h3 id="package-heading" className="text-base font-bold text-ink">
+      <h3 id="package-heading" className="ss-display text-[22px] text-ink sm:text-[24px]">
         Is this actually a bigger trade?
       </h3>
-      <p className="mt-1 text-sm leading-relaxed text-ink-muted">
+      <p className="mt-4 text-sm leading-relaxed text-ink-muted">
         Real trades are rarely one player for one player. If these players are only part of a bigger deal,
         build the whole thing in the Signal Check trade calculator: it prices multi-player packages and draft
         picks together and grades the trade end to end.
       </p>
       <Link
         href="/tools/trade-calculator"
-        className="ss-btn ss-btn-outline mt-3"
+        className="ss-btn ss-btn-outline mt-6"
       >
         Build the full trade in the Signal Check Trade Calculator
         <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />

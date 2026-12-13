@@ -148,12 +148,12 @@ export function IdentityManager({
 
   return (
     <div className="space-y-3">
-      <ul role="list" className="space-y-3">
+      <ul role="list">
         {/* Email / password row, always visible. Read-only here because
             disconnecting the email identity would orphan password resets
             and magic links; users manage the email address itself and
             password separately in the sections below. */}
-        <li className="flex flex-col gap-3 border-b border-line py-4 sm:flex-row sm:items-center sm:justify-between">
+        <li className="flex flex-col gap-3 border-b border-line-soft py-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
             <span
               aria-hidden="true"
@@ -193,7 +193,7 @@ export function IdentityManager({
               )}
             </div>
           </div>
-          <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-ink-subtle sm:text-right">
+          <p className="text-xs font-medium uppercase tracking-[0.14em] text-ink-subtle sm:text-right">
             Managed below
           </p>
         </li>
@@ -203,7 +203,7 @@ export function IdentityManager({
           return (
             <li
               key={provider}
-              className="flex flex-col gap-3 border-b border-line py-4 sm:flex-row sm:items-center sm:justify-between"
+              className="flex flex-col gap-3 border-b border-line-soft py-4 last:border-b-0 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="flex items-start gap-3">
                 <span
@@ -275,13 +275,13 @@ export function IdentityManager({
         {status.kind === "error" && (
           <p
             role="alert"
-            className="border-l-4 border-flare-ink pl-3 font-semibold text-signal-danger"
+            className="border-l-2 border-flare-ink pl-3 font-semibold text-signal-danger"
           >
             {status.message}
           </p>
         )}
         {status.kind === "success" && (
-          <p className="border-l-4 border-line pl-3 font-semibold text-ink">
+          <p className="border-l-2 border-line pl-3 font-semibold text-ink">
             {status.message}
           </p>
         )}

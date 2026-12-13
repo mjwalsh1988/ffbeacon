@@ -39,7 +39,7 @@ export async function RecentGuessesTable({ page }: { page: number }) {
 
   if (!rows || rows.length === 0) {
     return (
-      <p className="mt-4 text-sm text-ink-muted border-t-3 border-line pt-4">
+      <p className="mt-4 text-sm text-ink-muted">
         No guesses have been made yet.
       </p>
     );
@@ -127,7 +127,7 @@ export async function RecentGuessesTable({ page }: { page: number }) {
 
 function ErrorBox({ message }: { message: string }) {
   return (
-    <p className="mt-4 text-sm text-signal-danger border-t-3 border-flare-ink pt-3">
+    <p className="mt-4 text-sm text-signal-danger">
       {message}
     </p>
   );

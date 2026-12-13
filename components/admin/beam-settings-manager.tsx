@@ -301,7 +301,7 @@ function Section({
 }) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className="border-t-3 border-line pt-4">
+    <section aria-labelledby={id} className="border-t border-line pt-6">
       <h2 id={id} className="text-base font-semibold text-ink">
         {title}
       </h2>

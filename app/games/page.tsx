@@ -83,7 +83,7 @@ export default function GamesPage() {
         rail={
           <>
             <Panel eyebrow="Before you play" title="How these work" headingLevel={2}>
-              <ul role="list" className="space-y-2.5 text-sm leading-relaxed text-ink-muted">
+              <ul role="list" className="space-y-3 text-sm leading-relaxed text-ink-muted">
                 <li>
                   Every round is built from the same player data behind the rankings
                   board, so what you learn playing carries straight into a draft.
@@ -102,7 +102,7 @@ export default function GamesPage() {
             </Panel>
 
             <Panel eyebrow="Elsewhere" title="Where to go next" headingLevel={2}>
-              <div className="grid gap-2">
+              <div className="grid gap-3">
                 <LinkTile
                   href="/rankings"
                   icon={BarChart3}
@@ -132,7 +132,7 @@ export default function GamesPage() {
           title="Choose a game to play"
           helper="Both are free, both run on the same data behind the rankings board."
         >
-          <ul className="grid gap-5" role="list">
+          <ul className="grid gap-6" role="list">
             {GAMES.map((game, index) => (
               // Keyed by title, not href: an unbuilt game has no href yet.
               <li key={game.title}>
@@ -158,13 +158,13 @@ function GameCard({ game, number }: { game: Game; number: number }) {
   return (
     <article
       aria-labelledby={`game-${number}`}
-      className={`relative flex flex-wrap border-2 ${href ? "border-line" : "border-dashed border-line"}`}
+      className={`relative flex flex-wrap border ${href ? "border-line" : "border-dashed border-line"}`}
     >
-      <div className="flex flex-[0_0_120px] flex-col justify-between gap-6 border-r-2 border-dashed border-line p-5">
+      <div className="flex flex-[0_0_120px] flex-col justify-between gap-6 border-r border-dashed border-line p-6">
         <span className="ss-display text-[72px] text-accent">{stubNumber}</span>
         <span className="ss-label">{status}</span>
       </div>
-      <div className="min-w-0 flex-[999_1_420px] px-6 py-5">
+      <div className="min-w-0 flex-[999_1_420px] p-6">
         <p className="ss-kicker">{tagline}</p>
         <h3
           id={`game-${number}`}
@@ -172,9 +172,9 @@ function GameCard({ game, number }: { game: Game; number: number }) {
         >
           {title}
         </h3>
-        <p className="mt-2.5 text-[19px] leading-[1.45] text-ink">{description}</p>
+        <p className="mt-4 text-[19px] leading-relaxed text-ink">{description}</p>
       </div>
-      <div className="flex flex-[1_1_220px] flex-col justify-center gap-2.5 border-l-2 border-dashed border-line px-6 py-5">
+      <div className="flex flex-[1_1_220px] flex-col justify-center gap-3 border-l border-dashed border-line p-6">
         {href ? (
           <Link href={href} className="ss-btn ss-btn-lamp w-full">
             {cta}

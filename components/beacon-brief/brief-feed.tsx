@@ -214,11 +214,11 @@ export async function BriefFeed({
       >
         <LatestBriefPanel brief={latestBrief} />
 
-        <div className="mb-5 flex items-center justify-between gap-3">
+        <div className="mb-6 flex items-center justify-between gap-3">
           {/* The masthead title is this page's h1 and the card headlines are h3
               (relay-card.tsx), so this h2 keeps the outline from skipping a
               level. */}
-          <h2 className="text-lg font-semibold text-ink">Latest reports</h2>
+          <h2 className="ss-display text-[28px] text-ink sm:text-[32px]">Latest reports</h2>
           {/* Plain text on purpose, with no live region. The filter form is a
               full page load, and a live region never fires for content that is
               in the initial HTML, so the attributes would be inert and a later
@@ -232,28 +232,28 @@ export async function BriefFeed({
           </p>
         </div>
 
-        {viewSwitcher && <div className="mb-5">{viewSwitcher}</div>}
+        {viewSwitcher && <div className="mb-6">{viewSwitcher}</div>}
 
         {filters}
 
         {content !== undefined ? (
           content
         ) : relays.length === 0 ? (
-          <div className="flex flex-col items-center border-y border-line py-16 text-center">
+          <div className="flex flex-col items-start py-12">
             <span
               aria-hidden="true"
-              className="flex h-12 w-12 items-center justify-center border-t border-line text-accent"
+              className="flex h-12 w-12 items-center justify-center text-accent"
             >
               <Newspaper className="h-6 w-6" />
             </span>
             <p className="mt-4 text-base font-semibold text-ink">Nothing here yet</p>
-            <p className="mt-1 max-w-md text-sm leading-relaxed text-ink-muted">
+            <p className="mt-2 max-w-md text-sm leading-relaxed text-ink-muted">
               {emptyMessage ??
                 "There are no reports for this view yet. New reports land here the moment the desk accepts them."}
             </p>
             <Link
               href="/brief"
-              className="mt-6 inline-flex min-h-11 items-center bg-violet px-4 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="ss-btn mt-6"
             >
               Back to all reports
             </Link>
@@ -263,7 +263,7 @@ export async function BriefFeed({
             {layout === "grid" ? (
               <RelayGrid relays={relays} />
             ) : (
-              <ul role="list" className="space-y-4">
+              <ul role="list">
                 {relays.map((relay) => (
                   <li key={relay.id}>
                     <RelayCard relay={relay} />
@@ -284,14 +284,14 @@ export async function BriefFeed({
           decision 2026-09-11, plan finding G05). Below the list and the
           pagination, so it never sits between a reader and the stories. */}
       <PageBody>
-        <PreferredSourceLink className="border-t border-line pt-8" />
+        <PreferredSourceLink />
       </PageBody>
 
       <DiscordCtaSection
         eyebrow="Talk about the news"
         heading="Got questions about what this means for your team?"
         body="Drop into our Discord and real fantasy players will help you turn this news into a lineup decision, free. Want to know what's behind FF Beacon? Read about the project."
-        className="border-t border-line"
+        className="mt-12"
         isMember={isMember}
         memberHeading="Caught up on the news? Put it to work."
         memberBody="You're already part of the crew, so we'll skip the invite. Carry the latest into the free FF Beacon tools and turn headlines into lineup calls."

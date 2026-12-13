@@ -44,10 +44,10 @@ export default async function SystemSettingsPage() {
         <p className="ss-kicker">
           Admin
         </p>
-        <h1 className="ss-display text-[clamp(40px,5vw,64px)] mt-1">
+        <h1 className="ss-display text-[clamp(40px,5vw,64px)] mt-2">
           System Settings
         </h1>
-        <p className="mt-2 max-w-3xl text-sm text-ink-muted">
+        <p className="mt-4 max-w-3xl text-sm text-ink-muted">
           Operational configuration and health for FF Beacon.
         </p>
       </div>
@@ -57,7 +57,7 @@ export default async function SystemSettingsPage() {
           <li key={section.href}>
             <Link
               href={section.href}
-              className="group flex h-full flex-col justify-between gap-3 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus border-t-3 border-line pt-3"
+              className="group flex h-full flex-col justify-between gap-3 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus border-t border-line-soft pt-4"
             >
               <div>
                 <p className="font-semibold text-ink">{section.title}</p>

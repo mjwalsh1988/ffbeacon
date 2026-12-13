@@ -58,7 +58,7 @@ export function SignalScoutStatusBar({
 
 function ScoreTile({ score, burned }: { score: number | null; burned: boolean }) {
   return (
-    <div className="col-span-2 border-t-[3px] border-line pt-2 sm:col-span-3 lg:col-span-1">
+    <div className="col-span-2 sm:col-span-3 lg:col-span-1">
       <dt className="ss-label text-ink-subtle">{burned ? "Score, burned out" : "Score"}</dt>
       {burned ? (
         <dd className="ss-display mt-1 text-[clamp(48px,8vw,72px)] text-signal-danger">0</dd>
@@ -82,14 +82,14 @@ function BadReadsTile({
 }) {
   const pips = Array.from({ length: maxWrongGuesses }, (_, i) => i < wrongGuesses);
   return (
-    <div className="border-t-[3px] border-line pt-2">
+    <div>
       <dt className="ss-label text-ink-subtle">Bad Reads</dt>
       <dd className="mt-1 flex items-center gap-2">
         <span aria-hidden="true" className="flex items-center gap-1">
           {pips.map((used, i) => (
             <span
               key={i}
-              className={`h-3 w-5 border-2 ${used ? "border-signal-danger-deep bg-signal-danger-deep" : "border-line bg-transparent"}`}
+              className={`h-3 w-5 border ${used ? "border-signal-danger-deep bg-signal-danger-deep" : "border-line bg-transparent"}`}
             />
           ))}
         </span>

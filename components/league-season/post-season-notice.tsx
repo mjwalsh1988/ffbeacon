@@ -55,7 +55,7 @@ export function PostSeasonNotice({
       <p className="text-sm leading-relaxed text-ink-muted">{explanation}</p>
 
       {champion && (
-        <p className="mt-4 flex items-center gap-2 border-t-3 border-line pt-3 text-sm text-ink">
+        <p className="mt-4 flex items-center gap-2 border-t border-line-soft pt-3 text-sm text-ink">
           {/* Decorative: the word "won" beside it is the meaning. */}
           <Trophy
             aria-hidden="true"
@@ -70,7 +70,7 @@ export function PostSeasonNotice({
 
       {links.length > 0 && (
         <>
-          <h3 className="ss-kicker mt-5">
+          <h3 className="ss-kicker mt-6">
             Still worth reading
           </h3>
           <ul className="mt-2">

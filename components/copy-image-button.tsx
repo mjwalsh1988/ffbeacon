@@ -263,7 +263,7 @@ export function CopyImageButton({
         onFocus={prewarm}
         aria-label={ariaLabel}
         aria-busy={status === "working"}
-        className={`inline-flex min-h-11 items-center justify-center gap-1.5 border-2 font-semibold hover:bg-wash ${
+        className={`inline-flex min-h-11 items-center justify-center gap-2 border font-semibold hover:bg-wash ${
           size === "sm" ? "px-2 py-2 text-xs" : "px-3 py-2 text-sm"
         } ${
           confirmed

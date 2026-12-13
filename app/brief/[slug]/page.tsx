@@ -476,16 +476,14 @@ export default async function BriefArticlePage({ params }: PageProps) {
           />
         }
       >
-        {/* The page runs the full width the rail leaves; the prose does not. A
-            column that wide is unreadable at body size, so the article, what
-            follows it, and the divider rules between them all keep a measure and
-            sit centered in the space. */}
-        <article className="mx-auto max-w-[780px]">
-          {/* The article header is the page masthead: ruled opening, kicker, poster title.
+        {/* The page column is the reading width, set by the route's tier, so
+            the article and what follows it need no width of their own. */}
+        <article>
+          {/* The article header is the page masthead: kicker, poster title.
               It keeps its own markup rather than calling PageMasthead because the
               category chip is a link and the byline carries rel="author". */}
-          <header className="border-t-[6px] border-line pb-2 pt-5">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <header className="pb-2">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               {article.category ? (
                 <Link
                   href={`/brief/category/${article.category.slug}`}
@@ -508,7 +506,7 @@ export default async function BriefArticlePage({ params }: PageProps) {
               )}
             </div>
 
-            <h1 className="ss-display beacon-page-title-sentence mt-4 text-[clamp(32px,4.5vw,56px)]">
+            <h1 className="ss-display beacon-page-title-sentence mt-4 min-w-0 break-words text-[clamp(36px,5vw,60px)]">
               {article.title}
             </h1>
 
@@ -523,7 +521,7 @@ export default async function BriefArticlePage({ params }: PageProps) {
                 own person byline. */}
 
             {showUpdated && article.lastUpdated && (
-              <p className="mt-2 text-xs text-ink-subtle">
+              <p className="mt-4 text-xs text-ink-subtle">
                 Updated{" "}
                 <time dateTime={article.lastUpdated}>
                   {formatEastern(article.lastUpdated)}
@@ -553,19 +551,17 @@ export default async function BriefArticlePage({ params }: PageProps) {
           {article.tlDr && (
             <aside
               aria-label="Summary"
-              className="mt-6 border-t-[3px] border-line"
+              className="mt-8"
             >
-              <div
-                className="p-4 sm:p-5"
-              >
+              <div>
                 <p
-                  className="ss-kicker mb-2 flex items-center gap-1.5"
+                  className="ss-kicker mb-2 flex items-center gap-2"
                 >
                   <Sparkles aria-hidden="true" className="h-3.5 w-3.5" />
                   The gist
                 </p>
                 <p
-                  className="text-[19px] font-medium leading-[1.6]"
+                  className="text-[19px] font-medium leading-relaxed"
                 >
                   {article.tlDr}
                 </p>
@@ -577,7 +573,7 @@ export default async function BriefArticlePage({ params }: PageProps) {
           {(article.players.length > 0 || article.teams.length > 0) && (
             <section
               aria-label="Players and teams in this story"
-              className="mt-6 space-y-3"
+              className="mt-8 space-y-3"
             >
               {/* Player pills point at the full player profile, NOT at
                   /brief/player/{slug}.
@@ -595,7 +591,7 @@ export default async function BriefArticlePage({ params }: PageProps) {
                   page never had. */}
               {article.players.length > 0 && (
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-ink-subtle">
+                  <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-ink-subtle">
                     <Users
                       aria-hidden="true"
                       className="h-3.5 w-3.5 text-accent"
@@ -615,7 +611,7 @@ export default async function BriefArticlePage({ params }: PageProps) {
               )}
               {article.teams.length > 0 && (
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-ink-subtle">
+                  <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-ink-subtle">
                     <Shield
                       aria-hidden="true"
                       className="h-3.5 w-3.5 text-accent"
@@ -637,17 +633,17 @@ export default async function BriefArticlePage({ params }: PageProps) {
           )}
 
           {/* Body */}
-          <div className="mt-8 border-t border-line pt-6">
+          <div className="mt-8">
             {article.contentMd ? (
               <ArticleMarkdown content={article.contentMd} />
             ) : (
-              <p className="text-ink-muted">{article.tlDr}</p>
+              <p className="text-[17px] leading-relaxed text-ink-muted">{article.tlDr}</p>
             )}
           </div>
 
           {/* Tags */}
           {article.tags.length > 0 && (
-            <div className="mt-8 border-t border-line pt-6">
+            <div className="ss-section mt-12">
               <h2 className="mb-3 text-xs font-semibold uppercase tracking-[0.14em] text-ink-subtle">
                 Tags
               </h2>
@@ -671,15 +667,15 @@ export default async function BriefArticlePage({ params }: PageProps) {
         {related.length > 0 && (
           <section
             aria-labelledby="related-heading"
-            className="mx-auto mt-12 max-w-4xl border-t border-line pt-8"
+            className="ss-section mt-12"
           >
             <h2
               id="related-heading"
-              className="mb-5 text-xl font-semibold tracking-tight text-ink"
+              className="ss-display mb-6 text-[28px] text-ink sm:text-[32px]"
             >
               More from {categoryLabel}
             </h2>
-            <ul role="list" className="grid gap-5 sm:grid-cols-2">
+            <ul role="list" className="grid gap-x-6 sm:grid-cols-2">
               {related.map((a) => (
                 <li key={a.slug}>
                   <ArticleCard article={a} />
@@ -692,9 +688,9 @@ export default async function BriefArticlePage({ params }: PageProps) {
         {/* Google's preferred source link (owner decision 2026-09-11, plan
             finding G05). After the story and what follows it, so it never
             interrupts the reading. */}
-        <PreferredSourceLink className="mx-auto mt-12 max-w-4xl border-t border-line pt-8" />
+        <PreferredSourceLink className="mt-12" />
 
-        <div className="mx-auto mt-12 max-w-4xl">
+        <div className="mt-12">
           <Link
             href="/brief"
             className="ss-btn ss-btn-outline ss-btn-sm"
@@ -714,7 +710,7 @@ export default async function BriefArticlePage({ params }: PageProps) {
         eyebrow="React to this story"
         heading="What does this mean for your team? Ask real people."
         body="Bring this story into our Discord and real fantasy managers will help you work out the fantasy impact for your specific roster, free. Curious what else FF Beacon is building? Read about the project."
-        className="mt-4 border-t border-line"
+        className="mt-12"
       />
     </main>
   );

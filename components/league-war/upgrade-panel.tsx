@@ -103,7 +103,7 @@ export function UpgradeWhatIfPanel({
             <div className="flex-1 sm:max-w-xs">
               <label
                 htmlFor="upgrade-position"
-                className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-muted"
+                className="mb-2 block text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted"
               >
                 Position
               </label>
@@ -125,7 +125,7 @@ export function UpgradeWhatIfPanel({
               </select>
             </div>
             <fieldset className="sm:max-w-xs">
-              <legend className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
+              <legend className="mb-2 block text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted">
                 Player to add
               </legend>
               <div className="flex gap-2">
@@ -137,7 +137,7 @@ export function UpgradeWhatIfPanel({
                 ).map(([kind, label]) => (
                   <label
                     key={kind}
-                    className={`flex min-h-11 cursor-pointer items-center gap-2 border-2 border-line px-3 text-sm focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus ${
+                    className={`flex min-h-11 cursor-pointer items-center gap-2 border border-line px-3 text-sm focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus ${
                       targetKind === kind ? "bg-ink text-ground" : "text-ink"
                     }`}
                   >
@@ -229,7 +229,7 @@ function OutcomeReadout({ outcome }: { outcome: UpgradeWhatIfOutcome }) {
       : "Free agent, on no roster in this league.";
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {result.fellBackFrom && (
         <p className="text-xs text-ink-subtle">
           {`You already hold ${result.position}${result.fellBackFrom.positionRank}, so this uses ${result.position}${target.positionRank}.`}
@@ -238,7 +238,7 @@ function OutcomeReadout({ outcome }: { outcome: UpgradeWhatIfOutcome }) {
 
       <div className="grid gap-3 sm:grid-cols-2">
         {/* The hero: what the move does for this team. One figure, one text node. */}
-        <div className="border-t-3 border-line pt-3">
+        <div>
           <p className="ss-label text-ink-subtle">For your team</p>
           <p className="ss-display ss-fig mt-2 text-5xl sm:text-6xl">
             {result.winsDelta !== null ? signed(result.winsDelta, 1) : "Not available"}
@@ -248,7 +248,7 @@ function OutcomeReadout({ outcome }: { outcome: UpgradeWhatIfOutcome }) {
           </p>
           {playoffText && <p className="mt-1 text-xs text-ink-muted">{playoffText}</p>}
         </div>
-        <div className="border-t-3 border-line pt-3">
+        <div>
           <p className="ss-label text-ink-subtle">
             Positional WAR (league-wide)
           </p>

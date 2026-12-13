@@ -44,7 +44,7 @@ export function StatAccuracyBreakdown({
         <h4 className="ss-kicker">
           {heading}
         </h4>
-        <p className="text-[11px] leading-tight text-ink-subtle">{help}</p>
+        <p className="text-xs leading-relaxed text-ink-subtle">{help}</p>
       </div>
 
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 lg:grid-cols-4">
@@ -52,7 +52,7 @@ export function StatAccuracyBreakdown({
           const avg = fmtStatDelta(s.avgDiff, s.digits);
           const tone = deltaTone(s.avgDiff, s.digits, s.lowerIsBetter);
           return (
-            <div key={s.key} className="border-t border-line pt-2">
+            <div key={s.key} className="border-t border-line-soft pt-3">
               <dt className="ss-label break-words text-ink-subtle">
                 {s.label}
               </dt>
@@ -60,15 +60,15 @@ export function StatAccuracyBreakdown({
                 <span className="font-mono text-xl font-bold tabular-nums text-ink">
                   {s.beatPct}%
                 </span>
-                <span className="ml-1 text-[11px] text-ink-subtle">hit rate</span>
+                <span className="ml-1 text-xs text-ink-subtle">hit rate</span>
               </dd>
               {/* Two clearly separate lines: the fraction explains the percentage,
                   the average gap is its own labeled, colored value. Keeping them on
                   different lines stops "0 avg, 7 of 17" from reading as "0 of 7". */}
-              <p className="mt-1 text-[11px] leading-tight text-ink-subtle">
+              <p className="mt-1 text-xs leading-relaxed text-ink-subtle">
                 over in {s.beats} of {s.total} weeks
               </p>
-              <p className="text-[11px] leading-tight text-ink-subtle">
+              <p className="text-xs leading-relaxed text-ink-subtle">
                 avg gap{" "}
                 <span className={`font-mono font-semibold tabular-nums ${TONE_CLASS[tone]}`}>
                   {avg}

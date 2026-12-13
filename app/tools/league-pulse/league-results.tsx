@@ -727,7 +727,7 @@ function TeamStandingCell({
           // real answer, not a failure: Power Pulse refuses to score a season
           // with no unplayed games left, and offering the button again would
           // just spend another slot reaching the same conclusion.
-          <span className="block max-w-[14rem] text-[10px] leading-snug text-ink-subtle">
+          <span className="block max-w-[14rem] text-xs leading-snug text-ink-subtle">
             Synced. Nothing to project here yet, usually because the season is
             over or the schedule is not out.
           </span>
@@ -852,7 +852,7 @@ function DesktopPublicList({
     <div className="ss-rule-section hidden md:block">
       <div
         aria-hidden="true"
-        className={`ss-label grid items-center gap-3 border-b border-line py-3 font-semibold ${PUBLIC_GRID}`}
+        className={`ss-label grid items-center gap-3 border-b border-line-soft py-3 font-semibold ${PUBLIC_GRID}`}
       >
         {/* An in-flow placeholder holding the logo track open. NOT sr-only:
             that compiles to position:absolute, which takes the element out
@@ -871,7 +871,7 @@ function DesktopPublicList({
       <ul
         role="list"
         aria-label="Your Sleeper leagues. Each row gives the league name, its Sleeper status, team count, and how your own roster is doing."
-        className="divide-y divide-line"
+        className="divide-y divide-line-soft"
       >
         {leagues.map((league) => {
           const { label, tone } = describeStatus(league.status);
@@ -992,7 +992,7 @@ function MobilePublicList({
     <div className="ss-rule-section md:hidden">
       <div
         aria-hidden="true"
-        className={`ss-label grid items-center gap-3 border-b border-line py-3 font-semibold ${MOBILE_LOGO_GRID}`}
+        className={`ss-label grid items-center gap-3 border-b border-line-soft py-3 font-semibold ${MOBILE_LOGO_GRID}`}
       >
         {/* An in-flow placeholder holding the logo track open. NOT sr-only:
             that compiles to position:absolute, which takes the element out
@@ -1005,7 +1005,7 @@ function MobilePublicList({
       <ul
         role="list"
         aria-label="Your Sleeper leagues. Each row gives the league and how your own roster is doing. Tap any row for that league's status and full details."
-        className="divide-y divide-line"
+        className="divide-y divide-line-soft"
       >
         {leagues.map((league) => {
           // Only the label is used here now: the mobile row dropped the status badge,
@@ -1113,24 +1113,24 @@ function DesktopDashboardTable({
             {/* The logo cell holds a decorative image and nothing to announce,
                 so the heading names the column for anyone navigating the table
                 by cell without adding a word to any row. */}
-            <th scope="col" className="px-4 py-3 text-left">
+            <th scope="col" className="py-3.5 pr-5 text-left">
               <span className="sr-only">League logo</span>
             </th>
-            <th scope="col" className="py-3 pr-4 text-left">
+            <th scope="col" className="py-3.5 pr-5 text-left">
               League
             </th>
-            <th scope="col" className="px-3 py-3 text-center">
+            <th scope="col" className="py-3.5 pr-5 text-center">
               Status
             </th>
-            <th scope="col" className="px-3 py-3 text-center">
+            <th scope="col" className="py-3.5 pr-5 text-center">
               Teams
             </th>
-            <th scope="col" className="px-3 py-3 text-left">
+            <th scope="col" className="py-3.5 pr-5 text-left">
               Your team
             </th>
             {/* Icon-only cells below, so the column is named here rather than
                 on every button. */}
-            <th scope="col" className="px-3 py-3 text-center">
+            <th scope="col" className="py-3.5 text-center">
               <span className="sr-only">Bookmark</span>
             </th>
           </tr>
@@ -1144,14 +1144,14 @@ function DesktopDashboardTable({
             const isShown = shownIds.has(league.league_id);
             return (
               <tr key={league.league_id} className="hover:bg-wash">
-                <td className="px-4 py-4 align-middle">
+                <td className="py-3.5 pr-5 align-middle">
                   <LeagueLogo
                     avatarId={league.avatar}
                     name={league.name}
                     size={48}
                   />
                 </td>
-                <td className="py-4 pr-4">
+                <td className="py-3.5 pr-5">
                   {/* The switches sit OUTSIDE the link, not merely beside it: a
                       button inside a link is invalid markup and a browser will
                       not let you press it reliably. The link is still the only
@@ -1193,16 +1193,16 @@ function DesktopDashboardTable({
                     </LeagueOpenLink>
                   </div>
                 </td>
-                <td className="px-3 py-4 text-center">
+                <td className="py-3.5 pr-5 text-center">
                   <StatusBadge label={label} tone={tone} />
                 </td>
-                <td className="px-3 py-4 text-center">
+                <td className="py-3.5 pr-5 text-center">
                   <span className="ss-fig inline-flex items-center gap-1.5 text-ink">
                     <Users aria-hidden="true" className="h-3.5 w-3.5" />
                     {league.total_rosters}
                   </span>
                 </td>
-                <td className="px-3 py-4">
+                <td className="py-3.5 pr-5">
                   <TeamStandingCell
                     summary={summary}
                     leagueName={league.name}
@@ -1212,7 +1212,7 @@ function DesktopDashboardTable({
                     bulkStatus={bulkStatus}
                   />
                 </td>
-                <td className="px-3 py-4 text-center">
+                <td className="py-3.5 text-center">
                   <BookmarkLeagueButton
                     sleeperLeagueId={league.league_id}
                     leagueName={league.name}
@@ -1282,7 +1282,7 @@ function MobileDashboardCards({
         return (
           <li
             key={league.league_id}
-            className={`group grid gap-x-3 border-b border-line hover:bg-wash focus-within:bg-wash ${MOBILE_LOGO_GRID}`}
+            className={`group grid gap-x-3 border-b border-line-soft hover:bg-wash focus-within:bg-wash ${MOBILE_LOGO_GRID}`}
           >
             {/* Column one of the card, spanning the name line and the standing
                 line under it, so it is centered against the pair. */}

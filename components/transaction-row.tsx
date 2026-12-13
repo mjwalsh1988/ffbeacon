@@ -75,7 +75,7 @@ export function TransactionRow({
 
   return (
     <article
-      className="border-t-3 border-line py-4 sm:py-5"
+      className="border-t border-line-soft py-4"
       aria-label={typeLabel}
     >
       <header className="flex flex-wrap items-start justify-between gap-3">
@@ -178,7 +178,7 @@ function TradeAnalyzerBody({ analysis }: { analysis: TradeAnalysis }) {
         ))}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line-soft pt-3 text-sm">
         <p className="font-semibold text-ink">
           <span className="text-ink-muted">Verdict: </span>
           {verdictLabel}
@@ -226,7 +226,7 @@ function TradeSideCard({
     <section
       aria-labelledby={`side-${side.rosterId}-name`}
       className={`pt-3 ${
-        isWinner ? "border-t-3 border-line" : "border-t border-line"
+        isWinner ? "border-t border-line" : "border-t border-line-soft"
       }`}
     >
       <header className="flex items-baseline justify-between gap-2">
@@ -238,7 +238,7 @@ function TradeSideCard({
             {side.teamName}
           </h3>
           {ownerLine(side.teamName, side.ownerHandle) && (
-            <p className="truncate text-[11px] text-ink-subtle">
+            <p className="truncate text-xs text-ink-subtle">
               {ownerLine(side.teamName, side.ownerHandle)}
             </p>
           )}
@@ -472,11 +472,11 @@ function MovesBody({
       {waiverBudget.length > 0 && (
         <section
           aria-labelledby="faab-heading"
-          className="border-t border-line pt-3"
+          className="border-t border-line-soft pt-3"
         >
           <h3
             id="faab-heading"
-            className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-ink-muted"
+            className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ink-muted"
           >
             <Coins aria-hidden="true" className="h-3.5 w-3.5 text-signal-positive" />
             FAAB transfer
@@ -503,11 +503,11 @@ function MovesBody({
       {draftPicks.length > 0 && (
         <section
           aria-labelledby="picks-heading"
-          className="border-t border-line pt-3"
+          className="border-t border-line-soft pt-3"
         >
           <h3
             id="picks-heading"
-            className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-ink-muted"
+            className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ink-muted"
           >
             <Layers aria-hidden="true" className="h-3.5 w-3.5" />
             Draft picks moved
@@ -555,7 +555,7 @@ function RosterMoveCard({
   return (
     <section
       aria-label={`Roster move for ${teamName}`}
-      className="border-t border-line pt-3"
+      className="border-t border-line-soft pt-3"
     >
       <header className="flex items-center gap-2 pb-2.5">
         <SleeperAvatar
@@ -567,7 +567,7 @@ function RosterMoveCard({
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold text-ink">{teamName}</p>
           {ownerLine(teamName, roster?.ownerHandle) && (
-            <p className="truncate text-[11px] text-ink-subtle">
+            <p className="truncate text-xs text-ink-subtle">
               {ownerLine(teamName, roster?.ownerHandle)}
             </p>
           )}
@@ -602,7 +602,7 @@ function MoveGroup({
   return (
     <div>
       <h4
-        className={`text-[11px] font-semibold uppercase tracking-wider ${
+        className={`text-xs font-semibold uppercase tracking-wider ${
           isAdd ? "text-accent" : "text-signal-warning"
         }`}
       >

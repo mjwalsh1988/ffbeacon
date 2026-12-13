@@ -39,10 +39,10 @@ export default async function ProjectionsPage({
         <p className="ss-kicker">
           Values, Rankings, and Sources
         </p>
-        <h1 className="ss-display text-[clamp(40px,5vw,64px)] mt-1">
+        <h1 className="ss-display text-[clamp(40px,5vw,64px)] mt-2">
           Projection scoreboard
         </h1>
-        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-muted">
+        <p className="mt-4 max-w-3xl text-sm leading-relaxed text-ink-muted">
           Every projection source we publish, graded against what players
           actually did. This is the evidence behind the phrase &quot;our
           projections&quot;: it is the same table this site would use to decide
@@ -57,15 +57,15 @@ export default async function ProjectionsPage({
 
       <section
         aria-labelledby="scoreboard-how-to-read"
-        className="border-t-3 border-line pt-4"
+        className="border-t border-line pt-6"
       >
         <h2
           id="scoreboard-how-to-read"
-          className="ss-display text-[clamp(24px,3vw,32px)]"
+          className="ss-display text-[28px] sm:text-[32px]"
         >
           How to read this
         </h2>
-        <ul className="mt-3 space-y-2 text-sm leading-relaxed text-ink-muted">
+        <ul className="mt-6 space-y-2 text-sm leading-relaxed text-ink-muted">
           <li>
             <strong className="text-ink">Mean absolute error</strong> is the
             average size of the miss, in fantasy points, ignoring direction.
@@ -142,7 +142,7 @@ export default async function ProjectionsPage({
       </nav>
 
       {scoreboard.sources.length === 0 ? (
-        <p className="text-sm text-ink-muted border-t-3 border-line pt-4">
+        <p className="text-sm text-ink-muted">
           No graded projections yet. This fills in once{" "}
           <code>player_weekly_projections</code> has rows for a season that
           has started playing games.
@@ -184,7 +184,7 @@ function SourceSection({
   const rows = [pooled, ...byPosition];
   return (
     <section aria-labelledby={headingId}>
-      <h2 id={headingId} className="ss-display text-[clamp(24px,3vw,32px)]">
+      <h2 id={headingId} className="ss-display text-[28px] sm:text-[32px]">
         {sourceDisplayName(source)}
       </h2>
       <div className="mt-3 overflow-x-auto ss-scroll">
@@ -243,7 +243,7 @@ function ScoreboardRow({
   const thin = row.weeksGraded > 0 && row.weeksGraded < THIN_EVIDENCE_WEEKS;
   return (
     <tr
-      className={`border-b border-line last:border-b-0${
+      className={`border-b border-line-soft last:border-b-0${
         emphasize ? "font-semibold" : ""
       }`}
     >

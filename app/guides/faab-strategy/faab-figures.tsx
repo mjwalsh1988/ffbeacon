@@ -269,7 +269,7 @@ export function BidLadderFigure() {
             key={r.label}
             className={`flex flex-col border p-3 ${RUNG_TONE[r.tone]}`}
           >
-            <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+            <span className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-subtle">
               <span className="sr-only">Rung {i + 1}: </span>
               {r.label}
             </span>
@@ -336,8 +336,8 @@ export function PickupWorthFigure() {
       }
     >
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="border-t-3 border-line pt-3">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
+        <div className="border-t border-line pt-3">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">
             A team that needs a back
           </p>
           <dl className="mt-2 space-y-1.5 text-sm">
@@ -359,8 +359,8 @@ export function PickupWorthFigure() {
             </div>
           </dl>
         </div>
-        <div className="border-t-3 border-line pt-3">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+        <div className="border-t border-line pt-3">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-subtle">
             A team with three good backs
           </p>
           <dl className="mt-2 space-y-1.5 text-sm">

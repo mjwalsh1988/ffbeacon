@@ -1,9 +1,11 @@
 "use client";
 
 /**
- * The frame every page renders inside: the breadcrumb bar across the top, and
- * then the page at the full width of the window. Pages bring their own max
- * width. Navigation is the masthead above (desktop) and the tab bar (phone).
+ * The frame every page renders inside: the breadcrumb bar across the top, then
+ * the section sub menu (when the route has one) and the page. A page sets its
+ * column with `.ss-page`; the width tier comes from the route (see
+ * lib/page-width.ts and page-frame.tsx). Site navigation is the masthead above
+ * (desktop) and the tab bar (phone).
  *
  * It is a client component only because the two decisions it makes both depend
  * on the pathname: whether the route brings its own breadcrumb (League Pulse
@@ -20,6 +22,7 @@ import { BreadcrumbBar } from "./breadcrumb-bar";
 
 export function AppShell({
   bookmarkAction,
+  subnav,
   siteUrl,
   children,
 }: {
@@ -33,6 +36,14 @@ export function AppShell({
    * there at all.
    */
   bookmarkAction?: React.ReactNode;
+  /**
+   * The section sub menu (section-subnav-slot.tsx inside a Suspense boundary).
+   * It is the first child of the body below, and app/globals.css lays the two
+   * out from that: a sticky row above the page below lg, a sticky sidebar to
+   * the left of it from lg. When it renders nothing the page has the full
+   * width to itself.
+   */
+  subnav?: React.ReactNode;
   siteUrl: string;
   children: React.ReactNode;
 }) {
@@ -56,7 +67,10 @@ export function AppShell({
           emitJsonLd={!hasOwnBreadcrumbJsonLd(pathname)}
           actions={ownBreadcrumb || isHome ? undefined : bookmarkAction}
         />
-        {children}
+        <div className="ss-shell-body">
+          {subnav}
+          <div className="min-w-0">{children}</div>
+        </div>
       </div>
     </div>
   );

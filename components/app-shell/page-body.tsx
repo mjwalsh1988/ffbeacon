@@ -1,26 +1,16 @@
 /**
- * PageBody: the padded column a dashboard page's content sits in, matching the
- * one League Pulse uses. It exists so every page has the same gutters and the
- * same distance below the breadcrumb bar without each one restating them.
+ * PageBody: the column a page's content sits in. It is `.ss-page` with the
+ * page's vertical room, so every page has the same side padding, the same left
+ * edge as the masthead, breadcrumb and footer, and the same distance below the
+ * breadcrumb.
  *
- * `width="wide"` is the dashboard default: the content uses whatever the rail
- * leaves, edge to edge. `width="reading"` caps the measure for pages that are
- * mostly prose (guides, terms, an article), where a full-width paragraph is
- * hard to read.
+ * THE WIDTH IS NOT CHOSEN HERE. Every route belongs to one of three tiers
+ * (reading 780 px, standard 1200 px, wide 1440 px), decided from the pathname
+ * in lib/page-width.ts and applied by app/globals.css. A page that set its own
+ * number is how the site came to have a different width on every page.
  *
- * `width="tool"` is the column a tool page sits in, and it exists because the
- * alternative was every page capping itself. Each of them had picked its own
- * number (88rem here, 90rem there, 96rem somewhere else) and applied it to the
- * tool only, so the explainer below the tool ran to a different width again
- * and the market tables under that ran edge to edge. Three widths stacked down
- * one page reads as broken rather than as spacious, and nobody could tell
- * which one was the page. ONE column now governs a whole tool page, set here,
- * and the blocks inside it stop setting their own.
- *
- * `width="board"` is the one exception, and it is for On The Clock's draft
- * room: the available-players table carries eight columns and is read under a
- * clock, so it gets the extra 6rem. It is a different column, not a second
- * column on the same page, and that page uses it throughout.
+ * The `width` prop is accepted so older callers keep compiling, and it does
+ * nothing. Do not pass it in new code.
  *
  * `flush` drops the bottom padding, for the pages that close this column right
  * after the masthead and follow it with a block that brings its own top
@@ -30,30 +20,21 @@
 
 import type { ReactNode } from "react";
 
-const WIDTH_CLASS = {
-  wide: "",
-  reading: "mx-auto max-w-4xl",
-  tool: "mx-auto max-w-[90rem]",
-  board: "mx-auto max-w-[96rem]",
-} as const;
-
 export function PageBody({
   children,
-  width = "wide",
+  width: _width,
   flush = false,
   className = "",
 }: {
   children: ReactNode;
+  /** Ignored. The tier comes from the route; see lib/page-width.ts. */
   width?: "wide" | "reading" | "tool" | "board";
   flush?: boolean;
   className?: string;
 }) {
+  void _width;
   return (
-    <div
-      className={`px-4 pt-4 sm:px-6 lg:px-8 lg:pt-6 ${flush ? "" : "pb-14"} ${
-        WIDTH_CLASS[width]
-      } ${className}`}
-    >
+    <div className={`ss-page pt-8 lg:pt-12 ${flush ? "" : "pb-24"} ${className}`}>
       {children}
     </div>
   );

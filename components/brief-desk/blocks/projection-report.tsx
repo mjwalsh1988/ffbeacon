@@ -41,7 +41,7 @@ function PersonList({ rows, labelId, label, empty }: { rows: Row[]; labelId: str
             const slug = text(r.slug);
             const name = text(r.name) ?? "Unknown player";
             return (
-              <li key={String(r.player_id)} className="flex items-center gap-2 border-b border-line py-1 text-sm">
+              <li key={String(r.player_id)} className="flex items-center gap-2 border-b border-line-soft py-1 text-sm">
                 <PlayerHeadshot sleeperId={text(r.sleeper_id)} name="" size={32} className="shrink-0" />
                 <span className="min-w-0">
                   {slug ? (
@@ -86,7 +86,7 @@ export function ProjectionReportBlock({
           const pct = typeof r.beat_pct === "number" ? r.beat_pct : null;
           const all = r.position === "ALL";
           return (
-            <li key={String(r.position)} className={`grid grid-cols-[3.5rem_1fr] items-center gap-x-3 gap-y-1 sm:grid-cols-[4.5rem_minmax(0,1fr)_14rem] border-b border-line py-2.5`}>
+            <li key={String(r.position)} className={`grid grid-cols-[3.5rem_1fr] items-center gap-x-3 gap-y-1 sm:grid-cols-[4.5rem_minmax(0,1fr)_14rem] border-b border-line-soft py-3`}>
               {all ? <span className="text-sm font-semibold text-ink">All</span> : <span><PositionChip position={String(r.position)} /></span>}
               {/* Decorative: the same figures are the text beside it. */}
               <span aria-hidden="true" className="ss-bar ss-bar-sm relative">
@@ -103,7 +103,7 @@ export function ProjectionReportBlock({
         })}
       </ul>
       <p className="mt-3 text-xs text-ink-subtle">The line in each bar is 50 percent. Lean is actual minus projected on average: above zero means the projection ran low.</p>
-      <div className="mt-5 grid gap-4 sm:grid-cols-2">
+      <div className="mt-6 grid gap-4 sm:grid-cols-2">
         <PersonList rows={leaders} labelId={`block-${id}-leaders`} label="Season: beat it most reliably" empty="Nobody has beaten the projection often enough to list yet." />
         <PersonList rows={laggards} labelId={`block-${id}-laggards`} label="Season: furthest below it" empty="Nobody projected for real points has fallen below it on average." />
       </div>

@@ -101,7 +101,7 @@ export function PlaybookNav({
     return (
       <nav
         aria-label={label}
-        className="sticky top-0 z-20 -mx-4 border-b border-line bg-ground px-4 py-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 xl:hidden"
+        className="sticky top-[calc(var(--subnav-h,0px)+0.5rem)] z-20 -mx-4 border-b border-line-soft bg-ground px-4 py-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 xl:hidden"
       >
         <ul
           ref={barRef}
@@ -118,7 +118,7 @@ export function PlaybookNav({
                   data-active={current ? "true" : undefined}
                   className="ss-subnav-link gap-1.5 px-3"
                 >
-                  <span aria-hidden="true" className="font-mono text-[10px] opacity-70">
+                  <span aria-hidden="true" className="font-mono text-xs opacity-70">
                     {String(i + 1).padStart(2, "0")}
                   </span>
                   {item.short}
@@ -136,7 +136,7 @@ export function PlaybookNav({
       <p className="ss-kicker">
         The playbook
       </p>
-      <p className="mt-1 text-[14px] text-ink-muted">
+      <p className="mt-1 text-sm text-ink-muted">
         {activeIndex >= 0
           ? `Section ${activeIndex + 1} of ${items.length}`
           : `${items.length} sections`}
@@ -152,7 +152,7 @@ export function PlaybookNav({
               <a
                 href={`#${item.id}`}
                 aria-current={current ? "location" : undefined}
-                className={`flex min-h-11 items-center gap-3 border-b border-line px-1 py-1.5 text-[15px] hover:bg-wash ${
+                className={`flex min-h-11 items-center gap-3 border-b border-line-soft px-1 py-2 text-[15px] hover:bg-wash ${
                   current ? "font-bold text-ink" : "text-ink-muted"
                 }`}
               >

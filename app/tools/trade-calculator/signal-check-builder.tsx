@@ -344,23 +344,23 @@ export function SignalCheckBuilder({
           )}
         </div>
 
-        <div className="mt-2 flex flex-col border-y-[3px] border-line lg:flex-row">
+        <div className="mt-2 flex flex-col lg:flex-row">
           {(["a", "b"] as SideKey[]).map((side) => {
             const sideView = result?.sides.find((x) => x.side === side);
             return (
               <section
                 key={side}
                 aria-labelledby={`side-${side}-heading`}
-                className={`min-w-0 flex-1 py-5 ${
+                className={`min-w-0 flex-1 py-6 ${
                   side === "b"
-                    ? "border-t border-line lg:border-l lg:border-t-0 lg:pl-8"
+                    ? "border-t border-line-soft lg:border-l lg:border-t-0 lg:pl-8"
                     : "lg:pr-8"
                 }`}
               >
                 <div className="flex items-baseline justify-between gap-2">
                   <h3
                     id={`side-${side}-heading`}
-                    className={`ss-display text-[36px] ${SIDE_INK[side]}`}
+                    className={`ss-display text-[22px] sm:text-[24px] ${SIDE_INK[side]}`}
                   >
                     Side {side.toUpperCase()}
                   </h3>
@@ -381,10 +381,10 @@ export function SignalCheckBuilder({
                 <ul
                   role="list"
                   aria-label={`Assets on Side ${side.toUpperCase()}`}
-                  className="mt-3 border-t border-line"
+                  className="mt-3"
                 >
                   {sides[side].length === 0 ? (
-                    <li className="border-b border-line py-4 text-sm text-ink-muted">
+                    <li className="py-4 text-sm text-ink-muted">
                       {allowsPicks
                         ? "Add players or draft picks to this side."
                         : "Add players to this side."}
@@ -395,7 +395,7 @@ export function SignalCheckBuilder({
                       return (
                         <li
                           key={a.id}
-                          className="flex min-h-14 items-center gap-3 border-b border-line py-1.5"
+                          className="flex min-h-14 items-center gap-3 border-b border-line-soft py-2 last:border-b-0"
                         >
                           {a.kind === "player" ? (
                             <PositionChip position={a.position} />
@@ -486,7 +486,7 @@ export function SignalCheckBuilder({
       </div>
 
       {error && (
-        <p role="alert" className="border-2 border-flare-ink p-4 text-sm font-bold text-flare-ink">
+        <p role="alert" className="border border-flare-ink p-4 text-sm font-bold text-flare-ink">
           {error}
         </p>
       )}
@@ -516,7 +516,7 @@ export function SignalCheckBuilder({
         {isPending ? (
           <ResultLoading />
         ) : result ? (
-          <div className="space-y-5">
+          <div className="space-y-6">
             {/* The one paid thing on the page, above the verdict it offers to
                 second-guess. Keyed on the run, so a fresh result counts a fresh view. */}
             {reviewOffer && (
@@ -545,7 +545,7 @@ export function SignalCheckBuilder({
 
 function ResultEmpty({ canRun }: { canRun: boolean }) {
   return (
-    <div className="border-t border-line py-6">
+    <div className="py-6">
       <p className="text-base font-bold text-ink">
         {canRun ? "You're all set. Run the check." : "Your verdict shows up here"}
       </p>
@@ -560,14 +560,14 @@ function ResultEmpty({ canRun }: { canRun: boolean }) {
 
 function ResultLoading() {
   return (
-    <div className="border-t border-line py-6" aria-busy="true">
+    <div className="py-6" aria-busy="true">
       <p className="flex items-center gap-2 text-sm font-medium text-accent">
         <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none" />
         Weighing both sides with FF Beacon Values...
       </p>
-      <div aria-hidden="true" className="mt-5 space-y-4">
+      <div aria-hidden="true" className="mt-6 space-y-4">
         <div className="h-8 w-2/3 animate-pulse motion-reduce:animate-none bg-wash" />
-        <div className="space-y-2.5">
+        <div className="space-y-3">
           <div className="h-3.5 w-full animate-pulse motion-reduce:animate-none bg-line/60" />
           <div className="h-3.5 w-5/6 animate-pulse motion-reduce:animate-none bg-line/50" />
         </div>

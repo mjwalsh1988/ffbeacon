@@ -72,7 +72,7 @@ export function OptimizerPanel({
           week.
         </p>
       ) : moves.length === 0 ? (
-        <div className="flex items-start gap-3 border-t-3 border-line px-4 py-3">
+        <div className="flex items-start gap-3 py-4">
           <CheckCircle2 aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
           <p className="text-sm leading-relaxed text-ink">
             {onlyTinyMoves ? (
@@ -120,11 +120,11 @@ export function OptimizerPanel({
             </p>
           )}
 
-          <ol className="space-y-2.5">
+          <ol className="space-y-4">
             {moves.map((move, index) => (
               <li
                 key={`${move.inPlayer.sleeperId}-${move.slotLabel}-${index}`}
-                className="border-t border-line py-3"
+                className="border-t border-line-soft py-4"
               >
                 <div className="flex items-start gap-3">
                   <span
@@ -160,7 +160,7 @@ export function OptimizerPanel({
                     </p>
 
                     {move.requiresRosterMove && (
-                      <p className="mt-1 text-[11px] leading-relaxed text-flare-ink">
+                      <p className="mt-1 text-xs leading-relaxed text-flare-ink">
                         He is on injured reserve or the taxi squad, so this needs a roster
                         move in Sleeper first.
                       </p>
@@ -175,7 +175,7 @@ export function OptimizerPanel({
                       +{fmtPoints(move.pointsGained)}
                       <span className="sr-only"> more points from this change</span>
                     </span>
-                    <span aria-hidden="true" className="block text-[11px] uppercase tracking-wide text-ink-subtle">
+                    <span aria-hidden="true" className="block text-xs uppercase tracking-wide text-ink-subtle">
                       pts
                     </span>
                   </p>
@@ -184,7 +184,7 @@ export function OptimizerPanel({
             ))}
           </ol>
 
-          <p className="mt-3 flex items-start gap-2 text-[11px] leading-relaxed text-ink-subtle">
+          <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-ink-subtle">
             <Wand2 aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <span>
               Reshuffling players between slots is left out. Moving a receiver from WR2 to
@@ -198,14 +198,14 @@ export function OptimizerPanel({
       {/* Slots neither total could measure. Almost always none. Said out loud
           because the alternative is a gap that quietly does not add up. */}
       {ungradedSlotCount > 0 && (
-        <p className="mt-3 text-[11px] leading-relaxed text-ink-subtle">
+        <p className="mt-3 text-xs leading-relaxed text-ink-subtle">
           {ungradedSlotCount} of your slots {ungradedSlotCount === 1 ? "holds a player" : "hold players"}{" "}
           we could not match to our player list, so {ungradedSlotCount === 1 ? "it is" : "they are"}{" "}
           left out of both totals above.
         </p>
       )}
       {defenderSlots > 0 && (
-        <p className="mt-3 text-[11px] leading-relaxed text-ink-subtle">
+        <p className="mt-3 text-xs leading-relaxed text-ink-subtle">
           {defenderSlots} of your slots {defenderSlots === 1 ? "holds a defensive player" : "hold defensive players"}
           {idpEnabled
             ? isFinal

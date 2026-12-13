@@ -275,18 +275,17 @@ export default async function LeagueMatchupsPage({
             league name), so the section heading here is an h2. */}
         <section
           aria-labelledby="schedule-intro"
-          className="border-t-[3px] border-line pt-4"
         >
           <p className="ss-kicker">
             Week by week
           </p>
           <h2
             id="schedule-intro"
-            className="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-3xl"
+            className="ss-display mt-2 text-[28px] text-ink sm:text-[32px]"
           >
             Matchups
           </h2>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
+          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-ink-muted">
             Sleeper shows you who you play. This shows you what that costs:
             every opponent projected under your league&apos;s own scoring, and
             both starting lineups on any game you open.
@@ -642,7 +641,7 @@ function SosPanel({
               points per remaining week, and the rank of the schedule already
               played. Rank 1 is the hardest in both columns.
             </caption>
-            <thead className="text-left text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
+            <thead className="text-left text-xs font-semibold uppercase tracking-wide text-ink-subtle">
               <tr>
                 <th scope="col" className="py-2 pr-2">
                   Rank
@@ -658,7 +657,7 @@ function SosPanel({
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-line">
+            <tbody className="divide-y divide-line-soft">
               {ranked.map((row) => (
                 <tr key={row.sleeperRosterId}>
                   <td className="py-2 pr-2 font-mono text-xs tabular-nums text-ink-muted">
@@ -668,7 +667,7 @@ function SosPanel({
                       // "n/a" is the odd one out for a reader listening to the
                       // row: screen readers voice it as "na", as "n slash a",
                       // or letter by letter, depending on which one is running.
-                      <span className="font-sans text-[11px] font-normal text-ink-subtle">
+                      <span className="font-sans text-xs font-normal text-ink-subtle">
                         No rank yet
                       </span>
                     ) : (
@@ -681,14 +680,14 @@ function SosPanel({
                   >
                     <span className="block truncate">{row.teamName}</span>
                     {ownerLine(row.teamName, row.ownerHandle) && (
-                      <span className="block truncate text-[11px] font-normal text-ink-subtle">
+                      <span className="block truncate text-xs font-normal text-ink-subtle">
                         {ownerLine(row.teamName, row.ownerHandle)}
                       </span>
                     )}
                   </th>
                   <td className="py-2 pr-2 text-right font-mono text-xs tabular-nums text-ink">
                     {row.remainingPoints === null ? (
-                      <span className="font-sans text-[11px] font-normal text-ink-subtle">
+                      <span className="font-sans text-xs font-normal text-ink-subtle">
                         Not available
                       </span>
                     ) : (
@@ -706,7 +705,7 @@ function SosPanel({
                   </td>
                   <td className="py-2 text-right font-mono text-xs tabular-nums text-ink-muted">
                     {row.playedRank === null ? (
-                      <span className="font-sans text-[11px] font-normal text-ink-subtle">
+                      <span className="font-sans text-xs font-normal text-ink-subtle">
                         No games
                       </span>
                     ) : (
@@ -764,7 +763,7 @@ function LuckPanel({
             return (
               <li
                 key={row.sleeperRosterId}
-                className="border-b border-line py-2"
+                className="border-b border-line-soft py-2"
               >
                 <p className="flex items-baseline justify-between gap-2">
                   <span className="min-w-0">
@@ -772,7 +771,7 @@ function LuckPanel({
                       {row.teamName}
                     </span>
                     {ownerLine(row.teamName, row.ownerHandle) && (
-                      <span className="block truncate text-[11px] text-ink-subtle">
+                      <span className="block truncate text-xs text-ink-subtle">
                         {ownerLine(row.teamName, row.ownerHandle)}
                       </span>
                     )}
@@ -781,7 +780,7 @@ function LuckPanel({
                     {recordLabel(row.record)}
                   </span>
                 </p>
-                <p className="mt-1 text-[11px] leading-relaxed text-ink-muted">
+                <p className="mt-1 text-xs leading-relaxed text-ink-muted">
                   {ordinal(row.pointsRank)} in points scored. All-play{" "}
                   {fmtPoints(row.allPlayWins)}-{fmtPoints(row.allPlayLosses)}
                   {allPlay === null
@@ -794,7 +793,7 @@ function LuckPanel({
           })}
         </ul>
       )}
-      <p className="mt-3 text-[11px] leading-relaxed text-ink-subtle">
+      <p className="mt-3 text-xs leading-relaxed text-ink-subtle">
         A record running ahead of its all-play record is thinner than it looks
         in the standings.{" "}
         <Link
@@ -902,7 +901,7 @@ function SpotlightItem({
   const away = matchup.away;
   const prob = matchup.homeWinProb;
   return (
-    <li className="border-b border-line py-2">
+    <li className="border-b border-line-soft py-2">
       <p className="ss-kicker">
         {label}
       </p>
@@ -919,7 +918,7 @@ function SpotlightItem({
         </Link>
       </p>
       {away && prob !== null && (
-        <p className="mt-1 text-[11px] leading-relaxed text-ink-muted">
+        <p className="mt-1 text-xs leading-relaxed text-ink-muted">
           {matchup.home.teamName} {pctWords(prob)}, {away.teamName}{" "}
           {pctWords(1 - prob)}.
         </p>
@@ -1001,7 +1000,7 @@ function ScheduleBodySkeleton() {
     <div
       role="status"
       aria-live="polite"
-      className="mt-6 border-t-3 border-line pt-4"
+      className="mt-6"
     >
       <p className="text-sm text-ink-muted">Loading the matchups</p>
       <div aria-hidden="true" className="mt-4 space-y-2">

@@ -43,13 +43,13 @@ export function OrderTimelineAdmin({
           const emailFailed =
             event.kind === "email_sent" && data?.status != null && data.status !== "sent";
           return (
-            <li key={event.id} className="py-2.5">
+            <li key={event.id} className="py-3">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="min-w-0 break-words text-sm font-semibold text-ink">{event.title}</span>
                 {!event.visible_to_customer && <StatusChip chip={{ word: "Internal", tone: "muted" }} />}
                 {emailFailed && <StatusChip chip={{ word: `Email ${data?.status}`, tone: "danger" }} />}
               </div>
-              <p className="mt-0.5 font-mono text-[11px] text-ink-muted">
+              <p className="mt-1 font-mono text-xs text-ink-muted">
                 {formatEastern(event.created_at)}, {ACTOR_WORDS[event.actor] ?? event.actor}
               </p>
               {event.body && (
@@ -76,7 +76,7 @@ export function OrderTimelineAdmin({
             {messages.map((message) => (
               <li key={message.id} className="py-2">
                 <p className="break-words text-sm font-semibold text-ink">{message.subject}</p>
-                <p className="font-mono text-[11px] text-ink-muted">
+                <p className="font-mono text-xs text-ink-muted">
                   {formatEastern(message.created_at)}, {STATUS_WORDS[message.status] ?? message.status}
                 </p>
                 <p className="mt-1 whitespace-pre-line break-words text-sm text-ink-muted">{message.body_text}</p>

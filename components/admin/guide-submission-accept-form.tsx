@@ -83,7 +83,7 @@ export function GuideSubmissionAcceptForm({
   return (
     <section
       aria-labelledby={headingId}
-      className="border-t-3 border-line pt-3"
+      className="border-t border-line pt-6"
     >
       {region}
       <h2
@@ -112,7 +112,7 @@ export function GuideSubmissionAcceptForm({
       {error && (
         <p
           role="alert"
-          className="mt-4 text-sm text-ink border-t-3 border-flare-ink pt-3"
+          className="mt-4 text-sm text-ink border-t border-flare-ink pt-3"
         >
           {error}
         </p>
@@ -170,7 +170,7 @@ export function GuideSubmissionAcceptForm({
           )}
         </div>
 
-        <div className="flex items-start gap-3 border-t-3 border-line pt-4">
+        <div className="flex items-start gap-3 border-t border-line-soft pt-4">
           <AdminSwitch
             checked={isGlobal}
             disabled={pending}

@@ -57,19 +57,19 @@ function BlueprintPreview() {
 }
 export function BlueprintFeatureStrip({ eyebrow }: { eyebrow: ReactNode }) {
   return (
-    <section aria-labelledby="blueprint-strip-heading" className="border-b border-line">
-      <div className="relative mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
-        <div className="ss-section grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+    <section aria-labelledby="blueprint-strip-heading" className="border-b border-line-soft">
+      <div className="ss-page relative py-8 sm:py-12">
+        <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
           <div>
             {eyebrow}
-            <h2 id="blueprint-strip-heading" className="ss-display mt-3 text-[clamp(36px,5vw,56px)]">
+            <h2 id="blueprint-strip-heading" className="ss-display mt-2 text-[clamp(36px,5vw,56px)]">
               Get your team&apos;s blueprint.
             </h2>
-            <p className="mt-2 max-w-2xl text-base leading-normal text-ink-muted">
+            <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-muted">
               Pick any team in your Sleeper league and get a one-page plan: grades by position, who to buy and sell,
               three trade shapes with a grade on each, and the two managers most likely to deal. Share it as a picture.
             </p>
-            <div className="mt-5 flex flex-wrap items-center gap-3">
+            <div className="mt-6 flex flex-wrap items-center gap-3">
               <Link href="/tools/league-pulse" className={PRIMARY}>
                 Open League Pulse
                 <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />

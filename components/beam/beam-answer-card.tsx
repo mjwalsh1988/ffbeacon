@@ -71,7 +71,7 @@ function PlayerTable({ table }: { table: BeamPlayerTable }) {
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={row.slug} className="border-b border-line/60 last:border-b-0">
+              <tr key={row.slug} className="border-b border-line-soft last:border-b-0">
                 <td className="py-2 pr-3 text-right font-mono text-sm tabular-nums text-ink-muted">
                   {row.rank}
                 </td>
@@ -172,7 +172,7 @@ export function BeamAnswerCard({
   const narrative = answer.facts.filter((f) => isNarrative(f.value));
 
   return (
-    <div className="border-t-3 border-line pt-4">
+    <div className="border-t border-line pt-4">
       <p className="text-base font-semibold leading-relaxed text-ink sm:text-lg">
         {answer.headline}
       </p>
@@ -204,7 +204,7 @@ export function BeamAnswerCard({
           {measured.map((fact) => (
             <div
               key={`${fact.label}-${fact.value}`}
-              className="flex flex-col gap-0.5 border-b border-line/60 pb-2 last:border-b-0 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3"
+              className="flex flex-col gap-1 border-b border-line-soft pb-2 last:border-b-0 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3"
             >
               <dt className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-muted">
                 {fact.label}

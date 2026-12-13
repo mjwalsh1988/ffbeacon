@@ -746,9 +746,9 @@ export function TradeFinder(props: {
             together with no seam between one question and the next. */}
         <section
           aria-labelledby={filtersId}
-          className="border-t-3 border-line"
+          className="border-t border-line-soft"
         >
-          <div className="flex items-center gap-2 border-b border-line py-3">
+          <div className="flex items-center gap-2 border-b border-line-soft py-3">
             <SlidersHorizontal
               aria-hidden="true"
               className="h-4 w-4 shrink-0 text-accent"
@@ -761,8 +761,8 @@ export function TradeFinder(props: {
             </h3>
           </div>
 
-          <div className="divide-y divide-line">
-            <div className="px-4 py-3.5">
+          <div className="divide-y divide-line-soft">
+            <div className="px-4 py-4">
               {/* WHAT THE RANKING MEASURES.
 
                   This was a five-option select naming SHAPES of deal
@@ -803,7 +803,7 @@ export function TradeFinder(props: {
                   <legend className="block p-0 text-sm font-semibold text-ink">
                     What the ranking should chase
                   </legend>
-                  <div className="mt-2 flex flex-wrap gap-1.5 border-b border-line pb-1.5">
+                  <div className="mt-2 flex flex-wrap gap-2 border-b border-line-soft pb-2">
                     {TRADE_STRATEGIES.map((option) => (
                       <div key={option.key} className="relative min-w-[8rem] flex-1">
                         <input
@@ -860,7 +860,7 @@ export function TradeFinder(props: {
                   {/* Which mode is on and why, in one line: the inferred
                       reason while the reader is on the mode the page chose,
                       their own choice once they move it. */}
-                  <p className="mt-1.5 text-xs text-ink-muted">
+                  <p className="mt-2 text-xs text-ink-muted">
                     {props.strategyReason && strategy === (props.defaultStrategy ?? "contender")
                       ? props.strategyReason
                       : strategy === "contender"
@@ -873,7 +873,7 @@ export function TradeFinder(props: {
                   <span className="block text-sm font-semibold text-ink">
                     What the ranking chases
                   </span>
-                  <p className="mt-1.5 text-xs text-ink-muted">
+                  <p className="mt-2 text-xs text-ink-muted">
                     {props.strategyReason ??
                       "One-season league: only deals that add points to your lineup, ranked by projected wins."}
                   </p>
@@ -884,7 +884,7 @@ export function TradeFinder(props: {
             {/* POSITIONS. Two rows rather than one control, because they are two
                 independent asks and a reader routinely sets only one of them. */}
             {showPositions && (
-              <div className="grid gap-3 px-4 py-3.5 sm:grid-cols-2">
+              <div className="grid gap-3 px-4 py-4 sm:grid-cols-2">
                 <PositionFilter
                   side="in"
                   positions={positionsAvailable}
@@ -928,7 +928,7 @@ export function TradeFinder(props: {
             {isLeague &&
               ((props.theirPlayers?.length ?? 0) > 0 ||
                 (props.myPlayers?.length ?? 0) > 0) && (
-                <div className="grid gap-4 px-4 py-3.5 sm:grid-cols-2">
+                <div className="grid gap-4 px-4 py-4 sm:grid-cols-2">
                   {(props.theirPlayers?.length ?? 0) > 0 && (
                     <PlayerPackagePicker
                       filterLabel="Find a player to get"
@@ -962,7 +962,7 @@ export function TradeFinder(props: {
                 </div>
               )}
 
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line py-3.5">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line-soft py-4">
               {/* Says what it does. This used to read "Find another trade" and
                   re-ran a deterministic search with unchanged inputs, which
                   handed back the trade already on screen. The sentence that sat
@@ -1039,7 +1039,7 @@ export function TradeFinder(props: {
       </div>
 
       {pending && (
-        <p className="flex items-center gap-2 border-b border-line py-4 text-sm text-ink-muted">
+        <p className="flex items-center gap-2 border-b border-line-soft py-4 text-sm text-ink-muted">
           <Loader2 aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin motion-reduce:animate-none" />
           Working through the rosters.
         </p>
@@ -1048,7 +1048,7 @@ export function TradeFinder(props: {
       {!pending && error && (
         <p
           role="alert"
-          className="border-l-4 border-flare-ink pl-3 text-sm text-signal-danger"
+          className="border-l-2 border-line pl-3 text-sm text-signal-danger"
         >
           {error}
         </p>
@@ -1066,7 +1066,7 @@ export function TradeFinder(props: {
               A bar rather than three loose controls: the counter sits between
               the two arrows that move it, in its own tray, so the relationship
               is the layout rather than something to work out. */}
-          <div className="flex items-center gap-2 border-b border-line py-2">
+          <div className="flex items-center gap-2 border-b border-line-soft py-3">
             <button
               type="button"
               onClick={() => go(-1)}
@@ -1153,7 +1153,7 @@ export function TradeFinder(props: {
               accessible name spells out what a two-word label leaves implied, so
               a screen reader user pulling up the button list finds "Pass on this
               trade" rather than "Pass". */}
-          <div className="flex flex-wrap gap-2 border-t border-line pt-3">
+          <div className="flex flex-wrap gap-3 border-t border-line-soft pt-3">
             <button
               type="button"
               onClick={() => void copyPitch()}
@@ -1266,12 +1266,12 @@ export function TradeFinder(props: {
       )}
 
       {!pending && !error && !shownSuggestion && tab === "saved" && saved !== null && (
-        <div className="border-t-3 border-line py-5">
+        <div className="py-12">
           <p className="flex items-center gap-2 text-base font-semibold text-ink">
             <Bookmark aria-hidden="true" className="h-4 w-4 text-ink-subtle" />
             No saved trades yet.
           </p>
-          <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
+          <p className="mt-2 text-sm leading-relaxed text-ink-muted">
             Press Save on a suggestion and it will be here, exactly as it was shown.
           </p>
         </div>
@@ -1412,13 +1412,13 @@ function EmptyState({
   packageAsk: boolean;
 }) {
   return (
-    <div className="border-t-3 border-line py-5">
+    <div className="py-12">
       <p className="flex items-center gap-2 text-base font-semibold text-ink">
         <SearchX aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-subtle" />
         {declinedAll ? "That is everything we found." : "No trade to suggest."}
       </p>
       {mode === "league" ? (
-        <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
+        <p className="mt-2 text-sm leading-relaxed text-ink-muted">
           {/* The engine's own reason first, when it has one. It fires for a
               question that could not have had an answer (players named across
               two rosters, a player we cannot price), and for the one case where
@@ -1445,7 +1445,7 @@ function EmptyState({
                     : "Nothing we could build helps you or would be accepted. Name a player above to see what he would cost, or what he would bring back."}
         </p>
       ) : (
-        <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
+        <p className="mt-2 text-sm leading-relaxed text-ink-muted">
           {leaguesLeft && leaguesLeft > 0
             ? "Nothing in those leagues. Search again for the rest."
             : strategy === "contender"

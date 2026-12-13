@@ -150,7 +150,7 @@ function ArticleEditor({
     );
 
   return (
-    <div className="mt-3 space-y-5 border-t border-line pt-4">
+    <div className="mt-3 space-y-6 border-t border-line-soft pt-4">
       {/* Success announces politely; failures announce assertively (role=alert).
           Both regions stay mounted so the screen reader picks up the change. */}
       <p
@@ -271,7 +271,7 @@ function ArticleEditor({
 
         <fieldset className="text-sm">
           <legend className="mb-1 block font-medium text-ink">Teams</legend>
-          <div className="grid max-h-44 grid-cols-2 gap-1 overflow-auto sm:grid-cols-4 border-t-3 border-line pt-4">
+          <div className="grid max-h-44 grid-cols-2 gap-1 overflow-auto sm:grid-cols-4">
             {teams.map((t) => (
               <label key={t.id} className="flex items-center gap-2 text-sm">
                 <input
@@ -520,13 +520,13 @@ export function ArticlesManager({
             return (
               <li
                 key={a.id}
-                className="border-t-3 border-line pt-4"
+                className="border-t border-line-soft pt-4"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <p className="font-medium text-ink">{a.title}</p>
                     <p className="mt-1 text-xs text-ink-subtle">
-                      <span className="border-t-3 border-line pt-4">
+                      <span>
                         {a.status}
                       </span>{" "}
                       <span className="ml-1">

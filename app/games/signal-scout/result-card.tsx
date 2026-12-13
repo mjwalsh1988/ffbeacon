@@ -78,7 +78,7 @@ export function ResultCard({ round, showPlayerImages, streaks }: ResultCardProps
   }`;
 
   return (
-    <div className="border-t-[6px] border-line pt-5 sm:pt-6">
+    <div>
       <p role="alert" className="sr-only">
         {alertText}
       </p>
@@ -109,7 +109,7 @@ export function ResultCard({ round, showPlayerImages, streaks }: ResultCardProps
         </div>
 
         {cleanRead && (
-          <div className="mt-3">
+          <div className="mt-4">
             <span className="ss-tag ss-tag-lamp inline-flex items-center gap-1.5">
               <BadgeCheck aria-hidden="true" className="h-3.5 w-3.5" />
               Clean Read
@@ -117,9 +117,9 @@ export function ResultCard({ round, showPlayerImages, streaks }: ResultCardProps
           </div>
         )}
 
-        <p className="mt-3 text-base text-ink-muted">{tone.subline}</p>
+        <p className="mt-4 text-base leading-relaxed text-ink-muted">{tone.subline}</p>
 
-        <div className="mt-5 flex items-center gap-3 border-t-[3px] border-line pt-5">
+        <div className="mt-8 flex items-center gap-3">
           {/* Decorative: the player's name renders as adjacent visible text below. */}
           <PlayerHeadshot
             sleeperId={showPlayerImages ? round.target.sleeperId : null}
@@ -135,7 +135,7 @@ export function ResultCard({ round, showPlayerImages, streaks }: ResultCardProps
           </div>
         </div>
 
-        <div className="mt-5 flex flex-wrap items-center gap-2">
+        <div className="mt-6 flex flex-wrap items-center gap-3">
           <StreakChip
             label="Signal Streak"
             value={streaks.signalStreak}
@@ -146,7 +146,7 @@ export function ResultCard({ round, showPlayerImages, streaks }: ResultCardProps
 
         <BadReads badReads={round.badReads} />
 
-        <div className="mt-6 border-t-[3px] border-line pt-5">
+        <div className="mt-12">
           <ClueGrid
             clues={round.allClues}
             heading="Full clue sheet"

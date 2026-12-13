@@ -133,7 +133,7 @@ export default async function SignalScoutUsersPage({
 
   return (
     <>
-      <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
+      <div>
         <h1 className="ss-display text-[clamp(40px,5vw,64px)]">Users</h1>
         <p className="mt-2 max-w-2xl text-sm text-ink-muted">
           Activity and leaderboard moderation for Signal Scout players. Hiding removes a user
@@ -146,13 +146,13 @@ export default async function SignalScoutUsersPage({
 
       <SignalScoutSubnav />
 
-      <div className="mx-auto max-w-5xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
+      <div className="space-y-8">
         {loadFailed ? (
           <ErrorBox message="Could not load Signal Scout users." />
         ) : (
           <>
             {selectedUserInvalid ? (
-              <div className="border-t-3 border-line pt-4">
+              <div>
                 <p className="text-sm text-ink-muted">That user id is not valid.</p>
               </div>
             ) : selectedUserId ? (
@@ -165,7 +165,7 @@ export default async function SignalScoutUsersPage({
               </h2>
 
               {rows.length === 0 ? (
-                <p className="text-sm text-ink-muted border-t-3 border-line pt-4">
+                <p className="text-sm text-ink-muted">
                   No Signal Scout users yet.
                 </p>
               ) : (
@@ -221,7 +221,7 @@ export default async function SignalScoutUsersPage({
                           return (
                             <tr key={row.user_id} className="align-top">
                               <th scope="row">
-                                <div className="flex items-center gap-2.5">
+                                <div className="flex items-center gap-3">
                                   {/* alt="" is intentional: the display name renders as
                                       adjacent visible text right after the avatar. */}
                                   <ImageWithFallback src={identity?.avatarUrl ?? null} alt="" size={32} />
@@ -287,7 +287,7 @@ export default async function SignalScoutUsersPage({
 
 function ErrorBox({ message }: { message: string }) {
   return (
-    <p className="text-sm text-signal-danger border-t-3 border-flare-ink pt-3">
+    <p className="text-sm text-signal-danger">
       {message}
     </p>
   );

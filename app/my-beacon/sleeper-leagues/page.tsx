@@ -149,7 +149,7 @@ export default async function SleeperLeaguesPage() {
     /* Connected, the card is a status line and the leagues are what the reader
        came for, so the gaps close up. Not connected, the form IS the page and
        it keeps its room. */
-    <div className={handle ? "space-y-4" : "space-y-6"}>
+    <div className="ss-stack">
       {handle ? (
         /* The card is its own labeled section, so it is not wrapped in a
            second one. Connected, the whole connection is one row plus the way
@@ -179,15 +179,15 @@ export default async function SleeperLeaguesPage() {
           <SectionEyebrow>Sleeper connection</SectionEyebrow>
           <h2
             id="connect-heading"
-            className="ss-display mt-2 text-[34px] sm:text-[40px]"
+            className="ss-display mt-2 text-[28px] sm:text-[32px]"
           >
             Link your Sleeper username.
           </h2>
-          <p className="mt-2 max-w-2xl text-base leading-relaxed text-ink-muted">
+          <p className="mt-4 max-w-[65ch] text-base leading-relaxed text-ink-muted">
             We save your handle so every visit auto-loads your leagues, no
             re-typing, no re-pasting. Change it anytime.
           </p>
-          <div className="mt-6 border-t-3 border-line pt-5">
+          <div className="mt-6">
             <SaveHandleForm submitLabel="Save username" />
           </div>
         </section>
@@ -198,18 +198,18 @@ export default async function SleeperLeaguesPage() {
           aria-labelledby resolves to whichever came first. */}
       <section
         aria-labelledby="my-leagues-heading"
-        className="border-t-3 border-line pt-4"
+        className="border-t border-line pt-6"
       >
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <SectionEyebrow>Active leagues</SectionEyebrow>
             <h2
               id="my-leagues-heading"
-              className="ss-display mt-2 text-[34px] sm:text-[40px]"
+              className="ss-display mt-2 text-[28px] sm:text-[32px]"
             >
               Your {season} season
             </h2>
-            <p className="mt-2 max-w-2xl text-base leading-relaxed text-ink-muted">
+            <p className="mt-4 max-w-[65ch] text-base leading-relaxed text-ink-muted">
               Every league in one place. Click a name to open its deep view, use
               the star and eye on each row to control what your public profile
               shows, and use the quick links below to look across all of them at

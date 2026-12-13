@@ -270,7 +270,7 @@ function BalanceBar({
   // drawing, and it is hidden because the two shares beside it already say
   // the same split in words.
   return (
-    <div className="border-t border-line pt-3">
+    <div className="border-t border-line-soft pt-3">
       <p className="ss-kicker">Value balance</p>
 
       <div className="mt-3">
@@ -285,7 +285,7 @@ function BalanceBar({
             The shares are real text above and the bar only draws them. */}
         <div
           aria-hidden="true"
-          className="relative mt-1.5 flex h-[18px] border-2 border-ink"
+          className="relative mt-2 flex h-[18px] border border-ink"
         >
           <span className="h-full bg-ink" style={{ width: `${you}%` }} />
           <span className="h-full flex-1 bg-violet" />
@@ -307,7 +307,7 @@ function BalanceBar({
       )}
 
       {outcome.lopsided && (
-        <p className="mt-3 border-l-4 border-flare-ink pl-3 text-sm leading-relaxed text-ink">
+        <p className="mt-3 border-l-2 border-line pl-3 text-sm leading-relaxed text-ink">
           A gap this wide is rarely accepted as it stands. Expect to add or ask for
           something.
         </p>
@@ -374,9 +374,9 @@ function SeasonStrip({ outcome, gaps }: { outcome: TradeOutcome; gaps: ImpactGap
         ];
 
   return (
-    <div className="h-full border-t border-line pt-3">
+    <div className="h-full border-t border-line-soft pt-3">
       <p className="ss-kicker">What it does to your season</p>
-      <dl className="mt-3 space-y-2.5">
+      <dl className="mt-3 space-y-3">
         {rows.map((row) => (
           <div
             key={row.label}
@@ -486,7 +486,7 @@ function AssetColumn({
   return (
     <section
       aria-label={`${heading}, from ${teamLabel}`}
-      className="border-t-[3px] border-line pt-3"
+      className="border-t border-line-soft pt-3"
     >
       <h3 className="ss-display flex items-center gap-2 text-4xl">
         <Arrow aria-hidden="true" className="h-6 w-6 shrink-0" />
@@ -556,7 +556,7 @@ function AssetCard({
   const centerpiece = verdict.role === "centerpiece";
   return (
     <div
-      className={`border-b border-line py-3 ${
+      className={`border-b border-line-soft py-3 ${
         centerpiece ? "border-l-4 border-l-lamp pl-3" : ""
       }`}
       data-incoming={incoming ? "true" : undefined}
@@ -647,7 +647,7 @@ function PositionalWarBlock({
   return (
     <div
       data-role="positional-war-block"
-      className="mt-3 border-t border-line pt-2.5"
+      className="mt-3 border-t border-line-soft pt-3"
     >
       <p className="ss-label font-bold text-violet-ink">
         Positional WAR (league-wide)

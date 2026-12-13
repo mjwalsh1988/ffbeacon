@@ -394,7 +394,6 @@ export default async function LeagueTradeFinderPage({
       <>
         <section
           aria-labelledby="tf-intro"
-          className="border-t-[3px] border-line pt-4"
         >
           {/* The masthead above already says League Pulse, so this eyebrow
               names what the section does instead of repeating the brand. */}
@@ -404,11 +403,11 @@ export default async function LeagueTradeFinderPage({
           {/* An h2: the masthead above owns this page's h1 (the league name). */}
           <h2
             id="tf-intro"
-            className="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-3xl"
+            className="ss-display mt-2 text-[28px] text-ink sm:text-[32px]"
           >
             Trade Ideas
           </h2>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
+          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-ink-muted">
             One deal at a time, built from every roster in this league.
           </p>
         </section>
@@ -527,7 +526,7 @@ export default async function LeagueTradeFinderPage({
                   }`}
                 />
               </dl>
-              <p className="mt-3 border-t border-line pt-3 text-xs leading-relaxed text-ink-muted">
+              <p className="mt-3 border-t border-line-soft pt-3 text-xs leading-relaxed text-ink-muted">
                 We cannot see what another manager is attached to. These are
                 offers, not predictions.
               </p>
@@ -1189,7 +1188,7 @@ async function BuildSection({
           Trade evaluation
         </h2>
         {decoded.droppedTokens > 0 && (
-          <p className="mb-3 border-t-3 border-line pt-3 text-sm leading-relaxed text-ink-muted">
+          <p className="mb-3 text-sm leading-relaxed text-ink-muted">
             This link was partial.{" "}
             {decoded.droppedTokens === 1
               ? "One piece of it"
@@ -1569,7 +1568,7 @@ function TeamChooser({
             <li key={team.rosterId}>
               <Link
                 href={`/leagues/${sleeperLeagueId}/trade-ideas?${qs.toString()}`}
-                className="flex min-h-11 items-center border-b border-line py-2 text-sm font-semibold text-ink transition-colors hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="flex min-h-11 items-center border-b border-line-soft py-2 text-sm font-semibold text-ink transition-colors hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 {/* teamName already pairs the name with the handle, so this
                     is one line rather than two. */}

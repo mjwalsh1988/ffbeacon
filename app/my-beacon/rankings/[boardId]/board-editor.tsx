@@ -601,12 +601,12 @@ export function BoardEditor({
 
       <div id={listId}>
         {players.length === 0 ? (
-          <p className="border-t-[3px] border-line pt-4 text-base text-ink-muted">
+          <p className="text-base text-ink-muted">
             No players on this board yet. Build it by comparing, import our rankings, or search
             above to add your first one.
           </p>
         ) : ranges ? (
-          <div className="space-y-4">
+          <div className="space-y-6">
             {ranges.map((range) => {
               const headingId = `${listId}-tier-${range.tier}`;
               const custom = tierLabels[String(range.tier)]?.trim() || null;
@@ -651,7 +651,7 @@ export function BoardEditor({
             })}
           </div>
         ) : (
-          <ol className="flex flex-col border-t-[3px] border-line">
+          <ol className="flex flex-col">
             {visiblePlayers.map((player, i) => (
               <PlayerRow key={player.playerId} {...rowProps(player, i)} />
             ))}
@@ -751,7 +751,7 @@ function TierControls({
   const switchId = useId();
   const hintId = useId();
   return (
-    <div className="ss-section space-y-4">
+    <div className="ss-section space-y-6">
       <div className="flex flex-wrap items-center gap-4">
         <div className="flex items-center gap-3">
           <button
@@ -761,7 +761,7 @@ function TierControls({
             aria-checked={tiersEnabled}
             aria-describedby={hintId}
             onClick={() => onToggle(!tiersEnabled)}
-            className={`relative inline-flex h-7 w-12 shrink-0 items-center before:absolute before:inset-x-0 before:-inset-y-2 before:content-[''] border-2 border-line ${
+            className={`relative inline-flex h-7 w-12 shrink-0 items-center before:absolute before:inset-x-0 before:-inset-y-2 before:content-[''] border border-line ${
               tiersEnabled ? "bg-violet" : "bg-ground"
             }`}
           >
@@ -897,7 +897,7 @@ function PlayerRow({
   return (
     <li
       {...dragProps}
-      className={`flex flex-col gap-2 border-b border-line py-3 sm:flex-row sm:items-center sm:gap-3 ${
+      className={`flex flex-col gap-2 border-b border-line-soft py-3 sm:flex-row sm:items-center sm:gap-3 ${
         isDropTarget ? "bg-wash" : isDragging ? "border-dashed opacity-60" : ""
       }`}
     >

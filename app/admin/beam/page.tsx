@@ -105,7 +105,7 @@ export default async function AdminBeamPage() {
 
 function Stat({ label, value, hint }: { label: string; value: string; hint: string }) {
   return (
-    <div className="border-t-3 border-line pt-4">
+    <div className="border-t border-line-soft pt-4">
       <dt className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-muted">
         {label}
       </dt>

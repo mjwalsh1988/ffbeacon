@@ -118,12 +118,12 @@ export default async function BeaconBriefLogsPage({
         {logs.length === 0 ? (
           <p className="text-sm text-ink-muted">No log entries match.</p>
         ) : (
-          <ul className="space-y-3">
+          <ul>
             {logs.map((l) => {
               return (
                 <li
                   key={l.id}
-                  className="border-t-3 border-line pt-4"
+                  className="border-b border-line-soft py-4"
                 >
                   <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                     <span className="font-mono text-xs text-ink-subtle">

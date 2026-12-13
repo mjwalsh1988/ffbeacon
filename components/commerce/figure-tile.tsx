@@ -46,7 +46,7 @@ export function FigureTile({
     <div className={`min-w-0 ${className}`.trim()}>
       <dt className="ss-label font-semibold text-ink-subtle">{label}</dt>
       <dd
-        className={`mt-1.5 ss-display break-words leading-none tabular-nums ${
+        className={`mt-1 ss-display break-words tabular-nums ${
           compact ? "text-3xl sm:text-4xl" : "text-4xl sm:text-5xl"
         } ${TONES[tone]}`}
       >

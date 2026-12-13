@@ -25,16 +25,16 @@ export function RecentLookups({ lookups }: { lookups: RecentManagerLookup[] }) {
   return (
     <section
       aria-labelledby="mp-recent-heading"
-      className="border-t-3 border-line pt-3.5"
+      className="border-t border-line pt-6"
     >
       <h2
         id="mp-recent-heading"
-        className="flex items-center gap-2 text-lg font-bold text-ink"
+        className="ss-display flex items-center gap-2 text-[28px] text-ink sm:text-[32px]"
       >
         <History aria-hidden="true" className="h-4 w-4 text-ink" />
         Managers you have looked up
       </h2>
-      <ul className="mt-3 flex flex-wrap gap-2">
+      <ul className="mt-6 flex flex-wrap gap-3">
         {lookups.map((lookup) => (
           <li key={lookup.handle.toLowerCase()}>
             <Link

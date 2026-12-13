@@ -142,7 +142,7 @@ export function ToolExplainer({
             tone={tone}
           />
 
-          <h3 className="ss-label mt-10 font-semibold text-ink-muted">
+          <h3 className="ss-label mt-12 font-semibold text-ink-muted">
             {stepsHeading}
           </h3>
           <ol role="list" className="mt-2 grid gap-x-14 md:grid-cols-2">
@@ -153,7 +153,7 @@ export function ToolExplainer({
 
           {notes && notes.length > 0 && (
             <>
-              <h3 className="ss-label mt-10 font-semibold text-ink-muted">
+              <h3 className="ss-label mt-12 font-semibold text-ink-muted">
                 {notesHeading}
               </h3>
               <ul role="list" className="mt-2 grid gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
@@ -220,7 +220,7 @@ export function ToolExplainer({
 
 function StepCard({ step, index }: { step: ExplainerStep; index: number }) {
   return (
-    <li className="flex gap-4 border-b border-line py-4">
+    <li className="flex gap-4 border-b border-line-soft py-4">
       {/* The step number is real text, not an aria-hidden decoration: a screen
           reader following the pointer must find something when it lands on the
           numeral. The sr-only word turns "1" into "Step 1" in linear reading. */}
@@ -229,7 +229,7 @@ function StepCard({ step, index }: { step: ExplainerStep; index: number }) {
         {index + 1}
       </span>
       <div className="min-w-0 flex-1">
-        <h4 className="text-[19px] font-bold leading-tight text-ink">{step.title}</h4>
+        <h4 className="text-[18px] font-bold text-ink">{step.title}</h4>
         <p className="mt-1 text-[15px] leading-normal text-ink">{step.body}</p>
       </div>
     </li>
@@ -239,10 +239,10 @@ function StepCard({ step, index }: { step: ExplainerStep; index: number }) {
 function NoteCard({ note }: { note: ExplainerNote }) {
   const tone = note.tone ?? "purple";
   return (
-    <li className="border-b border-line py-4">
-      <div className="flex items-center gap-2.5">
+    <li className="border-b border-line-soft py-4">
+      <div className="flex items-center gap-3">
         <FeatureIconTile icon={note.icon} tone={tone} size="sm" />
-        <h4 className="text-[17px] font-bold leading-tight text-ink">{note.title}</h4>
+        <h4 className="text-[18px] font-bold text-ink">{note.title}</h4>
       </div>
       <p className="mt-2 text-[15px] leading-normal text-ink">{note.body}</p>
     </li>

@@ -112,7 +112,7 @@ export function ContactPanel({
         {error && (
           <p
             role="alert"
-            className="border-l-4 border-flare-ink py-1 pl-3 text-[15px] font-semibold text-ink"
+            className="border-l-[3px] border-flare-ink py-1 pl-3 text-[15px] font-semibold text-ink"
           >
             {error}
           </p>

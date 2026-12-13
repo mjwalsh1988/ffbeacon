@@ -139,7 +139,7 @@ export function DiscordCta() {
       // braces: docking is mobile-only, so the offset must never reach a wider
       // viewport even if a future publisher sets the var at every width.
     >
-      <div className="pointer-events-auto flex items-center gap-2 border-2 border-line bg-ground p-1 pl-2">
+      <div className="pointer-events-auto flex items-center gap-2 border border-line bg-ground p-1 pl-2">
         <a
           href="/join"
           target="_blank"

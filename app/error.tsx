@@ -42,12 +42,12 @@ export default function Error({
 
   return (
     <main id="main">
-      <div className="mx-auto flex min-h-[60vh] max-w-2xl flex-col justify-center px-4 py-20 sm:px-6 lg:px-8">
-        <div role="alert" className="w-full border-t-6 border-line pt-4">
+      <div className="ss-page ss-page-y">
+        <div role="alert" className="w-full max-w-2xl py-12">
           <h1 className="ss-display text-[clamp(44px,6vw,84px)] text-ink">
             Something went wrong
           </h1>
-          <p className="mt-5 max-w-md text-[17px] leading-normal text-ink-muted">
+          <p className="mt-4 max-w-md text-[17px] leading-normal text-ink-muted">
             This page hit an error while loading. Trying again usually clears it.
           </p>
           {error.digest && (
@@ -56,7 +56,7 @@ export default function Error({
               <span className="ss-fig text-ink-muted">{error.digest}</span>
             </p>
           )}
-          <div className="mt-7 flex flex-wrap items-center gap-3">
+          <div className="mt-6 flex flex-wrap items-center gap-3">
             <button type="button" onClick={reset} className="ss-btn">
               Try again
             </button>

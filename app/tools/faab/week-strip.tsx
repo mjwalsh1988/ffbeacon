@@ -24,7 +24,7 @@ export function WeekStrip({
   return (
     <section
       aria-labelledby={headingId}
-      className="border-t-3 border-line pt-4"
+      className="border-t border-line pt-6"
     >
       <h4 id={headingId} className="ss-display text-[28px] text-ink">
         {mode === "league" ? "Week by week" : "His remaining schedule"}

@@ -80,7 +80,7 @@ export default async function BriefDeskEditionsPage() {
       ) : (
         <ul role="list" className="space-y-3">
           {editions.map((e) => (
-            <li key={e.id} className="border-t-3 border-line pt-4">
+            <li key={e.id} className="border-t border-line-soft pt-4">
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <span className="text-xs font-medium uppercase tracking-wide text-ink-subtle">{e.period}</span>
                 <span

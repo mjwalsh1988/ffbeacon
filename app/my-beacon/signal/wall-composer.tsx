@@ -250,7 +250,6 @@ export function WallComposer() {
   return (
     <form
       onSubmit={submit}
-      className="border-t-[3px] border-line pt-5"
     >
       <label htmlFor={fieldId} className="ss-field-label">
         Write a post

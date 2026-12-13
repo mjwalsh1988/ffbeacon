@@ -119,7 +119,7 @@ export function LineupSummary({ view }: { view: LineupView }) {
             which touch and most screen readers never surface. */}
         {view.status && (
           <p
-            className={`inline-flex shrink-0 items-center gap-1.5 border px-3 py-1.5 text-xs font-semibold ${STATUS_TONE[view.status.key]}`}
+            className={`inline-flex shrink-0 items-center gap-1.5 border px-3 py-2 text-xs font-semibold ${STATUS_TONE[view.status.key]}`}
           >
             <Target aria-hidden="true" className="h-3.5 w-3.5" />
             {view.status.label}
@@ -131,7 +131,7 @@ export function LineupSummary({ view }: { view: LineupView }) {
       {/* THE NUMBERS. Three columns from sm up, stacked on a phone, and nothing
           is dropped at any width: the labels shorten by never having been long
           in the first place. */}
-      <dl className="mt-5 grid gap-3 sm:grid-cols-3">
+      <dl className="mt-6 grid gap-3 sm:grid-cols-3">
         <Figure
           term={headlineTerm}
           value={headline}
@@ -176,7 +176,7 @@ export function LineupSummary({ view }: { view: LineupView }) {
       )}
 
       {view.usedRosterFallback && (
-        <p className="mt-3 border-t border-line py-3 text-[12px] leading-relaxed text-ink-muted">
+        <p className="mt-4 border-t border-line-soft py-4 text-xs leading-relaxed text-ink-muted">
           Sleeper has not published a matchup for week {view.week} yet, so this is the
           lineup your roster is set to right now.
         </p>
@@ -212,7 +212,7 @@ function Figure({
 
   return (
     <div
-      className={`border-t border-line py-3 ${emphasis ? "border-t-[3px]" : ""}`}
+      className={`border-t border-line-soft py-4 ${emphasis ? "border-t-[3px]" : ""}`}
     >
       <dt className="ss-label flex items-center gap-1.5 text-ink-subtle">
         <span className="text-accent">{icon}</span>

@@ -76,7 +76,7 @@ export function ActivityFilters({ state }: { state: ActivityFilterState }) {
   };
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-3">
       <nav aria-label="Filter activity by kind">
         <ul className="flex flex-wrap gap-1.5">
           <li>

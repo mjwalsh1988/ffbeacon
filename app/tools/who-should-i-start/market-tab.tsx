@@ -90,7 +90,7 @@ export function MarketTab({
   formatDisplay: string;
 }) {
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div>
         <h3 className="ss-display flex items-center gap-2 text-[28px] text-ink">
           <LineChart aria-hidden="true" className="h-5 w-5" />
@@ -131,7 +131,7 @@ function MarketCard({ side, style }: { side: MarketSide; style: SeriesStyle }) {
   return (
     <section
       aria-label={`${player.name} market read`}
-      className="border-t-3 border-line pt-3"
+      className="pt-3"
     >
       <p className="flex items-center gap-1.5 text-sm font-semibold" style={{ color: style.color }}>
         <svg aria-hidden="true" width="18" height="8" viewBox="0 0 18 8" className="shrink-0">
@@ -463,7 +463,7 @@ function TradeEvidence({ sides }: { sides: MarketSide[] }) {
   }
 
   return (
-    <section aria-labelledby="trade-evidence-heading" className="space-y-3">
+    <section aria-labelledby="trade-evidence-heading" className="space-y-4">
       <div>
         <h4
           id="trade-evidence-heading"
@@ -484,7 +484,7 @@ function TradeEvidence({ sides }: { sides: MarketSide[] }) {
           return (
             <details
               key={s.player.slug}
-              className="border-t-3 border-line"
+              className="border-t border-line-soft"
             >
               <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-bold text-ink">
                 <span>{s.player.name}</span>

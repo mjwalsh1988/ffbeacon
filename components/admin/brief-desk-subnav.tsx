@@ -14,7 +14,7 @@ export function BriefDeskSubNav() {
   const chip = () => "ss-subnav-link";
 
   return (
-    <nav aria-label="Beacon Desk sections" className="ss-rule-section flex flex-wrap gap-x-6 gap-y-1 border-b border-line">
+    <nav aria-label="Beacon Desk sections" className="ss-rule-section flex flex-wrap gap-x-6 gap-y-1 border-b border-line-soft">
       <Link
         href="/admin/brief-desk"
         aria-current={pathname === "/admin/brief-desk" ? "page" : undefined}

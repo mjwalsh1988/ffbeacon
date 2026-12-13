@@ -23,7 +23,7 @@ function StatCard({
   tone?: "danger";
 }) {
   return (
-    <div className="border-t-3 border-line pt-4">
+    <div className="border-t border-line-soft pt-4">
       <p className="text-xs font-medium uppercase tracking-wide text-ink-subtle">
         {label}
       </p>
@@ -109,11 +109,11 @@ export default async function BriefDeskOverviewPage() {
             Desk activity
           </h2>
           <dl className="mt-3 grid gap-3 sm:grid-cols-2">
-            <div className="border-t-3 border-line pt-4">
+            <div className="border-t border-line-soft pt-4">
               <dt className="text-sm font-medium text-ink">Last bundle request</dt>
               <dd className="mt-1 text-sm text-ink-muted">{entry(activity.lastBundle)}</dd>
             </div>
-            <div className="border-t-3 border-line pt-4">
+            <div className="border-t border-line-soft pt-4">
               <dt className="text-sm font-medium text-ink">Last draft received</dt>
               <dd className="mt-1 text-sm text-ink-muted">{entry(activity.lastDraft)}</dd>
             </div>
@@ -129,7 +129,7 @@ export default async function BriefDeskOverviewPage() {
               <li key={p.href}>
                 <Link
                   href={p.href}
-                  className="block h-full min-h-[44px] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus border-t-3 border-line pt-3"
+                  className="block h-full min-h-[44px] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus border-t border-line-soft pt-3"
                 >
                   <span className="block text-sm font-semibold text-ink">{p.label}</span>
                   <span className="mt-1 block text-xs text-ink-muted">{p.description}</span>

@@ -40,7 +40,7 @@ export function GuestCapDialog({
       desktopPlacement="center"
       closeLabel="Not now"
     >
-      <div className="space-y-4 p-5 sm:p-6">
+      <div className="space-y-4 p-6">
         <h2 id={headingId} className="ss-display text-[clamp(30px,4vw,40px)] text-ink">
           You&apos;ve ranked your top {cap}.
         </h2>

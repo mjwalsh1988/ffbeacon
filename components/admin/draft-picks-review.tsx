@@ -106,7 +106,7 @@ export function DraftPicksReview({
       </form>
 
       {picks.length === 0 ? (
-        <p className="text-sm text-ink-muted border-t-3 border-line pt-4">
+        <p className="text-sm text-ink-muted">
           No stored draft pick values for {sourceDisplay} in <span className="font-mono">{currentFormat}</span>.
         </p>
       ) : (

@@ -217,9 +217,9 @@ export default async function SeasonLeadersPage({
           <>
             {leaders.length > 0 && (
               <Panel eyebrow="Number one" title="The leader at each position" headingLevel={2}>
-                <ul role="list" className="divide-y divide-line/60">
+                <ul role="list" className="divide-y divide-line-soft">
                   {leaders.map((p) => (
-                    <li key={p.id} className="flex items-center gap-3 py-1.5">
+                    <li key={p.id} className="flex items-center gap-3 py-3">
                       <PlayerAvatar position={p.position} sleeperId={p.sleeperId} team={p.team} size={32} />
                       <span className="min-w-0 flex-1">
                         <PlayerName slug={p.slug} name={p.name} />
@@ -248,7 +248,7 @@ export default async function SeasonLeadersPage({
               </Panel>
             )}
             <Panel eyebrow="Method" title="How the board is built" headingLevel={2}>
-              <ul role="list" className="space-y-2.5 text-sm leading-relaxed text-ink-muted">
+              <ul role="list" className="space-y-3 text-sm leading-relaxed text-ink-muted">
                 <li>
                   Points use <strong className="font-semibold text-ink">{scoringLabel}</strong> scoring, from the
                   format selected in the header.
@@ -296,8 +296,8 @@ export default async function SeasonLeadersPage({
           <Panel eyebrow="At a glance" title="How deep each position runs" headingLevel={2}>
             <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
               {OFFENSE_POSITIONS.map((position) => (
-                <div key={position} className="border border-line bg-ground/50 px-3 py-2.5">
-                  <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
+                <div key={position} className="py-3">
+                  <dt className="ss-label text-ink-subtle">
                     {positionNoun(position, "plural")}
                   </dt>
                   <dd className="mt-1 font-mono text-xl font-bold tabular-nums text-ink">

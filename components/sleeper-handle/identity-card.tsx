@@ -164,8 +164,8 @@ export function SleeperIdentityCard({
   return (
     <section
       aria-labelledby={headingId}
-      className={`border-t-3 border-line ${
-        compact ? "p-3" : "p-4 sm:p-5"
+      className={`border-t border-line ${
+        compact ? "pt-3" : "pt-6"
       } ${className}`}
     >
       <div

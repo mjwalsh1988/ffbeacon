@@ -148,7 +148,7 @@ export function GifPicker({
   return (
     <section
       aria-label="GIF search"
-      className="mt-3 border-t-3 border-line pt-3"
+      className="mt-3 border-t border-line-soft pt-3"
     >
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
@@ -218,7 +218,7 @@ export function GifPicker({
                         ? `Choose GIF: ${gif.alt}`
                         : "Choose GIF (no description provided)"
                     }
-                    className="block w-full overflow-hidden border-2 border-line"
+                    className="block w-full overflow-hidden border border-line"
                   >
                     {/* Decorative here: the button's aria-label carries the text. */}
                     {/* eslint-disable-next-line @next/next/no-img-element */}

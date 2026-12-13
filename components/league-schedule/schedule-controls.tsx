@@ -203,7 +203,7 @@ export function ScheduleControls({
   const nextWeek = atLast ? null : weeks[weekIndex + 1].week;
 
   return (
-    <div className="border-t-[3px] border-line bg-ground">
+    <div className="bg-ground">
 
       {/* ONE ROW ON DESKTOP, and that is the whole point of this layout.
           The first version stacked a label above every control and let the
@@ -336,12 +336,12 @@ export function ScheduleControls({
             readers get nothing but a faded chevron. Inline in the same wrapping
             row, so it costs no height on a screen wide enough to hold it. */}
         {view === "week" && prevWeek === null && (
-          <p id={FIRST_NOTE_ID} className="text-[11px] leading-tight text-ink-muted">
+          <p id={FIRST_NOTE_ID} className="text-xs text-ink-muted">
             Week {week} is the first week of this season.
           </p>
         )}
         {view === "week" && nextWeek === null && (
-          <p id={LAST_NOTE_ID} className="text-[11px] leading-tight text-ink-muted">
+          <p id={LAST_NOTE_ID} className="text-xs text-ink-muted">
             Week {week} is the last week of this season.
           </p>
         )}
@@ -351,7 +351,7 @@ export function ScheduleControls({
           three elements tall (label, input, status) and this bar sits above the board. The native select already has typeahead, so the filter is
           the second way in rather than the only one. */}
       {view === "team" && showFilter && filterOpen && (
-        <div id={FILTER_PANEL_ID} className="border-t border-line py-2">
+        <div id={FILTER_PANEL_ID} className="border-t border-line-soft py-2">
           <PanelFilterField
             label="Filter teams"
             placeholder="Filter by team or manager"

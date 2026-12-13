@@ -104,7 +104,7 @@ function NotReceived({ orderId }: { orderId: string }) {
     );
   }
   return (
-    <div className="mt-3 w-full space-y-3 border-t border-line pt-3">
+    <div className="mt-3 w-full space-y-3 border-t border-line-soft pt-3">
       <div>
         <label htmlFor="not-received-note" className={ADMIN_LABEL}>
           Note to the customer
@@ -146,7 +146,7 @@ function CancelForm({ orderId }: { orderId: string }) {
   const [notify, setNotify] = useState(false);
   const { run, pending, status, failed } = useOrderAction();
   return (
-    <div className="mt-5 space-y-3 border-t border-line pt-4">
+    <div className="mt-6 space-y-3 border-t border-line-soft pt-4">
       <h3 className="text-sm font-bold text-ink">Cancel order</h3>
       <div>
         <label htmlFor="cancel-note" className={ADMIN_LABEL}>

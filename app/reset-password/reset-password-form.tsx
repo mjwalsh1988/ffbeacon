@@ -187,7 +187,7 @@ export function ResetPasswordForm({ canReset }: { canReset: boolean }) {
   };
 
   return (
-    <form onSubmit={submit} className="space-y-4" noValidate>
+    <form onSubmit={submit} className="space-y-6" noValidate>
       <p className="text-sm text-ink-muted">
         Choose a new password for your account. Saving it also signs you in.
       </p>
@@ -257,7 +257,7 @@ export function ResetPasswordForm({ canReset }: { canReset: boolean }) {
         {status.kind === "error" && (
           <p
             role="alert"
-            className="border-l-4 border-flare-ink py-1 pl-3 font-semibold text-flare-ink"
+            className="border-l-2 border-flare-ink py-1 pl-3 font-semibold text-flare-ink"
           >
             {status.message}
           </p>

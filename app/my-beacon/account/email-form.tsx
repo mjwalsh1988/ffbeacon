@@ -48,7 +48,7 @@ export function EmailForm({ currentEmail }: { currentEmail: string | null }) {
     email.trim().toLowerCase() === (currentEmail ?? "").toLowerCase();
 
   return (
-    <form onSubmit={submit} className="space-y-4" noValidate>
+    <form onSubmit={submit} className="space-y-6" noValidate>
       <div>
         <label htmlFor={emailId} className="ss-field-label">
           Email address
@@ -87,13 +87,13 @@ export function EmailForm({ currentEmail }: { currentEmail: string | null }) {
         {status.kind === "error" && (
           <p
             role="alert"
-            className="border-l-4 border-flare-ink pl-3 font-semibold text-signal-danger"
+            className="border-l-2 border-flare-ink pl-3 font-semibold text-signal-danger"
           >
             {status.message}
           </p>
         )}
         {status.kind === "sent" && (
-          <p className="border-l-4 border-line pl-3 font-semibold text-ink">
+          <p className="border-l-2 border-line pl-3 font-semibold text-ink">
             Confirmation sent to{" "}
             <span className="font-semibold break-all">{status.email}</span> and
             your current address. Click both links to finish the switch.

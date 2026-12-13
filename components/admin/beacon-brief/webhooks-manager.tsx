@@ -46,7 +46,6 @@ export function WebhooksManager({ webhooks }: { webhooks: WebhookView[] }) {
       </p>
 
       <form
-        className="border-t-3 border-line pt-4"
         onSubmit={(e) => {
           e.preventDefault();
           run(async () => {
@@ -101,7 +100,7 @@ export function WebhooksManager({ webhooks }: { webhooks: WebhookView[] }) {
             {webhooks.map((w) => (
               <li
                 key={w.id}
-                className="border-t-3 border-line pt-4"
+                className="border-t border-line-soft pt-4"
               >
                 {editId === w.id ? (
                   <div className="space-y-3">
@@ -160,7 +159,7 @@ export function WebhooksManager({ webhooks }: { webhooks: WebhookView[] }) {
                     <div>
                       <p className="font-medium text-ink">
                         {w.label}{" "}
-                        <span className="ml-2 text-xs text-ink-muted border-t-3 border-line pt-4">
+                        <span className="ml-2 text-xs text-ink-muted">
                           {w.is_active ? "Active" : "Inactive"}
                         </span>
                       </p>

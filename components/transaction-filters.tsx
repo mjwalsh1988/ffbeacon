@@ -131,11 +131,11 @@ export function TransactionFilters({
 
   return (
     <div
-      className="border-t-3 border-line py-3"
+      className="border-t border-line-soft py-3"
       aria-busy={pending}
     >
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <div className="flex min-w-0 items-center gap-2.5">
+        <div className="flex min-w-0 items-center gap-3">
           <div className="min-w-0">
             <p className="ss-kicker">
               Refine

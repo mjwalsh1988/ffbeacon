@@ -44,11 +44,11 @@ export function VerdictPanel({
   const gotItRight = !view.isNeutral && view.winnerSide === yourSide;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {/* Did the reader agree with the model? Said in words first, because it
           is the first thing anyone wants after a vote, and because a color on
           the card would not say it at all. */}
-      <p className="border-t-[3px] border-line pt-3 text-base font-bold leading-relaxed text-ink">
+      <p className="text-base font-bold leading-relaxed text-ink">
         {view.isNeutral
           ? `Signal Check calls this one close enough to be a coin flip, at ${view.marginPct}% apart. You picked ${SIDE_LABEL[yourSide]}.`
           : gotItRight
@@ -97,12 +97,12 @@ export function VerdictPanel({
             <section
               key={key}
               aria-labelledby={`wyr-verdict-side-${key}`}
-              className="border-t-[3px] border-line pt-3.5"
+              className="border-t border-line-soft pt-4"
             >
               <div className="flex items-baseline justify-between gap-2">
                 <h4
                   id={`wyr-verdict-side-${key}`}
-                  className="ss-display flex min-w-0 flex-wrap items-center gap-2 text-[clamp(24px,3vw,32px)] text-ink"
+                  className="ss-display flex min-w-0 flex-wrap items-center gap-2 text-[22px] text-ink sm:text-[24px]"
                 >
                   <span className="truncate">{side.teamLabel || SIDE_LABEL[key]}</span>
                   {isWinner && (
@@ -126,7 +126,7 @@ export function VerdictPanel({
                 {side.assets.map((asset, index) => {
                   const board = assets[index];
                   return (
-                    <li key={`${key}-${index}`} className="flex items-center gap-2.5">
+                    <li key={`${key}-${index}`} className="flex items-center gap-3">
                       <AssetGlyph asset={board ?? null} name={asset.name} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-base font-bold text-ink">
@@ -209,9 +209,9 @@ function AssetGlyph({ asset, name }: { asset: WyrAsset | null; name: string }) {
     return (
       <span
         aria-hidden="true"
-        className="inline-flex h-8 w-8 shrink-0 items-center justify-center border-2 border-line bg-wash text-ink"
+        className="inline-flex h-8 w-8 shrink-0 items-center justify-center border border-line bg-wash text-ink"
       >
-        <span className="ss-fig text-[10px] font-semibold leading-none">
+        <span className="ss-fig text-xs font-semibold leading-none">
           {asset?.round ? (ORDINALS[asset.round] ?? `R${asset.round}`) : "PICK"}
         </span>
       </span>
@@ -263,7 +263,7 @@ function ExplainerCard({
   children: React.ReactNode;
 }) {
   return (
-    <div className="border-t-[3px] border-line pt-3.5">
+    <div className="mt-12">
       <p className="flex items-center gap-2 text-base font-bold text-ink">
         <Icon aria-hidden="true" className="h-4 w-4" />
         {title}

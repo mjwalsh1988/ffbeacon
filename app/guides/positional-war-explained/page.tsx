@@ -305,7 +305,7 @@ function Para({ children }: { children: React.ReactNode }) {
  */
 function KeyIdea({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mt-6 border-y-[3px] border-line py-4">
+    <div className="mt-6 border-y border-line-soft py-4">
       <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-violet-ink">
         Key idea
       </p>
@@ -392,7 +392,7 @@ function TheShortVersion() {
   return (
     <section
       aria-labelledby="short-version"
-      className="border-t-3 border-line"
+      className="border-t border-line"
     >
       <div className="pt-4">
         <h2

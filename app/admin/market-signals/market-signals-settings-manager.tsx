@@ -54,7 +54,7 @@ export function MarketSignalsSettingsManager({
   };
 
   return (
-    <div className="mt-6 space-y-5">
+    <div className="mt-6 space-y-6">
       <SettingsSection
         title="Band"
         description="Changing the window or the multiplier changes every signal on the next run, because every band is rebuilt from the history."
@@ -166,7 +166,7 @@ export function MarketSignalsSettingsManager({
         saveLabel="Save settings"
       />
 
-      <section className="border-t-3 border-line pt-4">
+      <section className="border-t border-line pt-6">
         <h2 className="text-sm font-semibold tracking-tight text-ink">Run one partition now</h2>
         <p className="mt-1 text-xs leading-relaxed text-ink-muted">
           Runs the nightly computation for one source and format with the saved settings. It

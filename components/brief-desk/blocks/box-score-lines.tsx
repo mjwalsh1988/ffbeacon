@@ -43,7 +43,7 @@ export function BoxScoreLinesBlock({
       {rows.length === 0 ? (
         <p className="text-sm text-ink-muted">No week lines were recorded for the players this block names.</p>
       ) : (
-        <ol role="list" aria-label={caption || dataset.title || "Week lines"} className="divide-y divide-line/60">
+        <ol role="list" aria-label={caption || dataset.title || "Week lines"} className="divide-y divide-line-soft">
           {rows.map((row, i) => {
             const p = readPlayer(row);
             const defender = row.pts_idp123 !== undefined && row.pts_idp123 !== null;

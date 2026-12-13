@@ -19,13 +19,58 @@
  *          paper; flare 4.6 and subtle 5.3 on the wash.
  *   fills: white on violet 7.2, white on flare 6.1, ink on lamp 15.5, ink on
  *          the white field 18.7 (placeholder 6.0).
+ *   rules: the mid rule is 3.7 on the ground and 3.2 on the wash at night,
+ *          3.7 and 3.3 by day, 4.4 on the white field, so it may bound a
+ *          control or carry meaning. The soft rule (1.7 night, 1.4 day) is a
+ *          quiet separator between rows and never the only sign of anything.
  * Recompute before changing any value.
+ *
+ * THE RULE HIERARCHY (three steps, and most lines are the quietest one):
+ *   1. Heavy: 3 px ink. One per page at most: the line under the masthead.
+ *   2. Section: 1 px in the mid rule (`border-line`, .ss-section). Opens a
+ *      major section and bounds controls. Used sparingly.
+ *   3. Row: 1 px in the soft rule (`border-line-soft`, .ss-row, .ss-table).
+ *      Between rows of a list or table. Never doubled, never beside another
+ *      rule, never around something whitespace already separates.
+ *
+ * THE SPACING SCALE: 4, 8, 12, 16, 24, 32, 48, 64, 96 px (Tailwind 1, 2, 3, 4,
+ * 6, 8, 12, 16, 24). Label to value 4. Label to field 8. Controls in a row 12.
+ * Inside a row 16 above and below. Kicker to title 8. Title to its sentence
+ * 16. Fields in a form 24. Section title to section body 24. Title block to
+ * page content 32. Section to section 64 (48 on a phone). Page top 32 (48 from
+ * lg), page bottom 96.
+ *
+ * THE WIDTH TIERS: reading 780 px, standard 1200 px, wide 1440 px. The tier
+ * of a route is decided in lib/page-width.ts and written as data-width on the
+ * page frame; a page only ever uses .ss-page. Side padding is --page-pad on
+ * every tier, and the masthead, breadcrumb and footer use .ss-chrome, whose
+ * left edge is the page's left edge.
  */
+:root {
+  --page-pad: clamp(16px, 4vw, 40px);
+  --w-reading: 780px;
+  --w-standard: 1200px;
+  --w-wide: 1440px;
+  --page-max: var(--w-standard);
+  --chrome-max: var(--w-standard);
+  --subnav-w: 220px;
+  --subnav-gap: 40px;
+}
+[data-width="reading"] {
+  --page-max: var(--w-reading);
+}
+[data-width="wide"] {
+  --page-max: var(--w-wide);
+  --chrome-max: var(--w-wide);
+}
+
 :root,
 [data-edition="night"] {
   color-scheme: dark;
   --c-ground: 18 16 25; /* #121019 */
   --c-wash: 33 32 40; /* #212028 */
+  --c-rule: 108 109 120; /* #6C6D78 */
+  --c-rule-soft: 58 57 69; /* #3A3945 */
   --c-ink: 237 238 233; /* #EDEEE9 */
   --c-ink-muted: 196 198 191; /* #C4C6BF */
   --c-ink-subtle: 165 168 160; /* #A5A8A0 */
@@ -50,6 +95,8 @@
   color-scheme: light;
   --c-ground: 237 238 233; /* #EDEEE9 */
   --c-wash: 224 225 220; /* #E0E1DC */
+  --c-rule: 118 122 117; /* #767A75 */
+  --c-rule-soft: 203 204 198; /* #CBCCC6 */
   --c-ink: 17 19 18; /* #111312 */
   --c-ink-muted: 62 67 63; /* #3E433F */
   --c-ink-subtle: 85 91 86; /* #555B56 */
@@ -64,13 +111,15 @@
  * A band: the filled block a tool's answer, the masthead strip and the Discord
  * call sit on. By day it is ink with paper text, and inside it every token
  * takes its night value, so text, tags and the focus outline placed in a band
- * need no second set of classes. By night the ground is already ink, so the
- * band is the ground between two heavy rules, as in the night demos.
+ * need no second set of classes. By night the ground is already dark, so the
+ * band is the wash: one step off the ground, with no rule above or below it.
  */
 .band,
 [data-edition="day"] .band {
   --c-ground: 17 19 18;
   --c-wash: 38 41 39;
+  --c-rule: 108 109 120;
+  --c-rule-soft: 58 60 59;
   --c-ink: 237 238 233;
   --c-ink-muted: 196 198 191;
   --c-ink-subtle: 165 168 160;
@@ -84,17 +133,24 @@
 }
 
 [data-edition="night"] .band {
-  --c-ground: 18 16 25;
-  --c-wash: 33 32 40;
-  border-top: 3px solid rgb(var(--c-ink));
-  border-bottom: 3px solid rgb(var(--c-ink));
+  --c-ground: 33 32 40; /* the night wash: ink 14.0, muted 9.4, subtle 6.7 */
+  --c-wash: 46 45 56; /* #2E2D38 */
+  --c-rule: 124 125 135; /* #7C7D87, 3.9 on this fill */
+  --c-rule-soft: 70 69 82;
 }
 
 /* The phone tab bar (components/mobile-tab-bar.tsx, shown below lg) is fixed
-   over the bottom of the screen: keep a focused element out from under it. */
+   over the bottom of the screen: keep a focused element out from under it.
+   The section sub menu (components/app-shell/section-subnav.tsx) is a sticky
+   row across the top at the same widths: keep focus out from under that too
+   (WCAG 2.2, 2.4.11 Focus Not Obscured). */
 @media (max-width: 1023.98px) {
   html {
     scroll-padding-bottom: calc(56px + 3px + env(safe-area-inset-bottom));
+  }
+  html:has(nav.ss-subnav) {
+    --subnav-h: 52px;
+    scroll-padding-top: 60px;
   }
 }
 
@@ -102,6 +158,7 @@
   body {
     background-color: rgb(var(--c-ground));
     color: rgb(var(--c-ink));
+    line-height: 1.55;
   }
 
   /* Zero radius, everywhere. The focus outline is 3 px, set 2 px off the
@@ -144,26 +201,80 @@
 /**
  * SIGNAL SHEET: the shared parts.
  *
- * Sizes, weights and rule thicknesses are the ones in the approved pitch. Use
- * these classes instead of rebuilding a part from utilities, so a change to
- * the house style is made once.
+ * The rule hierarchy, the spacing scale and the width tiers are written out in
+ * the comment at the top of this file. Use these classes instead of rebuilding
+ * a part from utilities, so a change to the house style is made once.
  */
 @layer components {
-  /* Headlines, verdicts, grades and rank numerals. Always caps, always tight. */
+  /* The page column. Every page puts its content in one of these (PageBody
+     does it for you). Its width is the tier of the route, its side padding is
+     the same on every page, and its left edge is the left edge of the masthead,
+     breadcrumb and footer. On the reading tier the column is narrower than the
+     chrome and stays at the left edge, so the right padding takes up the rest. */
+  .ss-page,
+  .ss-chrome {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: calc(var(--chrome-max) + 2 * var(--page-pad));
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: var(--page-pad);
+    padding-right: var(--page-pad);
+  }
+  .ss-page {
+    padding-right: max(
+      var(--page-pad),
+      calc(
+        min(100%, var(--chrome-max) + 2 * var(--page-pad)) - var(--page-pad) -
+          var(--page-max)
+      )
+    );
+  }
+  /* A page column inside another one adds nothing: the outer one already set
+     the width and the padding. */
+  .ss-page .ss-page {
+    max-width: none;
+    padding-left: 0;
+    padding-right: 0;
+  }
+  /* Vertical room of a page column: 32 px above (48 from lg), 96 px below. */
+  .ss-page-y {
+    padding-top: 32px;
+    padding-bottom: 96px;
+  }
+  @media (min-width: 1024px) {
+    .ss-page-y {
+      padding-top: 48px;
+    }
+  }
+
+  /* Sections stacked down a page: 48 px apart on a phone, 64 px from md. */
+  .ss-stack > * + * {
+    margin-top: 48px;
+  }
+  @media (min-width: 768px) {
+    .ss-stack > * + * {
+      margin-top: 64px;
+    }
+  }
+
+  /* Headlines, verdicts, grades and rank numerals. Always caps. The line
+     height leaves room for a wrapped second line and for the text under it. */
   .ss-display {
     font-family: var(--font-display), "Arial Narrow", sans-serif;
     font-weight: 900;
     text-transform: uppercase;
-    line-height: 0.88;
-    letter-spacing: -0.005em;
+    line-height: 0.96;
+    letter-spacing: 0;
     margin: 0;
+    overflow-wrap: break-word;
   }
 
   /* The small mono label: kickers, table headers, captions under a figure. */
   .ss-label {
     font-family: var(--font-mono), ui-monospace, monospace;
     font-size: 11px;
-    line-height: 1.35;
+    line-height: 1.5;
     letter-spacing: 0.06em;
     text-transform: uppercase;
   }
@@ -172,11 +283,19 @@
   .ss-kicker {
     font-family: var(--font-mono), ui-monospace, monospace;
     font-size: 11px;
-    line-height: 1.35;
+    line-height: 1.5;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     font-weight: 600;
     color: rgb(var(--c-accent));
+  }
+
+  /* The one sentence under a title, and any opening paragraph. */
+  .ss-lede {
+    font-size: 17px;
+    line-height: 1.6;
+    max-width: 65ch;
+    color: rgb(var(--c-ink-muted));
   }
 
   /* A figure: fixed-width digits so columns of values line up. */
@@ -185,21 +304,23 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* Rules. 6 px opens a page, 3 px a section or table header, 1 px a row. */
+  /* Rules. See the hierarchy at the top of this file. The heavy rule belongs
+     to the masthead; a page does not draw a second one. */
   .ss-rule-page {
-    border-top: 6px solid rgb(var(--c-ink));
+    border-top: 3px solid rgb(var(--c-ink));
   }
   .ss-rule-section {
-    border-top: 3px solid rgb(var(--c-ink));
+    border-top: 1px solid rgb(var(--c-rule));
   }
   .ss-rule-row {
-    border-bottom: 1px solid rgb(var(--c-ink));
+    border-bottom: 1px solid rgb(var(--c-rule-soft));
   }
 
-  /* A section header: a 3 px rule, then the title at poster size. */
+  /* A section: one mid rule, 24 px, then the title. The first section on a
+     page sits straight under the page title and needs no rule of its own. */
   .ss-section {
-    border-top: 3px solid rgb(var(--c-ink));
-    padding-top: 14px;
+    border-top: 1px solid rgb(var(--c-rule));
+    padding-top: 24px;
   }
 
   /* Square mono tag with a word in it. Fill variants below; a position tag
@@ -211,13 +332,14 @@
     font-weight: 600;
     line-height: 1;
     letter-spacing: 0.04em;
-    padding: 4px 6px;
-    border: 1.5px solid rgb(var(--c-ink));
+    padding: 5px 7px;
+    border: 1px solid rgb(var(--c-ink-subtle));
     color: rgb(var(--c-ink));
     white-space: nowrap;
   }
   .ss-tag-ink {
     background-color: rgb(var(--c-ink));
+    border-color: rgb(var(--c-ink));
     color: rgb(var(--c-ground));
   }
   .ss-tag-violet {
@@ -244,7 +366,7 @@
   .ss-tag-double {
     border-style: double;
     border-width: 3px;
-    padding: 2.5px 5px;
+    padding: 3px 5px;
   }
   .ss-tag-wash {
     background-color: rgb(var(--c-wash));
@@ -281,6 +403,7 @@
   }
   .ss-btn-outline {
     background-color: transparent;
+    border-width: 1px;
     color: rgb(var(--c-ink));
   }
   .ss-btn-outline:hover {
@@ -336,8 +459,8 @@
     justify-content: center;
     min-height: 44px;
     min-width: 52px;
-    padding: 0 14px;
-    border: 2px solid rgb(var(--c-ink));
+    padding: 0 16px;
+    border: 1px solid rgb(var(--c-rule));
     background-color: transparent;
     color: rgb(var(--c-ink));
     font-weight: 700;
@@ -354,18 +477,21 @@
   .ss-seg[aria-current="true"],
   .ss-seg[data-active="true"] {
     background-color: rgb(var(--c-ink));
+    border-color: rgb(var(--c-ink));
     color: rgb(var(--c-ground));
+    position: relative;
   }
 
   /* Anything you type into or choose from: white, in both editions. */
   .ss-field {
     min-height: 48px;
     width: 100%;
-    padding: 0 14px;
-    border: 2px solid rgb(var(--c-ink));
+    padding: 0 16px;
+    border: 1px solid rgb(var(--c-rule));
     background-color: rgb(var(--c-field));
     color: rgb(var(--c-on-field));
     font-size: 16px;
+    line-height: 1.4;
     box-sizing: border-box;
   }
   textarea.ss-field {
@@ -377,21 +503,24 @@
   }
   .ss-field[aria-invalid="true"] {
     border-color: rgb(var(--c-flare-ink));
-    border-width: 3px;
+    border-width: 2px;
   }
   .ss-field-label {
     display: block;
     font-weight: 700;
     font-size: 15px;
-    margin-bottom: 6px;
+    line-height: 1.4;
+    margin-bottom: 8px;
   }
 
-  /* A white box on the ground, for the one form a page leads with. */
+  /* A white box on the ground, for the one form a page leads with. The fill
+     is what bounds it, so it carries no border. */
   .ss-form-box {
-    border: 2px solid rgb(var(--c-ink));
     background-color: rgb(var(--c-field));
     color: rgb(var(--c-on-field));
     padding: 24px;
+    --c-rule: 118 122 117;
+    --c-rule-soft: 210 211 205;
     --c-ink: 17 19 18;
     --c-ink-muted: 62 67 63;
     --c-ink-subtle: 85 91 86;
@@ -404,7 +533,8 @@
     --c-warning: 17 19 18;
   }
 
-  /* Tables. Mono 11 px headers over a 3 px rule, 1 px between rows. */
+  /* Tables. Mono 11 px headers over one mid rule, a soft rule between rows,
+     and room in every cell: 14 px above and below, 20 px to the next column. */
   .ss-table {
     width: 100%;
     border-collapse: separate;
@@ -413,17 +543,28 @@
   .ss-table th,
   .ss-table td {
     text-align: left;
-    padding: 11px 12px 11px 0;
-    border-bottom: 1px solid rgb(var(--c-ink));
-    font-size: 16px;
+    padding: 14px 20px 14px 0;
+    border-bottom: 1px solid rgb(var(--c-rule-soft));
+    font-size: 15px;
+    line-height: 1.45;
+  }
+  .ss-table th:last-child,
+  .ss-table td:last-child {
+    padding-right: 0;
+  }
+  .ss-table tbody tr:last-child > * {
+    border-bottom: 0;
   }
   .ss-table thead th {
     font-family: var(--font-mono), ui-monospace, monospace;
     font-size: 11px;
     font-weight: 600;
+    line-height: 1.5;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    border-bottom: 3px solid rgb(var(--c-ink));
+    color: rgb(var(--c-ink-muted));
+    border-bottom: 1px solid rgb(var(--c-rule));
+    padding-top: 8px;
     padding-bottom: 10px;
     vertical-align: bottom;
   }
@@ -433,9 +574,14 @@
     color: rgb(var(--c-on-violet));
   }
   .ss-table tr.ss-row-mine > *:first-child {
-    padding-left: 8px;
+    padding-left: 12px;
+  }
+  .ss-table tr.ss-row-mine > *:last-child {
+    padding-right: 12px;
   }
   .ss-row-mine {
+    --c-rule: 255 255 255;
+    --c-rule-soft: 150 110 250;
     --c-ink: 255 255 255;
     --c-ink-muted: 255 255 255;
     --c-ink-subtle: 255 255 255;
@@ -453,17 +599,21 @@
   .ss-row {
     display: flex;
     align-items: baseline;
-    gap: 18px;
-    padding: 15px 0;
-    border-bottom: 1px solid rgb(var(--c-ink));
+    gap: 16px;
+    padding: 16px 0;
+    border-bottom: 1px solid rgb(var(--c-rule-soft));
     text-decoration: none;
   }
+  .ss-row:last-child {
+    border-bottom: 0;
+  }
 
-  /* A gauge is a bar: a 2 px outlined track and an ink fill, with the number
-     written beside it as real text. */
+  /* A gauge is a bar: a track in the wash with a mid rule around it and an
+     ink fill, with the number written beside it as real text. */
   .ss-bar {
-    height: 16px;
-    border: 2px solid rgb(var(--c-ink));
+    height: 14px;
+    border: 1px solid rgb(var(--c-rule));
+    background-color: rgb(var(--c-wash));
     box-sizing: border-box;
   }
   .ss-bar-sm {
@@ -516,21 +666,177 @@
     padding: 6px 10px 3px;
   }
 
-  /* The current item in a row of section links: a 3 px ink underline. */
+  /**
+   * The section sub menu (components/app-shell/section-subnav.tsx): the pages
+   * of the section you are in, or the sections a league, player, report or
+   * draft room contributes through RegisterRailSections.
+   *
+   * Below lg it is a sticky row across the top of the window that scrolls
+   * sideways. From lg it is a sticky left sidebar, 220 px wide, and the page
+   * column sits beside it inside the same chrome-wide container. The current
+   * item is bold with a 3 px accent bar (under it in the row, to its left in
+   * the sidebar) and carries aria-current.
+   */
+  .ss-subnav {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background-color: rgb(var(--c-ground));
+    border-bottom: 1px solid rgb(var(--c-rule));
+    padding: 0 var(--page-pad);
+  }
+  /* The placeholder that holds the sub menu's place is not a bar. */
+  .ss-subnav[aria-hidden="true"] {
+    position: static;
+    border-bottom-color: transparent;
+  }
+  .ss-subnav-list {
+    display: flex;
+    align-items: stretch;
+    gap: 0 24px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .ss-subnav-list::-webkit-scrollbar {
+    display: none;
+  }
+  .ss-subnav-list > li {
+    display: flex;
+    flex: none;
+  }
+  .ss-subnav-group {
+    display: flex;
+    align-items: center;
+    font-family: var(--font-mono), ui-monospace, monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgb(var(--c-ink-subtle));
+    max-width: 16rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   .ss-subnav-link {
     display: inline-flex;
     align-items: center;
-    min-height: 44px;
+    flex: none;
+    min-height: 48px;
+    border: 0 solid transparent;
+    border-bottom-width: 3px;
+    padding-top: 3px;
+    background: none;
+    color: rgb(var(--c-ink-muted));
     font-size: 15px;
     font-weight: 500;
+    line-height: 1.3;
+    text-align: left;
     text-decoration: none;
     white-space: nowrap;
+    cursor: pointer;
+  }
+  .ss-subnav-link:hover {
+    color: rgb(var(--c-ink));
   }
   .ss-subnav-link[aria-current="page"],
   .ss-subnav-link[aria-current="true"],
   .ss-subnav-link[data-active="true"] {
     font-weight: 700;
-    box-shadow: inset 0 -3px 0 rgb(var(--c-ink));
+    color: rgb(var(--c-ink));
+    border-color: rgb(var(--c-accent));
+  }
+  @media (min-width: 1024px) {
+    .ss-shell-body:has(> .ss-subnav) {
+      box-sizing: border-box;
+      width: 100%;
+      max-width: calc(var(--chrome-max) + 2 * var(--page-pad));
+      margin-left: auto;
+      margin-right: auto;
+      padding-left: var(--page-pad);
+      padding-right: var(--page-pad);
+      display: grid;
+      grid-template-columns: var(--subnav-w) minmax(0, 1fr);
+      column-gap: var(--subnav-gap);
+      align-items: start;
+    }
+    /* Beside the sidebar the page column is already inside the container. */
+    .ss-shell-body:has(> .ss-subnav) .ss-page {
+      max-width: var(--page-max);
+      margin-left: 0;
+      margin-right: 0;
+      padding-left: 0;
+      padding-right: 0;
+    }
+    .ss-shell-body:has(> .ss-subnav) .ss-page .ss-page {
+      max-width: none;
+    }
+    .ss-subnav {
+      z-index: auto;
+      border-bottom: 0;
+      padding: 48px 0 32px;
+      max-height: 100dvh;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: rgb(var(--c-rule-soft)) transparent;
+    }
+    .ss-subnav-list {
+      flex-direction: column;
+      gap: 0;
+      overflow: visible;
+    }
+    .ss-subnav-list > li {
+      display: block;
+    }
+    .ss-subnav-group {
+      display: block;
+      max-width: none;
+      padding: 0 0 8px 15px;
+      line-height: 1.5;
+      white-space: normal;
+    }
+    .ss-subnav-list > li + li > .ss-subnav-group {
+      margin-top: 24px;
+    }
+    .ss-subnav-link {
+      display: flex;
+      width: 100%;
+      min-height: 44px;
+      border-bottom-width: 0;
+      border-left-width: 3px;
+      padding: 8px 8px 8px 12px;
+      white-space: normal;
+    }
+    .ss-subnav-link:hover {
+      background-color: rgb(var(--c-wash));
+    }
+    .ss-subnav-link[aria-current="page"],
+    .ss-subnav-link[aria-current="true"],
+    .ss-subnav-link[data-active="true"] {
+      background-color: rgb(var(--c-wash));
+    }
+  }
+
+  /* A link in the masthead's main row. The section you are in is underlined
+     with a 3 px violet bar, drawn as a border so nothing here is a shadow. */
+  .ss-mast-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    border: 0 solid transparent;
+    border-bottom-width: 3px;
+    padding-top: 3px;
+    background: none;
+    font-size: 16px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .ss-mast-link:hover {
+    color: rgb(var(--c-accent));
+  }
+  .ss-mast-link[aria-current] {
+    border-color: rgb(var(--c-violet-ink));
   }
 
   /* A text link inside reading copy. */
@@ -584,7 +890,7 @@
    */
   .ss-scroll {
     scrollbar-width: thin;
-    scrollbar-color: rgb(var(--c-ink)) transparent;
+    scrollbar-color: rgb(var(--c-rule)) transparent;
   }
 
   .ss-scroll::-webkit-scrollbar {
@@ -597,7 +903,7 @@
   }
 
   .ss-scroll::-webkit-scrollbar-thumb {
-    background: rgb(var(--c-ink));
+    background: rgb(var(--c-rule));
   }
 
   .ss-scroll::-webkit-scrollbar-thumb:hover {
@@ -613,7 +919,7 @@
   display: grid;
   grid-template-columns: 1fr;
   column-gap: 32px;
-  border-top: 3px solid rgb(var(--c-ink));
+  border-top: 1px solid rgb(var(--c-rule));
 }
 
 @media (min-width: 768px) {
@@ -624,7 +930,7 @@
 
 .otc-feature-item {
   padding: 16px 0;
-  border-bottom: 1px solid rgb(var(--c-ink));
+  border-bottom: 1px solid rgb(var(--c-rule-soft));
 }
 
 /**
@@ -848,7 +1154,7 @@
   .bookmark-bar-sticky {
     position: relative;
     z-index: 30;
-    border-bottom: 1px solid rgb(var(--c-ink));
+    border-bottom: 1px solid rgb(var(--c-rule-soft));
   }
 }
 
@@ -901,10 +1207,10 @@
   max-width: 100%;
   font-family: var(--font-display), "Arial Narrow", sans-serif;
   font-weight: 900;
-  line-height: 0.88;
-  letter-spacing: -0.005em;
+  line-height: 0.96;
+  letter-spacing: 0;
   text-transform: uppercase;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   color: rgb(var(--c-ink));
 }
 
@@ -918,7 +1224,7 @@
   font-weight: 700;
   text-transform: none;
   letter-spacing: -0.02em;
-  line-height: 1.08;
+  line-height: 1.15;
 }
 
 /* The mobile navigation drawer sliding in from the left edge. Held still for

@@ -146,9 +146,9 @@ export function BreakdownTable({
           followed by a 2-up grid of cells (one per player), wrapping to more
           rows as the player count grows past two. Hidden at sm and up so it
           never duplicates the table above in the accessibility tree. */}
-      <div className="border-t-3 border-line sm:hidden">
+      <div className="border-t border-line-soft sm:hidden">
         {rows.map(({ metric, cells, weight, hasData, isEven }) => (
-          <div key={metric.key} className="border-b border-line py-3">
+          <div key={metric.key} className="border-b border-line-soft py-4">
             <p className="text-sm font-bold text-ink">{metric.label}</p>
             <p className="mt-0.5 text-[11px] leading-snug text-ink-subtle">{metric.help}</p>
             {weight > 0 ? (
@@ -243,7 +243,7 @@ function MobileCell({
   return (
     <div
       className={`flex min-h-[3.25rem] flex-col gap-1 pt-2 ${
-        isBest ? "border-t-3 border-line" : "border-t border-line"
+        "border-t border-line-soft"
       }`}
     >
       {/* The player name is real, visible text here (not sr-only): on a

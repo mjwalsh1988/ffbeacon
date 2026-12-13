@@ -42,7 +42,7 @@ export const FIELD = "ss-field mt-1";
 export const NO_METHODS = "No payment method is switched on right now. Check back shortly.";
 
 export const CHOICE =
-  "flex min-h-11 cursor-pointer items-start gap-3 border-2 border-line p-3 hover:bg-wash has-[:checked]:bg-wash has-[:checked]:border-t-6 has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus";
+  "flex min-h-11 cursor-pointer items-start gap-3 border border-line p-4 hover:bg-wash has-[:checked]:bg-wash has-[:checked]:border-line-strong has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus";
 
 export const INLINE_LINK =
   "inline-flex min-h-11 items-center text-sm font-semibold text-accent underline underline-offset-2";
@@ -67,7 +67,7 @@ export function Fieldset({
   children: ReactNode;
 }) {
   return (
-    <fieldset className="min-w-0 border-t-3 border-line py-6 lg:py-8">
+    <fieldset className="min-w-0 border-t border-line py-6 lg:py-8">
       <legend className="float-left mb-4 w-full lg:mb-0 lg:w-44">
         <h2 className="flex items-baseline gap-3 text-sm font-bold uppercase tracking-[0.14em] text-ink">
           <span className="ss-kicker tracking-normal">{number}</span>
@@ -101,7 +101,7 @@ export function TextArea({
       <label htmlFor={id} className="ss-field-label mb-0 text-ink">
         {label}
       </label>
-      <p id={`${id}-hint`} className="mt-0.5 text-xs leading-relaxed text-ink-muted">
+      <p id={`${id}-hint`} className="mt-1 text-xs leading-relaxed text-ink-muted">
         {hint}
       </p>
       <textarea
@@ -113,7 +113,7 @@ export function TextArea({
         onChange={(event) => onChange(event.target.value)}
         className={FIELD}
       />
-      <p id={`${id}-count`} className="ss-fig mt-1 text-right text-[11px] text-ink-subtle">
+      <p id={`${id}-count`} className="ss-fig mt-1 text-right text-xs text-ink-subtle">
         {value.length} of {max}
       </p>
     </div>
@@ -144,7 +144,7 @@ export function PaymentChoices({
     return <p className="text-sm leading-relaxed text-ink-muted">{NO_METHODS}</p>;
   }
   return (
-    <div className="grid max-w-2xl gap-2">
+    <div className="grid max-w-2xl gap-3">
       {available.map((m) => (
         <label key={m} className={CHOICE}>
           <input
@@ -157,7 +157,7 @@ export function PaymentChoices({
           />
           <span className="min-w-0">
             <span className="block text-sm font-semibold text-ink">{METHOD_COPY[m].label}</span>
-            <span className="mt-0.5 block text-xs leading-relaxed text-ink-muted">{METHOD_COPY[m].body}</span>
+            <span className="mt-1 block text-xs leading-relaxed text-ink-muted">{METHOD_COPY[m].body}</span>
           </span>
         </label>
       ))}
@@ -201,7 +201,7 @@ export function CheckoutFooter({
   submitLabel: string;
 }) {
   return (
-    <div className="border-t-6 border-line py-6">
+    <div className="border-t border-line py-6">
       <p role="status" className="text-sm font-semibold leading-relaxed text-ink">
         {summary}
       </p>
@@ -216,14 +216,14 @@ export function CheckoutFooter({
         ref={alertRef}
         role="alert"
         tabIndex={-1}
-        className={error ? "mt-4 border-3 border-flare-ink px-4 py-3 text-sm font-semibold text-ink" : ""}
+        className={error ? "mt-4 border border-flare-ink px-4 py-3 text-sm font-semibold text-ink" : ""}
       >
         {error}
       </div>
       <button
         type="submit"
         aria-disabled={pending}
-        className="ss-btn ss-btn-violet mt-4 w-full sm:w-auto"
+        className="ss-btn ss-btn-violet mt-6 w-full sm:w-auto"
       >
         {pending ? "Placing your order..." : submitLabel}
       </button>

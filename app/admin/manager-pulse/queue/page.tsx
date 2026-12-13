@@ -283,15 +283,15 @@ export default async function ManagerPulseQueuePage() {
   return (
     <>
       <ManagerPulseSubnav />
-      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+      <div>
         <h1 className="ss-display text-[clamp(40px,5vw,64px)]">Manager Pulse queue</h1>
-        <p className="mt-2 max-w-2xl text-sm text-ink-muted">
+        <p className="mt-4 max-w-2xl text-sm text-ink-muted">
           The league_sync_jobs drain, right now: how deep it is, who is waiting, whether the worker
           holds its lease, and what its last few runs did.
         </p>
 
         <section aria-labelledby="mpq-depth" className="mt-8">
-          <h2 id="mpq-depth" className="ss-display text-[clamp(24px,3vw,32px)]">
+          <h2 id="mpq-depth" className="ss-display text-[28px] sm:text-[32px]">
             Queue depth
           </h2>
           <div
@@ -339,7 +339,7 @@ export default async function ManagerPulseQueuePage() {
           </div>
 
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <div className="border-t-3 border-line pt-4">
+            <div className="border-t border-line-soft pt-4">
               <p className="text-xs font-medium uppercase tracking-wide text-ink-subtle">
                 Oldest pending job
               </p>
@@ -357,7 +357,7 @@ export default async function ManagerPulseQueuePage() {
               )}
             </div>
 
-            <div className="border-t-3 border-line pt-4">
+            <div className="border-t border-line-soft pt-4">
               <p className="text-xs font-medium uppercase tracking-wide text-ink-subtle">
                 Sleeper calls, last 60 minutes
               </p>
@@ -374,7 +374,7 @@ export default async function ManagerPulseQueuePage() {
               </p>
             </div>
 
-            <div className="border-t-3 border-line pt-4">
+            <div className="border-t border-line-soft pt-4">
               <p className="text-xs font-medium uppercase tracking-wide text-ink-subtle">
                 Worker lease
               </p>
@@ -402,8 +402,8 @@ export default async function ManagerPulseQueuePage() {
           </div>
         </section>
 
-        <section aria-labelledby="mpq-owners" className="mt-10">
-          <h2 id="mpq-owners" className="ss-display text-[clamp(24px,3vw,32px)]">
+        <section aria-labelledby="mpq-owners" className="mt-12">
+          <h2 id="mpq-owners" className="ss-display text-[28px] sm:text-[32px]">
             Pending by owner
           </h2>
           <p className="mt-2 max-w-2xl text-sm text-ink-muted">
@@ -411,14 +411,14 @@ export default async function ManagerPulseQueuePage() {
             {PENDING_OWNER_SAMPLE_CAP} pending rows.
           </p>
           {ownerSampleCapped ? (
-            <p className="mt-2 text-xs text-signal-warning border-t-3 border-line pt-3">
+            <p className="mt-2 text-xs text-signal-warning">
               This sample hit its {PENDING_OWNER_SAMPLE_CAP}-row cap. The pending/processing totals
               above are still exact; this ranking may be missing owners who only appear past the cap.
             </p>
           ) : null}
 
           {topOwners.length === 0 ? (
-            <p className="mt-4 text-sm text-ink-muted border-t-3 border-line pt-4">
+            <p className="mt-4 text-sm text-ink-muted">
               No pending jobs right now.
             </p>
           ) : (
@@ -461,8 +461,8 @@ export default async function ManagerPulseQueuePage() {
           )}
         </section>
 
-        <section aria-labelledby="mpq-runs" className="mt-10">
-          <h2 id="mpq-runs" className="ss-display text-[clamp(24px,3vw,32px)]">
+        <section aria-labelledby="mpq-runs" className="mt-12">
+          <h2 id="mpq-runs" className="ss-display text-[28px] sm:text-[32px]">
             Recent worker runs
           </h2>
           <p className="mt-2 max-w-2xl text-sm text-ink-muted">
@@ -470,7 +470,7 @@ export default async function ManagerPulseQueuePage() {
           </p>
 
           {cronRuns.length === 0 ? (
-            <p className="mt-4 text-sm text-ink-muted border-t-3 border-line pt-4">
+            <p className="mt-4 text-sm text-ink-muted">
               No recorded runs yet.
             </p>
           ) : (

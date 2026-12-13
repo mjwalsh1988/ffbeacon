@@ -2,10 +2,11 @@
  * PageMasthead: the block that opens every page, so a tool, a ranking board, an
  * article index, and a league all announce themselves the same way.
  *
- * Anatomy: a kicker naming the area, the page title in the display face, a
- * plain sentence saying what the page is for, a row of square tags, optional
- * actions, and an optional row of summary figures (a big number over a small
- * label, no tiles, no borders).
+ * Anatomy: a kicker naming the area, the page title in the display face (8 px
+ * under the kicker), a plain sentence saying what the page is for (16 px under
+ * the title), a row of square tags, optional actions, and an optional row of
+ * summary figures (a big number over a small label, no tiles, no borders). No
+ * rule above or below it.
  *
  * The title is the page's h1. A page that renders this must not render a second
  * one; sub-sections step down to h2.
@@ -62,15 +63,16 @@ export function PageMasthead({
 
   return (
     <MastheadCard labelledBy={titleId}>
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-10">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-12">
         <div className="min-w-0">
           <p className="ss-kicker">{eyebrow}</p>
           <Heading
             id={titleId}
-            className={`beacon-page-title mt-3 ${MASTHEAD_TITLE_SIZE}`}
+            className={`beacon-page-title mt-2 ${MASTHEAD_TITLE_SIZE}`}
           >
             {title}
           </Heading>
+          {description && <div className="ss-lede mt-4">{description}</div>}
           {chips.length > 0 && (
             <div className="mt-4 flex flex-wrap items-center gap-2">
               {chips.map((chip) => (
@@ -78,23 +80,18 @@ export function PageMasthead({
               ))}
             </div>
           )}
-          {description && (
-            <div className="mt-4 max-w-[70ch] text-[17px] leading-normal text-ink">
-              {description}
-            </div>
-          )}
-          {actions && <div className="mt-5 flex flex-wrap gap-3">{actions}</div>}
+          {actions && <div className="mt-6 flex flex-wrap items-center gap-3">{actions}</div>}
         </div>
 
         {stats.length > 0 && (
-          <dl className="flex flex-wrap gap-x-10 gap-y-4 lg:justify-end">
+          <dl className="flex flex-wrap gap-x-10 gap-y-6 lg:justify-end">
             {stats.map((stat) => (
               <Stat key={stat.label} {...stat} />
             ))}
           </dl>
         )}
       </div>
-      {children && <div className="mt-5">{children}</div>}
+      {children && <div className="mt-6">{children}</div>}
     </MastheadCard>
   );
 }
@@ -127,13 +124,13 @@ const STAT_ACCENTS: Record<NonNullable<MastheadStat["accent"]>, string> = {
 function Stat({ label, value, detail, accent = "plain" }: MastheadStat) {
   return (
     <div className="flex min-w-[5rem] flex-col">
-      <dt className="ss-label order-2 mt-1 text-ink-muted">{label}</dt>
+      <dt className="ss-label order-2 mt-2 text-ink-muted">{label}</dt>
       <dd
-        className={`ss-display text-[44px] sm:text-[52px] ${STAT_ACCENTS[accent]}`}
+        className={`ss-display text-[36px] sm:text-[44px] ${STAT_ACCENTS[accent]}`}
       >
         {value}
       </dd>
-      {detail && <p className="mt-0.5 text-[13px] leading-tight text-ink-muted">{detail}</p>}
+      {detail && <p className="order-3 mt-1 text-[13px] leading-snug text-ink-muted">{detail}</p>}
     </div>
   );
 }

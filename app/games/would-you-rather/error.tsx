@@ -27,10 +27,10 @@ export default function WouldYouRatherError({
 
   return (
     <main id="main">
-      <div className="mx-auto flex min-h-[60vh] max-w-2xl flex-col items-center justify-center px-4 py-20 sm:px-6 lg:px-8">
+      <div className="ss-page ss-page-y max-w-2xl">
         <div
           role="alert"
-          className="w-full border-t-[6px] border-line pt-6"
+          className="w-full"
         >
           <p className="ss-kicker mb-2">
             Would You Rather
@@ -42,7 +42,7 @@ export default function WouldYouRatherError({
             Nothing was recorded, so retrying costs you nothing. If it keeps
             happening, the other games are unaffected.
           </p>
-          <div className="mt-7 flex flex-wrap items-center gap-3">
+          <div className="mt-8 flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={reset}

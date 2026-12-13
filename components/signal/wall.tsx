@@ -69,7 +69,7 @@ export function WallBlock({
           return (
             <li
               key={post.id}
-              className="border-b border-line py-4"
+              className="border-b border-line-soft py-4"
             >
               <article aria-label={`Post from ${dateFmt.format(created)}`}>
                 <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">

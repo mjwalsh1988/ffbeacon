@@ -45,7 +45,7 @@ const DOCK_HEIGHT_VAR = "--ffb-dock-h";
 const DOCK_MEDIA_QUERY = "(max-width: 639px)";
 
 /** The meter at rest: the card this has always been, on every breakpoint. */
-const INLINE_CLASS = "border-t-3 border-line pt-4";
+const INLINE_CLASS = "mt-12";
 
 /**
  * The meter docked to the viewport bottom, lifted above the phone's fixed
@@ -59,7 +59,7 @@ const INLINE_CLASS = "border-t-3 border-line pt-4";
  * and below the leaderboard sheet (z-50).
  */
 const DOCKED_CLASS =
-  "fixed inset-x-0 bottom-[calc(56px+3px+env(safe-area-inset-bottom))] z-20 border-t-3 border-line bg-ground p-3";
+  "fixed inset-x-0 bottom-[calc(56px+3px+env(safe-area-inset-bottom))] z-20 border-t border-line bg-ground p-3";
 
 export interface ScoreMeterProps {
   score: number;
@@ -207,11 +207,11 @@ export function ScoreMeter({ score, startingScore, burned }: ScoreMeterProps) {
           aria-hidden="true"
           className="mt-1.5 flex items-center justify-between gap-2"
         >
-          <span className="flex items-center gap-1 text-[10px] text-signal-danger">
+          <span className="flex items-center gap-1 text-xs text-signal-danger">
             <Flame aria-hidden="true" className="h-3 w-3 shrink-0" />
             0, burn point
           </span>
-          <span className="text-[10px] text-ink-subtle">
+          <span className="text-xs text-ink-subtle">
             {startingScore.toLocaleString("en-US")}
           </span>
         </div>

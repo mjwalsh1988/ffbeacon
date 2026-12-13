@@ -97,10 +97,10 @@ export function ClueGrid({
                 id={`clue-cell-${clue.clueKey}`}
                 tabIndex={isNewest ? -1 : undefined}
                 data-newest={isNewest ? "true" : undefined}
-                className={`border-t border-line py-2.5 ${isUnseen ? "text-ink-subtle" : ""} ${
+                className={`border-t border-line-soft py-3 ${isUnseen ? "text-ink-subtle" : ""} ${
                   // Static marker, not motion: the newest cell stays marked for
                   // reduced-motion users too, with a 3 px lamp rule on its left.
-                  isNewest ? "border-l-[6px] border-l-focus pl-3" : ""
+                  isNewest ? "border-l-[3px] border-l-focus pl-3" : ""
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">

@@ -76,7 +76,7 @@ export function OverviewSidebar({
     projectionSummary.season != null &&
     (projectionSummary.nextGame != null || projectionSummary.upcomingWeeks > 0);
   return (
-    <div className="space-y-5">
+    <div className="space-y-8">
       {/* 1. Value trend */}
       <Panel
         eyebrow="Market"
@@ -147,13 +147,13 @@ export function OverviewSidebar({
         headingLevel={3}
       >
         {trades.length > 0 ? (
-          <div className="space-y-2.5">
+          <div className="space-y-6">
             {trades.map((t) => (
               <MiniTrade key={`${t.leagueRowId}-${t.transactionId}`} trade={t} focusSleeperId={focusSleeperId} nowMs={nowMs} />
             ))}
           </div>
         ) : (
-          <div className="flex items-start gap-3 border-t border-line pt-3">
+          <div className="flex items-start gap-3">
             <ArrowLeftRight aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-ink" />
             <p className="text-sm leading-relaxed text-ink-muted">
               No trades in our system include this player yet.

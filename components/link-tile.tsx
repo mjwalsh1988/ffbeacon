@@ -32,7 +32,7 @@ export function LinkTile({
   return (
     <Link
       href={href as Route}
-      className="group flex min-h-11 items-start gap-3 border-b border-line py-3.5 hover:bg-wash"
+      className="group flex min-h-11 items-start gap-3 border-b border-line-soft py-3.5 hover:bg-wash"
     >
       <span aria-hidden="true" className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center ${color}`}>
         <Icon className="h-5 w-5" />

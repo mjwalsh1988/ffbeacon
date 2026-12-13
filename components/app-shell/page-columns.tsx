@@ -31,13 +31,13 @@ export function PageColumns({
 }) {
   return (
     <PageBody>
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="min-w-0 space-y-6">{children}</div>
+      <div className="grid gap-x-12 gap-y-16 xl:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="ss-stack min-w-0">{children}</div>
 
         <aside
           aria-label={railLabel}
           tabIndex={0}
-          className="ss-scroll min-w-0 space-y-6 xl:sticky xl:top-4 xl:max-h-[calc(100dvh-2rem)] xl:self-start xl:overflow-y-auto xl:pr-1"
+          className="ss-scroll ss-stack min-w-0 xl:sticky xl:top-4 xl:max-h-[calc(100dvh-2rem)] xl:self-start xl:overflow-y-auto xl:pr-1"
         >
           {rail}
         </aside>

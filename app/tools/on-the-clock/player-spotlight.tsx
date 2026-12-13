@@ -164,7 +164,7 @@ function Stat({
             <span className="sr-only">{missing ?? "Not available"}</span>
           </>
         ) : (
-          <span className={`ss-fig block break-words text-2xl font-bold leading-tight ${tone}`}>
+          <span className={`ss-fig block break-words text-2xl font-bold ${tone}`}>
             {value}
           </span>
         )}
@@ -224,7 +224,7 @@ function FinishStrip({
 }) {
   const plural = POSITION_PLURAL[position] ?? "players";
   return (
-    <div className="border-t border-line py-2.5">
+    <div className="border-t border-line-soft py-3">
       <p className="ss-label font-semibold text-ink-muted">
         Season finishes{scoringLabel ? `, ${scoringLabel} scoring` : ""}
       </p>
@@ -351,7 +351,7 @@ export function PlayerSpotlight({
   return (
     <article
       aria-label={`${heading}. ${p ? p.name : "No recommendation yet"}`}
-      className="border-t-6 border-line pt-5"
+      className="ss-section"
     >
 
       {/* Label kicker (broadcast tag) */}
@@ -375,7 +375,7 @@ export function PlayerSpotlight({
       </div>
 
       {!p ? (
-        <p className="mt-5 text-base leading-relaxed text-ink-muted">
+        <p className="mt-6 text-base leading-relaxed text-ink-muted">
           We will tailor this the moment we can detect your team or you make your first pick.
         </p>
       ) : (

@@ -209,10 +209,10 @@ export function SurvivalWorksheet() {
 
   return (
     <div
-      className="border-t-3 border-line"
+      className="border-t border-line"
     >
       <div className="pt-4">
-        <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
+        <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">
           Try it: how safe is this roster?
         </h3>
         <p className="mt-1 text-xs leading-relaxed text-ink-subtle">
@@ -248,8 +248,8 @@ export function SurvivalWorksheet() {
           />
         </div>
 
-        <div className="mt-4 border-y-[3px] border-line py-3">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+        <div className="mt-4 border-y border-line-soft py-3">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-subtle">
             In this invented league
           </p>
           {/* Only the one-line verdict is live. A region holding the whole
@@ -259,16 +259,16 @@ export function SurvivalWorksheet() {
             {pct(result.pWin)} percent of winning the league.
           </p>
           <dl className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
-            <div className="border-t-[3px] border-line px-3 py-2">
-              <dt className="text-[11px] uppercase tracking-[0.12em] text-ink-subtle">
+            <div className="border-t border-line-soft px-3 py-3">
+              <dt className="text-xs uppercase tracking-[0.12em] text-ink-subtle">
                 Chopped this week
               </dt>
               <dd className="font-mono text-base font-semibold tabular-nums text-accent">
                 {pct(result.pChopped)}%
               </dd>
             </div>
-            <div className="border-t-[3px] border-line px-3 py-2">
-              <dt className="text-[11px] uppercase tracking-[0.12em] text-ink-subtle">
+            <div className="border-t border-line-soft px-3 py-3">
+              <dt className="text-xs uppercase tracking-[0.12em] text-ink-subtle">
                 Weeks you last
               </dt>
               <dd className="font-mono text-base font-semibold tabular-nums text-ink">
@@ -278,8 +278,8 @@ export function SurvivalWorksheet() {
                 </span>
               </dd>
             </div>
-            <div className="border-t-[3px] border-line px-3 py-2">
-              <dt className="text-[11px] uppercase tracking-[0.12em] text-ink-subtle">
+            <div className="border-t border-line-soft px-3 py-3">
+              <dt className="text-xs uppercase tracking-[0.12em] text-ink-subtle">
                 Win the league
               </dt>
               <dd className="font-mono text-base font-semibold tabular-nums text-violet-ink">
@@ -347,8 +347,8 @@ export function SpendOrHold() {
   const complete = answered === CALLS.length;
 
   return (
-    <div className="border-t-[3px] border-line pt-4">
-      <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-violet-ink">
+    <div className="border-t border-line pt-4">
+      <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-violet-ink">
         Try it: spend or hold?
       </h3>
       <p className="mt-1 text-xs text-ink-subtle">
@@ -407,8 +407,8 @@ export function SpendOrHold() {
                 className={`mt-2 min-h-[1.5rem] text-sm leading-relaxed ${
                   choice === null
                     ? ""
-                    : `border-l-4 bg-ground px-3 py-2 ${
-                        isRight ? "border-line" : "border-line"
+                    : `border-l bg-ground px-3 py-2 ${
+                        isRight ? "border-line-soft" : "border-line-soft"
                       }`
                 }`}
               >
@@ -458,7 +458,7 @@ export function WeeklyChecklist() {
   const done = checked.filter(Boolean).length;
 
   return (
-    <fieldset className="border-t-[3px] border-line pt-4">
+    <fieldset className="border-t border-line pt-4">
       <legend className="px-1 text-sm font-semibold text-ink">The eight questions</legend>
       <p className="mt-1 text-xs text-ink-subtle">
         Nothing here is saved. Tick through it on the Tuesday a roster gets released, then close
@@ -538,10 +538,10 @@ export function SeasonLengthPicker() {
 
   return (
     <div
-      className="border-t-3 border-line"
+      className="border-t border-line"
     >
       <div className="pt-4">
-        <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
+        <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">
           Try it: when does my league end?
         </h3>
         <p className="mt-1 text-xs leading-relaxed text-ink-subtle">
@@ -561,24 +561,24 @@ export function SeasonLengthPicker() {
           />
         </div>
 
-        <div className="mt-4 border-y-[3px] border-line py-3">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+        <div className="mt-4 border-y border-line-soft py-3">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-subtle">
             What that size means
           </p>
           <p aria-live="polite" aria-atomic="true" className="mt-1 text-base font-semibold text-ink">
             {verdict}
           </p>
           <dl className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
-            <div className="border-t-[3px] border-line px-3 py-2">
-              <dt className="text-[11px] uppercase tracking-[0.12em] text-ink-subtle">
+            <div className="border-t border-line-soft px-3 py-3">
+              <dt className="text-xs uppercase tracking-[0.12em] text-ink-subtle">
                 Weeks of chopping
               </dt>
               <dd className="font-mono text-base font-semibold tabular-nums text-accent">
                 {out.chopsToOneLeft}
               </dd>
             </div>
-            <div className="border-t-[3px] border-line px-3 py-2">
-              <dt className="text-[11px] uppercase tracking-[0.12em] text-ink-subtle">
+            <div className="border-t border-line-soft px-3 py-3">
+              <dt className="text-xs uppercase tracking-[0.12em] text-ink-subtle">
                 {out.shape === "needs-a-decider" ? "Alive at the end" : "Last chop"}
               </dt>
               <dd className="font-mono text-base font-semibold tabular-nums text-ink">
@@ -587,8 +587,8 @@ export function SeasonLengthPicker() {
                   : `Week ${out.lastChopWeek}`}
               </dd>
             </div>
-            <div className="border-t-[3px] border-line px-3 py-2">
-              <dt className="text-[11px] uppercase tracking-[0.12em] text-ink-subtle">
+            <div className="border-t border-line-soft px-3 py-3">
+              <dt className="text-xs uppercase tracking-[0.12em] text-ink-subtle">
                 NFL weeks unused
               </dt>
               <dd className="font-mono text-base font-semibold tabular-nums text-violet-ink">

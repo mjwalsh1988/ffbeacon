@@ -247,15 +247,14 @@ export default async function LeaguePositionalWarPage({
             The heading is an h2; the masthead above owns this page's h1. */}
         <section
           aria-labelledby="war-intro"
-          className="border-t-[3px] border-line pt-4"
         >
           <p className="ss-kicker">
             Where the scarcity is
           </p>
-          <h2 id="war-intro" className="mt-1 text-xl font-semibold text-ink sm:text-2xl">
+          <h2 id="war-intro" className="ss-display mt-2 text-[28px] text-ink sm:text-[32px]">
             Positional WAR
           </h2>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
+          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-ink-muted">
             Positional WAR estimates how many extra matchups a player should help you win,
             compared with a replacement player. A replacement player is the best one at his
             position who would not make a starting lineup anywhere in this league.
@@ -429,7 +428,7 @@ async function UpgradeWhatIfSection({
  */
 function UpgradeSkeleton() {
   return (
-    <div role="status" aria-live="polite" className="border-t-3 border-line pt-4">
+    <div role="status" aria-live="polite">
       <p className="text-sm text-ink-muted">Loading the upgrade check</p>
     </div>
   );
@@ -444,7 +443,6 @@ function WarSkeleton() {
     <div
       role="status"
       aria-live="polite"
-      className="border-t-3 border-line pt-4"
     >
       <p className="text-sm text-ink-muted">Loading Positional WAR</p>
       <div aria-hidden="true" className="mt-4 h-72 animate-pulse motion-reduce:animate-none bg-wash" />

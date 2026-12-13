@@ -58,7 +58,7 @@ export function ManagerSearchForm({ defaultHandle = "" }: { defaultHandle?: stri
       noValidate
       className="ss-form-box"
     >
-      <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
+      <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
         <div>
           <label htmlFor="manager-handle" className="ss-field-label">
             Sleeper handle

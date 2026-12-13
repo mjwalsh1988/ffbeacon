@@ -64,9 +64,9 @@ function ReliabilityList({
       {rows.length === 0 ? (
         <p className="mt-3 text-sm text-ink-muted">{empty}</p>
       ) : (
-        <ol role="list" className="mt-1 divide-y divide-line">
+        <ol role="list" className="mt-1 divide-y divide-line-soft">
           {rows.map((r) => (
-            <li key={r.id} className="flex items-start gap-3 py-2.5">
+            <li key={r.id} className="flex items-start gap-3 py-3">
               <span className="mt-1.5">
                 <PlayerAvatar position={r.position} sleeperId={r.sleeperId} team={r.team} size={36} />
               </span>
@@ -84,7 +84,7 @@ function ReliabilityList({
                   {r.beats} of {r.graded}
                   <span className="sr-only"> weeks beat</span>
                 </p>
-                <p className="mt-0.5 text-[11px] text-ink-subtle">Projected {r.averageProjected.toFixed(1)} a week</p>
+                <p className="mt-1 text-xs text-ink-subtle">Projected {r.averageProjected.toFixed(1)} a week</p>
                 <p className="mt-0.5">
                   <DiffChip value={r.averageDiff} context="a week against the projection, on average" />
                 </p>
@@ -111,7 +111,7 @@ export function ProjectionReportPanel({
   const bestWeek = [...report.byWeek].sort((a, b) => (b.beatRate ?? 0) - (a.beatRate ?? 0))[0];
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {pooled && pooled.beatRate !== null && (
         <p className="text-sm leading-relaxed text-ink-muted">
           Across {pooled.graded.toLocaleString("en-US")} player weeks this season, players met or beat their{" "}
@@ -159,7 +159,7 @@ export function ProjectionReportPanel({
                     {positionLabel(g.position)}
                   </th>
                   <td>
-                    <span className="flex items-center gap-2.5">
+                    <span className="flex items-center gap-3">
                       <span className="ss-display w-12 shrink-0 text-[22px] text-ink">
                         {percent(g.beatRate)}
                       </span>
@@ -194,14 +194,14 @@ export function ProjectionReportPanel({
             {report.byWeek.map((w) => (
               <li key={w.week} className="flex min-w-0 flex-1 flex-col items-center gap-1">
                 <span className="font-mono text-xs font-semibold tabular-nums text-ink">{percent(w.beatRate)}</span>
-                <span aria-hidden="true" className="flex h-24 w-full max-w-[2.75rem] items-end border-2 border-line">
+                <span aria-hidden="true" className="flex h-24 w-full max-w-[2.75rem] items-end border border-line">
                   <span
                     className="block w-full bg-ink"
                     style={{ height: `${Math.max(4, Math.round((w.beatRate ?? 0) * 100))}%` }}
                   />
                 </span>
-                <span className="text-[11px] text-ink-subtle">
-                  <span className="sr-only">in </span>Week {w.week}
+                <span className="text-xs text-ink-subtle">
+                  <span className="sr-only">in</span>Week {w.week}
                 </span>
               </li>
             ))}

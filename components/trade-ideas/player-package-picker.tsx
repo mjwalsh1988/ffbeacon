@@ -210,7 +210,7 @@ export function PlayerPackagePicker({
         // find out why the control vanished from their tab order. The sentence
         // that replaces it is also spoken by `add`, so a reader who never sees
         // this paragraph still hears what happened.
-        <p className="border-b border-line py-2.5 text-sm text-ink-muted">
+        <p className="border-b border-line-soft py-3 text-sm text-ink-muted">
           {`That is ${max} players, which is as many as one side can name. Remove one to swap it for somebody else.`}
         </p>
       ) : (

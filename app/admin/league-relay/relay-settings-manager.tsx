@@ -334,7 +334,7 @@ function Group({
   children: React.ReactNode;
 }) {
   return (
-    <fieldset className="border-t-3 border-line pt-4">
+    <fieldset className="border-t border-line-soft pt-4">
       <legend className="px-1 text-sm font-semibold text-ink">{legend}</legend>
       {note && <p className="mb-4 max-w-2xl text-xs leading-relaxed text-ink-muted">{note}</p>}
       <div className="space-y-4">{children}</div>
@@ -369,7 +369,7 @@ function Toggle({
         <span className="text-sm text-ink">{label}</span>
       </label>
       {hint && (
-        <p id={hintId} className="ml-8 text-[11px] leading-relaxed text-ink-subtle">
+        <p id={hintId} className="ml-8 text-xs leading-relaxed text-ink-subtle">
           {hint}
         </p>
       )}
@@ -431,7 +431,7 @@ function NumberField({
         className={inputCls}
       />
       {hint && (
-        <p id={hintId} className="mt-1 text-[11px] leading-relaxed text-ink-subtle">
+        <p id={hintId} className="mt-1 text-xs leading-relaxed text-ink-subtle">
           {hint}
         </p>
       )}
@@ -476,7 +476,7 @@ function WebhookSelect({
           </option>
         ))}
       </select>
-      <p id={hintId} className="mt-1 text-[11px] leading-relaxed text-ink-subtle">
+      <p id={hintId} className="mt-1 text-xs leading-relaxed text-ink-subtle">
         {hint}
       </p>
     </div>
@@ -514,7 +514,7 @@ function WeekdaySelect({
           </option>
         ))}
       </select>
-      <p id={hintId} className="mt-1 text-[11px] leading-relaxed text-ink-subtle">
+      <p id={hintId} className="mt-1 text-xs leading-relaxed text-ink-subtle">
         {hint}
       </p>
     </div>
@@ -559,7 +559,7 @@ function HourSelect({
           </option>
         ))}
       </select>
-      <p id={hintId} className="mt-1 text-[11px] leading-relaxed text-ink-subtle">
+      <p id={hintId} className="mt-1 text-xs leading-relaxed text-ink-subtle">
         {hint}
       </p>
     </div>
@@ -601,7 +601,7 @@ function SnarkSlider({ value, onChange }: { value: number; onChange: (n: number)
         onChange={(e) => onChange(Number(e.target.value))}
         className="mt-2 min-h-11 w-full accent-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       />
-      <p id={hintId} className="mt-1 text-[11px] leading-relaxed text-ink-subtle">
+      <p id={hintId} className="mt-1 text-xs leading-relaxed text-ink-subtle">
         {describe(value)} Lines above the setting are never drawn, so turning it down
         yields a straight report built from the same figures, not a different feature.
       </p>
@@ -666,12 +666,12 @@ function RoleIds({ ids, onChange }: { ids: string[]; onChange: (ids: string[]) =
         placeholder="e.g. 123456789012345678"
         className={inputCls}
       />
-      <p id={hintId} className="mt-1 text-[11px] leading-relaxed text-ink-subtle">
+      <p id={hintId} className="mt-1 text-xs leading-relaxed text-ink-subtle">
         Comma separated. Only the roles listed here can be pinged; @everyone and @here
         are refused by the client no matter what the message says.
       </p>
       {bad && (
-        <p id={errorId} role="alert" className="mt-1 text-[11px] leading-relaxed text-signal-danger">
+        <p id={errorId} role="alert" className="mt-1 text-xs leading-relaxed text-signal-danger">
           {bad}
         </p>
       )}

@@ -463,7 +463,7 @@ export default async function AboutPage() {
             </p>
           </div>
 
-          <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
             <Link
               href="/donate"
               className="ss-btn"
@@ -479,13 +479,13 @@ export default async function AboutPage() {
         </Panel>
 
         <Panel eyebrow="Founder" title="Who builds it">
-          <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center sm:gap-6">
+          <div className="flex flex-col items-start gap-6 sm:flex-row sm:items-center sm:gap-6">
             <Link
               href="/author/michael"
               aria-label="Read Michael's full story on the author page"
               className="shrink-0 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-focus"
             >
-              <span aria-hidden="true" className="block border-2 border-line">
+              <span aria-hidden="true" className="block border border-line">
                 <AuthorPortrait size={112} />
               </span>
             </Link>
@@ -546,7 +546,7 @@ function ReadingColumn({
 }) {
   return (
     <PageBody>
-      <div className="max-w-[780px] space-y-12">
+      <div className="space-y-12">
         {children}
         <aside aria-label={railLabel} className="space-y-12">
           {rail}
@@ -570,10 +570,10 @@ function GapCard({
 }) {
   const color = accent === "purple" ? "text-violet-ink" : "text-accent";
   return (
-    <article className="border-b border-line pb-6">
+    <article className="border-b border-line-soft pb-6">
       <Icon aria-hidden="true" className={`h-5 w-5 ${color}`} />
-      <h3 className="mt-3 text-[22px] font-bold leading-snug text-ink">{title}</h3>
-      <p className="mt-1.5 text-[18px] leading-[1.6] text-ink-muted">{body}</p>
+      <h3 className="ss-display mt-3 text-[22px] text-ink sm:text-[24px]">{title}</h3>
+      <p className="mt-2 text-[18px] leading-[1.6] text-ink-muted">{body}</p>
     </article>
   );
 }
@@ -589,11 +589,11 @@ function PracticeItem({
   body: string;
 }) {
   return (
-    <li className="flex items-start gap-3 border-b border-line py-3.5">
+    <li className="flex items-start gap-3 border-b border-line-soft py-4">
       <Icon aria-hidden="true" className="mt-1 h-5 w-5 shrink-0 text-accent" />
       <span className="min-w-0">
         <span className="block text-[17px] font-bold text-ink">{title}</span>
-        <span className="mt-0.5 block text-[16px] leading-normal text-ink-muted">{body}</span>
+        <span className="mt-1 block text-[16px] leading-normal text-ink-muted">{body}</span>
       </span>
     </li>
   );

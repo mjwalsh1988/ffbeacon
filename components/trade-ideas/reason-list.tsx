@@ -112,7 +112,7 @@ export function ReasonList({
                 key={reason.kind + reason.label}
                 // A ruled row, not a card: a 1 px rule opens each reason and the
                 // word (Helps, Note, Costs) carries the direction, not a tint.
-                className="border-t border-line py-3"
+                className="border-t border-line-soft py-3"
               >
                 <p
                   className={`ss-label flex items-center gap-1.5 font-bold ${tone.text}`}
@@ -133,8 +133,8 @@ export function ReasonList({
       )}
 
       {caveats.length > 0 && (
-        <section aria-label="Worth knowing" className="mt-5">
-          <h4 className="ss-kicker flex items-center gap-1.5 border-t-3 border-line pt-3">
+        <section aria-label="Worth knowing" className="mt-6">
+          <h4 className="ss-kicker flex items-center gap-1.5 border-t border-line-soft pt-3">
             <Info aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
             Worth knowing
           </h4>

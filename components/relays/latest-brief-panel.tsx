@@ -45,13 +45,13 @@ export function LatestBriefPanel({
   return (
     <section
       aria-labelledby="latest-brief-heading"
-      className="mb-6 border-t-[3px] border-line p-5 sm:p-6"
+      className="mb-12"
     >
       <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-violet-ink">
         <BookOpen aria-hidden="true" className="h-3.5 w-3.5" />
         Latest Brief
       </p>
-      <Heading id="latest-brief-heading" className="mt-2 text-xl font-semibold leading-snug tracking-tight text-ink sm:text-2xl">
+      <Heading id="latest-brief-heading" className="ss-display mt-2 min-w-0 text-[28px] text-ink sm:text-[32px]">
         <Link
           href={`/brief/${brief.slug}`}
           className="hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
@@ -59,7 +59,7 @@ export function LatestBriefPanel({
           {brief.title}
         </Link>
       </Heading>
-      <p className="mt-2 text-xs text-ink-subtle">
+      <p className="mt-4 text-xs text-ink-subtle">
         {brief.publishedAt && (
           <>
             Published <time dateTime={brief.publishedAt}>{formatEasternDate(brief.publishedAt)}</time>
@@ -67,10 +67,10 @@ export function LatestBriefPanel({
         )}
         {period && <>{brief.publishedAt ? ". " : ""}{period}.</>}
       </p>
-      {brief.tlDr && <p className="mt-3 text-sm leading-relaxed text-ink-muted sm:text-base">{brief.tlDr}</p>}
+      {brief.tlDr && <p className="mt-3 max-w-[65ch] text-[17px] leading-relaxed text-ink-muted">{brief.tlDr}</p>}
       <Link
         href={`/brief/${brief.slug}`}
-        className="mt-4 inline-flex min-h-11 items-center gap-1.5 bg-violet px-4 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="ss-btn ss-btn-violet mt-6"
       >
         Read the Brief
         <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />

@@ -23,7 +23,7 @@ export function ArticleCard({ article }: { article: FeedArticle }) {
   return (
     <Link
       href={`/brief/${article.slug}`}
-      className="group flex h-full flex-col border-b border-line py-5 hover:bg-wash"
+      className="group flex h-full flex-col border-b border-line-soft py-4 hover:bg-wash"
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="ss-kicker">
@@ -34,17 +34,17 @@ export function ArticleCard({ article }: { article: FeedArticle }) {
         )}
       </div>
 
-      <h3 className="mt-2 text-[26px] font-bold leading-tight tracking-tight text-ink group-hover:underline">
+      <h3 className="mt-2 min-w-0 break-words text-[22px] font-bold leading-snug tracking-tight text-ink group-hover:underline sm:text-[24px]">
         {article.title}
       </h3>
 
       {article.tlDr && (
-        <p className="mt-2 line-clamp-3 flex-1 text-[17px] leading-normal text-ink-muted">
+        <p className="mt-3 line-clamp-3 flex-1 text-[17px] leading-relaxed text-ink-muted">
           {article.tlDr}
         </p>
       )}
 
-      <span className="mt-4 inline-flex items-center gap-1.5 text-[15px] font-bold text-ink">
+      <span className="mt-4 inline-flex items-center gap-2 text-[15px] font-bold text-ink">
         Read article
         <ArrowRight
           aria-hidden="true"

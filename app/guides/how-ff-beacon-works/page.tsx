@@ -244,7 +244,7 @@ function TheShortVersion() {
   return (
     <section
       aria-labelledby="short-version"
-      className="border-t-3 border-line"
+      className="border-t border-line"
     >
       <div className="pt-4">
         <h2

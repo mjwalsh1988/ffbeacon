@@ -189,7 +189,7 @@ export default async function LeaguePulsePage({
         suppressHydrationWarning
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(webApplicationLd) }}
       />
-      <PageBody width="tool">
+      <PageBody>
         {/* The "sign in to save" sentence is only true for a reader who has
             nothing saved. Saying it to someone whose handle is already on file
             sends them to a page to do a thing they did. */}
@@ -225,7 +225,7 @@ export default async function LeaguePulsePage({
               {pageError && (
                 <p
                   role="alert"
-                  className="mt-3 border-l-4 border-signal-danger pl-3 text-[15px] font-semibold text-signal-danger"
+                  className="mt-4 border-l-2 border-signal-danger pl-3 text-[15px] font-semibold text-signal-danger"
                 >
                   {pageError}
                 </p>
@@ -274,7 +274,7 @@ export default async function LeaguePulsePage({
                 {pageError && (
                   <p
                     role="alert"
-                    className="mt-5 border-l-4 border-signal-danger pl-3 text-[15px] font-semibold text-signal-danger"
+                    className="mt-6 border-l-2 border-signal-danger pl-3 text-[15px] font-semibold text-signal-danger"
                   >
                     {pageError}
                   </p>

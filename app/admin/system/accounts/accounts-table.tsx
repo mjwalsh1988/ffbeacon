@@ -99,8 +99,8 @@ function Stat({
   alert?: boolean;
 }) {
   return (
-    <div className="border-t-3 border-line pt-4">
-      <dt className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-ink-subtle">
+    <div className="border-t border-line-soft pt-4">
+      <dt className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-ink-subtle">
         <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
         {label}
       </dt>
@@ -123,7 +123,7 @@ function Stat({
 function When({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[11px] font-medium uppercase tracking-wide text-ink-subtle">{label}</dt>
+      <dt className="text-xs font-medium uppercase tracking-wide text-ink-subtle">{label}</dt>
       <dd className="text-xs text-ink-muted">{children}</dd>
     </div>
   );
@@ -153,8 +153,8 @@ export function AccountsTable({
           <li key={record.user_id}>
             <article
               aria-labelledby={titleId}
-              className={`border-t-3 pt-4 ${
-                flagged ? "ss-tag ss-tag-flare" : "border-line"
+              className={`border-t pt-4 ${
+                flagged ? "border-flare-ink" : "border-line-soft"
               }`}
             >
               {/* Who, and the verdict. */}
@@ -223,7 +223,7 @@ export function AccountsTable({
               ) : null}
 
               {/* When. */}
-              <dl className="mt-4 grid grid-cols-1 gap-x-6 gap-y-2 border-t border-line pt-3 sm:grid-cols-3">
+              <dl className="mt-4 grid grid-cols-1 gap-x-6 gap-y-2 border-t border-line-soft pt-3 sm:grid-cols-3">
                 <When label="Signed up">
                   <span className="inline-flex items-center gap-1.5">
                     <CalendarPlus aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
@@ -250,7 +250,7 @@ export function AccountsTable({
                   {suspended ? "Details and lift suspension" : "Details and suspend"}
                   <span className="sr-only">{` for ${accountName}`}</span>
                 </summary>
-                <div className="mt-2 grid gap-4 sm:grid-cols-2 border-t-3 border-line pt-4">
+                <div className="mt-2 grid gap-4 sm:grid-cols-2 border-t border-line-soft pt-4">
                   <dl className="space-y-2">
                     <When label="Email domain">{record.email_domain ?? "Not recorded"}</When>
                     <When label="Network number">

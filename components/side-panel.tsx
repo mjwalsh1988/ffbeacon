@@ -148,7 +148,7 @@ export function SidePanel({
       />
       <div
         ref={panelRef}
-        className={`relative flex max-h-[85vh] w-full max-w-2xl flex-col border-x-2 border-t-6 border-line bg-ground text-ink transition-transform duration-300 ease-out motion-reduce:transition-none sm:h-full sm:max-h-none sm:border-x-0 sm:border-t-0 sm:border-l-2 ${DESKTOP_WIDTH[size]} ${
+        className={`relative flex max-h-[85vh] w-full max-w-2xl flex-col border border-line bg-ground text-ink transition-transform duration-300 ease-out motion-reduce:transition-none sm:h-full sm:max-h-none sm:border-y-0 sm:border-r-0 ${DESKTOP_WIDTH[size]} ${
           entered
             ? "translate-x-0 translate-y-0"
             : "translate-y-full sm:translate-y-0 sm:translate-x-full"
@@ -163,7 +163,7 @@ export function SidePanel({
           />
         </div>
 
-        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-line/70 px-5 py-4">
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-line-soft px-6 pb-4 pt-6">
           <div className="min-w-0">
             <h2
               id={labelId}
@@ -172,20 +172,20 @@ export function SidePanel({
               {title}
             </h2>
             {subtitle && (
-              <p className="mt-0.5 text-xs text-ink-muted">{subtitle}</p>
+              <p className="mt-2 text-sm text-ink-muted">{subtitle}</p>
             )}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close panel"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center border-2 border-line text-ink hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line text-ink hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <X aria-hidden="true" className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="ss-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">
+        <div className="ss-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain p-6">
           {children}
         </div>
       </div>

@@ -119,10 +119,10 @@ export function BidWorksheet() {
 
   return (
     <div
-      className="border-t-3 border-line"
+      className="border-t border-line"
     >
       <div className="pt-4">
-        <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
+        <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">
           Try it: build a bid ladder
         </h3>
         <p className="mt-1 text-xs text-ink-subtle">
@@ -214,30 +214,30 @@ export function BidWorksheet() {
         <div
           aria-live="polite"
           aria-atomic="true"
-          className="mt-4 border-y-[3px] border-line py-3"
+          className="mt-4 border-y border-line-soft py-3"
         >
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-subtle">
             Your ladder, with {budget} dollars left
           </p>
           <dl className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
-            <div className="border-t-[3px] border-line px-3 py-2">
-              <dt className="text-[11px] uppercase tracking-[0.12em] text-ink-subtle">
+            <div className="border-t border-line-soft px-3 py-3">
+              <dt className="text-xs uppercase tracking-[0.12em] text-ink-subtle">
                 Bid this
               </dt>
               <dd className="font-mono text-base font-semibold tabular-nums text-accent">
                 {likely} dollars
               </dd>
             </div>
-            <div className="border-t-[3px] border-line px-3 py-2">
-              <dt className="text-[11px] uppercase tracking-[0.12em] text-ink-subtle">
+            <div className="border-t border-line-soft px-3 py-3">
+              <dt className="text-xs uppercase tracking-[0.12em] text-ink-subtle">
                 To be sure
               </dt>
               <dd className="font-mono text-base font-semibold tabular-nums text-violet-ink">
                 {sure} dollars
               </dd>
             </div>
-            <div className="border-t-[3px] border-line px-3 py-2">
-              <dt className="text-[11px] uppercase tracking-[0.12em] text-ink-subtle">
+            <div className="border-t border-line-soft px-3 py-3">
+              <dt className="text-xs uppercase tracking-[0.12em] text-ink-subtle">
                 Walk away above
               </dt>
               <dd className="font-mono text-base font-semibold tabular-nums text-ink">
@@ -280,7 +280,7 @@ export function PreBidChecklist() {
   const done = checked.filter(Boolean).length;
 
   return (
-    <fieldset className="border-t-[3px] border-line pt-4">
+    <fieldset className="border-t border-line pt-4">
       <legend className="px-1 text-sm font-semibold text-ink">
         The eight questions
       </legend>

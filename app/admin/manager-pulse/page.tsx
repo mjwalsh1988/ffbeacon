@@ -17,11 +17,11 @@ export default async function ManagerPulseAdminPage() {
   return (
     <>
       <ManagerPulseSubnav />
-      <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
+      <div>
         <h1 className="ss-display text-[clamp(40px,5vw,64px)]">
           Manager Pulse settings
         </h1>
-        <p className="mt-2 max-w-2xl text-sm text-ink-muted">
+        <p className="mt-4 max-w-2xl text-sm text-ink-muted">
           These numbers govern what Manager Pulse fetches and what it is willing
           to claim. Saving does not recompute existing reports. Bumping the
           model version forces every report to rebuild on next view.

@@ -117,7 +117,7 @@ export function LeagueProjectionsPanel({
                 or one of the status tags.
               </p>
             ) : (
-              <ul role="list" className="border-t-3 border-line">
+              <ul role="list" className="border-t border-line-soft">
                 {visible.map((league) => (
                   <LeagueRow
                     key={league.sleeperLeagueId}
@@ -178,7 +178,7 @@ function Stat({
 }) {
   const Icon = tone === "plain" ? TrendingDown : Trophy;
   return (
-    <div className="border-t-3 border-line pt-2">
+    <div className="border-t border-line-soft pt-3">
       <dt className="ss-label text-ink-muted">{label}</dt>
       <dd className="mt-1 flex items-center gap-2">
         <Icon aria-hidden="true" className="h-7 w-7 shrink-0 text-ink" />
@@ -261,9 +261,9 @@ function LeagueRow({
 
 function EmptyState() {
   return (
-    <div className="border-t-3 border-line pt-4">
+    <div className="py-12">
       <p className="text-base font-bold text-ink">No projections yet.</p>
-      <p className="mt-1.5 text-base leading-normal text-ink-muted">
+      <p className="mt-2 text-base leading-relaxed text-ink-muted">
         A projected finish comes from Power Pulse, which only runs for leagues
         that have been synced. Press Sync all, or open a league, and its finish
         appears here. Opening this panel never starts a sync on its own.

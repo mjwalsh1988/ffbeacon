@@ -85,21 +85,21 @@ function NoTimelineGrid({ id, rows }: { id: string; rows: TimelineRow[] }) {
     { key: "other", label: "Other", rows: rows.filter((r) => !known.has((r.status ?? "").toLowerCase())) },
   ].filter((g) => g.rows.length > 0);
   return (
-    <div className="mt-4 border-t border-line pt-4">
+    <div className="mt-4 border-t border-line-soft pt-4">
       <h4 className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">{`No timeline given, ${rows.length} ${rows.length === 1 ? "player" : "players"}`}</h4>
       {groups.map((g) => (
         <div key={g.key} className="mt-3">
-          <p id={`block-${id}-${g.key}`} className="text-[11px] font-semibold uppercase tracking-wide text-accent">
+          <p id={`block-${id}-${g.key}`} className="text-xs font-semibold uppercase tracking-wide text-accent">
             {`${g.label}, ${g.rows.length}`}
           </p>
-          <ul role="list" aria-labelledby={`block-${id}-${g.key}`} className="mt-1.5 grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
+          <ul role="list" aria-labelledby={`block-${id}-${g.key}`} className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {g.rows
               .sort((a, b) => a.name.localeCompare(b.name))
               .map((r, i) => (
-                <li key={`${r.slug ?? r.name}-${i}`} className="flex min-h-11 items-center justify-between gap-2 border-b border-line py-1.5">
+                <li key={`${r.slug ?? r.name}-${i}`} className="flex min-h-11 items-center justify-between gap-2 border-b border-line-soft py-2">
                   <span className="min-w-0">
                     <span className="block break-words text-sm">{playerCell(r, true)}</span>
-                    {(r.position || r.team) && <span className="block text-[11px] text-ink-subtle">{[r.position, r.team].filter(Boolean).join(", ")}</span>}
+                    {(r.position || r.team) && <span className="block text-xs text-ink-subtle">{[r.position, r.team].filter(Boolean).join(", ")}</span>}
                   </span>
                   {r.relaySlug && (
                     <Link

@@ -84,11 +84,11 @@ export function SignalCheckTradeCard({
       // linear reader when they enter the card, rather than after every number
       // it qualifies, with no change to where it sits on screen.
       aria-describedby={isStartup ? noteId : undefined}
-      className={`border-line pb-6 ${isStartup ? "border-t-6" : "border-t-3"}`}
+      className="pb-6"
     >
       {/* Header: identity + timing + share. Eyebrow and date/share sit on one
           vertically-centered row; the week / status tags drop below. */}
-      <div className="border-b border-line py-3">
+      <div className="border-b border-line-soft py-3">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
           <p
             id={headingId}
@@ -151,7 +151,7 @@ export function SignalCheckTradeCard({
         )}
       </div>
 
-      <div className="space-y-5 py-5">
+      <div className="space-y-6 py-6">
         {/* Verdict hero. */}
         <div>
           <p className="ss-kicker">{view.resultLabel}</p>
@@ -203,7 +203,7 @@ export function SignalCheckTradeCard({
               <section
                 key={s.side}
                 aria-labelledby={`tx-${sleeperTransactionId}-side-${s.side}`}
-                className="border-t-3 border-line pt-3"
+                className="border-t border-line-soft pt-3"
               >
                 <div className="flex items-baseline justify-between gap-2">
                   <h4
@@ -246,7 +246,7 @@ export function SignalCheckTradeCard({
                           .join(", ")
                       : a.detail;
                     return (
-                      <li key={i} className="flex items-center gap-2.5">
+                      <li key={i} className="flex items-center gap-3">
                         <AssetGlyph
                           kind={kind}
                           sleeperId={m?.sleeperId ?? null}
@@ -417,7 +417,7 @@ function AssetGlyph({
     <span
       aria-hidden="true"
       title={name}
-      className="inline-flex h-8 w-8 shrink-0 items-center justify-center border-2 border-line text-ink"
+      className="inline-flex h-8 w-8 shrink-0 items-center justify-center border border-line text-ink"
     >
       <span className="text-[10px] font-semibold leading-none tracking-tight">
         {round ? (ORDINALS[round] ?? `R${round}`) : "PICK"}
@@ -466,7 +466,7 @@ function ExplainerCard({
   children: React.ReactNode;
 }) {
   return (
-    <div className="border-t border-line pt-3">
+    <div className="border-t border-line-soft pt-3">
       <p className="flex items-center gap-2 text-sm font-bold text-ink">
         <Icon aria-hidden="true" className="h-4 w-4" />
         {title}
@@ -528,7 +528,7 @@ function ValueBalance({
         } is favored.`;
 
   return (
-    <div className="border-t border-line pt-3">
+    <div className="border-t border-line-soft pt-3">
       <p className="ss-label font-semibold text-ink-subtle">Value balance</p>
       <div aria-hidden="true" className="mt-3 space-y-3">
         <Bar

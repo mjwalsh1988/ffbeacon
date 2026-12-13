@@ -55,7 +55,7 @@ export function GuideMasthead({
         {title}
       </h1>
       {chips.length > 0 && (
-        <div className="mt-5 flex flex-wrap items-center gap-2">
+        <div className="mt-4 flex flex-wrap items-center gap-2">
           {chips.map((chip) => (
             <span key={chip.label} className={`ss-tag ${CHIP_TONES[chip.tone ?? "plain"]}`}>
               {chip.label}
@@ -65,12 +65,12 @@ export function GuideMasthead({
       )}
       <div className="mt-6 flex flex-wrap items-start gap-x-14 gap-y-4">
         {description && (
-          <div className="min-w-0 flex-[2_1_520px] text-[22px] font-medium leading-[1.4]">
+          <div className="min-w-0 flex-[2_1_520px] text-[19px] font-medium leading-relaxed">
             {description}
           </div>
         )}
         {children && (
-          <div className="ss-label min-w-0 flex-[1_1_220px] border-t border-line pt-2.5 text-ink-muted">
+          <div className="ss-label min-w-0 flex-[1_1_220px] border-t border-line-soft pt-3 text-ink-muted">
             {children}
           </div>
         )}
@@ -82,7 +82,7 @@ export function GuideMasthead({
               <dt className="ss-label order-2 mt-1 text-ink-muted">{stat.label}</dt>
               <dd className="ss-display text-[44px] sm:text-[52px]">{stat.value}</dd>
               {stat.detail && (
-                <p className="mt-0.5 text-[13px] leading-tight text-ink-muted">{stat.detail}</p>
+                <p className="mt-1 text-[13px] text-ink-muted">{stat.detail}</p>
               )}
             </div>
           ))}

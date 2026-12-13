@@ -26,7 +26,6 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { ManagerRailSections } from "./manager-rail-sections";
-import { ManagerMobileNav } from "./manager-mobile-nav";
 
 /** The id the skip link and the report's opening heading share. */
 export const MANAGER_SHELL_MAIN_ID = "mp-report-start";
@@ -55,24 +54,21 @@ export function ManagerShell({
 
       <div className="w-full">
         <div className="min-w-0 flex-1">
-          <div className="border-b border-line">
-            <div className="px-4 py-4 sm:px-6 lg:px-8">
-              <Link
-                href="/tools/manager-pulse"
-                className="ss-link inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-ink"
-              >
-                <ArrowLeft aria-hidden="true" className="h-4 w-4" />
-                Manager Pulse
-              </Link>
-            </div>
+          <div className="ss-page pt-4">
+            <Link
+              href="/tools/manager-pulse"
+              className="ss-link inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-ink"
+            >
+              <ArrowLeft aria-hidden="true" className="h-4 w-4" />
+              Manager Pulse
+            </Link>
           </div>
 
-          <div id={MANAGER_SHELL_MAIN_ID} className="scroll-mt-6 px-4 pb-12 pt-4 sm:px-6 lg:px-8 lg:pt-6">
-            {/* Below lg there is no rail, so the report keeps a docking bar of
-                its own between the back link and the report body. It renders
-                nothing at lg, so the desktop spacing below is untouched. */}
-            <ManagerMobileNav />
-            <div className="mt-6">{children}</div>
+          {/* The report's sections are the section sub menu at every width
+              (components/app-shell/section-subnav.tsx): a sticky row across
+              the top below lg, a sticky sidebar from lg. */}
+          <div id={MANAGER_SHELL_MAIN_ID} className="ss-page scroll-mt-16 pb-24 pt-6 lg:pt-8">
+            {children}
           </div>
         </div>
       </div>

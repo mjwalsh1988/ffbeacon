@@ -110,9 +110,9 @@ export function RecentFormChart({ form }: { form: RecentForm | null | undefined 
 
   if (weeks.length === 0) {
     return (
-      <div className="border-t border-line pt-2.5">
+      <div className="border-t border-line-soft pt-3">
         <p className="ss-label font-semibold text-ink-subtle">Recent form</p>
-        <p className="mt-0.5 text-sm leading-snug text-ink-muted">Not enough graded weeks to chart yet.</p>
+        <p className="mt-1 text-sm leading-snug text-ink-muted">Not enough graded weeks to chart yet.</p>
       </div>
     );
   }
@@ -130,10 +130,10 @@ export function RecentFormChart({ form }: { form: RecentForm | null | undefined 
   const beat = graded.filter((w) => (w.actual as number) >= (w.projected as number)).length;
 
   return (
-    <div className="border-t border-line pt-2.5">
+    <div className="border-t border-line-soft pt-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
         <p className="ss-label font-semibold text-ink-subtle">Recent form</p>
-        <p className="text-[11px] text-ink-muted">{caption}</p>
+        <p className="text-xs text-ink-muted">{caption}</p>
       </div>
       {graded.length > 0 && (
         <p className="mt-1 text-xs text-ink-muted">
@@ -192,7 +192,7 @@ export function RecentFormChart({ form }: { form: RecentForm | null | undefined 
         </svg>
       </div>
 
-      <table className="mt-1 w-full table-fixed border-collapse text-[11px] leading-tight">
+      <table className="mt-1 w-full table-fixed border-collapse text-xs">
         <caption className="sr-only">Scored and projected points by week</caption>
         <thead>
           <tr>

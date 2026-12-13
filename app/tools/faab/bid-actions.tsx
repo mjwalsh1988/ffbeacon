@@ -69,7 +69,7 @@ export function BidActions({
   const imageHref = shareImageHref(view, goal);
 
   return (
-    <div className="border-t-3 border-line pt-4">
+    <div className="border-t border-line pt-6">
       <div className="flex flex-wrap gap-3">
         <button
           type="button"

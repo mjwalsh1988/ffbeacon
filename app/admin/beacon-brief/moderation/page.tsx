@@ -174,7 +174,7 @@ export default async function BeaconBriefModerationPage() {
       title="Moderation"
       description="Deleted source posts wait for you to retract or keep the Relay. Player and team names the curator could not confidently match wait for you to pick the right one (or dismiss) so news shows on the correct profile. Discord and deletion tasks that failed after every retry wait for you to retry or skip them. A Brief edition waiting for review is listed with a link to its page. Relays that failed the grounding check are reviewed on the Relays page."
     >
-      <div className="space-y-4">
+      <div className="ss-stack">
         <p className="text-sm text-ink-muted">
           {relayReviewCount === 0
             ? "No Relays are waiting for grounding review. "

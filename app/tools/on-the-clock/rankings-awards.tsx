@@ -240,7 +240,7 @@ function AwardCard({
   return (
     <article
       aria-labelledby={labelId}
-      className="flex h-full flex-col border-t-3 border-line pt-3"
+      className="flex h-full flex-col border-t border-line pt-3"
     >
       <div className="flex items-start gap-3">
         <span
@@ -289,7 +289,7 @@ function AwardCard({
             {/* The pick awards name a moment rather than a season, so the
                 player and the slot sit under the claimant. */}
             {award.pickHighlight && (
-              <p className="border-t border-line py-1.5 text-sm text-ink">
+              <p className="border-t border-line-soft py-2 text-sm text-ink">
                 <span className="font-semibold">
                   {award.pickHighlight.playerName}
                 </span>
@@ -316,7 +316,7 @@ function AwardCard({
 
 function ClaimantRow({ claimant }: { claimant: AwardClaimant }) {
   return (
-    <li className="flex items-center gap-2.5">
+    <li className="flex items-center gap-3">
       <span aria-hidden="true" className="shrink-0">
         <SleeperAvatar
           avatarId={claimant.avatar}

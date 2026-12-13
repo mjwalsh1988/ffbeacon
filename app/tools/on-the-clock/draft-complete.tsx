@@ -154,8 +154,8 @@ function Tile({
   wide?: boolean;
 }) {
   return (
-    <div className="border-t border-line py-4">
-      <div className="flex items-center gap-2.5">
+    <div className="border-t border-line-soft py-4">
+      <div className="flex items-center gap-3">
         <span
           aria-hidden="true"
           className={`flex h-5 w-5 shrink-0 items-center justify-center ${TILE_ACCENT[accent]}`}
@@ -169,7 +169,7 @@ function Tile({
       <p
         className={`mt-3 text-ink ${
           wide
-            ? "break-words text-lg font-bold leading-tight sm:text-xl"
+            ? "break-words text-lg font-bold sm:text-xl"
             : "ss-display text-5xl tabular-nums sm:text-6xl"
         }`}
       >
@@ -195,7 +195,7 @@ function PulseFeature({
   body: string;
 }) {
   return (
-    <li className="border-t border-line py-4">
+    <li className="border-t border-line-soft py-4">
       <span
         aria-hidden="true"
         className="flex h-6 w-6 items-center justify-center text-accent"
@@ -392,12 +392,12 @@ export function DraftComplete({
   }
 
   return (
-    <section aria-labelledby="otc-draft-complete-title" className="space-y-5">
+    <section aria-labelledby="otc-draft-complete-title" className="space-y-6">
       {/* ---- 1. THE HERO. The grade, at the size the grade deserves. ---- */}
-      <div className="border-t-6 border-line pt-5">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <p className="ss-kicker flex items-center gap-2.5">
+            <p className="ss-kicker flex items-center gap-3">
               <span
                 aria-hidden="true"
                 className="flex h-5 w-5 shrink-0 items-center justify-center"
@@ -439,7 +439,7 @@ export function DraftComplete({
             <div
               role="status"
               aria-busy="true"
-              className="flex shrink-0 items-center justify-center gap-2.5 py-4 text-sm text-ink-muted sm:min-w-[178px]"
+              className="flex shrink-0 items-center justify-center gap-3 py-4 text-sm text-ink-muted sm:min-w-[178px]"
             >
               <Loader2
                 aria-hidden="true"
@@ -464,8 +464,8 @@ export function DraftComplete({
           </div>
 
           {myGrade?.review ? (
-            <div className="mt-4 border-t-3 border-line py-4">
-              <p className="ss-label flex items-center gap-2.5 text-violet-ink">
+            <div className="mt-4 py-4">
+              <p className="ss-label flex items-center gap-3 text-violet-ink">
                 <span
                   aria-hidden="true"
                   className="flex h-5 w-5 shrink-0 items-center justify-center"
@@ -489,13 +489,13 @@ export function DraftComplete({
         helper="Four views of the two hours you just spent, all built from the frozen board."
         headingLevel={3}
       >
-        <div className="grid gap-2.5 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2">
           {LOOK_BACK.map(({ view, label, detail, Icon }) => (
             <button
               key={view}
               type="button"
               onClick={() => onGoToView(view)}
-              className="group flex min-h-11 items-center gap-3 border-t border-line py-3.5 text-left hover:bg-wash"
+              className="group flex min-h-11 items-center gap-3 border-t border-line-soft py-3.5 text-left hover:bg-wash"
             >
               <span
                 aria-hidden="true"
@@ -534,10 +534,10 @@ export function DraftComplete({
               distance the biggest thing on it. ---- */}
       <section
         aria-labelledby="otc-draft-complete-pulse-title"
-        className="border-t-6 border-line pt-5"
+        className="ss-section"
       >
         <div>
-          <p className="ss-kicker flex items-center gap-2.5">
+          <p className="ss-kicker flex items-center gap-3">
             <span
               aria-hidden="true"
               className="h-4 w-1 shrink-0 bg-violet"
@@ -571,7 +571,7 @@ export function DraftComplete({
               players is now on IR has a reason to open the page today rather
               than in September. */}
           {changedSinceDraft !== null && changedSinceDraft > 0 ? (
-            <p className="mt-6 flex items-start gap-3 border-t border-line py-4 text-base leading-relaxed text-ink">
+            <p className="mt-6 flex items-start gap-3 border-t border-line-soft py-4 text-base leading-relaxed text-ink">
               <ShieldAlert
                 aria-hidden="true"
                 className="mt-0.5 h-5 w-5 shrink-0 text-signal-warning"
@@ -587,7 +587,7 @@ export function DraftComplete({
             </p>
           ) : null}
 
-          <div className="mt-7 flex flex-col gap-3 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-8 flex flex-col gap-3 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
             <Link
               href={leagueHref ?? "/tools/league-pulse"}
               className="ss-btn ss-btn-violet"

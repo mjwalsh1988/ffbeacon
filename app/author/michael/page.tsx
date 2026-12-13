@@ -119,7 +119,7 @@ export default async function AuthorMichaelPage() {
             },
           ]}
         >
-          <span aria-hidden="true" className="block w-fit border-2 border-line">
+          <span aria-hidden="true" className="block w-fit border border-line">
             <AuthorPortrait size={112} />
           </span>
         </PageMasthead>
@@ -462,7 +462,7 @@ function FactCard({
   accent: "purple" | "cyan";
 }) {
   return (
-    <li className="border-b border-line py-4">
+    <li className="border-b border-line-soft py-4">
       <IconMark icon={Icon} accent={accent} />
       <p className="mt-2 text-[22px] font-bold leading-snug text-ink">{value}</p>
       <p className="mt-1 text-[16px] leading-normal text-ink-muted">{label}</p>
@@ -482,9 +482,9 @@ function ToolCard({
   accent: "purple" | "cyan";
 }) {
   return (
-    <li className="border-b border-line py-4">
+    <li className="border-b border-line-soft py-4">
       <IconMark icon={Icon} accent={accent} />
-      <h3 className="mt-2 text-[22px] font-bold leading-snug text-ink">{title}</h3>
+      <h3 className="ss-display mt-2 text-[22px] text-ink sm:text-[24px]">{title}</h3>
       <p className="mt-1 text-[16px] leading-normal text-ink-muted">{body}</p>
     </li>
   );
@@ -521,7 +521,7 @@ function ReadingColumn({
 }) {
   return (
     <PageBody>
-      <div className="max-w-[780px] space-y-12">
+      <div className="space-y-12">
         {children}
         <aside aria-label={railLabel} className="space-y-12">
           {rail}

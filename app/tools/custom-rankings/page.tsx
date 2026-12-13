@@ -79,16 +79,16 @@ export default async function CustomRankingsPage({
           ),
         }}
       />
-      <PageBody width="tool">
+      <PageBody>
         {/* The page opens on the builder: a compact title, then the control.
             The intro copy and the site figures follow it. */}
-        <header className="ss-rule-page pt-3">
+        <header>
           <p className="ss-kicker">Tools</p>
           <h1 className="ss-display mt-2 text-[clamp(32px,5vw,52px)]">
             Build your own fantasy football rankings
           </h1>
         </header>
-        <div className="mt-6">
+        <div className="mt-8">
           <Suspense fallback={<SectionLoadingCard section="Rankings builder" message="Loading your boards and the rankings to start from" />}>
             <Builder
               boardParam={params.board}
@@ -97,11 +97,11 @@ export default async function CustomRankingsPage({
             />
           </Suspense>
         </div>
-        <div className="ss-section mt-12 max-w-3xl">
-          <p className="text-[17px] leading-normal text-ink-muted">
+        <div className="ss-section mt-12 max-w-3xl md:mt-16">
+          <p className="text-[17px] leading-relaxed text-ink-muted">
             Beacon Ranker asks you about two players at a time and builds your custom rankings from the answers. Start from FF Beacon&apos;s rankings or another source, draw tiers, and share the board.
           </p>
-          <ul className="mt-3 flex flex-wrap gap-2">
+          <ul className="mt-4 flex flex-wrap gap-2">
             {chips.map((chip) => (
               <li key={chip} className="ss-tag">
                 {chip}
@@ -126,7 +126,7 @@ export default async function CustomRankingsPage({
 async function Written() {
   const settings = await loadRankingBuilderSettings(createAdminClient());
   return (
-    <div className="mt-12">
+    <div className="mt-12 md:mt-16">
       <WrittenSections
         winsBeforePrompt={settings.builder.winsBeforePrompt}
         guestCapMulti={settings.guests.capMulti}

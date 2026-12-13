@@ -143,13 +143,13 @@ export default async function MyBeaconDashboardPage() {
   const showOrders = settings.placements.myBeaconTile;
   const yours = showOrders ? [...YOURS, ORDERS_TILE] : YOURS;
   return (
-    <div className="space-y-6">
+    <div className="ss-stack">
       <Panel
         eyebrow="Yours"
         title="What you have here"
         helper="The surfaces that hold something of yours."
       >
-        <div className="grid gap-2 lg:grid-cols-3">
+        <div className="grid gap-x-8 lg:grid-cols-2">
           {yours.map((item) => (
             <LinkTile key={item.href} {...item} />
           ))}
@@ -162,7 +162,7 @@ export default async function MyBeaconDashboardPage() {
         title="Jump straight to the tools"
         helper="Every one of these follows the format and source in your rail."
       >
-        <div className="grid gap-2 lg:grid-cols-2 2xl:grid-cols-3">
+        <div className="grid gap-x-8 lg:grid-cols-2">
           {TOOLS.map((item) => (
             <LinkTile key={item.href} {...item} />
           ))}
@@ -176,9 +176,9 @@ export default async function MyBeaconDashboardPage() {
       >
         <ul role="list" className="grid gap-x-8 sm:grid-cols-3">
           {COMING_SOON.map((item) => (
-            <li key={item.title} className="border-b border-line py-3.5">
+            <li key={item.title} className="border-b border-line-soft py-4">
               <p className="ss-label text-ink-subtle">Coming soon</p>
-              <h3 className="mt-1.5 text-[17px] font-bold text-ink">{item.title}</h3>
+              <h3 className="mt-1 text-[18px] font-bold text-ink">{item.title}</h3>
               <p className="mt-1 text-[15px] leading-normal text-ink-muted">{item.body}</p>
             </li>
           ))}
@@ -186,7 +186,7 @@ export default async function MyBeaconDashboardPage() {
       </Panel>
 
       <Panel eyebrow="Games" title="When the roster can wait">
-        <div className="grid gap-2 lg:grid-cols-2">
+        <div className="grid gap-x-8 lg:grid-cols-2">
           <LinkTile
             href="/games/signal-scout"
             icon={Radar}
@@ -207,7 +207,7 @@ export default async function MyBeaconDashboardPage() {
         <h2 id="signout-heading" className="sr-only">
           Sign out
         </h2>
-        <div className="flex flex-wrap items-center justify-between gap-4 border-t-3 border-line pt-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6">
           <p className="text-[15px] text-ink-muted">Done for the day? End your session.</p>
           <form action="/auth/signout" method="post">
             <button type="submit" className="ss-btn ss-btn-outline ss-btn-sm">

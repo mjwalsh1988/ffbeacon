@@ -29,7 +29,7 @@ export function StatsCompare({ players }: { players: PlayerStatsPayload[] }) {
 
   if (allSeasons.length === 0) {
     return (
-      <div className="border-t-3 border-line pt-4 text-sm text-ink-muted">
+      <div className="py-12 text-sm text-ink-muted">
         We don&apos;t have any statistical history on file for {listNames(players)} yet.
       </div>
     );
@@ -76,7 +76,7 @@ function SeasonTotals({
   return (
     <section
       aria-labelledby="season-totals-heading"
-      className="border-t-3 border-line pt-4"
+      className="border-t border-line pt-6"
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -176,7 +176,7 @@ function WeeklyBreakdown({
   return (
     <section
       aria-labelledby="weekly-heading"
-      className="border-t-3 border-line pt-4"
+      className="border-t border-line pt-6"
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -345,7 +345,7 @@ function ValueCell({
         {text}
       </p>
       {isBest && <span className="ss-tag ss-tag-ink uppercase">Best</span>}
-      {sub && <p className="text-[10px] text-ink-subtle">{sub}</p>}
+      {sub && <p className="text-xs text-ink-subtle">{sub}</p>}
     </div>
   );
 }

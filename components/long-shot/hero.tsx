@@ -18,7 +18,7 @@ export function LongShotHero({
   streak: number;
 }) {
   return (
-    <header className="border-t-6 border-line pt-4">
+    <header>
       <p className="ss-kicker flex items-center gap-2">
         <LongShotMark size={28} />
         Daily rarity game

@@ -43,7 +43,7 @@ export function Panel({
     <section
       id={id}
       aria-labelledby={titleId}
-      className={`border-t-3 border-line pt-3.5 ${className}`}
+      className={`ss-section ${className}`}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">

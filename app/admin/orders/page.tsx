@@ -73,13 +73,13 @@ export default async function AdminOrdersPage({
       : EMPTY[view];
 
   return (
-    <div className="mx-auto max-w-7xl">
+    <div>
       <p className="ss-kicker">Orders</p>
       <h1 className="ss-display text-[clamp(40px,5vw,64px)] mt-1">Orders</h1>
-      <p className="mt-2 max-w-2xl text-sm text-ink-muted">Every purchase, where it is, and what is due.</p>
+      <p className="mt-4 max-w-2xl text-sm text-ink-muted">Every purchase, where it is, and what is due.</p>
       <OrdersSubnav />
 
-      <dl className="mt-6 grid grid-cols-2 gap-x-4 gap-y-6 border-t border-line pt-6 sm:grid-cols-3 lg:grid-cols-6">
+      <dl className="mt-6 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-6">
         <FigureTile
           label="Needs attention"
           value={figures.attention}

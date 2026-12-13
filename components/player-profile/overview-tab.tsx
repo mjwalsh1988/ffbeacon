@@ -202,7 +202,7 @@ export async function OverviewTab({
   return (
     <PageBody>
       {summary && (
-        <p className="mb-3 text-sm leading-relaxed text-ink-muted">{summary}</p>
+        <p className="mb-4 text-sm leading-relaxed text-ink-muted">{summary}</p>
       )}
       {/* Beside the rank figure above: where Beacon Ranker users put him (only
           once his format's community board has published), and the builder. */}
@@ -219,8 +219,8 @@ export async function OverviewTab({
           Rank him yourself
         </Link>
       </p>
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="min-w-0 space-y-6">
+      <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="ss-stack min-w-0">
           <QuickNews article={article} playerName={playerName} />
           <InjuryStatus player={player} playerName={playerName} />
           <PlayerBioOverview player={player} />

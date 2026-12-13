@@ -325,7 +325,7 @@ export async function PositionalWarPanel({
         action={<WarAxisToggle mode={axisMode} />}
       >
         {hasDefense ? (
-          <div className="space-y-10">
+          <div className="space-y-12">
             <section aria-labelledby="positional-war-offense">
               <h3 id="positional-war-offense" className="text-base font-semibold text-ink">
                 Offense
@@ -414,7 +414,7 @@ export async function PositionalWarPanel({
           position.curve.map((row) => ({ position: position.position, row })),
         );
         return (
-      <div key={group.key} className={group.key === "defense" ? "mt-8" : undefined}>
+      <div key={group.key} className={group.key === "defense" ? "mt-12" : undefined}>
       <ChartFigure
         // The Panel above renders an h2, so the figure title is an h3. Passing
         // nothing would leave the default h4 and skip a level.

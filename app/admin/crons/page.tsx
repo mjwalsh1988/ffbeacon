@@ -68,7 +68,7 @@ export default async function AdminCronLogsPage({
       <JobFilter activeJob={activeJob} />
 
       {!runs || runs.length === 0 ? (
-        <p className="text-sm text-ink-muted border-t-3 border-line pt-4">
+        <p className="text-sm text-ink-muted border-t border-line-soft pt-4">
           {activeJob
             ? "No runs recorded for this job yet. Runs appear here the first time the cron fires after this logging was added."
             : "No cron runs recorded yet. Runs appear here the first time a cron fires after this logging was added."}
@@ -119,7 +119,7 @@ function RunCard({ run, nowMs }: { run: RunRow; nowMs: number }) {
     Object.keys(run.result as object).length > 0;
 
   return (
-    <li className="border-t-3 border-line pt-4">
+    <li className="border-t border-line-soft pt-4">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
           <p className="font-semibold text-ink">{label}</p>
@@ -148,7 +148,7 @@ function RunCard({ run, nowMs }: { run: RunRow; nowMs: number }) {
       </dl>
 
       {run.error && (
-        <p className="mt-3 text-sm text-signal-danger border-t-3 border-flare-ink pt-3">
+        <p className="mt-3 text-sm text-signal-danger border-t border-flare-ink pt-3">
           {run.error}
         </p>
       )}
@@ -158,7 +158,7 @@ function RunCard({ run, nowMs }: { run: RunRow; nowMs: number }) {
           <summary className="cursor-pointer text-xs font-semibold text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
             Raw result
           </summary>
-          <pre className="mt-2 max-h-80 overflow-auto font-mono text-xs leading-relaxed text-ink-muted border-t-3 border-line pt-4">
+          <pre className="mt-2 max-h-80 overflow-auto font-mono text-xs leading-relaxed text-ink-muted border-t border-line-soft pt-4">
             {JSON.stringify(run.result, null, 2)}
           </pre>
         </details>
@@ -170,7 +170,7 @@ function RunCard({ run, nowMs }: { run: RunRow; nowMs: number }) {
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
+      <dt className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-subtle">
         {label}
       </dt>
       <dd className="mt-0.5 text-ink">{children}</dd>

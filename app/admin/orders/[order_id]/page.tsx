@@ -128,9 +128,9 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
     : (TEAM_REVIEW_QUESTIONS.direction.options.find((o) => o.value === intake.direction)?.label ?? "Not sure");
 
   return (
-    <div className="mx-auto max-w-7xl">
+    <div>
       <p className="ss-kicker">Orders</p>
-      <h1 id="order-heading" tabIndex={-1} className="ss-display text-[clamp(40px,5vw,64px)] mt-1">
+      <h1 id="order-heading" tabIndex={-1} className="ss-display text-[clamp(40px,5vw,64px)] mt-2">
         Order {order.order_number}
       </h1>
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -302,7 +302,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
             {isTradeReviewIntake(intake) ? (
               <dl className="space-y-3 text-sm">
                 <div>
-                  <dt className="text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">Notes</dt>
+                  <dt className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">Notes</dt>
                   <dd className="mt-0.5 whitespace-pre-line break-words text-ink">
                     {intake.notes || "None given. Review the trade on its own."}
                   </dd>
@@ -311,15 +311,15 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
             ) : (
               <dl className="space-y-3 text-sm">
                 <div>
-                  <dt className="text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">Direction</dt>
+                  <dt className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">Direction</dt>
                   <dd className="mt-0.5 text-ink">{direction}</dd>
                 </div>
                 <div>
-                  <dt className="text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">Questions</dt>
+                  <dt className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">Questions</dt>
                   <dd className="mt-0.5 whitespace-pre-line break-words text-ink">{intake.questions || "None given."}</dd>
                 </div>
                 <div>
-                  <dt className="text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">Off limits</dt>
+                  <dt className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">Off limits</dt>
                   <dd className="mt-0.5 whitespace-pre-line break-words text-ink">{intake.offLimits || "None given."}</dd>
                 </div>
               </dl>
@@ -334,7 +334,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
         <div className="min-w-0 space-y-6 lg:col-span-3">
           <Panel id="workflow" title="Workflow">
             <OrderProgress steps={progressStep(order)} />
-            <div className="mt-5 border-t border-line pt-4">
+            <div className="mt-6 border-t border-line-soft pt-6">
               <OrderWorkflowPanel
                 orderId={order.id}
                 status={order.fulfillment_status}

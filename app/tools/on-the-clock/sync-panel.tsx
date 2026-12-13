@@ -135,7 +135,7 @@ export function SyncPanel({
     <div
       role="group"
       aria-label="Draft sync"
-      className="w-full border-t-3 border-line pt-2.5 sm:w-56"
+      className="w-full sm:w-56"
     >
       <button
         type="button"

@@ -150,7 +150,7 @@ function Field({
       </label>
       {described}
       {hint && (
-        <p id={hintId} className="mt-1 text-[11px] text-ink-subtle">
+        <p id={hintId} className="mt-1 text-xs text-ink-subtle">
           {hint}
         </p>
       )}
@@ -179,7 +179,7 @@ function Toggle({
           padding, with the checkbox at a size that still reads as a checkbox. */}
       <label
         htmlFor={id}
-        className="flex min-h-11 cursor-pointer items-center gap-2.5 py-1.5 text-sm text-ink"
+        className="flex min-h-11 cursor-pointer items-center gap-3 py-2 text-sm text-ink"
       >
         <input
           id={id}
@@ -192,7 +192,7 @@ function Toggle({
         {label}
       </label>
       {hint && (
-        <p id={hintId} className="mt-1 text-[11px] text-ink-subtle">
+        <p id={hintId} className="mt-1 text-xs text-ink-subtle">
           {hint}
         </p>
       )}
@@ -213,13 +213,13 @@ function SectionCard({
   return (
     <section
       aria-labelledby={headingId}
-      className="border-t-3 border-line pt-4"
+      className="border-t border-line pt-6"
     >
-      <h2 id={headingId} className="ss-display text-[clamp(24px,3vw,32px)]">
+      <h2 id={headingId} className="ss-display text-[28px] sm:text-[32px]">
         {title}
       </h2>
-      <p className="mt-1 text-sm text-ink-muted">{blurb}</p>
-      <div className="mt-4">{children}</div>
+      <p className="mt-4 text-sm text-ink-muted">{blurb}</p>
+      <div className="mt-6">{children}</div>
     </section>
   );
 }
@@ -234,7 +234,7 @@ function CollapsibleSection({
   children: React.ReactNode;
 }) {
   return (
-    <details className="group border-t-3 border-line pt-4">
+    <details className="group border-t border-line pt-6">
       {/* The h2 is the summary's ONLY child, which is the one shape HTML's
           content model blesses (summary takes phrasing content OR a single
           heading) and the one browsers reliably expose as a heading. Wrapping it
@@ -242,13 +242,13 @@ function CollapsibleSection({
           disclosure's accessible name the title plus three sentences of blurb.
           The blurb moved into the body, where it is read once, on open. */}
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 p-4 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:p-5">
-        <h2 className="ss-display text-[clamp(24px,3vw,32px)] min-w-0">{title}</h2>
+        <h2 className="ss-display text-[28px] sm:text-[32px] min-w-0">{title}</h2>
         <ChevronDown
           aria-hidden="true"
           className="h-5 w-5 shrink-0 text-ink-muted motion-safe:transition-transform group-open:rotate-180"
         />
       </summary>
-      <div className="border-t border-line p-4 sm:p-5">
+      <div className="border-t border-line-soft p-4 sm:p-6">
         <p className="mb-4 text-sm text-ink-muted">{blurb}</p>
         {children}
       </div>
@@ -260,7 +260,7 @@ function CollapsibleSection({
    this phase (FF Beacon source lock, DST/K always in the room). */
 function LockedNote({ children }: { children: React.ReactNode }) {
   return (
-    <p className="flex items-start gap-2 text-sm text-ink-muted border-t-3 border-line pt-4">
+    <p className="flex items-start gap-2 text-sm text-ink-muted">
       <Lock
         aria-hidden="true"
         className="mt-0.5 h-4 w-4 shrink-0 text-ink-subtle"
@@ -854,7 +854,7 @@ export function OnTheClockSettingsManager({
               />
             </Field>
           </div>
-          <fieldset className="border-t-3 border-line pt-4">
+          <fieldset className="border-t border-line pt-6">
             <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-ink-subtle">
               Awards on or off
             </legend>
@@ -901,11 +901,11 @@ export function OnTheClockSettingsManager({
               />
             </Field>
           </div>
-          <fieldset className="border-t-3 border-line pt-4">
+          <fieldset className="border-t border-line pt-6">
             <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-ink-subtle">
               Component weights
             </legend>
-            <p className="mb-3 text-[11px] text-ink-subtle">
+            <p className="mb-3 text-xs text-ink-subtle">
               They do not have to sum to one. A component with no data for a
               team is dropped and the rest are renormalized, so a redraft league
               simply has no future-assets component.
@@ -1292,7 +1292,7 @@ export function OnTheClockSettingsManager({
             <p className="text-sm font-semibold text-ink">
               Current settings (read-only)
             </p>
-            <pre className="mt-1 max-h-72 overflow-auto text-[11px] leading-relaxed text-ink-muted border-t-3 border-line pt-4">
+            <pre className="mt-1 max-h-72 overflow-auto text-xs leading-relaxed text-ink-muted">
               {JSON.stringify(settings, null, 2)}
             </pre>
           </div>
@@ -1300,7 +1300,7 @@ export function OnTheClockSettingsManager({
       </CollapsibleSection>
 
       {/* Actions */}
-      <div className="sticky bottom-[calc(56px+3px+env(safe-area-inset-bottom))] flex flex-wrap gap-2 border-t-3 border-line bg-ground py-4 lg:bottom-0">
+      <div className="sticky bottom-[calc(56px+3px+env(safe-area-inset-bottom))] flex flex-wrap gap-3 border-t border-line bg-ground py-4 lg:bottom-0">
         <button
           type="button"
           onClick={save}

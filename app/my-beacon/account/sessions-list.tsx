@@ -48,15 +48,15 @@ export function SessionsList({ sessions }: { sessions: SessionRow[] }) {
   };
 
   return (
-    <div className="space-y-4">
-      <ul role="list" className="space-y-3">
+    <div className="space-y-6">
+      <ul role="list">
         {sessions.map((session) => {
           const parsed = parseUserAgent(session.user_agent);
           const lastActive = session.refreshed_at ?? session.updated_at ?? session.created_at;
           return (
             <li
               key={session.id}
-              className="flex flex-col gap-3 border-b border-line py-4 sm:flex-row sm:items-center sm:justify-between"
+              className="flex flex-col gap-3 border-b border-line-soft py-4 last:border-b-0 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="flex items-start gap-3">
                 <span
@@ -84,7 +84,7 @@ export function SessionsList({ sessions }: { sessions: SessionRow[] }) {
                     Last active {formatRelative(lastActive)}
                   </p>
                   {session.created_at && (
-                    <p className="mt-0.5 text-[11px] text-ink-subtle">
+                    <p className="mt-0.5 text-xs text-ink-subtle">
                       Started {formatAbsolute(session.created_at)}
                     </p>
                   )}
@@ -96,7 +96,7 @@ export function SessionsList({ sessions }: { sessions: SessionRow[] }) {
       </ul>
 
       {otherCount > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-sm font-medium text-ink">
               {otherCount === 1
@@ -130,13 +130,13 @@ export function SessionsList({ sessions }: { sessions: SessionRow[] }) {
         {status.kind === "error" && (
           <p
             role="alert"
-            className="border-l-4 border-flare-ink pl-3 font-semibold text-signal-danger"
+            className="border-l-2 border-flare-ink pl-3 font-semibold text-signal-danger"
           >
             {status.message}
           </p>
         )}
         {status.kind === "success" && (
-          <p className="border-l-4 border-line pl-3 font-semibold text-ink">
+          <p className="border-l-2 border-line pl-3 font-semibold text-ink">
             {status.message}
           </p>
         )}

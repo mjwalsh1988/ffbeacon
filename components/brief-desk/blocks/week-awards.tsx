@@ -61,8 +61,8 @@ export function WeekAwardsBlock({
             ))}
           </ul>
           {bench.length > 0 && (
-            <div className="mt-4 border-t-3 border-line py-3 sm:py-4">
-              <p id={`block-${id}-bench`} className="text-[11px] font-semibold uppercase tracking-[0.14em] text-violet-ink">
+            <div className="mt-4 border-t border-line-soft py-4">
+              <p id={`block-${id}-bench`} className="text-xs font-semibold uppercase tracking-[0.14em] text-violet-ink">
                 From leagues synced to FF Beacon
               </p>
               {/* The two figures in display size; the costliest call is a
@@ -73,7 +73,7 @@ export function WeekAwardsBlock({
                   const figure = /^[\d.,]+$/.test(text(t.value) ?? "");
                   return (
                   <li key={String(t.id)} className={`min-w-0 ${figure ? "" : "sm:col-span-2 lg:col-span-1"}`}>
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">{text(t.label)}</p>
+                    <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-subtle">{text(t.label)}</p>
                     <p className={figure ? "mt-1 font-mono text-3xl font-bold tabular-nums text-ink" : "mt-1 text-lg font-bold leading-snug text-ink"}>{text(t.value)}</p>
                     {text(t.detail) && <p className="mt-1 text-xs leading-snug text-ink-muted">{text(t.detail)}</p>}
                   </li>
@@ -103,7 +103,7 @@ function Tile({ t, gameNames }: { t: Row; gameNames: Map<string, string> }) {
         </span>
       )}
       <div className="min-w-0">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">{text(t.label)}</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-subtle">{text(t.label)}</p>
         <p className="mt-1 text-base font-semibold leading-snug text-ink">{text(t.value)}</p>
         {text(t.detail) && <p className="mt-1 text-xs leading-snug text-ink-muted">{text(t.detail)}</p>}
         {slug && (

@@ -83,14 +83,14 @@ export function PanelFilterField({
         )}
       </div>
       {hint && (
-        <p id={hintId} className="mt-1.5 text-[11px] text-on-field">
+        <p id={hintId} className="mt-2 text-xs text-on-field">
           {hint}
         </p>
       )}
       <p
         role="status"
         aria-live="polite"
-        className="mt-1.5 text-[13px] text-ink-muted"
+        className="mt-2 text-[13px] text-ink-muted"
       >
         {status}
       </p>

@@ -221,7 +221,7 @@ export function GuidePanel({
       />
       <div
         ref={panelRef}
-        className={`relative flex h-[85vh] w-full max-w-2xl flex-col border-2 border-line bg-ground text-ink transition-transform duration-300 ease-out motion-reduce:transition-none sm:h-full sm:max-w-md sm:border-y-0 sm:border-r-0 ${panelTransform}`}
+        className={`relative flex h-[85vh] w-full max-w-2xl flex-col border border-line bg-ground text-ink transition-transform duration-300 ease-out motion-reduce:transition-none sm:h-full sm:max-w-md sm:border-y-0 sm:border-r-0 ${panelTransform}`}
       >
         {/* Mobile drag handle (decorative). */}
         <div className="flex justify-center pt-2 sm:hidden">
@@ -246,7 +246,7 @@ export function GuidePanel({
             type="button"
             onClick={onClose}
             aria-label="Close the Signal Guide"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center border-2 border-line text-ink hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line text-ink hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <X aria-hidden="true" className="h-5 w-5" />
           </button>
@@ -296,7 +296,7 @@ export function GuidePanel({
               {/* Scrollable content */}
               <div className="ss-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">
                 {resultCount === 0 ? (
-                  <p className="border-t-3 border-line pt-4 text-sm text-ink-muted">
+                  <p className="border-t border-line-soft pt-4 text-sm text-ink-muted">
                     No matches for {`"${query.trim()}"`}. Try a different word.
                   </p>
                 ) : (
@@ -319,7 +319,7 @@ export function GuidePanel({
                 )}
 
                 {/* "Didn't find it?" CTA */}
-                <div className="mt-7 border-t-3 border-line pt-4">
+                <div className="mt-8 border-t border-line-soft pt-4">
                   <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
                     <MessageCirclePlus
                       aria-hidden="true"
@@ -437,7 +437,7 @@ function GuideDisclosure({
   }, [isTarget, targetNonce]);
 
   return (
-    <div className="border-t-3 border-line">
+    <div className="border-t border-line-soft">
       <h3 className="m-0">
         <button
           ref={buttonRef}

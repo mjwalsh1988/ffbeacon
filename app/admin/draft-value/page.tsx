@@ -64,7 +64,7 @@ export default async function DraftValueAdminPage() {
   ]);
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div>
       <h1 className="ss-display text-[clamp(40px,5vw,64px)]">Beacon Steals model</h1>
       <p className="mt-2 max-w-2xl text-sm text-ink-muted">
         Every weight and threshold behind the draft guide board and the market line in the On The
@@ -77,32 +77,32 @@ export default async function DraftValueAdminPage() {
       </p>
 
       {summary ? (
-        <dl className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="border-t-3 border-line pt-4">
+        <dl className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="border-t border-line-soft pt-4">
             <dt className="text-xs text-ink-muted">Rows on the board</dt>
             <dd className="mt-0.5 text-lg font-semibold text-ink">
               {summary.total.toLocaleString()} across {summary.formats} formats
             </dd>
           </div>
-          <div className="border-t-3 border-line pt-4">
+          <div className="border-t border-line-soft pt-4">
             <dt className="text-xs text-ink-muted">Published buckets</dt>
             <dd className="mt-0.5 text-lg font-semibold text-ink">
               {summary.steals} steals, {summary.swings} swings, {summary.fades} fades
             </dd>
           </div>
-          <div className="border-t-3 border-line pt-4">
+          <div className="border-t border-line-soft pt-4">
             <dt className="text-xs text-ink-muted">Last rebuilt</dt>
             <dd className="mt-0.5 text-sm font-semibold text-ink">
               {formatEastern(summary.computedAt)}
             </dd>
           </div>
-          <div className="border-t-3 border-line pt-4">
+          <div className="border-t border-line-soft pt-4">
             <dt className="text-xs text-ink-muted">Model that produced it</dt>
             <dd className="mt-0.5 text-lg font-semibold text-ink">{summary.modelVersion}</dd>
           </div>
         </dl>
       ) : (
-        <p className="mt-5 text-sm text-ink-muted border-t-3 border-line pt-4">
+        <p className="mt-6 text-sm text-ink-muted">
           No board has been built yet. Run{" "}
           <code className="px-1 py-0.5 text-[13px]">
             npm run calculate:draft-value

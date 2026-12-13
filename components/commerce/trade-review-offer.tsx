@@ -38,7 +38,7 @@ export function TradeReviewOffer({
       className={`relative py-5 sm:py-6 ${OFFER_SURFACE}`}
     >
       {!booked && <OfferView placement="trade-calculator" />}
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-8">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-8">
         <div className="min-w-0">
           <p className="ss-kicker">{product.name}</p>
           <h2 id="trade-review-offer-heading" className="ss-display mt-1 text-3xl text-ink sm:text-4xl">
@@ -71,7 +71,7 @@ export function TradeReviewOffer({
 
         {!booked && (
           <div className="flex flex-col items-start gap-3 lg:items-end">
-            <p className="ss-display leading-none tabular-nums text-ink">
+            <p className="ss-display tabular-nums text-ink">
               <span className="text-6xl sm:text-7xl">${dollars}</span>
               <span className="align-top text-3xl">.{cents}</span>
               <span className="ss-label mt-1.5 block font-semibold text-ink-subtle lg:text-right">

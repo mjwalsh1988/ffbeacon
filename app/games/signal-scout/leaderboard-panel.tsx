@@ -153,7 +153,7 @@ function RowContent({ board, row }: { board: Board; row: LeaderboardRow }) {
         </div>
         {/* Never truncated: this line is the only place the non-headline stats
             appear, so it wraps rather than hiding a value. */}
-        <p className="mt-0.5 text-[11px] leading-snug text-ink-subtle">{detail}</p>
+        <p className="mt-1 text-xs text-ink-subtle">{detail}</p>
       </div>
     </>
   );
@@ -273,7 +273,7 @@ export function LeaderboardPanel({
         {teaser ? (
           <SignInCard />
         ) : error ? (
-          <div className="border-t-[3px] border-signal-danger pt-3">
+          <div className="border-l-2 border-signal-danger pl-3">
             <div role="alert" className="flex items-start gap-2 text-sm text-signal-danger">
               <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{error}</span>
@@ -303,7 +303,7 @@ export function LeaderboardPanel({
                 <p className="ss-label mb-1 font-semibold">
                   Your rank
                 </p>
-                <div className="flex items-start gap-2.5">
+                <div className="flex items-start gap-3">
                   <RowContent board={activeBoard} row={view.yourRank} />
                 </div>
               </div>
@@ -318,7 +318,7 @@ export function LeaderboardPanel({
                 {(view?.rows ?? []).map((row) => (
                   <li
                     key={row.rank}
-                    className={`flex items-start gap-2.5 border-b border-line px-2 py-1.5 ${
+                    className={`flex items-start gap-3 border-b border-line-soft px-2 py-2 ${
                       row.isYou ? "ss-row-mine" : ""
                     }`}
                   >
@@ -347,9 +347,9 @@ export function LeaderboardPanel({
   return (
     <section
       aria-labelledby={`${baseId}-heading`}
-      className="border-t-[3px] border-line pt-4"
+      className="border-t border-line pt-6"
     >
-      <div className="mb-3 flex items-center gap-2.5">
+      <div className="mb-3 flex items-center gap-3">
         <span
           aria-hidden="true"
           className="flex h-9 w-9 shrink-0 items-center justify-center text-accent"
@@ -360,7 +360,7 @@ export function LeaderboardPanel({
           <p className="ss-kicker">
             Signal Scout
           </p>
-          <h2 id={`${baseId}-heading`} className="ss-display text-[28px] text-ink">
+          <h2 id={`${baseId}-heading`} className="ss-display text-[28px] text-ink sm:text-[32px]">
             Leaderboards
           </h2>
         </div>
@@ -382,12 +382,12 @@ function Pager({
   onPageChange: (page: number) => void;
 }) {
   const btn =
-    "ss-btn ss-btn-outline ss-btn-sm gap-1 px-2.5 text-xs";
+    "ss-btn ss-btn-outline ss-btn-sm gap-1 px-3 text-xs";
 
   return (
     <nav
       aria-label="Leaderboard pages"
-      className="mt-3 flex items-center justify-between gap-2 border-t border-line pt-3"
+      className="mt-3 flex items-center justify-between gap-2 border-t border-line-soft pt-3"
     >
       <button
         type="button"
@@ -398,7 +398,7 @@ function Pager({
         <ChevronLeft aria-hidden="true" className="h-3.5 w-3.5" />
         Prev
       </button>
-      <p className="text-[11px] text-ink-muted">
+      <p className="text-xs text-ink-muted">
         Page <span className="font-semibold text-ink">{page}</span> of {totalPages}
       </p>
       <button
@@ -422,11 +422,11 @@ function Pager({
  */
 function SignInCard() {
   return (
-    <div className="border-t-[3px] border-line pt-4 text-center">
+    <div className="border-t border-line pt-6">
       <h3 className="text-base font-bold text-ink">
         Sign in to view the leaderboards
       </h3>
-      <p className="mx-auto mt-1.5 text-xs leading-relaxed text-ink-muted">
+      <p className="mt-2 text-xs leading-relaxed text-ink-muted">
         A free account saves your streaks and gets you on the boards.
       </p>
       <Link

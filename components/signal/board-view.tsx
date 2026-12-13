@@ -135,7 +135,7 @@ export async function BoardView({
   const ranges = board.tiersEnabled ? tierRanges(board.tierBreaks, players.length) : null;
 
   return (
-    <main id="main" className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
+    <main id="main" className="ss-page ss-page-y">
       {/* The last crumb is the board's name, not its id. */}
       <SetBreadcrumbLabel value={board.name} />
       {itemList && (
@@ -154,11 +154,11 @@ export async function BoardView({
         Back to {owner.displayName}
       </Link>
 
-      <header className="mt-4 border-t-6 border-line pb-5 pt-4">
+      <header className="mt-6 pb-6">
         <p className="ss-kicker">
           {scopeLabel(board.scope, board.includesDefenders)} board
         </p>
-        <h1 className="ss-display mt-1 text-[clamp(44px,6vw,84px)] text-ink">
+        <h1 className="ss-display mt-2 text-[clamp(44px,6vw,84px)] text-ink">
           {board.name}
         </h1>
         <p className="mt-1 text-sm text-ink-muted">
@@ -184,7 +184,7 @@ export async function BoardView({
       </header>
 
       {players.length === 0 ? (
-        <p className="mt-6 border-t-3 border-line pt-4 text-sm text-ink-muted">
+        <p className="mt-6 text-sm text-ink-muted">
           This board has no players yet.
         </p>
       ) : ranges ? (
@@ -233,7 +233,7 @@ export async function BoardView({
 
       {/* Shared boards are the page most likely to arrive from outside the
           site, so the invitation lives on every one. */}
-      <aside className="mt-8 border-t-3 border-line pt-4">
+      <aside className="mt-12 border-t border-line pt-6">
         <p className="text-sm text-ink-muted">
           Think {owner.displayName} has it wrong?
         </p>
@@ -291,7 +291,7 @@ function PlayerList({
           </span>
           {columns.map(({ comparison, readerRanks }) => (
             <span key={comparison.label} className="flex shrink-0 items-center gap-1.5">
-              <span className="text-[10px] uppercase tracking-[0.1em] text-ink-subtle">
+              <span className="ss-label text-ink-subtle">
                 {comparison.label}
               </span>
               <RankGapChip

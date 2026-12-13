@@ -125,7 +125,7 @@ export function BookmarkToggle({
         aria-disabled={busy || undefined}
         aria-busy={busy}
         aria-label={tooltip}
-        className={`-my-2 inline-flex h-11 w-11 items-center justify-center border-2 border-line aria-disabled:opacity-60 ${
+        className={`-my-2 inline-flex h-11 w-11 items-center justify-center border border-line aria-disabled:opacity-60 ${
           saved ? "bg-ink text-ground" : "bg-ground text-ink hover:bg-wash"
         }`}
       >
@@ -136,7 +136,7 @@ export function BookmarkToggle({
         <span
           aria-hidden="true"
           role="presentation"
-          className="pointer-events-none absolute right-0 top-full z-50 mt-2 w-56 border-2 border-line bg-ground px-3 py-2 text-left text-xs font-normal leading-relaxed text-ink"
+          className="pointer-events-none absolute right-0 top-full z-50 mt-2 w-56 border border-line bg-ground px-3 py-2 text-left text-xs font-normal leading-relaxed text-ink"
         >
           {tooltip}
         </span>

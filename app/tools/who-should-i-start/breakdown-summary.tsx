@@ -182,7 +182,7 @@ export function QuickTakeaways({
   // "takeaways-heading" in the same document.
   const headingId = useId();
   return (
-    <section aria-labelledby={headingId} className="border-t-3 border-line pt-4">
+    <section aria-labelledby={headingId} className="border-t border-line pt-6">
       <h2 id={headingId} className="ss-display text-[28px] text-ink">
         Quick Takeaways
       </h2>

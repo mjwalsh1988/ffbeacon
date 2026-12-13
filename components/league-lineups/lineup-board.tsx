@@ -384,7 +384,7 @@ export function LineupBoard({
                 <th
                   scope="colgroup"
                   colSpan={7}
-                  className="ss-kicker !px-2 !py-2.5"
+                  className="ss-kicker !px-2 !py-3"
                 >
                   {group.label}
                   <span className="ml-2 font-normal normal-case tracking-normal text-ink-subtle">
@@ -437,7 +437,7 @@ export function LineupBoard({
                 <th
                   scope="colgroup"
                   colSpan={7}
-                  className="ss-label !px-2 !py-2.5 font-bold text-ink-muted"
+                  className="ss-label !px-2 !py-3 font-bold text-ink-muted"
                 >
                   <span className="inline-flex items-center gap-1.5">
                     {section.icon}
@@ -754,7 +754,7 @@ function PlayerRow({
             one is its own object in the accessibility tree and can be read on
             its own. Inside the button they could only ever have been announced
             as part of one long sentence about the player. */}
-        <span className="mt-1.5 flex flex-wrap gap-1 lg:hidden">
+        <span className="mt-2 flex flex-wrap gap-1 lg:hidden">
           {matchup && (
             <span
               className={`${CHIP} ${matchupTone(player.opponentMultiplier)} !py-0.5 !text-[10px] sm:hidden`}

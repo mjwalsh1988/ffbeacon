@@ -48,7 +48,7 @@ export function OwnershipStrip({
 /** The key to the strip's colors, drawn once above a list that uses it. */
 export function OwnershipLegend() {
   return (
-    <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-ink-subtle">
+    <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-subtle">
       <span className="inline-flex items-center gap-1.5">
         <span aria-hidden="true" className="h-3 w-1.5 bg-violet" />
         Weeks on today&apos;s team

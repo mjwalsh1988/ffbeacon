@@ -308,18 +308,17 @@ export default async function LeagueLineupsPage({
             so the section heading is an h2. */}
         <section
           aria-labelledby="lineups-intro"
-          className="border-t-[3px] border-line pt-4"
         >
           <p className="ss-kicker">
             Start the right nine
           </p>
           <h2
             id="lineups-intro"
-            className="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-3xl"
+            className="ss-display mt-2 text-[28px] text-ink sm:text-[32px]"
           >
             Lineups
           </h2>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
+          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-ink-muted">
             Every player you own, what each one is projected to score in your league&apos;s
             scoring, how his matchup and his game look, and the exact changes that raise your
             total.
@@ -580,7 +579,7 @@ async function LineupBody({
 
           {/* BEST BALL sets the lineup itself, so there is no start or sit call to make. */}
           {view.bestBall && (
-            <p className="border-t-3 border-line pt-3 text-sm text-ink-muted">
+            <p className="border-t border-line-soft pt-4 text-sm text-ink-muted">
               This is a best ball league: Sleeper sets your lineup itself, picking your top scorers each week.
             </p>
           )}
@@ -749,7 +748,7 @@ function SeasonSkeleton() {
   return (
     <div
       role="status"
-      className="h-64 animate-pulse motion-reduce:animate-none border-t-3 border-line bg-wash"
+      className="h-64 animate-pulse motion-reduce:animate-none bg-wash"
     >
       <span className="sr-only">Loading your season</span>
     </div>
@@ -767,7 +766,7 @@ function MethodPanel({
 }) {
   return (
     <Panel eyebrow="How this works" title="Where the numbers come from" headingLevel={2}>
-      <dl className="space-y-3 text-[13px] leading-relaxed">
+      <dl className="space-y-3 text-xs leading-relaxed">
         {showsResults && (
           <div>
             <dt className="font-semibold text-ink">Scores</dt>
@@ -833,7 +832,7 @@ function LineupSkeleton() {
   return (
     <div
       role="status"
-      className="mt-6 h-96 animate-pulse motion-reduce:animate-none border-t-3 border-line bg-wash"
+      className="mt-6 h-96 animate-pulse motion-reduce:animate-none bg-wash"
     >
       <span className="sr-only">Loading your lineup</span>
     </div>

@@ -342,7 +342,7 @@ export async function RankingsView({
           <p
             role="status"
             aria-live="polite"
-            className="mb-4 border-l-4 border-line py-1 pl-3 text-base text-ink-muted"
+            className="mb-4 border-l-2 border-line py-1 pl-3 text-base leading-relaxed text-ink-muted"
           >
             <span className="font-bold text-ink">
               Switched to {reconciled.fallback.toName}
@@ -354,7 +354,7 @@ export async function RankingsView({
         {rankingsResolution.fellBack && rankingsResolution.source && (
           <p
             role="status"
-            className="mb-4 border-l-4 border-line py-1 pl-3 text-base text-ink-muted"
+            className="mb-4 border-l-2 border-line py-1 pl-3 text-base leading-relaxed text-ink-muted"
           >
             <span className="font-bold text-ink">Heads up:</span> No{" "}
             {describeSource(registry, rankingsResolution.requested)} data
@@ -395,7 +395,7 @@ export async function RankingsView({
         <section
           id="rankings-board"
           aria-labelledby="rankings-board-heading"
-          className="mt-6 scroll-mt-4"
+          className="mt-8 scroll-mt-4"
         >
           {hasActiveFilter && (
             <ScrollToRankings
@@ -405,10 +405,10 @@ export async function RankingsView({
             />
           )}
           <div className="mb-6">
-            <p className="ss-kicker mb-3">The board</p>
+            <p className="ss-kicker mb-2">The board</p>
             <h2
               id="rankings-board-heading"
-              className="ss-display text-[clamp(32px,4vw,44px)]"
+              className="ss-display text-[28px] sm:text-[32px]"
             >
               Every ranked player, in one sortable view.
             </h2>
@@ -416,7 +416,7 @@ export async function RankingsView({
 
           {/* Position filter: one joined row of 44 px buttons. It scrolls
               sideways inside its own box rather than wrapping on a phone. */}
-          <div className="mb-5">
+          <div className="mb-6">
             <p
               id="position-filter-label"
               className="ss-label mb-2 font-semibold text-ink-muted"
@@ -468,7 +468,7 @@ export async function RankingsView({
         {/* Below the board rather than above it: the table is what the page
             is for and the reader came to see it, but "who did the market buy
             this month" is the question they ask next. */}
-        <div className="mt-10">
+        <div className="mt-12 md:mt-16">
           <MarketMovers
             week={weekMovers}
             month={monthMovers}
@@ -478,16 +478,16 @@ export async function RankingsView({
 
         {/* How to read the board: the page intro, the count and tier notes,
             the glossary pointers and the format hint, under the table. */}
-        <div className="ss-rule-section mt-10 pt-4">
-          <div className="max-w-[70ch] text-[17px] leading-normal text-ink">
+        <div className="ss-section mt-12 md:mt-16">
+          <div className="max-w-[70ch] text-[17px] leading-relaxed text-ink">
             {intro}
           </div>
-          <p className="mt-3 max-w-[70ch] text-base leading-relaxed text-ink-muted">
+          <p className="mt-4 max-w-[70ch] text-base leading-relaxed text-ink-muted">
             {rows.length.toLocaleString("en-US")} players in {format.display_name},
             sorted by current market value. Click any column header to
             re-sort, or open a player&apos;s row for the full breakdown.
           </p>
-          <p className="mt-2 max-w-[70ch] text-base leading-relaxed text-ink-muted">
+          <p className="mt-4 max-w-[70ch] text-base leading-relaxed text-ink-muted">
             <span className="font-bold text-ink">Tier</span> is worked out
             from the value cliffs inside each position, so a tier of two and
             a tier of eleven are both normal answers, and the top player in
@@ -501,7 +501,7 @@ export async function RankingsView({
             superflex={format.is_superflex}
             dynasty={format.league_type === "dynasty"}
           />
-          <div className="mt-5">
+          <div className="mt-6">
             <SwitchFormatHint />
           </div>
         </div>
@@ -509,16 +509,16 @@ export async function RankingsView({
         {faqItems.length > 0 && (
           <section
             aria-labelledby="rankings-faq-heading"
-            className="ss-rule-section mt-12 pt-4"
+            className="ss-section mt-12 md:mt-16"
           >
-            <p className="ss-kicker mb-3">Questions</p>
+            <p className="ss-kicker mb-2">Questions</p>
             <h2
               id="rankings-faq-heading"
-              className="ss-display text-[clamp(32px,4vw,44px)]"
+              className="ss-display text-[28px] sm:text-[32px]"
             >
               What this board is telling you.
             </h2>
-            <p className="mb-6 mt-3 max-w-[70ch] text-base leading-relaxed text-ink-muted">
+            <p className="mb-6 mt-4 max-w-[70ch] text-base leading-relaxed text-ink-muted">
               Answered from the rows above, so these move when the board moves.
             </p>
             <FaqAccordion items={faqItems} />
@@ -527,7 +527,7 @@ export async function RankingsView({
 
         {/* Plan R-18: the board stays offense-only, and says where defenders
             are covered instead of leaving an IDP reader to wonder. */}
-        <p className="mt-8 text-base text-ink-muted">
+        <p className="mt-12 max-w-[70ch] text-base leading-relaxed text-ink-muted">
           Individual defensive players are not on this board: no value source prices them. The{" "}
           <Link href="/guides/idp-fantasy-football" className="ss-link font-bold">
             IDP guide
@@ -629,7 +629,7 @@ function GlossaryTermsNote({
   if (links.length === 0) return null;
 
   return (
-    <p className="mt-3 max-w-[70ch] text-base text-ink-muted">
+    <p className="mt-4 max-w-[70ch] text-base leading-relaxed text-ink-muted">
       New to this format? Brush up on{" "}
       {links.map((link, i) => (
         <span key={link.id}>

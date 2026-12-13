@@ -117,13 +117,13 @@ function LeaderColumn({
 }) {
   const perGame = player.points.games > 0 ? player.scored / player.points.games : 0;
   return (
-    <li className="min-w-0 border-t-3 border-line pt-4">
+    <li className="min-w-0 border-t border-line-soft pt-4">
       <p className="ss-kicker">{capitalize(POSITION_WORD[player.position])}</p>
       <div className="mt-2 flex items-center gap-3">
         <span aria-hidden="true" className="shrink-0 overflow-hidden border border-line bg-ground">
           <PlayerHeadshot sleeperId={player.sleeperId} name="" size={44} />
         </span>
-        <h3 className="min-w-0 text-lg font-bold leading-tight text-ink">
+        <h3 className="min-w-0 text-lg font-bold leading-snug text-ink">
           <Link href={`/players/${player.slug}`} className={NAME_LINK}>
             {player.name}
           </Link>
@@ -198,7 +198,7 @@ function PickupTable({
             <tr key={p.playerId} className="align-top">
               <td className="ss-display !text-[30px] text-ink">{i + 1}</td>
               <th scope="row" className="min-w-0 font-normal">
-                <span className="flex min-w-0 items-center gap-2.5">
+                <span className="flex min-w-0 items-center gap-3">
                   <span
                     aria-hidden="true"
                     className="hidden shrink-0 overflow-hidden border border-line bg-ground sm:block"
@@ -251,7 +251,7 @@ function DynastySection({ number }: { number: string }) {
       helper="Dynasty waivers do not stop for the offseason."
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="max-w-xl text-[17px] leading-normal text-ink-muted">
+        <p className="max-w-xl text-[17px] leading-relaxed text-ink-muted">
           Dynasty leagues run waivers all spring, for rookies and undrafted free agents. The FAAB
           calculator prices those claims against your own roster and budget.
         </p>
@@ -287,9 +287,9 @@ function Letterhead({
         >
           {title}
         </h2>
-        <p className="mt-4 max-w-2xl text-[17px] leading-normal text-ink-muted">{body}</p>
+        <p className="mt-4 max-w-2xl text-[17px] leading-relaxed text-ink-muted">{body}</p>
       </div>
-      <dl className="self-start border-t border-line pt-3 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+      <dl className="self-start border-t border-line-soft pt-3 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
         {details.map((d) => (
           <Leader key={d.label} label={d.label}>
             {d.value}
@@ -437,7 +437,7 @@ export function OffseasonBoard({
       </SheetSection>
 
       <SheetSection id="offseason-method" number="03" title="How it is measured">
-        <ul role="list" className={`${RULED} text-[17px] leading-normal text-ink-muted`}>
+        <ul role="list" className={`${RULED} text-[17px] leading-relaxed text-ink-muted`}>
           <li className="py-3">
             <span className="font-semibold text-ink">Who is listed. </span>A player at least 5 percent
             of the season&apos;s leagues picked up, off waivers or as a free agent.

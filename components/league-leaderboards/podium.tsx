@@ -42,7 +42,7 @@ export function Podium({
         return (
           <li
             key={leader.player.sleeperId}
-            className="flex items-center gap-3 border-b border-line py-3 sm:gap-5"
+            className="flex items-center gap-3 border-b border-line-soft py-3 sm:gap-5"
           >
             <span className="w-14 shrink-0 text-center sm:w-20">
               <span
@@ -76,7 +76,7 @@ export function Podium({
               <div className="pointer-events-none -mt-1.5 flex flex-wrap items-center gap-1.5">
                 <PosChip position={leader.player.position as SeasonPosition} />
                 {leader.player.nflTeam && (
-                  <span className="inline-flex items-center gap-1 text-[11px] text-ink-subtle">
+                  <span className="inline-flex items-center gap-1 text-xs text-ink-subtle">
                     <NflTeamLogo team={leader.player.nflTeam} size={14} />
                     {leader.player.nflTeam}
                   </span>
@@ -94,7 +94,7 @@ export function Podium({
                 {pts(leader.points)}
                 <span className="sr-only"> points</span>
               </p>
-              <p className="mt-1 whitespace-nowrap font-mono text-[11px] tabular-nums text-ink-subtle">
+              <p className="mt-1 whitespace-nowrap font-mono text-xs tabular-nums text-ink-subtle">
                 {leader.perGame !== null ? `${pts(leader.perGame)} per game` : "No games played"}
               </p>
             </div>

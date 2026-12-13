@@ -377,7 +377,7 @@ export function SteepVsFlatFigure() {
     >
       <ul
         role="list"
-        className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-medium"
+        className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium"
       >
         <li className="flex items-center gap-1.5 text-accent">
           <svg aria-hidden="true" width="18" height="8" viewBox="0 0 18 8">
@@ -649,7 +649,7 @@ function BoardCard({
   const winColor = tone === "cyan" ? "text-accent" : "text-ink-muted";
   return (
     <div className={`border ${border} bg-ground p-3`}>
-      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-subtle">
         {label}
       </p>
       <dl className="mt-2 space-y-1 text-sm">
@@ -738,7 +738,7 @@ export function PointsToWinsFigure() {
           tone="cyan"
         />
       </div>
-      <p className="mt-4 border-t border-line pt-3 text-sm text-ink">
+      <p className="mt-4 border-t border-line-soft pt-3 text-sm text-ink">
         This week he is worth{" "}
         <span className="font-mono font-semibold tabular-nums text-accent">
           +{delta.toFixed(2)}

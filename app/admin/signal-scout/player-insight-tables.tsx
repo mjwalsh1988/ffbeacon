@@ -51,7 +51,7 @@ function MiniTable({
         {title}
       </h3>
       {rows.length === 0 ? (
-        <p className="mt-2 text-xs text-ink-muted border-t-3 border-line pt-4">
+        <p className="mt-2 text-xs text-ink-muted">
           {emptyText}
         </p>
       ) : (
@@ -125,7 +125,7 @@ export function PlayerInsightTables({
     <section aria-labelledby="signal-scout-insight-heading">
       <h2
         id="signal-scout-insight-heading"
-        className="ss-display text-[clamp(24px,3vw,32px)]"
+        className="ss-display text-[28px] sm:text-[32px]"
       >
         Player insights
       </h2>

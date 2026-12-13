@@ -152,7 +152,7 @@ export default async function BeaconCalibrationPage() {
             <Field label="Age alert">{settings.calibrationMaxAgeDays} days</Field>
           </dl>
           {calibratedFormats.length === 0 && (
-            <p className="mt-3 text-sm text-ink-muted border-t-3 border-line pt-4">
+            <p className="mt-4 text-sm text-ink-muted">
               No format uses calibrated normalization right now, so every board is on the original
               method. Add one slug to the canary list on the Settings page to switch a single board
               over; clearing that box puts it straight back.
@@ -165,13 +165,13 @@ export default async function BeaconCalibrationPage() {
             Last drift check
           </h2>
           {!lastDrift ? (
-            <p className="text-sm text-ink-muted border-t-3 border-line pt-4">
+            <p className="text-sm text-ink-muted">
               The drift check has never run. It compares a freshly built reference against the
               stored one and reports when the board would move too far.
             </p>
           ) : (
-            <p className="text-sm text-ink-muted border-t-3 border-line pt-4">
-              Ran {formatRelative(lastDrift.started_at, nowMs)}{" "}
+            <p className="text-sm text-ink-muted">
+              Ran{formatRelative(lastDrift.started_at, nowMs)}{" "}
               <span title={formatEastern(lastDrift.started_at)}>({formatEastern(lastDrift.started_at)})</span>, status{" "}
               {lastDrift.status}. Per-format results appear on each card below. It runs
               nightly and measures every board every time; the email waits until one board
@@ -205,7 +205,7 @@ export default async function BeaconCalibrationPage() {
                 | null;
 
               return (
-                <li key={f.id} className="border-t-3 border-line pt-4">
+                <li key={f.id} className="border-t border-line-soft pt-4">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <h3 className="text-base font-semibold text-ink">
                       {f.display_name ?? f.slug}{" "}
@@ -262,26 +262,26 @@ export default async function BeaconCalibrationPage() {
                   )}
 
                   {age !== null && age > settings.calibrationMaxAgeDays && (
-                    <p className="mt-2 text-xs text-signal-warning border-t-3 border-line pt-3">
+                    <p className="mt-3 text-xs text-signal-warning">
                       This reference is past the {settings.calibrationMaxAgeDays}-day age limit.
                     </p>
                   )}
                   {active && active.shared_player_count < settings.calibrationMinSharedPlayers && (
-                    <p className="mt-2 text-xs text-signal-warning border-t-3 border-line pt-3">
+                    <p className="mt-3 text-xs text-signal-warning">
                       This reference covers {active.shared_player_count} players, under the{" "}
                       {settings.calibrationMinSharedPlayers} minimum.
                     </p>
                   )}
                   {method === "calibrated" && !active && (
-                    <p className="mt-2 text-xs text-signal-warning border-t-3 border-line pt-3">
+                    <p className="mt-3 text-xs text-signal-warning">
                       This format is set to calibrated but has no active reference, so a recompute
                       will stop with an error rather than guess at a scale. Build one below.
                     </p>
                   )}
 
                   {drift && (
-                    <div className="mt-3 border-t-3 border-line pt-4">
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
+                    <div className="mt-4">
+                      <p className="ss-label">
                         Last drift check
                         {drift.leagueType ? ` (${drift.leagueType} limits)` : ""}
                       </p>
@@ -330,7 +330,7 @@ export default async function BeaconCalibrationPage() {
             })}
           </ul>
           {derivedFormats.length > 0 && (
-            <p className="mt-4 text-sm text-ink-muted border-t-3 border-line pt-4">
+            <p className="mt-6 text-sm text-ink-muted">
               {derivedFormats.length} more board
               {derivedFormats.length === 1 ? "" : "s"} ({derivedFormats.map((f) => f.slug).join(", ")}){" "}
               are built from a baseline board above rather than from sources directly, so they never
@@ -346,10 +346,10 @@ export default async function BeaconCalibrationPage() {
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
+      <dt className="ss-label">
         {label}
       </dt>
-      <dd className="mt-0.5 text-ink">{children}</dd>
+      <dd className="mt-1 text-ink">{children}</dd>
     </div>
   );
 }

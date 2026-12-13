@@ -170,7 +170,7 @@ export function GameList({
           <li key={`${g.week}-${g.homeId}`}>
             <Link
               href={href}
-              className={`group flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-wash sm:px-4 ${
+              className={`group flex items-center gap-3 px-3 py-3 transition-colors hover:bg-wash sm:px-4 ${
                 mine ? "ss-row-mine " : ""
               }`}
             >
@@ -191,7 +191,7 @@ export function GameList({
                 <span className="sr-only">versus</span>
                 {side(away, g.awayPoints, g.winnerId === g.awayId)}
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="inline-flex items-baseline gap-1 bg-wash px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums text-ink sm:hidden">
+                  <span className="inline-flex items-baseline gap-1 bg-wash px-2 py-0.5 font-mono text-xs font-bold tabular-nums text-ink sm:hidden">
                     {pts(value)}
                     <span className="text-[9px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
                       {figure === "margin" ? "point margin" : "total"}

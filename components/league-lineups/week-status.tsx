@@ -76,7 +76,7 @@ export function WeekStatusBanner({
       className="ss-rule-section pt-4"
     >
       <div className="flex items-start gap-3">
-        <span className="mt-0.5 shrink-0 border-2 border-line p-2">{tone.icon}</span>
+        <span className="mt-0.5 shrink-0 border border-line p-2">{tone.icon}</span>
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
             {/* A HEADING, not a span. This is the page's orienting statement,
@@ -96,7 +96,7 @@ export function WeekStatusBanner({
               {status.label}
             </span>
           </p>
-          <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">{status.blurb}</p>
+          <p className="mt-2 text-sm leading-relaxed text-ink-muted">{status.blurb}</p>
         </div>
       </div>
     </section>
