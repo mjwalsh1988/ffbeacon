@@ -28,9 +28,14 @@ const TAG_BY_KEY: Record<string, string> = {
 export function PositionChip({
   position,
   className = "",
+  spoken = "parens",
 }: {
   position: string | null | undefined;
   className?: string;
+  /** How the spelled-out noun rides beside the code: in parentheses (the
+   *  default), as bare words (the player page's defender masthead, whose
+   *  page text is fixed), or not at all (that page's offense masthead). */
+  spoken?: "parens" | "plain" | "none";
 }) {
   if (!position) return null;
   const key = positionColorKey(position);
@@ -39,8 +44,10 @@ export function PositionChip({
   return (
     <span className={`ss-tag shrink-0 uppercase ${tone} ${className}`}>
       {position.toUpperCase()}
-      {noun && noun.toUpperCase() !== position.toUpperCase() ? (
-        <span className="sr-only normal-case"> ({noun})</span>
+      {spoken !== "none" && noun && noun.toUpperCase() !== position.toUpperCase() ? (
+        <span className="sr-only normal-case">
+          {spoken === "plain" ? ` ${noun}` : ` (${noun})`}
+        </span>
       ) : null}
     </span>
   );

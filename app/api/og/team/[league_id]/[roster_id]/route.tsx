@@ -188,8 +188,8 @@ export async function GET(
           position: "absolute",
           top: 0,
           left: 0,
-          width: "100%",
-          height: 6,
+          right: 0,
+          height: 3,
           background: OG_COLORS.ink,
         }}
       />
@@ -685,7 +685,8 @@ function ValueTile({
         flexDirection: "column",
         padding: "8px 12px",
         borderTop: `3px solid ${LINE}`,
-        background: accent ? OG_COLORS.lamp : undefined,
+        // Satori throws on a style key set to undefined, so the key is left out.
+        ...(accent ? { background: OG_COLORS.lamp } : {}),
         minWidth: 96,
       }}
     >

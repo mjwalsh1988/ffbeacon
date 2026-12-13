@@ -631,7 +631,7 @@ function FuturePicksColumn({
               onClick={() => setExpanded((v) => !v)}
               aria-expanded={expanded}
               aria-controls={listId}
-              className="flex min-h-11 items-center justify-center gap-1 border-b border-line-soft py-2 text-sm font-semibold text-ink hover:bg-wash"
+              className="flex min-h-11 items-center justify-center gap-1 border-b border-line py-2 text-sm font-semibold text-ink hover:bg-wash"
             >
               {expanded ? (
                 <>

@@ -49,9 +49,13 @@ export function BriefShell({
   // The categories are the section sub menu at every width (a sticky row
   // below lg, a sidebar from lg; see components/app-shell/section-subnav.tsx),
   // so the dock carries the one thing that is not there: the filter rail.
-  void categories;
-  void activeCategorySlug;
   void isIndex;
+  // The words the old Browse control showed ("Browse", then the category or
+  // "All articles") stay on the page as a plain label above the Filter
+  // control. A player, team, or tag view spans every category, so "All
+  // articles" is the honest reading there, not a category name.
+  const activeCategory = categories.find((c) => c.slug === activeCategorySlug) ?? null;
+  const currentCategoryLabel = activeCategory?.name ?? "All articles";
   const menus: DockMenu[] = [
     {
       key: "filter",
@@ -68,6 +72,9 @@ export function BriefShell({
     <PageBody>
       <div className="grid gap-x-12 gap-y-8 xl:grid-cols-[minmax(0,1fr)_280px]">
         <div className="min-w-0">
+          <p className="ss-label mb-3 text-ink-muted">
+            Browse <span className="text-ink">{currentCategoryLabel}</span>
+          </p>
           <MobileNavDock menus={menus} hideAboveClass="xl:hidden" className="mb-6" />
           {children}
         </div>

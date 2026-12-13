@@ -96,14 +96,14 @@ export const OG_ROOT_STYLE = {
 } as const;
 
 /**
- * The 6 px ink rule across the top edge.
+ * The 3 px ink rule across the top edge, the full 1200 px on every card.
  *
  * Pinned with left AND right rather than `width: 100%`. Inside a padded root,
  * satori resolves a percentage width against the content box, which would stop
  * the rule short of the right edge.
  */
 export function OgAccentBar(): ReactElement {
-  return <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 6, background: OG_COLORS.ink }} />;
+  return <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 3, background: OG_COLORS.ink }} />;
 }
 
 /** The logo and wordmark, the same lockup the five on-brand cards already used. */

@@ -143,8 +143,8 @@ export async function GET(
             position: "absolute",
             top: 0,
             left: 0,
-            width: "100%",
-            height: 6,
+            right: 0,
+            height: 3,
             background: OG_COLORS.ink,
           }}
         />

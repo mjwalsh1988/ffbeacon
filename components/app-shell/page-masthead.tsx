@@ -130,7 +130,7 @@ function Stat({ label, value, detail, accent = "plain" }: MastheadStat) {
       >
         {value}
       </dd>
-      {detail && <p className="order-3 mt-1 text-[13px] leading-snug text-ink-muted">{detail}</p>}
+      {detail && <dd className="order-3 mt-1 text-[13px] leading-snug text-ink-muted">{detail}</dd>}
     </div>
   );
 }

@@ -82,13 +82,25 @@ export function SectionSubnav({
 
   // Bring the current item into view inside the sideways-scrolling row. Only
   // the row's own scroll position is set, so the page itself never moves.
+  // The sidebar does the same downward when it is taller than the window (the
+  // admin list is). Offsets are measured from the nav, which is the positioned
+  // ancestor of both the list and the link.
   useEffect(() => {
     const list = listRef.current;
-    if (!list || list.scrollWidth <= list.clientWidth) return;
+    const nav = list?.parentElement;
+    if (!list || !nav) return;
     const current = list.querySelector<HTMLElement>("[aria-current]");
     if (!current) return;
-    const target = current.offsetLeft - (list.clientWidth - current.offsetWidth) / 2;
-    list.scrollLeft = Math.max(0, target);
+    if (list.scrollWidth > list.clientWidth) {
+      const left = current.offsetLeft - list.offsetLeft;
+      list.scrollLeft = Math.max(0, left - (list.clientWidth - current.offsetWidth) / 2);
+    }
+    if (nav.scrollHeight > nav.clientHeight) {
+      nav.scrollTop = Math.max(
+        0,
+        current.offsetTop - (nav.clientHeight - current.offsetHeight) / 2,
+      );
+    }
   }, [currentKey]);
 
   if (groups.length === 0) {
@@ -99,17 +111,29 @@ export function SectionSubnav({
 
   const trail = findActiveTrail(groups, pathname);
 
-  const childCurrent = (section: NavNode, child: NavNode): "page" | "true" | undefined => {
-    if (active && active.sectionId === section.id) {
-      return active.childId === child.id ? (child.href ? "page" : "true") : undefined;
+  // When the route names its current row, that is the only current item. The
+  // pathname match is used only when it does not, so two groups can never both
+  // carry aria-current.
+  const stated = active && groups.some((g) => g.id === active.sectionId) ? active : null;
+
+  const childCurrent = (
+    section: NavNode,
+    child: NavNode,
+  ): "page" | "location" | "true" | undefined => {
+    if (stated) {
+      if (stated.sectionId !== section.id || stated.childId !== child.id) return undefined;
+      // A row that is a place on this page (a report's sections) is the
+      // current location, not another page.
+      if (!child.href) return "true";
+      return child.href.includes("#") ? "location" : "page";
     }
     if (section.id === trail.sectionId && child.id === trail.childId) return "page";
     return undefined;
   };
 
   const indexCurrent = (section: NavNode): "page" | undefined => {
-    if (active && active.sectionId === section.id) {
-      return active.childId === null ? "page" : undefined;
+    if (stated) {
+      return stated.sectionId === section.id && stated.childId === null ? "page" : undefined;
     }
     return section.id === trail.sectionId && !trail.childId ? "page" : undefined;
   };

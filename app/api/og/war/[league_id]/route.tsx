@@ -24,6 +24,34 @@ import { OgBrandMark, OG_DISPLAY_STYLE, OG_MONO_STYLE } from "@/lib/og/brand";
 export const runtime = "nodejs";
 
 /**
+ * The card's vertical budget, top to bottom, in px. Each block below sets the
+ * same numbers in its style and never shrinks.
+ */
+const PAD_TOP = 40;
+const PAD_BOTTOM = 28;
+const BRAND_HEIGHT = 28;
+/** 10 above, one 17 px line at 1.25. */
+const META_HEIGHT = 10 + 22;
+/** 10 above, one 56 px display line at line-height 1. */
+const TITLE_HEIGHT = 10 + 56;
+const CHART_GAP = 10;
+const LEGEND_GAP = 10;
+/** A 20 px legend line and the 6 under it. */
+const LEGEND_LINE_HEIGHT = 26;
+/** Chips are a fixed 256 wide with 16 after, so four fill the 1104 px column and a fifth wraps. */
+const LEGEND_PER_LINE = 4;
+const LEGEND_CHIP_WIDTH = 256;
+/** 8 above, a 36 px bar. */
+const HEADLINE_HEIGHT = 8 + 36;
+/** 6 above, one 16 px line at 1.25. */
+const NOTE_HEIGHT = 6 + 20;
+/** Everything but the chart, the legend lines and the optional note, with 4 px to spare. */
+const FIXED_HEIGHT =
+  PAD_TOP + BRAND_HEIGHT + META_HEIGHT + TITLE_HEIGHT + CHART_GAP + LEGEND_GAP + HEADLINE_HEIGHT + PAD_BOTTOM + 4;
+/** Longest takeaway the lamp bar holds on one line at 28 px. */
+const HEADLINE_MAX_CHARS = 84;
+
+/**
  * GET /api/og/war/[league_id]
  *
  * 1200x630 OG image for Positional WAR: which positions are scarce in this
@@ -96,6 +124,23 @@ export async function GET(
     return notReadyImage(league.name, league.season);
   }
 
+  const legendRows = buildLegendRows(curves);
+  const headline = buildHeadline(curves) ?? "Positional WAR is still calculating.";
+  const defensiveNote = hasDefensiveCurve(cacheRows ?? []) ? DEFENSIVE_CURVE_NOTE : null;
+
+  // THE CHART TAKES WHAT THE REST LEAVES. Every other block has a fixed height
+  // and never shrinks, so the chart height is the 630 px less all of them. Left
+  // to flexbox, an overfull column squeezes each block and the text of one is
+  // drawn over the next.
+  const legendLines = Math.max(1, Math.ceil(legendRows.length / LEGEND_PER_LINE));
+  const chartHeight = Math.min(
+    CHART.height,
+    SIZE.height -
+      FIXED_HEIGHT -
+      legendLines * LEGEND_LINE_HEIGHT -
+      (defensiveNote ? NOTE_HEIGHT : 0),
+  );
+
   const geometry = buildChartGeometry({
     curves,
     // The page's own default. A shared card that drew a different axis from
@@ -106,15 +151,12 @@ export async function GET(
     // draw seventy-odd ranks of flat tail the page does not show.
     maxRank: WAR_CHART_MAX_RANK,
     width: CHART.width,
-    height: CHART.height,
+    height: chartHeight,
     padding: { t: 16, r: 16, b: 16, l: 16 },
   });
 
-  const svg = buildWarSvg(curves, geometry, CHART.width, CHART.height);
+  const svg = buildWarSvg(curves, geometry, CHART.width, chartHeight);
   const chartDataUri = svgToDataUri(svg);
-  const legendRows = buildLegendRows(curves);
-  const headline = buildHeadline(curves) ?? "Positional WAR is still calculating.";
-  const defensiveNote = hasDefensiveCurve(cacheRows ?? []) ? DEFENSIVE_CURVE_NOTE : null;
   const { INK, INK_MUTED, INK_SUBTLE } = BRAND;
 
   return new ImageResponse(
@@ -128,7 +170,7 @@ export async function GET(
           background: OG_COLORS.ground,
           color: INK,
           fontFamily: OG_FONT_FAMILY,
-          padding: "40px 48px 28px 48px",
+          padding: `${PAD_TOP}px 48px ${PAD_BOTTOM}px 48px`,
           position: "relative",
         }}
       >
@@ -139,18 +181,18 @@ export async function GET(
             top: 0,
             left: 0,
             right: 0,
-            height: 6,
+            height: 3,
             background: OG_COLORS.ink,
           }}
         />
 
         {/* Brand wordmark */}
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <OgBrandMark size={28} />
+        <div style={{ display: "flex", alignItems: "center", gap: 10, height: BRAND_HEIGHT, flexShrink: 0 }}>
+          <OgBrandMark size={BRAND_HEIGHT} />
         </div>
 
         {/* League meta line, matching the comma separator the other OG routes use */}
-        <p style={{ fontSize: 17, color: INK_MUTED, margin: "10px 0 0 0" }}>
+        <p style={{ fontSize: 17, lineHeight: 1.25, color: INK_MUTED, margin: "10px 0 0 0", flexShrink: 0 }}>
           {clip(league.name, 50)}, {league.season}
           {league.total_rosters != null ? `, ${league.total_rosters} teams` : ""}
         </p>
@@ -161,38 +203,68 @@ export async function GET(
             ...OG_DISPLAY_STYLE,
             fontSize: 56,
             lineHeight: 1,
-            margin: "8px 0 0 0",
+            height: 56,
+            margin: "10px 0 0 0",
+            flexShrink: 0,
           }}
         >
           Positional WAR
         </h1>
 
         {/* The curve */}
-        <div style={{ display: "flex", justifyContent: "center", marginTop: 12 }}>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "center",
+            marginTop: CHART_GAP,
+            height: chartHeight,
+            flexShrink: 0,
+          }}
+        >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={chartDataUri} width={CHART.width} height={CHART.height} alt="" />
+          <img
+            src={chartDataUri}
+            width={CHART.width}
+            height={chartHeight}
+            alt=""
+            style={{ width: CHART.width, height: chartHeight }}
+          />
         </div>
 
-        {/* Legend: one chip per plotted position, wraps so a three-position
-            league (no K, no DEF, an IDP league) reflows cleanly. */}
+        {/* Legend: one chip per plotted position, four to a line, so a
+            three-position league (no K, no DEF, an IDP league) reflows cleanly. */}
         <div
           style={{
             display: "flex",
             flexWrap: "wrap",
-            gap: 20,
-            marginTop: 8,
+            marginTop: LEGEND_GAP,
+            height: legendLines * LEGEND_LINE_HEIGHT,
+            flexShrink: 0,
           }}
         >
           {legendRows.map((row) => (
-            <div key={row.position} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <div
+              key={row.position}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                width: LEGEND_CHIP_WIDTH,
+                height: 20,
+                marginRight: 16,
+                marginBottom: 6,
+                flexShrink: 0,
+              }}
+            >
               <div
                 style={{
                   width: 10,
                   height: 10,
+                  flexShrink: 0,
                   background: row.color,
                 }}
               />
-              <p style={{ ...OG_MONO_STYLE, fontSize: 18, color: INK, margin: 0 }}>
+              <p style={{ ...OG_MONO_STYLE, fontSize: 16, lineHeight: 1.25, color: INK, margin: 0, whiteSpace: "nowrap" }}>
                 {row.label}
               </p>
             </div>
@@ -205,17 +277,25 @@ export async function GET(
             ...OG_DISPLAY_STYLE,
             textTransform: "none",
             fontSize: 28,
-            margin: "14px 0 0 0",
+            lineHeight: 1,
+            height: 36,
+            display: "flex",
+            alignItems: "center",
+            flexShrink: 0,
+            whiteSpace: "nowrap",
+            margin: "8px 0 0 0",
             alignSelf: "flex-start",
             background: OG_COLORS.lamp,
             color: OG_COLORS.onLamp,
             padding: "0 10px",
           }}
         >
-          {headline}
+          {clip(headline, HEADLINE_MAX_CHARS)}
         </p>
         {defensiveNote && (
-          <p style={{ fontSize: 16, color: INK_MUTED, margin: "6px 0 0 0" }}>{defensiveNote}</p>
+          <p style={{ fontSize: 16, lineHeight: 1.25, height: 20, color: INK_MUTED, margin: "6px 0 0 0", flexShrink: 0 }}>
+            {defensiveNote}
+          </p>
         )}
 
         {/* Footer URL */}

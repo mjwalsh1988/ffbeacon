@@ -104,7 +104,7 @@ export async function GET(
             top: 0,
             left: 0,
             right: 0,
-            height: 6,
+            height: 3,
             background: OG_COLORS.ink,
           }}
         />
@@ -222,7 +222,7 @@ function editionImage({
           position: "relative",
         }}
       >
-        <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 6, background: OG_COLORS.ink }} />
+        <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 3, background: OG_COLORS.ink }} />
 
         <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: tall ? 48 : 32 }}>
           <OgBrandMark size={36} />

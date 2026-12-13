@@ -522,27 +522,47 @@ function ToolsSection({ cards }: { cards: HomepageToolCard[] }) {
 function ToolCard({ card, index }: { card: HomepageToolCard; index: number }) {
   const { title, description, cta } = TOOL_CARD_CONTENT[card.href];
   const { badge } = card;
+  const numeral = String(index + 1).padStart(2, "0");
+  // The link's text is the same as it was before the redesign: a card with a
+  // badge reads badge, title, description, call to action, and a card without
+  // one reads its numeral first. So the numeral of a badged card is drawn by
+  // CSS from a data attribute and adds no text to the link, and the badge sits
+  // before the heading in the source while flex order shows it after.
   return (
     <Link href={card.href} className="ss-row group items-start">
-      <span
-        aria-hidden="true"
-        className="ss-display min-w-[44px] text-[34px] text-violet-ink"
-      >
-        {String(index + 1).padStart(2, "0")}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="flex flex-wrap items-center gap-2">
-          <strong className="text-[19px] group-hover:underline">{title}</strong>
-          {badge && <ToolBadgePill badge={badge} />}
+      {badge ? (
+        <span
+          aria-hidden="true"
+          data-numeral={numeral}
+          className="ss-display min-w-[44px] text-[34px] text-violet-ink before:content-[attr(data-numeral)]"
+        />
+      ) : (
+        <span
+          aria-hidden="true"
+          className="ss-display min-w-[44px] text-[34px] text-violet-ink"
+        >
+          {numeral}
         </span>
-        <span className="mt-1 block text-[15px] leading-relaxed text-ink-muted">
+      )}
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          {badge && (
+            <span className="order-last inline-flex">
+              <ToolBadgePill badge={badge} />
+            </span>
+          )}
+          <h3 className="text-[19px] font-bold text-ink group-hover:underline">
+            {title}
+          </h3>
+        </div>
+        <p className="mt-1 text-[15px] leading-relaxed text-ink-muted">
           {description}
-        </span>
+        </p>
         <span className="mt-2 inline-flex items-center gap-1.5 text-[15px] font-bold text-ink underline">
           {cta}
           <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
         </span>
-      </span>
+      </div>
     </Link>
   );
 }
@@ -630,33 +650,35 @@ function GameCard({ game }: { game: FeaturedGame }) {
   if (!href) {
     return (
       <div className="ss-row flex-wrap">
-        <strong className="min-w-[190px] text-[22px] text-ink-muted">
-          {title}
-        </strong>
-        <span className="min-w-0 flex-1 text-[15px] text-ink-muted">
-          {description}
-        </span>
-        <span className="ss-tag ss-tag-dashed">
+        <span className="ss-tag ss-tag-dashed order-3">
           <Clock aria-hidden="true" className="mr-1 inline h-3 w-3" />
           {status}
         </span>
-        <span className="text-[15px] font-semibold text-ink-subtle">
+        <h3 className="order-1 min-w-[190px] text-[22px] font-bold text-ink-muted">
+          {title}
+        </h3>
+        <p className="order-2 min-w-0 flex-1 text-[15px] text-ink-muted">
+          {description}
+        </p>
+        <span className="order-4 text-[15px] font-semibold text-ink-subtle">
           In development
         </span>
       </div>
     );
   }
 
+  // Source order is status, title, description, call to action, the order the
+  // link has always read in. Flex order puts the title first on screen.
   return (
     <Link href={href} className="ss-row group flex-wrap">
-      <strong className="min-w-[190px] text-[22px] group-hover:underline">
+      <span className="ss-tag ss-tag-lamp order-3">{status}</span>
+      <h3 className="order-1 min-w-[190px] text-[22px] font-bold group-hover:underline">
         {title}
-      </strong>
-      <span className="min-w-0 flex-1 text-[15px] leading-relaxed">
+      </h3>
+      <p className="order-2 min-w-0 flex-1 text-[15px] leading-relaxed">
         {description}
-      </span>
-      <span className="ss-tag ss-tag-lamp">{status}</span>
-      <span className="inline-flex items-center gap-1.5 text-[15px] font-bold underline">
+      </p>
+      <span className="order-4 inline-flex items-center gap-1.5 text-[15px] font-bold underline">
         {cta}
         <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
       </span>

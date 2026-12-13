@@ -155,36 +155,55 @@ function GameCard({ game, number }: { game: Game; number: number }) {
   // A game still in development is a ticket with a dashed outline and no play
   // control. Rendering it as a link would put a dead destination in the tab
   // order and promise a page that does not exist.
-  return (
-    <article
-      aria-labelledby={`game-${number}`}
-      className={`relative flex flex-wrap border ${href ? "border-line" : "border-dashed border-line"}`}
-    >
+  //
+  // The whole ticket is the link, and its text runs status, title, tagline,
+  // description, call to action, as it always has. The stub numeral is drawn
+  // by CSS from a data attribute, so it adds no text to the link, and flex
+  // order shows the tagline above the title.
+  const ticket = (
+    <>
       <div className="flex flex-[0_0_120px] flex-col justify-between gap-6 border-r border-dashed border-line p-6">
-        <span className="ss-display text-[72px] text-accent">{stubNumber}</span>
+        <span
+          aria-hidden="true"
+          data-numeral={stubNumber}
+          className="ss-display text-[72px] text-accent before:content-[attr(data-numeral)]"
+        />
         <span className="ss-label">{status}</span>
       </div>
-      <div className="min-w-0 flex-[999_1_420px] p-6">
-        <p className="ss-kicker">{tagline}</p>
+      <div className="flex min-w-0 flex-[999_1_420px] flex-col p-6">
         <h3
           id={`game-${number}`}
-          className={`ss-display mt-2 text-[clamp(56px,7vw,104px)] ${href ? "text-ink" : "text-ink-muted"}`}
+          className={`ss-display order-2 mt-2 text-[clamp(56px,7vw,104px)] ${href ? "text-ink" : "text-ink-muted"}`}
         >
           {title}
         </h3>
-        <p className="mt-4 text-[19px] leading-relaxed text-ink">{description}</p>
+        <p className="ss-kicker order-1">{tagline}</p>
+        <p className="order-3 mt-4 text-[19px] leading-relaxed text-ink">{description}</p>
       </div>
       <div className="flex flex-[1_1_220px] flex-col justify-center gap-3 border-l border-dashed border-line p-6">
         {href ? (
-          <Link href={href} className="ss-btn ss-btn-lamp w-full">
-            {cta}
-          </Link>
+          <span className="ss-btn ss-btn-lamp w-full">{cta}</span>
         ) : (
           <span className="ss-btn ss-btn-outline w-full border-dashed text-ink-muted">
             In development
           </span>
         )}
       </div>
+    </>
+  );
+
+  return (
+    <article
+      aria-labelledby={`game-${number}`}
+      className={`relative border ${href ? "border-line" : "border-dashed border-line"}`}
+    >
+      {href ? (
+        <Link href={href} className="flex flex-wrap no-underline">
+          {ticket}
+        </Link>
+      ) : (
+        <div className="flex flex-wrap">{ticket}</div>
+      )}
     </article>
   );
 }

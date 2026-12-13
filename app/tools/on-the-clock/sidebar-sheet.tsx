@@ -26,6 +26,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { PanelRight, ChevronUp, X } from "lucide-react";
 import { BottomSheet } from "@/components/bottom-sheet";
+import { DOCK_INSET_PAGE } from "@/components/mobile-nav-dock";
 
 /**
  * Where the docked bar parks: the masthead scrolls away and is not sticky, so
@@ -57,18 +58,17 @@ function dockTopPx(): number {
 
 /**
  * Horizontal inset that lines the docked bar up with where it sits in the flow.
- * Three things pad it there: the navigation rail (from lg up, and its width is
- * whatever the reader last set it to), the page shell (px-4 / sm:px-6 /
- * lg:px-8), and the draft room's own body (px-4 / sm:px-6), plus the room's 1px
- * border. Without this the bar would jump left and grow wider the instant it
- * detached, and from lg up it would land on top of the rail.
+ * The room has no side padding of its own, so the bar sits on the page column's
+ * edges: the page padding on both sides and, from lg, the section sub menu's
+ * sidebar and its gap on the left. Without this the bar would jump sideways
+ * and change width the instant it detached, and from lg it would land on top
+ * of the sidebar.
  *
- * This wrapper is xl:hidden and the rail is lg:flex, so the two overlap in the
- * 1024px to 1279px band. That band is the only reason the rail term exists.
- * Keep in step with app/tools/on-the-clock/page.tsx and the room's body padding.
+ * This wrapper is xl:hidden and the sidebar starts at lg, so the two overlap in
+ * the 1024px to 1279px band. That band is the only reason the sidebar term
+ * exists. The same inset as DOCK_INSET_PAGE in components/mobile-nav-dock.tsx.
  */
-const DOCK_INSET =
-  "px-[2.0625rem] sm:px-[3.0625rem] lg:pr-[3.5625rem] lg:pl-[calc(var(--app-rail-w)+3.5625rem)]";
+const DOCK_INSET = DOCK_INSET_PAGE;
 
 export function SidebarSheet({
   label,
@@ -117,7 +117,8 @@ export function SidebarSheet({
    * stars, the show-more button, the trade builder. Chasing it with scroll-mt
    * per control would mean touching a dozen files and missing the next one.
    *
-   * 4rem is the bar's bottom edge (1rem top plus its 3rem height). Scoped to this
+   * 4rem is the bar's bottom edge (1rem top plus its 3rem height), below the
+   * sticky section sub menu when there is one (--subnav-h). Scoped to this
    * component's lifetime and restored on unmount, because the bar only exists
    * below xl and the padding should not outlive it.
    *
@@ -126,7 +127,7 @@ export function SidebarSheet({
   useEffect(() => {
     const root = document.documentElement;
     const previous = root.style.scrollPaddingTop;
-    root.style.scrollPaddingTop = "4rem";
+    root.style.scrollPaddingTop = "calc(var(--subnav-h, 0px) + 4rem)";
     return () => {
       root.style.scrollPaddingTop = previous;
     };

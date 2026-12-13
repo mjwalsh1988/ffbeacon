@@ -67,7 +67,7 @@ export async function GET(
             top: 0,
             left: 0,
             right: 0,
-            height: 6,
+            height: 3,
             background: OG_COLORS.ink,
           }}
         />

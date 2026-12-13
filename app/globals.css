@@ -118,7 +118,7 @@
 [data-edition="day"] .band {
   --c-ground: 17 19 18;
   --c-wash: 38 41 39;
-  --c-rule: 108 109 120;
+  --c-rule: 124 125 135; /* #7C7D87: 4.6 on this fill, 3.6 on its wash */
   --c-rule-soft: 58 60 59;
   --c-ink: 237 238 233;
   --c-ink-muted: 196 198 191;
@@ -721,8 +721,10 @@
   .ss-subnav-link {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     flex: none;
     min-height: 48px;
+    min-width: 44px;
     border: 0 solid transparent;
     border-bottom-width: 3px;
     padding-top: 3px;
@@ -739,7 +741,13 @@
   .ss-subnav-link:hover {
     color: rgb(var(--c-ink));
   }
+  /* The row scrolls sideways and the sidebar scrolls down, and both clip what
+     is drawn outside them, so the 3 px focus outline is drawn inside the link. */
+  .ss-subnav-link:focus-visible {
+    outline-offset: -3px;
+  }
   .ss-subnav-link[aria-current="page"],
+  .ss-subnav-link[aria-current="location"],
   .ss-subnav-link[aria-current="true"],
   .ss-subnav-link[data-active="true"] {
     font-weight: 700;
@@ -798,8 +806,11 @@
     .ss-subnav-list > li + li > .ss-subnav-group {
       margin-top: 24px;
     }
-    .ss-subnav-link {
+    /* Sidebar form: only links inside the section sub menu itself. The
+       in-page tab rows that reuse .ss-subnav-link keep the row form. */
+    .ss-subnav .ss-subnav-link {
       display: flex;
+      justify-content: flex-start;
       width: 100%;
       min-height: 44px;
       border-bottom-width: 0;
@@ -807,12 +818,13 @@
       padding: 8px 8px 8px 12px;
       white-space: normal;
     }
-    .ss-subnav-link:hover {
+    .ss-subnav .ss-subnav-link:hover {
       background-color: rgb(var(--c-wash));
     }
-    .ss-subnav-link[aria-current="page"],
-    .ss-subnav-link[aria-current="true"],
-    .ss-subnav-link[data-active="true"] {
+    .ss-subnav .ss-subnav-link[aria-current="page"],
+    .ss-subnav .ss-subnav-link[aria-current="location"],
+    .ss-subnav .ss-subnav-link[aria-current="true"],
+    .ss-subnav .ss-subnav-link[data-active="true"] {
       background-color: rgb(var(--c-wash));
     }
   }

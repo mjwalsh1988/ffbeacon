@@ -157,7 +157,7 @@ export function PlaybookNav({
                 }`}
               >
                 <span aria-hidden="true" className="ss-fig w-6 shrink-0 text-[13px]">
-                  {String(i + 1).padStart(2, "0")}
+                  {i + 1}
                 </span>
                 <span className="min-w-0">{item.title}</span>
               </a>

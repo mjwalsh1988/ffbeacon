@@ -28,6 +28,7 @@ export function PlayerHero({
   finishes,
   team,
   role,
+  variant = "offense",
 }: {
   player: PlayerRow;
   sleeperId: string | null;
@@ -35,8 +36,8 @@ export function PlayerHero({
   finishes: Array<Pick<PositionalFinish, "season" | "finish"> & { scoring?: string }>;
   team: NflTeamRow | null;
   role: string | null;
-  /** Kept so existing callers compile. PositionChip spells a position out for a
-   * screen reader wherever its noun differs from the letters, for both variants. */
+  /** "defender" spells the position out for a screen reader, as bare words
+   * after the code. An offense position is the code alone. */
   variant?: "offense" | "defender";
 }) {
   const fullName =
@@ -84,7 +85,10 @@ export function PlayerHero({
 
           <div className="min-w-0 flex-1 text-left">
             <div className="mb-3 flex flex-wrap items-center justify-start gap-2">
-              <PositionChip position={player.position} />
+              <PositionChip
+                position={player.position}
+                spoken={variant === "defender" ? "plain" : "none"}
+              />
               {player.team && (
                 <span className="ss-tag inline-flex items-center gap-1.5">
                   <NflTeamLogo team={player.team} size={16} />

@@ -169,7 +169,7 @@ export async function GET(
           top: 0,
           left: 0,
           right: 0,
-          height: 6,
+          height: 3,
           background: OG_COLORS.ink,
         }}
       />
@@ -358,7 +358,8 @@ function SidePanel({
               fontSize: 52,
               margin: 0,
               padding: leading ? "0 10px" : 0,
-              background: leading ? OG_COLORS.lamp : undefined,
+              // Satori throws on a style key set to undefined, so the key is left out.
+              ...(leading ? { background: OG_COLORS.lamp } : {}),
               color: leading ? OG_COLORS.onLamp : INK,
             }}
           >

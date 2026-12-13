@@ -38,6 +38,7 @@ import { usePathname } from "next/navigation";
 import { ChevronUp, X } from "lucide-react";
 import { BottomSheet } from "@/components/bottom-sheet";
 import { navIcon, type NavIconName } from "@/components/app-shell/nav-icons";
+import { useRailSections } from "@/components/app-shell/rail-sections";
 
 /**
  * Where the docked bar parks: half a rem below the sticky section sub menu,
@@ -67,12 +68,12 @@ function dockTopPx(): number {
 
 /**
  * Lines the docked bar up with where it sits in the flow. Two things pad it
- * there: the page shell (px-4 / sm:px-6 / lg:px-8) and, from lg, the navigation
- * rail, whose width is whatever the reader last set it to.
+ * there: the page padding (--page-pad) and, from lg, the section sub menu's
+ * sidebar and the gap beside it.
  *
- * The rail term only matters for a dock that stays visible at lg or wider. A
- * `lg:hidden` dock never meets the rail, and passing it a different inset is
- * what `insetClass` is for.
+ * The sidebar term only matters for a dock that stays visible at lg or wider,
+ * on a route that has a sub menu. A `lg:hidden` dock never meets the sidebar,
+ * and passing it a different inset is what `insetClass` is for.
  */
 export const DOCK_INSET_PAGE =
   "px-[var(--page-pad)] lg:pl-[calc(var(--page-pad)+var(--subnav-w)+var(--subnav-gap))]";
@@ -138,6 +139,12 @@ export function MobileNavDock({
     setOpenKey(null);
   }, [pathname]);
 
+  // A route that contributes its own sub menu (the Brief, a league) registers
+  // it in an effect, so the sticky row and its --subnav-h arrive after this
+  // mounts. The trigger line is measured again once they have, or the bar
+  // would slide under the row before it docked.
+  const hasOwnSubnav = useRailSections().extra.length > 0;
+
   useEffect(() => {
     const slot = slotRef.current;
     if (!slot || typeof IntersectionObserver === "undefined") return;
@@ -156,7 +163,7 @@ export function MobileNavDock({
     );
     observer.observe(slot);
     return () => observer.disconnect();
-  }, []);
+  }, [hasOwnSubnav]);
 
   /**
    * Keep focus out from under the docked bar.

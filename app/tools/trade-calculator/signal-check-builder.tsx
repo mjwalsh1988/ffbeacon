@@ -360,8 +360,14 @@ export function SignalCheckBuilder({
                 <div className="flex items-baseline justify-between gap-2">
                   <h3
                     id={`side-${side}-heading`}
-                    className={`ss-display text-[22px] sm:text-[24px] ${SIDE_INK[side]}`}
+                    className={`ss-display flex items-center gap-2 text-[22px] sm:text-[24px] ${SIDE_INK[side]}`}
                   >
+                    <span
+                      aria-hidden="true"
+                      className="flex h-7 w-7 shrink-0 items-center justify-center border border-current text-[18px]"
+                    >
+                      {side.toUpperCase()}
+                    </span>
                     Side {side.toUpperCase()}
                   </h3>
                   <span className="ss-label text-ink-muted">

@@ -126,16 +126,20 @@ export function HotClaims({
         </p>
       </div>
 
-      <ol role="list" className="mt-6 grid gap-0 sm:grid-cols-3">
+      <ol role="list" className="mt-6 grid gap-0 [counter-reset:podium] sm:grid-cols-3">
         {podium.map((claim, i) => (
           <li
             key={claim.playerId}
-            className="relative flex min-w-0 flex-col border-b border-line-soft py-4 sm:border-b-0 sm:border-r sm:px-4 sm:first:pl-0 sm:last:border-r-0 sm:last:pr-0"
+            className="relative flex min-w-0 flex-col border-b border-line-soft py-4 [counter-increment:podium] sm:border-b-0 sm:border-r sm:px-4 sm:first:pl-0 sm:last:border-r-0 sm:last:pr-0"
           >
             <div className="flex items-center gap-3">
-              <span aria-hidden="true" className="ss-display w-9 shrink-0 text-[34px] text-accent">
-                {i + 1}
-              </span>
+              {/* The rank numeral is drawn by CSS from the list's own counter,
+                  so the only rank text in the document is the "Number n:"
+                  the name link already carries. */}
+              <span
+                aria-hidden="true"
+                className="ss-display w-9 shrink-0 text-[34px] text-accent before:content-[counter(podium)]"
+              />
               <span aria-hidden="true" className="block shrink-0 overflow-hidden border border-line bg-ground">
                 <PlayerHeadshot sleeperId={claim.sleeperId} name="" size={48} />
               </span>

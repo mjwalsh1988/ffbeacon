@@ -13,13 +13,15 @@
  *   3. A thin top bar carrying a back link to the search entry, matching the
  *      breadcrumb treatment other deep views use, sized down because a manager
  *      report has one destination behind it rather than a switcher of leagues.
- *   4. ManagerMobileNav: the section switcher for below lg, where the rail does
- *      not exist.
- *   5. `children`: the report itself (the lens control, then every section).
+ *   4. `children`: the report itself (the lens control, then every section).
  *
- * Server component. ManagerRailSections and ManagerMobileNav are the only
- * client code it renders, and neither paints anything on its own; the rail and
- * the dock read their registration from context.
+ * The report's sections are the section sub menu at every width
+ * (components/app-shell/section-subnav.tsx), so there is no second switcher
+ * here.
+ *
+ * Server component. ManagerRailSections is the only client code it renders,
+ * and it paints nothing on its own; the sub menu reads its registration from
+ * context.
  */
 
 import type { ReactNode } from "react";

@@ -486,7 +486,8 @@ function TeamBlock({
             margin: "8px 0 0 0",
             lineHeight: 1,
             padding: side.leading ? "4px 10px" : 0,
-            background: side.leading ? OG_COLORS.lamp : undefined,
+            // Satori throws on a style key set to undefined, so the key is left out.
+            ...(side.leading ? { background: OG_COLORS.lamp } : {}),
             color: side.leading ? OG_COLORS.onLamp : INK,
           }}
         >

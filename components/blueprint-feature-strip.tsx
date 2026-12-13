@@ -36,11 +36,14 @@ function BlueprintPreview() {
         const y = 30 + i * 22;
         return (
           <g key={codes[i]}>
+            <text x="340" y={y + 11} fontSize="11" fontWeight="700" textAnchor="end" fill="currentColor">
+              {g}
+            </text>
             <text x="190" y={y + 11} fontSize="11" fontWeight="700" fill="currentColor">
               {codes[i]}
             </text>
-            <rect x="220" y={y} width="120" height="14" fill="none" stroke="currentColor" strokeWidth="2" />
-            <rect x="220" y={y} width={g * 12} height="14" fill="currentColor" />
+            <rect x="220" y={y} width="100" height="14" fill="none" stroke="currentColor" strokeWidth="2" />
+            <rect x="220" y={y} width={g * 10} height="14" fill="currentColor" />
           </g>
         );
       })}

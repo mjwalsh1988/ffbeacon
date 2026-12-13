@@ -60,7 +60,11 @@ export function Masthead({
       <div className="hidden border-b-3 border-line-strong lg:block">
         <div className="ss-chrome flex flex-wrap items-center gap-x-8 gap-y-1 py-4">
           {brand}
-          <nav aria-label="Site sections" className="min-w-0 flex-1">
+          {/* Brand and account controls share the first row; the site
+              sections take a full row of their own, so they never wrap
+              into a narrow column beside the logo. */}
+          <div className="ml-auto flex min-w-0 items-center">{controls}</div>
+          <nav aria-label="Site sections" className="min-w-0 basis-full">
             <ul className="flex flex-wrap items-center gap-x-6">
               {mainSections.map((section) => {
                 const inSection =
@@ -98,7 +102,6 @@ export function Masthead({
               })}
             </ul>
           </nav>
-          {controls}
         </div>
       </div>
 
@@ -112,7 +115,15 @@ export function Masthead({
             {pressedChildren.map((child) => (
               <li key={child.id}>
                 {child.href ? (
-                  <Link href={child.href as Route} className={OPENED_LINK}>
+                  <Link
+                    href={child.href as Route}
+                    aria-current={
+                      pressed.id === trail.sectionId && child.id === trail.childId
+                        ? "page"
+                        : undefined
+                    }
+                    className={OPENED_LINK}
+                  >
                     {child.label}
                   </Link>
                 ) : (
