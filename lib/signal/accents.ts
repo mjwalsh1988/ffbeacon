@@ -4,7 +4,7 @@
 // only when paired with black text (textOnFill = #07070D).
 //
 // HARD RULE, baked into the helpers below so misuse is impossible:
-//   - Accent used as a FILL (buttons, chips, glow cards): text on it is ALWAYS
+//   - Accent used as a FILL (buttons, chips, flat panels): text on it is ALWAYS
 //     textOnFill (near-black). White text on an accent fill fails AAA badly, so
 //     accentFillStyle() returns the locked {backgroundColor, color} pair and
 //     call sites never choose their own foreground.
@@ -79,25 +79,4 @@ export function accentFillStyle(slug: string | null | undefined): {
  */
 export function accentInkColor(slug: string | null | undefined): string {
   return resolveAccent(slug).hex;
-}
-
-/**
- * Decorative banner gradient derived from the accent hex (aria-hidden use
- * only). It runs from the accent toward a darkened tone of itself so it always
- * reads as the chosen color.
- */
-export function accentGradient(slug: string | null | undefined): string {
-  const hex = resolveAccent(slug).hex;
-  return `linear-gradient(135deg, ${hex} 0%, ${darkenHex(hex, 0.45)} 100%)`;
-}
-
-/** Multiply each RGB channel toward black by `amount` (0..1). Pure + deterministic. */
-function darkenHex(hex: string, amount: number): string {
-  const match = /^#?([0-9a-fA-F]{6})$/.exec(hex.trim());
-  if (!match) return hex;
-  const n = parseInt(match[1], 16);
-  const r = Math.round(((n >> 16) & 0xff) * (1 - amount));
-  const g = Math.round(((n >> 8) & 0xff) * (1 - amount));
-  const b = Math.round((n & 0xff) * (1 - amount));
-  return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, "0")}`;
 }

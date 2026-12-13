@@ -7,7 +7,7 @@ import { X } from "lucide-react";
 /**
  * Responsive side panel. On desktop it slides in from the right edge as a
  * full-height drawer (Google-style detail panel); on mobile it slides up from
- * the viewport bottom as a rounded sheet, matching the app's usual modal
+ * the viewport bottom as a full-width sheet, matching the app's usual modal
  * behavior. Dims the page behind, traps focus, locks body scroll, and closes on
  * Esc, backdrop tap, or the header close button. The visible header title
  * doubles as the accessible name via aria-labelledby.

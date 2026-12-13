@@ -1,8 +1,10 @@
 /**
  * The one tier color record (plan 18A.3). Every component reads tier color
  * and icon from here, so a tier never has two colors. Each color is always
- * shown beside its word. Gold, silver and bronze are the podium's metal tones
- * (owner decision 13) and appear nowhere else.
+ * shown beside its word and icon, so a tier is never told apart by color alone.
+ * Every color is a theme token written as a CSS variable string, so both
+ * editions get a value that clears contrast. The podium's first, second and
+ * third place use the METAL rings below and appear nowhere else.
  */
 
 import { Flame, Goal, LocateFixed, RadioTower, Target, type LucideIcon } from "lucide-react";
@@ -10,69 +12,52 @@ import { TIER_WORDS, type Tier } from "./types";
 
 export interface TierStyle {
   word: string;
-  /** The tier color. Long Shot's fill is the beacon gradient; this is its cyan end. */
+  /** The tier color, a CSS variable string for a flat fill or stroke. */
   hex: string;
   /** Text color class for the tier word and figures. */
   text: string;
-  /** Border class for chips and tiles. */
-  border: string;
-  /** 15 percent tint background class for chips. */
-  tint: string;
-  /** Text color drawn on a filled marker of this tier. */
+  /** Color drawn on a filled marker of this tier. */
   onMarker: string;
 }
 
 export const TIER_STYLE: Record<Tier, TierStyle> = {
   chalk: {
     word: TIER_WORDS.chalk,
-    hex: "#8A8A9C",
+    hex: "rgb(var(--c-ink-subtle))",
     text: "text-ink-subtle",
-    border: "border-[#8A8A9C]",
-    tint: "bg-[#8A8A9C]/15",
-    onMarker: "#F4F4F8",
+    onMarker: "rgb(var(--c-ground))",
   },
   field: {
     word: TIER_WORDS.field,
-    hex: "#C084FC",
+    hex: "rgb(var(--c-violet-ink))",
     text: "text-violet-ink",
-    border: "border-[#C084FC]",
-    tint: "bg-[#C084FC]/15",
-    onMarker: "#07070D",
+    onMarker: "rgb(var(--c-ground))",
   },
   deep: {
     word: TIER_WORDS.deep,
-    hex: "#A855F7",
+    hex: "rgb(var(--c-violet-ink))",
     text: "text-violet-ink",
-    border: "border-[#A855F7]",
-    tint: "bg-[#A855F7]/15",
-    onMarker: "#07070D",
+    onMarker: "rgb(var(--c-ground))",
   },
   sleeper: {
     word: TIER_WORDS.sleeper,
-    hex: "#22D3EE",
+    hex: "rgb(var(--c-accent))",
     text: "text-accent",
-    border: "border-[#22D3EE]",
-    tint: "bg-[#22D3EE]/15",
-    onMarker: "#07070D",
+    onMarker: "rgb(var(--c-ground))",
   },
   long_shot: {
     word: TIER_WORDS.long_shot,
-    hex: "#22D3EE",
+    hex: "rgb(var(--c-accent))",
     text: "",
-    border: "border-[#22D3EE]",
-    tint: "bg-[#22D3EE]/15",
-    onMarker: "#07070D",
+    onMarker: "rgb(var(--c-ground))",
   },
 };
 
 export const MISS_STYLE = {
   word: "Miss",
-  hex: "#EF4444",
+  hex: "rgb(var(--c-flare-ink))",
   text: "text-signal-danger",
-  border: "border-[#EF4444]",
 } as const;
-
-export const LONG_SHOT_GLOW = "0 0 32px -8px rgba(34,211,238,0.9)";
 
 const ICONS: Record<Tier, LucideIcon> = {
   chalk: Target,
@@ -88,7 +73,7 @@ export function tierIcon(tier: Tier | null): LucideIcon | null {
 }
 
 export const METAL = {
-  gold: { hex: "#F5C451", ring: 4, glow: "0 0 48px -12px rgba(245,196,81,0.55)" },
-  silver: { hex: "#C9CDD6", ring: 3, glow: null },
-  bronze: { hex: "#D08A5B", ring: 3, glow: null },
+  gold: { hex: "rgb(var(--c-violet-ink))", ring: 4 },
+  silver: { hex: "rgb(var(--c-ink))", ring: 3 },
+  bronze: { hex: "rgb(var(--c-ink-subtle))", ring: 3 },
 } as const;

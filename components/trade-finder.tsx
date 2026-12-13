@@ -832,9 +832,9 @@ export function TradeFinder(props: {
                           // The transparent border is a placeholder that stops
                           // the checked state from shifting the layout. It is
                           // also the only thing that survives forced-colors
-                          // mode: `bg-violet` is a background IMAGE and the
-                          // real radio is a 1px transparent square, so with
-                          // background images stripped both options would look
+                          // mode: forced colors replaces the `bg-violet`
+                          // fill and the real radio is a 1px transparent
+                          // square, so with the fill stripped both options look
                           // identical and nothing on screen would say which is
                           // on.
                           className="flex min-h-11 cursor-pointer items-center justify-center border border-transparent px-3 py-2 text-center text-sm font-bold text-ink-muted transition-colors hover:bg-wash peer-checked:bg-violet peer-checked:text-on-violet peer-checked:forced-colors:border-[Highlight] peer-checked:forced-colors:text-[Highlight] peer-focus-visible:outline peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus"

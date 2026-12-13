@@ -14,7 +14,7 @@ export default function LeagueNotFound() {
         </p>
         <Link
           href="/tools/league-pulse"
-          className="mt-6 inline-block min-h-11 bg-violet px-5 py-3 text-sm font-semibold text-on-lamp hover:bg-wash"
+          className="mt-6 inline-block min-h-11 bg-violet px-5 py-3 text-sm font-semibold text-on-violet hover:bg-wash"
         >
           Back to League Pulse
         </Link>

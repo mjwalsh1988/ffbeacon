@@ -732,7 +732,7 @@ function LeagueRow({
         className={`flex items-center gap-2.5 border px-3 py-2.5 transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:gap-3 ${
           league.isFreeAgent
             ? "border-line bg-wash hover:border-line"
-            : "border-line bg-ground/40 hover:border-line hover:bg-surface"
+            : "border-line bg-ground hover:bg-wash"
         }`}
       >
         <LeagueLogo
@@ -745,7 +745,7 @@ function LeagueRow({
           className={`flex h-9 w-9 shrink-0 items-center justify-center border ${
             league.isFreeAgent
               ? "border-line bg-wash text-signal-success"
-              : "border-line bg-surface text-ink-subtle"
+              : "border-line bg-ground text-ink-subtle"
           }`}
         >
           {league.isFreeAgent ? (

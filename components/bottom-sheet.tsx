@@ -15,8 +15,8 @@ const FOCUSABLE =
 /**
  * Mobile-first bottom-sheet modal. Slides up from the viewport bottom, dims
  * the page behind, traps focus, closes on Esc or backdrop tap. Designed to
- * match the FF Beacon palette: dark surface with a beacon-gradient drag
- * handle on top.
+ * match the Signal Sheet: a ground-colored sheet with a flat ink drag handle
+ * on top.
  *
  * A close button in the top-right corner comes as standard. Escape and a
  * backdrop tap both close the sheet too, but neither is visible, and a drag

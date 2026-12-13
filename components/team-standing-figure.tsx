@@ -13,15 +13,15 @@ import { BeaconValueIcon, BEACON_SOURCE_SLUG } from "@/components/beacon-value-i
  * on a league row. Which number belongs to which tag, and how it is worded, is
  * decided in lib/team-standing-figure.ts; this file is how it looks.
  *
- * It is a pill, deliberately, built to the same recipe as TeamStatusBadge:
- * icon, filled background, bright border, soft glow in the pill's own color.
- * A bare line of gray text under a tag reads as a caption that fell off
- * something, and the eye skips it. Two pills side by side read as one unit of
- * information, which is what they are.
+ * It is a square tag, deliberately, built to the same recipe as
+ * TeamStatusBadge: icon, a heavy ink border and a flat fill. A bare line of
+ * gray text under a tag reads as a caption that fell off something, and the
+ * eye skips it. Two tags side by side read as one unit of information, which
+ * is what they are.
  *
- * Top three by projected finish take gold, silver, or bronze with a trophy.
- * Fourth and below take a neutral pill with a finish-line flag, because a medal
- * for 9th is a joke at the reader's expense.
+ * Top three by projected finish take a trophy and a flat fill (lamp, ink,
+ * wash). Fourth and below take a plain outlined tag with a finish-line flag,
+ * because a medal for 9th is a joke at the reader's expense.
  *
  * Color is never the only signal: the ordinal is spelled out inside every
  * pill, the icon differs between a medal and a plain finish, and the
@@ -40,8 +40,8 @@ import { BeaconValueIcon, BEACON_SOURCE_SLUG } from "@/components/beacon-value-i
  *   composite graphic with one text alternative.
  */
 
-/** Border, fill, text, and glow per placement. One string per tone so a tone is
- *  one thing to change rather than four. Written out in full because Tailwind
+/** Border, fill and text per placement. One string per tone so a tone is
+ *  one thing to change rather than three. Written out in full because Tailwind
  *  only generates classes it can see literally in the source. */
 const MEDAL_TONE: Record<number, string> = {
   1: "border-lamp bg-lamp text-on-lamp",

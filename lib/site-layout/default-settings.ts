@@ -156,7 +156,7 @@ export type ToolBadgeKey = keyof typeof TOOL_BADGES;
 
 export const TOOL_BADGE_KEYS = Object.keys(TOOL_BADGES) as ToolBadgeKey[];
 
-/** The accent a highlighted card's border and corner glow are drawn in. */
+/** The stored name of a highlighted tile's accent. The keys are saved values and stay as they are. */
 export const HIGHLIGHT_COLORS = ["purple", "cyan", "green", "amber"] as const;
 
 export type HighlightColor = (typeof HIGHLIGHT_COLORS)[number];

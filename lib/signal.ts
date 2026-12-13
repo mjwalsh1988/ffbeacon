@@ -158,7 +158,7 @@ export function validateHandleFormat(handle: string): string | null {
   return null;
 }
 
-// The accent palette and its fill/ink/gradient helpers live in
+// The accent palette and its fill/ink helpers live in
 // lib/signal/accents.ts (the Phase 3 fixed set). Re-exported here so existing
 // "@/lib/signal" import sites keep working from one canonical source.
 export {
@@ -170,6 +170,5 @@ export {
   resolveAccent,
   accentFillStyle,
   accentInkColor,
-  accentGradient,
   type SignalAccent,
 } from "./signal/accents";

@@ -16,8 +16,10 @@ export default function manifest(): MetadataRoute.Manifest {
     description: SITE.tagline,
     start_url: "/",
     display: "standalone",
-    background_color: "#07070D",
-    theme_color: "#07070D",
+    // A manifest cannot read the edition cookie, so it carries the night
+    // ground, the default edition (see --c-ground in app/globals.css).
+    background_color: "#121019",
+    theme_color: "#121019",
     icons: [
       {
         src: "/img/ff-beacon-mark-96.png",

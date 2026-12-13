@@ -9,7 +9,7 @@ import type {
  * The Contender / Loaded / Bubble / Rebuilder tag.
  *
  * Built to read as a tag at a glance rather than as another line of text: an
- * icon, a filled pill, a bright border, and a soft glow in the tag's own color.
+ * icon in a square ss-tag whose flat fill differs by band.
  * That matters most in the league list, where the tag sits in a column of plain
  * values and has to be findable without reading it.
  *
@@ -28,8 +28,8 @@ import type {
  *   - Longshot: dice. The redraft reading of the same band, where nothing
  *     carries over and the season has to break this team's way.
  *
- * Color follows the convention the rest of League Pulse uses for a rank, cyan
- * at the top and purple at the bottom, and is never the only signal: the icon
+ * Fill follows the convention the rest of League Pulse uses for a rank, lamp
+ * at the top and violet at the bottom, and is never the only signal: the icon
  * and the word both carry it, and the `aria-label` spells out the full sentence
  * explaining the call, so a screen reader gets the reasoning a sighted reader
  * has to hover for.
@@ -53,29 +53,12 @@ const ICON: Record<TeamStatusVariant, Record<TeamStatusKey, LucideIcon>> = {
   },
 };
 
-/** Border, fill, text, and glow per tag. Kept as one string so a tone is one
- *  thing to change rather than four. */
 /**
- * MEASURE THE TEXT AGAINST ITS OWN FILL, NOT AGAINST THE PAGE. Each pill lays a
- * 15 percent wash of its own hue under its own label, which lifts the local
- * background and eats most of a contrast margin computed against bare
- * `base`. The label is 10px or 11px bold, which does NOT qualify as large text,
- * so the AA floor is the full 4.5:1.
- *
- * Ratios below are text against the composited fill, worst ground first
- * (`surface.elevated`, then `surface`, then `base`):
- *
- *   competitor  #22D3EE   7.30 to 8.76   AA and AAA
- *   loaded      #10B981   5.57 to 6.59   AA, short of AAA
- *   middle      #F4F4F8  13.23 to 15.65  AA and AAA
- *   rebuilder   #C084FC   5.29 to 6.29   AA, short of AAA
- *
- * Rebuilder was `brand-purple` (#A855F7) and measured 3.79 to 4.44, failing AA
- * on every ground. Without the fill the same color is 5.08:1, which is how it
- * survived review the first time: the fill is exactly the step that sinks it.
- * `purple-400` keeps the band unmistakably purple and clears the floor. The
- * borders and glows stay on `brand-purple`, because a 60 percent border is
- * decoration and answers to the 3:1 non-text threshold.
+ * One shared ss-tag class per band. Each fill is paired with its own text
+ * token inside the class (lamp with on-lamp, ink with ground, violet with
+ * on-violet), so the label contrast is set once in app/globals.css. The
+ * label is 10px or 11px bold, which does not count as large text, so the AA
+ * floor is the full 4.5:1.
  *
  * Hue is never the only signal on any of these: the icon and the word both
  * carry the band, and the aria-label spells out the whole call.

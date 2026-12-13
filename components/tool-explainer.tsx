@@ -29,8 +29,8 @@
  *   - Every icon and number badge is decorative and aria-hidden; the ordered
  *     list carries the step numbers for a screen reader, and the eyebrow text
  *     is real visible text rather than an aria-label.
- *   - Color is never the only signal: the numbered tile, the accent rails and
- *     the gradient wash decorate cards whose meaning is entirely in their text.
+ *   - Color is never the only signal: the numbered tile and the accent
+ *     rules decorate sections whose meaning is entirely in their text.
  *   - Nothing here is hidden at any breakpoint. The grids wrap.
  *   - Any number that an admin can change (a cost, a limit) is passed IN by the
  *     page from live settings, never typed into the copy.

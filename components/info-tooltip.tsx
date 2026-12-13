@@ -302,14 +302,14 @@ export function ValueTooltip({
 }
 
 /**
- * Shared color coding for a signed figure in a dense cell. Bright green when
- * the number is in the reader's favor, bright red when it is against them,
- * gray when it is inside the neutral band. Always paired with a sign in the
- * text and a sentence in the label, so this is decoration.
+ * Shared tone for a signed figure in a dense cell. Full ink when the number is
+ * in the reader's favor, flare red text when it is against them, muted ink
+ * when it is inside the neutral band. Always paired with a sign in the text
+ * and a sentence in the label, so the tone is decoration.
  */
 export const VALUE_TONE = {
-  good: "text-emerald-400 hover:text-emerald-300",
-  bad: "text-rose-400 hover:text-rose-300",
+  good: "text-ink hover:text-ink",
+  bad: "text-flare-ink hover:text-flare-ink",
   neutral: "text-ink-muted hover:text-ink",
 } as const;
 

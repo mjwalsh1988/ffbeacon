@@ -31,8 +31,8 @@ import { useTooltipDismiss } from "@/components/info-tooltip";
  * it to steal a tap from.
  *
  * THE BUBBLE IS FIXED, NOT ABSOLUTE, AND THAT IS NOT A STYLE CHOICE. The
- * League Pulse position column is `overflow-hidden` (it clips its own rounded
- * corners), and a 240px bubble inside a 180px column would be cut off at both
+ * League Pulse position column is `overflow-hidden` (it clips its own
+ * overflow), and a 240px bubble inside a 180px column would be cut off at both
  * edges. Fixed positioning escapes every ancestor, and measuring the trigger
  * lets the bubble be clamped inside the viewport, which an absolutely
  * positioned one could not be: near the left edge of a phone it would have

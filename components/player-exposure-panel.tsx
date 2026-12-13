@@ -171,13 +171,19 @@ export function PlayerExposurePanel({
                       >
                         <td>
                           <span className="font-mono text-xs font-semibold tabular-nums text-ink-muted">
-                            <span aria-hidden="true">
-                              {row.tied ? `T${row.rank}` : row.rank}
-                            </span>
+                            {/* One real text node for the figure. The T mark is
+                                shown only to sighted readers, and the words
+                                around the figure are sr-only, so a screen
+                                reader still hears "Tied for 3rd" or "3rd". */}
+                            {row.tied && (
+                              <>
+                                <span aria-hidden="true">T</span>
+                                <span className="sr-only">Tied for </span>
+                              </>
+                            )}
+                            {row.rank}
                             <span className="sr-only">
-                              {row.tied
-                                ? `Tied for ${ordinal(row.rank)}`
-                                : ordinal(row.rank)}
+                              {ordinal(row.rank).slice(String(row.rank).length)}
                             </span>
                           </span>
                         </td>

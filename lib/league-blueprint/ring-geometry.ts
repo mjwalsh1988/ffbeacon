@@ -48,7 +48,7 @@ export type RingRowOptions = {
   stroke: number;
   gap: number;
   trackColor: string;
-  /** Gradient stops for the filled arc (the beacon gradient). */
+  /** Stop colors for the filled arc. Callers pass the same color for both, so the arc is flat. */
   fromColor: string;
   toColor: string;
 };

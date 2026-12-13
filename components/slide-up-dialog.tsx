@@ -5,8 +5,8 @@ import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
 /**
- * The house dialog. Mobile slides UP from the bottom edge (full width, rounded
- * top corners). Desktop slides IN FROM THE RIGHT as a full-height side panel,
+ * The house dialog. Mobile slides UP from the bottom edge (full width, square
+ * corners). Desktop slides IN FROM THE RIGHT as a full-height side panel,
  * which is what `desktopPlacement` selects between.
  *
  * WHY THE TWO BREAKPOINTS MOVE IN DIFFERENT DIRECTIONS

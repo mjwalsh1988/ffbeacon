@@ -207,7 +207,7 @@ function SampleRow({
             ? "border-line bg-wash text-signal-success"
             : unknown
               ? "border-dashed border-line bg-transparent text-ink-subtle"
-              : "border-line bg-surface text-ink-subtle"
+              : "border-line bg-ground text-ink-subtle"
         }`}
       >
         {free ? (

@@ -51,10 +51,12 @@ export function clip(s: string, n: number): string {
 /**
  * The most characters the team card's defender line may print, prefix
  * included. That line gets a row of its own, 1120 px wide (1200 less 40 px of
- * padding each side), at 13 px Geist. Geist's widest realistic run (capitals,
- * W, M) is about 0.7 em, 9.1 px a character, so 110 characters is at most
- * about 1,000 px and cannot reach the edge; ordinary mixed-case names run
- * nearer 7 px a character.
+ * padding each side), at 13 px in the card's reading face (Schibsted
+ * Grotesk). The budget was worked out for the earlier face, whose widest
+ * realistic run (capitals, W, M) is about 0.7 em, 9.1 px a character, so 110
+ * characters is at most about 1,000 px and cannot reach the edge; ordinary
+ * mixed-case names run nearer 7 px a character. The number is unchanged and
+ * has not been re-measured against the current face.
  */
 export const DEFENDER_LINE_BUDGET = 110;
 

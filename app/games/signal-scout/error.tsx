@@ -10,7 +10,7 @@ import Link from "next/link";
  * since those only handle failed fetches after the page has already
  * rendered. Mirrors the branded retry-card pattern from
  * components/league-load-error.tsx (role="alert" centered card, min-h-11
- * targets, bg-beacon primary action), Signal Scout branded.
+ * targets, ss-btn-violet primary action), Signal Scout branded.
  *
  * Next.js requires this file to be a Client Component exporting a default
  * function that receives { error, reset }. error.message is deliberately

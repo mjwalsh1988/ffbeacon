@@ -523,17 +523,6 @@
   .ss-link:hover {
     color: rgb(var(--c-accent));
   }
-
-  /* The page column: 1440 px at most, with the pitch's side padding. */
-  .ss-shell {
-    width: 100%;
-    max-width: 1440px;
-    margin-left: auto;
-    margin-right: auto;
-    padding-left: clamp(16px, 4vw, 56px);
-    padding-right: clamp(16px, 4vw, 56px);
-    box-sizing: border-box;
-  }
 }
 
 /* Movement arrows: a filled triangle rises, a hollow one falls. The word or
@@ -717,28 +706,6 @@
     animation: none;
   }
 }
-
-/* ---------------------------------------------------------------------------
- * League Pulse dashboard
- * ------------------------------------------------------------------------- */
-
-/**
- * The league name in the League Pulse masthead: the display face (Big
- * Shoulders 900), uppercase and tight, in ink. It is real text, so a screen
- * reader gets the league name unchanged.
- */
-.lp-league-name {
-  display: block;
-  max-width: 100%;
-  font-family: var(--font-display), "Arial Narrow", sans-serif;
-  font-weight: 900;
-  line-height: 0.88;
-  letter-spacing: -0.005em;
-  text-transform: uppercase;
-  overflow-wrap: anywhere;
-  color: rgb(var(--c-ink));
-}
-
 
 /* ---------------------------------------------------------------------------
  * App shell: the masthead, the phone tab bar and the navigation drawer

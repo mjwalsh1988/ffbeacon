@@ -41,11 +41,6 @@ const POSITION_WORD: Record<BoardPosition, string> = positionNounMap(OFFENSE_POS
 });
 
 /**
- * The position palette as raw colors, for the ring and the glow. The same
- * values as `position.*` in tailwind.config.ts. Position hue labels the
- * position; brand purple and cyan stay reserved for the claim itself.
- */
-/**
  * The position as a token color string, kept for callers that still pass a hue
  * (app/tools/faab/this-week.tsx). Nothing on the waiver pages draws with it.
  */

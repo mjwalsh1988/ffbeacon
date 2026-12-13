@@ -152,7 +152,7 @@ function DraftBoardInner({
         </caption>
         <thead>
           <tr>
-            <th scope="col" className="sticky left-0 z-10 border-b border-line bg-surface px-2 py-2 text-left text-ink-subtle">
+            <th scope="col" className="sticky left-0 z-10 border-b border-line bg-ground px-2 py-2 text-left text-ink-subtle">
               Round
             </th>
             {Array.from({ length: teams }, (_, i) => i + 1).map((seat) => (
@@ -172,7 +172,7 @@ function DraftBoardInner({
         <tbody>
           {Array.from({ length: rounds }, (_, r) => r + 1).map((round) => (
             <tr key={round}>
-              <th scope="row" className="sticky left-0 z-10 border-b border-line bg-surface px-2 py-2 text-left text-ink-subtle">
+              <th scope="row" className="sticky left-0 z-10 border-b border-line bg-ground px-2 py-2 text-left text-ink-subtle">
                 R{round}
               </th>
               {Array.from({ length: teams }, (_, i) => i + 1).map((seat) => {
@@ -274,23 +274,12 @@ function DraftBoardInner({
                     ? `${label}. In the trade, ${placed.sideLabel}. Press to remove it from the trade.`
                     : `${label}. Add to trade`;
 
-                // In-trade wins the ring outright rather than layering over the
-                // ownership one. Two ring classes on one element is still ONE
-                // ring color (they set the same custom property, and stylesheet
-                // order decides the winner, not the order written here), so
-                // stacking them would pick a color at random. The User icon in
-                // the corner still says whose pick it is.
+                // An in-trade cell gets a 3 px ink outline drawn inside the
+                // cell. Ownership has no outline of its own: the User icon in
+                // the corner says whose pick it is.
                 const ring = placed
                   ? "outline outline-3 -outline-offset-3 outline-ink"
-                  : isOnClock
-                    ? ""
-                    : pick
-                      ? isYours
-                        ? ""
-                        : ""
-                      : isYours
-                        ? ""
-                        : "";
+                  : "";
 
                 return (
                   <td
@@ -299,10 +288,10 @@ function DraftBoardInner({
                     // A made pick is tinted with its position color so taken seats read
                     // by position at a glance: scanning the board, the run of colored
                     // cells stops right at the on-the-clock pick. Your own made picks
-                    // keep the inset purple ring on top of the position fill so ownership
-                    // is still distinct from position. Open slots stay transparent (your
-                    // upcoming seats keep the faint purple wash). The on-the-clock cell
-                    // carries the animated gold shine border (CSS).
+                    // are filled violet (ss-row-mine) so ownership is distinct from
+                    // position. Open slots stay transparent (your upcoming seats take
+                    // the wash). The on-the-clock cell carries the otc-onclock-cell
+                    // border (CSS).
                     //
                     // A placed cell grows its bottom padding to make room for the
                     // side footer. The footer overlays nothing: covering the
@@ -329,8 +318,8 @@ function DraftBoardInner({
                       onSelect={() => onSelectPick?.(pickNo)}
                     >
                     {isOnClock ? (
-                      // One big, centered gold label (no duplicate "On the clock"
-                      // line); the shine border around the cell is the CSS class above.
+                      // One big, centered ink label (no duplicate "On the clock"
+                      // line); the heavy border around the cell is the CSS class above.
                       <div className="flex min-h-[3.25rem] flex-col items-center justify-center gap-1 text-center">
                         <span className="text-sm font-extrabold uppercase leading-tight tracking-wide text-ink">
                           On the clock
@@ -429,10 +418,6 @@ function DraftBoardInner({
                       <span
                         title="Press to remove this pick from the trade"
                         className={`absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 px-1.5 py-[3px] text-[9px] font-bold uppercase tracking-wide ${
-                          // Matches the cell's own corner: 6px on the on-the-clock
-                          // cell (set in globals.css), 4px everywhere else.
-                          isOnClock ? "" : ""
-                        } ${
                           placed.side === "a"
                             ? "bg-violet text-on-violet"
                             : "bg-lamp text-on-lamp"
