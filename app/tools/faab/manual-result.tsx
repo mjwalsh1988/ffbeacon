@@ -394,7 +394,7 @@ export function ManualResult({
         </p>
       ) : loading ? (
         <p className="flex items-center gap-2 border-t-3 border-line pt-4 text-base text-ink-muted">
-          <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+          <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none" />
           Reading his rest-of-season outlook.
         </p>
       ) : view ? (

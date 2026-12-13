@@ -111,7 +111,7 @@ export function HandleManager({ currentHandle }: { currentHandle: string | null 
       </p>
 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
-        <div className="ss-field flex min-w-0 flex-1 items-center !p-0">
+        <div className="ss-field flex min-w-0 flex-1 items-center !p-0 focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus">
           <span aria-hidden="true" className="pl-3 text-ink-subtle">
             <AtSign className="h-4 w-4" />
           </span>

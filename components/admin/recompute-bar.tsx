@@ -41,7 +41,7 @@ export function RecomputeBar({ stale, lastRunLabel }: { stale: boolean; lastRunL
           }
           className="ss-btn ss-btn-outline ss-btn-sm"
         >
-          <RefreshCw aria-hidden="true" className={`h-4 w-4 ${pending ? "animate-spin" : ""}`} />
+          <RefreshCw aria-hidden="true" className={`h-4 w-4 ${pending ? "animate-spin motion-reduce:animate-none" : ""}`} />
           {pending ? "Recomputing values, rankings, trends..." : "Recompute now"}
         </button>
       </div>

@@ -32,8 +32,8 @@ import { Eye, EyeOff, Star } from "lucide-react";
  */
 
 const SIZE = {
-  /** Desktop table. A mouse pointer, so 36px is generous. */
-  sm: { button: "h-9 w-9", icon: "h-4 w-4" },
+  /** Desktop table. Held to the same 44px floor as the sheet. */
+  sm: { button: "h-11 w-11", icon: "h-4 w-4" },
   /** Mobile sheet. A finger, so the 44px floor applies. */
   md: { button: "h-11 w-11", icon: "h-[18px] w-[18px]" },
 } as const;

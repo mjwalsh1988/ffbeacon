@@ -141,7 +141,7 @@ export function BookmarkRowMenu({
         // focus back here PROGRAMMATICALLY, and a programmatic focus does not
         // always satisfy :focus-visible, so a reader who pressed Escape would
         // be standing on a button they cannot see.
-        className="bookmark-row-menu-trigger inline-flex h-6 w-6 shrink-0 items-center justify-center text-ink-subtle opacity-0 transition-opacity hover:text-ink focus:opacity-100 focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus focus-visible:outline-offset-1 group-hover:opacity-100 aria-disabled:opacity-40"
+        className="bookmark-row-menu-trigger relative inline-flex h-6 w-6 shrink-0 before:absolute before:-inset-2.5 before:content-[''] items-center justify-center text-ink-subtle opacity-0 transition-opacity hover:text-ink focus:opacity-100 focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus focus-visible:outline-offset-1 group-hover:opacity-100 aria-disabled:opacity-40"
       >
         <MoreVertical aria-hidden="true" className="h-3.5 w-3.5" />
       </button>

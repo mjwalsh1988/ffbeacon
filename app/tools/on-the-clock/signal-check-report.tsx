@@ -42,7 +42,7 @@ export function SignalCheckReport({
   if (loading) {
     return (
       <div className="flex items-center gap-2 border-t-3 border-line py-5 text-base text-ink-muted">
-        <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin text-ink" />
+        <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none text-ink" />
         Running this trade through Signal Check.
       </div>
     );

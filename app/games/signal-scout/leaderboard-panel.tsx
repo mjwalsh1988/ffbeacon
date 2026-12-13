@@ -213,14 +213,12 @@ export function LeaderboardPanel({
     tabRefs.current[next]?.focus();
   };
 
-  // The rail copy is xl and up, where a pointer is the input and CLAUDE.md's
-  // 44px floor (which is about the compact mobile layout) does not apply. It
-  // gets 36px tall tabs so three boards cost less of a 340px column. The sheet copy is the one a thumb uses, so it keeps 44px.
+  // Both copies keep 44px tall tabs, the tap target floor.
   const compactTabs = variant === "rail";
   const tabListClass = compactTabs
     ? "grid grid-cols-3"
     : "grid grid-cols-3";
-  const tabHeightClass = compactTabs ? "min-h-9" : "min-h-11";
+  const tabHeightClass = "min-h-11";
 
   const body = (
     <>

@@ -974,7 +974,7 @@ export function TradeFinder(props: {
                 className="ss-btn ss-btn-violet"
               >
                 {pending ? (
-                  <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+                  <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none" />
                 ) : (
                   <Search aria-hidden="true" className="h-4 w-4" />
                 )}
@@ -1040,7 +1040,7 @@ export function TradeFinder(props: {
 
       {pending && (
         <p className="flex items-center gap-2 border-b border-line py-4 text-sm text-ink-muted">
-          <Loader2 aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin" />
+          <Loader2 aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin motion-reduce:animate-none" />
           Working through the rosters.
         </p>
       )}

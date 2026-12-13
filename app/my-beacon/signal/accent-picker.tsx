@@ -112,7 +112,7 @@ export function AccentPicker({ initialAccent }: { initialAccent: SignalAccent })
         <div className="mt-2 flex flex-wrap items-center gap-3">
           <span
             style={accentFillStyle(selected)}
-            className="inline-flex h-9 items-center px-4 text-sm font-semibold"
+            className="inline-flex h-11 items-center px-4 text-sm font-semibold"
           >
             Filled chip
           </span>
@@ -124,7 +124,7 @@ export function AccentPicker({ initialAccent }: { initialAccent: SignalAccent })
           </span>
           <span
             style={{ borderColor: accentInkColor(selected) }}
-            className="inline-flex h-9 items-center border-2 px-4 text-sm font-semibold text-ink"
+            className="inline-flex h-11 items-center border-2 px-4 text-sm font-semibold text-ink"
           >
             {preview.label} outline
           </span>

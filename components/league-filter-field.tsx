@@ -63,7 +63,7 @@ export function LeagueFilterField({
           type="button"
           onClick={() => onChange("")}
           aria-label="Clear the league filter"
-          className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center text-ink-subtle transition-colors hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-ink-subtle transition-colors hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           <X aria-hidden="true" className="h-4 w-4" />
         </button>

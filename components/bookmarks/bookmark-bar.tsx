@@ -172,7 +172,7 @@ export function BookmarkBar({ initial }: { initial: BookmarkInitial }) {
                     prefetch={false}
                     data-row-link
                     aria-current={isCurrent ? "page" : undefined}
-                    className={`flex h-7 max-w-[12rem] items-center gap-1.5 px-2 text-sm transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus focus-visible:outline-offset-[-2px] ${
+                    className={`flex h-11 max-w-[12rem] items-center gap-1.5 px-2 text-sm transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus focus-visible:outline-offset-[-2px] ${
                       isCurrent
                         ? "bg-ink font-bold text-ground"
                         : "text-ink hover:underline"
@@ -238,7 +238,7 @@ export function BookmarkBar({ initial }: { initial: BookmarkInitial }) {
         // it has the breadcrumb bar and then scrolling content behind it. No top
         // border, so it joins the bar's bottom edge rather than drawing a second
         // line across itself.
-        className="absolute right-[5.5rem] top-full inline-flex h-6 w-11 items-center justify-center border-x-2 border-b-2 border-line bg-ground text-ink hover:bg-wash"
+        className="absolute right-[5.5rem] top-full inline-flex h-6 w-11 items-center justify-center before:absolute before:inset-x-0 before:top-0 before:-bottom-5 before:content-[''] border-x-2 border-b-2 border-line bg-ground text-ink hover:bg-wash"
       >
         {collapsed ? (
           <ChevronDown aria-hidden="true" className="h-3.5 w-3.5" />

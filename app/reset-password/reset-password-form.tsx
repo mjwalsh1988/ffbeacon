@@ -124,7 +124,7 @@ export function ResetPasswordForm({ canReset }: { canReset: boolean }) {
         <h2
           ref={resultHeadingRef}
           tabIndex={-1}
-          className="text-base font-semibold text-ink focus:outline-none"
+          className="text-base font-semibold text-ink focus:outline-none focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           This link cannot be used
         </h2>
@@ -146,7 +146,7 @@ export function ResetPasswordForm({ canReset }: { canReset: boolean }) {
         <h2
           ref={resultHeadingRef}
           tabIndex={-1}
-          className="text-base font-semibold text-ink focus:outline-none"
+          className="text-base font-semibold text-ink focus:outline-none focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           Your password is changed
         </h2>

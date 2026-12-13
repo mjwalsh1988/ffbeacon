@@ -118,7 +118,7 @@ export function LeagueSyncButton({
         >
           <RefreshCw
             aria-hidden="true"
-            className={`${dims.icon} shrink-0 ${phase === "syncing" ? "animate-spin" : ""}`}
+            className={`${dims.icon} shrink-0 ${phase === "syncing" ? "animate-spin motion-reduce:animate-none" : ""}`}
           />
           {label}
         </span>
@@ -185,7 +185,7 @@ export function LeagueQueuedBadge({
       >
         <Icon
           aria-hidden="true"
-          className={`${dims.icon} shrink-0 ${syncing ? "animate-spin" : ""}`}
+          className={`${dims.icon} shrink-0 ${syncing ? "animate-spin motion-reduce:animate-none" : ""}`}
         />
         {syncing ? "Syncing" : "Queued"}
       </span>

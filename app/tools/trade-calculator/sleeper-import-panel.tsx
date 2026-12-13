@@ -389,7 +389,7 @@ export function SleeperImportPanel({
             >
               <Loader2
                 aria-hidden="true"
-                className="h-4 w-4 animate-spin text-accent"
+                className="h-4 w-4 animate-spin motion-reduce:animate-none text-accent"
               />
               Loading your leagues...
             </div>
@@ -461,7 +461,7 @@ export function SleeperImportPanel({
               >
                 <Loader2
                   aria-hidden="true"
-                  className="h-4 w-4 animate-spin text-accent"
+                  className="h-4 w-4 animate-spin motion-reduce:animate-none text-accent"
                 />
                 Loading trades from this league...
               </div>
@@ -514,7 +514,7 @@ export function SleeperImportPanel({
                         {busy ? (
                           <Loader2
                             aria-hidden="true"
-                            className="h-4 w-4 animate-spin text-accent"
+                            className="h-4 w-4 animate-spin motion-reduce:animate-none text-accent"
                           />
                         ) : (
                           <ChevronRight

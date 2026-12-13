@@ -13,7 +13,7 @@ export function LoadingCard({ label = "Loading draft..." }: { label?: string }) 
       role="status"
       className="flex items-center gap-3 border-t border-line p-6 text-sm text-ink-muted"
     >
-      <Loader2 aria-hidden="true" className="h-5 w-5 animate-spin text-accent" />
+      <Loader2 aria-hidden="true" className="h-5 w-5 animate-spin motion-reduce:animate-none text-accent" />
       <span>{label}</span>
     </div>
   );

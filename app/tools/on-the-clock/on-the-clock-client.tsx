@@ -220,7 +220,7 @@ function PanelLoading({
     >
       <Loader2
         aria-hidden="true"
-        className="h-5 w-5 animate-spin text-accent"
+        className="h-5 w-5 animate-spin motion-reduce:animate-none text-accent"
       />
       <span>{label}</span>
     </div>

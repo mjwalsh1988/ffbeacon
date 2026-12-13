@@ -466,7 +466,7 @@ export function SignalCheckBuilder({
             className="ss-btn w-full sm:w-auto"
           >
             {isPending ? (
-              <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+              <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none" />
             ) : (
               <Scale aria-hidden="true" className="h-4 w-4" />
             )}
@@ -562,7 +562,7 @@ function ResultLoading() {
   return (
     <div className="border-t border-line py-6" aria-busy="true">
       <p className="flex items-center gap-2 text-sm font-medium text-accent">
-        <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+        <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none" />
         Weighing both sides with FF Beacon Values...
       </p>
       <div aria-hidden="true" className="mt-5 space-y-4">

@@ -66,7 +66,7 @@ export function ServedTradeRow({
             }
             className="ss-btn ss-btn-flare ss-btn-sm"
           >
-            {pending && <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />}
+            {pending && <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none" />}
             Confirm retire
           </button>
           <button

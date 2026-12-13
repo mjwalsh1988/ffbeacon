@@ -207,7 +207,7 @@ export function ReactionBar({
         {canReact && viewerUserId === null && (
           <Link
             href="/login"
-            className="inline-flex h-9 items-center px-2 text-sm font-medium text-accent underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="inline-flex h-11 items-center px-2 text-sm font-medium text-accent underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             Sign in to react
           </Link>

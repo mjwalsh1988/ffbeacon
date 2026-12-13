@@ -300,7 +300,7 @@ export function FavoritesBlock({
               >
                 <span
                   style={fill}
-                  className="inline-flex h-8 items-center gap-1.5 px-3.5 text-sm font-semibold"
+                  className="inline-flex h-11 items-center gap-1.5 px-3.5 text-sm font-semibold"
                 >
                   <Star aria-hidden="true" className="h-4 w-4" />
                   {player.name}

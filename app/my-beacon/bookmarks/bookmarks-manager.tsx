@@ -135,7 +135,7 @@ export function BookmarksManager({
             aria-hidden="true"
             // The border gives the track a visible edge against the page at
             // both positions; without one the off state was a 1.5:1 shape.
-            className={`relative h-5 w-9 shrink-0 border transition-colors motion-reduce:transition-none ${
+            className={`relative h-5 w-9 shrink-0 before:absolute before:inset-x-0 before:-inset-y-3 before:content-[''] border transition-colors motion-reduce:transition-none ${
               barEnabled
                 ? "border-accent bg-lamp"
                 : "border-ink-subtle bg-line-accent"

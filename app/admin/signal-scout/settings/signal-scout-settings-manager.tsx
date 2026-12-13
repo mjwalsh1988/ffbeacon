@@ -629,7 +629,7 @@ export function SignalScoutSettingsManager({
       </CollapsibleSection>
 
       {/* Actions */}
-      <div className="sticky bottom-[calc(56px+3px+env(safe-area-inset-bottom))] lg:bottom-0flex flex-wrap gap-2 border-t-3 border-line bg-ground py-4">
+      <div className="sticky bottom-[calc(56px+3px+env(safe-area-inset-bottom))] flex flex-wrap lg:bottom-0 gap-2 border-t-3 border-line bg-ground py-4">
         <button
           type="button"
           onClick={save}

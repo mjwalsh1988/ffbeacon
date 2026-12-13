@@ -343,7 +343,7 @@ function ClaimedBody({ signal }: { signal: NonNullable<SignalStatus> }) {
       <div className="flex flex-wrap items-center gap-2">
         <Link
           href={publicPath}
-          className="inline-flex h-9 items-center justify-center gap-1 bg-violet px-2.5 text-xs font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="inline-flex h-11 items-center justify-center gap-1 bg-violet px-2.5 text-xs font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           aria-label={
             isLive
               ? `View your public profile at ${publicUrlLabel}`
@@ -361,7 +361,7 @@ function ClaimedBody({ signal }: { signal: NonNullable<SignalStatus> }) {
         />
         <Link
           href="/my-beacon/signal"
-          className="ml-auto inline-flex h-9 items-center gap-1 px-1.5 text-xs font-semibold text-accent hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="ml-auto inline-flex h-11 items-center gap-1 px-1.5 text-xs font-semibold text-accent hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           aria-label="Manage your Signal profile"
         >
           Manage

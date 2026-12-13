@@ -318,7 +318,7 @@ export function LeagueSwitcher({
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="Filter leagues"
                     aria-label="Filter leagues by name"
-                    className="w-full border border-line bg-ground py-2 pl-8 pr-3 text-sm text-ink placeholder:text-ink-subtle focus:border-accent focus:outline-none"
+                    className="w-full border border-line bg-ground py-2 pl-8 pr-3 text-sm text-ink placeholder:text-ink-subtle focus:border-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                   />
                 </div>
               )}

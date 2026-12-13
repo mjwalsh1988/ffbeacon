@@ -344,7 +344,7 @@ export function LeaguePanel({
             {pending ? (
               <Loader2
                 aria-hidden="true"
-                className="h-3.5 w-3.5 animate-spin"
+                className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
               />
             ) : (
               <X aria-hidden="true" className="h-3.5 w-3.5" />
@@ -430,7 +430,7 @@ export function LeaguePanel({
         className="ss-btn"
       >
         {connecting && (
-          <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />
+          <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
         )}
         {connecting ? "Finding leagues" : "Find my leagues"}
       </button>
@@ -495,7 +495,7 @@ export function LeaguePanel({
             {syncingLeagueId !== null && (
               <Loader2
                 aria-hidden="true"
-                className="h-3.5 w-3.5 animate-spin"
+                className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
               />
             )}
             {pickedLeague && !pickedLeague.synced

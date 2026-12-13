@@ -85,7 +85,7 @@ export function TradeReviewOffer({
               className="ss-btn ss-btn-violet w-full sm:w-auto sm:min-w-[16rem]"
             >
               {pending ? (
-                <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+                <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none" />
               ) : null}
               {pending ? "Saving this trade..." : `Have us review this trade, ${formatMoney(product.price_cents)}`}
               {!pending && <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />}

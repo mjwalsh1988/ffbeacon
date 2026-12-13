@@ -605,7 +605,7 @@ export function LeaguePanel({
         className="ss-btn ss-btn-outline ss-btn-sm"
       >
         {checkingAll && (
-          <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+          <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none" />
         )}
         <Users aria-hidden="true" className="h-4 w-4" />
         {checkingAll
@@ -710,7 +710,7 @@ export function LeaguePanel({
                 {connecting && (
                   <Loader2
                     aria-hidden="true"
-                    className="h-4 w-4 animate-spin"
+                    className="h-4 w-4 animate-spin motion-reduce:animate-none"
                   />
                 )}
                 {connecting ? "Finding" : "Find my leagues"}
@@ -845,7 +845,7 @@ export function LeaguePanel({
                     <p className="flex items-center gap-2 text-base text-ink-muted">
                       <Loader2
                         aria-hidden="true"
-                        className="h-4 w-4 animate-spin"
+                        className="h-4 w-4 animate-spin motion-reduce:animate-none"
                       />
                       {syncingLeague
                         ? "Reading this league from Sleeper. A few seconds."
@@ -889,7 +889,7 @@ export function LeaguePanel({
                 {pricing ? (
                   <Loader2
                     aria-hidden="true"
-                    className="h-4 w-4 animate-spin"
+                    className="h-4 w-4 animate-spin motion-reduce:animate-none"
                   />
                 ) : (
                   <Calculator aria-hidden="true" className="h-4 w-4" />

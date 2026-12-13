@@ -88,7 +88,7 @@ export function CommunityPanel({
               aria-describedby={hintId}
               disabled={pending}
               onClick={toggle}
-              className={`relative inline-flex h-7 w-12 shrink-0 items-center border-2 border-line ${
+              className={`relative inline-flex h-7 w-12 shrink-0 items-center before:absolute before:inset-x-0 before:-inset-y-2 before:content-[''] border-2 border-line ${
                 !optOut ? "bg-violet" : "bg-ground"
               }`}
             >

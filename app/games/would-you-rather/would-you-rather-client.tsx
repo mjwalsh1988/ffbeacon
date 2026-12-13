@@ -335,7 +335,7 @@ export function WouldYouRatherClient({
               className="ss-btn ss-btn-outline"
             >
               {loadingNext ? (
-                <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+                <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none" />
               ) : (
                 <RefreshCw aria-hidden="true" className="h-4 w-4" />
               )}
@@ -418,7 +418,7 @@ export function WouldYouRatherClient({
             >
               {loadingNext ? (
                 <>
-                  <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+                  <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none" />
                   Finding the next trade
                 </>
               ) : (
@@ -436,7 +436,7 @@ export function WouldYouRatherClient({
       {phase === "loading" && !round && (
         <Panel eyebrow="Would You Rather" title="Finding a trade">
           <p className="flex items-center gap-2 text-base text-ink-muted">
-            <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+            <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none" />
             Pulling a real trade out of a synced league.
           </p>
         </Panel>
@@ -557,7 +557,7 @@ function FailureNote({ onRetry, retrying }: { onRetry: () => void; retrying: boo
         className="ss-btn ss-btn-outline mt-3"
       >
         {retrying ? (
-          <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+          <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none" />
         ) : (
           <RefreshCw aria-hidden="true" className="h-4 w-4" />
         )}

@@ -113,7 +113,7 @@ export function TradeHistory({
           >
             <RefreshCw
               aria-hidden="true"
-              className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
+              className={`h-3.5 w-3.5 ${loading ? "animate-spin motion-reduce:animate-none" : ""}`}
             />
             Refresh
           </button>

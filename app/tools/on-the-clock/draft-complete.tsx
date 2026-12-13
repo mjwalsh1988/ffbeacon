@@ -443,7 +443,7 @@ export function DraftComplete({
             >
               <Loader2
                 aria-hidden="true"
-                className="h-4 w-4 shrink-0 animate-spin text-accent"
+                className="h-4 w-4 shrink-0 animate-spin motion-reduce:animate-none text-accent"
               />
               <span>Grading your draft...</span>
             </div>

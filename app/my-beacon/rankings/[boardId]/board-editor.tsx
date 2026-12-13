@@ -761,7 +761,7 @@ function TierControls({
             aria-checked={tiersEnabled}
             aria-describedby={hintId}
             onClick={() => onToggle(!tiersEnabled)}
-            className={`relative inline-flex h-7 w-12 shrink-0 items-center border-2 border-line ${
+            className={`relative inline-flex h-7 w-12 shrink-0 items-center before:absolute before:inset-x-0 before:-inset-y-2 before:content-[''] border-2 border-line ${
               tiersEnabled ? "bg-violet" : "bg-ground"
             }`}
           >

@@ -90,6 +90,14 @@
   border-bottom: 3px solid rgb(var(--c-ink));
 }
 
+/* The phone tab bar (components/mobile-tab-bar.tsx, shown below lg) is fixed
+   over the bottom of the screen: keep a focused element out from under it. */
+@media (max-width: 1023.98px) {
+  html {
+    scroll-padding-bottom: calc(56px + 3px + env(safe-area-inset-bottom));
+  }
+}
+
 @layer base {
   body {
     background-color: rgb(var(--c-ground));
@@ -112,6 +120,17 @@
   }
 
   ::placeholder {
+    color: rgb(var(--c-ink-subtle));
+    opacity: 1;
+  }
+
+  /* White fields keep the darker placeholder made for them. */
+  .ss-field::placeholder,
+  .ss-form-box input::placeholder,
+  .ss-form-box textarea::placeholder,
+  .bg-field::placeholder,
+  .bg-field input::placeholder,
+  .bg-field textarea::placeholder {
     color: rgb(var(--c-field-placeholder));
     opacity: 1;
   }
