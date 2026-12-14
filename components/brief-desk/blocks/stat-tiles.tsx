@@ -45,10 +45,10 @@ export function StatTilesBlock({
                   and the value large, like the other figure blocks, and the
                   colon stays in the text for the ear. */}
               <p className="leading-snug">
-                <span className="ss-label block text-ink-subtle">{`${t.label}:`}</span>{" "}
+                <span className="ss-label block text-ink-subtle [overflow-wrap:anywhere]">{`${t.label}:`}</span>{" "}
                 <span className="mt-1 block break-words font-mono text-2xl font-bold tabular-nums text-ink sm:text-3xl">{groupThousands(t.value)}</span>
               </p>
-              {t.detail && <p className="mt-1 text-xs leading-snug text-ink-subtle">{t.detail}</p>}
+              {t.detail && <p className="mt-1 break-words text-xs leading-snug text-ink-subtle">{t.detail}</p>}
             </li>
           ))}
         </ul>

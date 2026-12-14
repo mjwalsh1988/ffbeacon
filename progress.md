@@ -18267,3 +18267,11 @@ INC-1212-06 status note 4 (2026-12-13, resumed and closed):
 - Browser sweep by popup measurement, 170 routes: 1440 night, 1440 day, 390 day, 1280 night (108 routes), then 390, 768 and 360 night on the final build. One h1 on every page except /admin/beacon (same as main). /admin/long-shot errors (same as main). /join redirects to Discord and cannot be measured in a popup.
 - SEO comparison against main rerun (47 pages): no title, description, canonical, robots, Open Graph, Twitter or h1 difference; differences are block order and live data.
 - Not done: signed-out look at /login and /reset-password by the cookie stash; draft board text size; SVG chart labels are still 10 units in several guide and league charts.
+
+INC-1212-06 status note 5 (2026-12-14, follow-up after the merge to main):
+- Brief edition stat tiles (components/brief-desk/blocks/stat-tiles.tsx): label and detail line can now wrap inside the tile. Checked in the browser on the week 13 edition: no sideways scroll at 390 or 360 px.
+- Draft board (app/tools/on-the-clock/draft-board.tsx): the three plain in-flow lines (pick number under "On the clock", the line under a player name, "Last pick") raised from 11 to 13 px. Corner pick number, traded-owner flags, position badge and in-trade footer stay at 11 px (they share a fixed 31 px band or are chips). Checked on a completed draft: 170 cells, nothing clipped.
+- On The Clock league list (app/tools/on-the-clock/league-picker.tsx): the list grid had no column at phone width, so a long league name widened the page 28 px at 390 and 58 px at 360. Now one shrinkable column.
+- On The Clock draft board wrapper (app/tools/on-the-clock/on-the-clock-client.tsx): the board broke out to the viewport width, which pushed the page sideways once the page had a sidebar (138 px at 1280, 8 px at 360). The board is now the width of the page column and scrolls in its own box. No sideways page scroll at 360, 390, 768, 1280 or 1440 px.
+- One reviewer sub-agent read the change: no defects; its one suggestion (detail line wrap) applied.
+- Still not done: signed-out look at /login and /reset-password; SVG chart labels at 10 units.

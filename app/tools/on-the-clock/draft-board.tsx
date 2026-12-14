@@ -324,7 +324,7 @@ function DraftBoardInner({
                         <span className="text-sm font-extrabold uppercase tracking-wide text-ink">
                           On the clock
                         </span>
-                        <span className="text-[11px] font-medium text-ink-subtle">Pick #{pickNo}</span>
+                        <span className="text-xs font-medium text-ink-subtle">Pick #{pickNo}</span>
                         {newOwner && (
                           <span
                             aria-hidden="true"
@@ -393,7 +393,7 @@ function DraftBoardInner({
                                 </span>
                               )}
                               <span className="block truncate font-medium text-ink">{stateText}</span>
-                              <span className="block truncate text-[11px] text-ink-subtle">
+                              <span className="block truncate text-xs text-ink-subtle">
                                 {subInfo}
                               </span>
                             </span>
@@ -402,7 +402,7 @@ function DraftBoardInner({
                           <span className="block font-medium text-ink">{stateText}</span>
                         )}
                         {isLast && (
-                          <span className="mt-1 block text-[11px] font-semibold text-accent">
+                          <span className="mt-1 block text-xs font-semibold text-accent">
                             Last pick
                           </span>
                         )}

@@ -3177,8 +3177,11 @@ export function OnTheClockClient({
                         </div>
                       </div>
 
-                      {/* Row 2: the board, broken out to the full viewport width. */}
-                      <div className="relative left-1/2 w-screen -translate-x-1/2 px-6 sm:px-8 lg:px-10">
+                      {/* Row 2: the board, the full width of the page column. It used to
+                          break out to the viewport width, which pushed the page
+                          sideways once the page had a sidebar and a width tier. The
+                          board scrolls inside its own box instead. */}
+                      <div className="min-w-0">
                         <Panel
                           eyebrow="Every seat"
                           title="Draft board"

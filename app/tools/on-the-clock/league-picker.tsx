@@ -227,7 +227,7 @@ export function LeaguePicker({
                   {groupHeading}
                 </h3>
                 <p className="mt-1 text-sm text-ink-subtle">{hint}</p>
-                <ul role="list" className="mt-3 grid gap-x-8 sm:grid-cols-2">
+                <ul role="list" className="mt-3 grid grid-cols-1 gap-x-8 sm:grid-cols-2">
                   {group.map((l) => (
                     <li key={l.draftId}>
                       <button
