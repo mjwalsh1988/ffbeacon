@@ -44,6 +44,9 @@ import { ChampionCard } from "@/components/league-season/champion-card";
 import { FrozenValuesNote } from "@/components/league-season/frozen-values-note";
 import { ChopCard } from "@/components/league-season/chop-card";
 import { loadLeagueSeasonView } from "@/lib/league-season/load";
+import { lastKickoffByWeek, resolveTradeDeadline } from "@/lib/league-season/trade-deadline";
+import { TradeDeadlineNotice } from "@/components/league-season/trade-deadline-notice";
+import { loadSeasonScheduleCached } from "@/lib/season-schedule";
 import { loadPulseFavorite } from "@/lib/league-pulse-favorite";
 import { PowerRankingsRow } from "@/components/power-rankings-row";
 import { LeagueActivityPanel } from "@/components/league-activity/activity-panel";
@@ -420,7 +423,19 @@ export default async function LeagueDeepViewPage({
         // supplementary and belongs after the table in DOM order.
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
           <div className="min-w-0 space-y-6">
-            {/* Share first, where it is on every league section: the picture a
+            {/* The trade deadline leads, from three weeks out to the end of the
+                season. A stored setting and a cached slate, so it computes
+                nothing, and no skeleton because many leagues have no notice. */}
+            <Suspense fallback={null}>
+              <TradeDeadlineSection
+                leagueRowId={league.id}
+                season={league.season != null ? Number(league.season) : null}
+                settings={sleeperLeague.settings ?? null}
+                tradeIdeasHref={tradeIdeasHref}
+              />
+            </Suspense>
+
+            {/* Share next, where it is on every league section: the picture a
                 reader sends to the league chat, and the link to this page. */}
             <ShareStrip
               id="league-share"
@@ -761,6 +776,39 @@ async function PulseFavoriteSection({
   const favorite = await loadPulseFavorite(supabase, leagueRowId, season);
   if (!favorite) return null;
   return <PulseFavoriteCard favorite={favorite} powerPulseHref={powerPulseHref} />;
+}
+
+/**
+ * The trade deadline notice. lib/league-season/trade-deadline.ts decides
+ * whether there is one; a finished league has none, because the champion card
+ * has taken its place.
+ */
+async function TradeDeadlineSection({
+  leagueRowId,
+  season,
+  settings,
+  tradeIdeasHref,
+}: {
+  leagueRowId: string;
+  season: number | null;
+  settings: Record<string, unknown> | null;
+  tradeIdeasHref: string;
+}) {
+  if (season === null) return null;
+  const supabase = await createClient();
+  const [view, schedule] = await Promise.all([
+    loadLeagueSeasonView(supabase, leagueRowId),
+    loadSeasonScheduleCached(season),
+  ]);
+  if (!view) return null;
+  const state = resolveTradeDeadline({
+    phase: view.phase,
+    chopped: view.chopped,
+    settings,
+    kickoffs: lastKickoffByWeek(schedule.kickoffs),
+    nowMs: Date.now(),
+  });
+  return state ? <TradeDeadlineNotice state={state} tradeIdeasHref={tradeIdeasHref} /> : null;
 }
 
 /**

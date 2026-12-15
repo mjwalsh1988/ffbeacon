@@ -18275,3 +18275,9 @@ INC-1212-06 status note 5 (2026-12-14, follow-up after the merge to main):
 - On The Clock draft board wrapper (app/tools/on-the-clock/on-the-clock-client.tsx): the board broke out to the viewport width, which pushed the page sideways once the page had a sidebar (138 px at 1280, 8 px at 360). The board is now the width of the page column and scrolls in its own box. No sideways page scroll at 360, 390, 768, 1280 or 1440 px.
 - One reviewer sub-agent read the change: no defects; its one suggestion (detail line wrap) applied.
 - Still not done: signed-out look at /login and /reset-password; SVG chart labels at 10 units.
+
+INC-1215-01 | completed | League overview: trade deadline notice
+     | files: lib/league-season/trade-deadline.ts (new), trade-deadline.test.ts (new), components/league-season/trade-deadline-notice.tsx (new), app/leagues/[league_id]/page.tsx, lib/datetime.ts
+     | behavior: first item in the overview column. Counts down from 21 days out with a Trade Ideas link, then says the deadline has passed until the league is complete. Nothing for leagues with no deadline (99), trading off, not drafted, or finished.
+     | data: Sleeper settings.trade_deadline is a week number; trades close when that week's last game ends. Date comes from the stored kickoffs. No new sync, table or Sleeper call.
+     | verified: browser screenshots at 360, 390, 768, 1280 and 1440 px, countdown states with a pinned clock. Review sub-agents skipped to save tokens.

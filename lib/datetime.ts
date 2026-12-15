@@ -44,6 +44,11 @@ const EASTERN_SHORT_DATE = new Intl.DateTimeFormat("en-US", {
   timeZone: SITE_TIME_ZONE,
 });
 
+const EASTERN_WEEKDAY = new Intl.DateTimeFormat("en-US", {
+  weekday: "long",
+  timeZone: SITE_TIME_ZONE,
+});
+
 const EASTERN_KICKOFF = new Intl.DateTimeFormat("en-US", {
   weekday: "long",
   month: "short",
@@ -92,6 +97,14 @@ export function formatEasternShortDate(iso: string | null | undefined): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return NA;
   return EASTERN_SHORT_DATE.format(d);
+}
+
+/** "Monday" in America/New_York, or n/a. Day only, so no zone label. */
+export function formatEasternWeekday(iso: string | null | undefined): string {
+  if (!iso) return NA;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return NA;
+  return EASTERN_WEEKDAY.format(d);
 }
 
 /**
