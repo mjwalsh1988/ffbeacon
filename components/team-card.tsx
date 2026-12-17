@@ -224,145 +224,139 @@ export function TeamCard({
   // the recipient sees the roster priced their way.
   const rosterPageHref = `/leagues/${sleeperLeagueId}/teams/${sleeperRosterId}`;
 
-  // Shared strip styling for the two stat panels: cells split by 1 px rules,
-  // no box around them. Full width stacked below the identity until lg,
-  // content-sized inline from there. The switch waits for lg because at sm the
-  // identity column had so little room left that team names and owner handles
-  // both truncated to three characters.
-  const statStrip =
-    "flex w-full flex-wrap items-stretch divide-x divide-line-soft border-y border-line-soft lg:inline-flex lg:w-auto";
+  const ownerHandle = ownerLine(
+    teamName,
+    ownerDisplayName || ownerSleeperUsername,
+  );
 
+  // Row one: power rank, team name, then owner and team status on one line
+  // under it, so the name gets the row's full width instead of sharing it with
+  // the stat panels.
   const HeaderInner = (
-    <div className="relative flex w-full items-center gap-3 text-left">
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-3">
-        {/* Left: power-rank badge + team identity, vertically centered together.
-            flex-1 so it grows and pushes the stat panels to the right on desktop.
-            Below lg it reserves room for the absolutely-positioned toggle. */}
-        <div
-          className={`flex min-w-0 flex-1 items-center gap-3 ${
-            collapsible ? "pr-9 lg:pr-0" : ""
-          }`}
+    <div className="flex w-full items-center gap-3 text-left sm:gap-4">
+      {displayOverallRank != null && (
+        <div className="flex w-12 shrink-0 flex-col items-center justify-center border-r border-line-soft pr-3 sm:w-14">
+          <span className="sr-only">Power ranking {displayOverallRank}</span>
+          <span aria-hidden="true" className="ss-label text-[11px] font-bold">
+            Rank
+          </span>
+          <span aria-hidden="true" className="ss-display text-[32px] text-ink">
+            {displayOverallRank}
+          </span>
+        </div>
+      )}
+      <div className="min-w-0 flex-1">
+        <HeadingTag
+          id={headingId}
+          className="ss-display truncate text-[28px] text-ink sm:text-[34px]"
         >
-          {displayOverallRank != null && (
-            <div className="flex w-12 shrink-0 flex-col items-center justify-center">
-              <span className="sr-only">
-                Power ranking {displayOverallRank}
-              </span>
-              <span aria-hidden="true" className="ss-label text-[11px] font-bold">
-                Rank
-              </span>
-              <span
-                aria-hidden="true"
-                className="ss-display text-[32px] text-ink"
-              >
-                {displayOverallRank}
-              </span>
-            </div>
-          )}
-          <div className="min-w-0">
-            <HeadingTag
-              id={headingId}
-              className="ss-display truncate text-[28px] text-ink sm:text-[32px]"
-            >
-              {teamName}
-            </HeadingTag>
-            {/* Always with the @, so this reads as the handle it is rather
-                than as a second, differently-formatted team name. Hidden when
-                it would only repeat the heading above it, which is every
-                manager who never set a team name. */}
-            {ownerLine(teamName, ownerDisplayName || ownerSleeperUsername) && (
-              <p className="mt-0.5 truncate text-xs text-ink-subtle">
-                Owner:{" "}
-                {ownerLine(teamName, ownerDisplayName || ownerSleeperUsername)}
+          {teamName}
+        </HeadingTag>
+        {/* Always with the @, so this reads as the handle it is rather than
+            as a second, differently-formatted team name. Hidden when it would
+            only repeat the heading above it, which is every manager who never
+            set a team name. */}
+        {(ownerHandle || teamStatus) && (
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+            {teamStatus && <TeamStatusBadge status={teamStatus} size="sm" />}
+            {ownerHandle && (
+              <p className="min-w-0 truncate text-xs text-ink-subtle">
+                Owner: {ownerHandle}
               </p>
             )}
-            {teamStatus && (
-              <span className="mt-1.5 block">
-                <TeamStatusBadge status={teamStatus} size="sm" />
-              </span>
-            )}
           </div>
-        </div>
-
-        {/* Right: the two stat panels. Full width and stacked below lg (they
-            span the whole card since the toggle is floated out of flow);
-            content-sized inline from lg, pushed right by the flex-1 identity. */}
-        <div className="flex w-full flex-wrap items-center gap-3 lg:w-auto lg:flex-nowrap">
-          {/* Record & performance. */}
-          <dl aria-label="Record and performance" className={statStrip}>
-            <StatCell
-              label="Record"
-              value={`${record.wins}-${record.losses}${record.ties ? `-${record.ties}` : ""}`}
-            />
-            <StatCell label="Points" value={record.pointsFor.toFixed(0)} />
-          </dl>
-
-          {/* Positional + total ranks (top-3 cyan / bottom-3 purple highlight). */}
-          {cacheRow && (
-            <ul aria-label="Position rankings" className={statStrip}>
-              <RankTile
-                label="QB"
-                rank={positionRanks.QB}
-                teamCount={teamCount}
-                count={grouped.QB.length}
-                countLabel="players"
-              />
-              <RankTile
-                label="RB"
-                rank={positionRanks.RB}
-                teamCount={teamCount}
-                count={grouped.RB.length}
-                countLabel="players"
-              />
-              <RankTile
-                label="WR"
-                rank={positionRanks.WR}
-                teamCount={teamCount}
-                count={grouped.WR.length}
-                countLabel="players"
-              />
-              <RankTile
-                label="TE"
-                rank={positionRanks.TE}
-                teamCount={teamCount}
-                count={grouped.TE.length}
-                countLabel="players"
-              />
-              {includePicks && (
-                <RankTile
-                  label="PICKS"
-                  rank={statRanks.picks}
-                  teamCount={teamCount}
-                  count={sortedPicks.length}
-                  countLabel="picks"
-                />
-              )}
-              <RankTile
-                label="TOTAL"
-                rank={statRanks.total}
-                teamCount={teamCount}
-                count={null}
-                countLabel=""
-              />
-              {/* TODO(transactions phase): add a TRADES rank chip here once
-               * league_transactions ingestion ships (trades count + league rank
-               * with the same top-3/bottom-3 tier highlight). */}
-            </ul>
-          )}
-        </div>
+        )}
       </div>
-
       {collapsible && (
-        // Floated to the top-right below lg so the full-width stat panels below
-        // aren't shortened by it; back in the flow (centered) from lg.
         <span
           aria-hidden="true"
-          className={`absolute right-0 top-0 inline-flex h-8 w-8 shrink-0 items-center justify-center border border-line text-ink transition-transform lg:static ${
+          className={`inline-flex h-8 w-8 shrink-0 items-center justify-center border border-line text-ink transition-transform ${
             expanded ? "rotate-180" : ""
           }`}
         >
           ▼
         </span>
+      )}
+    </div>
+  );
+
+  // Row two: every figure in one full-width strip of equal cells, record and
+  // points first, then the position ranks after a stronger rule. Stacks into
+  // two strips on a phone so no cell gets too narrow to read. It sits outside
+  // the toggle button so a screen reader reads it as a list, not as part of
+  // the button's name.
+  const rankCellCount = includePicks ? 6 : 5;
+  const StatsRow = (
+    <div className="flex flex-col border-y border-line-soft sm:flex-row">
+      <dl
+        aria-label="Record and performance"
+        className={`flex divide-x divide-line-soft ${
+          cacheRow ? "sm:flex-[2_1_0%]" : "flex-1"
+        }`}
+      >
+        <StatCell
+          label="Record"
+          value={`${record.wins}-${record.losses}${record.ties ? `-${record.ties}` : ""}`}
+        />
+        <StatCell label="Points" value={record.pointsFor.toFixed(0)} />
+      </dl>
+
+      {/* Positional + total ranks (top-3 accent / bottom-3 flare highlight). */}
+      {cacheRow && (
+        <ul
+          aria-label="Position rankings"
+          className={`flex divide-x divide-line-soft border-t border-line-soft sm:border-l sm:border-t-0 sm:border-line ${
+            rankCellCount === 6 ? "sm:flex-[6_1_0%]" : "sm:flex-[5_1_0%]"
+          }`}
+        >
+          <RankTile
+            label="QB"
+            rank={positionRanks.QB}
+            teamCount={teamCount}
+            count={grouped.QB.length}
+            countLabel="players"
+          />
+          <RankTile
+            label="RB"
+            rank={positionRanks.RB}
+            teamCount={teamCount}
+            count={grouped.RB.length}
+            countLabel="players"
+          />
+          <RankTile
+            label="WR"
+            rank={positionRanks.WR}
+            teamCount={teamCount}
+            count={grouped.WR.length}
+            countLabel="players"
+          />
+          <RankTile
+            label="TE"
+            rank={positionRanks.TE}
+            teamCount={teamCount}
+            count={grouped.TE.length}
+            countLabel="players"
+          />
+          {includePicks && (
+            <RankTile
+              label="PICKS"
+              rank={statRanks.picks}
+              teamCount={teamCount}
+              count={sortedPicks.length}
+              countLabel="picks"
+            />
+          )}
+          <RankTile
+            label="TOTAL"
+            rank={statRanks.total}
+            teamCount={teamCount}
+            count={null}
+            countLabel=""
+          />
+          {/* TODO(transactions phase): add a TRADES rank chip here once
+           * league_transactions ingestion ships (trades count + league rank
+           * with the same top-3/bottom-3 tier highlight). */}
+        </ul>
       )}
     </div>
   );
@@ -375,9 +369,12 @@ export function TeamCard({
     >
       {/* Header. The identity block becomes an expand/collapse button when the
           parent supplies onToggleExpand; the share control sits outside it
-          rather than inside it, since a button cannot nest in a button. */}
+          rather than inside it, since a button cannot nest in a button.
+          Source order is name, figures, share. From lg the grid lifts the
+          share strip up beside the name; the figures hold no controls, so tab
+          order is the same at every width. */}
       <header
-        className={`flex flex-wrap items-start ${
+        className={`grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center ${
           !collapsible || expanded ? "border-b border-line-soft" : ""
         }`}
       >
@@ -388,22 +385,22 @@ export function TeamCard({
             aria-expanded={expanded}
             aria-controls={regionId}
             aria-label={`${expanded ? "Collapse" : "Expand"} ${teamName} roster`}
-            className="w-full min-w-0 px-4 pb-3 pt-4 text-left text-ink focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus sm:px-5 sm:pt-5 lg:w-auto lg:flex-1 lg:pb-5"
+            className="min-w-0 px-4 pb-3 pt-4 text-left text-ink focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus sm:px-5 lg:col-start-1 lg:row-start-1"
           >
             {HeaderInner}
           </button>
         ) : (
-          <div className="w-full min-w-0 px-4 pb-3 pt-4 sm:px-5 sm:pt-5 lg:w-auto lg:flex-1 lg:pb-5">
+          <div className="min-w-0 px-4 pb-3 pt-4 sm:px-5 lg:col-start-1 lg:row-start-1">
             {HeaderInner}
           </div>
         )}
+        <div className="px-4 pb-3 sm:px-5 lg:col-span-2 lg:row-start-2 lg:pb-4">
+          {StatsRow}
+        </div>
         {/* Share controls: the generated image, then the roster page itself.
             Below lg they get their own labeled strip across the bottom of the
-            header, so the team name row and the stat panels above keep the
-            card's full width instead of stopping short of the buttons. From lg
-            the strip sits inline at the header's right edge, where the identity
-            column has room to spare. */}
-        <div className="flex w-full shrink-0 items-center justify-between gap-2 border-t border-line-soft px-4 py-2 sm:px-5 lg:w-auto lg:justify-end lg:border-t-0 lg:bg-transparent lg:px-5 lg:py-5 lg:pl-0">
+            header. From lg they sit at the right end of the name row. */}
+        <div className="flex w-full items-center justify-between gap-2 border-t border-line-soft px-4 py-2 sm:px-5 lg:col-start-2 lg:row-start-1 lg:w-auto lg:justify-end lg:border-t-0 lg:py-3 lg:pl-0">
           <span
             aria-hidden="true"
             className="text-xs font-bold uppercase tracking-wider text-ink-subtle"
@@ -829,15 +826,15 @@ function PicksColumn({
   );
 }
 
-/** One label/value cell of the Record & performance segmented panel. Stretches
- *  to fill below lg (flex-1) and sizes to content inline from lg. */
+/** One label/value cell of the Record & performance strip. Every cell in the
+ *  figures row is the same width (flex-1 basis-0). */
 function StatCell({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1.5 py-2 sm:px-3 lg:flex-none">
-      <dt className="text-xs font-bold uppercase tracking-wider text-ink-subtle">
+    <div className="flex min-w-0 flex-1 basis-0 flex-col items-center justify-center gap-1 px-1 py-2.5">
+      <dt className="text-[11px] font-bold uppercase tracking-wider text-ink-subtle">
         {label}
       </dt>
-      <dd className="font-mono text-sm font-bold leading-none tabular-nums text-ink">
+      <dd className="font-mono text-base font-bold leading-none tabular-nums text-ink sm:text-lg">
         {value}
       </dd>
     </div>
@@ -882,15 +879,15 @@ function RankTile({
   // carries the tier color. Full "of N" + count detail lives in the aria-label.
   return (
     <li
-      className="flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1.5 py-2 sm:px-3 lg:flex-none"
+      className="flex min-w-0 flex-1 basis-0 flex-col items-center justify-center gap-1 px-1 py-2.5"
       aria-label={`${label} rank ${rankFull}${ariaTier}${count != null ? `, ${count} ${countLabel}` : ""}`}
     >
-      <span className="text-xs font-bold uppercase tracking-wider text-ink-subtle">
+      <span className="text-[11px] font-bold uppercase tracking-wider text-ink-subtle">
         {label}
       </span>
       <span
         style={numberStyle}
-        className="font-mono text-sm font-bold tabular-nums leading-none"
+        className="font-mono text-base font-bold tabular-nums leading-none sm:text-lg"
       >
         {rank != null ? ordinal(rank) : "-"}
       </span>

@@ -18281,3 +18281,8 @@ INC-1215-01 | completed | League overview: trade deadline notice
      | behavior: first item in the overview column. Counts down from 21 days out with a Trade Ideas link, then says the deadline has passed until the league is complete. Nothing for leagues with no deadline (99), trading off, not drafted, or finished.
      | data: Sleeper settings.trade_deadline is a week number; trades close when that week's last game ends. Date comes from the stored kickoffs. No new sync, table or Sleeper call.
      | verified: browser screenshots at 360, 390, 768, 1280 and 1440 px, countdown states with a pinned clock. Review sub-agents skipped to save tokens.
+
+INC-1216-01 | completed | League Pulse team card header redesign
+     | files: components/team-card.tsx
+     | behavior: header is now two rows. Row one: power rank, team name with the full row width, team status badge and owner on one line under it, collapse arrow, and the share controls at the right from lg. Row two: record, points and the position, picks and total ranks in one full-width strip of equal cells with larger figures; record and points stack above the ranks on a phone. The figures moved out of the toggle button, so a screen reader reads them as a list instead of losing them under the button's label.
+     | verified: typecheck and lint clean, roster split test passes. Not checked in a browser; owner reviewing visually. Review sub-agents skipped at the owner's request.
