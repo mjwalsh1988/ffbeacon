@@ -18286,3 +18286,8 @@ INC-1216-01 | completed | League Pulse team card header redesign
      | files: components/team-card.tsx
      | behavior: header is now two rows. Row one: power rank, team name with the full row width, team status badge and owner on one line under it, collapse arrow, and the share controls at the right from lg. Row two: record, points and the position, picks and total ranks in one full-width strip of equal cells with larger figures; record and points stack above the ranks on a phone. The figures moved out of the toggle button, so a screen reader reads them as a list instead of losing them under the button's label.
      | verified: typecheck and lint clean, roster split test passes. Not checked in a browser; owner reviewing visually. Review sub-agents skipped at the owner's request.
+
+INC-1220-01 | completed | Cockpit build spec written (no code changed)
+     | files: docs/cockpit/cockpit-build-spec.md (new), docs/README.md
+     | behavior: none. Plan only. The spec covers the owner's 2026-12-20 decisions, a map of how the league pages, the seven tool front doors, the home page and On The Clock work today, the safety system (no-touch list, parity sheet, tool matrix, Sleeper call counts), the merge ledger, Stages 0 to 4 with CK-T tasks, and Stage 5, a full review by a fresh session. Pitch artifact: https://claude.ai/artifact/HXBpEAu3QyjjxQhEB9MCAf
+     | verified: file and line references come from a four-agent code survey at 00a2b93 and were not each re-opened by hand; the spec tells the build to confirm every one before editing. No gate run, since no code changed.

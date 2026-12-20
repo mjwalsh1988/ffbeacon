@@ -23,6 +23,7 @@ columns.
 | beacon-link | beacon-link-plan.md | 2026-09-05 plan (revised 2026-09-07) to link a reader's Sleeper account and act on it across the tools and inside League Pulse | Not started | docs/beacon-link/beacon-link-plan.md |
 | league-providers | league-providers-and-yahoo-plan.md | Yahoo beside Sleeper, through a provider layer | Not started | docs/league-providers/league-providers-and-yahoo-plan.md |
 | league-providers | yahoo-plan-notes.md | Working notes for the same plan | Not started | docs/league-providers/yahoo-plan-notes.md |
+| cockpit | cockpit-build-spec.md | 2026-12-20 build spec for the cockpit: a member's home page, league pages regrouped into five jobs, every tool opened inside the league, On The Clock as the Draft job, and a full review stage | Not started (no CK-T task in progress.md) | new |
 | data-sources | data-sources.md | Source taxonomy for rankings, values and projections | Living reference | docs/data-sources/data-sources.md |
 
 data-sources stays outside completed/ because it is a living reference, not a
