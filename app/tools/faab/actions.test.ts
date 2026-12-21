@@ -55,7 +55,7 @@ vi.mock("@/lib/faab/value-source", async () => {
   return { resolveSourceForFormatId: step("resolveSourceForFormatId") };
 });
 
-import { claimOf, fn, kit, sleeperLeague } from "@/test/tool-action-kit";
+import { ACTOR_KEY, claimOf, fn, kit, sleeperLeague } from "@/test/tool-action-kit";
 import {
   connectSleeperLeagues,
   fetchLeagueFreeAgents,
@@ -470,4 +470,91 @@ describe("the rate-limit claim at every other FAAB call site", () => {
       });
     });
   }
+});
+
+describe("syncConnectedLeague, the steps", () => {
+  const input = { sleeperLeagueId: "L1", sleeperUserId: "sid-1" };
+  const UNAVAILABLE = "Syncing is unavailable right now. Open the league in League Pulse instead.";
+
+  it("checks the league id, then the user id, before anything else", async () => {
+    for (const bad of ["", "bad id", "x".repeat(65)]) {
+      expect(await syncConnectedLeague({ sleeperLeagueId: bad, sleeperUserId: "also bad" })).toEqual({
+        ok: false,
+        error: "Invalid league id",
+      });
+      expect(await syncConnectedLeague({ sleeperLeagueId: "L1", sleeperUserId: bad })).toEqual({
+        ok: false,
+        error: "Invalid user id",
+      });
+    }
+    expect(kit.events).toEqual([]);
+    expect(kit.actorUrls).toEqual([]);
+  });
+
+  it("does not sync when the actor key cannot be derived, and logs under its own prefix", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    kit.actorThrows = true;
+    expect(await syncConnectedLeague(input)).toEqual({ ok: false, error: UNAVAILABLE });
+    expect(kit.events).toEqual([]);
+    expect(logged.mock.calls[0][0]).toBe("[faab] could not derive a sync limit key");
+  });
+
+  it("hands the sync its own actor key, derived from its own Request, and makes no claim of its own", async () => {
+    fn("syncLeagueOnDemand").mockResolvedValue({ ok: true, cached: true });
+    await syncConnectedLeague(input);
+    expect(kit.actorUrls).toEqual(["https://ffbeacon.internal/faab"]);
+    expect(fn("syncLeagueOnDemand")).toHaveBeenCalledTimes(1);
+    expect(fn("syncLeagueOnDemand")).toHaveBeenCalledWith(kit.admin, "L1", ACTOR_KEY);
+    expect(kit.rpcCalls).toEqual([]);
+  });
+
+  it("passes a failed sync's own message through and reads nothing", async () => {
+    fn("syncLeagueOnDemand").mockResolvedValue({
+      ok: false,
+      reason: "rate-limited",
+      error: "Too many syncs. Try again in 5 seconds.",
+      retryInSeconds: 5,
+    });
+    expect(await syncConnectedLeague(input)).toEqual({
+      ok: false,
+      error: "Too many syncs. Try again in 5 seconds.",
+    });
+    expect(kit.events).toEqual(["syncLeagueOnDemand"]);
+  });
+
+  it("reports nothing synced when the league row is still missing after the sync", async () => {
+    fn("syncLeagueOnDemand").mockResolvedValue({ ok: true, cached: false });
+    expect(await syncConnectedLeague(input)).toEqual({
+      ok: true,
+      patch: { rosterId: null, synced: false, remainingBudget: null },
+    });
+    expect(kit.events).toEqual(["syncLeagueOnDemand", "db:leagues"]);
+  });
+
+  it("reports not synced for a league row with no rosters", async () => {
+    fn("syncLeagueOnDemand").mockResolvedValue({ ok: true, cached: false });
+    kit.tables.leagues = [{ id: "row1", sleeper_league_id: "L1", metadata: { settings: { waiver_budget: 100 } } }];
+    expect(await syncConnectedLeague(input)).toEqual({
+      ok: true,
+      patch: { rosterId: null, synced: false, remainingBudget: null },
+    });
+  });
+
+  it("syncs first, then reads the league and its rosters with these columns", async () => {
+    fn("syncLeagueOnDemand").mockResolvedValue({ ok: true, cached: false });
+    kit.tables.leagues = [{ id: "row1", sleeper_league_id: "L1", metadata: null }];
+    kit.tables.rosters = [{ league_id: "row1", sleeper_roster_id: 3, owner_user_id: "sid-1", co_owners: null, waiver_budget: 0 }];
+    await syncConnectedLeague(input);
+    expect(kit.events).toEqual(["syncLeagueOnDemand", "db:leagues", "db:rosters"]);
+    expect(kit.queries).toEqual([
+      { table: "leagues", select: "id, metadata", filters: [["eq", "sleeper_league_id", "L1"]], order: null, range: null },
+      {
+        table: "rosters",
+        select: "sleeper_roster_id, owner_user_id, co_owners, waiver_budget",
+        filters: [["eq", "league_id", "row1"]],
+        order: null,
+        range: null,
+      },
+    ]);
+  });
 });

@@ -13,7 +13,7 @@ vi.mock("@/lib/sleeper-handle/resolve", async () => (await import("@/test/tool-a
 vi.mock("@/lib/league-on-demand-sync", async () => (await import("@/test/tool-action-kit")).mocks.onDemandSync);
 vi.mock("@/lib/league-category", async () => (await import("@/test/tool-action-kit")).mocks.leagueCategory);
 
-import { claimOf, fn, kit, sleeperLeague } from "@/test/tool-action-kit";
+import { ACTOR_KEY, claimOf, fn, kit, sleeperLeague } from "@/test/tool-action-kit";
 import { connectBreakdownLeagues, syncBreakdownLeague } from "./actions";
 
 const SAVED = {
@@ -299,5 +299,86 @@ describe("syncBreakdownLeague, which roster is the reader's", () => {
       { sleeper_roster_id: 4, owner_user_id: null, co_owners: [{ id: "sid-1" }] },
     ]);
     expect(await syncBreakdownLeague(input)).toEqual({ ok: true, rosterId: null, synced: true });
+  });
+});
+
+describe("syncBreakdownLeague, the steps", () => {
+  const input = { sleeperLeagueId: "L1", sleeperUserId: "sid-1" };
+  const UNAVAILABLE = "Syncing is unavailable right now. Open the league in League Pulse instead.";
+
+  it("checks the league id, then the user id, before anything else", async () => {
+    for (const bad of ["", "bad id", "x".repeat(65)]) {
+      expect(await syncBreakdownLeague({ sleeperLeagueId: bad, sleeperUserId: "also bad" })).toEqual({
+        ok: false,
+        error: "Invalid league id",
+      });
+      expect(await syncBreakdownLeague({ sleeperLeagueId: "L1", sleeperUserId: bad })).toEqual({
+        ok: false,
+        error: "Invalid user id",
+      });
+    }
+    expect(kit.events).toEqual([]);
+    expect(kit.actorUrls).toEqual([]);
+  });
+
+  it("does not sync when the actor key cannot be derived, and logs under its own prefix", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    kit.actorThrows = true;
+    expect(await syncBreakdownLeague(input)).toEqual({ ok: false, error: UNAVAILABLE });
+    expect(kit.events).toEqual([]);
+    expect(logged.mock.calls[0][0]).toBe("[breakdown] could not derive a sync limit key");
+  });
+
+  it("hands the sync its own actor key, derived from its own Request, and makes no claim of its own", async () => {
+    fn("syncLeagueOnDemand").mockResolvedValue({ ok: true, cached: true });
+    await syncBreakdownLeague(input);
+    expect(kit.actorUrls).toEqual(["https://ffbeacon.internal/breakdown"]);
+    expect(fn("syncLeagueOnDemand")).toHaveBeenCalledTimes(1);
+    expect(fn("syncLeagueOnDemand")).toHaveBeenCalledWith(kit.admin, "L1", ACTOR_KEY);
+    expect(kit.rpcCalls).toEqual([]);
+  });
+
+  it("passes a failed sync's own message through and reads nothing", async () => {
+    fn("syncLeagueOnDemand").mockResolvedValue({
+      ok: false,
+      reason: "rate-limited",
+      error: "Too many syncs. Try again in 5 seconds.",
+      retryInSeconds: 5,
+    });
+    expect(await syncBreakdownLeague(input)).toEqual({
+      ok: false,
+      error: "Too many syncs. Try again in 5 seconds.",
+    });
+    expect(kit.events).toEqual(["syncLeagueOnDemand"]);
+  });
+
+  it("reports nothing synced, in its flat shape, when the league row is still missing after the sync", async () => {
+    fn("syncLeagueOnDemand").mockResolvedValue({ ok: true, cached: false });
+    expect(await syncBreakdownLeague(input)).toEqual({ ok: true, rosterId: null, synced: false });
+    expect(kit.events).toEqual(["syncLeagueOnDemand", "db:leagues"]);
+  });
+
+  it("reports not synced for a league row with no rosters", async () => {
+    fn("syncLeagueOnDemand").mockResolvedValue({ ok: true, cached: false });
+    kit.tables.leagues = [{ id: "row1", sleeper_league_id: "L1" }];
+    expect(await syncBreakdownLeague(input)).toEqual({ ok: true, rosterId: null, synced: false });
+  });
+
+  it("syncs first, then reads the league and its rosters with these columns (no metadata, no waiver budget)", async () => {
+    fn("syncLeagueOnDemand").mockResolvedValue({ ok: true, cached: false });
+    kit.tables.leagues = [{ id: "row1", sleeper_league_id: "L1" }];
+    kit.tables.rosters = [{ league_id: "row1", sleeper_roster_id: 3, owner_user_id: "sid-1", co_owners: null }];
+    await syncBreakdownLeague(input);
+    expect(kit.events).toEqual(["syncLeagueOnDemand", "db:leagues", "db:rosters"]);
+    expect(kit.queries).toEqual([
+      { table: "leagues", select: "id", filters: [["eq", "sleeper_league_id", "L1"]], order: null, range: null },
+      {
+        table: "rosters",
+        select: "sleeper_roster_id, owner_user_id, co_owners",
+        filters: [["eq", "league_id", "row1"]],
+        order: null,
+        range: null,
+      },
+    ]);
   });
 });
