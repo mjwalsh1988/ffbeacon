@@ -32,13 +32,11 @@
  *   an ownership check.
  */
 
-import { headers } from "next/headers";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
-import { resolveRateLimitActorKey } from "@/lib/rate-limit-actor";
 import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
 import { getSleeperUser } from "@/lib/sleeper";
 import { listMemberLeagues } from "@/lib/sleeper-leagues/list-member-leagues";
-import { rosterOwnedBy } from "@/lib/league-viewer";
+import { syncMemberLeague } from "@/lib/sleeper-leagues/sync-member-league";
 import {
   ensureSleeperUserId,
   loadSavedSleeperHandle,
@@ -54,10 +52,7 @@ import {
   calculateAcrossLeagues,
   MAX_PRICED_LEAGUES,
 } from "@/lib/faab/multi-league";
-import {
-  refreshStaleLeagues,
-  syncLeagueOnDemand,
-} from "@/lib/league-on-demand-sync";
+import { refreshStaleLeagues } from "@/lib/league-on-demand-sync";
 import { loadPlayerOutlook, type PlayerOutlook } from "@/lib/faab/outlook";
 import { loadPriorCellsCached } from "@/lib/faab/priors-read";
 import { pickCell, type PriorCell } from "@/lib/faab/priors-math";
@@ -599,85 +594,37 @@ export async function syncConnectedLeague(input: {
   sleeperLeagueId: string;
   sleeperUserId: string;
 }): Promise<SyncConnectedLeagueResult> {
-  const sleeperLeagueId = String(input.sleeperLeagueId ?? "");
-  if (!SLEEPER_ID_PATTERN.test(sleeperLeagueId)) {
-    return { ok: false, error: "Invalid league id" };
-  }
-  const sleeperUserId = String(input.sleeperUserId ?? "");
-  if (!SLEEPER_ID_PATTERN.test(sleeperUserId)) {
-    return { ok: false, error: "Invalid user id" };
-  }
+  // The shared sequence: check both ids, derive the actor key, sync, then read
+  // where the reader stands. The budget columns are asked for here because the
+  // patch carries what is left of the reader's FAAB.
+  const result = await syncMemberLeague(input, {
+    actorRequestUrl: "https://ffbeacon.internal/faab",
+    actorKeyFailedLog: "[faab] could not derive a sync limit key",
+    withBudget: true,
+  });
+  if (!result.ok) return result;
 
-  let actorKey: string;
-  try {
-    const requestHeaders = await headers();
-    actorKey = await resolveRateLimitActorKey(
-      new Request("https://ffbeacon.internal/faab", {
-        headers: requestHeaders,
-      }),
-    );
-  } catch (err) {
-    console.error("[faab] could not derive a sync limit key", err);
-    return {
-      ok: false,
-      error:
-        "Syncing is unavailable right now. Open the league in League Pulse instead.",
-    };
-  }
-
-  const admin = createAdminClient();
-  const outcome = await syncLeagueOnDemand(admin, sleeperLeagueId, actorKey);
-  if (!outcome.ok) return { ok: false, error: outcome.error };
-
-  return {
-    ok: true,
-    patch: await readLeagueMembership(admin, sleeperLeagueId, sleeperUserId),
+  const { standing } = result;
+  const mine = standing.mine
+    ? {
+        rosterId: Number(standing.mine.sleeper_roster_id),
+        waiverBudgetUsed: Number(standing.mine.waiver_budget ?? 0),
+      }
+    : null;
+  const meta = (standing.metadata ?? {}) as {
+    settings?: Record<string, unknown>;
   };
-}
-
-/**
- * Where the reader stands in one league, read from our own tables.
- *
- * Shared by the connect call, which does this for every league at once, and by
- * the on-demand sync, which does it for the one league that just finished.
- */
-async function readLeagueMembership(
-  admin: ReturnType<typeof createAdminClient>,
-  sleeperLeagueId: string,
-  sleeperUserId: string,
-): Promise<LeagueSyncPatch> {
-  const { data: row } = await admin
-    .from("leagues")
-    .select("id, metadata")
-    .eq("sleeper_league_id", sleeperLeagueId)
-    .maybeSingle();
-
-  if (!row) return { rosterId: null, synced: false, remainingBudget: null };
-
-  const { data: rosterRows } = await admin
-    .from("rosters")
-    .select("sleeper_roster_id, owner_user_id, co_owners, waiver_budget")
-    .eq("league_id", row.id);
-
-  let mine: { rosterId: number; waiverBudgetUsed: number } | null = null;
-  for (const r of rosterRows ?? []) {
-    if (!rosterOwnedBy(r, sleeperUserId)) continue;
-    mine = {
-      rosterId: Number(r.sleeper_roster_id),
-      waiverBudgetUsed: Number(r.waiver_budget ?? 0),
-    };
-    break;
-  }
-
-  const meta = (row.metadata ?? {}) as { settings?: Record<string, unknown> };
   const total = Number(meta.settings?.waiver_budget);
   return {
-    rosterId: mine?.rosterId ?? null,
-    synced: (rosterRows ?? []).length > 0,
-    remainingBudget:
-      mine && Number.isFinite(total)
-        ? Math.max(0, total - mine.waiverBudgetUsed)
-        : null,
+    ok: true,
+    patch: {
+      rosterId: mine?.rosterId ?? null,
+      synced: standing.rosterCount > 0,
+      remainingBudget:
+        mine && Number.isFinite(total)
+          ? Math.max(0, total - mine.waiverBudgetUsed)
+          : null,
+    },
   };
 }
 

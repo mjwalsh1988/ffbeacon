@@ -25,18 +25,15 @@
  * one pass. The gate that matters is the rate limit, not an ownership check.
  */
 
-import { headers } from "next/headers";
-import { createAdminClient, createClient } from "@/lib/supabase/server";
-import { resolveRateLimitActorKey } from "@/lib/rate-limit-actor";
+import { createClient } from "@/lib/supabase/server";
 import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
 import { getSleeperUser } from "@/lib/sleeper";
 import { listMemberLeagues } from "@/lib/sleeper-leagues/list-member-leagues";
-import { rosterOwnedBy } from "@/lib/league-viewer";
+import { syncMemberLeague } from "@/lib/sleeper-leagues/sync-member-league";
 import {
   categorizeLeague,
   type LeagueCategoryKey,
 } from "@/lib/league-category";
-import { syncLeagueOnDemand } from "@/lib/league-on-demand-sync";
 import {
   ensureSleeperUserId,
   loadSavedSleeperHandle,
@@ -268,55 +265,19 @@ export async function syncBreakdownLeague(input: {
   sleeperLeagueId: string;
   sleeperUserId: string;
 }): Promise<SyncBreakdownLeagueResult> {
-  const sleeperLeagueId = String(input.sleeperLeagueId ?? "");
-  if (!/^[A-Za-z0-9_-]{1,64}$/.test(sleeperLeagueId)) {
-    return { ok: false, error: "Invalid league id" };
-  }
-  const sleeperUserId = String(input.sleeperUserId ?? "");
-  if (!/^[A-Za-z0-9_-]{1,64}$/.test(sleeperUserId)) {
-    return { ok: false, error: "Invalid user id" };
-  }
+  // The shared sequence: check both ids, derive the actor key, sync, then read
+  // where the reader stands. No budget columns: this tool has no use for them.
+  const result = await syncMemberLeague(input, {
+    actorRequestUrl: "https://ffbeacon.internal/breakdown",
+    actorKeyFailedLog: "[breakdown] could not derive a sync limit key",
+    withBudget: false,
+  });
+  if (!result.ok) return result;
 
-  let actorKey: string;
-  try {
-    const requestHeaders = await headers();
-    actorKey = await resolveRateLimitActorKey(
-      new Request("https://ffbeacon.internal/breakdown", {
-        headers: requestHeaders,
-      }),
-    );
-  } catch (err) {
-    console.error("[breakdown] could not derive a sync limit key", err);
-    return {
-      ok: false,
-      error:
-        "Syncing is unavailable right now. Open the league in League Pulse instead.",
-    };
-  }
-
-  const admin = createAdminClient();
-  const outcome = await syncLeagueOnDemand(admin, sleeperLeagueId, actorKey);
-  if (!outcome.ok) return { ok: false, error: outcome.error };
-
-  const { data: row } = await admin
-    .from("leagues")
-    .select("id")
-    .eq("sleeper_league_id", sleeperLeagueId)
-    .maybeSingle();
-  if (!row) return { ok: true, rosterId: null, synced: false };
-
-  const { data: rosterRows } = await admin
-    .from("rosters")
-    .select("sleeper_roster_id, owner_user_id, co_owners")
-    .eq("league_id", row.id);
-
-  let rosterId: number | null = null;
-  for (const r of rosterRows ?? []) {
-    if (rosterOwnedBy(r, sleeperUserId)) {
-      rosterId = Number(r.sleeper_roster_id);
-      break;
-    }
-  }
-
-  return { ok: true, rosterId, synced: (rosterRows ?? []).length > 0 };
+  const { standing } = result;
+  return {
+    ok: true,
+    rosterId: standing.mine ? Number(standing.mine.sleeper_roster_id) : null,
+    synced: standing.rosterCount > 0,
+  };
 }
