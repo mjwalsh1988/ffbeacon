@@ -458,7 +458,8 @@ No new cron may iterate leagues. No new sleep as a rate limit.
 After each stage, run review sub-agents for implementation, accessibility,
 security and performance, and fix what they find before the stage report. If
 the owner names a different count, use the owner's count. Never pass `name` to
-the Agent tool.
+the Agent tool. Review agents run on Opus (pass `model: "opus"`), never on
+the session's own model. See the sub-agent model rule in Part 15.
 
 ### 4.9 After a switch is turned on
 
@@ -1111,6 +1112,21 @@ cover new code. None loosens one. Anything beyond this list needs the owner.
   entry added to Part 16, and anything not verified.
 - Fix review findings before the report. Ask only when the fix is the owner's
   decision.
+- Sub-agent models (owner's rule, 2026-12-20, after Stage 1 ran every
+  sub-agent on Fable and used far too much of the owner's usage limit). Every
+  Agent call names a model. Never leave it empty, because an empty setting
+  inherits the session's model, and never launch a Fable sub-agent.
+  - Build agents: Sonnet (`model: "sonnet"`) by default, working from a
+    written brief. Opus (`model: "opus"`) only for a task that is heavy
+    technical work, such as a merge that must keep behavior exactly the same
+    across several files.
+  - Review agents: Opus.
+  - Browser passes, code surveys, fix passes that follow a written list, and
+    record keeping (Part 16, `progress.md`): Sonnet.
+- Keep each sub-agent small enough to finish. In Stage 1 three agents ran out
+  of context while reading and had to be run again. Give an agent at most
+  three tasks, name the exact files and line ranges it may read, and never
+  point it at the whole spec or a whole survey file.
 
 ---
 
