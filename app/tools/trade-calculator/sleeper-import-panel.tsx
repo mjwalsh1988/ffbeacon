@@ -1,13 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+  type ReactNode,
+} from "react";
 import {
   ArrowLeft,
   ArrowLeftRight,
   ChevronRight,
   Loader2,
   LogIn,
-  UserPlus,
 } from "lucide-react";
 import Link from "next/link";
 import type { Route } from "next";
@@ -16,9 +21,9 @@ import { useStepScroll } from "@/lib/use-step-scroll";
 import type { PublicOffer } from "@/lib/commerce/public-offer";
 import { TradeReviewOffer } from "@/components/commerce/trade-review-offer";
 import { tradeReviewHref } from "@/components/commerce/review-href";
-import { SleeperIdentityCard } from "@/components/sleeper-handle/identity-card";
+import { SleeperHandleGate } from "@/components/sleeper-handle/handle-gate";
+import { pickGateSlot } from "@/components/sleeper-handle/gate-slot";
 import { SaveHandleForm } from "@/components/sleeper-handle/save-handle-form";
-import { SaveHandleNotice } from "@/components/sleeper-handle/save-handle-notice";
 import { LeagueChoiceList } from "@/components/league-choice-list";
 import type { SavedSleeperHandle } from "@/lib/sleeper-handle/types";
 import type { BuilderView } from "@/lib/signal-check/builder-view";
@@ -33,6 +38,7 @@ import {
   type ImportTrade,
   type ImportTradeTeam,
 } from "./import-actions";
+import { importGateState } from "./import-gate-state";
 
 /** The trade list, named so choosing a league can land the reader on it. */
 const TRADE_LIST_ID = "sc-import-trades";
@@ -53,7 +59,10 @@ function teamAssetsText(t: ImportTradeTeam): string {
  *  - signed in with a handle: the identity card, then pick a league and a
  *    trade card, which imports and analyzes it right here (no separate page).
  *
- * Saving here ALWAYS saves, which is why the form is `mode="settings"` and
+ * The identity piece of all three states renders through the shared
+ * `SleeperHandleGate`, built from the panel's own handle state.
+ *
+ * Saving here ALWAYS saves, which is why the form is the plain save form and
  * carries no "save this" checkbox. Every other tool offers a one-off lookup
  * because it can act for a handle typed into the box; this one cannot.
  * `listImportLeagues` reads the SAVED handle on the server on every call, so a
@@ -309,45 +318,71 @@ export function SleeperImportPanel({
     }
   }
 
-  // ---- Signed out -------------------------------------------------------
-  if (!signedIn) {
-    return (
-      <PanelShell>
-        <BackBar onBack={onBack} />
-        <PanelHeader
-          title="Import a trade from Sleeper"
-          description="Sign in and save your Sleeper username to pull completed trades straight into Signal Check, with your league format detected automatically."
-        />
-        <div className="mt-4">
-          <Link
-            href="/login?next=/tools/trade-calculator"
-            className="ss-btn ss-btn-violet"
-          >
-            <LogIn aria-hidden="true" className="h-4 w-4" />
-            Sign in to import trades
-          </Link>
-        </div>
-        <SaveHandleNotice state="guest" nextPath="/tools/trade-calculator" />
-      </PanelShell>
-    );
-  }
+  // ---- The identity piece, through the shared gate -----------------------
+  // One piece per state. A guest gets the sign-in button and no username
+  // form (saving needs a session); the gate puts the save notice under it and
+  // under the save form of a reader with nothing saved, so the page carries
+  // that notice once. A saved reader gets the identity card.
+  const gateState = importGateState(signedIn, handle);
+  const identity = (
+    <SleeperHandleGate
+      state={gateState}
+      toolName="the Sleeper import"
+      nextPath="/tools/trade-calculator"
+      headingLevel={2}
+      changeLabel="Change username"
+      compact
+      renderForm={({ handle: saved }) =>
+        pickGateSlot<ReactNode>(gateState, {
+          guest: (
+            <>
+              <PanelHeader
+                title="Import a trade from Sleeper"
+                description="Sign in and save your Sleeper username to pull completed trades straight into Signal Check, with your league format detected automatically."
+              />
+              <div className="mt-4">
+                <Link
+                  href="/login?next=/tools/trade-calculator"
+                  className="ss-btn ss-btn-violet"
+                >
+                  <LogIn aria-hidden="true" className="h-4 w-4" />
+                  Sign in to import trades
+                </Link>
+              </div>
+            </>
+          ),
+          unsaved: (
+            <>
+              <PanelHeader
+                title="First, connect your Sleeper username"
+                description="We use your saved handle to find your leagues. We never post anything to Sleeper, and your league details stay private."
+              />
+              <div className="mt-4">
+                <SaveHandleForm
+                  submitLabel="Save and continue"
+                  onSaved={onHandleSaved}
+                />
+              </div>
+            </>
+          ),
+          saved: (
+            <SaveHandleForm
+              defaultUsername={saved?.username}
+              submitLabel="Save username"
+              onSaved={onHandleSaved}
+            />
+          ),
+        })
+      }
+    />
+  );
 
-  // ---- Signed in, no saved handle: the shared save form ----------------
-  if (!handle) {
+  // ---- Signed out, or signed in with no saved handle ---------------------
+  if (!signedIn || !handle) {
     return (
       <PanelShell>
         <BackBar onBack={onBack} />
-        <PanelHeader
-          title="First, connect your Sleeper username"
-          description="We use your saved handle to find your leagues. We never post anything to Sleeper, and your league details stay private."
-        />
-        <div className="mt-4">
-          <SaveHandleForm
-            submitLabel="Save and continue"
-            onSaved={onHandleSaved}
-          />
-          <SavedHandleHint />
-        </div>
+        {identity}
       </PanelShell>
     );
   }
@@ -357,19 +392,7 @@ export function SleeperImportPanel({
     <PanelShell>
       <BackBar onBack={onBack} />
 
-      <SleeperIdentityCard
-        toolName="the Sleeper import"
-        handle={handle}
-        headingLevel={2}
-        changeLabel="Change username"
-        compact
-      >
-        <SaveHandleForm
-          defaultUsername={handle.username}
-          submitLabel="Save username"
-          onSaved={onHandleSaved}
-        />
-      </SleeperIdentityCard>
+      {identity}
 
       <div className="mt-3 space-y-4">
         <p className="text-sm leading-relaxed text-ink-muted">
@@ -713,32 +736,5 @@ function BackBar({
         Back to the trade builder
       </button>
     </div>
-  );
-}
-
-/* ---------- the save hint ---------- */
-
-/**
- * The one sentence under the save form, for a signed-in reader with nothing
- * saved yet.
- *
- * Deliberately not `SaveHandleNotice state="member-unsaved"`, whose sentence
- * says to tick the save box above. This form has no box: it always saves, for
- * the reason in the panel header. Same visual treatment so the two read as one
- * thing across the site.
- */
-function SavedHandleHint() {
-  return (
-    <p className="mt-4 flex items-start gap-2.5 border-t border-line pt-3 text-sm leading-relaxed text-ink-muted">
-      <UserPlus
-        aria-hidden="true"
-        className="mt-0.5 h-4 w-4 shrink-0 text-accent"
-      />
-      <span>
-        We save this to your account, so every FF Beacon tool opens on your
-        leagues from now on. You can change it here or in My Beacon whenever you
-        like.
-      </span>
-    </p>
   );
 }

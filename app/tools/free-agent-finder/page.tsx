@@ -27,8 +27,6 @@ import { ToolExplainer } from "@/components/tool-explainer";
 import { DiscordCtaSection } from "@/components/discord-cta-section";
 import { FreeAgentFinder } from "@/components/free-agent-finder-panel";
 import { FreeAgentFinderDemo } from "@/components/free-agent-finder-demo";
-import { SleeperIdentityCard } from "@/components/sleeper-handle/identity-card";
-import { SaveHandleForm } from "@/components/sleeper-handle/save-handle-form";
 import { FreeAgentFinderConnectForm } from "@/components/free-agent-finder-connect-form";
 import { isDiscordMember } from "@/lib/discord-membership";
 import { createClient } from "@/lib/supabase/server";
@@ -36,6 +34,7 @@ import { resolveHandleGate } from "@/lib/sleeper-handle/resolve";
 import { currentNflSeason, getSleeperLeaguesOrNull } from "@/lib/sleeper";
 import { countSyncedLeagues } from "@/lib/free-agent-finder";
 import { SetupSteps } from "./setup-steps";
+import { FinderHandleGate } from "./finder-handle-gate";
 
 /**
  * /tools/free-agent-finder
@@ -156,7 +155,6 @@ export default async function FreeAgentFinderPage() {
     isDiscordMember(),
   ]);
 
-  const signedIn = gate.kind !== "guest";
   const handle = gate.kind === "member-saved" ? gate.handle : null;
   const sleeperUserId = handle?.sleeperUserId ?? null;
   // A saved handle with no id is either a renamed account or a Sleeper that did
@@ -232,27 +230,23 @@ export default async function FreeAgentFinderPage() {
 
         <div className="mt-8 ss-stack">
           <div className="min-w-0 space-y-6">
-            {handle ? (
+            {/* The shared gate: the sign-in card for a guest, the connect
+                card for a member with nothing saved, the identity card for a
+                saved one, and the save notice under the first two. */}
+            <FinderHandleGate
+              state={gate}
+              nextPath={PATH}
+              status={unconfirmed ? "failed" : "idle"}
+              statusMessage={
+                handle && unconfirmed
+                  ? `We could not confirm "${handle.username}" with Sleeper just now. If you have changed your Sleeper username, save the new one here. If not, Sleeper may be slow, so reload the page in a minute.`
+                  : null
+              }
+              signInCard={<SignInCard />}
+              connectCard={<ConnectCard />}
+            />
+            {handle && (
               <>
-                <SleeperIdentityCard
-                  toolName="the Free Agent Finder"
-                  handle={handle}
-                  headingLevel={2}
-                  compact
-                  status={unconfirmed ? "failed" : "idle"}
-                  statusMessage={
-                    unconfirmed
-                      ? `We could not confirm "${handle.username}" with Sleeper just now. If you have changed your Sleeper username, save the new one here. If not, Sleeper may be slow, so reload the page in a minute.`
-                      : null
-                  }
-                >
-                  {/* Change mounts this inline. Plain form, not the
-                      focus-handing one: the search box is already on screen. */}
-                  <SaveHandleForm
-                    defaultUsername={handle.username}
-                    submitLabel="Save username"
-                  />
-                </SleeperIdentityCard>
                 {leaguesFailed && <SleeperUnavailable />}
                 {ready && (
                   <section
@@ -274,10 +268,6 @@ export default async function FreeAgentFinderPage() {
                   </section>
                 )}
               </>
-            ) : signedIn ? (
-              <ConnectCard />
-            ) : (
-              <SignInCard />
             )}
           </div>
 

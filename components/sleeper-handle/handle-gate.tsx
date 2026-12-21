@@ -70,6 +70,7 @@ export function SleeperHandleGate({
   manageHref,
   clearHref,
   actions,
+  changeLabel,
   compact = false,
   className,
 }: {
@@ -91,6 +92,8 @@ export function SleeperHandleGate({
   manageHref?: string;
   clearHref?: string;
   actions?: ReactNode;
+  /** The card's disclosure button. Straight through; the card's default is "Change". */
+  changeLabel?: string;
   /**
    * Straight through to the card, and meaningless without one.
    *
@@ -120,6 +123,7 @@ export function SleeperHandleGate({
         manageHref={manageHref}
         clearHref={clearHref}
         actions={actions}
+        changeLabel={changeLabel}
         compact={compact}
         className={className}
       >
