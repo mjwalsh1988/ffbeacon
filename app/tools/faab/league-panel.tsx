@@ -29,6 +29,7 @@ import {
 } from "./actions";
 import { saveSleeperHandle } from "@/app/actions/sleeper-handle";
 import { SleeperHandleGate } from "@/components/sleeper-handle/handle-gate";
+import { noticeNextPath } from "@/components/sleeper-handle/notice-next-path";
 import type { IdentityCardStatus } from "@/components/sleeper-handle/identity-card";
 import {
   LeagueChoiceList,
@@ -646,7 +647,11 @@ export function LeaguePanel({
         <SleeperHandleGate
           state={gate}
           toolName="the FAAB Calculator"
-          nextPath={pagePath}
+          // The page and, when it was opened with one, its ?username=, so
+          // a guest who signs up from the notice comes back to the same view.
+          nextPath={noticeNextPath(pagePath, {
+            username: urlViewer?.source === "url" ? urlViewer.username : null,
+          })}
           headingLevel={3}
           status={cardStatus}
           statusMessage={cardMessage}

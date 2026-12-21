@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Workflow, Sparkles, Lock, ArrowRight, Activity } from "lucide-react";
 import { LeagueResults } from "./league-results";
 import { PulseHandleGate } from "./pulse-handle-gate";
+import { noticeNextPath as buildNoticeNextPath } from "@/components/sleeper-handle/notice-next-path";
 import { ScrollToResults } from "./scroll-to-results";
 import { StepRail } from "./step-rail";
 import { WrittenSections } from "./written-sections";
@@ -92,6 +93,13 @@ export default async function LeaguePulsePage({
   // focus while they are still reading the top of the page, is the opposite of
   // helpful. Tied to the URL param alone, so an auto-run never scrolls.
   const searchWasRequested = Boolean(usernameInput);
+  // Where the save notice's sign-in link comes back to: this page with the
+  // username and season it was opened with, so a guest who creates an account
+  // lands on the leagues they were looking at.
+  const noticeNextPath = buildNoticeNextPath("/tools/league-pulse", {
+    username: usernameInput,
+    season: params.season,
+  });
 
   // The saved identity already carries these for a reader who saved one, which
   // is what lets the lookup below be a single Sleeper call.
@@ -217,6 +225,7 @@ export default async function LeaguePulsePage({
                 state={gate}
                 defaultUsername={lookupUsername}
                 defaultSeason={season}
+                nextPath={noticeNextPath}
                 status={savedHandleFailed ? "failed" : "idle"}
                 statusMessage={savedHandleFailed ? error : null}
                 clearHref={`/tools/league-pulse?season=${encodeURIComponent(season)}`}
@@ -263,6 +272,7 @@ export default async function LeaguePulsePage({
                     state={gate}
                     defaultUsername={lookupUsername}
                     defaultSeason={season}
+                    nextPath={noticeNextPath}
                     status={savedHandleFailed ? "failed" : "idle"}
                     statusMessage={savedHandleFailed ? error : null}
                     // Dropping the param is what hands the page back to the saved

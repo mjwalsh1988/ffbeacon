@@ -18,8 +18,8 @@ import { LeaguePulseForm } from "./league-pulse-form";
  * one judgment here is `showSaveOption`, and it is D5 plus D6: a signed-in
  * reader gets the "Save this as my Sleeper username" checkbox whether the form
  * is on screen (member-unsaved, box ticked) or behind Change on the card
- * (member-saved, box unticked), because the D6 notice under the form points at
- * that checkbox rather than at another page. A signed-out reader gets no
+ * (member-saved, box unticked), because saving happens through that
+ * checkbox, on this page, and the notice under the form says to save here. A signed-out reader gets no
  * checkbox: there is no account to save into, and the notice carries the
  * sign-in link instead.
  */
@@ -27,6 +27,7 @@ export function PulseHandleGate({
   state,
   defaultUsername,
   defaultSeason,
+  nextPath,
   status = "idle",
   statusMessage,
   clearHref,
@@ -36,6 +37,12 @@ export function PulseHandleGate({
   /** The handle this visit is acting for, prefilled outside the card. */
   defaultUsername: string;
   defaultSeason: string;
+  /**
+   * The page's own path and query, built by the page from the username and
+   * season it was opened with. The guest notice's sign-in link comes back to
+   * it, so a guest who signs up lands on the leagues they were looking at.
+   */
+  nextPath: string;
   status?: IdentityCardStatus;
   statusMessage?: string | null;
   /** Where "Switch to your saved handle" goes, when a link overrode it. */
@@ -56,7 +63,7 @@ export function PulseHandleGate({
       headingLevel={3}
       state={state}
       toolName="League Pulse"
-      nextPath="/tools/league-pulse"
+      nextPath={nextPath}
       status={status}
       statusMessage={statusMessage}
       clearHref={clearHref}

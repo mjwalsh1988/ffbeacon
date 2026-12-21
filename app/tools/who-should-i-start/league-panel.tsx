@@ -62,8 +62,6 @@ import {
   type BreakdownLeague,
 } from "./actions";
 
-const TOOL_PATH = "/tools/who-should-i-start";
-
 export type ActiveLeague = {
   sleeperLeagueId: string;
   name: string;
@@ -540,7 +538,7 @@ export function LeaguePanel({
         <SleeperHandleGate
           state={handleGate}
           toolName="the Beacon Breakdown"
-          nextPath={TOOL_PATH}
+          nextPath={applyHrefBase}
           headingLevel={3}
           status={status}
           statusMessage={statusMessage}
@@ -595,7 +593,7 @@ export function LeaguePanel({
             <SleeperHandleGate
               state={handleGate}
               toolName="the Beacon Breakdown"
-              nextPath={TOOL_PATH}
+              nextPath={applyHrefBase}
               headingLevel={3}
               renderForm={() => connectForm}
               className="mt-4"
