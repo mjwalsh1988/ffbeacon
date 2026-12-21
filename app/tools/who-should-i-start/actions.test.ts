@@ -14,7 +14,7 @@ vi.mock("@/lib/league-on-demand-sync", async () => (await import("@/test/tool-ac
 vi.mock("@/lib/league-category", async () => (await import("@/test/tool-action-kit")).mocks.leagueCategory);
 
 import { claimOf, fn, kit, sleeperLeague } from "@/test/tool-action-kit";
-import { connectBreakdownLeagues } from "./actions";
+import { connectBreakdownLeagues, syncBreakdownLeague } from "./actions";
 
 const SAVED = {
   username: "alice",
@@ -264,5 +264,40 @@ describe("connectBreakdownLeagues, the stored join", () => {
     expect(String((logged.mock.calls[0][1] as Error).message)).toBe(
       "start/sit connect rosters [chunk 1]: read failed at row 0: boom",
     );
+  });
+});
+
+describe("syncBreakdownLeague, which roster is the reader's", () => {
+  const input = { sleeperLeagueId: "L1", sleeperUserId: "sid-1" };
+
+  function seed(rosters: Array<Record<string, unknown>>) {
+    fn("syncLeagueOnDemand").mockResolvedValue({ ok: true, cached: false });
+    kit.tables.leagues = [{ id: "row1", sleeper_league_id: "L1" }];
+    kit.tables.rosters = rosters.map((r) => ({ league_id: "row1", ...r }));
+  }
+
+  it("takes the FIRST matching row when the reader owns one roster and co-owns another", async () => {
+    seed([
+      { sleeper_roster_id: 5, owner_user_id: "other", co_owners: ["x"] },
+      { sleeper_roster_id: 3, owner_user_id: "sid-1", co_owners: null },
+      { sleeper_roster_id: 7, owner_user_id: "other-2", co_owners: ["sid-1"] },
+    ]);
+    expect(await syncBreakdownLeague(input)).toEqual({ ok: true, rosterId: 3, synced: true });
+  });
+
+  it("goes by row order, not by owner before co-owner", async () => {
+    seed([
+      { sleeper_roster_id: 7, owner_user_id: "other-2", co_owners: [9, "sid-1"] },
+      { sleeper_roster_id: 3, owner_user_id: "sid-1", co_owners: null },
+    ]);
+    expect(await syncBreakdownLeague(input)).toEqual({ ok: true, rosterId: 7, synced: true });
+  });
+
+  it("finds no roster when co_owners is not an array of strings, and still reports synced", async () => {
+    seed([
+      { sleeper_roster_id: 2, owner_user_id: "someone", co_owners: "sid-1" },
+      { sleeper_roster_id: 4, owner_user_id: null, co_owners: [{ id: "sid-1" }] },
+    ]);
+    expect(await syncBreakdownLeague(input)).toEqual({ ok: true, rosterId: null, synced: true });
   });
 });

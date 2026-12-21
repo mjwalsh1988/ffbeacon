@@ -56,7 +56,7 @@ vi.mock("@/lib/faab/value-source", async () => {
 });
 
 import { claimOf, fn, kit, sleeperLeague } from "@/test/tool-action-kit";
-import { connectSleeperLeagues } from "./actions";
+import { connectSleeperLeagues, syncConnectedLeague } from "./actions";
 
 const SAVED = {
   username: "alice",
@@ -301,5 +301,64 @@ describe("connectSleeperLeagues, the stored join", () => {
     expect(String((logged.mock.calls[0][1] as Error).message)).toBe(
       "faab connect rosters [chunk 1]: read failed at row 0: boom",
     );
+  });
+});
+
+describe("syncConnectedLeague, which roster is the reader's", () => {
+  const input = { sleeperLeagueId: "L1", sleeperUserId: "sid-1" };
+
+  function seed(rosters: Array<Record<string, unknown>>, waiverBudget: unknown = 100) {
+    fn("syncLeagueOnDemand").mockResolvedValue({ ok: true, cached: false });
+    kit.tables.leagues = [
+      { id: "row1", sleeper_league_id: "L1", metadata: { settings: { waiver_budget: waiverBudget } } },
+    ];
+    kit.tables.rosters = rosters.map((r) => ({ league_id: "row1", ...r }));
+  }
+
+  it("takes the FIRST matching row when the reader owns one roster and co-owns another", async () => {
+    seed([
+      { sleeper_roster_id: 5, owner_user_id: "other", co_owners: ["x"], waiver_budget: 1 },
+      { sleeper_roster_id: 3, owner_user_id: "sid-1", co_owners: null, waiver_budget: 40 },
+      { sleeper_roster_id: 7, owner_user_id: "other-2", co_owners: ["sid-1"], waiver_budget: 25 },
+    ]);
+    expect(await syncConnectedLeague(input)).toEqual({
+      ok: true,
+      patch: { rosterId: 3, synced: true, remainingBudget: 60 },
+    });
+  });
+
+  it("goes by row order, not by owner before co-owner", async () => {
+    seed([
+      { sleeper_roster_id: 7, owner_user_id: "other-2", co_owners: [9, "sid-1"], waiver_budget: 25 },
+      { sleeper_roster_id: 3, owner_user_id: "sid-1", co_owners: null, waiver_budget: 40 },
+    ]);
+    expect(await syncConnectedLeague(input)).toEqual({
+      ok: true,
+      patch: { rosterId: 7, synced: true, remainingBudget: 75 },
+    });
+  });
+
+  it("finds no roster when co_owners is not an array of strings, and still reports synced", async () => {
+    seed([
+      { sleeper_roster_id: 2, owner_user_id: "someone", co_owners: "sid-1", waiver_budget: 0 },
+      { sleeper_roster_id: 4, owner_user_id: null, co_owners: [{ id: "sid-1" }], waiver_budget: 0 },
+    ]);
+    expect(await syncConnectedLeague(input)).toEqual({
+      ok: true,
+      patch: { rosterId: null, synced: true, remainingBudget: null },
+    });
+  });
+
+  it("never reports a remaining budget below zero, and none when the league publishes no budget", async () => {
+    seed([{ sleeper_roster_id: 3, owner_user_id: "sid-1", co_owners: [], waiver_budget: 130 }]);
+    expect(await syncConnectedLeague(input)).toEqual({
+      ok: true,
+      patch: { rosterId: 3, synced: true, remainingBudget: 0 },
+    });
+    seed([{ sleeper_roster_id: 3, owner_user_id: "sid-1", co_owners: [], waiver_budget: null }], "none");
+    expect(await syncConnectedLeague(input)).toEqual({
+      ok: true,
+      patch: { rosterId: 3, synced: true, remainingBudget: null },
+    });
   });
 });
