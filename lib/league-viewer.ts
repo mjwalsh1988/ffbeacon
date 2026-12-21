@@ -35,6 +35,30 @@ export type ViewerCandidate = {
   coOwnerIds: string[];
 };
 
+/**
+ * Does this stored roster belong to this Sleeper account, as its owner or as
+ * one of its co-owners?
+ *
+ * The per-roster half of the rule above, for callers that hold raw `rosters`
+ * rows and an exact Sleeper user id rather than a candidate list: the league
+ * list actions on the tool pages, the bid-across-leagues loader and the
+ * current league action. The id is compared as stored. `co_owners` is jsonb, so
+ * it is checked to be an array of strings before it is searched. An empty id
+ * owns nothing.
+ *
+ * Which roster wins when one account holds two in a league (first or last in
+ * row order) is the caller's loop, and each caller keeps the order it had.
+ */
+export function rosterOwnedBy(
+  roster: { owner_user_id: string | null; co_owners: unknown },
+  sleeperUserId: string,
+): boolean {
+  if (!sleeperUserId) return false;
+  if (roster.owner_user_id === sleeperUserId) return true;
+  const co = Array.isArray(roster.co_owners) ? roster.co_owners : [];
+  return co.some((c) => typeof c === "string" && c === sleeperUserId);
+}
+
 export function matchViewerRoster(
   teams: readonly ViewerCandidate[],
   searchedUsername: string | null | undefined,
