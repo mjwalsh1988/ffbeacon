@@ -153,18 +153,38 @@ export function jobForLeaguePath(
   pathname: string,
   searchParams?: { get(name: string): string | null } | null,
 ): LeagueJobId | null {
+  const section = sectionForLeaguePath(pathname, searchParams);
+  if (section) return jobForTab(section);
+  return /^\/leagues\/[^/]+/.test(pathname) ? "league" : null;
+}
+
+/**
+ * The section a league PATH is showing, or null when the path is not a league
+ * section this table knows.
+ *
+ * Two sections are not routes of their own and are told apart by the query:
+ * Teams is the league root with `?tab=teams`, and "Build a trade" is Trade
+ * Ideas with `?mode=build` (decision D14: one league trade builder, at the
+ * address it already had).
+ */
+export function sectionForLeaguePath(
+  pathname: string,
+  searchParams?: { get(name: string): string | null } | null,
+): LeagueTabId | null {
   const match = /^\/leagues\/[^/]+(?:\/([^/]+))?(?:\/.*)?$/.exec(pathname);
   if (!match) return null;
   const segment = match[1];
-  if (!segment) {
-    const tab = searchParams?.get("tab");
-    return jobForTab(tab === "teams" ? "teams" : "overview");
-  }
+  if (!segment) return searchParams?.get("tab") === "teams" ? "teams" : "overview";
   // Routes that are not sections of their own sit under the section that
   // links to them: one team's roster under Teams, the review checkout under
   // Blueprint. A matchup page is under /matchups already.
-  if (segment === "teams") return jobForTab("teams");
-  if (segment === "review") return jobForTab("blueprint");
-  const section = LEAGUE_JOBS.flatMap((job) => job.sections).find((id) => id === segment);
-  return section ? jobForTab(section) : "league";
+  if (segment === "teams") return "teams";
+  if (segment === "review") return "blueprint";
+  if (segment === "trade-ideas") {
+    return searchParams?.get("mode") === "build" ? "trade" : "trade-ideas";
+  }
+  // "trade" is a section with no route of its own, so a path segment never
+  // names it.
+  if (segment === "trade") return null;
+  return LEAGUE_JOBS.flatMap((job) => job.sections).find((id) => id === segment) ?? null;
 }

@@ -1,0 +1,102 @@
+/**
+ * Every link to a league page is built here (cockpit spec Part 5, merge M7).
+ *
+ * League links used to be written out by hand in about sixty files, each with
+ * its own way of carrying the Sleeper handle. The builders below produce the
+ * same strings those files produced, character for character
+ * (lib/league-links.test.ts pins each one), so moving a file onto them changes
+ * no address.
+ *
+ * The handle rule is unchanged and is the caller's to apply: `?username=` is
+ * carried only for a reader who arrived on one (`viewerLinkUsername`). A
+ * reader on their own saved handle moves between pages on clean URLs.
+ *
+ * Pure: no React, no reads. Safe to import from a client component.
+ */
+
+import type { LeagueTabId } from "@/components/league-shell/nav-items";
+import { viewerLinkUsername, type SleeperViewer } from "@/lib/sleeper-handle/types";
+
+/**
+ * Append `username` to a path that may or may not already carry a query.
+ * A null or empty handle returns the path untouched. A `#fragment` must be
+ * added by the caller AFTER this.
+ */
+export function withUsername(path: string, username: string | null): string {
+  if (!username) return path;
+  const separator = path.includes("?") ? "&" : "?";
+  return `${path}${separator}username=${encodeURIComponent(username)}`;
+}
+
+/**
+ * A league address with no handle: `/leagues/{id}` plus whatever follows it.
+ * `rest` is the part after the id, written out by the caller: "" for the
+ * league itself, "/power-pulse", "?tab=teams", "/matchups/3/7".
+ */
+export function leaguePath(sleeperLeagueId: string, rest: string = ""): string {
+  return `/leagues/${sleeperLeagueId}${rest}`;
+}
+
+/**
+ * A league address that carries the handle when there is one to carry.
+ * The handle goes last, after any query `rest` already holds.
+ */
+export function leagueHref(
+  sleeperLeagueId: string,
+  rest: string = "",
+  linkUsername: string | null = null,
+): string {
+  return withUsername(leaguePath(sleeperLeagueId, rest), linkUsername);
+}
+
+/**
+ * A league address whose query is a URLSearchParams the caller filled, in the
+ * caller's order. `rest` is the path part only ("" or "/transactions"). An
+ * empty set of params adds no question mark.
+ */
+export function leagueHrefWithParams(
+  sleeperLeagueId: string,
+  rest: string,
+  params: URLSearchParams,
+): string {
+  const query = params.toString();
+  return `${leaguePath(sleeperLeagueId, rest)}${query ? `?${query}` : ""}`;
+}
+
+/** The Trade Ideas build mode: the league's own trade builder (D14). */
+export const TRADE_BUILD_MODE = "build";
+
+/**
+ * The href for one section of a league.
+ *
+ * `?username=` is forwarded only for a viewer whose source is "url", per
+ * `viewerLinkUsername`. See components/league-shell/nav-items.ts for why.
+ *
+ * Overview and Teams are views of the league root (`?tab=`). "Build a trade"
+ * is not a route of its own: it is the build mode of Trade Ideas (cockpit
+ * decision D14), so the site has one league trade builder at one address.
+ * Every other section is its own route.
+ */
+export function leagueTabHref(
+  sleeperLeagueId: string,
+  tabId: LeagueTabId,
+  viewer: SleeperViewer | null,
+): string {
+  const qs = new URLSearchParams();
+  const linkUsername = viewerLinkUsername(viewer);
+
+  if (tabId === "trade") {
+    qs.set("mode", TRADE_BUILD_MODE);
+    if (linkUsername) qs.set("username", linkUsername);
+    return leagueHrefWithParams(sleeperLeagueId, "/trade-ideas", qs);
+  }
+
+  if (linkUsername) qs.set("username", linkUsername);
+
+  if (tabId === "overview" || tabId === "teams") {
+    qs.set("tab", tabId);
+    return leagueHrefWithParams(sleeperLeagueId, "", qs);
+  }
+
+  return leagueHrefWithParams(sleeperLeagueId, `/${tabId}`, qs);
+}

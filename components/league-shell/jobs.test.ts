@@ -5,6 +5,7 @@ import {
   defaultSectionFor,
   jobForLeaguePath,
   jobForTab,
+  sectionForLeaguePath,
   sectionsForJob,
 } from "./jobs";
 import {
@@ -71,9 +72,16 @@ describe("the league job table", () => {
     expect(leagueNavItem("positional-war").label).toBe("Positional WAR");
   });
 
-  it("links the two new sections as routes of their own", () => {
+  it("links Waivers as a route of its own and Build a trade as the Trade Ideas build mode", () => {
     expect(leagueTabHref("123", "waivers", null)).toBe("/leagues/123/waivers");
-    expect(leagueTabHref("123", "trade", null)).toBe("/leagues/123/trade");
+    expect(leagueTabHref("123", "trade", null)).toBe("/leagues/123/trade-ideas?mode=build");
+    const viaLink = { username: "some.one", sleeperUserId: null, source: "url" } as never;
+    expect(leagueTabHref("123", "trade", viaLink)).toBe(
+      "/leagues/123/trade-ideas?mode=build&username=some.one",
+    );
+    expect(leagueTabHref("123", "waivers", viaLink)).toBe(
+      "/leagues/123/waivers?username=some.one",
+    );
   });
 });
 
@@ -132,9 +140,31 @@ describe("jobForLeaguePath", () => {
       ["/leagues/1/trade-ideas", "trades"],
       ["/leagues/1/transactions", "league"],
       ["/leagues/1/waivers", "waivers"],
-      ["/leagues/1/trade", "trades"],
     ];
     for (const [path, job] of cases) expect(jobForLeaguePath(path), path).toBe(job);
+  });
+
+  it("has no trade route: the build mode is Trade Ideas with mode=build", () => {
+    // /leagues/[id]/trade was never built (decision D14).
+    expect(sectionForLeaguePath("/leagues/1/trade")).toBeNull();
+    expect(jobForLeaguePath("/leagues/1/trade")).toBe("league");
+    expect(sectionForLeaguePath("/leagues/1/trade-ideas")).toBe("trade-ideas");
+    expect(sectionForLeaguePath("/leagues/1/trade-ideas", params("mode=find"))).toBe(
+      "trade-ideas",
+    );
+    expect(sectionForLeaguePath("/leagues/1/trade-ideas", params("mode=build"))).toBe("trade");
+    expect(jobForLeaguePath("/leagues/1/trade-ideas", params("mode=build"))).toBe("trades");
+  });
+
+  it("names the section for every route, the Teams tab and the nested routes", () => {
+    expect(sectionForLeaguePath("/tools/faab")).toBeNull();
+    expect(sectionForLeaguePath("/leagues/1")).toBe("overview");
+    expect(sectionForLeaguePath("/leagues/1", params("tab=teams"))).toBe("teams");
+    expect(sectionForLeaguePath("/leagues/1/teams/4")).toBe("teams");
+    expect(sectionForLeaguePath("/leagues/1/review")).toBe("blueprint");
+    expect(sectionForLeaguePath("/leagues/1/matchups/15/2")).toBe("matchups");
+    expect(sectionForLeaguePath("/leagues/1/waivers")).toBe("waivers");
+    expect(sectionForLeaguePath("/leagues/1/something-else")).toBeNull();
   });
 
   it("covers the Teams tab and the two nested routes", () => {

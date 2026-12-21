@@ -49,12 +49,11 @@ export const EYEBROW =
  * A reader who arrived from /tools/league-pulse without signing in is
  * identified only by that query string. Drop it on one link and their next
  * page cannot tell which team is theirs.
+ *
+ * It lives with every other league link builder in lib/league-links.ts and is
+ * re-exported here so its callers did not have to move.
  */
-export function withUsername(path: string, username: string | null): string {
-  if (!username) return path;
-  const separator = path.includes("?") ? "&" : "?";
-  return `${path}${separator}username=${encodeURIComponent(username)}`;
-}
+export { withUsername } from "@/lib/league-links";
 
 /** "6-2" normally, "6-2-1" when there is a tie to report. */
 export function recordLabel(record: { wins: number; losses: number; ties: number }): string {

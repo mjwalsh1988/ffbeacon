@@ -22,10 +22,6 @@
  */
 
 import type { NavIconName } from "@/components/app-shell/nav-icons";
-import {
-  viewerLinkUsername,
-  type SleeperViewer,
-} from "@/lib/sleeper-handle/types";
 
 export type LeagueTabId =
   | "overview"
@@ -39,9 +35,11 @@ export type LeagueTabId =
   | "decisions"
   | "trade-ideas"
   | "transactions"
-  // The two routes the cockpit adds (cockpit spec, Stage 2). They are sections
-  // of a job (components/league-shell/jobs.ts) and are NOT in the flat list
-  // below, which is the menu a league has while the league jobs switch is off.
+  // The two sections the cockpit adds (cockpit spec, Stage 2). "waivers" is a
+  // new route. "trade" is not a route: it is the build mode of Trade Ideas
+  // (decision D14). They are sections of a job
+  // (components/league-shell/jobs.ts) and are NOT in the flat list below,
+  // which is the menu a league has while the league jobs switch is off.
   | "waivers"
   | "trade";
 
@@ -178,34 +176,8 @@ export function leagueNavItem(tabId: LeagueTabId): LeagueNavItem {
  * The href for one section of a league.
  *
  * `?username=` is forwarded only for a viewer whose source is "url", per
- * `viewerLinkUsername`. See the file header for why.
+ * `viewerLinkUsername`. See the file header for why. It lives with every other
+ * league link builder in lib/league-links.ts and is re-exported here so its
+ * callers did not have to move.
  */
-export function leagueTabHref(
-  sleeperLeagueId: string,
-  tabId: LeagueTabId,
-  viewer: SleeperViewer | null,
-): string {
-  const qs = new URLSearchParams();
-  const linkUsername = viewerLinkUsername(viewer);
-  if (linkUsername) qs.set("username", linkUsername);
-
-  if (
-    tabId === "blueprint" ||
-    tabId === "lineups" ||
-    tabId === "transactions" ||
-    tabId === "power-pulse" ||
-    tabId === "leaderboards" ||
-    tabId === "positional-war" ||
-    tabId === "decisions" ||
-    tabId === "trade-ideas" ||
-    tabId === "matchups" ||
-    tabId === "waivers" ||
-    tabId === "trade"
-  ) {
-    const s = qs.toString();
-    return `/leagues/${sleeperLeagueId}/${tabId}${s ? `?${s}` : ""}`;
-  }
-
-  qs.set("tab", tabId);
-  return `/leagues/${sleeperLeagueId}?${qs.toString()}`;
-}
+export { leagueTabHref } from "@/lib/league-links";
