@@ -27,6 +27,7 @@ import {
   TOOL_HREFS,
   plainCard,
   type CardWidth,
+  type CockpitSwitchKey,
   type HighlightColor,
   type HomepageToolCard,
   type SiteLayoutSettings,
@@ -86,7 +87,13 @@ export function mergeSiteLayout(raw: unknown): SiteLayoutSettings {
   const menu = record(root.menu);
   const toolsPage = record(root.toolsPage);
   const homepage = record(root.homepage);
+  const cockpit = record(root.cockpit);
   const d = DEFAULT_SITE_LAYOUT;
+  // Only a stored `true` turns a cockpit switch on. A row written before the
+  // switches existed, or one holding anything but a boolean, reads as off.
+  // Written as a comparison with true, not as a fallback to the defaults, so
+  // this stays closed whatever the defaults later become.
+  const cockpitSwitch = (key: CockpitSwitchKey): boolean => cockpit[key] === true;
   return {
     menu: {
       sectionOrder: normalizeOrder(
@@ -109,6 +116,11 @@ export function mergeSiteLayout(raw: unknown): SiteLayoutSettings {
             ? (record(homepage.blueprintStrip).enabled as boolean)
             : d.homepage.blueprintStrip.enabled,
       },
+    },
+    cockpit: {
+      memberHome: cockpitSwitch("memberHome"),
+      leagueJobs: cockpitSwitch("leagueJobs"),
+      draftTab: cockpitSwitch("draftTab"),
     },
   };
 }
@@ -139,6 +151,11 @@ const strictSchema = z.strictObject({
       .max(50),
     blueprintStrip: z.strictObject({ enabled: z.boolean() }),
   }),
+  cockpit: z.strictObject({
+    memberHome: z.boolean(),
+    leagueJobs: z.boolean(),
+    draftTab: z.boolean(),
+  }),
 });
 
 /** Where each list lives on the admin page, for an error a person can act on. */
@@ -147,6 +164,10 @@ const LIST_NAMES: Record<string, string> = {
   "menu.toolOrder": "Main menu tools",
   "toolsPage.toolOrder": "All tools page",
   "homepage.cards": "Homepage cards",
+  cockpit: "Cockpit switches",
+  "cockpit.memberHome": "Cockpit switches",
+  "cockpit.leagueJobs": "Cockpit switches",
+  "cockpit.draftTab": "Cockpit switches",
 };
 
 function listName(path: ReadonlyArray<PropertyKey>): string {

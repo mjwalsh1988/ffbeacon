@@ -30,6 +30,8 @@ import { CARD_ACCENT_CLASSES, ToolBadgePill } from "@/components/tool-badge";
 import {
   CARD_WIDTHS,
   CARD_WIDTH_LABELS,
+  COCKPIT_SWITCH_KEYS,
+  COCKPIT_SWITCH_LABELS,
   DEFAULT_SITE_LAYOUT,
   HIGHLIGHT_COLORS,
   HIGHLIGHT_LABELS,
@@ -649,6 +651,38 @@ export function SiteLayoutManager({
         </label>
       </section>
 
+      <section aria-labelledby="layout-cockpit" className="border-t border-line pt-6">
+        <h2 id="layout-cockpit" className="text-sm font-semibold tracking-tight text-ink">
+          Cockpit switches
+        </h2>
+        <p className="mt-1 max-w-2xl text-xs leading-relaxed text-ink-muted">
+          Each part of the cockpit stays off until its box is checked here. Unchecking a box puts the site back
+          the way it was. Nothing changes until Save layout is pressed.
+        </p>
+        {COCKPIT_SWITCH_KEYS.map((key) => {
+          const noteId = `layout-cockpit-${key}-note`;
+          return (
+            <div key={key} className="mt-3">
+              <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium text-ink">
+                <input
+                  type="checkbox"
+                  checked={settings.cockpit[key]}
+                  aria-describedby={noteId}
+                  onChange={(e) =>
+                    patch((s) => ({ ...s, cockpit: { ...s.cockpit, [key]: e.target.checked } }))
+                  }
+                  className="h-5 w-5 shrink-0 border-line bg-ground text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                />
+                {COCKPIT_SWITCH_LABELS[key].label}
+              </label>
+              <p id={noteId} className="text-xs leading-relaxed text-ink-muted">
+                {COCKPIT_SWITCH_LABELS[key].note}
+              </p>
+            </div>
+          );
+        })}
+      </section>
+
       <Section
         id="layout-homepage"
         title="Homepage tool cards"
@@ -722,9 +756,17 @@ export function SiteLayoutManager({
           <button
             type="button"
             onClick={() => {
-              setSettings(clone(DEFAULT_SITE_LAYOUT));
+              // The shipped layout is an arrangement of menus and cards. The
+              // cockpit switches turn features on, so resetting an order must
+              // not quietly turn one off: they keep the value on the form.
+              setSettings((current) => ({
+                ...clone(DEFAULT_SITE_LAYOUT),
+                cockpit: { ...current.cockpit },
+              }));
               setStatus(null);
-              announce("The shipped layout is loaded. Press Save layout to apply it.");
+              announce(
+                "The shipped layout is loaded. The cockpit switches are unchanged. Press Save layout to apply it.",
+              );
             }}
             className={buttonCls}
           >

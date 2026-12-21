@@ -222,6 +222,36 @@ export type SiteLayoutSettings = {
      */
     blueprintStrip: { enabled: boolean };
   };
+  /**
+   * The cockpit switches (docs/cockpit/cockpit-build-spec.md, D10). Each stage
+   * of the cockpit ships dark behind one of these and an admin turns it on at
+   * /admin/site-layout. All three default to off, and a stored row written
+   * before they existed reads as all off.
+   */
+  cockpit: CockpitSwitches;
+};
+
+/** The cockpit switches by key, so the form and the parser share one list. */
+export const COCKPIT_SWITCH_KEYS = ["memberHome", "leagueJobs", "draftTab"] as const;
+
+export type CockpitSwitchKey = (typeof COCKPIT_SWITCH_KEYS)[number];
+
+export type CockpitSwitches = Record<CockpitSwitchKey, boolean>;
+
+/** What the admin form calls each switch, and what turning it on does. */
+export const COCKPIT_SWITCH_LABELS: Record<CockpitSwitchKey, { label: string; note: string }> = {
+  memberHome: {
+    label: "Member home",
+    note: "A signed-in reader who opens the home page sees their leagues in place of the marketing page.",
+  },
+  leagueJobs: {
+    label: "League jobs",
+    note: "A league's sections are grouped under This week, Waivers, Trades, League and My team.",
+  },
+  draftTab: {
+    label: "Draft tab",
+    note: "A league that is waiting to draft or drafting shows a Draft job that opens the draft room.",
+  },
 };
 
 const IN_SEASON_TOOL_ORDER: ToolHref[] = [
@@ -256,6 +286,7 @@ export const DEFAULT_SITE_LAYOUT: SiteLayoutSettings = {
       { href: "/tools/free-agent-finder", width: 1, badge: null, highlight: null },
     ],
   },
+  cockpit: { memberHome: false, leagueJobs: false, draftTab: false },
 };
 
 /** A card for a tool the stored row has never heard of: plain, one column. */

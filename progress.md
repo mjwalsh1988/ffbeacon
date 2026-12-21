@@ -18291,3 +18291,256 @@ INC-1220-01 | completed | Cockpit build spec written (no code changed)
      | files: docs/cockpit/cockpit-build-spec.md (new), docs/README.md
      | behavior: none. Plan only. The spec covers the owner's 2026-12-20 decisions, a map of how the league pages, the seven tool front doors, the home page and On The Clock work today, the safety system (no-touch list, parity sheet, tool matrix, Sleeper call counts), the merge ledger, Stages 0 to 4 with CK-T tasks, and Stage 5, a full review by a fresh session. Pitch artifact: https://claude.ai/artifact/HXBpEAu3QyjjxQhEB9MCAf
      | verified: file and line references come from a four-agent code survey at 00a2b93 and were not each re-opened by hand; the spec tells the build to confirm every one before editing. No gate run, since no code changed.
+
+CK-T001 | completed | Cockpit Stage 0: baseline taken before any file was edited (2026-12-20, main at aae8373)
+     | files: progress.md only
+     | gate: typecheck pass. lint 0 errors 0 warnings. npm test 643 files, 642 pass, 1 fails; 8,644 tests, 8,643 pass, 1 fails. build pass (reserved-routes check included).
+     | failing before the build: lib/league-view-roster-split.test.ts "renders the Defense group only when the roster holds a defender". Cause: the working copy of components/team-card.tsx on this machine had CRLF line endings (the committed file is LF) and the test matches a string holding a bare LF. Not a code defect. The working copy was set back to LF after this baseline; no git change results.
+     | parity leagues: dynasty superflex Price Check Army 1312182987554557952 (roster 2); redraft Brooklyn 99 Redraft 1378599921342488576 (roster 8); guillotine RIP Ned Stark - Heads will Roll League 1401337306492698624 (roster 15, already chopped). The owner has no IDP league.
+     | Sleeper calls, guest: / 0; /tools/faab 0; /tools/league-pulse?username= 2; league overview with ?username= 1; other tools and league routes 0.
+     | Sleeper calls, member with a saved handle: / 0; /my-beacon/sleeper-leagues 1; league-pulse 1; trade-calculator 0; who-should-i-start 0; faab 1; free-agent-finder 1; manager-pulse 0; on-the-clock 1; league overview 17 cold then 2 warm; power-pulse 1; lineups and trade-ideas 2; other league pages 1.
+     | counted with a preload outside the project (NODE_OPTIONS --require) on a local production build at port 3100. No shipped code changed.
+     | tool matrix rows failing before the build: the phone drawer does not close on Escape (its Close button works). Reported to the owner, not this build's to fix.
+     | observations for later stages: /lineups with no ?roster= opens on roster 1 and not on the viewer's team, signed in or not; the viewer's row has no visible marker on Power Pulse; a guest's value source cookie was KTC while the member's is FF Beacon, so guest and member figures can differ for that reason alone.
+     | not checked at baseline: the "signed in with no handle saved" state (it needs the owner's saved handle removed); parity rows 7 and 8 for the redraft and guillotine leagues; Sync, Sync all, share links, the trade import and review page, a manual FAAB bid, the all-leagues bid, a Free Agent Finder search, a Manager Pulse report, the eight On The Clock views one by one, the On The Clock off notice.
+     | rows written by the baseline pass: opening the completed On The Clock draft 1401337308023656448 made the app lock its final results (1 row in on_the_clock_draft_snapshots, 224 in on_the_clock_pick_snapshots). This is what the app does for any reader who opens a finished draft. Left in place and reported to the owner.
+     | saved for byte comparison (session scratchpad, not kept in the repo): signed-out HTML of / and the eight tool pages.
+     | full readings follow.
+
+     FF BEACON COCKPIT BASELINE (Stage 0, Part 4.4 items 2, 3, 4)
+     Local production build at http://localhost:3100, production database.
+     Taken 2026-12-20 23:43Z to 2026-12-21 00:16Z (6:43 PM to 7:16 PM EST, Dec 20, 2026).
+     All figures were read from the rendered page in Chrome. Width results are measurements, not pictures.
+     
+     READER STATES
+     - Signed in with a saved handle (owner, @mjwalsh, admin): CHECKED. /my-beacon loaded with h1 "Welcome back, mjwalsh.".
+     - Signed out: CHECKED through the cookie stash (three sb- cookies stashed, expired, restored). /my-beacon redirected to /login while stashed.
+     - Signed in with no handle saved: NOT CHECKED at baseline, would need the saved handle removed.
+     
+     DATA WRITTEN (read this first)
+     - No Save, Sync, Sync all, share link, order or game play was pressed.
+     - ONE SET OF ROWS WAS CREATED by the app itself when a completed draft was opened in On The Clock (the brief asked for a completed draft to be opened): league RIP Ned Stark - Heads will Roll League, Sleeper draft id 1401337308023656448. Opening it made the app lock final results: 1 new row in on_the_clock_draft_snapshots (created_at 2026-12-21 00:00:20Z, page text "Final results. Locked Dec 20, 2026, 7:00 PM EST") and 224 rows in on_the_clock_pick_snapshots for the same draft (count read after; code path lib/on-the-clock/draft-snapshot.ts lines 672 to 684). The same open may also have upserted the on_the_clock draft, projection and pulse cache tables (not counted). These rows were NOT deleted. No snapshot for that draft existed in the last 30 minutes before the open; whether one existed earlier was not checked, but created_at equals the time of the open, so it is new.
+     - Viewing league pages re-synced league rows through the app's normal on-view sync (the app does this for any viewer).
+     - Signal Check was run once without Save (no analysis row; a tool_use analytics event fires). FAAB "Price this bid" was run once.
+     - The edition was switched to day for the width pass and switched back to night (cookie ffb-edition=night confirmed, data-edition night confirmed).
+     - Auth cookies: all three sb- cookies restored byte-identical (lengths 2596, 3217, 2128), /my-beacon loads signed in afterwards. The temporary stash copy was removed.
+     
+     ================================================================
+     A. PARITY SHEET (Part 4.5). Signed in as the owner.
+     Readings taken 23:47Z to 23:57Z (6:47 PM to 6:57 PM EST). Sleeper week 15 was in progress; the dynasty and redraft leagues are in Post Season, the guillotine league is In Season.
+     ================================================================
+     
+     LEAGUE 1. Dynasty superflex. Price Check Army (league 1312182987554557952, roster 2, team name "mjwalsh")
+     Header: Dynasty PPR Superflex TEP, 12 teams, values via FF Beacon, Dynasty PPR SF TEP.
+     1. Power Pulse (23:49:03Z): rank 11 of 12, Pulse score 5 out of 99, playoff odds shown as "Missed playoffs". Record 2-12, 90.3 pts a week. "Through week 14", "Updated Dec 20, 2026, 6:45 PM EST".
+     2. Positional WAR top row per position (23:49:33Z, "Final result, week 14"):
+        QB1 Jared Goff 0.12
+        RB1 Kenneth Walker III 0.16
+        WR1 Amon-Ra St. Brown 0.16
+        TE1 Brock Bowers 0.15
+     3. Blueprint (23:49:58Z): status REBUILDER, overall grade 4.3 out of 10, record 2-12, points for 1,487.7, format Dynasty PPR SF TEP. First recommended move (The plan, rank 1): "Fix wide receiver: graded 1 of 10, 12th of 12 in value."
+     4. Lineups (23:51:08Z, URL /lineups?roster=2, Week 15, in progress): Best lineup 89.6. Scored so far 89.6. Available on your bench 0.0.
+        NOTE: /lineups with no roster parameter opened on roster 1 (The General, best lineup 182.8), not on the viewer's team, even signed in. Same in all three leagues (redraft default "Bing Pot!", guillotine default "jrkray"). The viewer's team had to be chosen with ?roster=.
+     5. Trade Ideas first proposal (23:52:12Z, "Trade 1 of 12, 28 more ranked behind", Rebuild mode): "Send Dontayvion Wicks and Jalen Hurts to Chocolate bar (@will16m) for 2028 R1 Early (own pick)." You get total value 4,871. You send Dontayvion Wicks 1,027 and Jalen Hurts 4,482, total value 5,509.
+     6. League list tag (/my-beacon/sleeper-leagues, 23:52:45Z): Post Season, 12 teams, "Rebuilder 106,494 (4th)".
+     7. Who Should I Start, league mode (23:53:48Z).
+        URL: /tools/who-should-i-start?p=Caleb+Williams%2CJayden+Daniels&league=1312182987554557952&roster=2
+        (The team page link is /tools/who-should-i-start?league=...&roster=... with no p; the lineups page bench link adds p as player names. Bare slugs without the Sleeper id, such as caleb-williams, are not found.)
+        Format shown: Dynasty PPR SF TEP, values FF Beacon, Week 15.
+        Verdict: "Start Caleb Williams. Williams projects 0.9 points clear of Jayden Daniels in Dynasty PPR SF TEP, 53 percent to outscore Daniels." Confidence: Close call, 53%.
+        Caleb Williams projected 18.9 (floor 11.2, ceiling 26.6), beat rate 52%, value 8,776, overall rank #10.
+        Jayden Daniels projected 18.1 (floor 10.5, ceiling 25.6), beat rate 28%, value 6,260, overall rank #29, Questionable.
+        "Your lineup" tab (league mode): "Caleb Williams is worth 1.0 more points a week to this roster: +20.8 against Jayden Daniels at +19.8." Weeks started 1 of 1 each. Playoff odds: "no schedule". Scored as Full PPR, 6 point passing TDs, TE premium +0.75.
+     8a. FAAB league bid, /tools/faab with the league connected (23:55:34Z). Free agent: Isaiah Williams (WR, NYJ). League: Price Check Army, week 15, 45 FAAB left.
+        Result: "Not an upgrade. Bid 0 FAAB, 69 percent chance to win, walk away above 2." Bid 0 FAAB, 69% chance to win, 0% of the league's full budget, leaves 45 FAAB. Worth up to 2 FAAB. To make sure: 0 FAAB, 69%. Top rival bid most likely between 0 and 2 FAAB. Bidding 2 wins about 89%. League pays 0.7 times the usual price, measured over 17 past auctions. Page format line: Dynasty PPR SF TEP, values via FF Beacon.
+     8b. Signal Check, /tools/trade-calculator, built by hand (23:56:35Z). Format: Dynasty PPR SF TEP (this is also the reader's saved global format).
+        Side A: Caleb Williams (QB, CHI). Side B: Jayden Daniels (QB, WAS) and Omarion Hampton (RB, LAC).
+        Verdict: "Side A wins by 14.1% of total trade value." Value margin 14.1%. Side A 57%, Side B 43%. Trade shape: Consolidation trade. Confidence: Medium. Value adjustment: consolidation credit +19.5%.
+     
+     LEAGUE 2. Redraft. Brooklyn 99 Redraft (league 1378599921342488576, roster 8, team name "FFBeacon.com", @mjwalsh)
+     1. Power Pulse (23:48:53Z): rank 12 of 12, Pulse score 8 out of 99, playoff odds "Missed playoffs". Record 3-11, 112.6 pts a week.
+     2. Positional WAR top row per position (23:49:39Z, "Final result, weeks 11 to 14"):
+        QB1 Joe Burrow 0.35
+        RB1 Jahmyr Gibbs 0.72
+        WR1 Jaxon Smith-Njigba 0.48
+        TE1 Brock Bowers 0.32
+     3. Blueprint (23:50:16Z): status LONGSHOT, overall grade 3.1 out of 10, record 3-11, points for 1,405.2, format Redraft 1QB PPR TEP. First move: "Fix quarterback: graded 2 of 10, 10th of 12 in value."
+     4. Lineups (23:51:33Z, ?roster=8, Week 15, in progress): Best lineup 92.9. Scored so far 77.5. Available on your bench 0.0.
+     5. Trade Ideas first proposal (23:52:20Z, "Trade 1 of 12, 28 more ranked behind"): "Send Justice Hill to Herbie Fully Loaded $20 (@CoolGiraffe) for Caleb Douglas." You get Caleb Douglas, value 2,793. You send Justice Hill, value 2,833. What it does: +0.11 projected wins added, about 3.0 to 3.1. Page notice: "Showing values for Redraft 1QB PPR TEP because FF Beacon doesn't publish data for Redraft Half PPR TEP."
+     6. League list tag (23:52:45Z): Post Season, 12 teams, "Longshot 24,282 (11th)".
+     7. Who Should I Start: NOT CHECKED (the brief asked for the dynasty league only).
+     8. FAAB and Signal Check: NOT CHECKED (the brief asked for the dynasty league only).
+     
+     LEAGUE 3. Guillotine. RIP Ned Stark - Heads will Roll League (league 1401337306492698624, roster 15, team name "FFBeacon.com", @mjwalsh). The viewer's team has been chopped.
+     1. Power Pulse (23:49:20Z): the viewer's team is not in the ranking. The table lists the 2 teams still alive: 1 auralius, Pulse 76 out of 99, "Last standing 100%, chopped this week 0%"; 2 A Team Has No Name (@Imperialsalsa23), Pulse 24 out of 99, "Last standing 0%, chopped this week 100%". Header: Redraft PPR TEP, 16 teams, In Season, values Redraft 1QB PPR TEP.
+     2. Positional WAR top row per position (23:49:44Z, "Final result, weeks 3 to 14"):
+        QB1 Josh Allen 0.65
+        RB1 Jahmyr Gibbs 2.14
+        WR1 Jaxon Smith-Njigba 1.63
+        TE1 Trey McBride 2.06
+     3. Blueprint (23:50:23Z): "No blueprint for this team. This team has no players left, so there is no blueprint to build." No status, no move.
+     4. Lineups (23:51:45Z, ?roster=15, Week 15, this week): Your lineup "Not available", Best lineup "Not available", Available on your bench "Not available". "This team was chopped before week 15." Record shown 0-0.
+     5. Trade Ideas (23:52:37Z): "No trade to suggest. No other team has a piece it would move yet." "Chopped league: deals are ranked on surviving this week's cut."
+     6. League list tag (23:52:45Z): In Season, 16 teams, "Not yet synced" with a Sync button (not pressed).
+     7 and 8. NOT CHECKED (dynasty league only).
+     
+     ================================================================
+     B. TOOL MATRIX (Part 4.6)
+     State "signed in, no handle": NOT CHECKED for every row (would need the saved handle removed).
+     ================================================================
+     
+     / (home)
+     - Signed out: PASS. Title "FF Beacon: Free Fantasy Football Rankings, Tools and News". Description "Free fantasy football rankings, trade grades, draft help, and league tools, with a Discord to sanity-check your lineup. Works by ear or by eye." Canonical http://localhost:3000/ (the local build's site URL setting). One h1 "Your signal through the fantasy noise.".
+     - Signed in: PASS. Same h1, one h1, 0 Sleeper calls.
+     
+     /tools
+     - Signed out: PASS. Eight tools in this order: league-pulse, trade-calculator, who-should-i-start, faab, manager-pulse, on-the-clock, custom-rankings, free-agent-finder. One h1 "Every tool you need, none of the noise.".
+     - Signed in: PASS. Same eight in the same order, every link answered 200.
+     
+     League Pulse (/tools/league-pulse)
+     - Signed out: PASS. Lookup form (Sleeper username, Season, Find leagues). With ?username=mjwalsh the lookup ran: 34 Open links, 6 Sync buttons, step "2 Choose a league" current. Sync NOT pressed.
+     - Signed in: PASS. Saved handle auto-run: "Using League Pulse as @mjwalsh", "34 leagues for mjwalsh", 34 Open links, 6 Sync buttons. Sync NOT CHECKED (writes data).
+     
+     League pages, league 1312182987554557952. Every page had exactly one h1 in both states.
+     Signed in (all PASS, all show content):
+     - overview: h1 "Price Check Army" (with the league emoji). Current: Overview, Everything, All teams, Leagues.
+     - ?tab=teams: same h1. Current: Teams, Leagues.
+     - blueprint: same h1. Current: Blueprint, Leagues.
+     - decisions: same h1. Current: Decisions, Leagues.
+     - leaderboards: same h1. Current: Leaderboards, Season, Leagues.
+     - lineups: same h1. Current: Lineups, Leagues. (Opens on roster 1, not the viewer; see A.)
+     - matchups: same h1. Current: Matchups, Leagues. Links to week 15 rosters 2, 5, 11, 12.
+     - matchups/15/2: same h1. Current: Matchups, Week 15, Leagues. h2 "mjwalsh vs The funky bunch".
+     - positional-war: same h1. Current: Positional WAR, Leagues.
+     - power-pulse: same h1. Current: Power Pulse, Leagues.
+     - review: h1 "Personal Team Review". Current: Blueprint, Personal Team Review, Leagues. Order form shown, nothing submitted.
+     - teams/2: league-name h1. Current: Teams, mjwalsh, Leagues.
+     - trade-ideas: same h1. Current: Trade Ideas, Suggested, Leagues.
+     - transactions: same h1. Current: Transactions, Leagues.
+     - Share image route: PASS. /api/og/power-pulse/[id] answered 200 image/png (the og:image tag points at host localhost:3000, the local build's site URL setting). Other share image routes NOT CHECKED.
+     - Viewer's team highlighted: NOT VERIFIED as a highlight. The Power Pulse ranking row for the viewer has no marker I could find (no aria-current, no "you" label, row class only hover:bg-wash). The team nav marks the viewer's team current on teams/2.
+     Signed out (no ?username):
+     - overview: PASS, content shown (with a "free account" prompt). Current: Overview, Everything, All teams, Leagues.
+     - ?tab=teams: PASS, content shown. Current: Teams, Leagues.
+     - teams/2: PASS, content shown. Current: Teams, mjwalsh, Leagues.
+     - transactions: PASS, content shown. Current: Transactions, Leagues.
+     - blueprint: PASS, sign-in notice, h1 "Sign in to see Team Blueprint". Current: Blueprint, Leagues.
+     - decisions: PASS, notice, h1 "Sign in to see Manager Decisions". Current: Decisions, Leagues.
+     - leaderboards: PASS, notice, h1 "Sign in to see Leaderboards". Current: Leaderboards, Leagues.
+     - lineups: PASS, notice, h1 "Sign in to see Lineups". Current: Lineups, Leagues.
+     - matchups: PASS, notice, h1 "Sign in to see Matchups". Current: Matchups, Leagues.
+     - matchups/15/2: PASS, notice, h1 "Sign in to see this matchup". Current: Matchups, Leagues.
+     - positional-war: PASS, notice, h1 "Sign in to see Positional WAR". Current: Positional WAR, Leagues.
+     - power-pulse: PASS, notice, h1 "Sign in to see Power Pulse". Current: Power Pulse, Leagues.
+     - review: PASS, h1 "Personal Team Review", "Sign in to order". Current: Blueprint, Personal Team Review, Leagues.
+     - trade-ideas: PASS, notice, h1 "Sign in to see Trade Ideas". Current: Trade Ideas, Leagues.
+     - overview with ?username=mjwalsh: PASS, content shown.
+     
+     Trade calculator
+     - Signed out: PASS for load (builder, Side A and B, Import a trade from Sleeper button, format Dynasty PPR SF TEP). Notice shown: "Your selected source, KTC, is not used on ..." (the guest cookie source is KTC; the signed-in saved source is FF Beacon). Running a check signed out: NOT CHECKED.
+     - Signed in: PASS for manual build and verdict (see A 8b). Share link /v/[shareId]: NOT CHECKED (creates a row). Import from a league: NOT CHECKED. Review page: NOT CHECKED (needs a saved trade).
+     
+     Who Should I Start
+     - Signed out: PASS for the plain board load (Week 15, format Dynasty PPR SF TEP, values KTC, toughest calls list). League mode signed out: NOT CHECKED.
+     - Signed in: PASS. Plain board loads; league mode by link works with player names in p (see A 7); "Your lineup" tab loads. Connect a league from inside the tool and package handoff: NOT CHECKED.
+     - Observation: p= with bare slugs (caleb-williams,jayden-daniels) gives "We couldn't find 2 of the players you added"; real slugs carry the Sleeper id (ashton-jeanty-12527).
+     
+     FAAB and guillotine
+     - Signed out: PASS for load and manual form. ?username=mjwalsh override: PASS, the Sleeper username field is prefilled "mjwalsh" on /tools/faab and on /tools/faab/guillotine, with no lookup until "Find my leagues" is pressed (not pressed, 0 Sleeper calls). Guillotine page h1 "Guillotine and chopped league FAAB calculator".
+     - Signed in: PASS. Saved handle auto-run "Loaded 34 leagues", league picker, "Use this league" loads 278 free agents, league bid priced (see A 8a). Manual bid: NOT CHECKED. "Check this bid in all 34 of my leagues": NOT CHECKED.
+     
+     Free Agent Finder
+     - Signed out: PASS. Card "Sign in to search your leagues." with steps.
+     - Signed in: PASS for load: "Using the Free Agent Finder as @mjwalsh", "34 of 34 leagues are synced right now", search field present. Running a search and result links: NOT CHECKED.
+     
+     Manager Pulse
+     - Signed out: PASS. "Sign in to look someone up." with a sample report.
+     - Signed in: PASS for load: handle field, "Look up manager", "Open my own report" links to /tools/manager-pulse/mjwalsh, recent lookups list (mjwalsh, donr22, dynastypc, yackson24, bigkahuna313, kylethecaveman). Opening a report: NOT CHECKED.
+     
+     On The Clock (feature switch on)
+     - Signed out: PASS. The connect step is shown to a guest ("Connect your draft to begin", "1 Connect Sleeper, Enter your username"). It is NOT behind sign-in at baseline.
+     - Signed in: PASS. "Using On The Clock as @mjwalsh", "Loaded 10 leagues", picker lists completed drafts. Opened the completed draft for RIP Ned Stark: room loads, "Draft complete", "Your draft grade D-, 7th of 16 in the room", composite score 40, best pick Jaxson Dart at 93, link "Open RIP Ned Stark - Heads will Roll League in League Pulse" present. Format detected Redraft 1QB PPR TEP. This open wrote the snapshot rows listed at the top.
+     - Observation in that room: "Projected starters 0.0 ... 1st in the league", "No teams to rank yet", "Loading weekly projections", "Trade values are not available yet" were on screen 10 seconds after the open.
+     - Sync: NOT CHECKED (by instruction). Each of the eight views: NOT CHECKED one by one. Feature switch off notice: NOT CHECKED (the switch was not touched).
+     
+     My Beacon
+     - Signed out: PASS. /my-beacon redirects to /login, h1 "Sign in or register".
+     - Signed in: PASS. /my-beacon, /sleeper-leagues, /bookmarks, /rankings, /orders, /draft-tracker, /signal, /profile, /account all answer 200 with one h1 "Welcome back, mjwalsh." (the h1 is the same on every My Beacon page; titles differ). Sleeper leagues: 34 league links, "Sync all leagues" button present, not pressed.
+     
+     Site menu
+     - Phone bottom bar (500 px tab): PASS. "Main tabs" nav with Home, Rankings, Tools, Leagues, Menu.
+     - Phone drawer: PASS for open and close by button (dialog labelled by app-drawer-title, 14 links, focus moves inside; Close button closes it and focus returns to Menu). FAIL: Escape does not close the drawer. A trusted Escape keydown reached the page with focus on "Close the navigation menu" and the drawer stayed open (aria-expanded stayed true), tried twice. This is pre-existing.
+     - Desktop menu (1280 px popup): PASS. "Site sections" nav shown, "Main tabs" hidden.
+     - Breadcrumbs: PASS. Breadcrumb nav present (My Beacon / Sleeper Leagues; league pages show league name then page).
+     - Bookmark bar: PASS for presence ("Open your saved bookmarks", "Save this page to your bookmarks" buttons). Not pressed.
+     
+     ================================================================
+     C. WIDTHS AND EDITIONS (signed in, popup method)
+     Overflow = documentElement.scrollWidth minus clientWidth. The raw figure scrollWidth minus innerWidth was -15 everywhere, which is the 15 px vertical scrollbar, so it also means no overflow.
+     ================================================================
+     Night edition, 360, 390, 768, 1280 and 1440 px: overflow 0 px and exactly one h1 on all 12 pages at all 5 widths (60 of 60):
+     /, /tools, /tools/league-pulse, /tools/trade-calculator, /tools/who-should-i-start, /tools/faab, /tools/free-agent-finder, /tools/manager-pulse, /tools/on-the-clock, /leagues/1312182987554557952, /leagues/1312182987554557952/power-pulse, /my-beacon/sleeper-leagues.
+     Day edition, 390 and 1280 px: overflow 0 px and exactly one h1 on all 12 pages at both widths (24 of 24).
+     Pages with overflow over 0 px: none. Pages without exactly one h1: none.
+     The known header icon overflow near 374 px was NOT seen at 360 px in this pass (0 px).
+     Method note: a first day pass at "390" was thrown away because a bug in my resize helper made the popup 162 px wide (overflow 121 to 148 px at 162 px is not a site finding). It was re-run at a true 390 px.
+     The tool pages were measured in their loaded default state (saved handle auto-run finished), not with a result open.
+     
+     ================================================================
+     D. SLEEPER CALL COUNTS (Part 4.7), one load each, attributed by log timestamp
+     ================================================================
+     Signed in (member with saved handle):
+     - / : 0 calls (loaded three times, 0 each time).
+     - /my-beacon/sleeper-leagues: 1 (user leagues).
+     - /my-beacon (dashboard): 0 on the first load at session start; later loads were not isolated.
+     - /tools/league-pulse: 1 (user leagues, from the saved handle auto-run). Repeated with a 20 second wait: 1.
+     - /tools/trade-calculator: 0. Repeated with a 20 second wait: 0.
+     - /tools/who-should-i-start: 0. (League mode URL with two players: 1, state/nfl.)
+     - /tools/faab: 1 (user leagues, saved handle auto-run).
+     - /tools/free-agent-finder: 1 (user leagues).
+     - /tools/manager-pulse: 0.
+     - /tools/on-the-clock: 1 (user leagues, saved handle auto-run).
+     - /leagues/1312182987554557952 overview: 17 on the first (cold) load of the session: league, rosters, users, traded_picks, drafts, draft, user leagues, state, transactions x3, winners_bracket, losers_bracket, matchups x4. Warm reloads: 5 once (user leagues, state, matchups x3), then 2 twice (user leagues, state).
+     - /leagues/1312182987554557952/power-pulse: 1 (user leagues, for the league switcher).
+     - Other league pages, warm, one load each: ?tab=teams 1, decisions 1, leaderboards 1, matchups 1, matchups/15/2 1, review 1, transactions 1, blueprint 1, positional-war 1, teams/2 1, lineups 2 (user leagues, state), trade-ideas 2 (user leagues, state).
+     - Not a page load: opening the completed On The Clock draft made 30 calls (draft, picks, users, rosters, traded_picks, league, state, transactions weeks 0 to 23). FAAB "Use this league" plus "Price this bid": 1 (state).
+     Signed out (guest):
+     - /tools/faab: 0. /tools/faab?username=mjwalsh: 0 (prefill only).
+     - /leagues/1312182987554557952?username=mjwalsh: 1 (user leagues).
+     - /tools/league-pulse?username=mjwalsh: 2 (user, user leagues), matching the earlier measurement.
+     - /tools, /tools/league-pulse, /tools/trade-calculator, /tools/who-should-i-start, /tools/free-agent-finder, /tools/manager-pulse, /tools/on-the-clock: 0 each.
+     - All 14 league routes with no ?username: 0 in total (league already warm).
+     Caveat: counts depend on cache state. Only the overview was seen cold. A cold member load of any other league page was not measured.
+     
+     ================================================================
+     E. SIGNED-OUT HTML SAVED (curl, no cookies, all HTTP 200)
+     ================================================================
+     Folder C:/Users/mjwal/AppData/Local/Temp/claude/s/330042874911/scratchpad/
+     - base-tools.html 169,557 bytes
+     - base-league-pulse.html 170,336 bytes
+     - base-trade-calculator.html 161,850 bytes
+     - base-who-should-i-start.html 431,105 bytes
+     - base-faab.html 552,419 bytes
+     - base-free-agent-finder.html 210,817 bytes
+     - base-manager-pulse.html 294,418 bytes
+     - base-on-the-clock.html 173,656 bytes
+     home-guest-baseline.html was not touched.
+     Note for the byte comparison: these pages carry live data (week, values, timestamps), so some bytes will differ between runs with no code change.
+
+CK-T002 | completed | Cockpit Stage 0: three admin switches, all off, doing nothing yet
+     | files: lib/site-layout/default-settings.ts, lib/site-layout/parse.ts, lib/site-layout/parse.test.ts, app/admin/site-layout/site-layout-manager.tsx
+     | behavior: SiteLayoutSettings gains cockpit { memberHome, leagueJobs, draftTab }, default false. mergeSiteLayout turns a switch on only for a stored boolean true, so a row written before the switches reads as all off. validateSiteLayout requires all three as booleans and refuses any other key. The admin form at /admin/site-layout has a "Cockpit switches" section with three labeled checkboxes, each described by its note. Nothing on the site reads the switches yet.
+     | data: no migration. The settings column has no shape constraint and the stored row was not touched.
+     | verified: typecheck clean; lib/site-layout tests pass with seven new cases. The admin form section was not looked at in a browser.
+
+CK-T003 | partly done | Cockpit Stage 0: the save path still revalidates
+     | files: none
+     | verified: app/admin/site-layout/actions.ts still calls revalidateTag(SITE_LAYOUT_CACHE_TAG) and revalidatePath("/", "layout") after a successful save.
+     | not done: the by-hand on and off test. Saving from a local build writes the production settings row, and the owner had not said whether to do that. Carry it to the start of Stage 1.
+
+CK Stage 0 close-out (2026-12-20)
+     | review: two reviewer sub-agents read the change, one for implementation and one for accessibility and security (the Stage 0 change is about 150 lines, so two were used in place of the spec's four). Fixed: "Load the shipped layout" on the admin form reset the cockpit switches to off without saying so, and now leaves them as they are and says so; the lenient reader turns a switch on only for a stored true, without leaning on the defaults; the form's copy says "box" and "checked" to match its checkboxes; the page intro names the switches; two test cases also assert the error's "Cockpit switches:" prefix. Also touched: app/admin/site-layout/page.tsx.
+     | gate after fixes: typecheck pass, lint 0 errors 0 warnings, npm test 643 files 8,650 tests pass (baseline 8,644, plus 6 net new), build pass.
+     | no-touch list (spec Part 4.1): zero files changed.
+     | switch state: all three off in the code defaults. The stored production row was not written.
+     | stopped here at the owner's request. Stage 1 starts in a new session. Not pushed.

@@ -1121,6 +1121,53 @@ the code differs from this document, when a no-touch file had to change, or
 when a decision in Part 3 had to bend. One dated entry each: what was found,
 what was done, and whether the owner has seen it.
 
+- 2026-12-20, Stage 0. The owner stopped the first session after Stage 0, so
+  Stage 1 starts in a fresh session and not in the same one as Part 17 says.
+  Owner's instruction.
+- 2026-12-20, CK-T001. One test failed before any edit:
+  `lib/league-view-roster-split.test.ts`, because the working copy of
+  `components/team-card.tsx` on the build machine had CRLF line endings while
+  the committed file is LF. The working copy was set back to LF. No code or
+  test changed. In the stage report.
+- 2026-12-20, CK-T001. Baseline facts later stages should know: `/lineups`
+  with no `?roster=` opens on roster 1 and not on the viewer's team; the
+  viewer's row has no visible marker on Power Pulse; a guest's value source
+  cookie can differ from a member's saved source, so compare parity figures in
+  one reader state; the phone drawer does not close on Escape (failing before
+  the build, reported, not fixed). In the stage report.
+- 2026-12-20, CK-T002. No migration was needed for the switches.
+  `site_layout_settings.settings` has no CHECK on its shape, and
+  `mergeSiteLayout` reads a row without the `cockpit` key as all off.
+- 2026-12-20, CK-T002, G3. `lib/site-layout/parse.test.ts` has an existing
+  case, "are, today, the shipped layout", that compares the defaults with the
+  constant `LAYOUT_TODAY`. Its own comment says to update the two together, so
+  `LAYOUT_TODAY` gained the `cockpit` object with a dated note. No existing
+  case's assertions were edited. New cases were added in their own describe
+  block. In the stage report.
+- 2026-12-20, CK-T003. `revalidateTag(SITE_LAYOUT_CACHE_TAG)` and
+  `revalidatePath("/", "layout")` are both still in
+  `app/admin/site-layout/actions.ts` (lines 60 and 61). The by-hand on and off
+  test was NOT run: the local build writes the production settings row, and
+  the owner had not answered whether to do that. To do at the start of
+  Stage 1, with the owner's go-ahead.
+- 2026-12-20, for CK-T101 (found while surveying, not yet built).
+  `authenticated` holds INSERT and UPDATE on `user_preferences` column by
+  column, and SELECT on the whole table. A new column is therefore readable by
+  its owner and not writable by the session role. `rememberCurrentLeague`
+  should write through the service role after its server-side checks, the way
+  `lib/sleeper-league-settings-write.ts` does, and the migration should state
+  that no write grant is given. The next free migration number is 0388.
+- 2026-12-20, for CK-T113 (M3). The private `claimSlot` copies build their
+  actor key from a Request whose URL differs per tool, but
+  `resolveRateLimitActorKey` reads only the session and the headers, never the
+  URL. So `claimRateLimitSlot` yields the same key. Only the log prefix
+  differs. Still to be pinned by test before the swap.
+- 2026-12-20, for the baseline. On The Clock's `feature.enabled` is ON in
+  production. Opening a finished draft in the tool writes a final-results
+  snapshot (`on_the_clock_draft_snapshots`, `on_the_clock_pick_snapshots`).
+  The baseline pass created one for draft 1401337308023656448. Left in place:
+  it is what any reader opening that draft would have created.
+
 ---
 
 ## Part 17. The prompt that starts each stage

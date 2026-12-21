@@ -75,9 +75,14 @@ const LAYOUT_2026_09_14 = {
  *   2026-09-29: the Free Agent Finder (/tools/free-agent-finder), which had a
  *   page but no menu or catalog entry. Last in both tool orders and a plain
  *   one-column homepage card, which is again what a stored row gets.
+ *
+ *   2026-12-20: the three cockpit switches (cockpit build spec, CK-T002), all
+ *   off. A stored row that predates them reads as all off through
+ *   mergeSiteLayout, so no migration rewrites the row.
  */
 const LAYOUT_TODAY = {
   ...LAYOUT_2026_09_14,
+  cockpit: { memberHome: false, leagueJobs: false, draftTab: false },
   toolsPage: { toolOrder: SHIPPED_ORDER },
   homepage: {
     // Team Blueprint plan 20.2: the homepage strip, on by default.
@@ -307,5 +312,81 @@ describe("homepage blueprint strip", () => {
     expect(
       mergeSiteLayout({ homepage: { cards: [], blueprintStrip: { enabled: false } } }).homepage.blueprintStrip,
     ).toEqual({ enabled: false });
+  });
+});
+
+describe("cockpit switches", () => {
+  it("are all off in the defaults", () => {
+    expect(DEFAULT_SITE_LAYOUT.cockpit).toEqual({
+      memberHome: false,
+      leagueJobs: false,
+      draftTab: false,
+    });
+  });
+
+  it("read as all off for a stored row written before they existed", () => {
+    expect(mergeSiteLayout(clone(LAYOUT_2026_09_14)).cockpit).toEqual({
+      memberHome: false,
+      leagueJobs: false,
+      draftTab: false,
+    });
+    expect(mergeSiteLayout({ homepage: { cards: [] } }).cockpit).toEqual(
+      DEFAULT_SITE_LAYOUT.cockpit,
+    );
+  });
+
+  it("keep a stored on, one switch at a time", () => {
+    expect(mergeSiteLayout({ cockpit: { memberHome: true } }).cockpit).toEqual({
+      memberHome: true,
+      leagueJobs: false,
+      draftTab: false,
+    });
+    expect(mergeSiteLayout({ cockpit: { draftTab: true, leagueJobs: true } }).cockpit).toEqual({
+      memberHome: false,
+      leagueJobs: true,
+      draftTab: true,
+    });
+  });
+
+  it("turn nothing on for a value that is not a boolean", () => {
+    for (const bad of ["true", 1, null, {}, []]) {
+      expect(
+        mergeSiteLayout({ cockpit: { memberHome: bad, leagueJobs: bad, draftTab: bad } }).cockpit,
+      ).toEqual(DEFAULT_SITE_LAYOUT.cockpit);
+    }
+    expect(mergeSiteLayout({ cockpit: "on" }).cockpit).toEqual(DEFAULT_SITE_LAYOUT.cockpit);
+  });
+
+  it("pass the strict validation on and off", () => {
+    const on = clone(DEFAULT_SITE_LAYOUT);
+    on.cockpit = { memberHome: true, leagueJobs: true, draftTab: true };
+    expect(validateSiteLayout(on)).toEqual({ ok: true, settings: on });
+    expect(validateSiteLayout(clone(DEFAULT_SITE_LAYOUT)).ok).toBe(true);
+  });
+
+  it("are refused when missing, when not a boolean, and with a key the form never sends", () => {
+    const missing = clone(DEFAULT_SITE_LAYOUT) as unknown as Record<string, unknown>;
+    delete missing.cockpit;
+    const missingResult = validateSiteLayout(missing);
+    expect(missingResult.ok).toBe(false);
+    if (!missingResult.ok) expect(missingResult.error).toMatch(/^Cockpit switches:/);
+
+    const oneShort = clone(DEFAULT_SITE_LAYOUT) as unknown as { cockpit: Record<string, unknown> };
+    delete oneShort.cockpit.draftTab;
+    const oneShortResult = validateSiteLayout(oneShort);
+    expect(oneShortResult.ok).toBe(false);
+    if (!oneShortResult.ok) expect(oneShortResult.error).toMatch(/^Cockpit switches:/);
+
+    const notBoolean = clone(DEFAULT_SITE_LAYOUT) as unknown as { cockpit: Record<string, unknown> };
+    notBoolean.cockpit.memberHome = "true";
+    const notBooleanResult = validateSiteLayout(notBoolean);
+    expect(notBooleanResult.ok).toBe(false);
+    if (!notBooleanResult.ok) expect(notBooleanResult.error).toMatch(/^Cockpit switches:/);
+
+    const extra = clone(DEFAULT_SITE_LAYOUT) as unknown as { cockpit: Record<string, unknown> };
+    extra.cockpit.attentionList = true;
+    const extraResult = validateSiteLayout(extra);
+    expect(extraResult.ok).toBe(false);
+    if (!extraResult.ok) expect(extraResult.error).toMatch(/^Cockpit switches:/);
   });
 });
