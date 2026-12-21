@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { LeagueBarView } from "@/lib/cockpit/league-bar";
+import { TRADE_LINE_LINK_TEXT, type LeagueBarView } from "@/lib/cockpit/league-bar";
 
 /**
  * The league bar's markup (CK-T140): "Working in", the league as a link, an
@@ -37,6 +37,16 @@ export function LeagueBarStrip({ view }: { view: LeagueBarView }) {
       <Link href={view.switchHref} className={`${LINK} text-base text-ink`}>
         Switch league
       </Link>
+      {view.tradeLine && (
+        // Ordinary text with one link. Not a live region.
+        <p className="basis-full text-base text-ink">
+          In {view.tradeLine.leagueName}?{" "}
+          <Link href={view.tradeLine.href} className={LINK}>
+            {TRADE_LINE_LINK_TEXT}
+          </Link>
+          .
+        </p>
+      )}
     </div>
   );
 }

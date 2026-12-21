@@ -44,7 +44,18 @@ export type LeagueBarActionResolver = (
  * only while the stored rosters say the member is in the league. It names the
  * league and links to it, nothing more.
  */
-export async function LeagueBar({ resolveAction }: { resolveAction?: LeagueBarActionResolver }) {
+export async function LeagueBar({
+  resolveAction,
+  tradeLine = false,
+}: {
+  resolveAction?: LeagueBarActionResolver;
+  /**
+   * Add the trade calculator line (CK-T224). It shows only while the league
+   * jobs switch is also on, and uses the same current league and ownership
+   * check as the strip, so it costs no read of its own.
+   */
+  tradeLine?: boolean;
+}) {
   try {
     const layout = await loadSiteLayout();
     if (!layout.cockpit.memberHome) return null;
@@ -83,6 +94,7 @@ export async function LeagueBar({ resolveAction }: { resolveAction?: LeagueBarAc
       hasSavedHandle: true,
       currentLeague,
       action,
+      tradeLineOn: tradeLine && layout.cockpit.leagueJobs === true,
     });
     if (!view) return null;
     return <LeagueBarStrip view={view} />;

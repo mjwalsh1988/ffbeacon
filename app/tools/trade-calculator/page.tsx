@@ -184,7 +184,7 @@ export default async function SignalCheckPage({
             a guest, a member with no current league, or with the member home
             switch off. */}
         <Suspense fallback={null}>
-          <LeagueBar />
+          <LeagueBar tradeLine />
         </Suspense>
 
         <section

@@ -23,7 +23,6 @@ const PLAIN_PAGES = [
   "app/tools/league-pulse/page.tsx",
   "app/tools/free-agent-finder/page.tsx",
   "app/tools/manager-pulse/page.tsx",
-  "app/tools/trade-calculator/page.tsx",
 ];
 
 const ACTION_PAGES = ["app/tools/who-should-i-start/page.tsx", "app/tools/faab/page.tsx"];
@@ -40,6 +39,12 @@ describe("league bar mounts", () => {
     expect(text.match(MOUNT)).toHaveLength(1);
     expect(text.match(/<LeagueBar\b/g)).toHaveLength(1);
     expect(text).toContain("resolveAction=");
+  });
+
+  it("the trade calculator alone asks for the trade line (CK-T224)", () => {
+    const text = source("app/tools/trade-calculator/page.tsx");
+    expect(text.match(/<Suspense fallback=\{null\}>\s*<LeagueBar tradeLine \/>\s*<\/Suspense>/g)).toHaveLength(1);
+    for (const path of PLAIN_PAGES) expect(source(path)).not.toContain("tradeLine");
   });
 
   it("Manager Pulse mounts it on the signed-in branch only", () => {

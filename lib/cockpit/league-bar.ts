@@ -12,7 +12,7 @@
  * reader is when the link is followed.
  */
 
-import { leaguePath } from "@/lib/league-links";
+import { leagueTabHref, leaguePath } from "@/lib/league-links";
 
 /** One extra link a tool page may add to the bar, such as "Use {league}". */
 export type LeagueBarAction = {
@@ -30,7 +30,16 @@ export type LeagueBarView = {
   leagueHref: string;
   switchHref: string;
   action: LeagueBarAction | null;
+  /**
+   * The trade calculator's sentence (CK-T224). Present only when the page
+   * asked for it and the league jobs switch is on, so every other bar has no
+   * such key at all.
+   */
+  tradeLine?: { leagueName: string; href: string };
 };
+
+/** The words of the trade calculator line, around the league name. */
+export const TRADE_LINE_LINK_TEXT = "Build this trade with both rosters loaded";
 
 /** Where "Switch league" goes: the cockpit home, which lists every league. */
 export const LEAGUE_BAR_SWITCH_HREF = "/";
@@ -54,16 +63,26 @@ export function decideLeagueBar(input: {
   hasSavedHandle: boolean;
   currentLeague: { sleeperLeagueId: string; name: string | null } | null;
   action?: LeagueBarAction | null;
+  /** True when the page wants the trade line and the league jobs switch is on. */
+  tradeLineOn?: boolean;
 }): LeagueBarView | null {
   if (!input.switchOn) return null;
   if (!input.hasSavedHandle) return null;
   if (!input.currentLeague) return null;
   const action =
     input.action && input.action.label.trim() && input.action.href.trim() ? input.action : null;
-  return {
-    leagueName: leagueBarName(input.currentLeague.name),
+  const leagueName = leagueBarName(input.currentLeague.name);
+  const view: LeagueBarView = {
+    leagueName,
     leagueHref: leaguePath(encodeURIComponent(input.currentLeague.sleeperLeagueId)),
     switchHref: LEAGUE_BAR_SWITCH_HREF,
     action,
   };
+  if (input.tradeLineOn) {
+    view.tradeLine = {
+      leagueName,
+      href: leagueTabHref(input.currentLeague.sleeperLeagueId, "trade", null),
+    };
+  }
+  return view;
 }
