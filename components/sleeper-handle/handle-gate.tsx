@@ -30,18 +30,34 @@ export type GateRenderPlan = {
   saveByDefault: boolean;
 };
 
-export function gateRenderPlan(state: HandleGateState): GateRenderPlan {
+export function gateRenderPlan(
+  state: HandleGateState,
+  options: {
+    /**
+     * The page shows the save notice somewhere else on this render (above a
+     * guest's league list on League Pulse), so the gate leaves its own out
+     * and the page still carries the notice exactly once.
+     */
+    hideNotice?: boolean;
+  } = {},
+): GateRenderPlan {
+  const hideNotice = options.hideNotice === true;
   switch (state.kind) {
     case "guest":
       // No account, so nothing to save into. The checkbox is meaningless here
       // and the notice carries the sign-in link instead.
-      return { card: false, form: true, notice: "guest", saveByDefault: false };
+      return {
+        card: false,
+        form: true,
+        notice: hideNotice ? null : "guest",
+        saveByDefault: false,
+      };
     case "member-unsaved":
       // About to type their own handle. Ticked.
       return {
         card: false,
         form: true,
-        notice: "member-unsaved",
+        notice: hideNotice ? null : "member-unsaved",
         saveByDefault: true,
       };
     case "member-saved":
@@ -71,6 +87,7 @@ export function SleeperHandleGate({
   clearHref,
   actions,
   changeLabel,
+  hideNotice = false,
   compact = false,
   className,
 }: {
@@ -95,6 +112,11 @@ export function SleeperHandleGate({
   /** The card's disclosure button. Straight through; the card's default is "Change". */
   changeLabel?: string;
   /**
+   * Leave the save notice out, because the page renders it elsewhere on this
+   * render. The form is unaffected.
+   */
+  hideNotice?: boolean;
+  /**
    * Straight through to the card, and meaningless without one.
    *
    * The three formless states render a form rather than a card, and a form has
@@ -103,7 +125,7 @@ export function SleeperHandleGate({
   compact?: boolean;
   className?: string;
 }) {
-  const plan = gateRenderPlan(state);
+  const plan = gateRenderPlan(state, { hideNotice });
   const handle =
     state.kind === "member-saved" || state.kind === "member-overridden"
       ? state.handle

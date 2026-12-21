@@ -66,6 +66,33 @@ describe("gateRenderPlan", () => {
     }
   });
 
+  it("leaves the notice out when the page shows it elsewhere, and changes nothing else", () => {
+    expect(gateRenderPlan({ kind: "guest" }, { hideNotice: true })).toEqual({
+      card: false,
+      form: true,
+      notice: null,
+      saveByDefault: false,
+    });
+    expect(
+      gateRenderPlan({ kind: "member-unsaved" }, { hideNotice: true }),
+    ).toEqual({
+      card: false,
+      form: true,
+      notice: null,
+      saveByDefault: true,
+    });
+    expect(
+      gateRenderPlan({ kind: "member-saved", handle }, { hideNotice: true }),
+    ).toEqual(gateRenderPlan({ kind: "member-saved", handle }));
+  });
+
+  it("keeps the notice when hideNotice is false or absent", () => {
+    expect(gateRenderPlan({ kind: "guest" }, { hideNotice: false }).notice).toBe(
+      "guest",
+    );
+    expect(gateRenderPlan({ kind: "guest" }, {}).notice).toBe("guest");
+  });
+
   it("only ever ticks the save box for a reader who has saved nothing", () => {
     expect(gateRenderPlan({ kind: "member-unsaved" }).saveByDefault).toBe(true);
     expect(gateRenderPlan({ kind: "guest" }).saveByDefault).toBe(false);

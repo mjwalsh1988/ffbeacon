@@ -5,6 +5,8 @@ import Link from "next/link";
 import { Workflow, Sparkles, Lock, ArrowRight, Activity } from "lucide-react";
 import { LeagueResults } from "./league-results";
 import { PulseHandleGate } from "./pulse-handle-gate";
+import { guestListNoticeCount } from "./guest-list-notice";
+import { SaveHandleNotice } from "@/components/sleeper-handle/save-handle-notice";
 import { noticeNextPath as buildNoticeNextPath } from "@/components/sleeper-handle/notice-next-path";
 import { ScrollToResults } from "./scroll-to-results";
 import { StepRail } from "./step-rail";
@@ -178,6 +180,13 @@ export default async function LeaguePulsePage({
   // the cockpit.
   const showsIdentityCard =
     gate.kind === "member-saved" || gate.kind === "member-overridden";
+  // The save notice sits above a guest's league list, with the count. When it
+  // does, the gate leaves its own notice out, so the page carries it once.
+  const guestNoticeCount = guestListNoticeCount({
+    signedIn: isLoggedIn,
+    lookupResolved: Boolean(sleeperUserId),
+    leagueCount: leagues.length,
+  });
 
   // Confirmed Discord members skip the invite: the hero button scrolls them
   // down to the lookup form, and the bottom CTA points at the rest of the tools.
@@ -273,6 +282,9 @@ export default async function LeaguePulsePage({
                     defaultUsername={lookupUsername}
                     defaultSeason={season}
                     nextPath={noticeNextPath}
+                    // A guest with a league list gets the notice above that
+                    // list instead, so it is on the page once.
+                    hideNotice={guestNoticeCount !== null}
                     status={savedHandleFailed ? "failed" : "idle"}
                     statusMessage={savedHandleFailed ? error : null}
                     // Dropping the param is what hands the page back to the saved
@@ -348,13 +360,22 @@ export default async function LeaguePulsePage({
                   </div>
                 </div>
               ) : (
-                <LeagueResults
-                  leagues={leagues}
-                  season={season}
-                  sleeperUsername={viewerLabel || null}
-                  teamStatuses={teamStatuses}
-                  sourceSlug={resolvedSource.slug}
-                />
+                <>
+                  {guestNoticeCount !== null && (
+                    <SaveHandleNotice
+                      state="guest"
+                      leagueCount={guestNoticeCount}
+                      nextPath={noticeNextPath}
+                    />
+                  )}
+                  <LeagueResults
+                    leagues={leagues}
+                    season={season}
+                    sleeperUsername={viewerLabel || null}
+                    teamStatuses={teamStatuses}
+                    sourceSlug={resolvedSource.slug}
+                  />
+                </>
               )}
             </div>
           </section>

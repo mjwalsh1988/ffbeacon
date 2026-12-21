@@ -32,6 +32,7 @@ export function PulseHandleGate({
   statusMessage,
   clearHref,
   compact = false,
+  hideNotice = false,
 }: {
   state: HandleGateState;
   /** The handle this visit is acting for, prefilled outside the card. */
@@ -53,6 +54,11 @@ export function PulseHandleGate({
    * rather than the thing the reader came for.
    */
   compact?: boolean;
+  /**
+   * True when the page shows the save notice above a guest's league list, so
+   * the gate leaves its own out and the page carries the notice once.
+   */
+  hideNotice?: boolean;
 }) {
   return (
     <SleeperHandleGate
@@ -68,6 +74,7 @@ export function PulseHandleGate({
       statusMessage={statusMessage}
       clearHref={clearHref}
       compact={compact}
+      hideNotice={hideNotice}
       renderForm={({ saveByDefault, inCard }) => (
         <LeaguePulseForm
           // Inside the card the field starts empty on purpose. The reader
