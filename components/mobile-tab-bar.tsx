@@ -11,20 +11,30 @@
  * footer is never covered. The section switcher that pages carry
  * (components/mobile-nav-dock.tsx) is a different control and is unchanged in
  * purpose.
+ *
+ * The Home tab can be given another label through `homeLabel` (CK-T134): a
+ * signed-in reader with the member home on gets "My cockpit". The bar itself
+ * knows nothing about the reader. The root layout mounts it through
+ * components/mobile-tab-bar-slot.tsx inside Suspense, with this bar and its
+ * default label as the fallback, so the first paint never waits on a session
+ * read. Only the label changes; the link and the current-tab rule do not.
  */
 
 import Link from "next/link";
 import type { Route } from "next";
 import { usePathname } from "next/navigation";
 import { useMobileNav } from "@/components/app-shell/sidebar-state";
+import { HOME_NAV_LABEL } from "@/lib/cockpit/home-label";
 
 type Tab = { label: string; href: Route; match: (path: string) => boolean };
 
 const under = (prefix: string) => (path: string) =>
   path === prefix || path.startsWith(`${prefix}/`);
 
+const HOME_HREF: Route = "/";
+
 const TABS: Tab[] = [
-  { label: "Home", href: "/", match: (p) => p === "/" },
+  { label: HOME_NAV_LABEL, href: HOME_HREF, match: (p) => p === "/" },
   { label: "Rankings", href: "/rankings", match: under("/rankings") },
   {
     label: "Tools",
@@ -41,7 +51,12 @@ const TABS: Tab[] = [
 const TAB =
   "flex min-h-[56px] flex-1 items-center justify-center border-t-4 text-[13px] font-bold no-underline";
 
-export function MobileTabBar() {
+export function MobileTabBar({
+  homeLabel = HOME_NAV_LABEL,
+}: {
+  /** The Home tab's label. Defaults to "Home". */
+  homeLabel?: string;
+}) {
   const pathname = usePathname() ?? "/";
   const { mobileOpen, setMobileOpen, menuTriggerRef } = useMobileNav();
 
@@ -56,14 +71,16 @@ export function MobileTabBar() {
           const current = !mobileOpen && tab.match(pathname);
           return (
             <Link
-              key={tab.label}
+              // Keyed on the link, which never changes, not on the label,
+              // which can.
+              key={tab.href}
               href={tab.href}
               aria-current={current ? "page" : undefined}
               className={`${TAB} ${
                 current ? "border-accent text-accent" : "border-transparent text-ink"
               }`}
             >
-              {tab.label}
+              {tab.href === HOME_HREF ? homeLabel : tab.label}
             </Link>
           );
         })}

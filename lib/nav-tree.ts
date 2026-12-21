@@ -32,6 +32,7 @@ import { cache } from "react";
 import type { Route } from "next";
 import { TOOLS_NAV, GAMES_NAV } from "@/lib/site";
 import { applyOrder } from "@/lib/site-layout/order";
+import { homeNavLabel } from "@/lib/cockpit/home-label";
 import type { SiteLayoutSettings } from "@/lib/site-layout/default-settings";
 import type { NavNode, NavViewer, SiteNavNode } from "@/lib/nav-types";
 import type { NavIconName } from "@/components/app-shell/nav-icons";
@@ -562,5 +563,15 @@ export const buildNavTree = cache(
               ),
             }
           : section,
-      ),
+      )
+      // The home entry reads "My cockpit" for a signed-in reader while the
+      // member home switch is on (CK-T134). A COPY of the node: ALL_SECTIONS
+      // is a module constant shared by every request, so it is never changed.
+      // The id stays "home", so the admin order and NAV_TREE_SECTION_IDS are
+      // untouched.
+      .map((section) => {
+        if (section.id !== "home") return section;
+        const label = homeNavLabel(isAuthenticated, layout.cockpit.memberHome);
+        return label === section.label ? section : { ...section, label };
+      }),
 );

@@ -30,6 +30,7 @@ import { RailSectionsProvider } from "@/components/app-shell/rail-sections";
 import { BreadcrumbLabelProvider } from "@/components/app-shell/breadcrumb-label";
 import { MobileNavProvider } from "@/components/app-shell/sidebar-state";
 import { MobileTabBar } from "@/components/mobile-tab-bar";
+import { MobileTabBarSlot } from "@/components/mobile-tab-bar-slot";
 import { BOOKMARK_BAR_INIT_SCRIPT } from "@/components/bookmarks/collapsed-state";
 import {
   BookmarkBarSlot,
@@ -272,8 +273,13 @@ export default async function RootLayout({
                 <SiteFooterWithLayout />
               </Suspense>
               {/* Phone only: the five-tab bar, fixed to the bottom, with a
-                  spacer so the footer is never covered. */}
-              <MobileTabBar />
+                  spacer so the footer is never covered. Its own boundary: the
+                  Home tab's label depends on the viewer, and that needs the
+                  auth read. The fallback is the bar itself with its default
+                  label, so it is on screen from the first paint. */}
+              <Suspense fallback={<MobileTabBar />}>
+                <MobileTabBarSlot />
+              </Suspense>
             </PageFrame>
             </BreadcrumbLabelProvider>
           </RailSectionsProvider>
