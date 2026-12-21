@@ -91,8 +91,8 @@ const ALLOWLIST: Record<string, string> = {
   "app/my-beacon/layout.tsx":
     "Reads shown_league_ids and featured_league_id for the profile league union. Its username read moved to loadSavedSleeperHandle.",
 
-  "app/my-beacon/sleeper-leagues/page.tsx":
-    "Reads featured_league_id and shown_league_ids for the league table's star and eye controls. Its identity comes from loadSavedSleeperHandle.",
+  "lib/cockpit/member-leagues.ts":
+    "Reads featured_league_id and shown_league_ids for the league table's star and eye controls, for /my-beacon/sleeper-leagues and the cockpit home. Its identity comes from loadSavedSleeperHandle.",
 
   "app/my-beacon/signal/actions.ts":
     "Reads and writes signal_league_ids, the ordered public-profile league list.",

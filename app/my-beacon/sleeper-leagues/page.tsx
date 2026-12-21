@@ -2,24 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Trophy } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { getSleeperLeagues, currentNflSeason } from "@/lib/sleeper";
-import { parseSleeperLeagueSettings } from "@/lib/sleeper-league-settings";
 import {
-  ensureSleeperUserId,
-  loadSavedSleeperHandle,
-} from "@/lib/sleeper-handle/resolve";
-import { deriveStatusVariant } from "@/lib/sleeper-to-format";
-import { resolveSourceSlug } from "@/lib/preferences";
-import {
-  loadSearchedTeamStatuses,
-  type LeagueTeamStatusSummary,
-} from "@/lib/league-team-status-data";
-import { loadBulkSyncState } from "@/lib/league-bulk-sync";
-import {
-  loadPlayerExposure,
-  EMPTY_PLAYER_EXPOSURE,
-  type PlayerExposure,
-} from "@/lib/player-exposure";
+  loadMemberLeagues,
+  memberRosterMatchName,
+} from "@/lib/cockpit/member-leagues";
 import type { ProjectionInput } from "@/lib/league-projections";
 import { LeagueResults } from "@/app/tools/league-pulse/league-results";
 import { LeagueQuickLinks } from "@/components/league-quick-links";
@@ -58,74 +44,29 @@ export default async function SleeperLeaguesPage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { data: prefs } = await supabase
-    .from("user_preferences")
-    .select("sleeper_league_settings")
-    .eq("user_id", user!.id)
-    .maybeSingle();
+  // The loading itself is lib/cockpit/member-leagues.ts, shared with the
+  // cockpit home. Player exposure is this page's own extra, so it is asked for.
+  //
+  // leaguesFailed is deliberately not read here. This page has always shown a
+  // failed Sleeper league request as "No active leagues found", and CK-T130
+  // moved the loading without changing what the page shows.
+  const {
+    handle,
+    sleeperUserId,
+    handleLookupFailed: lookupFailed,
+    season,
+    leagues,
+    teamStatuses,
+    sourceSlug,
+    bulkSync,
+    featuredLeagueId,
+    shownLeagueIds,
+    exposure,
+  } = await loadMemberLeagues(supabase, user!.id, { includeExposure: true });
 
-  // The LEAGUE keys of the jsonb only. The reader's identity comes from the
-  // resolver below; lib/sleeper-handle/guard.test.ts is what keeps it that way.
-  const settings = parseSleeperLeagueSettings(prefs?.sleeper_league_settings);
-  const featuredLeagueId = settings.featured_league_id ?? null;
-  const shownLeagueIds = settings.shown_league_ids ?? [];
-  const season = currentNflSeason();
-
-  const saved = await loadSavedSleeperHandle(supabase);
-  // A row written before migration 0268 has no id yet. One lookup fills it in
-  // and stores it; a failed lookup returns the handle unchanged, which is the
-  // "no longer resolves" state below rather than a reason to clear anything.
-  const handle =
-    saved && !saved.sleeperUserId
-      ? await ensureSleeperUserId(supabase, saved)
-      : saved;
-  const sleeperUserId = handle?.sleeperUserId ?? null;
-  const lookupFailed = Boolean(handle) && !sleeperUserId;
-
-  let leagues: Awaited<ReturnType<typeof getSleeperLeagues>> = [];
-  // Standing per league, read from cache only. Same contract as the public
-  // tool: this page never triggers a sync, so unopened leagues report pending.
-  let teamStatuses: Record<string, LeagueTeamStatusSummary> = {};
-  // Cross-league views. Both read only what is already stored, so opening either
-  // one costs nothing and a league synced later joins them on the next load.
-  let exposure: PlayerExposure = EMPTY_PLAYER_EXPOSURE;
-  const resolvedSource = await resolveSourceSlug(supabase, undefined);
-
-  // The reader's newest Sync all batch, read through their own session client
-  // (the owner-select policies on both queue tables are what scope it). Passing
-  // this is also what turns Sync all on: LeagueResults renders the button only
-  // when it is present, so the public tool, which never passes it, never shows it.
-  const bulkSync = await loadBulkSyncState(supabase, user!.id);
-
-  if (sleeperUserId) {
-    leagues = await getSleeperLeagues(sleeperUserId, season);
-    if (leagues.length > 0) {
-      const leagueIds = leagues.map((l) => l.league_id);
-      // Independent reads against the same synced rows, so they go together.
-      const [statusMap, exposureResult] = await Promise.all([
-        loadSearchedTeamStatuses(
-          supabase,
-          leagueIds,
-          sleeperUserId,
-          Number(season),
-          resolvedSource.slug,
-          // Redraft rooms get the redraft wording on their tag. Read off the
-          // Sleeper payload we already have rather than our own table.
-          Object.fromEntries(
-            leagues.map((l) => [l.league_id, deriveStatusVariant(l)]),
-          ),
-        ),
-        loadPlayerExposure(supabase, leagueIds, sleeperUserId),
-      ]);
-      teamStatuses = Object.fromEntries(statusMap);
-      exposure = exposureResult;
-    }
-  }
-
-  // What the league table and the cross-league panels match a roster against.
-  // Sleeper's display name is what league_users stores, so it leads; the handle
-  // is the fallback for an identity saved before we captured a display name.
-  const rosterMatchName = handle?.displayName ?? handle?.username ?? null;
+  // What the league table and the cross-league panels match a roster against:
+  // the display name first, the handle as the fallback.
+  const rosterMatchName = memberRosterMatchName(handle);
 
   // Every league Sleeper reports, paired with whatever standing we already hold
   // for it. Leagues with no Power Pulse row arrive with a null seed and are
@@ -259,7 +200,7 @@ export default async function SleeperLeaguesPage() {
               sleeperUsername={rosterMatchName}
               sleeperLeagueIds={leagues.map((l) => l.league_id)}
               sleeperUserId={sleeperUserId}
-              sourceSlug={resolvedSource.slug}
+              sourceSlug={sourceSlug}
             />
             <LeagueResults
               variant="dashboard"
@@ -269,7 +210,7 @@ export default async function SleeperLeaguesPage() {
               featuredLeagueId={featuredLeagueId}
               shownLeagueIds={shownLeagueIds}
               teamStatuses={teamStatuses}
-              sourceSlug={resolvedSource.slug}
+              sourceSlug={sourceSlug}
               bulkSync={bulkSync}
             />
           </div>
