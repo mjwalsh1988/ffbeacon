@@ -20,6 +20,7 @@ import { PicksToggle } from "@/components/picks-toggle";
 import { LeagueShell } from "@/components/league-shell";
 import { leagueMastheadProps } from "@/lib/league-masthead";
 import { leagueHref as buildLeagueHref, leaguePath } from "@/lib/league-links";
+import { whoShouldIStartHref } from "@/lib/who-should-i-start-href";
 import { refuseLeagueView } from "@/components/league-view-refused";
 import { ShareStrip } from "@/components/share-strip";
 import { leagueReaderSignedIn } from "@/lib/league-reader";
@@ -321,7 +322,7 @@ export default async function TeamDetailPage({
             roster's remaining weeks rather than a generic format. */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6">
           <Link
-            href={`/tools/who-should-i-start?league=${encodeURIComponent(sleeperLeagueId)}&roster=${sleeperRosterId}`}
+            href={whoShouldIStartHref({ sleeperLeagueId, sleeperRosterId })}
             className="ss-btn ss-btn-sm"
           >
             Who should I start from this roster?

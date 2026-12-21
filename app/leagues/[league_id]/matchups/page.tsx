@@ -53,6 +53,8 @@ import {
 } from "@/components/league-schedule/format";
 import { leagueHref as buildLeagueHref, leaguePath } from "@/lib/league-links";
 import { matchViewerRoster } from "@/lib/league-viewer";
+import { loadSiteLayout } from "@/lib/site-layout/settings";
+import { WhoShouldIStartAction } from "@/components/league-who-should-i-start-action";
 import { resolvePlayoffWeekStart } from "@/lib/power-pulse/playoff-defaults";
 import { refuseLeagueView } from "@/components/league-view-refused";
 import { lockedLeaguePage } from "@/lib/league-locked-pages";
@@ -388,8 +390,31 @@ async function ScheduleBody({
       ? await loadProjectedWins(leagueRowId, season, selectedTeam.rosterRowId)
       : null;
 
+  // CK-T240: the Who Should I Start action, behind the league jobs switch and
+  // only when the viewer's own roster is matched (no fallback to the first team).
+  const leagueJobs = (await loadSiteLayout()).cockpit.leagueJobs;
+  const viewerRosterId = leagueJobs
+    ? matchViewerRoster(
+        board.teams.map((t) => ({
+          sleeperRosterId: t.sleeperRosterId,
+          ownerSleeperUsername: t.ownerHandle,
+          ownerSleeperUserId: t.ownerUserId,
+          coOwnerIds: t.coOwnerIds,
+        })),
+        searchedUsername,
+        null,
+        viewerSleeperUserId,
+      )
+    : null;
+
   return (
     <div className="mt-6 space-y-6">
+      {leagueJobs && viewerRosterId !== null && (
+        <WhoShouldIStartAction
+          sleeperLeagueId={sleeperLeagueId}
+          sleeperRosterId={viewerRosterId}
+        />
+      )}
       <ScheduleControls
         sleeperLeagueId={sleeperLeagueId}
         linkUsername={linkUsername}

@@ -38,6 +38,9 @@ import { projectionSourceDisplay } from "@/lib/projections/source-constants";
 import { resolvePlayoffWeekStart } from "@/lib/power-pulse/playoff-defaults";
 import { refuseLeagueView } from "@/components/league-view-refused";
 import { lockedLeaguePage } from "@/lib/league-locked-pages";
+import { loadSiteLayout } from "@/lib/site-layout/settings";
+import { whoShouldIStartHref } from "@/lib/who-should-i-start-href";
+import { WhoShouldIStartAction } from "@/components/league-who-should-i-start-action";
 import { lockedLeagueMetadata } from "@/lib/league-reader";
 
 /**
@@ -466,8 +469,17 @@ async function LineupBody({
 
   const decisionsHref = buildLeagueHref(sleeperLeagueId, "/decisions", linkUsername);
 
+  // CK-T240: the Who Should I Start action, behind the league jobs switch.
+  const leagueJobs = (await loadSiteLayout()).cockpit.leagueJobs;
+
   return (
     <div className="mt-6 space-y-6">
+      {leagueJobs && (
+        <WhoShouldIStartAction
+          sleeperLeagueId={sleeperLeagueId}
+          sleeperRosterId={view.sleeperRosterId}
+        />
+      )}
       <LineupControls
         sleeperLeagueId={sleeperLeagueId}
         linkUsername={linkUsername}
@@ -944,16 +956,12 @@ function StartSitBenchLink({
     .filter((n) => n.length > 0)
     .slice(0, 8);
   if (names.length < 2) return null;
-  const params = new URLSearchParams({
-    p: names.join(","),
-    league: sleeperLeagueId,
-    roster: String(sleeperRosterId),
-  });
+  const href = whoShouldIStartHref({ sleeperLeagueId, sleeperRosterId, players: names });
   return (
     <p className="text-sm text-ink-muted">
       For a single call between bench players,{" "}
       <Link
-        href={`/tools/who-should-i-start?${params.toString()}`}
+        href={href}
         className="inline-flex min-h-11 items-center font-medium text-ink underline underline-offset-2 hover:text-ink/80 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         compare just these players
