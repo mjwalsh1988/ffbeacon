@@ -1,0 +1,11 @@
+# Every text file is stored with LF line endings and is checked out with LF
+# line endings, on every machine, whatever that machine's core.autocrlf says.
+#
+# Why: on Windows with core.autocrlf=true, Git rewrote files to CRLF on
+# checkout. Several tests read source files and match text that spans lines,
+# so a CRLF working copy failed them while the committed file was correct
+# (lib/league-view-roster-split.test.ts against components/team-card.tsx,
+# 2026-12-20).
+#
+# text=auto leaves binary files (fonts, images) alone.
+* text=auto eol=lf
