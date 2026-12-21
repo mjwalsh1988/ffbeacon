@@ -18544,3 +18544,15 @@ CK Stage 0 close-out (2026-12-20)
      | no-touch list (spec Part 4.1): zero files changed.
      | switch state: all three off in the code defaults. The stored production row was not written.
      | stopped here at the owner's request. Stage 1 starts in a new session. Not pushed.
+
+INC-1220-02 | completed | Phone navigation drawer closes on Escape from the Close button
+     | files: components/app-shell/app-mobile-nav.tsx
+     | behavior: the drawer opens with focus on its Close button. On any route where a second menu level was already open (most of them), Escape did nothing: the drawer's handler stood aside for the menu's own step-back handler, which only hears keys pressed inside the menu. Now the step back is deferred to only when the key comes from inside the menu. From the Close button Escape closes the drawer and focus returns to the Menu button. Inside the menu, Escape still steps back a level first.
+     | verified: browser at 500 px on a local production build with real key presses: /tools from Close (closes, focus on Menu), /tools from inside the menu (steps back, then closes), / (closes), Tab stays inside the drawer across all 19 controls. Gate: typecheck, lint 0 and 0, 643 files 8,650 tests, build.
+     | found by the cockpit baseline (CK-T001), where it was the one failing tool matrix row.
+
+INC-1220-03 | completed | Line endings fixed for this repo on every machine
+     | files: .gitattributes (new)
+     | behavior: "* text=auto eol=lf" stores and checks out every text file with LF whatever core.autocrlf says. Binary files are left alone. The 1,157 working copies on this machine that Git had checked out with CRLF were rewritten to LF; Git reports no content change from that.
+     | why: tests that read source files and match text across lines failed on a CRLF working copy (lib/league-view-roster-split.test.ts against components/team-card.tsx, the one failure in the CK-T001 baseline).
+     | verified: git diff shows only the intended changes; the full gate passes.

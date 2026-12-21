@@ -1135,6 +1135,12 @@ what was done, and whether the owner has seen it.
   cookie can differ from a member's saved source, so compare parity figures in
   one reader state; the phone drawer does not close on Escape (failing before
   the build, reported, not fixed). In the stage report.
+- 2026-12-20, after Stage 0, at the owner's request. Both baseline failures
+  were fixed in their own commits: the phone drawer now closes on Escape from
+  its Close button (`components/app-shell/app-mobile-nav.tsx`, INC-1220-02),
+  and a `.gitattributes` rule forces LF line endings so the roster split test
+  no longer depends on the machine (INC-1220-03). The Stage 1 baseline should
+  show 643 test files and 8,650 tests passing and no failing matrix row.
 - 2026-12-20, CK-T002. No migration was needed for the switches.
   `site_layout_settings.settings` has no CHECK on its shape, and
   `mergeSiteLayout` reads a row without the `cockpit` key as all off.

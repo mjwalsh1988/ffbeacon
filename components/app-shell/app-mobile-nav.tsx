@@ -84,7 +84,18 @@ export function AppMobileNav({
         // A second level showing inside the drawer owns Escape first: it steps
         // back to the main menu rather than closing the whole drawer. Only when
         // level one is showing does Escape dismiss.
-        if (dialogRef.current?.querySelector('[data-level="2"][data-state="current"]')) {
+        //
+        // That step back is handled by the nav itself, and only for a key
+        // pressed INSIDE the nav. The drawer opens with focus on the Close
+        // button, which sits above the nav, and on most routes a second level
+        // is already open. Deferring from there left Escape doing nothing at
+        // all: the nav never saw the key and this handler stood aside. So the
+        // step back is deferred to only when the key came from inside the nav.
+        const levelTwo = dialogRef.current?.querySelector(
+          '[data-level="2"][data-state="current"]',
+        );
+        const nav = levelTwo?.closest("nav");
+        if (nav && event.target instanceof Node && nav.contains(event.target)) {
           return;
         }
         event.preventDefault();
