@@ -231,6 +231,22 @@ describe("loadLeagueValueContext format resolution", () => {
     expect(out.closestMatch).toBe(false);
   });
 
+  it("keeperOnly returns the keeper flag without calling the resolver", async () => {
+    resolveMock.mockClear();
+    const out = await loadLeagueValueContext(clientReturning(leagueRow(2)), "l1", undefined, {
+      keeperOnly: true,
+    });
+    expect(resolveMock).not.toHaveBeenCalled();
+    expect(out).toEqual({
+      formatConfigId: null,
+      isKeeperLeague: true,
+      valueSourceSlug: null,
+      formatDisplay: null,
+      sourceDisplay: null,
+      closestMatch: false,
+    });
+  });
+
   it("marks a closest-match board and carries the display names", async () => {
     resolveMock.mockResolvedValueOnce(resolved("fallback", "near-fmt"));
     const out = await loadLeagueValueContext(clientReturning(leagueRow(2)), "l1");

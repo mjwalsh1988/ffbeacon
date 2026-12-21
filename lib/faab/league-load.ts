@@ -415,6 +415,8 @@ export async function loadPositionalFinishes(
  * Sleeper's `settings.type` is 0 redraft, 1 keeper, 2 dynasty, 3 chopped. It is
  * the fallback for a league with no board to read.
  *
+ * Pass { keeperOnly: true } to get only isKeeperLeague with no board lookup and no resolveLeagueContext call.
+ *
  * Type 3 is NOT a keeper league. It is a one-season elimination league, and
  * reading "3 is at least 1" as keeper ran the keeper cut guard (protect the
  * bottom 40% of the roster by dynasty market value) over a league where nobody
@@ -438,6 +440,7 @@ export async function loadLeagueValueContext(
   supabase: ServiceClient,
   leagueRowId: string,
   sourceSlug?: string | null,
+  options?: { keeperOnly?: boolean },
 ): Promise<LeagueValueContext> {
   const { data } = await supabase
     .from("leagues")
@@ -464,6 +467,17 @@ export async function loadLeagueValueContext(
   // against. Sleeper's own flag only decides leagues we could not match.
   const isKeeperLeague =
     config?.league_type === "dynasty" || sleeperType === 1 || sleeperType === 2;
+
+  if (options?.keeperOnly) {
+    return {
+      formatConfigId: null,
+      isKeeperLeague,
+      valueSourceSlug: null,
+      formatDisplay: null,
+      sourceDisplay: null,
+      closestMatch: false,
+    };
+  }
 
   // A throw here is a failed read, not an empty answer, so it is not caught.
   const context = await resolveLeagueContext(
