@@ -72,6 +72,10 @@ import { hasSupabaseAuthCookie } from "@/lib/supabase/auth-cookie";
 import { guestHomeFormTiming } from "@/lib/cockpit/guest-home";
 import { GuestHomeForm } from "@/components/cockpit/guest-home-form";
 import { GuestHomeFormAfterCheck } from "@/components/cockpit/guest-home-form-after-check";
+import { createClient } from "@/lib/supabase/server";
+import { isSignedIn } from "@/lib/sleeper-handle/resolve";
+import { homeNeedsSessionCheck, whichHome } from "@/lib/cockpit/member-home";
+import { CockpitHome } from "@/components/cockpit/cockpit-home";
 
 // What the homepage says about itself to a search engine and to anyone who
 // pastes the link into a group chat. Leads with what is free and what you get,
@@ -205,16 +209,45 @@ export default async function HomePage() {
     loadSiteLayout(),
   ]);
 
-  // Started here, not awaited: Hero and CtaSection each read this same promise
-  // from their own Suspense boundary, so the auth check and the Discord call
-  // run exactly once and the static sections below don't wait on either of them.
-  const memberContext = loadMemberContext();
-
   // A hint only, read off the request with no network round trip. It decides
   // WHEN the guest form can render, never who the reader is: with no cookie
   // the form renders with the page, and with one the session is asked first
   // (lib/cockpit/guest-home.ts).
   const hasAuthCookie = hasSupabaseAuthCookie((await headers()).get("cookie"));
+
+  // The member home (CK-T132). With the switch off, or with no auth cookie,
+  // nothing is asked and the page below is the page it has always been. With
+  // both, the session decides: only a reader who really is signed in gets the
+  // cockpit home, and the cookie alone never renders member content.
+  //
+  // isSignedIn is a session read and one read of the reader's own row. It
+  // cannot make a Sleeper request, so this function never waits on Sleeper.
+  // Everything that can is inside Suspense, in CockpitHome. The metadata
+  // export above is the same for every reader.
+  const memberHomeOn = layout.cockpit.memberHome;
+  if (homeNeedsSessionCheck(memberHomeOn, hasAuthCookie)) {
+    let signedIn: boolean | null = null;
+    try {
+      signedIn = await isSignedIn(await createClient());
+    } catch {
+      signedIn = null;
+    }
+    if (
+      whichHome({ switchOn: memberHomeOn, hasAuthCookie, signedIn }) ===
+      "cockpit"
+    ) {
+      return (
+        <main id="main">
+          <CockpitHome />
+        </main>
+      );
+    }
+  }
+
+  // Started here, not awaited: Hero and CtaSection each read this same promise
+  // from their own Suspense boundary, so the auth check and the Discord call
+  // run exactly once and the static sections below don't wait on either of them.
+  const memberContext = loadMemberContext();
 
   return (
     <main id="main">

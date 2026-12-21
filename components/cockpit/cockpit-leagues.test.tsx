@@ -1,0 +1,181 @@
+import { describe, expect, it, vi } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+
+vi.mock("@/app/tools/league-pulse/league-results", () => ({
+  LeagueResults: (props: Record<string, unknown>) => (
+    <div data-stub="league-results">{JSON.stringify(props)}</div>
+  ),
+}));
+
+vi.mock("@/components/sleeper-handle/identity-card", () => ({
+  SleeperIdentityCard: ({
+    children,
+    ...props
+  }: {
+    children?: React.ReactNode;
+  } & Record<string, unknown>) => (
+    <div data-stub="identity-card">
+      {JSON.stringify(props)}
+      {children}
+    </div>
+  ),
+}));
+
+vi.mock("@/components/sleeper-handle/save-handle-form", () => ({
+  SaveHandleForm: (props: Record<string, unknown>) => (
+    <div data-stub="save-handle-form">{JSON.stringify(props)}</div>
+  ),
+}));
+
+import type { MemberLeagues } from "@/lib/cockpit/member-leagues";
+import { CockpitLeagues } from "./cockpit-leagues";
+import { CockpitLeagueCount } from "./cockpit-league-count";
+
+const handle = {
+  username: "beacon",
+  sleeperUserId: "111",
+  displayName: "Beacon",
+  avatar: null,
+  verifiedAt: null,
+};
+
+const league = {
+  league_id: "900",
+  name: "Dynasty One",
+  season: "2026",
+  sport: "nfl",
+  status: "in_season",
+  total_rosters: 12,
+};
+
+function result(over: Partial<MemberLeagues> = {}): MemberLeagues {
+  return {
+    handle,
+    sleeperUserId: "111",
+    handleLookupFailed: false,
+    season: "2026",
+    leagues: [league],
+    leaguesFailed: false,
+    teamStatuses: {},
+    sourceSlug: "source-a",
+    bulkSync: { marker: "bulk" },
+    featuredLeagueId: "900",
+    shownLeagueIds: ["900"],
+    exposure: {},
+    ...over,
+  } as unknown as MemberLeagues;
+}
+
+async function leaguesHtml(value: MemberLeagues | null): Promise<string> {
+  return renderToStaticMarkup(
+    await CockpitLeagues({ data: Promise.resolve(value) }),
+  );
+}
+
+async function countHtml(
+  data: Promise<MemberLeagues | null>,
+): Promise<string> {
+  return renderToStaticMarkup(await CockpitLeagueCount({ data }));
+}
+
+function unescape(html: string): string {
+  return html.replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+}
+
+describe("CockpitLeagues", () => {
+  it("shows the league table for a list, dashboard variant with Sync all and clean links", async () => {
+    const html = await leaguesHtml(result());
+    const props = JSON.parse(
+      unescape(html).replace(/^<div[^>]*>/, "").replace(/<\/div>$/, ""),
+    );
+    expect(props.variant).toBe("dashboard");
+    expect(props.sleeperUsername).toBeNull();
+    expect(props.leagues).toEqual([league]);
+    expect(props.season).toBe("2026");
+    expect(props.bulkSync).toEqual({ marker: "bulk" });
+    expect(props.featuredLeagueId).toBe("900");
+    expect(props.shownLeagueIds).toEqual(["900"]);
+    expect(props.sourceSlug).toBe("source-a");
+    expect(html.match(/data-stub="league-results"/g)).toHaveLength(1);
+  });
+
+  it("shows one league as a list of one, with no redirect", async () => {
+    const html = await leaguesHtml(result({ leagues: [league] }));
+    expect(html).toContain('data-stub="league-results"');
+  });
+
+  it("shows a failed Sleeper league request as a retry, never an empty list", async () => {
+    const html = await leaguesHtml(result({ leagues: [], leaguesFailed: true }));
+    expect(html).toContain("Sleeper did not send your league list just now.");
+    expect(html).toContain(
+      "That usually clears within a minute. Nothing about your leagues has changed.",
+    );
+    expect(html).toMatch(/<a href="\/"[^>]*>.*Try again<\/a>/);
+    expect(html).not.toContain("No active leagues found");
+    expect(html).not.toContain("league-results");
+  });
+
+  it("shows an empty answer in words", async () => {
+    const html = await leaguesHtml(result({ leagues: [] }));
+    expect(html).toContain("No active leagues found for 2026.");
+    expect(html).not.toContain("Sleeper did not send");
+    expect(html).not.toContain("league-results");
+  });
+
+  it("shows the My Beacon message and a form when the saved handle no longer resolves", async () => {
+    const html = unescape(
+      await leaguesHtml(
+        result({
+          handle: { ...handle, sleeperUserId: null },
+          sleeperUserId: null,
+          handleLookupFailed: true,
+          leagues: [],
+        }),
+      ),
+    );
+    expect(html).toContain('data-stub="identity-card"');
+    expect(html).toContain('"status":"failed"');
+    expect(html).toContain(
+      'Sleeper no longer has an account called \\"beacon\\", so we could not load your leagues. Save the handle you use now and they will come back.',
+    );
+    expect(html).toContain('data-stub="save-handle-form"');
+    expect(html).toContain('"defaultUsername":"beacon"');
+    expect(html).not.toContain("league-results");
+  });
+
+  it("shows the one-step form when nothing is saved", async () => {
+    const html = unescape(
+      await leaguesHtml(result({ handle: null, sleeperUserId: null, leagues: [] })),
+    );
+    expect(html).toContain("One step and your cockpit is ready");
+    expect(html).toContain('"label":"Your Sleeper username"');
+    expect(html).toContain('"submitLabel":"Save and open my cockpit"');
+    expect(html).toContain(
+      "We ask once. After this, every tool opens with your leagues loaded.",
+    );
+    expect(html).not.toContain("league-results");
+  });
+
+  it("renders nothing when the session is gone", async () => {
+    expect(await leaguesHtml(null)).toBe("");
+  });
+});
+
+describe("CockpitLeagueCount", () => {
+  it("gives the count once the list is known", async () => {
+    expect(await countHtml(Promise.resolve(result()))).toBe(
+      "<p>1 league this season.</p>",
+    );
+    expect(
+      await countHtml(Promise.resolve(result({ leagues: [league, league] }))),
+    ).toBe("<p>2 leagues this season.</p>");
+  });
+
+  it("renders nothing when the lookup failed, the session is gone or the load threw", async () => {
+    expect(
+      await countHtml(Promise.resolve(result({ leagues: [], leaguesFailed: true }))),
+    ).toBe("");
+    expect(await countHtml(Promise.resolve(null))).toBe("");
+    expect(await countHtml(Promise.reject(new Error("boom")))).toBe("");
+  });
+});

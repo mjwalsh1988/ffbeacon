@@ -13,7 +13,6 @@ import {
   ShieldQuestion,
   Shirt,
   UserPlus,
-  RotateCw,
   Users,
   Waves,
 } from "lucide-react";
@@ -25,6 +24,7 @@ import { PageMasthead } from "@/components/app-shell/page-masthead";
 import type { FaqAccordionItem } from "@/components/faq-accordion";
 import { ToolExplainer } from "@/components/tool-explainer";
 import { DiscordCtaSection } from "@/components/discord-cta-section";
+import { SleeperUnavailable } from "@/components/sleeper-unavailable";
 import { FreeAgentFinder } from "@/components/free-agent-finder-panel";
 import { FreeAgentFinderDemo } from "@/components/free-agent-finder-demo";
 import { FreeAgentFinderConnectForm } from "@/components/free-agent-finder-connect-form";
@@ -246,7 +246,12 @@ export default async function FreeAgentFinderPage() {
             />
             {handle && (
               <>
-                {leaguesFailed && <SleeperUnavailable />}
+                {leaguesFailed && (
+                  <SleeperUnavailable
+                    href={PATH}
+                    headingId="faf-unavailable-heading"
+                  />
+                )}
                 {ready && (
                   <section
                     aria-labelledby="faf-search-heading"
@@ -454,33 +459,6 @@ function ConnectCard() {
       <div className="mt-6">
         <FreeAgentFinderConnectForm submitLabel="Save and start searching" />
       </div>
-    </section>
-  );
-}
-
-/**
- * Sleeper did not answer the league list request. That says nothing about how
- * many leagues the reader is in, so this is a retry state, never "0 of 0".
- */
-function SleeperUnavailable() {
-  return (
-    <section
-      aria-labelledby="faf-unavailable-heading"
-    >
-      <h2
-        id="faf-unavailable-heading"
-        className="ss-display text-[28px] text-flare-ink sm:text-[32px]"
-      >
-        Sleeper did not send your league list just now.
-      </h2>
-      <p className="mt-4 text-[17px] leading-relaxed text-ink-muted">
-        That usually clears within a minute. Nothing about your leagues has
-        changed.
-      </p>
-      <a href={PATH} className="ss-btn mt-6">
-        <RotateCw aria-hidden="true" className="h-4 w-4" />
-        Try again
-      </a>
     </section>
   );
 }
