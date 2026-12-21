@@ -2,6 +2,7 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/server";
 import { fetchAllRowsInChunks } from "@/lib/supabase/fetch-all";
 import { getSleeperLeagues, type SleeperLeague } from "@/lib/sleeper";
+import { rosterOwnedBy } from "@/lib/league-viewer";
 
 /**
  * The leagues one Sleeper account is in for a season, and (when asked) how
@@ -147,12 +148,8 @@ export async function listMemberLeagues(params: {
       r.league_id,
       (rosterCountByLeagueRow.get(r.league_id) ?? 0) + 1,
     );
-    const co = Array.isArray(r.co_owners) ? r.co_owners : [];
-    const owns =
-      r.owner_user_id === sleeperUserId ||
-      co.some((c) => typeof c === "string" && c === sleeperUserId);
     // No break: a later matching row replaces an earlier one.
-    if (owns) mineByLeagueRow.set(r.league_id, r);
+    if (rosterOwnedBy(r, sleeperUserId)) mineByLeagueRow.set(r.league_id, r);
   }
 
   return {

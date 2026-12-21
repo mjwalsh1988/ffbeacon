@@ -37,6 +37,7 @@ import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { resolveRateLimitActorKey } from "@/lib/rate-limit-actor";
 import { getSleeperUser } from "@/lib/sleeper";
 import { listMemberLeagues } from "@/lib/sleeper-leagues/list-member-leagues";
+import { rosterOwnedBy } from "@/lib/league-viewer";
 import {
   ensureSleeperUserId,
   loadSavedSleeperHandle,
@@ -678,11 +679,7 @@ async function readLeagueMembership(
 
   let mine: { rosterId: number; waiverBudgetUsed: number } | null = null;
   for (const r of rosterRows ?? []) {
-    const co = Array.isArray(r.co_owners) ? r.co_owners : [];
-    const owns =
-      r.owner_user_id === sleeperUserId ||
-      co.some((c) => typeof c === "string" && c === sleeperUserId);
-    if (!owns) continue;
+    if (!rosterOwnedBy(r, sleeperUserId)) continue;
     mine = {
       rosterId: Number(r.sleeper_roster_id),
       waiverBudgetUsed: Number(r.waiver_budget ?? 0),
