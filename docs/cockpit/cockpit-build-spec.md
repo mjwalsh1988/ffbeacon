@@ -1804,6 +1804,183 @@ what was done, and whether the owner has seen it.
   `loadViewerCandidates` and `matchViewerRoster`; the planned joined read in
   the masthead strip was dropped for the same reason. (6) The owner has seen
   all of it and asked for the push.
+- 2026-12-21, Stage 2B, session 1, CK-T250 read-first note (no code edit).
+  The session ran out of context after the reading, so this note is the
+  whole output of it. Nothing was built. The inventory of both builders:
+  - OPEN BUILDER (`/tools/trade-calculator`). Files:
+    `app/tools/trade-calculator/page.tsx`, `signal-check-workspace.tsx`,
+    `signal-check-builder.tsx`, `league-format-selector.tsx`,
+    `asset-autocomplete.tsx`, `trade-result.tsx`, `actions.ts`,
+    `sleeper-import-panel.tsx`, `import-actions.ts`.
+    - Page: address parameters `format` and `source` only. No league, roster
+      or username parameter. Reads Signal Check settings, the supported
+      formats, the session, the saved handle, the format and source
+      preferences, the offer state and Discord membership. Zero Sleeper
+      requests. Shows "Every trade here is priced on {name} values.", the
+      decision notice, then the workspace. Settings off or no formats:
+      "{label} is not available right now. Please check back soon." with
+      role status. Two JSON-LD blocks (FAQPage, WebApplication), the
+      canonical `/tools/trade-calculator`, the h1 and the written sections
+      sit outside the workspace.
+    - Workspace: two modes, build and import, switched with no address
+      change. The builder stays mounted and hidden during import. The
+      import panel mounts on first open. The fragment `#sleeper-import`
+      opens the import. Focus follows the swap. Live messages: "Sleeper
+      import open. The trade builder is hidden until you go back." and
+      "Back to the trade builder. Your trade is as you left it." The button
+      "Import a trade from Sleeper" shows only when imports are on in admin.
+    - Builder controls: the format chip (aria-expanded, aria-controls, a
+      radiogroup of formats that closes on a pick and returns focus), one
+      combobox per side labeled "Add an asset to Side A" or "Side B",
+      "Remove" per asset with the name "Remove {name} from Side A",
+      "Clear all" once any asset exists, "Run Signal Check" (disabled while
+      pending or not ready, described by the hint line), "Create share
+      link" after a result with no link yet, and the Trade Review offer
+      above a result when the offer is for sale.
+    - Builder state: format slug, preselected flag, format list open,
+      sides a and b, result, result asset meta, error, share URL, share id,
+      run count, live notice, pending, order pending, copied.
+    - Rules: a player once in the whole trade ("{name} is already in this
+      trade."), picks any number of times, no cap per side in the screen
+      (the pipeline enforces `settings.maxAssetsPerSide`), picks dropped on
+      a move to a redraft format, any change clears the result and the
+      share link.
+    - Live messages: "Format set to {display}.", the same with "Removed {n}
+      draft pick(s) not valid in a redraft format.", "{name} added to Side
+      A.", "{name} removed from Side A.", "Trade cleared.", "Checking the
+      trade.", "Result ready. {verdict} Value margin|spread {n} percent.",
+      and the no-verdict form. Focus moves to the region "Signal Check
+      result" on a run, and to the share field when a link appears.
+    - Hint line: "Ready to check. We weigh both sides with FF Beacon Values
+      for your format." / "Set your league format with the Format button
+      above to run the check." / "Add at least one asset to each side to
+      run the check." Empty result: "Your verdict shows up here" and
+      "You're all set. Run the check." Loading: "Weighing both sides with
+      FF Beacon Values..."
+    - Combobox: debounce 250 ms, minimum length from admin (floor 3), GET
+      `/api/signal-check/search?q=&format=` with the header
+      `x-requested-with: ff-beacon`, status line "Searching", "No matches
+      for {q}", "{n} result(s)", a pick hint on a year typed in a redraft
+      format, arrow keys, Enter, Escape, close on outside press.
+    - Analytics: `tool_use` with tool `signal_check` on a first run only
+      (not on a share re-run), `share` with method `copy_link` on copy. The
+      import panel fires the same two.
+    - Server calls. `runSignalCheck(input, { save, makePublic })`: parse
+      (strict schema, format slug, player uuid, pick season 2000 to 2100
+      and round 1 to 10, no cap and no duplicate rule in the schema), then
+      bucket `signal-check-run` 30 per 60 seconds, then for a save the
+      session read and bucket `signal-check-save-member` 30 per hour or
+      `signal-check-save-guest` 3 per hour, then `analyzeManualTrade`. A
+      guest can only save a public link. Messages: "That trade could not be
+      read. Please rebuild it and try again.", "Slow down a moment and try
+      that again.", "Sign in to save a private copy of this check.", the
+      two share-link limit lines, "Signal Check is currently unavailable.",
+      "That format is not supported by FF Beacon Values.", "Something went
+      wrong analyzing that trade. Please try again.", and the pipeline's
+      own. No roster or ownership check anywhere on this path. The search
+      route has no rate limit by design and returns picks then players.
+    - Import (signed in with a saved handle only): `listImportLeagues` (no
+      claim), `listLeagueTrades` (bucket `signal_check_import_trades`, 12
+      per 60 seconds, after the ownership check, before `pulseLeague`),
+      `importAndAnalyze` (bucket `signal_check_import_analyze`, 8 per 60
+      seconds). League ownership is "Sleeper lists this league under the
+      saved handle". Format: the league's exact FF Beacon board, else the
+      closest one, with a notice. The result reuses `TradeResult`.
+  - LEAGUE BUILDER (`/leagues/[id]/trade-ideas?mode=build`). Files:
+    `app/leagues/[league_id]/trade-ideas/page.tsx` (BuildSection,
+    ProposalEvaluation, YourTeamRail, TeamChooser),
+    `components/trade-ideas/trade-builder.tsx`, `mode-tabs.tsx`,
+    `evaluation-states.tsx`, `trade-verdict.tsx`.
+    - Address parameters: `mode`, `with`, `in`, `out`, `roster`,
+      `username`, `source`, `strategy`. Written by
+      `lib/trade-impact/proposal-url.ts` in the order mode, with, in, out,
+      roster, username, source. The page is locked to signed-in readers.
+    - Evaluate is a link, never a fetch: the trade is encoded into the
+      address with the fragment `#trade-evaluation` and the page evaluates
+      it on the server. The builder is keyed on with, in and out so the
+      address is the authority.
+    - Controls: "Trading with" select (changing it clears what you
+      receive), per side "Add player" and "Add draft pick" (picks only in
+      dynasty with picks allowed and when that team holds any), a drawer
+      (`SidePanel`) that stays open with one Add or Remove button per row,
+      a filter field above 8 or so rows (`FILTER_THRESHOLD`), a remove
+      button per asset row named "Remove {name} from what you send|
+      receive", "Evaluate trade" (a link, or a disabled button with "Add
+      at least one player or pick to either side first."), and for dynasty
+      a nav "Judge this trade as" with the two strategies.
+    - State: their roster id, incoming, outgoing, the open picker, one
+      announcement. Running totals are computed in the browser from values
+      already handed down: "You receive", "You send", "Value gap, you
+      gain|they gain|level".
+    - Rules: at most 6 assets a side (`MAX_BUILD_ASSETS_PER_SIDE`), no
+      asset twice, a pick is identified by season, round and original
+      owner, an asset no longer on that roster shows as a named row "No
+      longer held by that team, so it is not counted in the total.", an
+      unpriced defender or a round 5 or later pick reads "No market value".
+    - Announcements (role status): "{label} added to|removed from what you
+      receive|send." followed by "You receive {n} in value and send {n}.
+      You are up|down {n}." or "The two sides are level.", and "Trading
+      with {team}. What you receive has been cleared." The drawer has its
+      own status region.
+    - Analytics: none in the league builder.
+    - Server path, in order: `refuseLeagueView` (lock and budget),
+      `claimTradeEntrySlot` (bucket `trade-impact-entry`, 60 per 60
+      seconds, before any read), the league read, `decodeProposal` (shape
+      only, my roster id from the resolved identity, never from the link's
+      in or out), `validateProposal` (assets checked against the stored
+      rosters), `claimTradeEvaluationSlot` (bucket `trade-impact-evaluate`,
+      10 per 60 seconds), `evaluateValidatedTrade`. The server action
+      `evaluateProposedTrade` runs the same gates after a sign-in check and
+      takes both roster ids from the request. Value source is always FF
+      Beacon. Format comes from `resolveLeagueContext`.
+    - States: read failed, no value source, "Which team is yours?"
+      (TeamChooser), "Nothing to build with", partial link note, and the
+      five EvaluationState kinds (loading, rate-limited, error,
+      invalid-link, empty).
+  - WHAT DIFFERS, and decides the shape. The two builders share almost no
+    behavior: search against fixed lists, sides named A and B against send
+    and receive, an action that returns a result against a navigation that
+    renders one, no cap against a cap of 6, picks as loose descriptors
+    against picks with an original owner, a share link against an address
+    that is already shareable. One component with a mode flag would be two
+    components in one file.
+  - SHAPE CHOSEN: shared parts under two thin wrappers, in
+    `components/trade-builder/`. Shared: the side group (one labeled group
+    per side with its heading, count and total), the asset row with its
+    named remove control, the one live region, the run bar and the result
+    frame with its focus target. Open wrapper: the format chip and the
+    search combobox feeding the shared rows, `runSignalCheck` unchanged.
+    League wrapper: the "Trading with" select and the roster drawer feeding
+    the same rows, Evaluate still a link to the proposal address. A reader
+    meets one builder with one look in both places.
+  - FOUND, FOR THE OWNER, before CK-T257 can be built. The league
+    evaluation carries only a summary grade (`SuggestionGrade` in
+    `lib/trade-finder-grade.ts`: verdict label, which side it favors,
+    confidence, trade shape, explanation, format). It has no margin and no
+    per-asset rows. `gradeAssetPairs` builds the full `BuilderView` and
+    keeps six fields of it. So the full Signal Check report under the
+    league analysis needs one of: a second grading call from the page; an
+    edit to `lib/trade-finder-grade.ts`, `lib/trade-impact/types.ts` and
+    `lib/trade-impact/evaluate.ts` (the last two are no-touch) so the one
+    run hands the whole view through; or a disclosure that shows only the
+    summary the page has. CK-T257 says to stop and report this. Not built.
+  - FOUND, FOR THE OWNER, on CK-T256. (a) `loadTradeFinderLeague`
+    (`lib/trade-finder-data.ts`), the loader the build mode uses for both
+    rosters, reads stored tables and also asks Sleeper for the NFL state
+    once (kept in memory for 60 seconds). The trade calculator makes zero
+    Sleeper requests today, so opening it in league mode adds that read,
+    against Part 4.7 as written. (b) The trade calculator has no username
+    search. The import path needs sign in and a saved handle, so the
+    signed-out reader "with a searched league" that CK-T256 describes has
+    no way to choose a league today. A guest league picker (a username
+    form, a league list, an address with `league` and `username`) has to
+    be built for it. (c) A league that is not stored returns null from the
+    loader, so a league picked by a guest may need a sync first.
+  - Reference checks: every file CK-T250 names exists at the path given.
+    `lib/trade-finder-grade.ts` is a top-level file and not under
+    `lib/trade-finder/**`, but D14 names it with the engines, so it is
+    treated as read-only.
+  The owner has seen the two findings in chat and has not decided either.
 
 ---
 
