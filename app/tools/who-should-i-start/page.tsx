@@ -112,6 +112,7 @@ import {
   type StartSitSearchParams,
 } from "./page-helpers";
 import { startSitLeagueBarAction } from "./league-bar-action";
+import { BoardHeadingFocus } from "./board-heading-focus";
 import { LeagueBar } from "@/components/cockpit/league-bar";
 import { matchViewerRoster } from "@/lib/league-viewer";
 
@@ -522,6 +523,8 @@ export default async function WhoShouldIStartPage({
             }}
           />
         </Suspense>
+
+        <BoardHeadingFocus league={firstParamValue(params.league) ?? null} />
 
         <FormatFallbackBanner fallback={reconciled.fallback} className="mt-6" />
 

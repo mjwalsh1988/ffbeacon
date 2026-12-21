@@ -18709,3 +18709,4 @@ CK Stage 1 close-out (2026-12-20)
      | spec Part 16: 21 entries added for Stage 1.
      | Final gate and re-check: see the stage report.
      | Not pushed. Stage 2 not started.
+     | later fix: the Who Should I Start Use link is now a full page load (fullNavigation), BoardHeadingFocus focuses the board heading on load, league-bar-hash-focus.tsx deleted; npm test 678 files 9,015 tests pass.

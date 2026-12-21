@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { startSitLeagueBarAction } from "./league-bar-action";
+import { focusBoardHeadingOnLoad, startSitLeagueBarAction } from "./league-bar-action";
 import { buildBoardUrl, START_SIT_BOARD_HEADING_ID, TOOL_PATH } from "./page-helpers";
 
 const LEAGUE = { sleeperLeagueId: "1180000000000000001", name: "Dynasty Dads" };
@@ -15,7 +15,15 @@ describe("startSitLeagueBarAction", () => {
     expect(action).toEqual({
       label: "Use Dynasty Dads",
       href: `${TOOL_PATH}?p=josh-allen%2Clamar-jackson&league=1180000000000000001&roster=4#start-sit-board-heading`,
+      fullNavigation: true,
     });
+  });
+
+  it("moves focus to the heading on load only for a league address ending in its fragment", () => {
+    expect(focusBoardHeadingOnLoad("118", `#${START_SIT_BOARD_HEADING_ID}`)).toBe(true);
+    expect(focusBoardHeadingOnLoad(null, `#${START_SIT_BOARD_HEADING_ID}`)).toBe(false);
+    expect(focusBoardHeadingOnLoad("118", "")).toBe(false);
+    expect(focusBoardHeadingOnLoad("118", "#other")).toBe(false);
   });
 
   it("ends the link on the board heading, so focus has a target", () => {

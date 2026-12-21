@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { LeagueBarView } from "@/lib/cockpit/league-bar";
-import { LeagueBarHashFocus } from "@/components/cockpit/league-bar-hash-focus";
 
 /**
  * The league bar's markup (CK-T140): "Working in", the league as a link, an
@@ -38,9 +37,6 @@ export function LeagueBarStrip({ view }: { view: LeagueBarView }) {
       <Link href={view.switchHref} className={`${LINK} text-base text-ink`}>
         Switch league
       </Link>
-      {/* Renders nothing. After the extra link is followed it is gone from the
-          bar, and this moves focus to the heading its fragment names. */}
-      <LeagueBarHashFocus />
     </div>
   );
 }

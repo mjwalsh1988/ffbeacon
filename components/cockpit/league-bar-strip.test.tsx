@@ -76,6 +76,21 @@ describe("LeagueBarStrip", () => {
     expect(withAction.match(/data-router-link/g)).toHaveLength(3);
   });
 
+  it("renders the Who Should I Start Use link as a plain anchor with its exact href", () => {
+    const href =
+      "/tools/who-should-i-start?p=a%2Cb&league=1312182987554557952&roster=2#start-sit-board-heading";
+    const markup = renderToStaticMarkup(
+      <LeagueBarStrip
+        view={{ ...plain, action: { label: "Use Price Check Army", href, fullNavigation: true } }}
+      />,
+    );
+    const anchor = markup.match(/<a [^>]*>Use Price Check Army<\/a>/)?.[0] ?? "";
+    expect(anchor).toContain(`href="${href.replace(/&/g, "&amp;")}"`);
+    expect(anchor).not.toContain("data-router-link");
+    expect(anchor).not.toContain("onclick");
+    expect(markup).not.toContain("<script");
+  });
+
   it("renders a full-navigation extra link as a plain anchor, same size and place", () => {
     const withAction = renderToStaticMarkup(
       <LeagueBarStrip

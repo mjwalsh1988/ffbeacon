@@ -58,5 +58,20 @@ export function startSitLeagueBarAction(input: {
     // The fragment is the board heading: once the link is followed it leaves
     // the bar, and focus lands on the board instead of nowhere.
     href: `${buildBoardUrl(TOOL_PATH, input.params, overrides)}#${START_SIT_BOARD_HEADING_ID}`,
+    // A same-path client navigation that only adds search params and a
+    // fragment was swallowed in a real browser. A full page load is not.
+    fullNavigation: true,
   };
+}
+
+/**
+ * Whether the page moves focus to the board heading when it loads: only when
+ * the address names a league and ends in the heading's fragment, which is the
+ * address the league bar's "Use {league name}" link loads.
+ */
+export function focusBoardHeadingOnLoad(
+  league: string | null | undefined,
+  hash: string,
+): boolean {
+  return Boolean(league) && hash === `#${START_SIT_BOARD_HEADING_ID}`;
 }
