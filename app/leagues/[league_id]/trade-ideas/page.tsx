@@ -9,6 +9,8 @@ import { idpEnabledFrom } from "@/lib/power-pulse/default-settings";
 import { idpReadsFor } from "@/lib/power-pulse/idp-reads";
 import { resolveSleeperViewer } from "@/lib/sleeper-handle/resolve";
 import { viewerLinkUsername } from "@/lib/sleeper-handle/types";
+import { managerPulseHref } from "@/lib/manager-pulse-href";
+import { loadSiteLayout } from "@/lib/site-layout/settings";
 import {
   leagueHref as buildLeagueHref,
   leagueHrefWithParams,
@@ -1509,7 +1511,7 @@ function YourTeamSkeleton() {
  * Sleeper Leagues or from a search carries the handle and skips this entirely;
  * a cold link does not, so it asks once and remembers through the URL.
  */
-function TeamChooser({
+async function TeamChooser({
   teams,
   sleeperLeagueId,
   linkUsername,
@@ -1522,6 +1524,9 @@ function TeamChooser({
   /** Carried through the answer, so picking a team does not also switch tab. */
   mode?: TradeIdeasMode;
 }) {
+  // CK-T225: a scouting link beside each team, behind the league jobs switch.
+  // The layout read is cached per request.
+  const showScouting = (await loadSiteLayout()).cockpit.leagueJobs;
   return (
     <Panel eyebrow="First" title="Which team is yours?">
       <p className="text-sm leading-relaxed text-ink-muted">
@@ -1532,8 +1537,9 @@ function TeamChooser({
           const qs = new URLSearchParams({ roster: String(team.rosterId) });
           if (mode) qs.set("mode", mode);
           if (linkUsername) qs.set("username", linkUsername);
+          const scoutingHref = showScouting ? managerPulseHref(team.ownerHandle) : null;
           return (
-            <li key={team.rosterId}>
+            <li key={team.rosterId} className={scoutingHref ? "flex flex-wrap items-center gap-x-4" : undefined}>
               <Link
                 href={leagueHrefWithParams(sleeperLeagueId, "/trade-ideas", qs)}
                 className="flex min-h-11 items-center border-b border-line-soft py-2 text-sm font-semibold text-ink transition-colors hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
@@ -1542,6 +1548,11 @@ function TeamChooser({
                     is one line rather than two. */}
                 <span>{team.teamName}</span>
               </Link>
+              {scoutingHref && (
+                <Link href={scoutingHref} className="ss-link inline-flex min-h-11 min-w-11 items-center text-sm">
+                  Scouting report for {team.teamName}
+                </Link>
+              )}
             </li>
           );
         })}

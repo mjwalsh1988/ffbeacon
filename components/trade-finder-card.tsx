@@ -17,6 +17,7 @@ import { PLAYER_PHOTO_RADIUS, PlayerHeadshot } from "@/components/player-headsho
 import { SignalCheckNote } from "@/components/trade-ideas/signal-check-note";
 import { ordinal } from "@/components/league-schedule/format";
 import { leagueHrefWithParams } from "@/lib/league-links";
+import { managerPulseHref } from "@/lib/manager-pulse-href";
 import { valueMarginOf } from "@/lib/trade-finder/value-margin";
 import type { SimulatedFigures } from "@/lib/trade-impact/simulated";
 import { PositionChip } from "@/components/position-chip";
@@ -28,18 +29,6 @@ import {
   type TradeSuggestion,
 } from "@/lib/trade-finder/types";
 import type { SuggestionGrade } from "@/lib/trade-finder-grade";
-
-/**
- * Sleeper's own handle grammar (lowercase alphanumeric plus underscore, 1-32
- * chars), copied rather than imported from lib/manager-pulse/discover.ts.
- * This card is bundled into a client component
- * (components/trade-finder.tsx), and that module pulls in lib/sleeper.ts,
- * server-side fetch plumbing with no reason to ship to a browser for one
- * regex test. `ownerHandle` is our own synced Sleeper username, not raw
- * input from a stranger, so this is a display guard, not a security
- * boundary; the URL is still built with `encodeURIComponent`.
- */
-const HANDLE_PATTERN = /^[a-z0-9_]{1,32}$/;
 
 /**
  * One suggested trade, rendered.
@@ -253,12 +242,11 @@ export function TradeFinderCard({
         <p className="mt-2 text-xs leading-relaxed text-ink-muted">
           <span className="sr-only">Manager Pulse: </span>
           {suggestion.tendencyNotes.join(" ")}
-          {suggestion.counterparty.ownerHandle &&
-            HANDLE_PATTERN.test(suggestion.counterparty.ownerHandle) && (
+          {managerPulseHref(suggestion.counterparty.ownerHandle) && (
               <>
                 {" "}
                 <Link
-                  href={`/tools/manager-pulse/${encodeURIComponent(suggestion.counterparty.ownerHandle)}`}
+                  href={managerPulseHref(suggestion.counterparty.ownerHandle) ?? ""}
                   aria-label={`Full Manager Pulse report for ${suggestion.counterparty.teamName}`}
                   className="inline-flex min-h-11 items-center font-semibold text-accent underline-offset-2 hover:underline"
                 >
