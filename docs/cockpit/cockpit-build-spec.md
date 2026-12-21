@@ -1317,6 +1317,19 @@ what was done, and whether the owner has seen it.
   `lib/league-manager-ledger.ts`, `lib/league-matchups.ts`,
   `lib/league-power-pulse.ts`, `lib/league-power-rankings.ts`,
   `lib/positional-war/share.ts`. No behavior change.
+- 2026-12-21, Stage 1, after it went live: the home page outage. The home
+  page failed for every reader after the Stage 1 deployment. Vercel's data
+  cache survives a deployment, the cached site layout was written by the
+  older code and had no `cockpit` key, and `app/page.tsx` read the member
+  home switch from it bare. Fixed in commit 51d9cad
+  (`lib/site-layout/settings.ts`): the `unstable_cache` key carries a shape
+  version (`shape-2`), and the cached value is merged over the defaults again
+  through `mergeSiteLayout` before any page reads it. A local build cannot
+  catch this, because its data cache starts empty. Rule for every later
+  stage: a change that adds or renames a key on an object read through
+  `unstable_cache` versions that cache key and normalizes the value after
+  reading it, and the stage report says what was checked. The owner has seen
+  it. `progress.md` entry INC-1221-01.
 
 ---
 
