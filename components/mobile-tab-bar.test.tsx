@@ -1,7 +1,14 @@
-import { describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
-const state = vi.hoisted(() => ({ pathname: "/" }));
+const state = vi.hoisted(() => ({
+  pathname: "/",
+  search: "",
+  forbidSearch: false,
+  menuOpen: false,
+}));
 
 vi.mock("next/link", () => ({
   default: ({
@@ -20,11 +27,15 @@ vi.mock("next/link", () => ({
 
 vi.mock("next/navigation", () => ({
   usePathname: () => state.pathname,
+  useSearchParams: () => {
+    if (state.forbidSearch) throw new Error("useSearchParams called");
+    return new URLSearchParams(state.search);
+  },
 }));
 
 vi.mock("@/components/app-shell/sidebar-state", () => ({
   useMobileNav: () => ({
-    mobileOpen: false,
+    mobileOpen: state.menuOpen,
     setMobileOpen: () => {},
     menuTriggerRef: { current: null },
   }),
@@ -72,6 +83,119 @@ describe("MobileTabBar", () => {
     expect(html.replace("My cockpit", "Home")).toBe(
       renderToStaticMarkup(<MobileTabBar />),
     );
+  });
+
+  describe("league job tabs (CK-T205)", () => {
+    const SITE_TABS = [
+      { href: "/", text: "Home" },
+      { href: "/rankings", text: "Rankings" },
+      { href: "/tools", text: "Tools" },
+      { href: "/tools/league-pulse", text: "Leagues" },
+    ];
+    const render = (path: string, search = "", props = {}) => {
+      state.pathname = path;
+      state.search = search;
+      return renderToStaticMarkup(<MobileTabBar leagueJobs {...props} />);
+    };
+    const currentText = (html: string) =>
+      [...html.matchAll(/<a [^>]*aria-current="page"[^>]*>([^<]*)<\/a>/g)].map(
+        (m) => m[1],
+      );
+
+    beforeEach(() => {
+      state.pathname = "/";
+      state.search = "";
+      state.forbidSearch = false;
+      state.menuOpen = false;
+    });
+
+    it("switch off inside a league is today's four tabs", () => {
+      state.pathname = "/leagues/123/matchups";
+      const html = renderToStaticMarkup(<MobileTabBar />);
+      expect(tabs(html)).toEqual(SITE_TABS);
+      expect(html).toContain('aria-label="Main tabs"');
+    });
+
+    it("switch on outside a league is today's four tabs", () => {
+      const html = render("/rankings");
+      expect(tabs(html)).toEqual(SITE_TABS);
+      expect(html).toContain('aria-label="Main tabs"');
+    });
+
+    it("switch on inside a league is five job links plus Menu", () => {
+      const html = render("/leagues/123/matchups");
+      expect(html).toContain('aria-label="League jobs"');
+      expect(tabs(html)).toEqual([
+        { href: "/leagues/123/matchups", text: "This week" },
+        { href: "/leagues/123/waivers", text: "Waivers" },
+        { href: "/leagues/123/trade-ideas", text: "Trades" },
+        { href: "/leagues/123?tab=overview", text: "League" },
+        { href: "/leagues/123/blueprint", text: "My team" },
+      ]);
+      expect(html).toMatch(/<button[^>]*>Menu<\/button>/);
+    });
+
+    it("keeps a ?username= handle on every job link", () => {
+      const html = render("/leagues/123/matchups", "username=bob");
+      expect(tabs(html).map((t) => t.href)).toEqual([
+        "/leagues/123/matchups?username=bob",
+        "/leagues/123/waivers?username=bob",
+        "/leagues/123/trade-ideas?username=bob",
+        "/leagues/123?username=bob&amp;tab=overview",
+        "/leagues/123/blueprint?username=bob",
+      ]);
+    });
+
+    it.each([
+      ["/leagues/123", "", "League"],
+      ["/leagues/123", "tab=teams", "League"],
+      ["/leagues/123/matchups", "", "This week"],
+      ["/leagues/123/matchups/4", "", "This week"],
+      ["/leagues/123/trade-ideas", "", "Trades"],
+      ["/leagues/123/trade-ideas", "mode=build", "Trades"],
+      ["/leagues/123/blueprint", "", "My team"],
+      ["/leagues/123/review", "", "My team"],
+      ["/leagues/123/teams/3", "", "League"],
+    ])("marks the current job for %s ?%s as %s", (path, search, job) => {
+      expect(currentText(render(path, search))).toEqual([job]);
+    });
+
+    it("marks no job current while the menu drawer is open", () => {
+      state.menuOpen = true;
+      expect(currentText(render("/leagues/123/matchups"))).toEqual([]);
+      state.menuOpen = false;
+    });
+
+    it("uses a plain anchor for the League job on the overview", () => {
+      const html = render("/leagues/123");
+      expect(html).toContain('href="/leagues/123?tab=overview"');
+    });
+
+    it("tells a guest which jobs need a free account", () => {
+      const html = render("/leagues/123/matchups", "", { guest: true });
+      const texts = tabs(html).map((t) => t.text);
+      expect(texts).toContain("Trades, free account");
+      expect(tabs(render("/leagues/123/matchups")).map((t) => t.text)).not.toContain(
+        "Trades, free account",
+      );
+    });
+
+    it("the fallback form never reads the query string", () => {
+      state.forbidSearch = true;
+      for (const path of ["/", "/leagues/123/matchups"]) {
+        state.pathname = path;
+        expect(() => renderToStaticMarkup(<MobileTabBar />)).not.toThrow();
+        expect(tabs(renderToStaticMarkup(<MobileTabBar />))).toEqual(SITE_TABS);
+      }
+    });
+
+    it("mobile-tab-bar.tsx does not contain the text useSearchParams", () => {
+      const source = readFileSync(
+        join(process.cwd(), "components", "mobile-tab-bar.tsx"),
+        "utf8",
+      );
+      expect(source).not.toContain("useSearchParams");
+    });
   });
 
   it("marks one tab current off the pathname", () => {

@@ -5,6 +5,8 @@ import {
   defaultSectionFor,
   jobForLeaguePath,
   jobForTab,
+  jobLinkLabel,
+  jobNeedsAccount,
   sectionForLeaguePath,
   sectionsForJob,
 } from "./jobs";
@@ -15,6 +17,7 @@ import {
   leagueNavItem,
   leagueTabHref,
 } from "./nav-items";
+import { LOCKED_LEAGUE_ROUTES } from "@/lib/league-locked-pages";
 
 describe("the league job table", () => {
   it("has the five jobs with the exact labels, in order", () => {
@@ -176,5 +179,27 @@ describe("jobForLeaguePath", () => {
 
   it("puts a route it does not know under League", () => {
     expect(jobForLeaguePath("/leagues/1/something-else")).toBe("league");
+  });
+});
+
+describe("jobs a signed-out reader needs an account for", () => {
+  it("reads the lock from the one list of locked routes", () => {
+    expect(jobNeedsAccount("week")).toBe(true);
+    expect(jobNeedsAccount("trades")).toBe(true);
+    expect(jobNeedsAccount("team")).toBe(true);
+    // Overview is public, so the League job never asks for an account.
+    expect(jobNeedsAccount("league")).toBe(false);
+    // Waivers follows its route: locked once the route is in the list.
+    expect(jobNeedsAccount("waivers")).toBe(LOCKED_LEAGUE_ROUTES.includes("waivers"));
+  });
+
+  it("says free account in the link text for a guest, on locked jobs only", () => {
+    const labels = (guest: boolean) => LEAGUE_JOBS.map((job) => jobLinkLabel(job, guest));
+    expect(labels(false)).toEqual(["This week", "Waivers", "Trades", "League", "My team"]);
+    const guest = labels(true);
+    expect(guest[0]).toBe("This week, free account");
+    expect(guest[2]).toBe("Trades, free account");
+    expect(guest[3]).toBe("League");
+    expect(guest[4]).toBe("My team, free account");
   });
 });

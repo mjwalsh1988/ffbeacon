@@ -18,6 +18,11 @@
  * components/mobile-tab-bar-slot.tsx inside Suspense, with this bar and its
  * default label as the fallback, so the first paint never waits on a session
  * read. Only the label changes; the link and the current-tab rule do not.
+ *
+ * Inside a league, with `leagueJobs` on, the four site tabs become the five
+ * league jobs (components/mobile-league-job-tabs.tsx) and Menu stays. That
+ * child is the only code that reads the query string; this file must never
+ * read it, because it is also the Suspense fallback.
  */
 
 import Link from "next/link";
@@ -25,6 +30,8 @@ import type { Route } from "next";
 import { usePathname } from "next/navigation";
 import { useMobileNav } from "@/components/app-shell/sidebar-state";
 import { HOME_NAV_LABEL } from "@/lib/cockpit/home-label";
+import { jobForLeaguePath } from "@/components/league-shell/jobs";
+import { JOB_TAB, MobileLeagueJobTabs } from "@/components/mobile-league-job-tabs";
 
 type Tab = { label: string; href: Route; match: (path: string) => boolean };
 
@@ -53,44 +60,61 @@ const TAB =
 
 export function MobileTabBar({
   homeLabel = HOME_NAV_LABEL,
+  leagueJobs = false,
+  guest = false,
 }: {
   /** The Home tab's label. Defaults to "Home". */
   homeLabel?: string;
+  /** The admin switch layout.cockpit.leagueJobs. Inside a league it swaps the
+   *  four site tabs for the five league jobs (CK-T205). The Suspense fallback
+   *  never passes it. */
+  leagueJobs?: boolean;
+  /** A signed-out reader: job labels that open a locked page say so. */
+  guest?: boolean;
 }) {
   const pathname = usePathname() ?? "/";
   const { mobileOpen, setMobileOpen, menuTriggerRef } = useMobileNav();
+  const jobMode = leagueJobs && jobForLeaguePath(pathname, null) !== null;
+  // The job bar can grow for a guest's longer labels, so its spacer does too.
+  const spacer = jobMode && guest
+    ? "h-[calc(72px+3px+env(safe-area-inset-bottom))]"
+    : "h-[calc(56px+3px+env(safe-area-inset-bottom))]";
 
   return (
     <div className="lg:hidden">
-      <div aria-hidden="true" className="h-[calc(56px+3px+env(safe-area-inset-bottom))]" />
+      <div aria-hidden="true" className={spacer} />
       <nav
-        aria-label="Main tabs"
+        aria-label={jobMode ? "League jobs" : "Main tabs"}
         className="fixed inset-x-0 bottom-0 z-40 flex border-t border-line bg-ground pb-[env(safe-area-inset-bottom)]"
       >
-        {TABS.map((tab) => {
-          const current = !mobileOpen && tab.match(pathname);
-          return (
-            <Link
-              // Keyed on the link, which never changes, not on the label,
-              // which can.
-              key={tab.href}
-              href={tab.href}
-              aria-current={current ? "page" : undefined}
-              className={`${TAB} ${
-                current ? "border-accent text-accent" : "border-transparent text-ink"
-              }`}
-            >
-              {tab.href === HOME_HREF ? homeLabel : tab.label}
-            </Link>
-          );
-        })}
+        {jobMode ? (
+          <MobileLeagueJobTabs menuOpen={mobileOpen} guest={guest} />
+        ) : (
+          TABS.map((tab) => {
+            const current = !mobileOpen && tab.match(pathname);
+            return (
+              <Link
+                // Keyed on the link, which never changes, not on the label,
+                // which can.
+                key={tab.href}
+                href={tab.href}
+                aria-current={current ? "page" : undefined}
+                className={`${TAB} ${
+                  current ? "border-accent text-accent" : "border-transparent text-ink"
+                }`}
+              >
+                {tab.href === HOME_HREF ? homeLabel : tab.label}
+              </Link>
+            );
+          })
+        )}
         <button
           ref={menuTriggerRef}
           type="button"
           onClick={() => setMobileOpen(true)}
           aria-expanded={mobileOpen}
           aria-haspopup="dialog"
-          className={`${TAB} ${
+          className={`${jobMode ? JOB_TAB : TAB} ${
             mobileOpen ? "border-accent text-accent" : "border-transparent text-ink"
           }`}
         >

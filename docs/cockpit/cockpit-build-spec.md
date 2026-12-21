@@ -1549,6 +1549,44 @@ what was done, and whether the owner has seen it.
   M8, the first part of M7 and the CK-T222 correction. The baseline it took
   has the parity figures, the FAAB row and the Sleeper call counts but not
   the tool matrix. `progress.md`, entry "CK Stage 2 baseline".
+- 2026-12-21, Stage 2, session 3, baseline. The scratch notes from session 2
+  did hold the first Trade Ideas proposal and the Positional WAR top rows, so
+  only the tool matrix and the Who Should I Start row were missing. Both were
+  taken on a fresh build before any screen changed. `progress.md`, entry "CK
+  Stage 2 session 3 start". Baseline facts: the share image addresses are
+  under `/api/og/`, and no page has an `/opengraph-image` route; the Review
+  page's h1 is "Personal Team Review"; Who Should I Start shows nothing
+  league-specific on its board in league mode.
+- 2026-12-21, Stage 2, CK-T202 (M7), finished. 60 files moved onto the
+  builders with one test row per moved link. Two builders were added:
+  `leagueOpenHref` (the league list link, five former copies) and
+  `leagueSectionHref`. Not moved: `lib/trade-impact/proposal-url.ts`
+  (no-touch), the API fetch addresses, the relay's absolute addresses, the
+  sleeper.com link, and the league id inside an admin error message.
+- 2026-12-21, Stage 2, the display name as `?username=` (the CK-T115 entry
+  above). Decided in the link work: League Pulse passes
+  `viewerLinkUsername(viewer)` to its league list and
+  `/my-beacon/sleeper-leagues` passes null. A member on a saved handle gets
+  clean Open links, and a reader who arrived on `?username=` keeps that
+  handle, never a display name. This changes an address a reader can see with
+  every switch off. For the stage report.
+- 2026-12-21, Stage 2, CK-T232, the format check, reported to the owner as D8
+  requires. Brooklyn 99 Redraft scores half a point per reception with a
+  half-point tight end bonus. Its stored `format_config_id` is "Redraft 1QB
+  Half PPR"; `resolveLeagueContext` shows the league as "Redraft Half PPR
+  TEP" and takes values from "Redraft 1QB PPR TEP". So the FAAB path and the
+  league pages match this league to two different formats. Price Check Army
+  and RIP Ned Stark agree on both sides. Owner's answer, 2026-12-21: always
+  show the league's true scoring, never change what is priced, and say in
+  plain words when values come from a closest match. Built that way: the
+  Waivers route prices through the FAAB actions with the stored format, names
+  that format on the page, and the masthead's closest-match notice was
+  reworded. Which of the two matches is right for a half PPR league with a
+  tight end bonus is still the owner's to decide; unifying them changes a
+  number.
+- 2026-12-21, Stage 2, CK-T225 and CK-T240. The spec does not put the
+  scouting links or the Who Should I Start action behind a switch. Both are
+  behind `cockpit.leagueJobs`, so the stage ships dark.
 
 ---
 

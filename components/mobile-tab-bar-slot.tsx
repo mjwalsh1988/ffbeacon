@@ -27,6 +27,8 @@ export async function MobileTabBarSlot() {
           viewer.isAuthenticated,
           layout.cockpit.memberHome,
         )}
+        leagueJobs={layout.cockpit.leagueJobs}
+        guest={!viewer.isAuthenticated}
       />
     );
   } catch {

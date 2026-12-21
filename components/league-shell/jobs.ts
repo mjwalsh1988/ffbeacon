@@ -15,6 +15,7 @@
  */
 
 import type { NavIconName } from "@/components/app-shell/nav-icons";
+import { LOCKED_LEAGUE_ROUTES } from "@/lib/league-locked-pages";
 import type { LeagueTabId } from "./nav-items";
 
 export type LeagueJobId = "week" | "waivers" | "trades" | "league" | "team";
@@ -187,4 +188,24 @@ export function sectionForLeaguePath(
   // names it.
   if (segment === "trade") return null;
   return LEAGUE_JOBS.flatMap((job) => job.sections).find((id) => id === segment) ?? null;
+}
+
+/**
+ * Whether a signed-out reader gets the sign-in notice on a job's landing
+ * section. Read from the one list of locked routes
+ * (lib/league-locked-pages.ts), so a route that becomes locked or public
+ * changes the menu with no second edit. Overview and Teams are views of the
+ * league root, which is public.
+ */
+export function jobNeedsAccount(jobId: LeagueJobId): boolean {
+  return LOCKED_LEAGUE_ROUTES.includes(defaultSectionFor(jobId));
+}
+
+/**
+ * A job's link text for this reader (CK-T203, spec Part 11). A guest sees
+ * "free account" on a job that opens on a locked page. It is ordinary visible
+ * text and so part of the link's accessible name, never an icon alone.
+ */
+export function jobLinkLabel(job: LeagueJob, guest: boolean): string {
+  return guest && jobNeedsAccount(job.id) ? `${job.label}, free account` : job.label;
 }
