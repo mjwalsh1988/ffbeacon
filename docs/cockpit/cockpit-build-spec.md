@@ -1497,9 +1497,12 @@ what was done, and whether the owner has seen it.
   inline mastheads differ visibly from `leagueMastheadProps`: "N/A" against
   "Not available", and a local relative time ("12 seconds ago", "never")
   against `lib/datetime` ("just now", "n/a"). M8 is therefore not a silent
-  swap. Write the characterization tests first, keep each page's visible
-  text as it is today, and report the two wordings to the owner to choose
-  one.
+  swap. Owner decision 2026-12-21: all thirteen league pages use the
+  helper's wording, "Not available" (a screen reader spells out "N/A") and
+  the site-wide `lib/datetime` relative time ("just now"). A league that has
+  never been updated reads "never" on every page, Lineups included, which
+  has no fallback today. Write the characterization tests first so these
+  are the only visible changes M8 makes, and name them in the stage report.
 
 ---
 
