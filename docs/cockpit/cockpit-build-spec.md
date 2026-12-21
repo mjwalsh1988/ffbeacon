@@ -1173,6 +1173,100 @@ what was done, and whether the owner has seen it.
   snapshot (`on_the_clock_draft_snapshots`, `on_the_clock_pick_snapshots`).
   The baseline pass created one for draft 1401337308023656448. Left in place:
   it is what any reader opening that draft would have created.
+- 2026-12-20, Stage 1, task ids. The merges were built under these ids:
+  CK-T110 is M1, CK-T111 is M2, CK-T112 is M3, CK-T113 is M4, CK-T114 is M5
+  with M10, CK-T115 is M6. The entry above that says "CK-T113 (M3)" means
+  CK-T112. In the stage report.
+- 2026-12-20, CK-T003. The by-hand test was run at the start of Stage 1 with
+  the owner's go-ahead: the member home switch was saved on and then off, and
+  the stored row followed both times. The first "Save layout" rewrote the
+  whole stored settings row into the form's normalized shape. The old content
+  was not captured; the tool order, section order and home cards read as
+  expected afterward. In the stage report.
+- 2026-12-20, CK-T101. `lib/database.types.ts` got only the generator's three
+  lines for the new column. A full regeneration changes 391 jsonb column types
+  to `NonNullable<Json>` and breaks typecheck in 55 files, many of them
+  no-touch. Owner decision pending.
+- 2026-12-20, CK-T104. The spec has `LeagueShell` mount the remember piece
+  when the page matched a roster. Only 2 of the 13 league pages have a matched
+  roster at the shell call, so a server slot does the match itself from the
+  stored rosters, and the action repeats the check before it writes. In the
+  stage report.
+- 2026-12-20, CK-T111 (M2), no-touch file. `lib/faab/multi-league.ts` changed
+  in one place, the body of one find callback plus its import, in its own
+  commit, as Part 5 allows. `npm run verify:idp-invariant` passed after it.
+- 2026-12-20, CK-T112 (M3). Two differences no reader can see: the log line
+  on a failed claim is now "[rate-limit] claim failed for bucket {bucket}",
+  and the made-up internal URL handed to the actor resolver changed. The actor
+  key is the same, pinned by test.
+- 2026-12-20, CK-T114 (M5, M10). Moving the Free Agent Finder and the trade
+  import panel onto `SleeperHandleGate` put the save notice under their
+  sign-in cards, where neither had it before. The gate gained one optional
+  prop, `changeLabel`. In the stage report.
+- 2026-12-20, CK-T115 (M6). Only the Free Agent Finder was changed.
+  `/my-beacon/sleeper-leagues` and League Pulse still pass the display name
+  as `?username=` on their league links, by instruction. That is for the
+  Stage 2 link builder.
+- 2026-12-20, CK-T130. `/my-beacon/sleeper-leagues` still shows a failed
+  Sleeper league request as "No active leagues found", by instruction: the
+  page was to stay exactly as it was. The shared loader does keep failed
+  apart from empty, and the cockpit home uses that. The guard allow-list
+  entry for the page was replaced by one for `lib/cockpit/member-leagues.ts`
+  (the single edit Part 14, G2 names).
+- 2026-12-20, CK-T132. Two strings the spec left open were chosen in the
+  build: the masthead kicker reads "My cockpit", and the failed handle card
+  says "Using FF Beacon as". OWNER CHECK D6 (no redirect for a member in one
+  league) was built as written and still awaits the owner.
+- 2026-12-20, CK-T133. The phase tag reads "Week {n}" for every league in
+  season, including a league in its playoffs that My Beacon labels "Post
+  Season" (seen in the browser pass, "Week 15"). The spec lists four strings
+  and none is a playoffs phase, so nothing was changed. Sleeper's league
+  object does carry `status: "post_season"` and
+  `settings.playoff_week_start` if the owner wants a fifth string.
+- 2026-12-20, CK-T134 and CK-T140. The Suspense boundaries around the phone
+  tab bar and the league bar add React comment markers to a guest's HTML.
+  Nothing visible changes and the text is the same.
+- 2026-12-20, Stage 1, tool matrix. The matrix rows were run as one group
+  pass after all the tasks and one more after the review fixes, not after
+  each single merge. In the stage report.
+- 2026-12-20, Stage 1 review, league bar. Stricter than Part 7.6: the bar
+  shows only while the saved handle's Sleeper user id holds a roster in the
+  current league by the stored rosters, so a member who left the league, or a
+  handle saved with no Sleeper user id, gets no bar. The "Use {league name}"
+  links end in a fragment naming a heading, so focus has a target.
+- 2026-12-20, Stage 1 browser pass, FAAB "Use {league name}". Pressed on the
+  production build, the link did nothing: the address, the page and the
+  highlight stayed as they were, while opening the same address directly
+  worked. The FAAB code has no router call, no history write and nothing that
+  cancels the click, and the panel does handle the param changing, so the
+  cause was not found by reading. The link is now a plain anchor (a full page
+  load), and the panel focuses its heading on load for that address. Who
+  Should I Start keeps its client-side link, which worked. Needs a browser
+  re-check.
+- 2026-12-20, Stage 1 browser pass, FAAB `?league=`. CK-T142 hid the "Use"
+  link whenever the page had a valid league param, so `?league=999` hid it
+  while `?league=abc` kept it. Now the link is hidden only when the param
+  equals the member's current league id. Every other value shows it.
+- 2026-12-20, Stage 1 browser pass, home page. The review fix that started
+  the session read beside the content reads ran it for every request with an
+  auth cookie, switch on or off. The page now reads the cached layout first
+  and asks the session only with the switch on and the cookie present, still
+  beside the content read. With the switch off the page makes no session read
+  of its own.
+- 2026-12-20, existing fault, found and not fixed. `bookmarks_bar_enabled`
+  on `user_preferences` has no write grant for `authenticated`, though
+  `app/actions/bookmarks.ts` upserts it through the session client. Outside
+  the cockpit's scope. Owner has not seen it.
+- 2026-12-20, existing, found and not changed. `user_preferences` keeps the
+  default DELETE and TRUNCATE table grants to `anon` and `authenticated`.
+  Row level security still applies to DELETE. Owner has not seen it.
+- 2026-12-20, CK-T130 and CK-T132. A handle saved before migration 0268 with
+  no stored Sleeper id makes two Sleeper requests on the member home (the id
+  lookup, then the league list), one more than the spec's "at most one".
+  The id is stored after the first visit, so it happens once per such member.
+- 2026-12-20, Stage 1, not checked in a browser. The "signed in with no
+  handle saved" state of the member home is covered by tests only: the owner
+  account has a handle saved and the pass did not remove it.
 
 ---
 
