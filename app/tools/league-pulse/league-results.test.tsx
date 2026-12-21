@@ -1,0 +1,121 @@
+import { describe, expect, it, vi } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+
+/**
+ * Pins what the league table renders, for both variants, as static markup.
+ *
+ * Committed BEFORE the phase tag prop was added (CK-T133), passing against the
+ * component as it was. The snapshots must keep passing unchanged: with no
+ * phase prop the public and dashboard output is exactly what it was.
+ */
+
+vi.mock("@/app/my-beacon/actions", () => ({
+  setFeaturedLeague: vi.fn(),
+  setLeagueShownOnProfile: vi.fn(),
+}));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => "/",
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+import type { SleeperLeague } from "@/lib/sleeper";
+import { IDLE_BULK_SYNC_STATE } from "@/lib/league-bulk-sync-types";
+import { LeagueResults } from "./league-results";
+
+const leagues: SleeperLeague[] = [
+  {
+    league_id: "101",
+    name: "Dynasty In Season",
+    season: "2026",
+    sport: "nfl",
+    status: "in_season",
+    total_rosters: 12,
+    settings: { leg: 7, type: 2 },
+  },
+  {
+    league_id: "102",
+    name: "Redraft Drafting",
+    season: "2026",
+    sport: "nfl",
+    status: "drafting",
+    total_rosters: 10,
+    settings: { type: 0 },
+  },
+  {
+    league_id: "103",
+    name: "Keeper Pre Draft",
+    season: "2026",
+    sport: "nfl",
+    status: "pre_draft",
+    total_rosters: 14,
+    settings: { type: 1 },
+  },
+  {
+    league_id: "104",
+    name: "Finished League",
+    season: "2026",
+    sport: "nfl",
+    status: "complete",
+    total_rosters: 8,
+  },
+  {
+    league_id: "105",
+    name: "Playoff League",
+    season: "2026",
+    sport: "nfl",
+    status: "post_season",
+    total_rosters: 12,
+    settings: { leg: 16 },
+  },
+  {
+    league_id: "106",
+    name: "Odd Status League",
+    season: "2026",
+    sport: "nfl",
+    status: "something_else",
+    total_rosters: 12,
+  },
+];
+
+describe("LeagueResults without a phase prop", () => {
+  it("renders the public variant as it always has", () => {
+    const html = renderToStaticMarkup(
+      <LeagueResults leagues={leagues} season="2026" sleeperUsername="beacon" />,
+    );
+    expect(html).toContain("Dynasty In Season");
+    expect(html).toContain("In Season");
+    expect(html).toMatchSnapshot();
+  });
+
+  it("renders the dashboard variant as it always has", () => {
+    const html = renderToStaticMarkup(
+      <LeagueResults
+        variant="dashboard"
+        leagues={leagues}
+        season="2026"
+        sleeperUsername="beacon"
+        featuredLeagueId="101"
+        shownLeagueIds={["101", "102"]}
+        bulkSync={IDLE_BULK_SYNC_STATE}
+      />,
+    );
+    expect(html).toContain("Dynasty In Season");
+    expect(html).toContain("In Season");
+    expect(html).toMatchSnapshot();
+  });
+
+  it("renders the dashboard variant with clean links as it always has", () => {
+    const html = renderToStaticMarkup(
+      <LeagueResults
+        variant="dashboard"
+        leagues={leagues}
+        season="2026"
+        sleeperUsername={null}
+        bulkSync={IDLE_BULK_SYNC_STATE}
+      />,
+    );
+    expect(html).toMatchSnapshot();
+  });
+});
