@@ -9,6 +9,8 @@ import { FaabForm } from "./faab-form";
 import { loadFaabCalculatorData } from "./calculator-data";
 import { ThisWeekWireForReader } from "./this-week";
 import { parseManualSeed } from "./manual-setup";
+import { faabLeagueBarAction, parseFaabLeagueParam } from "./league-param";
+import { LeagueBar } from "@/components/cockpit/league-bar";
 import { seasonOptions } from "./season-options";
 import { WrittenSections } from "./written-sections";
 import { MarketStats } from "./market-stats";
@@ -58,9 +60,16 @@ export default async function FaabPage({
     start?: string | string[];
     alive?: string | string[];
     danger?: string | string[];
+    /**
+     * A Sleeper league id, digits only. When it is one of the reader's own
+     * leagues the league panel highlights it; it is never chosen for them.
+     * Anything else is ignored.
+     */
+    league?: string | string[];
   }>;
 }) {
   const params = await searchParams;
+  const leagueParam = parseFaabLeagueParam(params.league);
   const manualSeed = parseManualSeed(params);
   const data = await loadFaabCalculatorData(params);
   const {
@@ -115,6 +124,16 @@ export default async function FaabPage({
             chips={mastheadChips}
           />
           }
+          // The league bar (CK-T142). Nothing at all for a guest, a member
+          // with no current league, or with the member home switch off.
+          leagueBar={
+            <Suspense fallback={null}>
+              <LeagueBar
+                resolveAction={(league) => faabLeagueBarAction({ leagueParam, league })}
+              />
+            </Suspense>
+          }
+          preferredLeagueId={leagueParam}
           players={players}
           formatName={format?.display_name ?? "default format"}
           rankingsSourceName={rankingsSourceName}

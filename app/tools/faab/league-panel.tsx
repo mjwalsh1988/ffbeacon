@@ -44,6 +44,7 @@ import { useStepScroll } from "@/lib/use-step-scroll";
 import { trackEvent } from "@/lib/analytics";
 import { BidResult, viewFromLeagueReport } from "./bid-result";
 import { analyticsBid, liveMessage, winPercent } from "./bid-view";
+import { pickLeagueAfterLookup, preferredLeagueInList } from "./league-pick";
 import { PlayerCombobox, type FaabPlayer } from "./player-combobox";
 import type {
   GoalKey,
@@ -111,6 +112,13 @@ type Props = {
    * /tools/faab/guillotine.
    */
   pagePath?: string;
+  /**
+   * A league id from the page URL (?league=, digits only, parsed on the
+   * server). When it is one of the leagues the lookup returns, that league is
+   * highlighted in place of the default first pick. Highlighted only: the
+   * reader still presses "Use this league". Any other id does nothing.
+   */
+  preferredLeagueId?: string | null;
 };
 
 /** Who a lookup should run for, decided by the gate rather than by a form. */
@@ -127,6 +135,7 @@ export function LeaguePanel({
   formatSlug,
   sourceSlug,
   pagePath = "/tools/faab",
+  preferredLeagueId = null,
 }: Props) {
   const ids = useId();
   const router = useRouter();
@@ -197,6 +206,22 @@ export function LeaguePanel({
   const [pricing, startPricing] = useTransition();
   const [report, setReport] = useState<LeagueFaabReport | null>(null);
   const [bidError, setBidError] = useState<string | null>(null);
+
+  // The league in the page URL can change while this panel stays mounted: the
+  // league bar's "Use {league name}" link is a navigation to the same page.
+  // When it does and the leagues are already loaded, move the highlight the
+  // same way a reader picking that league in the list would. State adjusted
+  // during render, not in an effect, and nothing is committed.
+  const [appliedPreferredLeagueId, setAppliedPreferredLeagueId] = useState(preferredLeagueId);
+  if (appliedPreferredLeagueId !== preferredLeagueId) {
+    setAppliedPreferredLeagueId(preferredLeagueId);
+    const preferred = preferredLeagueInList(leagues, preferredLeagueId);
+    if (preferred && preferred !== selectedLeagueId) {
+      setSelectedLeagueId(preferred);
+      setReport(null);
+      setBidError(null);
+    }
+  }
   /**
    * Which question the reader is asking of the answer on screen.
    *
@@ -437,16 +462,16 @@ export function LeaguePanel({
       setCardMessage(
         `Loaded ${result.leagues.length} league${result.leagues.length === 1 ? "" : "s"}.`,
       );
-      const first = result.leagues.find((l) => l.synced && l.rosterId !== null);
-      setSelectedLeagueId(first?.sleeperLeagueId ?? "");
+      // The first usable league, or the league named in the page URL when it
+      // is one of these (league-pick.ts). That league is highlighted only.
+      const pick = pickLeagueAfterLookup(result.leagues, preferredLeagueId);
+      setSelectedLeagueId(pick.selectedLeagueId);
       // A reader with exactly one league is not making a choice, and no arrow
       // key was involved, so the hazard the two-step exists for cannot apply.
       // Any more than that and they pick, then press.
-      setCommittedLeagueId(
-        result.leagues.length === 1 ? (first?.sleeperLeagueId ?? "") : "",
-      );
+      setCommittedLeagueId(pick.committedLeagueId);
     },
-    [season],
+    [season, preferredLeagueId],
   );
 
   const startLookup = useCallback(

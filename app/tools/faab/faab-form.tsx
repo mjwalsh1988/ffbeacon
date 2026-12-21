@@ -77,7 +77,22 @@ export function FaabForm({
   seed = EMPTY_MANUAL_SEED,
   pagePath = "/tools/faab",
   onGuillotinePage = false,
+  leagueBar = null,
+  preferredLeagueId = null,
 }: {
+  /**
+   * The league bar, rendered on the server (inside its own Suspense boundary)
+   * and handed in for the same reason the masthead is: it belongs directly
+   * under the masthead, which only this component places. It renders nothing
+   * for a guest or with the member home switch off.
+   */
+  leagueBar?: ReactNode;
+  /**
+   * The league id from the page URL (?league=), already checked to be digits
+   * only. The league panel highlights it when it is one of the reader's own
+   * leagues. It is never committed for them.
+   */
+  preferredLeagueId?: string | null;
   /**
    * The page hero, rendered on the server and handed in so this component can
    * decide when it belongs. It is for people deciding whether to use the
@@ -207,6 +222,9 @@ export function FaabForm({
     // spacing instead.
     <>
       {!selectedPlayer && masthead}
+      {/* The league bar goes with the masthead it sits under: once a player
+          is picked the tool leads, and a link away would drop the pick. */}
+      {!selectedPlayer && leagueBar}
       {/* No width here. The page's own column (PageBody) sets it,
           so the form, the explainer and the market tables below all share one
           measure. An earlier version capped this block at 88rem while the
@@ -238,6 +256,7 @@ export function FaabForm({
         formatSlug={formatSlug}
         sourceSlug={readerSourceSlug}
         pagePath={pagePath}
+        preferredLeagueId={preferredLeagueId}
       />
 
       <OrDivider />
