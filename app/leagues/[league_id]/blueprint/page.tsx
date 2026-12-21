@@ -7,6 +7,9 @@ import { viewerLinkUsername } from "@/lib/sleeper-handle/types";
 import { LEAGUE_CORE_COLUMNS, pulseLeagueCore } from "@/lib/league-pulse";
 import { resolveSourceSlug } from "@/lib/preferences";
 import { resolveLeagueContext } from "@/lib/league-format-resolution";
+import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
+import { describeSource, getAvailableSources } from "@/lib/source";
+import { DecisionValuesNotice } from "@/components/decision-values-notice";
 import { loadLeagueHeaderActions } from "@/lib/league-header-data";
 import { leagueMastheadProps } from "@/lib/league-masthead";
 import { loadViewerCandidates } from "@/lib/league-positional-war-data";
@@ -170,7 +173,7 @@ export default async function LeagueBlueprintPage({
   const viewer = await resolveSleeperViewer(supabase, sp.username);
   const linkUsername = viewerLinkUsername(viewer);
 
-  const [{ otherLeagues }, resolvedSource, teams, candidates, offer] = await Promise.all([
+  const [{ otherLeagues }, resolvedSource, registry, teams, candidates, offer] = await Promise.all([
     loadLeagueHeaderActions(
       supabase,
       league.id,
@@ -179,11 +182,19 @@ export default async function LeagueBlueprintPage({
       league.season != null ? String(league.season) : null,
     ),
     resolveSourceSlug(supabase, sp.source),
+    getAvailableSources(supabase),
     loadTeams(league.id),
     loadViewerCandidates(supabase, league.id),
     loadOfferState(admin),
   ]);
   if (teams.length === 0) notFound();
+  // Owner rule 2026-12-21: a tool that returns a decision always prices on FF
+  // Beacon values. The reader's source is used only for the notice.
+  const decisionSource = FFBEACON_SOURCE_SLUG;
+  const readerSourceName =
+    resolvedSource.slug && resolvedSource.slug !== decisionSource
+      ? describeSource(registry, resolvedSource.slug)
+      : null;
 
   // Which roster: the ?roster= param (validated, must be in this league), else
   // the viewer's own team, else the first roster with the sheet saying so.
@@ -199,7 +210,7 @@ export default async function LeagueBlueprintPage({
   const context = await resolveLeagueContext(
     admin,
     league.metadata as unknown as SleeperLeague,
-    resolvedSource.slug,
+    decisionSource,
   );
   const season = String(league.season ?? new Date().getUTCFullYear());
   // A stored view already in hand lets loadBlueprint skip one read on its
@@ -268,6 +279,11 @@ export default async function LeagueBlueprintPage({
 
         <div className={showOffer ? "grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_340px]" : ""}>
           <div className="min-w-0">
+            <DecisionValuesNotice
+              decisionSourceName={describeSource(registry, decisionSource)}
+              readerSourceName={readerSourceName}
+              className="mt-6"
+            />
             <Suspense
               key={`${rosterId}-${context.sourceSlug}`}
               fallback={
@@ -285,7 +301,7 @@ export default async function LeagueBlueprintPage({
                 rosterId={rosterId}
                 chosenByDefault={chosenByDefault}
                 teamName={team.teamName}
-                sourceSlug={resolvedSource.slug}
+                sourceSlug={decisionSource}
                 resynced={!pulseCached}
                 linkUsername={linkUsername}
                 canonical={canonical}

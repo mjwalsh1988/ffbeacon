@@ -9,6 +9,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { loadSleeperHandleForUser } from "@/lib/sleeper-handle/resolve";
 import { loadRosters } from "@/lib/power-pulse/load";
 import { buildTeamReviewContext, readLeagueRow } from "@/lib/commerce/context";
+import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
 import { couponInputSchema, saveCoupon } from "@/lib/commerce/coupons";
 import { lookupCustomers, searchCustomers } from "@/lib/commerce/customers";
 import {
@@ -917,7 +918,7 @@ export async function createComplimentaryOrderAction(
 
   const league = await readLeagueRow(admin, input.sleeperLeagueId);
   if (!league) return { ok: false, error: "That league has not been opened in League Pulse yet." };
-  const context = await buildTeamReviewContext(admin, league, input.rosterId, null);
+  const context = await buildTeamReviewContext(admin, league, input.rosterId, FFBEACON_SOURCE_SLUG);
   if (!context) return { ok: false, error: "That team is not in that league." };
 
   // Capacity is not checked: the admin is choosing to do the work.

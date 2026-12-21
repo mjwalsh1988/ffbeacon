@@ -22,6 +22,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { formatEastern } from "@/lib/datetime";
 import { ordinal } from "@/lib/league-team-status";
 import { resolveLeagueContext } from "@/lib/league-format-resolution";
+import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
 import { readCachedBlueprint } from "@/lib/league-blueprint/cache";
 import { loadLeagueBlueprintSettings } from "@/lib/league-blueprint/settings";
 import { buildBlueprintShareCard, type BlueprintShareCard } from "@/lib/league-blueprint/share";
@@ -103,7 +104,9 @@ export async function loadBlueprintImage(
   }
 
   const rosterId = Number(rosterIdRaw);
-  const context = await resolveLeagueContext(admin, league.metadata as unknown as SleeperLeague, validSource);
+  // Owner rule 2026-12-21: the Blueprint is a decision tool and always prices
+  // on FF Beacon values; ?source= is accepted (and kept canonical) but not used.
+  const context = await resolveLeagueContext(admin, league.metadata as unknown as SleeperLeague, FFBEACON_SOURCE_SLUG);
   const season = String(league.season ?? new Date().getUTCFullYear());
   const cached =
     context.coverage === "none"

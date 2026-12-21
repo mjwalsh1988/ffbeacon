@@ -19,6 +19,7 @@ import { loadOfferState } from "@/lib/commerce/offer";
 import { ReviewStrip } from "@/components/commerce/review-strip";
 import { reviewSectionHref } from "@/components/commerce/review-href";
 import { loadBlueprintCtaFigure } from "@/lib/league-blueprint/cta-data";
+import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
 import { BlueprintCta } from "@/components/league-blueprint/blueprint-cta";
 import { resolveSleeperViewer } from "@/lib/sleeper-handle/resolve";
 import {
@@ -453,7 +454,7 @@ export default async function LeagueDeepViewPage({
                 leagueRowId={league.id}
                 sleeperLeagueId={sleeperLeagueId}
                 season={league.season != null ? String(league.season) : null}
-                sourceSlug={context.sourceSlug}
+                sourceSlug={FFBEACON_SOURCE_SLUG}
                 linkUsername={linkUsername}
                 searchedUsername={searchedUsername}
                 focusedRosterId={focusedRosterId}

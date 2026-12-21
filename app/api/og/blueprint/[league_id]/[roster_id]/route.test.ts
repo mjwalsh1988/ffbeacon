@@ -16,11 +16,18 @@ vi.mock("@/lib/supabase/server", () => ({
     },
   }),
 }));
+const seen: { contextSource: unknown[]; cacheSource: unknown[] } = { contextSource: [], cacheSource: [] };
 vi.mock("@/lib/league-format-resolution", () => ({
-  resolveLeagueContext: async () => ({ coverage: "exact", sourceSlug: "ktc", formatConfigId: "f" }),
+  resolveLeagueContext: async (_admin: unknown, _league: unknown, source: unknown) => {
+    seen.contextSource.push(source);
+    return { coverage: "exact", sourceSlug: source, formatConfigId: "f" };
+  },
 }));
 vi.mock("@/lib/league-blueprint/cache", () => ({
-  readCachedBlueprint: async () => state.cached,
+  readCachedBlueprint: async (_admin: unknown, args: { source: unknown }) => {
+    seen.cacheSource.push(args.source);
+    return state.cached;
+  },
 }));
 vi.mock("@/lib/og/assets", async (orig) => ({
   ...(await orig<typeof import("@/lib/og/assets")>()),
@@ -92,6 +99,14 @@ describe.each([
     const res = await GET(new Request(`${base}?source=ktc&x=1`), params("123", "1"));
     expect(res.status).toBe(308);
     expect(res.headers.get("location")).toBe(`${base}?source=ktc`);
+  });
+
+  it("resolves and reads the cache on FF Beacon values whatever ?source= says", async () => {
+    seen.contextSource = [];
+    seen.cacheSource = [];
+    await GET(new Request(`${base}?source=ktc`), params("123", "1"));
+    expect(seen.contextSource).toEqual(["ffbeacon"]);
+    expect(seen.cacheSource).toEqual(["ffbeacon"]);
   });
 
   it("returns a 404 card with a short cache for a missing league", async () => {

@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
 import { leaguePath } from "@/lib/league-links";
-import { resolveSourceSlug } from "@/lib/preferences";
+import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
 import { stripeConfigured } from "@/lib/stripe/client";
 import { normalizeCode, resolveCoupon } from "@/lib/commerce/coupons";
 import {
@@ -185,8 +185,9 @@ export async function createOrderAction(raw: unknown): Promise<CreateOrderResult
   let context: OrderContext;
   let intake: OrderIntake;
   if (input.kind === "team-review" && league) {
-    const source = await resolveSourceSlug(supabase, input.sourceSlug ?? undefined);
-    const built = await buildTeamReviewContext(admin, league, input.rosterId, source.slug);
+    // Owner rule 2026-12-21: a review is graded on FF Beacon values, whatever
+    // the form says. The form's sourceSlug is validated but not used.
+    const built = await buildTeamReviewContext(admin, league, input.rosterId, FFBEACON_SOURCE_SLUG);
     if (!built) return refused(missingTeam);
     context = built;
     intake = { ...input.intake, contact: "email" };
