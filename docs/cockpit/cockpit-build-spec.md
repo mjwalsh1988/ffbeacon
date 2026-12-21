@@ -1503,6 +1503,52 @@ what was done, and whether the owner has seen it.
   never been updated reads "never" on every page, Lineups included, which
   has no fallback today. Write the characterization tests first so these
   are the only visible changes M8 makes, and name them in the stage report.
+- 2026-12-21, Stage 2, CK-T201. The Draft job is not in the job table. Its
+  route arrives in Stage 3, and a job with no route would link to a 404.
+  Until then `defaultJobFor` sends a `pre_draft` or `drafting` league to
+  League. For the stage report.
+- 2026-12-21, Stage 2, CK-T202 (M8), built. The survey line above overstated
+  the difference: three of the ten hand-built mastheads already wrote "Not
+  available" (Matchups, the matchup page, Lineups) and three already read
+  the time through `lib/datetime` (Decisions, the team page, Lineups). The
+  masthead never paints the source or format placeholder when coverage is
+  "none", so that wording change reaches a reader in one place only: the
+  Values line of the sources list on Trade Ideas, which reads the masthead
+  props and now says "Not available via Not available". The overview page
+  keeps its own "N/A" for the power rankings panel, which is not the
+  masthead and was left alone. For the stage report.
+- 2026-12-21, Stage 2, CK-T202 (M7), reference check. `withUsername` is at
+  `components/league-schedule/format.ts:53` as the spec says, and
+  `lib/league-activity/writeup.ts:1010` has a second, private function of the
+  same name with a different signature. The survey found 125 hand-built
+  entries in 62 files. They use three encodings (none, `encodeURIComponent`,
+  `URLSearchParams`) and several parameter orders, so `lib/league-links.ts`
+  has three builders that keep the caller's order (`leaguePath`,
+  `leagueHref`, `leagueHrefWithParams`) and not one that would reorder
+  anything. `lib/trade-impact/proposal-url.ts` is the only no-touch hit and
+  stays as it is.
+- 2026-12-21, Stage 2, CK-T222, built in part. `leagueTabHref` returns
+  `/leagues/{id}/trade-ideas?mode=build` for the `trade` section, with the
+  handle after `mode`. `sectionForLeaguePath` in `jobs.ts` names the section
+  for a path, and a `/trade` path names none.
+- 2026-12-21, Stage 2, for CK-T230 and CK-T231 (read, not yet built).
+  `LeaguePanel` in `app/tools/faab/league-panel.tsx` is one client component
+  of 1,114 lines. After a league is committed it calls
+  `fetchLeagueFreeAgents` (bucket `faab_free_agents`), then `runLeagueBid`
+  (bucket `faab_league_bid`), and renders `BidResult` through
+  `viewFromLeagueReport`. `runLeagueBid` accepts any positive roster id from
+  the browser and checks no ownership. Both actions take the format from the
+  stored `leagues.format_config_id`; nothing in the FAAB path calls
+  `resolveLeagueContext`. Plan for the Waivers route: a small new panel that
+  reuses `PlayerCombobox` and `BidResult`, with the roster derived on the
+  server by `matchViewerRoster` inside a new action that then calls
+  `runLeagueBid`. `lib/league-view-gate.test.ts` requires a locked page's
+  `generateMetadata` to call `lockedLeagueMetadata` before `getSyncedLeague`,
+  and the page to name `lockedLeaguePage("waivers")` at least twice.
+- 2026-12-21, Stage 2, session 2 ended early. It ran out of context after
+  M8, the first part of M7 and the CK-T222 correction. The baseline it took
+  has the parity figures, the FAAB row and the Sleeper call counts but not
+  the tool matrix. `progress.md`, entry "CK Stage 2 baseline".
 
 ---
 
