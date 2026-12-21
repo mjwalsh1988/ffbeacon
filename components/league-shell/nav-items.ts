@@ -38,7 +38,29 @@ export type LeagueTabId =
   | "positional-war"
   | "decisions"
   | "trade-ideas"
-  | "transactions";
+  | "transactions"
+  // The two routes the cockpit adds (cockpit spec, Stage 2). They are sections
+  // of a job (components/league-shell/jobs.ts) and are NOT in the flat list
+  // below, which is the menu a league has while the league jobs switch is off.
+  | "waivers"
+  | "trade";
+
+/** Every section id, for tests and lookups that must cover all of them. */
+export const LEAGUE_TAB_IDS: readonly LeagueTabId[] = [
+  "overview",
+  "blueprint",
+  "teams",
+  "lineups",
+  "matchups",
+  "power-pulse",
+  "leaderboards",
+  "positional-war",
+  "decisions",
+  "trade-ideas",
+  "transactions",
+  "waivers",
+  "trade",
+];
 
 export type LeagueNavItem = {
   id: LeagueTabId;
@@ -124,6 +146,35 @@ export const LEAGUE_NAV_ITEMS: LeagueNavItem[] = [
 ];
 
 /**
+ * The two sections the cockpit adds. Kept apart from LEAGUE_NAV_ITEMS so the
+ * flat menu a league shows with the league jobs switch off is exactly the
+ * eleven items it has always been.
+ */
+export const LEAGUE_COCKPIT_ITEMS: LeagueNavItem[] = [
+  {
+    id: "waivers",
+    label: "Waivers",
+    hint: "Free agents in this league, with a bid for each",
+    icon: "coins",
+  },
+  {
+    id: "trade",
+    label: "Build a trade",
+    hint: "Grade any deal with both rosters loaded",
+    icon: "scale",
+  },
+];
+
+/** The nav item for any section id, cockpit sections included. */
+export function leagueNavItem(tabId: LeagueTabId): LeagueNavItem {
+  const item =
+    LEAGUE_NAV_ITEMS.find((entry) => entry.id === tabId) ??
+    LEAGUE_COCKPIT_ITEMS.find((entry) => entry.id === tabId);
+  // Every id is in one of the two lists; jobs.test.ts pins that.
+  return item as LeagueNavItem;
+}
+
+/**
  * The href for one section of a league.
  *
  * `?username=` is forwarded only for a viewer whose source is "url", per
@@ -147,7 +198,9 @@ export function leagueTabHref(
     tabId === "positional-war" ||
     tabId === "decisions" ||
     tabId === "trade-ideas" ||
-    tabId === "matchups"
+    tabId === "matchups" ||
+    tabId === "waivers" ||
+    tabId === "trade"
   ) {
     const s = qs.toString();
     return `/leagues/${sleeperLeagueId}/${tabId}${s ? `?${s}` : ""}`;
