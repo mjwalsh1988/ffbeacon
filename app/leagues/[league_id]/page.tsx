@@ -8,10 +8,7 @@ import {
   pulseLeagueDerived,
 } from "@/lib/league-pulse";
 import { resolveSourceSlug } from "@/lib/preferences";
-import {
-  resolveLeagueContext,
-  describeDerived,
-} from "@/lib/league-format-resolution";
+import { resolveLeagueContext } from "@/lib/league-format-resolution";
 import { loadLeagueTeamCards } from "@/lib/league-view-data";
 import { loadPowerPulseView, buildPulseLeaders } from "@/lib/league-power-pulse-data";
 import { loadTransactionVolume } from "@/lib/league-transaction-volume";
@@ -61,10 +58,7 @@ import { isActivityCategory, type ActivityCategory } from "@/lib/league-activity
 import { PicksToggle } from "@/components/picks-toggle";
 import { RankModeToggle, type RankMode } from "@/components/power-pulse/rank-mode-toggle";
 import { Panel } from "@/components/dashboard-panel";
-import {
-  buildLeagueFormatTags,
-  buildLeagueScoringTags,
-} from "@/lib/league-format-tags";
+import { leagueMastheadProps } from "@/lib/league-masthead";
 import Link from "next/link";
 import {
   Users,
@@ -264,13 +258,6 @@ export default async function LeagueDeepViewPage({
 
   if (!league) notFound();
 
-  const formatTags = buildLeagueFormatTags({
-    rosterPositions: league.roster_positions,
-    scoringSettings: league.scoring_settings,
-    teamCount: league.total_rosters,
-  });
-  const scoringTags = buildLeagueScoringTags(league.scoring_settings);
-
   // WAVE TWO. The format resolution derives the league's natural format from
   // its Sleeper settings and maps it to the closest format the chosen source
   // supports; the header actions read the searched user's OTHER leagues for the
@@ -297,24 +284,14 @@ export default async function LeagueDeepViewPage({
     ? `/tools/league-pulse?username=${encodeURIComponent(linkUsername)}`
     : "/tools/league-pulse";
 
-  const lastPulsed = league.last_pulsed_at ? new Date(league.last_pulsed_at) : null;
-  const lastPulsedLabel = lastPulsed ? formatRelative(lastPulsed) : "never";
-
   // Value coverage + format/source, resolved once and shared by the info panel,
   // power rankings, and teams list. "none" means no source covers the league's
   // format, so the value-dependent surfaces get nulls and render name-only.
-  const derivedLabel = describeDerived(context.derived);
   const coverageOk = context.coverage !== "none";
   const formatSlug = coverageOk ? context.formatSlug : null;
   const sourceSlug = coverageOk ? context.sourceSlug : null;
   const formatDisplay = coverageOk ? context.formatDisplay : "N/A";
   const sourceDisplay = coverageOk ? context.sourceDisplay : "N/A";
-  const pickSourceDisplay =
-    coverageOk && context.pickSource && context.pickSource.slug !== context.sourceSlug
-      ? context.pickSource.display
-      : null;
-  const fallbackDisplay =
-    context.coverage === "fallback" ? context.fallback?.derivedDisplay ?? null : null;
 
   // Draft picks only carry value in dynasty leagues, so the "Include draft
   // picks in power rankings" toggle is dynasty-only. Default ON; `?picks=off`
@@ -354,23 +331,7 @@ export default async function LeagueDeepViewPage({
   // The masthead is identical on every League Pulse section, so its inputs are
   // assembled once here and handed to the shell, which renders it above
   // whatever this section shows.
-  const mastheadProps = {
-    leagueName: league.name,
-    avatarId: sleeperLeague.avatar ?? null,
-    season: league.season ?? null,
-    teamCount: league.total_rosters ?? null,
-    status: league.status ?? null,
-    formatTags,
-    scoringTags,
-    lastUpdatedLabel: lastPulsedLabel,
-    cached: pulseResult.cached,
-    coverage: context.coverage,
-    sourceDisplay,
-    formatDisplay,
-    derivedLabel,
-    fallbackDisplay,
-    pickSourceDisplay,
-  };
+  const mastheadProps = leagueMastheadProps(league, context, pulseResult.cached);
 
   // A chopped league (Sleeper's name for a guillotine league) plays by rules
   // nothing else on this page explains, so the header offers the guide that
@@ -1792,18 +1753,6 @@ async function PreDraftRoster({
       </Panel>
     </div>
   );
-}
-
-function formatRelative(date: Date): string {
-  const diffMs = Date.now() - date.getTime();
-  const secs = Math.round(diffMs / 1000);
-  if (secs < 60) return `${secs} seconds ago`;
-  const mins = Math.round(secs / 60);
-  if (mins < 60) return `${mins} minute${mins === 1 ? "" : "s"} ago`;
-  const hours = Math.round(mins / 60);
-  if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`;
-  const days = Math.round(hours / 24);
-  return `${days} day${days === 1 ? "" : "s"} ago`;
 }
 
 /**

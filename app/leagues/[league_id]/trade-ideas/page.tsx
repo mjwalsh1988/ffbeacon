@@ -11,15 +11,9 @@ import { resolveSleeperViewer } from "@/lib/sleeper-handle/resolve";
 import { viewerLinkUsername } from "@/lib/sleeper-handle/types";
 import { LEAGUE_CORE_COLUMNS, pulseLeagueCore, pulseLeagueDerived } from "@/lib/league-pulse";
 import { resolveSourceSlug } from "@/lib/preferences";
-import {
-  resolveLeagueContext,
-  describeDerived,
-} from "@/lib/league-format-resolution";
+import { resolveLeagueContext } from "@/lib/league-format-resolution";
 import { loadLeagueHeaderActions } from "@/lib/league-header-data";
-import {
-  buildLeagueFormatTags,
-  buildLeagueScoringTags,
-} from "@/lib/league-format-tags";
+import { leagueMastheadProps } from "@/lib/league-masthead";
 import { LeagueShell } from "@/components/league-shell";
 import { PostSeasonNotice } from "@/components/league-season/post-season-notice";
 import { loadLeagueSeasonView } from "@/lib/league-season/load";
@@ -316,40 +310,8 @@ export default async function LeagueTradeFinderPage({
     sleeperLeague,
     resolvedSource.slug,
   );
-  const coverageOk = context.coverage !== "none";
 
-  const lastPulsed = league.last_pulsed_at
-    ? new Date(league.last_pulsed_at)
-    : null;
-  const mastheadProps = {
-    leagueName: league.name,
-    avatarId: sleeperLeague.avatar ?? null,
-    season: league.season ?? null,
-    teamCount: league.total_rosters ?? null,
-    status: league.status ?? null,
-    formatTags: buildLeagueFormatTags({
-      rosterPositions: league.roster_positions,
-      scoringSettings: league.scoring_settings,
-      teamCount: league.total_rosters,
-    }),
-    scoringTags: buildLeagueScoringTags(league.scoring_settings),
-    lastUpdatedLabel: lastPulsed ? formatRelative(lastPulsed) : "never",
-    cached: pulseCached,
-    coverage: context.coverage,
-    sourceDisplay: coverageOk ? context.sourceDisplay : "N/A",
-    formatDisplay: coverageOk ? context.formatDisplay : "N/A",
-    derivedLabel: describeDerived(context.derived),
-    fallbackDisplay:
-      context.coverage === "fallback"
-        ? (context.fallback?.derivedDisplay ?? null)
-        : null,
-    pickSourceDisplay:
-      coverageOk &&
-      context.pickSource &&
-      context.pickSource.slug !== context.sourceSlug
-        ? context.pickSource.display
-        : null,
-  };
+  const mastheadProps = leagueMastheadProps(league, context, pulseCached);
 
   return (
     <LeagueShell
@@ -1580,15 +1542,4 @@ function TeamChooser({
       </ul>
     </Panel>
   );
-}
-
-function formatRelative(date: Date): string {
-  const secs = Math.round((Date.now() - date.getTime()) / 1000);
-  if (secs < 60) return `${secs} seconds ago`;
-  const mins = Math.round(secs / 60);
-  if (mins < 60) return `${mins} minute${mins === 1 ? "" : "s"} ago`;
-  const hours = Math.round(mins / 60);
-  if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`;
-  const days = Math.round(hours / 24);
-  return `${days} day${days === 1 ? "" : "s"} ago`;
 }

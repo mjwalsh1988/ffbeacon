@@ -9,10 +9,7 @@ import { resolveSleeperViewer } from "@/lib/sleeper-handle/resolve";
 import { viewerLinkUsername } from "@/lib/sleeper-handle/types";
 import { formatTeamLabel } from "@/lib/team-label";
 import { resolveSourceSlug } from "@/lib/preferences";
-import {
-  resolveLeagueContext,
-  describeDerived,
-} from "@/lib/league-format-resolution";
+import { resolveLeagueContext } from "@/lib/league-format-resolution";
 import { loadLeagueTeamCards } from "@/lib/league-view-data";
 import { loadPowerPulseView } from "@/lib/league-power-pulse-data";
 import { loadLeagueReadiness } from "@/lib/league-readiness";
@@ -21,11 +18,7 @@ import type { SleeperLeague } from "@/lib/sleeper";
 import { TeamCard } from "@/components/team-card";
 import { PicksToggle } from "@/components/picks-toggle";
 import { LeagueShell } from "@/components/league-shell";
-import {
-  buildLeagueFormatTags,
-  buildLeagueScoringTags,
-} from "@/lib/league-format-tags";
-import { formatRelative } from "@/lib/datetime";
+import { leagueMastheadProps } from "@/lib/league-masthead";
 import { refuseLeagueView } from "@/components/league-view-refused";
 import { ShareStrip } from "@/components/share-strip";
 import { leagueReaderSignedIn } from "@/lib/league-reader";
@@ -239,11 +232,6 @@ export default async function TeamDetailPage({
   const teamStatus =
     pulseView?.teams.find((t) => t.rosterRowId === team.rosterRowId)?.status ?? null;
 
-  const sourceDisplay =
-    context.coverage === "none" ? "N/A" : context.sourceDisplay;
-  const formatDisplay =
-    context.coverage === "none" ? "N/A" : context.formatDisplay;
-
   // Shared header action data (in-view switcher + admin refresh gate).
   const { otherLeagues } = await loadLeagueHeaderActions(
     supabase,
@@ -271,34 +259,7 @@ export default async function TeamDetailPage({
   // team's own card follows underneath as an h2. The coverage and pick-source
   // notes that used to sit in this page's header are part of the masthead now,
   // so they read identically here and on every other section.
-  const coverageOk = context.coverage !== "none";
-  const mastheadProps = {
-    leagueName: league.name,
-    avatarId: sleeperLeague.avatar ?? null,
-    season: league.season ?? null,
-    teamCount: league.total_rosters ?? null,
-    status: league.status ?? null,
-    formatTags: buildLeagueFormatTags({
-      rosterPositions: league.roster_positions,
-      scoringSettings: league.scoring_settings,
-      teamCount: league.total_rosters,
-    }),
-    scoringTags: buildLeagueScoringTags(league.scoring_settings),
-    lastUpdatedLabel: league.last_pulsed_at
-      ? formatRelative(league.last_pulsed_at)
-      : "never",
-    cached: synced.cached,
-    coverage: context.coverage,
-    sourceDisplay,
-    formatDisplay,
-    derivedLabel: describeDerived(context.derived),
-    fallbackDisplay:
-      context.coverage === "fallback" ? (context.fallback?.derivedDisplay ?? null) : null,
-    pickSourceDisplay:
-      coverageOk && context.pickSource && context.pickSource.slug !== context.sourceSlug
-        ? context.pickSource.display
-        : null,
-  };
+  const mastheadProps = leagueMastheadProps(league, context, synced.cached);
 
   // The same picture the card's own share icons use, so the box and the
   // icons can never copy two different images.

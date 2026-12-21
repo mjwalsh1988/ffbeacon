@@ -18,6 +18,8 @@
  *      no fallback and read "n/a".
  */
 
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -314,4 +316,38 @@ describe("what the masthead paints", () => {
     expect(markup).toContain("Last updated 5 minutes ago");
     expect(markup.split("5 minutes ago")).toHaveLength(2);
   });
+});
+
+describe("every league page builds its masthead through the helper", () => {
+  /** Every page.tsx under app/leagues/[league_id]. */
+  function leaguePages(dir: string): string[] {
+    return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) return leaguePages(full);
+      return entry.name === "page.tsx" ? [full] : [];
+    });
+  }
+
+  const pages = leaguePages(join(process.cwd(), "app", "leagues", "[league_id]"));
+
+  it("finds all thirteen pages", () => {
+    expect(pages.length).toBe(13);
+  });
+
+  for (const page of pages) {
+    const name = page.slice(page.indexOf("[league_id]"));
+    const source = readFileSync(page, "utf8");
+
+    it(`${name} calls leagueMastheadProps`, () => {
+      expect(source).toContain("leagueMastheadProps(");
+    });
+
+    it(`${name} has no private relative-time formatter`, () => {
+      expect(source).not.toContain("function formatRelative(");
+    });
+
+    it(`${name} does not set the last updated label by hand`, () => {
+      expect(source).not.toContain("lastUpdatedLabel:");
+    });
+  }
 });

@@ -9,17 +9,10 @@ import { resolveSleeperViewer } from "@/lib/sleeper-handle/resolve";
 import { viewerLinkUsername } from "@/lib/sleeper-handle/types";
 import { LEAGUE_CORE_COLUMNS, pulseLeagueCore, pulseLeagueDerived } from "@/lib/league-pulse";
 import { resolveSourceSlug } from "@/lib/preferences";
-import {
-  resolveLeagueContext,
-  describeDerived,
-} from "@/lib/league-format-resolution";
+import { resolveLeagueContext } from "@/lib/league-format-resolution";
 import { loadLeagueHeaderActions } from "@/lib/league-header-data";
-import {
-  buildLeagueFormatTags,
-  buildLeagueScoringTags,
-} from "@/lib/league-format-tags";
+import { leagueMastheadProps } from "@/lib/league-masthead";
 import { LeagueShell } from "@/components/league-shell";
-import type { LeagueMastheadProps } from "@/components/league-shell";
 import { Panel } from "@/components/dashboard-panel";
 import { SleeperAvatar } from "@/components/sleeper-avatar";
 import { MAX_MATCHUP_WEEK } from "@/lib/league-matchups";
@@ -322,7 +315,6 @@ export default async function LeagueMatchupPage({
     ),
     resolveLeagueContext(adminClient, sleeperLeague, resolvedSource.slug),
   ]);
-  const coverageOk = context.coverage !== "none";
 
   const homeHref = linkUsername
     ? `/tools/league-pulse?username=${encodeURIComponent(linkUsername)}`
@@ -336,45 +328,7 @@ export default async function LeagueMatchupPage({
     linkUsername,
   );
 
-  const formatTags = buildLeagueFormatTags({
-    rosterPositions: league.roster_positions,
-    scoringSettings: league.scoring_settings,
-    teamCount: league.total_rosters,
-  });
-  const scoringTags = buildLeagueScoringTags(league.scoring_settings);
-  const lastPulsed = league.last_pulsed_at
-    ? new Date(league.last_pulsed_at)
-    : null;
-  const mastheadProps: LeagueMastheadProps = {
-    leagueName: league.name,
-    avatarId: sleeperLeague.avatar ?? null,
-    season: league.season ?? null,
-    teamCount: league.total_rosters ?? null,
-    status: league.status ?? null,
-    formatTags,
-    scoringTags,
-    lastUpdatedLabel: lastPulsed ? formatRelative(lastPulsed) : "never",
-    cached: pulseCached,
-    coverage: context.coverage,
-    // The masthead hides these when coverage is "none", so this string is a
-    // placeholder rather than visible copy. It is still words: "N/A" is read
-    // out as "na", "n slash a", or letter by letter depending on the screen
-    // reader, and the day one of these leaks into the page it should not need a
-    // second fix.
-    sourceDisplay: coverageOk ? context.sourceDisplay : "Not available",
-    formatDisplay: coverageOk ? context.formatDisplay : "Not available",
-    derivedLabel: describeDerived(context.derived),
-    fallbackDisplay:
-      context.coverage === "fallback"
-        ? (context.fallback?.derivedDisplay ?? null)
-        : null,
-    pickSourceDisplay:
-      coverageOk &&
-      context.pickSource &&
-      context.pickSource.slug !== context.sourceSlug
-        ? context.pickSource.display
-        : null,
-  };
+  const mastheadProps = leagueMastheadProps(league, context, pulseCached);
 
   return (
     <LeagueShell
@@ -1265,15 +1219,4 @@ function intOrNull(value: string | undefined): number | null {
   if (typeof value !== "string" || value.trim() === "") return null;
   const parsed = Number(value);
   return Number.isInteger(parsed) ? parsed : null;
-}
-
-function formatRelative(date: Date): string {
-  const secs = Math.round((Date.now() - date.getTime()) / 1000);
-  if (secs < 60) return `${secs} seconds ago`;
-  const mins = Math.round(secs / 60);
-  if (mins < 60) return `${mins} minute${mins === 1 ? "" : "s"} ago`;
-  const hours = Math.round(mins / 60);
-  if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`;
-  const days = Math.round(hours / 24);
-  return `${days} day${days === 1 ? "" : "s"} ago`;
 }

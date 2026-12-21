@@ -11,7 +11,6 @@ import { LEAGUE_CORE_COLUMNS, pulseLeagueCore, pulseLeagueDerived } from "@/lib/
 import { resolveSourceSlug } from "@/lib/preferences";
 import {
   resolveLeagueContext,
-  describeDerived,
   type LeagueContext,
   type LeagueContextEmpty,
 } from "@/lib/league-format-resolution";
@@ -39,10 +38,7 @@ import { TransactionFilters } from "@/components/transaction-filters";
 import { LeagueShell } from "@/components/league-shell";
 import { loadLeagueSeasonView } from "@/lib/league-season/load";
 import { Panel } from "@/components/dashboard-panel";
-import {
-  buildLeagueFormatTags,
-  buildLeagueScoringTags,
-} from "@/lib/league-format-tags";
+import { leagueMastheadProps } from "@/lib/league-masthead";
 import { LayoutDashboard, Users, ArrowRight, type LucideIcon } from "lucide-react";
 import { refuseLeagueView } from "@/components/league-view-refused";
 import { leagueReaderSignedIn } from "@/lib/league-reader";
@@ -203,42 +199,7 @@ export default async function LeagueTransactionsPage({
   // section, mirroring every other deep-view surface. Format is derived from
   // the league's Sleeper settings; only the value source respects the user's
   // pick (CLAUDE.md: League Pulse Format Resolution).
-  const formatTags = buildLeagueFormatTags({
-    rosterPositions: league.roster_positions,
-    scoringSettings: league.scoring_settings,
-    teamCount: league.total_rosters,
-  });
-  const scoringTags = buildLeagueScoringTags(league.scoring_settings);
-  const derivedLabel = describeDerived(context.derived);
-  const coverageOk = context.coverage !== "none";
-  const sourceDisplay = coverageOk ? context.sourceDisplay : "N/A";
-  const formatDisplay = coverageOk ? context.formatDisplay : "N/A";
-  const pickSourceDisplay =
-    coverageOk && context.pickSource && context.pickSource.slug !== context.sourceSlug
-      ? context.pickSource.display
-      : null;
-  const fallbackDisplay =
-    context.coverage === "fallback" ? context.fallback?.derivedDisplay ?? null : null;
-  const lastPulsed = league.last_pulsed_at ? new Date(league.last_pulsed_at) : null;
-  const lastPulsedLabel = lastPulsed ? formatRelative(lastPulsed) : "never";
-
-  const mastheadProps = {
-    leagueName: league.name,
-    avatarId: sleeperLeague.avatar ?? null,
-    season: league.season ?? null,
-    teamCount: league.total_rosters ?? null,
-    status: league.status ?? null,
-    formatTags,
-    scoringTags,
-    lastUpdatedLabel: lastPulsedLabel,
-    cached: pulseCached,
-    coverage: context.coverage,
-    sourceDisplay,
-    formatDisplay,
-    derivedLabel,
-    fallbackDisplay,
-    pickSourceDisplay,
-  };
+  const mastheadProps = leagueMastheadProps(league, context, pulseCached);
 
   // In-view links back to the other deep-view surfaces. The handle rides along
   // only for a reader who arrived on one; a saved reader's own team is still
@@ -630,18 +591,6 @@ function ExploreLink({
       />
     </Link>
   );
-}
-
-function formatRelative(date: Date): string {
-  const diffMs = Date.now() - date.getTime();
-  const secs = Math.round(diffMs / 1000);
-  if (secs < 60) return `${secs} seconds ago`;
-  const mins = Math.round(secs / 60);
-  if (mins < 60) return `${mins} minute${mins === 1 ? "" : "s"} ago`;
-  const hours = Math.round(mins / 60);
-  if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`;
-  const days = Math.round(hours / 24);
-  return `${days} day${days === 1 ? "" : "s"} ago`;
 }
 
 function PaginationLink({

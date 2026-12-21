@@ -7,15 +7,13 @@ import { resolveSleeperViewer } from "@/lib/sleeper-handle/resolve";
 import { viewerLinkUsername } from "@/lib/sleeper-handle/types";
 import { LEAGUE_CORE_COLUMNS, pulseLeagueCore, pulseLeagueDerived } from "@/lib/league-pulse";
 import { resolveSourceSlug } from "@/lib/preferences";
-import { resolveLeagueContext, describeDerived } from "@/lib/league-format-resolution";
+import { resolveLeagueContext } from "@/lib/league-format-resolution";
 import { loadLeagueHeaderActions } from "@/lib/league-header-data";
-import { buildLeagueFormatTags, buildLeagueScoringTags } from "@/lib/league-format-tags";
+import { leagueMastheadProps } from "@/lib/league-masthead";
 import { LeagueShell } from "@/components/league-shell";
 import { PostSeasonNotice } from "@/components/league-season/post-season-notice";
 import { loadLeagueSeasonView } from "@/lib/league-season/load";
-import type { LeagueMastheadProps } from "@/components/league-shell";
 import { Panel } from "@/components/dashboard-panel";
-import { formatRelative } from "@/lib/datetime";
 import { resolveScheduleWeek } from "@/lib/league-schedule/data";
 import { currentWeekFromStored } from "@/lib/league-schedule/stored-week";
 import { CutLinePanel } from "@/components/league-lineups/cut-line-panel";
@@ -229,34 +227,7 @@ export default async function LeagueLineupsPage({
   const postSeason = seasonView?.phase === "complete";
   const coverageOk = context.coverage !== "none";
 
-  const formatTags = buildLeagueFormatTags({
-    rosterPositions: league.roster_positions,
-    scoringSettings: league.scoring_settings,
-    teamCount: league.total_rosters,
-  });
-  const scoringTags = buildLeagueScoringTags(league.scoring_settings);
-
-  const mastheadProps: LeagueMastheadProps = {
-    leagueName: league.name,
-    avatarId: sleeperLeague.avatar ?? null,
-    season: league.season ?? null,
-    teamCount: league.total_rosters ?? null,
-    status: league.status ?? null,
-    formatTags,
-    scoringTags,
-    lastUpdatedLabel: formatRelative(league.last_pulsed_at),
-    cached: pulseCached,
-    coverage: context.coverage,
-    sourceDisplay: coverageOk ? context.sourceDisplay : "Not available",
-    formatDisplay: coverageOk ? context.formatDisplay : "Not available",
-    derivedLabel: describeDerived(context.derived),
-    fallbackDisplay:
-      context.coverage === "fallback" ? (context.fallback?.derivedDisplay ?? null) : null,
-    pickSourceDisplay:
-      coverageOk && context.pickSource && context.pickSource.slug !== context.sourceSlug
-        ? context.pickSource.display
-        : null,
-  };
+  const mastheadProps = leagueMastheadProps(league, context, pulseCached);
 
   // The handle rides on a link only for a reader who arrived on one.
   const leagueHref = withUsername(`/leagues/${sleeperLeagueId}`, linkUsername);

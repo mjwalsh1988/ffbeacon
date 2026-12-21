@@ -4,14 +4,10 @@ import { notFound } from "next/navigation";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { LEAGUE_CORE_COLUMNS, pulseLeagueCore, pulseLeagueDerived } from "@/lib/league-pulse";
 import { resolveSourceSlug } from "@/lib/preferences";
-import { resolveLeagueContext, describeDerived } from "@/lib/league-format-resolution";
+import { resolveLeagueContext } from "@/lib/league-format-resolution";
 import { loadLeagueHeaderActions } from "@/lib/league-header-data";
-import {
-  buildLeagueFormatTags,
-  buildLeagueScoringTags,
-} from "@/lib/league-format-tags";
+import { leagueMastheadProps } from "@/lib/league-masthead";
 import { LeagueShell } from "@/components/league-shell";
-import type { LeagueMastheadProps } from "@/components/league-shell";
 import { Panel } from "@/components/dashboard-panel";
 import { LedgerTable } from "@/components/manager-ledger/ledger-table";
 import { HowLedgerWorks } from "@/components/manager-ledger/how-it-works";
@@ -31,7 +27,6 @@ import { loadViewerCandidates } from "@/lib/league-positional-war-data";
 import { matchViewerRoster } from "@/lib/league-viewer";
 import { resolveSleeperViewer } from "@/lib/sleeper-handle/resolve";
 import { viewerLinkUsername } from "@/lib/sleeper-handle/types";
-import { formatRelative } from "@/lib/datetime";
 import {
   ledgerWords,
   pct,
@@ -227,34 +222,8 @@ export default async function DecisionsPage({
 
   const sleeperLeague = (league.metadata ?? {}) as unknown as SleeperLeague;
   const context = await resolveLeagueContext(adminClient, sleeperLeague, resolvedSource.slug);
-  const coverageOk = context.coverage !== "none";
 
-  const lastPulsed = league.last_pulsed_at ? new Date(league.last_pulsed_at) : null;
-  const mastheadProps: LeagueMastheadProps = {
-    leagueName: league.name,
-    avatarId: sleeperLeague.avatar ?? null,
-    season: league.season ?? null,
-    teamCount: league.total_rosters ?? null,
-    status: league.status ?? null,
-    formatTags: buildLeagueFormatTags({
-      rosterPositions: league.roster_positions,
-      scoringSettings: league.scoring_settings,
-      teamCount: league.total_rosters,
-    }),
-    scoringTags: buildLeagueScoringTags(league.scoring_settings),
-    lastUpdatedLabel: lastPulsed ? formatRelative(lastPulsed.toISOString()) : "never",
-    cached: pulseCached,
-    coverage: context.coverage,
-    sourceDisplay: coverageOk ? context.sourceDisplay : "N/A",
-    formatDisplay: coverageOk ? context.formatDisplay : "N/A",
-    derivedLabel: describeDerived(context.derived),
-    fallbackDisplay:
-      context.coverage === "fallback" ? (context.fallback?.derivedDisplay ?? null) : null,
-    pickSourceDisplay:
-      coverageOk && context.pickSource && context.pickSource.slug !== context.sourceSlug
-        ? context.pickSource.display
-        : null,
-  };
+  const mastheadProps = leagueMastheadProps(league, context, pulseCached);
 
   return (
     <LeagueShell
