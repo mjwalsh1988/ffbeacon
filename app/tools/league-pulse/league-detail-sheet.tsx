@@ -4,6 +4,7 @@ import { IdpLeagueTag } from "@/components/idp-league-tag";
 import { leagueHasIdp } from "@/lib/league-format-tags";
 import { X, Users, CalendarDays, Trophy, ArrowRight } from "lucide-react";
 import { LeagueOpenLink } from "@/components/league-open-link";
+import { leagueOpenHref } from "@/lib/league-links";
 import { LeagueLogo } from "@/components/league-logo";
 import type { SleeperLeague } from "@/lib/sleeper";
 import type { LeagueTeamStatusSummary } from "@/lib/league-team-status-data";
@@ -72,12 +73,7 @@ export function LeagueDetailSheet({
   // league row is synced (the DB name takes precedence once it exists).
   // Always the Overview, whether or not the league has been pulsed before:
   // the front door, not a sub-page of a league nobody has opened yet.
-  const hrefParams = new URLSearchParams();
-  if (sleeperUsername) {
-    hrefParams.set("username", sleeperUsername);
-  }
-  hrefParams.set("name", league.name);
-  const href = `/leagues/${league.league_id}?${hrefParams.toString()}`;
+  const href = leagueOpenHref(league.league_id, league.name, sleeperUsername);
 
   return (
     <SlideUpDialog

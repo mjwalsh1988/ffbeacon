@@ -7,6 +7,7 @@ import { resolveSourceSlug } from "@/lib/preferences";
 import { resolveLeagueContext } from "@/lib/league-format-resolution";
 import { loadLeagueHeaderActions } from "@/lib/league-header-data";
 import { leagueMastheadProps } from "@/lib/league-masthead";
+import { leagueHref as buildLeagueHref, leaguePath } from "@/lib/league-links";
 import { LeagueShell } from "@/components/league-shell";
 import { Panel } from "@/components/dashboard-panel";
 import { LedgerTable } from "@/components/manager-ledger/ledger-table";
@@ -216,9 +217,7 @@ export default async function DecisionsPage({
   const homeHref = linkUsername
     ? `/tools/league-pulse?username=${encodeURIComponent(linkUsername)}`
     : "/tools/league-pulse";
-  const leagueHref = linkUsername
-    ? `/leagues/${sleeperLeagueId}?username=${encodeURIComponent(linkUsername)}`
-    : `/leagues/${sleeperLeagueId}`;
+  const leagueHref = buildLeagueHref(sleeperLeagueId, "", linkUsername);
 
   const sleeperLeague = (league.metadata ?? {}) as unknown as SleeperLeague;
   const context = await resolveLeagueContext(adminClient, sleeperLeague, resolvedSource.slug);
@@ -232,7 +231,7 @@ export default async function DecisionsPage({
       viewer={viewer}
       homeHref={homeHref}
       crumbs={[{ label: league.name, href: leagueHref }, { label: "Decisions" }]}
-      copyHref={`/leagues/${sleeperLeagueId}/decisions`}
+      copyHref={leaguePath(sleeperLeagueId, "/decisions")}
       copyAriaLabel="Copy link to this league's manager decisions"
       otherLeagues={otherLeagues}
       masthead={mastheadProps}
@@ -411,11 +410,7 @@ async function LedgerSection({
         imageDescription={describeLedger(view, words, leagueName)}
         imageAriaLabel={`Copy image: the manager decisions card for ${leagueName}, as a picture on the clipboard`}
         imageLinkAriaLabel={`Copy image link: a web address for the manager decisions picture for ${leagueName}`}
-        pageHref={
-          linkUsername
-            ? `/leagues/${sleeperLeagueId}/decisions?username=${encodeURIComponent(linkUsername)}`
-            : `/leagues/${sleeperLeagueId}/decisions`
-        }
+        pageHref={buildLeagueHref(sleeperLeagueId, "/decisions", linkUsername)}
         pageNoun="Decisions link"
         pageAriaLabel={`Copy page link: a web address for the ${leagueName} manager decisions page`}
       />

@@ -368,7 +368,7 @@ describe("/my-beacon/sleeper-leagues, a handle with leagues", () => {
         variant: "dashboard",
         leagues: LEAGUES,
         season: "2026",
-        sleeperUsername: "Walsh Display",
+        sleeperUsername: null,
         featuredLeagueId: "L2",
         shownLeagueIds: ["L1", "L2"],
         teamStatuses: { L1: STATUS_L1 },
@@ -401,7 +401,7 @@ describe("/my-beacon/sleeper-leagues, a handle with leagues", () => {
             statusLabel: null,
           },
         ],
-        sleeperUsername: "Walsh Display",
+        sleeperUsername: null,
         sleeperLeagueIds: ["L1", "L2"],
         sleeperUserId: "sleeper-9",
         sourceSlug: "beacon-source",
@@ -428,11 +428,11 @@ describe("/my-beacon/sleeper-leagues, a handle with leagues", () => {
     ]);
   });
 
-  it("falls back to the username when no display name was saved", async () => {
+  it("carries no handle on league links, with or without a display name", async () => {
     h.loadSavedSleeperHandle.mockResolvedValue({ ...SAVED, displayName: null });
     await render();
-    expect(h.rendered.results[0].sleeperUsername).toBe("walsh");
-    expect(h.rendered.quickLinks[0].sleeperUsername).toBe("walsh");
+    expect(h.rendered.results[0].sleeperUsername).toBeNull();
+    expect(h.rendered.quickLinks[0].sleeperUsername).toBeNull();
   });
 
   it("defaults the featured and shown ids when nothing is stored", async () => {

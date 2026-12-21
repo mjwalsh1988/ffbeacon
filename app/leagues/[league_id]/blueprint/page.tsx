@@ -25,6 +25,7 @@ import { LeagueShell } from "@/components/league-shell";
 import { Panel } from "@/components/dashboard-panel";
 import { ShareStrip } from "@/components/share-strip";
 import { withUsername } from "@/components/league-schedule/format";
+import { leagueHref as buildLeagueHref, leaguePath } from "@/lib/league-links";
 import { BlueprintControls } from "@/components/league-blueprint/blueprint-controls";
 import { SheetSkeleton } from "@/components/league-blueprint/body-skeleton";
 import { Sheet } from "@/components/league-blueprint/sheet";
@@ -216,8 +217,8 @@ export default async function LeagueBlueprintPage({
   const homeHref = linkUsername
     ? `/tools/league-pulse?username=${encodeURIComponent(linkUsername)}`
     : "/tools/league-pulse";
-  const leagueHref = withUsername(`/leagues/${sleeperLeagueId}`, linkUsername);
-  const canonical = `/leagues/${sleeperLeagueId}/blueprint?roster=${rosterId}`;
+  const leagueHref = buildLeagueHref(sleeperLeagueId, "", linkUsername);
+  const canonical = leaguePath(sleeperLeagueId, `/blueprint?roster=${rosterId}`);
 
   // The review is sold in three places on this page, by width: a strip under the
   // controls below xl, a sticky rail beside the sheet from xl, and section 13 at

@@ -32,8 +32,8 @@ import {
   stateEdgeClass,
   sidesFor,
   winProbFor,
-  withUsername,
 } from "./format";
+import { leagueHref } from "@/lib/league-links";
 
 /**
  * One team, all eighteen weeks.
@@ -466,8 +466,9 @@ function SeasonTableRow({
       ? (opponent?.projectedSet ?? null)
       : (opponent?.projectedOptimal ?? null);
 
-  const href = withUsername(
-    `/leagues/${sleeperLeagueId}/matchups/${row.week}/${team.sleeperRosterId}`,
+  const href = leagueHref(
+    sleeperLeagueId,
+    `/matchups/${row.week}/${team.sleeperRosterId}`,
     linkUsername,
   );
 

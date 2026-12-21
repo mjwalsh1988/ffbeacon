@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { LeagueRailSections } from "@/components/league-shell/league-rail-sections";
+import { leaguePath as buildLeaguePath } from "@/lib/league-links";
 import type { LockedLeaguePage } from "@/lib/league-locked-pages";
 
 /**
@@ -31,8 +32,8 @@ export function LeagueSignInNotice({
   /** The already validated query string to come back to, with its leading ?. */
   returnQuery?: string;
 }) {
-  const leaguePath = `/leagues/${sleeperLeagueId}`;
-  const returnTo = `${leaguePath}${page.path}${returnQuery}`;
+  const leaguePath = buildLeaguePath(sleeperLeagueId);
+  const returnTo = buildLeaguePath(sleeperLeagueId, `${page.path}${returnQuery}`);
   const title =
     page.id === "matchup"
       ? "Sign in to see this matchup"
@@ -95,7 +96,7 @@ export function LeagueSignInNotice({
             <Link href={leaguePath} prefetch={false} className={secondary}>
               League overview
             </Link>
-            <Link href={`${leaguePath}?tab=teams`} prefetch={false} className={secondary}>
+            <Link href={buildLeaguePath(sleeperLeagueId, "?tab=teams")} prefetch={false} className={secondary}>
               Teams and rosters
             </Link>
           </div>

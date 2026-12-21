@@ -17,7 +17,7 @@ import { useId, useMemo, useState } from "react";
 import Link from "next/link";
 import type { Route } from "next";
 import { RosterSelect } from "@/components/league-lineups/roster-select";
-import { withUsername } from "@/components/league-schedule/format";
+import { leagueHref } from "@/lib/league-links";
 import { formatMoney } from "@/lib/commerce/constants";
 import { TEAM_REVIEW_QUESTIONS } from "@/lib/commerce/intake";
 import type { ReviewInProgress } from "@/lib/commerce/orders";
@@ -122,10 +122,7 @@ export function CheckoutForm({
     }),
   });
 
-  const blueprintHref = withUsername(
-    `/leagues/${sleeperLeagueId}/blueprint?roster=${rosterId}`,
-    linkUsername,
-  );
+  const blueprintHref = leagueHref(sleeperLeagueId, `/blueprint?roster=${rosterId}`, linkUsername);
 
   return (
     <form onSubmit={submit} noValidate className="ss-form-box">

@@ -26,7 +26,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { withUsername } from "@/components/league-schedule/format";
+import { leagueHrefWithParams, withUsername } from "@/lib/league-links";
 import { CONTROL, RosterSelect } from "@/components/league-lineups/roster-select";
 import type { LineupTeamOption } from "@/lib/league-lineups/types";
 import type { LineupWeekOption } from "@/lib/league-lineups/weeks";
@@ -67,7 +67,7 @@ export function LineupControls({
     params.set("roster", String(next.roster ?? rosterId));
     params.set("week", String(next.week ?? week));
     router.push(
-      withUsername(`/leagues/${sleeperLeagueId}/lineups?${params.toString()}`, linkUsername),
+      withUsername(leagueHrefWithParams(sleeperLeagueId, "/lineups", params), linkUsername),
     );
   };
 

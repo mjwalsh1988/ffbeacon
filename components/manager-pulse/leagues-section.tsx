@@ -25,6 +25,7 @@ import Link from "next/link";
 import { ArrowUpRight, Crown, Medal, Trophy } from "lucide-react";
 import { SectionFrame } from "./section-frame";
 import { LeagueLogo } from "@/components/league-logo";
+import { leaguePath } from "@/lib/league-links";
 import type { ManagerLeagueCategory, ManagerLeagueRow } from "@/lib/manager-pulse/types";
 
 const CATEGORY_LABEL: Record<ManagerLeagueCategory, string> = {
@@ -213,7 +214,7 @@ function LeagueCard({ row }: { row: ManagerLeagueRow }) {
           <div className="min-w-0">
             {row.hasLeaguePulseLink ? (
               <Link
-                href={`/leagues/${row.sleeperLeagueId}`}
+                href={leaguePath(row.sleeperLeagueId)}
                 className="inline-flex min-h-11 items-center gap-1 text-left text-sm font-semibold text-ink transition-colors hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 <span className="line-clamp-2">{nameText}</span>
@@ -334,7 +335,7 @@ function LeaguesTable({ rows, isSample }: { rows: ManagerLeagueRow[]; isSample?:
                   <div className="min-w-0">
                     {row.hasLeaguePulseLink ? (
                       <Link
-                        href={`/leagues/${row.sleeperLeagueId}`}
+                        href={leaguePath(row.sleeperLeagueId)}
                         className="inline-flex min-h-11 items-center text-left font-medium text-ink transition-colors hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                       >
                         {nameText}

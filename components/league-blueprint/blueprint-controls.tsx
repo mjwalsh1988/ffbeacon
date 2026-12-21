@@ -13,7 +13,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { withUsername } from "@/components/league-schedule/format";
+import { leagueHref } from "@/lib/league-links";
 import { RosterSelect } from "@/components/league-lineups/roster-select";
 import type { LineupTeamOption } from "@/lib/league-lineups/types";
 
@@ -32,7 +32,7 @@ export function BlueprintControls({
   const [announcement, setAnnouncement] = useState("");
 
   const goTeam = (target: number) => {
-    router.push(withUsername(`/leagues/${sleeperLeagueId}/blueprint?roster=${target}`, linkUsername));
+    router.push(leagueHref(sleeperLeagueId, `/blueprint?roster=${target}`, linkUsername));
     const team = teams.find((t) => t.sleeperRosterId === target);
     setAnnouncement(`Loading the blueprint for ${team ? team.teamName : "the selected team"}.`);
   };

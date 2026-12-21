@@ -1,3 +1,5 @@
+import { leagueOpenHref } from "@/lib/league-links";
+
 /**
  * The link from a Free Agent Finder result row into that league.
  *
@@ -12,8 +14,5 @@ export function freeAgentLeagueHref(
   leagueName: string,
   sleeperUsername: string | null,
 ): string {
-  const params = new URLSearchParams();
-  if (sleeperUsername) params.set("username", sleeperUsername);
-  params.set("name", leagueName);
-  return `/leagues/${sleeperLeagueId}?${params.toString()}`;
+  return leagueOpenHref(sleeperLeagueId, leagueName, sleeperUsername);
 }

@@ -17,7 +17,7 @@ import { LeagueShell } from "@/components/league-shell";
 import { Panel } from "@/components/dashboard-panel";
 import { CopyImageButton } from "@/components/copy-image-button";
 import { ShareStrip } from "@/components/share-strip";
-import { withUsername } from "@/components/league-schedule/format";
+import { leagueHref as buildLeagueHref, leaguePath } from "@/lib/league-links";
 import { Podium } from "@/components/league-leaderboards/podium";
 import { PlayerBoard } from "@/components/league-leaderboards/player-board";
 import { TopTier } from "@/components/league-leaderboards/top-tier";
@@ -167,7 +167,7 @@ export default async function LeagueLeaderboardsPage({
   const homeHref = linkUsername
     ? `/tools/league-pulse?username=${encodeURIComponent(linkUsername)}`
     : "/tools/league-pulse";
-  const leagueHref = withUsername(`/leagues/${sleeperLeagueId}`, linkUsername);
+  const leagueHref = buildLeagueHref(sleeperLeagueId, "", linkUsername);
 
   return (
     <LeagueShell
@@ -176,7 +176,7 @@ export default async function LeagueLeaderboardsPage({
       viewer={viewer}
       homeHref={homeHref}
       crumbs={[{ label: league.name, href: leagueHref }, { label: "Leaderboards" }]}
-      copyHref={`/leagues/${sleeperLeagueId}/leaderboards`}
+      copyHref={leaguePath(sleeperLeagueId, "/leaderboards")}
       copyAriaLabel="Copy link to this league's leaderboards"
       otherLeagues={otherLeagues}
       masthead={leagueMastheadProps(league, context, pulseCached)}
@@ -261,8 +261,9 @@ async function LeaderboardsBody({
   const scopeTitle = isWeek ? `Week ${view.week}` : "Season";
   const playoffWeek = isWeek && view.playoffWeekStart !== null && view.week! >= view.playoffWeekStart;
   const imageHref = `/api/og/leaderboards/${sleeperLeagueId}${isWeek ? `?week=${view.week}` : ""}`;
-  const pageHref = withUsername(
-    `/leagues/${sleeperLeagueId}/leaderboards${isWeek ? `?week=${view.week}` : ""}`,
+  const pageHref = buildLeagueHref(
+    sleeperLeagueId,
+    `/leaderboards${isWeek ? `?week=${view.week}` : ""}`,
     linkUsername,
   );
   // The builder falls back to the season for a week that has not settled, and

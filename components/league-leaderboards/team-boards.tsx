@@ -11,7 +11,7 @@ import type { Route } from "next";
 import { ChevronRight } from "lucide-react";
 import { SleeperAvatar } from "@/components/sleeper-avatar";
 import { teamLabel } from "@/lib/league-leaderboards/team-label";
-import { withUsername } from "@/components/league-schedule/format";
+import { leagueHref } from "@/lib/league-links";
 import type {
   GameResult,
   LeaderboardTeam,
@@ -150,8 +150,9 @@ export function GameList({
         const away = teams[g.awayId];
         if (!home || !away) return null;
         const mine = viewerRosterId !== null && (g.homeId === viewerRosterId || g.awayId === viewerRosterId);
-        const href = withUsername(
-          `/leagues/${sleeperLeagueId}/matchups/${g.week}/${g.homeId}`,
+        const href = leagueHref(
+          sleeperLeagueId,
+          `/matchups/${g.week}/${g.homeId}`,
           linkUsername,
         ) as Route;
         const value = figure === "margin" ? g.margin : g.combined;

@@ -15,7 +15,10 @@
  */
 
 import type { LeagueTabId } from "@/components/league-shell/nav-items";
-import { viewerLinkUsername, type SleeperViewer } from "@/lib/sleeper-handle/types";
+import {
+  viewerLinkUsername,
+  type SleeperViewer,
+} from "@/lib/sleeper-handle/types";
 
 /**
  * Append `username` to a path that may or may not already carry a query.
@@ -82,8 +85,20 @@ export function leagueTabHref(
   tabId: LeagueTabId,
   viewer: SleeperViewer | null,
 ): string {
+  return leagueSectionHref(sleeperLeagueId, tabId, viewerLinkUsername(viewer));
+}
+
+/**
+ * The same address as `leagueTabHref`, for a caller that holds the handle to
+ * carry and not a viewer: the phone job bar, which knows only the address it
+ * is on, and the Open links that go to a section by time of year.
+ */
+export function leagueSectionHref(
+  sleeperLeagueId: string,
+  tabId: LeagueTabId,
+  linkUsername: string | null,
+): string {
   const qs = new URLSearchParams();
-  const linkUsername = viewerLinkUsername(viewer);
 
   if (tabId === "trade") {
     qs.set("mode", TRADE_BUILD_MODE);
@@ -99,4 +114,22 @@ export function leagueTabHref(
   }
 
   return leagueHrefWithParams(sleeperLeagueId, `/${tabId}`, qs);
+}
+
+/**
+ * The link from a league list row (Free Agent Finder, Player Exposure, League
+ * Projections, League Pulse) into that league. `?username=` first when there
+ * is a handle to carry, then `name=`, so the league page has a title before
+ * its own data arrives. A null name leaves `name=` out; any string, even an
+ * empty one, is sent as written. With neither, the bare path.
+ */
+export function leagueOpenHref(
+  sleeperLeagueId: string,
+  leagueName: string | null,
+  linkUsername: string | null,
+): string {
+  const params = new URLSearchParams();
+  if (linkUsername) params.set("username", linkUsername);
+  if (leagueName !== null) params.set("name", leagueName);
+  return leagueHrefWithParams(sleeperLeagueId, "", params);
 }

@@ -7,6 +7,7 @@ import { PlayerHeadshot } from "@/components/player-headshot";
 import { CopyLinkButton } from "@/components/copy-link-button";
 import { BeaconValue, BEACON_SOURCE_SLUG } from "@/components/beacon-value-icon";
 import { SITE_TIME_ZONE } from "@/lib/datetime";
+import { leaguePath } from "@/lib/league-links";
 
 export type TransactionRowData = {
   /** Sleeper transaction id (used in trade share links). */
@@ -108,7 +109,7 @@ export function TransactionRow({
           {showShareLink && isTrade && (
             <>
               <CopyLinkButton
-                href={`/leagues/${sleeperLeagueId}/transactions#tx-${data.sleeperTransactionId}`}
+                href={`${leaguePath(sleeperLeagueId, "/transactions")}#tx-${data.sleeperTransactionId}`}
                 ariaLabel={`Copy link to this trade`}
                 size="sm"
               />

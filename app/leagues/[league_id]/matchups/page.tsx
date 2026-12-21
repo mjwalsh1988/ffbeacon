@@ -50,8 +50,8 @@ import {
   pctWords,
   recordLabel,
   sidesFor,
-  withUsername,
 } from "@/components/league-schedule/format";
+import { leagueHref as buildLeagueHref, leaguePath } from "@/lib/league-links";
 import { matchViewerRoster } from "@/lib/league-viewer";
 import { resolvePlayoffWeekStart } from "@/lib/power-pulse/playoff-defaults";
 import { refuseLeagueView } from "@/components/league-view-refused";
@@ -189,10 +189,7 @@ export default async function LeagueMatchupsPage({
   const homeHref = linkUsername
     ? `/tools/league-pulse?username=${encodeURIComponent(linkUsername)}`
     : "/tools/league-pulse";
-  const leagueHref = withUsername(
-    `/leagues/${sleeperLeagueId}`,
-    linkUsername,
-  );
+  const leagueHref = buildLeagueHref(sleeperLeagueId, "", linkUsername);
 
   // Format is derived from the league's own Sleeper settings; only the value
   // source respects the reader's pick (CLAUDE.md: League Pulse Format
@@ -219,7 +216,7 @@ export default async function LeagueMatchupsPage({
       viewer={viewer}
       homeHref={homeHref}
       crumbs={[{ label: league.name, href: leagueHref }, { label: "Matchups" }]}
-      copyHref={`/leagues/${sleeperLeagueId}/matchups`}
+      copyHref={leaguePath(sleeperLeagueId, "/matchups")}
       copyAriaLabel="Copy link to this league's matchups"
       otherLeagues={otherLeagues}
       masthead={mastheadProps}
@@ -848,8 +845,9 @@ function SpotlightItem({
   sleeperLeagueId: string;
   linkUsername: string | null;
 }) {
-  const href = withUsername(
-    `/leagues/${sleeperLeagueId}/matchups/${matchup.week}/${matchup.home.sleeperRosterId}`,
+  const href = buildLeagueHref(
+    sleeperLeagueId,
+    `/matchups/${matchup.week}/${matchup.home.sleeperRosterId}`,
     linkUsername,
   );
   const away = matchup.away;

@@ -9,6 +9,7 @@ import {
   Star,
 } from "lucide-react";
 import { LeagueLogo } from "@/components/league-logo";
+import { leaguePath } from "@/lib/league-links";
 import {
   loadBoardTopN,
   type FeaturedBoardMeta,
@@ -201,7 +202,7 @@ export function FeaturedLeagueBlock({
           )}
         </dl>
         <Link
-          href={`/leagues/${league.sleeperLeagueId}`}
+          href={leaguePath(league.sleeperLeagueId)}
           className="mt-3 inline-flex items-center gap-1 text-sm font-bold text-ink underline underline-offset-2"
           aria-label={`Open the ${league.name} league`}
         >

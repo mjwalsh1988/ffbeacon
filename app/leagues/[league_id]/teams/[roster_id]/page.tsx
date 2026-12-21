@@ -19,6 +19,7 @@ import { TeamCard } from "@/components/team-card";
 import { PicksToggle } from "@/components/picks-toggle";
 import { LeagueShell } from "@/components/league-shell";
 import { leagueMastheadProps } from "@/lib/league-masthead";
+import { leagueHref as buildLeagueHref, leaguePath } from "@/lib/league-links";
 import { refuseLeagueView } from "@/components/league-view-refused";
 import { ShareStrip } from "@/components/share-strip";
 import { leagueReaderSignedIn } from "@/lib/league-reader";
@@ -247,12 +248,8 @@ export default async function TeamDetailPage({
   const homeHref = linkUsername
     ? `/tools/league-pulse?username=${encodeURIComponent(linkUsername)}`
     : "/tools/league-pulse";
-  const leagueHref = linkUsername
-    ? `/leagues/${sleeperLeagueId}?username=${encodeURIComponent(linkUsername)}`
-    : `/leagues/${sleeperLeagueId}`;
-  const backToTeamsHref = linkUsername
-    ? `/leagues/${sleeperLeagueId}?tab=teams&username=${encodeURIComponent(linkUsername)}#team-${sleeperRosterId}`
-    : `/leagues/${sleeperLeagueId}?tab=teams#team-${sleeperRosterId}`;
+  const leagueHref = buildLeagueHref(sleeperLeagueId, "", linkUsername);
+  const backToTeamsHref = `${buildLeagueHref(sleeperLeagueId, "?tab=teams", linkUsername)}#team-${sleeperRosterId}`;
 
   // The same masthead every other League Pulse section carries. A team page is
   // still a view of one league, so it opens on the league's identity and the
@@ -277,7 +274,7 @@ export default async function TeamDetailPage({
       viewer={viewer}
       homeHref={homeHref}
       crumbs={[{ label: league.name, href: leagueHref }, { label: team.teamName }]}
-      copyHref={`/leagues/${sleeperLeagueId}/teams/${roster_id}`}
+      copyHref={leaguePath(sleeperLeagueId, `/teams/${roster_id}`)}
       copyAriaLabel="Copy link to this team"
       otherLeagues={otherLeagues}
       masthead={mastheadProps}
@@ -293,7 +290,7 @@ export default async function TeamDetailPage({
             sleeperLeagueId={sleeperLeagueId}
             title="Sign in for player and team values"
             body="This roster is open to everyone. Player values, the team's rank and its status tag need a free FF Beacon account."
-            returnPath={`/leagues/${sleeperLeagueId}/teams/${sleeperRosterId}`}
+            returnPath={leaguePath(sleeperLeagueId, `/teams/${sleeperRosterId}`)}
           />
         )}
         <TeamCard
@@ -313,7 +310,7 @@ export default async function TeamDetailPage({
           imageDescription={`The ${team.teamName} roster card for ${league.name}.`}
           imageAriaLabel={`Copy image: the ${team.teamName} roster card, as a picture on the clipboard`}
           imageLinkAriaLabel={`Copy image link: a web address for the ${team.teamName} roster picture`}
-          pageHref={`/leagues/${sleeperLeagueId}/teams/${sleeperRosterId}`}
+          pageHref={leaguePath(sleeperLeagueId, `/teams/${sleeperRosterId}`)}
           pageNoun="Roster link"
           pageAriaLabel={`Copy page link: a web address for the ${team.teamName} roster page`}
         />
@@ -330,11 +327,7 @@ export default async function TeamDetailPage({
             Who should I start from this roster?
           </Link>
           <Link
-            href={
-              linkUsername
-                ? `/leagues/${sleeperLeagueId}/blueprint?roster=${sleeperRosterId}&username=${encodeURIComponent(linkUsername)}`
-                : `/leagues/${sleeperLeagueId}/blueprint?roster=${sleeperRosterId}`
-            }
+            href={buildLeagueHref(sleeperLeagueId, `/blueprint?roster=${sleeperRosterId}`, linkUsername)}
             className="ss-btn ss-btn-outline ss-btn-sm"
           >
             Open blueprint

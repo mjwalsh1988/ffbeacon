@@ -8,7 +8,7 @@
 
 import Link from "next/link";
 import type { Route } from "next";
-import { withUsername } from "@/components/league-schedule/format";
+import { leagueHref } from "@/lib/league-links";
 
 const PILL =
   "ss-seg shrink-0 gap-1";
@@ -18,8 +18,9 @@ export function leaderboardsHref(
   week: number | null,
   linkUsername: string | null,
 ): string {
-  return withUsername(
-    `/leagues/${sleeperLeagueId}/leaderboards${week !== null ? `?week=${week}` : ""}`,
+  return leagueHref(
+    sleeperLeagueId,
+    `/leaderboards${week !== null ? `?week=${week}` : ""}`,
     linkUsername,
   );
 }

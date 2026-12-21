@@ -7,7 +7,7 @@
 
 import Link from "next/link";
 import type { Route } from "next";
-import { withUsername } from "@/components/league-schedule/format";
+import { leagueHrefWithParams, withUsername } from "@/lib/league-links";
 import { NO_PARTNERS } from "@/lib/league-blueprint/partners";
 import type { BlueprintView } from "@/lib/league-blueprint/types";
 import { LINK } from "./bits";
@@ -19,7 +19,7 @@ export function PartnersList({ view, linkUsername }: { view: BlueprintView; link
       {view.partners.map((p, i) => {
         const qs = new URLSearchParams({ mode: "build", with: String(p.rosterId), roster: String(view.rosterId) });
         if (view.header.sourceSlug) qs.set("source", view.header.sourceSlug);
-        const href = withUsername(`/leagues/${view.sleeperLeagueId}/trade-ideas?${qs.toString()}`, linkUsername);
+        const href = withUsername(leagueHrefWithParams(view.sleeperLeagueId, "/trade-ideas", qs), linkUsername);
         return (
           <li key={p.rosterId} className="border-t border-line-soft pt-3">
             <p className="text-sm font-semibold text-ink">

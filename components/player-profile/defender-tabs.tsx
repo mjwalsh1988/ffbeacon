@@ -51,6 +51,7 @@ import { buildDefenderSummary } from "@/lib/player-profile/defender-summary";
 import { subPositionPhrase } from "@/lib/player-profile/defender-depth";
 import { sleeperMeta, type PlayerRow } from "@/lib/player-profile";
 import { projectionSourceDisplay } from "@/lib/projections/source-constants";
+import { leaguePath } from "@/lib/league-links";
 import { loadSavedSleeperHandle } from "@/lib/sleeper-handle/resolve";
 import { createClient } from "@/lib/supabase/server";
 import { currentNflSeason } from "@/lib/nfl-season";
@@ -140,7 +141,7 @@ export async function DefenderOverviewTab({
   // Links into League Pulse only once the IDP switch is on (plan IDP-314): with
   // it off, Lineups does not project him and the link would lead nowhere useful.
   const leagueLinks = idpEnabledFrom(await loadPowerPulseSettings(createAdminClient()))
-    ? leagues.map((l) => ({ name: l.name, href: `/leagues/${l.sleeperLeagueId}/lineups` }))
+    ? leagues.map((l) => ({ name: l.name, href: leaguePath(l.sleeperLeagueId, "/lineups") }))
     : [];
   const engine = projectionSourceDisplay(data.projectionSource);
 
@@ -236,7 +237,7 @@ export async function DefenderStatsTab({ player }: { player: PlayerRow }) {
   // Links into League Pulse only once the IDP switch is on (plan IDP-314): with
   // it off, Lineups does not project him and the link would lead nowhere useful.
   const leagueLinks = idpEnabledFrom(await loadPowerPulseSettings(createAdminClient()))
-    ? leagues.map((l) => ({ name: l.name, href: `/leagues/${l.sleeperLeagueId}/lineups` }))
+    ? leagues.map((l) => ({ name: l.name, href: leaguePath(l.sleeperLeagueId, "/lineups") }))
     : [];
   const engine = projectionSourceDisplay(data.projectionSource);
   const noun = positionNoun(player.position, "plural");

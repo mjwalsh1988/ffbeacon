@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeftRight, ChevronDown, Search } from "lucide-react";
 import { LeagueLogo } from "@/components/league-logo";
 import { humanizeLeagueStatus } from "@/lib/league-status";
+import { leagueHrefWithParams } from "@/lib/league-links";
 import {
   viewerLinkUsername,
   type SleeperViewer,
@@ -218,7 +219,7 @@ export function LeagueSwitcher({
     params.set("tab", "teams");
     if (linkUsername) params.set("username", linkUsername);
     params.set("name", l.name);
-    return `/leagues/${l.sleeperLeagueId}?${params.toString()}`;
+    return leagueHrefWithParams(l.sleeperLeagueId, "", params);
   };
 
   // Shared trigger visual so mobile and desktop look identical.

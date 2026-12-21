@@ -62,6 +62,7 @@ import type { DraftGrade } from "@/lib/on-the-clock/draft-grade";
 import type { DraftPulseTeam } from "@/lib/on-the-clock/draft-pulse";
 import type { PublicOffer } from "@/lib/commerce/public-offer";
 import { PostDraftOffer } from "@/components/commerce/post-draft-offer";
+import { leaguePath } from "@/lib/league-links";
 import { Panel } from "./panel";
 
 /** The views this screen links out to. Must exist in the cockpit's VIEWS list. */
@@ -294,7 +295,7 @@ export function DraftComplete({
   myRosterId = null,
   linkUsername = null,
 }: DraftCompleteProps) {
-  const leagueHref = sleeperLeagueId ? `/leagues/${sleeperLeagueId}` : null;
+  const leagueHref = sleeperLeagueId ? leaguePath(sleeperLeagueId) : null;
 
   /**
    * Whether the grade shown in the hero is genuinely still on its way, as

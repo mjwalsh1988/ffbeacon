@@ -2,10 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Trophy } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import {
-  loadMemberLeagues,
-  memberRosterMatchName,
-} from "@/lib/cockpit/member-leagues";
+import { loadMemberLeagues } from "@/lib/cockpit/member-leagues";
 import type { ProjectionInput } from "@/lib/league-projections";
 import { LeagueResults } from "@/app/tools/league-pulse/league-results";
 import { LeagueQuickLinks } from "@/components/league-quick-links";
@@ -64,10 +61,8 @@ export default async function SleeperLeaguesPage() {
     exposure,
   } = await loadMemberLeagues(supabase, user!.id, { includeExposure: true });
 
-  // What the league table and the cross-league panels match a roster against:
-  // the display name first, the handle as the fallback.
-  const rosterMatchName = memberRosterMatchName(handle);
-
+  // This page is only for a member on their saved handle, so the league links
+  // below carry no ?username= (viewerLinkUsername in lib/sleeper-handle/types).
   // Every league Sleeper reports, paired with whatever standing we already hold
   // for it. Leagues with no Power Pulse row arrive with a null seed and are
   // counted as unranked rather than dropped, so the panel can say how many are
@@ -197,7 +192,7 @@ export default async function SleeperLeaguesPage() {
             <LeagueQuickLinks
               exposure={exposure}
               projections={projections}
-              sleeperUsername={rosterMatchName}
+              sleeperUsername={null}
               sleeperLeagueIds={leagues.map((l) => l.league_id)}
               sleeperUserId={sleeperUserId}
               sourceSlug={sourceSlug}
@@ -206,7 +201,7 @@ export default async function SleeperLeaguesPage() {
               variant="dashboard"
               leagues={leagues}
               season={season}
-              sleeperUsername={rosterMatchName}
+              sleeperUsername={null}
               featuredLeagueId={featuredLeagueId}
               shownLeagueIds={shownLeagueIds}
               teamStatuses={teamStatuses}

@@ -33,6 +33,7 @@ import Link from "next/link";
 import { ArrowLeftRight, LineChart } from "lucide-react";
 import type { BreakdownMarket, BreakdownPlayer } from "@/lib/beacon-breakdown";
 import type { PlayerTrade } from "@/lib/player-trades";
+import { leaguePath } from "@/lib/league-links";
 import { formatEasternDate, formatEasternShortDate } from "@/lib/datetime";
 import {
   ChartEmpty,
@@ -552,7 +553,7 @@ function TradeRow({ trade }: { trade: PlayerTrade }) {
 
       {trade.sleeperLeagueId && (
         <Link
-          href={`/leagues/${trade.sleeperLeagueId}/transactions`}
+          href={leaguePath(trade.sleeperLeagueId, "/transactions")}
           className="ss-link mt-2 inline-flex min-h-11 items-center text-[11px] font-medium"
         >
           See this league&apos;s full transaction feed

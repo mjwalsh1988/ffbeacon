@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Medal, Sparkles, TrendingDown, Trophy } from "lucide-react";
 import { SidePanel } from "@/components/side-panel";
+import { leagueOpenHref } from "@/lib/league-links";
 import { LeagueLogo } from "@/components/league-logo";
 import {
   FILTER_THRESHOLD,
@@ -219,10 +220,7 @@ function LeagueRow({
           ? "bronze"
           : null;
 
-  const params = new URLSearchParams();
-  if (sleeperUsername) params.set("username", sleeperUsername);
-  params.set("name", league.leagueName);
-  const href = `/leagues/${league.sleeperLeagueId}?${params.toString()}`;
+  const href = leagueOpenHref(league.sleeperLeagueId, league.leagueName, sleeperUsername);
 
   return (
     <li>

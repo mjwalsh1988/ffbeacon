@@ -39,8 +39,8 @@ import {
   CHIP,
   fmtPoints,
   recordLabel,
-  withUsername,
 } from "@/components/league-schedule/format";
+import { leagueHref as buildLeagueHref, leaguePath } from "@/lib/league-links";
 import { resolvePlayoffWeekStart } from "@/lib/power-pulse/playoff-defaults";
 import { refuseLeagueView } from "@/components/league-view-refused";
 import { lockedMatchupPage } from "@/lib/league-locked-pages";
@@ -319,12 +319,10 @@ export default async function LeagueMatchupPage({
   const homeHref = linkUsername
     ? `/tools/league-pulse?username=${encodeURIComponent(linkUsername)}`
     : "/tools/league-pulse";
-  const leagueHref = withUsername(
-    `/leagues/${sleeperLeagueId}`,
-    linkUsername,
-  );
-  const scheduleHref = withUsername(
-    `/leagues/${sleeperLeagueId}/matchups?view=week&week=${week}`,
+  const leagueHref = buildLeagueHref(sleeperLeagueId, "", linkUsername);
+  const scheduleHref = buildLeagueHref(
+    sleeperLeagueId,
+    `/matchups?view=week&week=${week}`,
     linkUsername,
   );
 
@@ -341,7 +339,7 @@ export default async function LeagueMatchupPage({
         { label: "Matchups", href: scheduleHref },
         { label: `Week ${week}` },
       ]}
-      copyHref={`/leagues/${sleeperLeagueId}/matchups/${week}/${sleeperRosterId}`}
+      copyHref={leaguePath(sleeperLeagueId, `/matchups/${week}/${sleeperRosterId}`)}
       copyAriaLabel={`Copy link to this week ${week} matchup`}
       otherLeagues={otherLeagues}
       masthead={mastheadProps}
@@ -486,8 +484,9 @@ async function MatchupBody({
             All week {week} matchups
           </Link>
           <Link
-            href={withUsername(
-              `/leagues/${sleeperLeagueId}/matchups?view=team&roster=${view.home.sleeperRosterId}`,
+            href={buildLeagueHref(
+              sleeperLeagueId,
+              `/matchups?view=team&roster=${view.home.sleeperRosterId}`,
               linkUsername,
             )}
             className="inline-flex min-h-11 items-center gap-2 border border-line  px-3 py-2 text-sm font-semibold text-ink-muted transition-colors hover:border-ink hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
@@ -497,8 +496,9 @@ async function MatchupBody({
           </Link>
           {view.away !== null && (
             <Link
-              href={withUsername(
-                `/leagues/${sleeperLeagueId}/matchups?view=team&roster=${view.away.sleeperRosterId}`,
+              href={buildLeagueHref(
+                sleeperLeagueId,
+                `/matchups?view=team&roster=${view.away.sleeperRosterId}`,
                 linkUsername,
               )}
               className="inline-flex min-h-11 items-center gap-2 border border-line  px-3 py-2 text-sm font-semibold text-ink-muted transition-colors hover:border-ink hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
@@ -619,8 +619,9 @@ function ShareStrip({
 }) {
   const card = buildShareCard(view, leagueName);
   const imageHref = `/api/og/matchup/${sleeperLeagueId}/${week}/${sleeperRosterId}/share`;
-  const pageHref = withUsername(
-    `/leagues/${sleeperLeagueId}/matchups/${week}/${sleeperRosterId}`,
+  const pageHref = buildLeagueHref(
+    sleeperLeagueId,
+    `/matchups/${week}/${sleeperRosterId}`,
     linkUsername,
   );
   const teams = view.away
@@ -990,8 +991,9 @@ function SeasonSeriesPanel({
                 m.home.sleeperRosterId === view.home.sleeperRosterId
                   ? m.away
                   : m.home;
-              const href = withUsername(
-                `/leagues/${sleeperLeagueId}/matchups/${m.week}/${view.home.sleeperRosterId}`,
+              const href = buildLeagueHref(
+                sleeperLeagueId,
+                `/matchups/${m.week}/${view.home.sleeperRosterId}`,
                 linkUsername,
               );
               return (

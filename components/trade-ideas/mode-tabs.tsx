@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Lightbulb, Wrench } from "lucide-react";
+import { leagueHrefWithParams } from "@/lib/league-links";
 
 /**
  * The two ways into Trade Ideas: a deal we found, or a deal you typed in.
@@ -52,7 +53,7 @@ export function ModeTabs({
     if (linkUsername) qs.set("username", linkUsername);
     if (source) qs.set("source", source);
     if (rosterId !== null) qs.set("roster", String(rosterId));
-    return `/leagues/${sleeperLeagueId}/trade-ideas?${qs.toString()}`;
+    return leagueHrefWithParams(sleeperLeagueId, "/trade-ideas", qs);
   }
 
   return (

@@ -16,6 +16,7 @@ import {
 import { PLAYER_PHOTO_RADIUS, PlayerHeadshot } from "@/components/player-headshot";
 import { SignalCheckNote } from "@/components/trade-ideas/signal-check-note";
 import { ordinal } from "@/components/league-schedule/format";
+import { leagueHrefWithParams } from "@/lib/league-links";
 import { valueMarginOf } from "@/lib/trade-finder/value-margin";
 import type { SimulatedFigures } from "@/lib/trade-impact/simulated";
 import { PositionChip } from "@/components/position-chip";
@@ -209,8 +210,11 @@ export function TradeFinderCard({
   const teamHref = (() => {
     const qs = new URLSearchParams();
     if (linkUsername) qs.set("username", linkUsername);
-    const s = qs.toString();
-    return `/leagues/${sleeperLeagueId}/teams/${suggestion.counterparty.rosterId}${s ? `?${s}` : ""}`;
+    return leagueHrefWithParams(
+      sleeperLeagueId,
+      `/teams/${suggestion.counterparty.rosterId}`,
+      qs,
+    );
   })();
 
   return (

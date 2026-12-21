@@ -21,6 +21,7 @@ import {
 import { PositionChip } from "@/components/position-chip";
 import { positionNoun, positionNounMap } from "@/lib/site";
 import { splitUnvaluedRoster } from "@/lib/league-view-roster-split";
+import { leagueHref, leaguePath } from "@/lib/league-links";
 import type {
   DraftPickAsset,
   ResolvedPlayer,
@@ -222,7 +223,7 @@ export function TeamCard({
   // league switcher carries: that parameter is the searcher's own context, not
   // something to hand to whoever opens the link. Source stays off it too, so
   // the recipient sees the roster priced their way.
-  const rosterPageHref = `/leagues/${sleeperLeagueId}/teams/${sleeperRosterId}`;
+  const rosterPageHref = leaguePath(sleeperLeagueId, `/teams/${sleeperRosterId}`);
 
   const ownerHandle = ownerLine(
     teamName,
@@ -438,11 +439,11 @@ export function TeamCard({
             {/* Into the Team Blueprint for this roster (plan 4.3). The same
                 44px height as the copy buttons beside it. */}
             <Link
-              href={
-                linkUsername
-                  ? `/leagues/${sleeperLeagueId}/blueprint?roster=${sleeperRosterId}&username=${encodeURIComponent(linkUsername)}`
-                  : `/leagues/${sleeperLeagueId}/blueprint?roster=${sleeperRosterId}`
-              }
+              href={leagueHref(
+                sleeperLeagueId,
+                `/blueprint?roster=${sleeperRosterId}`,
+                linkUsername,
+              )}
               className="ss-btn ss-btn-outline ss-btn-sm"
             >
               Open blueprint<span className="sr-only"> for {teamName}</span>
@@ -512,11 +513,11 @@ export function TeamCard({
           {showViewTeamPageLink && (
             <footer className="border-t border-line-soft p-4 sm:p-5">
               <Link
-                href={
-                  linkUsername
-                    ? `/leagues/${sleeperLeagueId}/teams/${sleeperRosterId}?username=${encodeURIComponent(linkUsername)}`
-                    : `/leagues/${sleeperLeagueId}/teams/${sleeperRosterId}`
-                }
+                href={leagueHref(
+                  sleeperLeagueId,
+                  `/teams/${sleeperRosterId}`,
+                  linkUsername,
+                )}
                 className="ss-btn ss-btn-outline"
                 aria-label={`Open dedicated page for ${teamName}`}
               >

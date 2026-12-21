@@ -32,6 +32,7 @@
  */
 
 import { BookmarkCheck, BookmarkPlus } from "lucide-react";
+import { leaguePath } from "@/lib/league-links";
 import { useBookmarkAudience } from "./store";
 import { useBookmarkTarget } from "./use-bookmark-target";
 
@@ -76,7 +77,7 @@ function SaveLeague({
     // Already canonical: no `?username=`, no `?name=`. Those two describe who
     // is looking rather than which page this is, so a bookmark carrying one
     // would pin somebody else's handle forever.
-    path: `/leagues/${sleeperLeagueId}`,
+    path: leaguePath(sleeperLeagueId),
     label: leagueName,
     // The chrome has the list; this reads it from the store. On a handheld
     // there is none and `warm` fetches it on the first sign of intent.

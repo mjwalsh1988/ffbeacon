@@ -9,7 +9,7 @@
 import Link from "next/link";
 import type { Route } from "next";
 import { ArrowRight } from "lucide-react";
-import { withUsername } from "@/components/league-schedule/format";
+import { leagueHref } from "@/lib/league-links";
 import type { BlueprintCtaFigure } from "@/lib/league-blueprint/cta-data";
 
 /**
@@ -35,8 +35,8 @@ export function BlueprintCta({
 }) {
   const href =
     viewerRosterId != null
-      ? withUsername(`/leagues/${sleeperLeagueId}/blueprint?roster=${viewerRosterId}`, linkUsername)
-      : withUsername(`/leagues/${sleeperLeagueId}/blueprint`, linkUsername);
+      ? leagueHref(sleeperLeagueId, `/blueprint?roster=${viewerRosterId}`, linkUsername)
+      : leagueHref(sleeperLeagueId, "/blueprint", linkUsername);
   return (
     <section
       aria-labelledby="blueprint-cta-heading"

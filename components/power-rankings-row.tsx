@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ownerLine } from "@/lib/team-label";
+import { leagueHrefWithParams } from "@/lib/league-links";
 import { SleeperAvatar } from "@/components/sleeper-avatar";
 import { BeaconValue } from "@/components/beacon-value-icon";
 import { TeamStatusBadge } from "@/components/team-status-badge";
@@ -95,7 +96,7 @@ export function PowerRankingsRow({
       roster: String(data.sleeperRosterId),
     });
     if (linkUsername) qs.set("username", linkUsername);
-    return `/leagues/${sleeperLeagueId}?${qs.toString()}`;
+    return leagueHrefWithParams(sleeperLeagueId, "", qs);
   })();
 
   return (

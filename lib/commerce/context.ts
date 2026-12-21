@@ -13,6 +13,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { readCachedBlueprint } from "@/lib/league-blueprint/cache";
 import { resolveLeagueContext } from "@/lib/league-format-resolution";
+import { leaguePath } from "@/lib/league-links";
 import { LEAGUE_CORE_COLUMNS, type LeagueCoreRow } from "@/lib/league-pulse";
 import { loadRosters } from "@/lib/power-pulse/load";
 import type { PublicSharePayload } from "@/lib/signal-check/types";
@@ -63,10 +64,10 @@ export async function buildTradeReviewContext(
 
 export function reviewLinks(sleeperLeagueId: string, rosterId: number): TeamReviewContext["links"] {
   return {
-    blueprint: `/leagues/${sleeperLeagueId}/blueprint?roster=${rosterId}`,
-    overview: `/leagues/${sleeperLeagueId}`,
-    lineups: `/leagues/${sleeperLeagueId}/lineups?roster=${rosterId}`,
-    tradeIdeas: `/leagues/${sleeperLeagueId}/trade-ideas`,
+    blueprint: leaguePath(sleeperLeagueId, `/blueprint?roster=${rosterId}`),
+    overview: leaguePath(sleeperLeagueId),
+    lineups: leaguePath(sleeperLeagueId, `/lineups?roster=${rosterId}`),
+    tradeIdeas: leaguePath(sleeperLeagueId, "/trade-ideas"),
   };
 }
 

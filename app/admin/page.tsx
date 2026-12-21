@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { requireAdmin } from "@/lib/admin-auth";
 import { createAdminClient } from "@/lib/supabase/server";
+import { leaguePath } from "@/lib/league-links";
 import {
   CRON_JOBS,
   describeCronSchedule,
@@ -636,7 +637,7 @@ function RecentLeaguesSection({
             >
               <div className="min-w-0">
                 <Link
-                  href={`/leagues/${lg.sleeper_league_id}`}
+                  href={leaguePath(lg.sleeper_league_id)}
                   className="font-semibold text-ink hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   {lg.name ?? "Unnamed league"}

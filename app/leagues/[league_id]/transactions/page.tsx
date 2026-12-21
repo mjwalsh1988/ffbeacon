@@ -6,6 +6,11 @@ import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { resolveSleeperViewer } from "@/lib/sleeper-handle/resolve";
 import { viewerLinkUsername } from "@/lib/sleeper-handle/types";
+import {
+  leagueHref as buildLeagueHref,
+  leagueHrefWithParams,
+  leaguePath,
+} from "@/lib/league-links";
 import { formatTeamLabelCompact } from "@/lib/team-label";
 import { LEAGUE_CORE_COLUMNS, pulseLeagueCore, pulseLeagueDerived } from "@/lib/league-pulse";
 import { resolveSourceSlug } from "@/lib/preferences";
@@ -187,11 +192,9 @@ export default async function LeagueTransactionsPage({
   const homeHref = linkUsername
     ? `/tools/league-pulse?username=${encodeURIComponent(linkUsername)}`
     : "/tools/league-pulse";
-  const leagueHref = linkUsername
-    ? `/leagues/${sleeperLeagueId}?username=${encodeURIComponent(linkUsername)}`
-    : `/leagues/${sleeperLeagueId}`;
+  const leagueHref = buildLeagueHref(sleeperLeagueId, "", linkUsername);
   // Copy link is the clean, shareable canonical URL (no personal username).
-  const copyHref = `/leagues/${sleeperLeagueId}/transactions`;
+  const copyHref = leaguePath(sleeperLeagueId, "/transactions");
 
   const filter = parseFiltersFromSearchParams(sp);
 
@@ -205,9 +208,7 @@ export default async function LeagueTransactionsPage({
   // only for a reader who arrived on one; a saved reader's own team is still
   // found on the other side, by their Sleeper user id.
   const overviewHref = leagueHref;
-  const teamsHref = linkUsername
-    ? `/leagues/${sleeperLeagueId}?tab=teams&username=${encodeURIComponent(linkUsername)}`
-    : `/leagues/${sleeperLeagueId}?tab=teams`;
+  const teamsHref = buildLeagueHref(sleeperLeagueId, "?tab=teams", linkUsername);
 
   return (
     <LeagueShell
@@ -434,7 +435,7 @@ async function TransactionsFeed({
           sleeperLeagueId={sleeperLeagueId}
           title="Sign in for trade grades and values"
           body="Every trade, waiver claim and FAAB bid in this league is open to everyone. Signal Check grades and player values need a free FF Beacon account."
-          returnPath={`/leagues/${sleeperLeagueId}/transactions`}
+          returnPath={leaguePath(sleeperLeagueId, "/transactions")}
         />
       )}
 
@@ -634,8 +635,7 @@ function buildHref(
   if (sp.source) params.set("source", sp.source);
   if (sp.username) params.set("username", sp.username);
   if (offset > 0) params.set("offset", String(offset));
-  const qs = params.toString();
-  return `/leagues/${sleeperLeagueId}/transactions${qs ? `?${qs}` : ""}`;
+  return leagueHrefWithParams(sleeperLeagueId, "/transactions", params);
 }
 
 function parseFiltersFromSearchParams(sp: {

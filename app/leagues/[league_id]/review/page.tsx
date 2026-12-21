@@ -20,7 +20,7 @@ import { findReviewsInProgress } from "@/lib/commerce/orders";
 import { loadOfferState, tierOf } from "@/lib/commerce/offer";
 import { LeagueShell } from "@/components/league-shell";
 import { Panel } from "@/components/dashboard-panel";
-import { withUsername } from "@/components/league-schedule/format";
+import { leagueHref as buildLeagueHref, leaguePath } from "@/lib/league-links";
 import { Sheet } from "@/components/league-blueprint/sheet";
 import { CheckoutForm } from "@/components/commerce/checkout-form";
 import { TierCardStatic } from "@/components/commerce/tier-card";
@@ -162,12 +162,12 @@ export default async function LeagueReviewPage({
     products.find((p) => tierOf(p) === sp.tier) ?? products[0] ?? null;
   const inProgress = user ? await findReviewsInProgress(supabase, sleeperLeagueId) : {};
 
-  const canonical = `/leagues/${sleeperLeagueId}/review?roster=${rosterId}`;
+  const canonical = leaguePath(sleeperLeagueId, `/review?roster=${rosterId}`);
   const homeHref = linkUsername
     ? `/tools/league-pulse?username=${encodeURIComponent(linkUsername)}`
     : "/tools/league-pulse";
-  const leagueHref = withUsername(`/leagues/${sleeperLeagueId}`, linkUsername);
-  const blueprintHref = withUsername(`/leagues/${sleeperLeagueId}/blueprint?roster=${rosterId}`, linkUsername);
+  const leagueHref = buildLeagueHref(sleeperLeagueId, "", linkUsername);
+  const blueprintHref = buildLeagueHref(sleeperLeagueId, `/blueprint?roster=${rosterId}`, linkUsername);
 
   const signInNext = `${canonical}${preselected ? `&tier=${tierOf(preselected)}` : ""}`;
   const availability = offer.availability;

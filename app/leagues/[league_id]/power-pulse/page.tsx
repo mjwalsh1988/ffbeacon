@@ -17,6 +17,7 @@ import {
   type ScoringSettings,
 } from "@/lib/league-scoring";
 import { leagueMastheadProps } from "@/lib/league-masthead";
+import { leagueHref as buildLeagueHref, leaguePath } from "@/lib/league-links";
 import { LeagueShell } from "@/components/league-shell";
 import { Panel } from "@/components/dashboard-panel";
 import { PulseRankingsTable } from "@/components/power-pulse/pulse-rankings-table";
@@ -172,9 +173,7 @@ export default async function LeaguePowerPulsePage({
   const homeHref = linkUsername
     ? `/tools/league-pulse?username=${encodeURIComponent(linkUsername)}`
     : "/tools/league-pulse";
-  const leagueHref = linkUsername
-    ? `/leagues/${sleeperLeagueId}?username=${encodeURIComponent(linkUsername)}`
-    : `/leagues/${sleeperLeagueId}`;
+  const leagueHref = buildLeagueHref(sleeperLeagueId, "", linkUsername);
 
   // Format is derived from the league's own Sleeper settings; only the value
   // source respects the user's pick (CLAUDE.md: League Pulse Format Resolution).
@@ -240,7 +239,7 @@ export default async function LeaguePowerPulsePage({
         { label: league.name, href: leagueHref },
         { label: "Power Pulse" },
       ]}
-      copyHref={`/leagues/${sleeperLeagueId}/power-pulse`}
+      copyHref={leaguePath(sleeperLeagueId, "/power-pulse")}
       copyAriaLabel="Copy link to this league's Power Pulse"
       otherLeagues={otherLeagues}
       masthead={mastheadProps}
@@ -491,11 +490,7 @@ async function PowerPulseBody({
               imageDescription={describePowerPulse(view, leagueName)}
               imageAriaLabel={`Copy image: the Power Pulse card for ${leagueName}, as a picture on the clipboard`}
               imageLinkAriaLabel={`Copy image link: a web address for the Power Pulse picture for ${leagueName}`}
-              pageHref={
-                linkUsername
-                  ? `/leagues/${sleeperLeagueId}/power-pulse?username=${encodeURIComponent(linkUsername)}`
-                  : `/leagues/${sleeperLeagueId}/power-pulse`
-              }
+              pageHref={buildLeagueHref(sleeperLeagueId, "/power-pulse", linkUsername)}
               pageNoun="Power Pulse link"
               pageAriaLabel={`Copy page link: a web address for the ${leagueName} Power Pulse page`}
             />
@@ -545,11 +540,7 @@ async function PowerPulseBody({
                 scoringSettings={scoringSettings}
                 searchedUsername={searchedUsername}
                 viewerSleeperUserId={viewerSleeperUserId}
-                exploreHref={
-                  linkUsername
-                    ? `/leagues/${sleeperLeagueId}/positional-war?username=${encodeURIComponent(linkUsername)}`
-                    : `/leagues/${sleeperLeagueId}/positional-war`
-                }
+                exploreHref={buildLeagueHref(sleeperLeagueId, "/positional-war", linkUsername)}
               />
             </Suspense>
 

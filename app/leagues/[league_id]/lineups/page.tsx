@@ -20,7 +20,7 @@ import { CutLinePanel } from "@/components/league-lineups/cut-line-panel";
 import { loadLineupView } from "@/lib/league-lineups/data";
 import { loadLeagueValueContext } from "@/lib/faab/league-load";
 import { buildWeekOptions, clampWeek } from "@/lib/league-lineups/weeks";
-import { withUsername } from "@/components/league-schedule/format";
+import { leagueHref as buildLeagueHref, leaguePath } from "@/lib/league-links";
 import { LineupControls } from "@/components/league-lineups/lineup-controls";
 import { LineupSummary } from "@/components/league-lineups/lineup-summary";
 import { LineupBoard } from "@/components/league-lineups/lineup-board";
@@ -230,7 +230,7 @@ export default async function LeagueLineupsPage({
   const mastheadProps = leagueMastheadProps(league, context, pulseCached);
 
   // The handle rides on a link only for a reader who arrived on one.
-  const leagueHref = withUsername(`/leagues/${sleeperLeagueId}`, linkUsername);
+  const leagueHref = buildLeagueHref(sleeperLeagueId, "", linkUsername);
 
   return (
     <LeagueShell
@@ -243,7 +243,7 @@ export default async function LeagueLineupsPage({
           : "/tools/league-pulse"
       }
       crumbs={[{ label: league.name, href: leagueHref }, { label: "Lineups" }]}
-      copyHref={`/leagues/${sleeperLeagueId}/lineups`}
+      copyHref={leaguePath(sleeperLeagueId, "/lineups")}
       copyAriaLabel="Copy link to this lineup"
       otherLeagues={otherLeagues}
       masthead={mastheadProps}
@@ -256,18 +256,12 @@ export default async function LeagueLineupsPage({
           season={league.season != null ? Number(league.season) : null}
           links={[
             {
-              href: withUsername(
-                `/leagues/${sleeperLeagueId}/decisions`,
-                linkUsername,
-              ),
+              href: buildLeagueHref(sleeperLeagueId, "/decisions", linkUsername),
               label: "Decisions",
               hint: "Every week graded, and the wins left on the bench",
             },
             {
-              href: withUsername(
-                `/leagues/${sleeperLeagueId}/matchups`,
-                linkUsername,
-              ),
+              href: buildLeagueHref(sleeperLeagueId, "/matchups", linkUsername),
               label: "Matchups",
               hint: "Every matchup and every final score",
             },
@@ -470,10 +464,7 @@ async function LineupBody({
   // like a plain one.
   const faabHref = "/tools/faab";
 
-  const decisionsHref = withUsername(
-    `/leagues/${sleeperLeagueId}/decisions`,
-    linkUsername,
-  );
+  const decisionsHref = buildLeagueHref(sleeperLeagueId, "/decisions", linkUsername);
 
   return (
     <div className="mt-6 space-y-6">

@@ -24,6 +24,7 @@
  */
 
 import { formatEastern, formatRelative } from "@/lib/datetime";
+import { leaguePath } from "@/lib/league-links";
 import {
   Voice,
   listOf,
@@ -1037,7 +1038,7 @@ function transactionsHref(ctx: ActivityContext, event: ActivityEvent): string {
     stored ?? (event.kind === "commissioner_move" ? "commissioner" : (event.kind as string));
   qs.set("type", type);
   if (event.week != null) qs.set("week", String(event.week));
-  return withUsername(`/leagues/${ctx.sleeperLeagueId}/transactions`, ctx, qs);
+  return withUsername(leaguePath(ctx.sleeperLeagueId, "/transactions"), ctx, qs);
 }
 
 function matchupHref(
@@ -1047,14 +1048,14 @@ function matchupHref(
 ): string | null {
   if (event.week == null) return null;
   return withUsername(
-    `/leagues/${ctx.sleeperLeagueId}/matchups/${event.week}/${rosterId}`,
+    leaguePath(ctx.sleeperLeagueId, `/matchups/${event.week}/${rosterId}`),
     ctx,
   );
 }
 
 function teamHref(ctx: ActivityContext, rosterId: number | null): string | null {
   if (rosterId == null) return null;
-  return withUsername(`/leagues/${ctx.sleeperLeagueId}/teams/${rosterId}`, ctx);
+  return withUsername(leaguePath(ctx.sleeperLeagueId, `/teams/${rosterId}`), ctx);
 }
 
 // `ordinal` is re-exported so a future card can rank something without reaching

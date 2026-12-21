@@ -4,7 +4,8 @@ import { ownerLine } from "@/lib/team-label";
 import { SleeperAvatar } from "@/components/sleeper-avatar";
 import type { ScheduleMatchup, ScheduleMatchupSide } from "@/lib/league-schedule/types";
 import { WinProbBar } from "./win-prob-bar";
-import { BENCH_CHIP_THRESHOLD, CHIP, fmtPoints, recordLabel, withUsername } from "./format";
+import { leagueHref } from "@/lib/league-links";
+import { BENCH_CHIP_THRESHOLD, CHIP, fmtPoints, recordLabel } from "./format";
 
 /**
  * One matchup, as the week board shows it.
@@ -67,8 +68,9 @@ export function MatchupRow({
   const Heading = (`h${headingLevel}` as const) as "h3" | "h4";
   const { home, away, isFinal, week } = matchup;
 
-  const href = withUsername(
-    `/leagues/${sleeperLeagueId}/matchups/${week}/${home.sleeperRosterId}`,
+  const href = leagueHref(
+    sleeperLeagueId,
+    `/matchups/${week}/${home.sleeperRosterId}`,
     linkUsername,
   );
 

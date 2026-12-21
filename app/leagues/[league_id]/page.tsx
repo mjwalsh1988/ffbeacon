@@ -59,6 +59,7 @@ import { PicksToggle } from "@/components/picks-toggle";
 import { RankModeToggle, type RankMode } from "@/components/power-pulse/rank-mode-toggle";
 import { Panel } from "@/components/dashboard-panel";
 import { leagueMastheadProps } from "@/lib/league-masthead";
+import { leagueHref, leagueHrefWithParams, leaguePath } from "@/lib/league-links";
 import Link from "next/link";
 import {
   Users,
@@ -226,8 +227,7 @@ export default async function LeagueDeepViewPage({
     const qs = new URLSearchParams();
     if (linkUsername) qs.set("username", linkUsername);
     if (typeof sourceParam === "string" && sourceParam) qs.set("source", sourceParam);
-    const s = qs.toString();
-    redirect(`/leagues/${sleeperLeagueId}/transactions${s ? `?${s}` : ""}`);
+    redirect(leagueHrefWithParams(sleeperLeagueId, "/transactions", qs));
   }
 
   const activeTab: InlineTabId = tabParam === "teams" ? "teams" : "overview";
@@ -318,15 +318,12 @@ export default async function LeagueDeepViewPage({
   // In-view links. The handle rides along only for a reader who arrived on
   // one; a saved reader hops on clean URLs and still lands on their own team,
   // because the deep views match the Sleeper user id their identity carries.
-  const carry = linkUsername
-    ? `username=${encodeURIComponent(linkUsername)}`
-    : "";
-  const teamsHref = `/leagues/${sleeperLeagueId}?tab=teams${carry ? `&${carry}` : ""}`;
-  const transactionsHref = `/leagues/${sleeperLeagueId}/transactions${carry ? `?${carry}` : ""}`;
-  const powerPulseHref = `/leagues/${sleeperLeagueId}/power-pulse${carry ? `?${carry}` : ""}`;
-  const tradeIdeasHref = `/leagues/${sleeperLeagueId}/trade-ideas${carry ? `?${carry}` : ""}`;
-  const scheduleHref = `/leagues/${sleeperLeagueId}/matchups${carry ? `?${carry}` : ""}`;
-  const positionalWarHref = `/leagues/${sleeperLeagueId}/positional-war${carry ? `?${carry}` : ""}`;
+  const teamsHref = leagueHref(sleeperLeagueId, "?tab=teams", linkUsername);
+  const transactionsHref = leagueHref(sleeperLeagueId, "/transactions", linkUsername);
+  const powerPulseHref = leagueHref(sleeperLeagueId, "/power-pulse", linkUsername);
+  const tradeIdeasHref = leagueHref(sleeperLeagueId, "/trade-ideas", linkUsername);
+  const scheduleHref = leagueHref(sleeperLeagueId, "/matchups", linkUsername);
+  const positionalWarHref = leagueHref(sleeperLeagueId, "/positional-war", linkUsername);
 
   // The masthead is identical on every League Pulse section, so its inputs are
   // assembled once here and handed to the shell, which renders it above
@@ -347,7 +344,7 @@ export default async function LeagueDeepViewPage({
       viewer={viewer}
       homeHref={backHref}
       crumbs={[{ label: league.name }]}
-      copyHref={`/leagues/${sleeperLeagueId}`}
+      copyHref={leaguePath(sleeperLeagueId)}
       copyAriaLabel="Copy link to this league"
       otherLeagues={otherLeagues}
       masthead={mastheadProps}
@@ -404,11 +401,7 @@ export default async function LeagueDeepViewPage({
               imageDescription={`The league card for ${league.name}${league.season != null ? `, ${league.season} season` : ""}.`}
               imageAriaLabel={`Copy image: the league card for ${league.name}, as a picture on the clipboard`}
               imageLinkAriaLabel={`Copy image link: a web address for the league card picture for ${league.name}`}
-              pageHref={
-                linkUsername
-                  ? `/leagues/${sleeperLeagueId}?username=${encodeURIComponent(linkUsername)}`
-                  : `/leagues/${sleeperLeagueId}`
-              }
+              pageHref={leagueHref(sleeperLeagueId, "", linkUsername)}
               pageNoun="League link"
               pageAriaLabel={`Copy page link: a web address for the ${league.name} league page`}
             />
@@ -1058,7 +1051,7 @@ async function ActivitySection({
       // focusable, so the skip link moves focus rather than only scrolling.
       skipHref={skipHref}
       filters={{
-        basePath: `/leagues/${sleeperLeagueId}`,
+        basePath: leaguePath(sleeperLeagueId),
         carry,
         anchor: "#league-activity-title",
         category,
@@ -1270,7 +1263,7 @@ async function TeamsPanel({
           title="Sign in for player and team values"
           headingLevel={3}
           body="Every roster in this league is open to everyone. Player values, team ranks and status tags need a free FF Beacon account."
-          returnPath={`/leagues/${sleeperLeagueId}?tab=teams`}
+          returnPath={leaguePath(sleeperLeagueId, "?tab=teams")}
         />
       )}
       <TeamFilter

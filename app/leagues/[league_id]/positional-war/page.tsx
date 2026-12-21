@@ -25,6 +25,7 @@ import { resolveSourceSlug } from "@/lib/preferences";
 import { resolveLeagueContext } from "@/lib/league-format-resolution";
 import { loadLeagueHeaderActions } from "@/lib/league-header-data";
 import { leagueMastheadProps } from "@/lib/league-masthead";
+import { leagueHref as buildLeagueHref, leaguePath } from "@/lib/league-links";
 import { LeagueShell } from "@/components/league-shell";
 import { PositionalWarSection } from "@/components/league-war/positional-war-section";
 import { UpgradeWhatIfPanel } from "@/components/league-war/upgrade-panel";
@@ -170,9 +171,7 @@ export default async function LeaguePositionalWarPage({
   const homeHref = linkUsername
     ? `/tools/league-pulse?username=${encodeURIComponent(linkUsername)}`
     : "/tools/league-pulse";
-  const leagueHref = linkUsername
-    ? `/leagues/${sleeperLeagueId}?username=${encodeURIComponent(linkUsername)}`
-    : `/leagues/${sleeperLeagueId}`;
+  const leagueHref = buildLeagueHref(sleeperLeagueId, "", linkUsername);
 
   // Format is derived from the league's own Sleeper settings; only the value
   // source respects the user's pick (CLAUDE.md: League Pulse Format Resolution).
@@ -207,7 +206,7 @@ export default async function LeaguePositionalWarPage({
       viewer={viewer}
       homeHref={homeHref}
       crumbs={[{ label: league.name, href: leagueHref }, { label: "Positional WAR" }]}
-      copyHref={`/leagues/${sleeperLeagueId}/positional-war`}
+      copyHref={leaguePath(sleeperLeagueId, "/positional-war")}
       copyAriaLabel="Copy link to this league's Positional WAR"
       otherLeagues={otherLeagues}
       masthead={mastheadProps}
@@ -246,11 +245,7 @@ export default async function LeaguePositionalWarPage({
           imageDescription={`The Positional WAR chart for ${league.name}: one line per position, and which position is hardest to replace.`}
           imageAriaLabel={`Copy image: the Positional WAR chart for ${league.name}, as a picture on the clipboard`}
           imageLinkAriaLabel={`Copy image link: a web address for the Positional WAR picture for ${league.name}`}
-          pageHref={
-            linkUsername
-              ? `/leagues/${sleeperLeagueId}/positional-war?username=${encodeURIComponent(linkUsername)}`
-              : `/leagues/${sleeperLeagueId}/positional-war`
-          }
+          pageHref={buildLeagueHref(sleeperLeagueId, "/positional-war", linkUsername)}
           pageNoun="Positional WAR link"
           pageAriaLabel={`Copy page link: a web address for the ${league.name} Positional WAR page`}
         />

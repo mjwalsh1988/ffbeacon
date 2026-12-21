@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Panel } from "@/components/dashboard-panel";
+import { leaguePath } from "@/lib/league-links";
 
 /**
  * The sign-in notice that stands in for the computed panels on the league
@@ -21,7 +22,7 @@ export function LeagueSignInPanel({
   /** Where sign in returns to. The league overview when omitted. */
   returnPath?: string;
 }) {
-  const returnTo = returnPath ?? `/leagues/${sleeperLeagueId}`;
+  const returnTo = returnPath ?? leaguePath(sleeperLeagueId);
   return (
     <Panel
       eyebrow="Free account"

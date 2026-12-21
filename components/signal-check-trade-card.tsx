@@ -29,6 +29,7 @@ import { PlayerHeadshot } from "@/components/player-headshot";
 import { ValueAdjustmentRow } from "@/components/value-adjustment-row";
 import { CopyLinkButton } from "@/components/copy-link-button";
 import { SITE_TIME_ZONE } from "@/lib/datetime";
+import { leaguePath } from "@/lib/league-links";
 
 const ORDINALS: Record<number, string> = {
   1: "1st",
@@ -106,7 +107,7 @@ export function SignalCheckTradeCard({
               </time>
             )}
             <CopyLinkButton
-              href={`/leagues/${sleeperLeagueId}/transactions#tx-${sleeperTransactionId}`}
+              href={`${leaguePath(sleeperLeagueId, "/transactions")}#tx-${sleeperTransactionId}`}
               ariaLabel="Copy link to this trade"
               size="xs"
             />

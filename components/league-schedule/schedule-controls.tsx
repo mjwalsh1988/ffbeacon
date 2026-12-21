@@ -35,7 +35,8 @@ import { useRouter } from "next/navigation";
 import { CalendarDays, ChevronLeft, ChevronRight, Search, Users } from "lucide-react";
 import { FILTER_THRESHOLD, PanelFilterField } from "@/components/panel-filter-field";
 import type { ScheduleTeam } from "@/lib/league-schedule/types";
-import { recordLabel, withUsername } from "./format";
+import { leagueHrefWithParams, withUsername } from "@/lib/league-links";
+import { recordLabel } from "./format";
 
 export type ScheduleWeekOption = {
   week: number;
@@ -140,7 +141,7 @@ export function ScheduleControls({
     }
     router.push(
       withUsername(
-        `/leagues/${sleeperLeagueId}/matchups?${params.toString()}`,
+        leagueHrefWithParams(sleeperLeagueId, "/matchups", params),
         linkUsername,
       ),
     );

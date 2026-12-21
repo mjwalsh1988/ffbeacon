@@ -6,7 +6,7 @@
  * live here rather than in any one of them.
  */
 
-import { withUsername } from "@/components/league-schedule/format";
+import { leagueHref, leagueHrefWithParams, withUsername } from "@/lib/league-links";
 import type { PaymentMethod } from "@/lib/commerce/types";
 
 /** The checkout link for one tier. */
@@ -19,7 +19,7 @@ export function reviewHref(args: {
   const params = new URLSearchParams();
   if (args.rosterId != null) params.set("roster", String(args.rosterId));
   params.set("tier", args.tier);
-  return withUsername(`/leagues/${args.sleeperLeagueId}/review?${params.toString()}`, args.linkUsername);
+  return withUsername(leagueHrefWithParams(args.sleeperLeagueId, "/review", params), args.linkUsername);
 }
 
 /** The Blueprint's sales section, with the reader's handle carried and the hash last. */
@@ -28,8 +28,8 @@ export function reviewSectionHref(args: {
   rosterId: number | null;
   linkUsername: string | null;
 }): string {
-  const path = `/leagues/${args.sleeperLeagueId}/blueprint${args.rosterId != null ? `?roster=${args.rosterId}` : ""}`;
-  return `${withUsername(path, args.linkUsername)}#review`;
+  const rest = `/blueprint${args.rosterId != null ? `?roster=${args.rosterId}` : ""}`;
+  return `${leagueHref(args.sleeperLeagueId, rest, args.linkUsername)}#review`;
 }
 
 /** The Trade Review's checkout, for one saved Signal Check result. */

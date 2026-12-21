@@ -4,6 +4,7 @@ import { Fragment, useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { SidePanel } from "@/components/side-panel";
+import { leagueOpenHref } from "@/lib/league-links";
 import { LeagueLogo } from "@/components/league-logo";
 import {
   FILTER_THRESHOLD,
@@ -315,10 +316,7 @@ function leagueHref(
   league: { sleeperLeagueId: string; name: string },
   sleeperUsername: string | null,
 ): string {
-  const params = new URLSearchParams();
-  if (sleeperUsername) params.set("username", sleeperUsername);
-  params.set("name", league.name);
-  return `/leagues/${league.sleeperLeagueId}?${params.toString()}`;
+  return leagueOpenHref(league.sleeperLeagueId, league.name, sleeperUsername);
 }
 
 function EmptyState() {

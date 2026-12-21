@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { after } from "next/server";
 import { LeagueSignInNotice } from "@/components/league-sign-in-notice";
 import { leagueReaderId, storedLeagueName } from "@/lib/league-reader";
+import { leaguePath as buildLeaguePath } from "@/lib/league-links";
 import type { LockedLeaguePage } from "@/lib/league-locked-pages";
 import {
   LEAGUE_VIEW_WINDOW_SECONDS,
@@ -143,7 +144,7 @@ export function LeagueViewRefused({
   sleeperLeagueId: string;
 }) {
   const waitMinutes = Math.round(LEAGUE_VIEW_WINDOW_SECONDS / 60);
-  const leaguePath = `/leagues/${sleeperLeagueId}`;
+  const leaguePath = buildLeaguePath(sleeperLeagueId);
   const unavailable = reason === "unavailable";
   const member = reason === "member";
   // Set by an admin for one account (lib/account-tracking/suspension.ts).

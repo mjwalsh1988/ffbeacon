@@ -70,6 +70,7 @@ import {
   type LeagueSyncJobStatus,
 } from "@/lib/league-bulk-sync-types";
 import { BookmarkLeagueButton } from "@/components/bookmarks/bookmark-league-button";
+import { leagueOpenHref } from "@/lib/league-links";
 import { LeagueDetailSheet } from "./league-detail-sheet";
 
 /**
@@ -152,14 +153,7 @@ function leagueHref(
   sleeperUsername: string | null,
   leagueName: string | null,
 ): string {
-  const params = new URLSearchParams();
-  if (sleeperUsername) {
-    params.set("username", sleeperUsername);
-  }
-  if (leagueName) params.set("name", leagueName);
-  const qs = params.toString();
-  const base = `/leagues/${leagueId}`;
-  return qs ? `${base}?${qs}` : base;
+  return leagueOpenHref(leagueId, leagueName || null, sleeperUsername);
 }
 
 /**

@@ -9,6 +9,11 @@ import { idpEnabledFrom } from "@/lib/power-pulse/default-settings";
 import { idpReadsFor } from "@/lib/power-pulse/idp-reads";
 import { resolveSleeperViewer } from "@/lib/sleeper-handle/resolve";
 import { viewerLinkUsername } from "@/lib/sleeper-handle/types";
+import {
+  leagueHref as buildLeagueHref,
+  leagueHrefWithParams,
+  leaguePath,
+} from "@/lib/league-links";
 import { LEAGUE_CORE_COLUMNS, pulseLeagueCore, pulseLeagueDerived } from "@/lib/league-pulse";
 import { resolveSourceSlug } from "@/lib/preferences";
 import { resolveLeagueContext } from "@/lib/league-format-resolution";
@@ -302,7 +307,7 @@ export default async function LeagueTradeFinderPage({
     ? `?username=${encodeURIComponent(linkUsername)}`
     : "";
   const homeHref = `/tools/league-pulse${qs}`;
-  const leagueHref = `/leagues/${sleeperLeagueId}${qs}`;
+  const leagueHref = buildLeagueHref(sleeperLeagueId, "", linkUsername);
 
   // Format is the league's own; only the value source follows the reader.
   const context = await resolveLeagueContext(
@@ -323,7 +328,7 @@ export default async function LeagueTradeFinderPage({
         { label: league.name, href: leagueHref },
         { label: "Trade Ideas" },
       ]}
-      copyHref={`/leagues/${sleeperLeagueId}/trade-ideas`}
+      copyHref={leaguePath(sleeperLeagueId, "/trade-ideas")}
       copyAriaLabel="Copy link to this league's Trade Ideas"
       otherLeagues={otherLeagues}
       masthead={mastheadProps}
@@ -336,17 +341,17 @@ export default async function LeagueTradeFinderPage({
           season={league.season != null ? Number(league.season) : null}
           links={[
             {
-              href: `/leagues/${sleeperLeagueId}/decisions${qs}`,
+              href: buildLeagueHref(sleeperLeagueId, "/decisions", linkUsername),
               label: "Decisions",
               hint: "What every trade, claim and lineup was actually worth",
             },
             {
-              href: `/leagues/${sleeperLeagueId}/transactions${qs}`,
+              href: buildLeagueHref(sleeperLeagueId, "/transactions", linkUsername),
               label: "Transactions",
               hint: "Every move the league made, with the trades graded",
             },
             {
-              href: `/leagues/${sleeperLeagueId}/matchups${qs}`,
+              href: buildLeagueHref(sleeperLeagueId, "/matchups", linkUsername),
               label: "Matchups",
               hint: "How the season fell, week by week",
             },
@@ -1061,7 +1066,7 @@ async function BuildSection({
     });
     if (linkUsername) qs.set("username", linkUsername);
     if (sourceSlug) qs.set("source", sourceSlug);
-    return `/leagues/${sleeperLeagueId}/trade-ideas?${qs.toString()}`;
+    return leagueHrefWithParams(sleeperLeagueId, "/trade-ideas", qs);
   })();
 
   /**
@@ -1084,7 +1089,7 @@ async function BuildSection({
   const retryHref =
     decoded.proposal === null
       ? emptyBuilderHref
-      : `/leagues/${sleeperLeagueId}/trade-ideas?${encodeProposalQuery(
+      : `${leaguePath(sleeperLeagueId, "/trade-ideas")}?${encodeProposalQuery(
           decoded.proposal,
           {
             searchedUsername: linkUsername,
@@ -1096,7 +1101,7 @@ async function BuildSection({
   const modeHref = (strategy: TradeStrategy) =>
     decoded.proposal === null
       ? emptyBuilderHref
-      : `/leagues/${sleeperLeagueId}/trade-ideas?${encodeProposalQuery(
+      : `${leaguePath(sleeperLeagueId, "/trade-ideas")}?${encodeProposalQuery(
           decoded.proposal,
           {
             searchedUsername: linkUsername,
@@ -1529,7 +1534,7 @@ function TeamChooser({
           return (
             <li key={team.rosterId}>
               <Link
-                href={`/leagues/${sleeperLeagueId}/trade-ideas?${qs.toString()}`}
+                href={leagueHrefWithParams(sleeperLeagueId, "/trade-ideas", qs)}
                 className="flex min-h-11 items-center border-b border-line-soft py-2 text-sm font-semibold text-ink transition-colors hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 {/* teamName already pairs the name with the handle, so this

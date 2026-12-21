@@ -21,6 +21,7 @@ import Link from "next/link";
 import { X } from "lucide-react";
 import { BottomSheet } from "@/components/bottom-sheet";
 import { ownerLine } from "@/lib/team-label";
+import { leagueHrefWithParams } from "@/lib/league-links";
 import { SleeperAvatar } from "@/components/sleeper-avatar";
 import { TeamStatusBadge } from "@/components/team-status-badge";
 import type { PulseTeam } from "@/lib/league-power-pulse-data";
@@ -128,7 +129,7 @@ export function PulseRankingsTable({
       roster: String(team.sleeperRosterId),
     });
     if (linkUsername) qs.set("username", linkUsername);
-    return `/leagues/${sleeperLeagueId}?${qs.toString()}`;
+    return leagueHrefWithParams(sleeperLeagueId, "", qs);
   };
 
   return (

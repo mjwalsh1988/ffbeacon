@@ -12,6 +12,8 @@
  * reader is when the link is followed.
  */
 
+import { leaguePath } from "@/lib/league-links";
+
 /** One extra link a tool page may add to the bar, such as "Use {league}". */
 export type LeagueBarAction = {
   label: string;
@@ -60,7 +62,7 @@ export function decideLeagueBar(input: {
     input.action && input.action.label.trim() && input.action.href.trim() ? input.action : null;
   return {
     leagueName: leagueBarName(input.currentLeague.name),
-    leagueHref: `/leagues/${encodeURIComponent(input.currentLeague.sleeperLeagueId)}`,
+    leagueHref: leaguePath(encodeURIComponent(input.currentLeague.sleeperLeagueId)),
     switchHref: LEAGUE_BAR_SWITCH_HREF,
     action,
   };

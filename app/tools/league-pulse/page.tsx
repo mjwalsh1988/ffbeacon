@@ -23,7 +23,7 @@ import {
   resolveHandleGate,
   resolveSleeperViewer,
 } from "@/lib/sleeper-handle/resolve";
-import { gateViewer } from "@/lib/sleeper-handle/types";
+import { gateViewer, viewerLinkUsername } from "@/lib/sleeper-handle/types";
 import { deriveStatusVariant } from "@/lib/sleeper-to-format";
 import { resolveSourceSlug } from "@/lib/preferences";
 import {
@@ -378,7 +378,7 @@ export default async function LeaguePulsePage({
                   <LeagueResults
                     leagues={leagues}
                     season={season}
-                    sleeperUsername={viewerLabel || null}
+                    sleeperUsername={viewerLinkUsername(viewer)}
                     teamStatuses={teamStatuses}
                     sourceSlug={resolvedSource.slug}
                   />

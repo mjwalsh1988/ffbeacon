@@ -3,6 +3,7 @@ import { PlayerHeadshot } from "@/components/player-headshot";
 import { PickTag } from "@/components/trade-ideas/pick-tag";
 import { GuideTermLink } from "@/components/signal-guide/guide-term-link";
 import { ordinal } from "@/components/league-schedule/format";
+import { leaguePath } from "@/lib/league-links";
 import {
   readAsset,
   assetFigures,
@@ -668,7 +669,7 @@ function PositionalWarBlock({
           cover the 44px tap target on a card with little room to spare. */}
       <GuideTermLink
         heading="Positional WAR"
-        fallbackHref={`/leagues/${sleeperLeagueId}`}
+        fallbackHref={leaguePath(sleeperLeagueId)}
         label="What is Positional WAR?"
         ariaLabel="What is Positional WAR? Open the Signal Guide entry for it."
         fallbackAriaLabel="What is Positional WAR? Open the Signal Guide entry for it on the League Overview page."

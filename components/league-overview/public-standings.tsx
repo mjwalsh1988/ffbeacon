@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Panel } from "@/components/dashboard-panel";
 import { createClient } from "@/lib/supabase/server";
 import { loadRosters } from "@/lib/power-pulse/load";
+import { leagueHref } from "@/lib/league-links";
 
 /**
  * The standings a signed-out reader sees on the league overview, in place of
@@ -29,7 +30,6 @@ export async function PublicStandings({
       b.pointsFor - a.pointsFor ||
       a.sleeperRosterId - b.sleeperRosterId,
   );
-  const carry = linkUsername ? `?username=${encodeURIComponent(linkUsername)}` : "";
 
   return (
     <Panel
@@ -74,7 +74,11 @@ export async function PublicStandings({
                 </td>
                 <th scope="row" className="min-w-0 font-normal">
                   <Link
-                    href={`/leagues/${sleeperLeagueId}/teams/${team.sleeperRosterId}${carry}`}
+                    href={leagueHref(
+                      sleeperLeagueId,
+                      `/teams/${team.sleeperRosterId}`,
+                      linkUsername,
+                    )}
                     prefetch={false}
                     className="inline-flex min-h-11 flex-col justify-center font-medium text-ink underline-offset-2 hover:text-ink hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                   >

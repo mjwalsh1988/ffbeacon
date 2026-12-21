@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
+import { leagueHrefWithParams } from "@/lib/league-links";
 
 type TeamOption = { rosterId: number; label: string };
 
@@ -74,7 +75,7 @@ export function TransactionFilters({
   const selectedWeek = searchParams.get("week");
 
   const buildHref = (next: URLSearchParams): string =>
-    `/leagues/${sleeperLeagueId}/transactions${next.toString() ? `?${next}` : ""}`;
+    leagueHrefWithParams(sleeperLeagueId, "/transactions", next);
 
   const setParam = (key: string, value: string | null) => {
     const next = new URLSearchParams(searchParams.toString());

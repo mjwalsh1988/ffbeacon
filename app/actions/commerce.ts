@@ -4,6 +4,7 @@ import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
+import { leaguePath } from "@/lib/league-links";
 import { resolveSourceSlug } from "@/lib/preferences";
 import { stripeConfigured } from "@/lib/stripe/client";
 import { normalizeCode, resolveCoupon } from "@/lib/commerce/coupons";
@@ -81,7 +82,7 @@ export async function createOrderAction(raw: unknown): Promise<CreateOrderResult
   const back =
     input.kind === "trade-review"
       ? `/tools/trade-calculator/review?trade=${input.shareId}`
-      : `/leagues/${input.sleeperLeagueId}/review?roster=${input.rosterId}`;
+      : leaguePath(input.sleeperLeagueId, `/review?roster=${input.rosterId}`);
 
   // 1. Session.
   const supabase = await createClient();
