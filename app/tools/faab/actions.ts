@@ -65,6 +65,7 @@ import {
   type FreeAgentOption,
 } from "@/lib/faab/free-agents";
 import { resolveSourceForFormatId } from "@/lib/faab/value-source";
+import { loadLeagueValueContext } from "@/lib/faab/league-load";
 import type {
   LeagueFaabReport,
   MultiLeagueRow,
@@ -290,7 +291,7 @@ export async function fetchLeagueFreeAgents(input: {
 
   const { data: league } = await admin
     .from("leagues")
-    .select("id, format_config_id")
+    .select("id")
     .eq("sleeper_league_id", sleeperLeagueId)
     .maybeSingle();
 
@@ -301,10 +302,11 @@ export async function fetchLeagueFreeAgents(input: {
     };
   }
 
-  // The league's own derived format leads, so the list is ranked on the same
-  // board the bid is priced on. The header's format stands in only for a
-  // league we could not match to a format at all.
-  let formatConfigId = league.format_config_id ?? null;
+  // The league's format is chosen the way the league pages choose it, with the
+  // reader's source kept, so the list is ranked on the same board the bid is
+  // priced on. The header's format stands in only for a league with no board.
+  const valueContext = await loadLeagueValueContext(admin, league.id, sourceSlug);
+  let formatConfigId = valueContext.formatConfigId;
   if (!formatConfigId) {
     const { data: format } = await admin
       .from("format_configs")
@@ -316,13 +318,14 @@ export async function fetchLeagueFreeAgents(input: {
   }
   if (!formatConfigId) return { ok: false, error: "Unknown format" };
 
-  // The reader's source when it ranks this format, otherwise the standard
-  // fall-through (lib/source.ts resolveSourceForFormat).
+  // The source the league pages resolved when the league had a board, else the
+  // reader's source. Either way it must still rank this format; if it does not,
+  // the standard fall-through applies (lib/source.ts resolveSourceForFormat).
   const rankingSource = await resolveSourceForFormatId(
     admin,
     "rankings",
     formatConfigId,
-    sourceSlug,
+    valueContext.formatConfigId ? (valueContext.valueSourceSlug ?? sourceSlug) : sourceSlug,
   );
   if (!rankingSource) {
     return {

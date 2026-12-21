@@ -489,7 +489,7 @@ export async function loadLineupView(
       // nothing renders the figure. Every redraft league was paying for a read
       // it then discarded.
       isKeeperLeague
-        ? loadPlayerValues(admin, formatConfigId, playerIds)
+        ? loadPlayerValues(admin, formatConfigId, playerIds, sourceSlug)
         : Promise.resolve(new Map<string, number>()),
       sideRows.length > 0
         ? loadSetLineupStates(admin, league, season, week, currentWeek, sideRows, nowMs)
