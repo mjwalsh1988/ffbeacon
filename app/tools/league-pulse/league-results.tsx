@@ -107,11 +107,12 @@ function statusKeyOf(
 function leagueFilterText(
   league: SleeperLeague,
   teamStatuses: TeamStatusMap,
+  phaseLabels?: LeaguePhaseLabels,
 ): string {
   const parts = [
     league.name,
     `${league.season} season`,
-    describeStatus(league.status).label,
+    rowStatus(league, phaseLabels).label,
     `${league.total_rosters} teams`,
   ];
   const standing = teamStatuses[league.league_id]?.status?.label;
@@ -226,6 +227,12 @@ const MOBILE_LOGO_GRID = "grid-cols-[2.5rem_minmax(0,1fr)]";
  */
 export type LeagueResultsVariant = "public" | "dashboard";
 
+/**
+ * A phase label per Sleeper league id (lib/cockpit/league-phase.ts). A missing
+ * or empty entry means that league keeps its Sleeper status tag.
+ */
+export type LeaguePhaseLabels = Record<string, string | null | undefined>;
+
 export function LeagueResults({
   variant = "public",
   leagues,
@@ -235,6 +242,7 @@ export function LeagueResults({
   teamStatuses = {},
   sourceSlug = null,
   bulkSync,
+  phaseLabels,
 }: {
   variant?: LeagueResultsVariant;
   leagues: SleeperLeague[];
@@ -265,6 +273,17 @@ export function LeagueResults({
    * is not a thing to hand out anonymously.
    */
   bulkSync?: BulkSyncState;
+  /**
+   * Where each league is in its year ("Week 7", "Drafting now"), keyed by
+   * Sleeper league id. THE COCKPIT HOME ONLY passes this.
+   *
+   * A league with a label here shows it as its status tag, in place of the
+   * Sleeper status words, and the same words go into that row's accessible
+   * name, the quick filter and the detail sheet, so what is seen, what is read
+   * out and what can be searched agree. A league with no entry, and every
+   * league when this prop is absent, keeps the status tag it has always had.
+   */
+  phaseLabels?: LeaguePhaseLabels;
 }) {
   const [openLeagueId, setOpenLeagueId] = useState<string | null>(null);
   const openLeague = leagues.find((l) => l.league_id === openLeagueId) ?? null;
@@ -348,9 +367,9 @@ export function LeagueResults({
       matchesLeagueType(categorizeLeague(league), typeFilter),
     );
     return filterByLeagueQuery(byType, query, (league) =>
-      leagueFilterText(league, teamStatuses),
+      leagueFilterText(league, teamStatuses, phaseLabels),
     );
-  }, [showFilter, leagues, query, typeFilter, teamStatuses]);
+  }, [showFilter, leagues, query, typeFilter, teamStatuses, phaseLabels]);
 
   // Null when the chips are showing everything, so the announced sentence
   // names only the half of the filter that is actually doing something.
@@ -433,6 +452,7 @@ export function LeagueResults({
         leagues={group.leagues}
         sleeperUsername={sleeperUsername}
         teamStatuses={teamStatuses}
+        phaseLabels={phaseLabels}
         bulkStatuses={bulkStatuses}
         sourceSlug={sourceSlug}
         featuredId={featuredId}
@@ -443,6 +463,7 @@ export function LeagueResults({
       <MobileDashboardCards
         leagues={group.leagues}
         teamStatuses={teamStatuses}
+        phaseLabels={phaseLabels}
         bulkStatuses={bulkStatuses}
         sourceSlug={sourceSlug}
         featuredId={featuredId}
@@ -564,11 +585,13 @@ export function LeagueResults({
                     leagues={group.leagues}
                     sleeperUsername={sleeperUsername}
                     teamStatuses={teamStatuses}
+                    phaseLabels={phaseLabels}
                     sourceSlug={sourceSlug}
                   />
                   <MobilePublicList
                     leagues={group.leagues}
                     teamStatuses={teamStatuses}
+                    phaseLabels={phaseLabels}
                     sourceSlug={sourceSlug}
                     onOpen={(id) => setOpenLeagueId(id)}
                   />
@@ -592,8 +615,8 @@ export function LeagueResults({
             open={!!openLeague}
             onClose={() => setOpenLeagueId(null)}
             sleeperUsername={sleeperUsername}
-            statusDisplay={describeStatus(openLeague.status).label}
-            statusTone={describeStatus(openLeague.status).tone}
+            statusDisplay={rowStatus(openLeague, phaseLabels).label}
+            statusTone={rowStatus(openLeague, phaseLabels).tone}
             summary={teamStatuses[openLeague.league_id] ?? null}
             sourceSlug={sourceSlug}
             profile={
@@ -841,11 +864,13 @@ function DesktopPublicList({
   leagues,
   sleeperUsername,
   teamStatuses,
+  phaseLabels,
   sourceSlug,
 }: {
   leagues: SleeperLeague[];
   sleeperUsername: string | null;
   teamStatuses: TeamStatusMap;
+  phaseLabels?: LeaguePhaseLabels;
   sourceSlug: string | null;
 }) {
   return (
@@ -874,7 +899,7 @@ function DesktopPublicList({
         className="divide-y divide-line-soft"
       >
         {leagues.map((league) => {
-          const { label, tone } = describeStatus(league.status);
+          const { label, tone } = rowStatus(league, phaseLabels);
           const summary = teamStatuses[league.league_id] ?? null;
           return (
             <li
@@ -980,11 +1005,13 @@ function DesktopPublicList({
 function MobilePublicList({
   leagues,
   teamStatuses,
+  phaseLabels,
   sourceSlug,
   onOpen,
 }: {
   leagues: SleeperLeague[];
   teamStatuses: TeamStatusMap;
+  phaseLabels?: LeaguePhaseLabels;
   sourceSlug: string | null;
   onOpen: (id: string) => void;
 }) {
@@ -1010,7 +1037,7 @@ function MobilePublicList({
         {leagues.map((league) => {
           // Only the label is used here now: the mobile row dropped the status badge,
           // but the button's accessible name still names the league status.
-          const { label } = describeStatus(league.status);
+          const { label } = rowStatus(league, phaseLabels);
           const summary = teamStatuses[league.league_id] ?? null;
           return (
             <li
@@ -1077,6 +1104,7 @@ function DesktopDashboardTable({
   leagues,
   sleeperUsername,
   teamStatuses,
+  phaseLabels,
   bulkStatuses,
   sourceSlug,
   featuredId,
@@ -1087,6 +1115,7 @@ function DesktopDashboardTable({
   leagues: SleeperLeague[];
   sleeperUsername: string | null;
   teamStatuses: TeamStatusMap;
+  phaseLabels?: LeaguePhaseLabels;
   bulkStatuses: BulkStatusMap;
   sourceSlug: string | null;
   featuredId: string | null;
@@ -1137,7 +1166,7 @@ function DesktopDashboardTable({
         </thead>
         <tbody>
           {leagues.map((league) => {
-            const { label, tone } = describeStatus(league.status);
+            const { label, tone } = rowStatus(league, phaseLabels);
             const summary = teamStatuses[league.league_id] ?? null;
             const bulkStatus = bulkStatuses[league.league_id] ?? null;
             const isFeatured = featuredId === league.league_id;
@@ -1253,6 +1282,7 @@ function DesktopDashboardTable({
 function MobileDashboardCards({
   leagues,
   teamStatuses,
+  phaseLabels,
   bulkStatuses,
   sourceSlug,
   featuredId,
@@ -1261,6 +1291,7 @@ function MobileDashboardCards({
 }: {
   leagues: SleeperLeague[];
   teamStatuses: TeamStatusMap;
+  phaseLabels?: LeaguePhaseLabels;
   bulkStatuses: BulkStatusMap;
   sourceSlug: string | null;
   featuredId: string | null;
@@ -1274,7 +1305,7 @@ function MobileDashboardCards({
       className="ss-rule-section md:hidden"
     >
       {leagues.map((league) => {
-        const { label, tone } = describeStatus(league.status);
+        const { label, tone } = rowStatus(league, phaseLabels);
         const summary = teamStatuses[league.league_id] ?? null;
         const bulkStatus = bulkStatuses[league.league_id] ?? null;
         const isFeatured = featuredId === league.league_id;
@@ -1503,4 +1534,19 @@ function describeStatus(raw: string): { label: string; tone: string } {
               ? "ss-tag-wash"
               : "ss-tag-dotted";
   return { label, tone };
+}
+
+/**
+ * The status a row shows: the phase label when the caller gave one for this
+ * league, otherwise the Sleeper status words. The tone always follows the
+ * Sleeper status, so a phase label changes the words on the tag and nothing
+ * else. With no `phaseLabels` this is exactly describeStatus.
+ */
+function rowStatus(
+  league: SleeperLeague,
+  phaseLabels: LeaguePhaseLabels | undefined,
+): { label: string; tone: string } {
+  const described = describeStatus(league.status);
+  const phase = phaseLabels?.[league.league_id];
+  return phase ? { label: phase, tone: described.tone } : described;
 }

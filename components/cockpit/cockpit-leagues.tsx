@@ -1,6 +1,7 @@
 import { Trophy } from "lucide-react";
 import type { MemberLeagues } from "@/lib/cockpit/member-leagues";
 import { memberHomeState } from "@/lib/cockpit/member-home";
+import { leaguePhaseLabels } from "@/lib/cockpit/league-phase";
 import { LeagueResults } from "@/app/tools/league-pulse/league-results";
 import { SleeperIdentityCard } from "@/components/sleeper-handle/identity-card";
 import { SaveHandleForm } from "@/components/sleeper-handle/save-handle-form";
@@ -93,6 +94,9 @@ export async function CockpitLeagues({
       teamStatuses={result.teamStatuses}
       sourceSlug={result.sourceSlug}
       bulkSync={result.bulkSync}
+      // The phase tag (CK-T133): "Week 7", "Drafting now". Only this page
+      // passes it, read off the league objects the loader already has.
+      phaseLabels={leaguePhaseLabels(result.leagues)}
     />
   );
 }

@@ -119,3 +119,130 @@ describe("LeagueResults without a phase prop", () => {
     expect(html).toMatchSnapshot();
   });
 });
+
+const phaseLabels = {
+  "101": "Week 7",
+  "102": "Drafting now",
+  "103": "Draft not started",
+  "104": "Season complete",
+  // 105 has no entry and 106 has a null one: both keep the Sleeper status.
+  "106": null,
+};
+
+function count(html: string, needle: string): number {
+  return html.split(needle).length - 1;
+}
+
+describe("LeagueResults with a phase prop", () => {
+  const publicBefore = renderToStaticMarkup(
+    <LeagueResults leagues={leagues} season="2026" sleeperUsername="beacon" />,
+  );
+  const publicAfter = renderToStaticMarkup(
+    <LeagueResults
+      leagues={leagues}
+      season="2026"
+      sleeperUsername="beacon"
+      phaseLabels={phaseLabels}
+    />,
+  );
+  const dashboardBefore = renderToStaticMarkup(
+    <LeagueResults
+      variant="dashboard"
+      leagues={leagues}
+      season="2026"
+      sleeperUsername={null}
+      bulkSync={IDLE_BULK_SYNC_STATE}
+    />,
+  );
+  const dashboardAfter = renderToStaticMarkup(
+    <LeagueResults
+      variant="dashboard"
+      leagues={leagues}
+      season="2026"
+      sleeperUsername={null}
+      bulkSync={IDLE_BULK_SYNC_STATE}
+      phaseLabels={phaseLabels}
+    />,
+  );
+
+  it("is the same markup with an empty phase map as with none", () => {
+    expect(
+      renderToStaticMarkup(
+        <LeagueResults
+          leagues={leagues}
+          season="2026"
+          sleeperUsername="beacon"
+          phaseLabels={{}}
+        />,
+      ),
+    ).toBe(publicBefore);
+  });
+
+  it("shows the phase label as the status tag text, tone unchanged", () => {
+    for (const html of [publicAfter, dashboardAfter]) {
+      expect(html).toContain('<span class="ss-tag ss-tag-ink">Week 7</span>');
+      expect(html).toContain(
+        '<span class="ss-tag ss-tag-lamp">Drafting now</span>',
+      );
+      expect(html).toContain(
+        '<span class="ss-tag ss-tag-dashed">Draft not started</span>',
+      );
+      expect(html).toContain('<span class="ss-tag ">Season complete</span>');
+    }
+  });
+
+  it("replaces the Sleeper status words on those rows everywhere they were", () => {
+    for (const [before, after] of [
+      [publicBefore, publicAfter],
+      [dashboardBefore, dashboardAfter],
+    ]) {
+      // "In Season" is also part of the first league's name, so what is
+      // counted is the status words on their own: once the label is in, the
+      // only "In Season" left on the page is the name.
+      expect(count(before, "In Season")).toBeGreaterThan(
+        count(before, "Dynasty In Season"),
+      );
+      expect(count(after, "In Season")).toBe(count(after, "Dynasty In Season"));
+      expect(count(after, "Dynasty In Season")).toBe(
+        count(before, "Dynasty In Season"),
+      );
+      expect(count(after, "Week 7")).toBe(
+        count(before, "In Season") - count(before, "Dynasty In Season"),
+      );
+      expect(count(after, ", Week 7, ")).toBe(count(before, ", In Season, "));
+      expect(count(after, ", Drafting now, ")).toBe(
+        count(before, ", Drafting, "),
+      );
+      expect(count(after, ", Draft not started, ")).toBe(
+        count(before, ", Pre Draft, "),
+      );
+      expect(count(after, ", Season complete, ")).toBe(
+        count(before, ", Complete, "),
+      );
+    }
+  });
+
+  it("puts the phase words in the accessible name of the phone rows", () => {
+    expect(publicAfter).toContain(
+      "Open details for Dynasty In Season, Week 7, 12 teams",
+    );
+    expect(dashboardAfter).toContain(
+      "Open details for Dynasty In Season, Week 7, 12 teams",
+    );
+    expect(dashboardAfter).toContain(
+      "Open details for Redraft Drafting, Drafting now, 10 teams",
+    );
+  });
+
+  it("keeps the Sleeper status tag on a league with no label or a null one", () => {
+    for (const html of [publicAfter, dashboardAfter]) {
+      expect(html).toContain(
+        '<span class="ss-tag ss-tag-wash">Post Season</span>',
+      );
+      expect(html).toContain(
+        '<span class="ss-tag ss-tag-dotted">Something Else</span>',
+      );
+      expect(html).toContain("Open details for Playoff League, Post Season, ");
+    }
+  });
+});

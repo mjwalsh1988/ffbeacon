@@ -96,12 +96,37 @@ describe("CockpitLeagues", () => {
     expect(props.featuredLeagueId).toBe("900");
     expect(props.shownLeagueIds).toEqual(["900"]);
     expect(props.sourceSlug).toBe("source-a");
+    // in_season with no week has no phase label, so the map is empty.
+    expect(props.phaseLabels).toEqual({});
     expect(html.match(/data-stub="league-results"/g)).toHaveLength(1);
   });
 
   it("shows one league as a list of one, with no redirect", async () => {
     const html = await leaguesHtml(result({ leagues: [league] }));
     expect(html).toContain('data-stub="league-results"');
+  });
+
+  it("hands the league table a phase label per league", async () => {
+    const html = await leaguesHtml(
+      result({
+        leagues: [
+          { ...league, league_id: "1", settings: { leg: 7 } },
+          { ...league, league_id: "2", status: "drafting" },
+          { ...league, league_id: "3", status: "pre_draft" },
+          { ...league, league_id: "4", status: "complete" },
+          { ...league, league_id: "5" },
+        ],
+      }),
+    );
+    const props = JSON.parse(
+      unescape(html).replace(/^<div[^>]*>/, "").replace(/<\/div>$/, ""),
+    );
+    expect(props.phaseLabels).toEqual({
+      "1": "Week 7",
+      "2": "Drafting now",
+      "3": "Draft not started",
+      "4": "Season complete",
+    });
   });
 
   it("shows a failed Sleeper league request as a retry, never an empty list", async () => {
