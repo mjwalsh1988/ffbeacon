@@ -3,19 +3,22 @@
 /**
  * Onboarding step rail for the On The Clock setup flow:
  *   1 Connect Sleeper -> 2 Choose draft -> 3 Sync room -> 4 Draft with signals.
- * Rendered as an ordered list with aria-current="step" on the active step and a
- * visually-hidden state word per step (so state is never color-only). Static; no
- * motion.
+ * This file holds the step text. The list itself, with aria-current="step" on
+ * the active step and a visually-hidden state word per step, is the shared
+ * components/step-rail.tsx in its "bar" design.
  */
 
-import { Check } from "lucide-react";
+import {
+  StepRail as SharedStepRail,
+  type StepRailStep,
+} from "@/components/step-rail";
 
-const STEPS = [
-  { n: 1, label: "Connect Sleeper", hint: "Enter your username" },
-  { n: 2, label: "Choose draft", hint: "Pick an active league" },
-  { n: 3, label: "Sync room", hint: "Pull the latest picks" },
-  { n: 4, label: "Draft with signals", hint: "Best value, live" },
-] as const;
+const STEPS: readonly StepRailStep[] = [
+  { label: "Connect Sleeper", hint: "Enter your username" },
+  { label: "Choose draft", hint: "Pick an active league" },
+  { label: "Sync room", hint: "Pull the latest picks" },
+  { label: "Draft with signals", hint: "Best value, live" },
+];
 
 /**
  * `stepOneLabel` and `stepOneHint` exist for the reader whose Sleeper handle is
@@ -32,50 +35,20 @@ export function StepRail({
   stepOneLabel?: string;
   stepOneHint?: string;
 }) {
+  const steps = STEPS.map((step, i) =>
+    i === 0
+      ? {
+          label: stepOneLabel ?? step.label,
+          hint: stepOneHint ?? step.hint,
+        }
+      : step,
+  );
   return (
-    <nav aria-label="Setup progress">
-      <ol role="list" className="flex flex-wrap items-stretch gap-2 sm:gap-3">
-        {STEPS.map((step) => {
-          const s =
-            step.n === 1
-              ? {
-                  n: 1 as const,
-                  label: stepOneLabel ?? step.label,
-                  hint: stepOneHint ?? step.hint,
-                }
-              : step;
-          const done = s.n < current;
-          const active = s.n === current;
-          const state = done ? "Completed" : active ? "Current step" : "Upcoming";
-          return (
-            <li
-              key={s.n}
-              aria-current={active ? "step" : undefined}
-              className={`flex min-w-[8.5rem] flex-1 items-center gap-3 pb-2 pt-3 ${
-                active ? "border-t-[3px] border-line-strong" : "border-t border-line"
-              }`}
-            >
-              <span
-                aria-hidden="true"
-                className={`ss-fig flex h-7 w-7 shrink-0 items-center justify-center text-xs font-bold ${
-                  active
-                    ? "bg-ink text-ground"
-                    : done
-                      ? "border border-line text-ink"
-                      : "border border-dashed border-ink-subtle text-ink-subtle"
-                }`}
-              >
-                {done ? <Check className="h-3.5 w-3.5" /> : s.n}
-              </span>
-              <span className="min-w-0">
-                <span className="block text-sm font-bold text-ink">{s.label}</span>
-                <span className="block truncate text-xs text-ink-subtle">{s.hint}</span>
-              </span>
-              <span className="sr-only">({state})</span>
-            </li>
-          );
-        })}
-      </ol>
-    </nav>
+    <SharedStepRail
+      steps={steps}
+      current={current}
+      variant="bar"
+      label="Setup progress"
+    />
   );
 }
