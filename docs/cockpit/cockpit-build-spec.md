@@ -1747,6 +1747,43 @@ what was done, and whether the owner has seen it.
   league-specific), Manager Pulse keeps its two fixed market formats, and
   the stored `leagues.format_config_id` column is still written by the
   sync and read by the power rankings writer to compute one more board.
+- 2026-12-21, Stage 2, session 4, review fixes (recorded in session 5).
+  After the Opus reviews in session 4 these were changed, all inside Stage
+  2's own files or call sites. The format id comes from the formats already
+  in memory, with no extra query. `loadLeagueValueContext` in
+  `lib/faab/league-load.ts` (no-touch, already recorded above) has a
+  `keeperOnly` option and the Lineups page uses it, so the keeper question
+  is answered without resolving a board (commit 0c8ad02, its own commit).
+  The Waivers actions claim a rate limit slot (bucket `waivers_reader`, 30
+  per 60 seconds) after validation and before any roster read. The Waivers
+  `generateMetadata` checks the switch before a sync. The masthead strip
+  reads "Record 2-12". The player picker keeps focus on an Enter pick,
+  closes when focus leaves it, announces the match count, and the Price
+  button is aria-disabled with "Pick a free agent first." Blueprint links
+  carry only the reader's own source, never the decision source. The
+  cross-league trade finder panel shows the decision notice.
+  `lib/league-masthead.test.ts` counts fourteen pages. The Lineups page
+  looks for the reader's own team in its fallback roster read. The owner
+  has not seen this entry before the stage report.
+- 2026-12-21, Stage 2, session 5, found while finishing the stage.
+  (a) The player picker's open list was a Tab stop of its own, because
+  Chrome makes a scrolling box focusable; it now has `tabIndex` -1 and
+  ignores a mouse press for focus. (b) The Lineups page opened on the first
+  team for a signed-in member with no saved handle and did not say so; it
+  now carries the Blueprint page's sentence, and a second wording when the
+  link names a team that is not in the league. This predates Stage 2 and
+  lives in `app/leagues/[league_id]/lineups/page.tsx`, which is not on the
+  no-touch list. (c) Spec Part 4.7 expects no more Sleeper calls on a league
+  page than before. Trade Ideas counts 3 against the CK-T001 figure of 2.
+  The third is the shared NFL state read made by the server action that
+  prices the first proposal a few seconds after the page opens; the action
+  holds its own copy of the 60 second memory in `lib/sleeper.ts`. Neither
+  file was changed in Stage 2, so the baseline window missed it. Nothing was
+  changed for it, because `lib/sleeper.ts` is no-touch. (d) The "Working in"
+  league bar (CK-T140, Stage 1) is drawn once on the server from the
+  remembered league and does not follow a league picked inside the FAAB tool
+  until a reload. Left as built; it is the owner's decision. The owner sees
+  all four in the Stage 2 report.
 
 ---
 
