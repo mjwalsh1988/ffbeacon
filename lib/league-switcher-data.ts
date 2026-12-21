@@ -110,6 +110,8 @@ export async function loadUserOtherLeagues(
       // Straight off the live Sleeper payload, which is where every other
       // league logo on the site comes from too. No column, and none to add.
       avatar: l.avatar ?? null,
+      leg: typeof l.settings?.leg === "number" ? l.settings.leg : null,
+      leagueType: typeof l.settings?.type === "number" ? l.settings.type : null,
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }

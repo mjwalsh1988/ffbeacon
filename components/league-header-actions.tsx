@@ -44,8 +44,11 @@ export function LeagueHeaderActions({
   copyAriaLabel,
   otherLeagues,
   viewer,
+  phaseLinks = false,
   className,
 }: {
+  /** The league jobs switch, passed to the switcher. Only LeagueShell sets it. */
+  phaseLinks?: boolean;
   copyHref: string;
   copyAriaLabel: string;
   otherLeagues: SwitcherLeague[];
@@ -66,7 +69,7 @@ export function LeagueHeaderActions({
         }`}
       >
         {otherLeagues.length > 0 && (
-          <LeagueSwitcher leagues={otherLeagues} viewer={viewer} />
+          <LeagueSwitcher leagues={otherLeagues} viewer={viewer} phaseLinks={phaseLinks} />
         )}
         <CopyLinkButton
           href={copyHref}

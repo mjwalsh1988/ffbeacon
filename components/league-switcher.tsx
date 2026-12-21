@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeftRight, ChevronDown, Search } from "lucide-react";
 import { LeagueLogo } from "@/components/league-logo";
 import { humanizeLeagueStatus } from "@/lib/league-status";
-import { leagueHrefWithParams } from "@/lib/league-links";
+import { leagueSwitchHref } from "@/lib/league-links";
 import {
   viewerLinkUsername,
   type SleeperViewer,
@@ -28,6 +28,10 @@ export type SwitcherLeague = {
   /** Sleeper's avatar id, straight off the live payload. Null for the many
    *  leagues that never set one; the logo renders its placeholder. */
   avatar: string | null;
+  /** Sleeper's settings.leg and settings.type, for the Open link by time of
+   *  year. Optional: absent reads as no week and a redraft league. */
+  leg?: number | null;
+  leagueType?: number | null;
 };
 
 /**
@@ -70,7 +74,11 @@ export type SwitcherLeague = {
 export function LeagueSwitcher({
   leagues,
   viewer,
+  phaseLinks = false,
 }: {
+  /** The league jobs switch. With it on, a saved-handle reader's entries go
+   *  to the section for the time of year. */
+  phaseLinks?: boolean;
   leagues: SwitcherLeague[];
   /** Who the page is acting for. Names the list, and decides whether the row
    *  hrefs carry `?username=` (only for a reader who arrived on one). */
@@ -214,13 +222,12 @@ export function LeagueSwitcher({
   // id their saved identity carries.
   const linkUsername = viewerLinkUsername(viewer);
 
-  const hrefFor = (l: SwitcherLeague): string => {
-    const params = new URLSearchParams();
-    params.set("tab", "teams");
-    if (linkUsername) params.set("username", linkUsername);
-    params.set("name", l.name);
-    return leagueHrefWithParams(l.sleeperLeagueId, "", params);
-  };
+  // With the league jobs switch on, a reader on their own saved handle lands
+  // on the section for the time of year. A guest or a ?username= reader keeps
+  // the Teams link.
+  const usePhaseLinks = phaseLinks && viewer?.source === "saved";
+  const hrefFor = (l: SwitcherLeague): string =>
+    leagueSwitchHref(l, linkUsername, usePhaseLinks);
 
   // Shared trigger visual so mobile and desktop look identical.
   const triggerClasses =

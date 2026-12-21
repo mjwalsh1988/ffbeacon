@@ -4,7 +4,7 @@ import { IdpLeagueTag } from "@/components/idp-league-tag";
 import { leagueHasIdp } from "@/lib/league-format-tags";
 import { X, Users, CalendarDays, Trophy, ArrowRight } from "lucide-react";
 import { LeagueOpenLink } from "@/components/league-open-link";
-import { leagueOpenHref } from "@/lib/league-links";
+import { leagueOpenHref, leagueRowHref } from "@/lib/league-links";
 import { LeagueLogo } from "@/components/league-logo";
 import type { SleeperLeague } from "@/lib/sleeper";
 import type { LeagueTeamStatusSummary } from "@/lib/league-team-status-data";
@@ -41,6 +41,7 @@ export function LeagueDetailSheet({
   open,
   onClose,
   sleeperUsername,
+  phaseLinks = false,
   statusDisplay,
   statusTone,
   summary,
@@ -53,6 +54,9 @@ export function LeagueDetailSheet({
   /** Forwarded to the Open League server action so the deep view can
    * default its team-filter chip bar to the user's roster. */
   sleeperUsername: string | null;
+  /** Cockpit home with the league jobs switch on: Open goes to the section
+   * for the time of year. Absent or false leaves the link unchanged. */
+  phaseLinks?: boolean;
   /** Human-readable status string (e.g. "In season"). */
   statusDisplay: string;
   /** Tailwind classes for the status badge background + text. */
@@ -73,7 +77,9 @@ export function LeagueDetailSheet({
   // league row is synced (the DB name takes precedence once it exists).
   // Always the Overview, whether or not the league has been pulsed before:
   // the front door, not a sub-page of a league nobody has opened yet.
-  const href = leagueOpenHref(league.league_id, league.name, sleeperUsername);
+  const href = phaseLinks
+    ? leagueRowHref(league, sleeperUsername, true)
+    : leagueOpenHref(league.league_id, league.name, sleeperUsername);
 
   return (
     <SlideUpDialog

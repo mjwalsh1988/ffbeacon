@@ -26,6 +26,7 @@ import { BookmarkToggleSlot } from "@/components/bookmarks/bookmark-slots";
 import { RememberLeagueSlot } from "@/components/cockpit/remember-league-slot";
 import type { SwitcherLeague } from "@/components/league-switcher";
 import type { SleeperViewer } from "@/lib/sleeper-handle/types";
+import { MastheadTeamSlot } from "./masthead-team-slot";
 import { LeagueRailSections } from "./league-rail-sections";
 import { LeagueMasthead, type LeagueMastheadProps } from "./league-masthead";
 import { LeagueSectionNav } from "./league-section-nav";
@@ -111,6 +112,13 @@ export async function LeagueShell({
             {alert}
             <LeagueMasthead
               {...masthead}
+              team={
+                jobs ? (
+                  <Suspense fallback={null}>
+                    <MastheadTeamSlot sleeperLeagueId={sleeperLeagueId} viewer={viewer} />
+                  </Suspense>
+                ) : undefined
+              }
               actions={
                 <>
                   <LeagueHeaderActions
@@ -118,6 +126,7 @@ export async function LeagueShell({
                     copyAriaLabel={copyAriaLabel}
                     otherLeagues={otherLeagues}
                     viewer={viewer}
+                    phaseLinks={jobs}
                   />
                   {/* The save button: League Pulse draws its own breadcrumb, so
                       the shared bar that carries it is not painted here. The

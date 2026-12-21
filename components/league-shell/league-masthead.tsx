@@ -49,6 +49,9 @@ export type LeagueMastheadProps = {
   pageDescription?: string;
   /** The action cluster, set at the right of the title. */
   actions?: ReactNode;
+  /** The reader's own team strip (MastheadTeamSlot). Paints nothing when the
+   *  reader has no team here, so it carries its own spacing. */
+  team?: ReactNode;
 };
 
 export function LeagueMasthead({
@@ -56,6 +59,7 @@ export function LeagueMasthead({
   pageTitle,
   pageDescription,
   actions,
+  team,
   avatarId = null,
   season,
   teamCount,
@@ -110,6 +114,8 @@ export function LeagueMasthead({
         </div>
         {actions && <div className="flex w-full items-center gap-2 sm:w-auto">{actions}</div>}
       </div>
+
+      {team}
 
       <p className="mt-6 text-base font-bold text-ink">{derivedLabel}</p>
 
@@ -211,9 +217,10 @@ function MetaFooter({
           role="status"
           className="mt-3 border-l-2 border-line pl-3 text-sm leading-relaxed text-ink-muted"
         >
-          Showing values for {formatDisplay} because {sourceDisplay} doesn't publish
-          data for {fallbackDisplay}. Pick a different source from the site header to
-          find a closer match.
+          This league uses scoring that {sourceDisplay} does not publish values for.
+          Player values on this page use the closest match, {formatDisplay}. The
+          scoring shown above is the league&apos;s own. A different value source in the
+          site header may match more closely.
         </p>
       )}
 

@@ -70,7 +70,7 @@ import {
   type LeagueSyncJobStatus,
 } from "@/lib/league-bulk-sync-types";
 import { BookmarkLeagueButton } from "@/components/bookmarks/bookmark-league-button";
-import { leagueOpenHref } from "@/lib/league-links";
+import { leagueRowHref } from "@/lib/league-links";
 import { LeagueDetailSheet } from "./league-detail-sheet";
 
 /**
@@ -149,11 +149,11 @@ const STANDING_ORDER_NOTE =
  * the row exists for generateMetadata to read.
  */
 function leagueHref(
-  leagueId: string,
+  league: SleeperLeague,
   sleeperUsername: string | null,
-  leagueName: string | null,
+  phaseLinks: boolean,
 ): string {
-  return leagueOpenHref(leagueId, leagueName || null, sleeperUsername);
+  return leagueRowHref(league, sleeperUsername, phaseLinks);
 }
 
 /**
@@ -246,6 +246,7 @@ export function LeagueResults({
   bulkSync,
   phaseLabels,
   playoffFlags,
+  phaseLinks = false,
 }: {
   variant?: LeagueResultsVariant;
   leagues: SleeperLeague[];
@@ -294,6 +295,12 @@ export function LeagueResults({
    * accessible name, the quick filter and the detail sheet.
    */
   playoffFlags?: LeaguePlayoffFlags;
+  /**
+   * THE COCKPIT HOME ONLY passes this, and only with the league jobs switch
+   * on. A row's Open link then goes to the section for the time of year
+   * (leagueRowHref) instead of the overview. Absent or false: unchanged.
+   */
+  phaseLinks?: boolean;
 }) {
   const [openLeagueId, setOpenLeagueId] = useState<string | null>(null);
   const openLeague = leagues.find((l) => l.league_id === openLeagueId) ?? null;
@@ -469,6 +476,7 @@ export function LeagueResults({
       <DesktopDashboardTable
         leagues={group.leagues}
         sleeperUsername={sleeperUsername}
+        phaseLinks={phaseLinks}
         teamStatuses={teamStatuses}
         phaseLabels={phaseLabels}
         playoffFlags={playoffFlags}
@@ -604,6 +612,7 @@ export function LeagueResults({
                   <DesktopPublicList
                     leagues={group.leagues}
                     sleeperUsername={sleeperUsername}
+                    phaseLinks={phaseLinks}
                     teamStatuses={teamStatuses}
                     phaseLabels={phaseLabels}
                     playoffFlags={playoffFlags}
@@ -637,6 +646,7 @@ export function LeagueResults({
             open={!!openLeague}
             onClose={() => setOpenLeagueId(null)}
             sleeperUsername={sleeperUsername}
+            phaseLinks={phaseLinks}
             statusDisplay={spokenStatus(
               rowStatus(openLeague, phaseLabels, playoffFlags),
             )}
@@ -887,6 +897,7 @@ function describeTeamStanding(
 function DesktopPublicList({
   leagues,
   sleeperUsername,
+  phaseLinks,
   teamStatuses,
   phaseLabels,
   playoffFlags,
@@ -894,6 +905,7 @@ function DesktopPublicList({
 }: {
   leagues: SleeperLeague[];
   sleeperUsername: string | null;
+  phaseLinks: boolean;
   teamStatuses: TeamStatusMap;
   phaseLabels?: LeaguePhaseLabels;
   playoffFlags?: LeaguePlayoffFlags;
@@ -940,11 +952,7 @@ function DesktopPublicList({
                   item would shift its tracks out of step with the parent's. */}
               <LeagueOpenLink
                 sleeperLeagueId={league.league_id}
-                href={leagueHref(
-                  league.league_id,
-                  sleeperUsername,
-                  league.name,
-                )}
+                href={leagueHref(league, sleeperUsername, phaseLinks)}
                 ariaLabel={`Open ${league.name}, ${label}, ${league.total_rosters} teams${idpLabelPart(league)}. ${describeTeamStanding(summary, league.total_rosters)}`}
                 className="col-span-4 grid grid-cols-subgrid items-center py-4 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-[-2px] focus-visible:outline-focus"
               >
@@ -1138,6 +1146,7 @@ function MobilePublicList({
 function DesktopDashboardTable({
   leagues,
   sleeperUsername,
+  phaseLinks,
   teamStatuses,
   phaseLabels,
   playoffFlags,
@@ -1150,6 +1159,7 @@ function DesktopDashboardTable({
 }: {
   leagues: SleeperLeague[];
   sleeperUsername: string | null;
+  phaseLinks: boolean;
   teamStatuses: TeamStatusMap;
   phaseLabels?: LeaguePhaseLabels;
   playoffFlags?: LeaguePlayoffFlags;
@@ -1237,11 +1247,7 @@ function DesktopDashboardTable({
                     />
                     <LeagueOpenLink
                       sleeperLeagueId={league.league_id}
-                      href={leagueHref(
-                        league.league_id,
-                        sleeperUsername,
-                        league.name,
-                      )}
+                      href={leagueHref(league, sleeperUsername, phaseLinks)}
                       ariaLabel={`Open ${league.name} deep view${idpLabelPart(league)}`}
                       className="group inline-flex min-w-0 max-w-full flex-col items-start gap-0.5 text-left focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                     >

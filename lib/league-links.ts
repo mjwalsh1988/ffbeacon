@@ -14,6 +14,7 @@
  * Pure: no React, no reads. Safe to import from a client component.
  */
 
+import { defaultJobFor, defaultSectionFor } from "@/components/league-shell/jobs";
 import type { LeagueTabId } from "@/components/league-shell/nav-items";
 import {
   viewerLinkUsername,
@@ -114,6 +115,63 @@ export function leagueSectionHref(
   }
 
   return leagueHrefWithParams(sleeperLeagueId, `/${tabId}`, qs);
+}
+
+/**
+ * The Open link for one league list row. With `phaseLinks` false it is exactly
+ * `leagueOpenHref` for the league's name and the handle. With it true (the
+ * cockpit home with the league jobs switch on, a member on a clean address) it
+ * goes to the section a member should land on at this time of year.
+ */
+export function leagueRowHref(
+  league: {
+    league_id: string;
+    name: string;
+    status: string | null | undefined;
+    settings?: { leg?: unknown; type?: unknown } | null;
+  },
+  linkUsername: string | null,
+  phaseLinks: boolean,
+): string {
+  if (phaseLinks) {
+    return leagueSectionHref(
+      league.league_id,
+      defaultSectionFor(defaultJobFor(league)),
+      null,
+    );
+  }
+  return leagueOpenHref(league.league_id, league.name || null, linkUsername);
+}
+
+/**
+ * The link for one entry of the in-league switcher. Today every entry goes to
+ * the Teams tab with the league's name (and the handle for a reader who
+ * arrived on one). With `phaseLinks` (league jobs switch on AND a reader on
+ * their own saved handle) it goes to the section for the time of year.
+ */
+export function leagueSwitchHref(
+  entry: {
+    sleeperLeagueId: string;
+    name: string;
+    status: string | null;
+    leg?: number | null;
+    leagueType?: number | null;
+  },
+  linkUsername: string | null,
+  phaseLinks: boolean,
+): string {
+  if (phaseLinks) {
+    const job = defaultJobFor({
+      status: entry.status,
+      settings: { leg: entry.leg, type: entry.leagueType },
+    });
+    return leagueSectionHref(entry.sleeperLeagueId, defaultSectionFor(job), null);
+  }
+  const params = new URLSearchParams();
+  params.set("tab", "teams");
+  if (linkUsername) params.set("username", linkUsername);
+  params.set("name", entry.name);
+  return leagueHrefWithParams(entry.sleeperLeagueId, "", params);
 }
 
 /**

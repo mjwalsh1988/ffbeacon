@@ -10,6 +10,7 @@ import { SleeperIdentityCard } from "@/components/sleeper-handle/identity-card";
 import { SaveHandleForm } from "@/components/sleeper-handle/save-handle-form";
 import { SleeperUnavailable } from "@/components/sleeper-unavailable";
 import { CockpitSaveHandle } from "@/components/cockpit/cockpit-save-handle";
+import { loadSiteLayout } from "@/lib/site-layout/settings";
 
 /**
  * The league area of the cockpit home (CK-T132), for a member with a saved
@@ -35,6 +36,14 @@ import { CockpitSaveHandle } from "@/components/cockpit/cockpit-save-handle";
  * LeagueResults owns an sr-only h2 with the id "leagues-heading". Nothing here
  * reuses that id.
  */
+async function leagueJobsOn(): Promise<boolean> {
+  try {
+    return (await loadSiteLayout()).cockpit.leagueJobs === true;
+  } catch {
+    return false;
+  }
+}
+
 export async function CockpitLeagues({
   data,
 }: {
@@ -127,6 +136,9 @@ export async function CockpitLeagues({
       // passes it, read off the league objects the loader already has.
       phaseLabels={leaguePhaseLabels(result.leagues)}
       playoffFlags={leaguePlayoffFlags(result.leagues)}
+      // Open goes to the section for the time of year (CK-T207), with the
+      // league jobs switch on. A failed layout read keeps the overview link.
+      phaseLinks={await leagueJobsOn()}
     />
   );
 }
