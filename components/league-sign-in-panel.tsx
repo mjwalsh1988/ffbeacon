@@ -2,10 +2,16 @@ import Link from "next/link";
 import { Panel } from "@/components/dashboard-panel";
 import { leaguePath } from "@/lib/league-links";
 
+const FREE_LINE =
+  "It is free. You come straight back to this page, and you never type your Sleeper name again.";
+
 /**
  * The sign-in notice that stands in for the computed panels on the league
  * overview when the reader is signed out (lib/league-locked-pages.ts). One
  * panel for all of them, so the overview says it once.
+ *
+ * The login page has no create-account parameter, so both buttons share one
+ * address.
  */
 export function LeagueSignInPanel({
   sleeperLeagueId,
@@ -23,21 +29,24 @@ export function LeagueSignInPanel({
   returnPath?: string;
 }) {
   const returnTo = returnPath ?? leaguePath(sleeperLeagueId);
+  const loginHref = `/login?next=${encodeURIComponent(returnTo)}`;
   return (
     <Panel
-      eyebrow="Free account"
+      eyebrow="Free account needed"
       title={title}
       headingLevel={headingLevel}
-      className="border-line"
+      className="border-2 border-ink"
     >
       <p className="text-sm text-ink-muted">{body}</p>
-      <Link
-        href={`/login?next=${encodeURIComponent(returnTo)}`}
-        prefetch={false}
-        className="ss-btn ss-btn-violet mt-4"
-      >
-        Sign in or create a free account
-      </Link>
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <Link href={loginHref} prefetch={false} className="ss-btn ss-btn-violet min-h-11">
+          Create a free account
+        </Link>
+        <Link href={loginHref} prefetch={false} className="ss-btn ss-btn-outline min-h-11">
+          Sign in
+        </Link>
+      </div>
+      <p className="mt-3 text-sm text-ink-muted">{FREE_LINE}</p>
     </Panel>
   );
 }

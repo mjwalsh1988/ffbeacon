@@ -44,6 +44,8 @@ export type LockedLeaguePage = {
   label: string;
   /** One sentence on what a signed-in reader finds there. */
   summary: string;
+  /** Three short lines on what a signed-in reader finds there, shown as rows in the notice. */
+  highlights: readonly [string, string, string];
   /** Path after /leagues/[id]. The notice sends a reader back here after sign in. */
   path: string;
   /** The page's own share image for a league, when it has one. */
@@ -56,6 +58,7 @@ const PAGES: Record<Exclude<LockedLeaguePageId, "matchup">, LockedLeaguePage> = 
     tab: "blueprint",
     label: "Team Blueprint",
     summary: "A plan for one team: where it stands, what it needs and which moves get it there.",
+    highlights: ["A one-page report card for one team, with its grade", "Where the roster stands and what it needs", "Moves that would help the team"],
     path: "/blueprint",
   },
   decisions: {
@@ -63,6 +66,7 @@ const PAGES: Record<Exclude<LockedLeaguePageId, "matchup">, LockedLeaguePage> = 
     tab: "decisions",
     label: "Manager Decisions",
     summary: "How well each manager has played the roster they have, from lineups to waivers and trades.",
+    highlights: ["A leaderboard of manager decisions", "League leaders in the standouts section", "Your own team, when you have one in this league"],
     path: "/decisions",
     shareImagePath: (id) => `/api/og/decisions/${id}`,
   },
@@ -71,6 +75,7 @@ const PAGES: Record<Exclude<LockedLeaguePageId, "matchup">, LockedLeaguePage> = 
     tab: "leaderboards",
     label: "Leaderboards",
     summary: "Top scorers, best weeks and the biggest games of the season.",
+    highlights: ["Points leaders and the best player games", "Bench heroes and the best players nobody owns", "Highest and lowest team scores and weekly high scores"],
     path: "/leaderboards",
     shareImagePath: (id) => `/api/og/leaderboards/${id}`,
   },
@@ -79,6 +84,7 @@ const PAGES: Record<Exclude<LockedLeaguePageId, "matchup">, LockedLeaguePage> = 
     tab: "lineups",
     label: "Lineups",
     summary: "The best lineup each team can set this week, with projections for every slot.",
+    highlights: ["The best lineup each team can set this week", "A projection for every lineup slot", "Your own roster, when you have one in this league"],
     path: "/lineups",
   },
   matchups: {
@@ -86,6 +92,7 @@ const PAGES: Record<Exclude<LockedLeaguePageId, "matchup">, LockedLeaguePage> = 
     tab: "matchups",
     label: "Matchups",
     summary: "Every week and every matchup, with both lineups and projected scores.",
+    highlights: ["Every week and every matchup in the league", "Strength of schedule and the luck index", "Games to watch this week"],
     path: "/matchups",
   },
   "positional-war": {
@@ -93,6 +100,7 @@ const PAGES: Record<Exclude<LockedLeaguePageId, "matchup">, LockedLeaguePage> = 
     tab: "positional-war",
     label: "Positional WAR",
     summary: "Which positions are hard to replace in this league, and what an upgrade is worth.",
+    highlights: ["Which positions are hard to replace in this league", "What an upgrade at each position is worth", "The players worth the most extra wins at each position"],
     path: "/positional-war",
     shareImagePath: (id) => `/api/og/war/${id}`,
   },
@@ -101,6 +109,7 @@ const PAGES: Record<Exclude<LockedLeaguePageId, "matchup">, LockedLeaguePage> = 
     tab: "power-pulse",
     label: "Power Pulse",
     summary: "Projected standings, playoff odds and expected performance for every team.",
+    highlights: ["The Power Pulse rankings for every team", "Projected standings and playoff odds", "Season awards and outlooks"],
     path: "/power-pulse",
     shareImagePath: (id) => `/api/og/power-pulse/${id}`,
   },
@@ -109,6 +118,7 @@ const PAGES: Record<Exclude<LockedLeaguePageId, "matchup">, LockedLeaguePage> = 
     tab: "trade-ideas",
     label: "Trade Ideas",
     summary: "Deals worth offering in this league, and a check on any deal you are weighing.",
+    highlights: ["Trade ideas worth offering in this league", "A check on any deal you are weighing", "A builder for your own trade, with both rosters loaded"],
     path: "/trade-ideas",
   },
 };
@@ -129,6 +139,7 @@ export function lockedMatchupPage(week: string, rosterId: string): LockedLeagueP
       tab: "matchups",
       label: "This matchup",
       summary: "Both lineups, projected scores and the win probability for this game.",
+      highlights: ["Both lineups, slot by slot", "Projected scores and the win probability", "The season series and each team over its last three weeks"],
       path: "/matchups",
     };
   }
@@ -137,6 +148,7 @@ export function lockedMatchupPage(week: string, rosterId: string): LockedLeagueP
     tab: "matchups",
     label: "This matchup",
     summary: "Both lineups, projected scores and the win probability for this game.",
+      highlights: ["Both lineups, slot by slot", "Projected scores and the win probability", "The season series and each team over its last three weeks"],
     path: `/matchups/${encodeURIComponent(week)}/${encodeURIComponent(rosterId)}`,
     // No share image on this notice, on purpose. The matchup card is drawn per
     // league, week and roster, so showing it here would let a crawl of locked
