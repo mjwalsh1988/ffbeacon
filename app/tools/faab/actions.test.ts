@@ -56,7 +56,15 @@ vi.mock("@/lib/faab/value-source", async () => {
 });
 
 import { claimOf, fn, kit, sleeperLeague } from "@/test/tool-action-kit";
-import { connectSleeperLeagues, syncConnectedLeague } from "./actions";
+import {
+  connectSleeperLeagues,
+  fetchLeagueFreeAgents,
+  fetchMarketCell,
+  fetchPlayerOutlook,
+  runAllLeagueBids,
+  runLeagueBid,
+  syncConnectedLeague,
+} from "./actions";
 
 const SAVED = {
   username: "alice",
@@ -361,4 +369,105 @@ describe("syncConnectedLeague, which roster is the reader's", () => {
       patch: { rosterId: 3, synced: true, remainingBudget: null },
     });
   });
+});
+
+describe("the rate-limit claim at every other FAAB call site", () => {
+  const PLAYER_UUID = "11111111-2222-3333-4444-555555555555";
+  const SLOW_DOWN = "Slow down a moment and try that again.";
+
+  const sites = [
+    {
+      name: "fetchPlayerOutlook",
+      bucket: "faab_outlook",
+      max: 30,
+      invalid: () => fetchPlayerOutlook({ playerId: "nope", formatSlug: "ppr" }),
+      invalidError: "Invalid player",
+      run: () => fetchPlayerOutlook({ playerId: PLAYER_UUID, formatSlug: "ppr" }),
+      refusedError: SLOW_DOWN,
+      firstWork: "loadFaabSettings",
+    },
+    {
+      name: "fetchMarketCell",
+      bucket: "faab_market_cell",
+      max: 30,
+      invalid: () =>
+        fetchMarketCell({ leagueKind: "any", superflex: null, position: null, phase: null, bidders: "any" }),
+      invalidError: "Invalid league type",
+      run: () =>
+        fetchMarketCell({ leagueKind: "redraft", superflex: null, position: null, phase: null, bidders: "any" }),
+      refusedError: SLOW_DOWN,
+      firstWork: "loadFaabSettings",
+    },
+    {
+      name: "fetchLeagueFreeAgents",
+      bucket: "faab_free_agents",
+      max: 30,
+      invalid: () => fetchLeagueFreeAgents({ sleeperLeagueId: "bad id", formatSlug: "ppr", sourceSlug: null }),
+      invalidError: "Invalid league id",
+      run: () => fetchLeagueFreeAgents({ sleeperLeagueId: "L1", formatSlug: "ppr", sourceSlug: null }),
+      refusedError: SLOW_DOWN,
+      firstWork: "db:leagues",
+    },
+    {
+      name: "runLeagueBid",
+      bucket: "faab_league_bid",
+      max: 12,
+      invalid: () =>
+        runLeagueBid({ sleeperLeagueId: "L1", sleeperRosterId: 0, candidateSleeperId: "4046", needLevel: "high" }),
+      invalidError: "Invalid roster",
+      run: () =>
+        runLeagueBid({ sleeperLeagueId: "L1", sleeperRosterId: 3, candidateSleeperId: "4046", needLevel: "high" }),
+      refusedError: "That is a lot of bids in one minute. Give it a moment.",
+      firstWork: "db:leagues",
+    },
+    {
+      name: "runAllLeagueBids",
+      bucket: "faab_all_leagues",
+      max: 4,
+      invalid: () =>
+        runAllLeagueBids({ sleeperUserId: "sid-1", sleeperLeagueIds: [], candidateSleeperId: "4046", needLevel: "high" }),
+      invalidError: "No leagues to check",
+      run: () =>
+        runAllLeagueBids({ sleeperUserId: "sid-1", sleeperLeagueIds: ["L1"], candidateSleeperId: "4046", needLevel: "high" }),
+      refusedError: "Checking every league is heavy work. Give it a minute and try again.",
+      firstWork: "refreshStaleLeagues",
+    },
+  ];
+
+  for (const site of sites) {
+    describe(site.name, () => {
+      beforeEach(() => {
+        vi.spyOn(console, "error").mockImplementation(() => {});
+      });
+
+      it("validates before it claims", async () => {
+        expect(await site.invalid()).toEqual({ ok: false, error: site.invalidError });
+        expect(kit.events).toEqual([]);
+      });
+
+      it(`claims ${site.bucket} at ${site.max} per 60 seconds, and a refusal does no work`, async () => {
+        kit.rpc = { data: false, error: null };
+        expect(await site.run()).toEqual({ ok: false, error: site.refusedError });
+        expect(kit.onlyClaim()).toEqual(claimOf(site.bucket, site.max));
+        expect(kit.events).toEqual([`rpc:${site.bucket}`]);
+      });
+
+      it("fails closed when the limit cannot be evaluated", async () => {
+        kit.rpc = { data: null, error: { message: "rpc down" } };
+        expect(await site.run()).toEqual({ ok: false, error: site.refusedError });
+        expect(kit.events).toEqual([`rpc:${site.bucket}`]);
+
+        kit.reset();
+        kit.actorThrows = true;
+        expect(await site.run()).toEqual({ ok: false, error: site.refusedError });
+        expect(kit.events).toEqual([]);
+      });
+
+      it("starts the work only after a granted claim", async () => {
+        await site.run();
+        expect(kit.events.slice(0, 2)).toEqual([`rpc:${site.bucket}`, site.firstWork]);
+        expect(kit.rpcCalls).toHaveLength(1);
+      });
+    });
+  }
 });

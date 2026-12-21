@@ -44,8 +44,12 @@ vi.mock("@/lib/signal-check/errors", () => ({
   SignalCheckError: class SignalCheckError extends Error {},
 }));
 
-import { fn, kit, sleeperLeague } from "@/test/tool-action-kit";
-import { listImportLeagues } from "./import-actions";
+import { claimOf, fn, kit, sleeperLeague } from "@/test/tool-action-kit";
+import {
+  importAndAnalyze,
+  listImportLeagues,
+  listLeagueTrades,
+} from "./import-actions";
 
 const SAVED = {
   username: "alice",
@@ -169,4 +173,84 @@ describe("listImportLeagues", () => {
       "getSleeperLeagues",
     ]);
   });
+});
+
+describe("the rate-limit claim in the two metered import actions", () => {
+  const sites = [
+    {
+      name: "listLeagueTrades",
+      bucket: "signal_check_import_trades",
+      max: 12,
+      invalid: () => listLeagueTrades("not-digits"),
+      invalidError: "Invalid league id.",
+      run: () => listLeagueTrades("123"),
+    },
+    {
+      name: "importAndAnalyze",
+      bucket: "signal_check_import_analyze",
+      max: 8,
+      invalid: () => importAndAnalyze({ sleeperLeagueId: "123", sleeperTransactionId: "x" }),
+      invalidError: "Invalid league or trade id.",
+      run: () => importAndAnalyze({ sleeperLeagueId: "123", sleeperTransactionId: "456" }),
+    },
+  ];
+
+  const BEFORE_CLAIM = [
+    "loadSignalCheckSettings",
+    "session",
+    "loadSavedSleeperHandle",
+    "getSleeperLeagues",
+  ];
+  const REFUSED = { ok: false, error: "Slow down a moment and try that again." };
+
+  for (const site of sites) {
+    describe(site.name, () => {
+      beforeEach(() => {
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        fn("loadSavedSleeperHandle").mockResolvedValue(SAVED);
+        fn("getSleeperLeagues").mockResolvedValue([sleeperLeague("123", "Home league")]);
+        fn("pulseLeague").mockResolvedValue({ ok: false });
+      });
+
+      it("validates the id shape before anything else", async () => {
+        expect(await site.invalid()).toEqual({ ok: false, error: site.invalidError });
+        expect(kit.events).toEqual([]);
+      });
+
+      it("makes no claim for a league Sleeper does not list under the handle", async () => {
+        fn("getSleeperLeagues").mockResolvedValue([sleeperLeague("999", "Other league")]);
+        expect(await site.run()).toEqual({
+          ok: false,
+          error: "That league is not linked to your Sleeper account.",
+        });
+        expect(kit.events).toEqual(BEFORE_CLAIM);
+      });
+
+      it(`claims ${site.bucket} at ${site.max} per 60 seconds after the cheap checks, and a refusal does no work`, async () => {
+        kit.rpc = { data: false, error: null };
+        expect(await site.run()).toEqual(REFUSED);
+        expect(kit.onlyClaim()).toEqual(claimOf(site.bucket, site.max));
+        expect(kit.events).toEqual([...BEFORE_CLAIM, `rpc:${site.bucket}`]);
+      });
+
+      it("fails closed when the limit cannot be evaluated", async () => {
+        kit.rpc = { data: null, error: { message: "rpc down" } };
+        expect(await site.run()).toEqual(REFUSED);
+        expect(kit.events).toEqual([...BEFORE_CLAIM, `rpc:${site.bucket}`]);
+
+        kit.events.length = 0;
+        kit.actorThrows = true;
+        expect(await site.run()).toEqual(REFUSED);
+        expect(kit.events).toEqual(BEFORE_CLAIM);
+      });
+
+      it("pulses the league only after a granted claim", async () => {
+        expect(await site.run()).toEqual({
+          ok: false,
+          error: "Could not load that league from Sleeper.",
+        });
+        expect(kit.events).toEqual([...BEFORE_CLAIM, `rpc:${site.bucket}`, "pulseLeague"]);
+      });
+    });
+  }
 });
