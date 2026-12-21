@@ -1784,6 +1784,26 @@ what was done, and whether the owner has seen it.
   remembered league and does not follow a league picked inside the FAAB tool
   until a reload. Left as built; it is the owner's decision. The owner sees
   all four in the Stage 2 report.
+- 2026-12-21, Stage 2 close-out, the owner's nine decisions after the stage
+  report. (1) The guard test `lib/league-view-gate.test.ts` was edited with
+  the owner's approval to allow one cached switch read ahead of the budget
+  check; Part 4.2 and Part 14 list no such edit, and this is the record of
+  it. (2) FAAB, guillotine FAAB and Waivers are decision tools on FF Beacon
+  values; this replaces the session 4 line that left FAAB on the reader's
+  source. It is done at the call sites, and `lib/faab/**` was not edited.
+  (3) New owner rule: a decision tool with a league in context uses that
+  league's closest format and FF Beacon values; the header format and the
+  reader's source apply only with no league. Who Should I Start league mode
+  now follows it. (4) "Use this league" in a tool sets the member's current
+  league (D7 said the hint is set by opening a league page; the owner
+  extended it). The bar is told by a browser event in
+  `lib/cockpit/current-league-event.ts`, never by a page refresh, and
+  `LeagueBarStrip` became a client component for that. (5) Discovery: no
+  foreign key links `rosters` and `league_users`, so a PostgREST join
+  between them always fails. The Lineups page relied on one and was moved to
+  `loadViewerCandidates` and `matchViewerRoster`; the planned joined read in
+  the masthead strip was dropped for the same reason. (6) The owner has seen
+  all of it and asked for the push.
 
 ---
 
