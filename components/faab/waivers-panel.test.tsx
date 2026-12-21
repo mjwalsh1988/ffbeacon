@@ -14,7 +14,7 @@ import { WaiversFreeAgentField, type WaiversFreeAgentList } from "./waivers-free
 import { waiverBidRequest, waiverFreeAgentRequest } from "@/lib/league-waivers/requests";
 
 const CLOSEST =
-  "KeepTradeCut does not publish values for this league&#x27;s scoring, so player values here use the closest match, Redraft 1QB PPR.";
+  "This league uses scoring that KeepTradeCut does not publish values for. Player values here use the closest match, Redraft 1QB PPR.";
 
 function list(closestMatch: boolean | null): WaiversFreeAgentList {
   return {
@@ -132,15 +132,16 @@ describe("one source for the masthead, the list and the bid", () => {
     expect(bid).not.toHaveProperty("sleeperRosterId");
   });
 
-  it("the page hands the masthead's source slug to the panel", () => {
+  it("the page hands FF Beacon's source slug to the masthead's context and the panel", () => {
     const source = readFileSync(
       join(process.cwd(), "app", "leagues", "[league_id]", "waivers", "page.tsx"),
       "utf8",
     );
-    expect(source).toContain("const sourceSlug = resolvedSource.slug;");
+    expect(source).toContain("const sourceSlug = FFBEACON_SOURCE_SLUG;");
     expect(source).toContain("resolveLeagueContext(adminClient, sleeperLeague, sourceSlug)");
     expect(source).toContain("sourceSlug={sourceSlug}");
-    // Declared once, then read by the masthead's context and the panel only.
-    expect(source.match(/\bsourceSlug\b/g)?.length).toBe(4);
+    // Declared once; the reader's own source is never handed on.
+    expect(source.match(/const sourceSlug\b/g)?.length).toBe(1);
+    expect(source).not.toContain("sourceSlug={resolvedSource.slug}");
   });
 });

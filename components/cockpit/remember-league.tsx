@@ -1,5 +1,6 @@
 "use client";
 
+import { announceCurrentLeague } from "@/lib/cockpit/current-league-event";
 import { useEffect, useRef } from "react";
 import { rememberCurrentLeague } from "@/app/actions/current-league";
 
@@ -17,10 +18,17 @@ import { rememberCurrentLeague } from "@/app/actions/current-league";
 export function RememberLeague({
   sleeperLeagueId,
   currentLeagueId,
+  announceName = null,
 }: {
   sleeperLeagueId: string;
   /** The league already stored for this member, or null. */
   currentLeagueId: string | null;
+  /**
+   * The league's name. When given, the "Working in" bar on the page is told
+   * the new league once the action settles (lib/cockpit/current-league-event.ts).
+   * Only used on pages that are not league pages. Defaults to null.
+   */
+  announceName?: string | null;
 }) {
   const sentFor = useRef<string | null>(null);
 
@@ -28,8 +36,15 @@ export function RememberLeague({
     if (sleeperLeagueId === currentLeagueId) return;
     if (sentFor.current === sleeperLeagueId) return;
     sentFor.current = sleeperLeagueId;
-    void rememberCurrentLeague(sleeperLeagueId);
-  }, [sleeperLeagueId, currentLeagueId]);
+    const pending = rememberCurrentLeague(sleeperLeagueId);
+    if (announceName) {
+      void pending
+        .then(() => announceCurrentLeague({ sleeperLeagueId, leagueName: announceName }))
+        .catch(() => {});
+    } else {
+      void pending;
+    }
+  }, [sleeperLeagueId, currentLeagueId, announceName]);
 
   return null;
 }

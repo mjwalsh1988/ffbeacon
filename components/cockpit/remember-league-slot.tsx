@@ -24,18 +24,26 @@ import { createClient } from "@/lib/supabase/server";
 export async function RememberLeagueSlot({
   sleeperLeagueId,
   viewer,
+  announce = false,
 }: {
   sleeperLeagueId: string;
   viewer: SleeperViewer | null;
+  announce?: boolean;
 }) {
   const decision = await decide(sleeperLeagueId, viewer);
   if (!decision.mount) return null;
   return (
-    <RememberLeague sleeperLeagueId={sleeperLeagueId} currentLeagueId={decision.currentLeagueId} />
+    <RememberLeague
+      sleeperLeagueId={sleeperLeagueId}
+      currentLeagueId={decision.currentLeagueId}
+      announceName={announce ? decision.leagueName : null}
+    />
   );
 }
 
-type Decision = { mount: false } | { mount: true; currentLeagueId: string | null };
+type Decision =
+  | { mount: false }
+  | { mount: true; currentLeagueId: string | null; leagueName: string | null };
 
 async function decide(sleeperLeagueId: string, viewer: SleeperViewer | null): Promise<Decision> {
   try {
@@ -60,7 +68,7 @@ async function decide(sleeperLeagueId: string, viewer: SleeperViewer | null): Pr
 
     const { data: league } = await supabase
       .from("leagues")
-      .select("id")
+      .select("id, name")
       .eq("sleeper_league_id", sleeperLeagueId)
       .maybeSingle();
     if (!league) return { mount: false };
@@ -68,7 +76,7 @@ async function decide(sleeperLeagueId: string, viewer: SleeperViewer | null): Pr
     const candidates = await loadViewerCandidates(supabase, league.id);
     if (!ownsRosterIn(candidates, viewer.sleeperUserId)) return { mount: false };
 
-    return { mount: true, currentLeagueId };
+    return { mount: true, currentLeagueId, leagueName: league.name ?? null };
   } catch {
     // Remembering a league is a convenience. It never breaks a league page.
     return { mount: false };

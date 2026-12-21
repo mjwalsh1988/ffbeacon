@@ -346,7 +346,7 @@ export default async function LeagueTradeFinderPage({
       copyHref={leaguePath(sleeperLeagueId, "/trade-ideas")}
       copyAriaLabel="Copy link to this league's Trade Ideas"
       otherLeagues={otherLeagues}
-      masthead={mastheadProps}
+      masthead={{ ...mastheadProps, sourceIsFixed: true }}
     >
       {postSeason ? (
         <PostSeasonNotice

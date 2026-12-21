@@ -39,7 +39,7 @@ import {
   reconcileFormatWithSource,
 } from "@/lib/source";
 import { FormatFallbackBanner } from "@/components/format-fallback-banner";
-import { currentNflSeason } from "@/lib/sleeper";
+import { currentNflSeason, type SleeperLeague } from "@/lib/sleeper";
 import { resolveHandleGate } from "@/lib/sleeper-handle/resolve";
 import { formatEastern } from "@/lib/datetime";
 import { serializeJsonLd, webApplicationJsonLd } from "@/lib/json-ld";
@@ -114,7 +114,15 @@ import {
 import { startSitLeagueBarAction } from "./league-bar-action";
 import { BoardHeadingFocus } from "./board-heading-focus";
 import { LeagueBar } from "@/components/cockpit/league-bar";
+import { RememberLeagueSlot } from "@/components/cockpit/remember-league-slot";
+import { gateViewer } from "@/lib/sleeper-handle/types";
 import { matchViewerRoster } from "@/lib/league-viewer";
+import { resolveLeagueContext } from "@/lib/league-format-resolution";
+import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
+import { pickStartSitValueInputs } from "@/lib/start-sit-league-values";
+import { DecisionValuesNotice } from "@/components/decision-values-notice";
+import { ClosestMatchNote } from "@/components/faab/closest-match-note";
+import { SLEEPER_ID_PATTERN } from "@/lib/breakdown/league-mode";
 
 export const dynamic = "force-dynamic";
 
@@ -381,11 +389,50 @@ export default async function WhoShouldIStartPage({
   // the swap is never written to the cookie or the saved preference. The
   // board below is handed the reconciled slug, so every section of the page
   // reads the same format.
+  //
+  // With a league in the address (a decision tool, owner rule 2026-12-21) the
+  // pair is replaced first: the league's own format and FF Beacon values. The
+  // header's format and source, and ?format= and ?source=, are ignored for
+  // pricing. Stored league row only: no Sleeper request.
+  const leagueIdParam = firstParamValue(params.league);
+  const rosterIdParam = Number(firstParamValue(params.roster));
+  const leagueRequested =
+    Boolean(leagueIdParam) &&
+    SLEEPER_ID_PATTERN.test(leagueIdParam ?? "") &&
+    Number.isInteger(rosterIdParam) &&
+    rosterIdParam > 0;
+  const leagueRow =
+    leagueRequested && leagueIdParam
+      ? (
+          await admin
+            .from("leagues")
+            .select("id, metadata")
+            .eq("sleeper_league_id", leagueIdParam)
+            .maybeSingle()
+        ).data
+      : null;
+  const leagueContext = leagueRow
+    ? await resolveLeagueContext(admin, leagueRow.metadata as unknown as SleeperLeague, FFBEACON_SOURCE_SLUG)
+    : null;
+  const valueInputs = pickStartSitValueInputs({
+    league: leagueContext
+      ? { coverage: leagueContext.coverage, formatSlug: leagueContext.formatSlug }
+      : null,
+    headerFormatSlug: formatResolution.slug,
+    readerSourceSlug: sourceResolution.slug,
+  });
+  const leagueForced = valueInputs.leagueForced;
+  const pricingSourceSlug = valueInputs.sourceSlug;
+  const readerSourceName =
+    leagueForced && sourceResolution.slug && sourceResolution.slug !== FFBEACON_SOURCE_SLUG
+      ? describeSource(registry, sourceResolution.slug)
+      : null;
+
   const reconciled = reconcileFormatWithSource(
     registry,
     activeFormats,
-    sourceResolution.slug,
-    formatResolution.slug,
+    pricingSourceSlug,
+    valueInputs.formatSlug,
   );
   const formatSlug = reconciled.formatSlug;
   const formatRow = activeFormats.find((f) => f.slug === formatSlug) ?? null;
@@ -398,12 +445,12 @@ export default async function WhoShouldIStartPage({
   };
 
   const valueResolution = formatRow
-    ? resolveSourceForFormat(registry, "player_value_history", formatRow.slug, sourceResolution.slug)
+    ? resolveSourceForFormat(registry, "player_value_history", formatRow.slug, pricingSourceSlug)
     : null;
   const sourceDisplay = valueResolution?.source ? describeSource(registry, valueResolution.source) : null;
 
   const rankingsResolution = formatRow
-    ? resolveSourceForFormat(registry, "rankings", formatRow.slug, sourceResolution.slug)
+    ? resolveSourceForFormat(registry, "rankings", formatRow.slug, pricingSourceSlug)
     : null;
   const rankingsSource = rankingsResolution?.source ?? null;
 
@@ -526,7 +573,26 @@ export default async function WhoShouldIStartPage({
 
         <BoardHeadingFocus league={firstParamValue(params.league) ?? null} />
 
-        <FormatFallbackBanner fallback={reconciled.fallback} className="mt-6" />
+        {leagueForced && leagueContext ? (
+          <div className="mt-6 space-y-3">
+            <DecisionValuesNotice
+              decisionSourceName={describeSource(registry, FFBEACON_SOURCE_SLUG)}
+              readerSourceName={readerSourceName}
+            />
+            {leagueContext.coverage === "fallback" && (
+              <ClosestMatchNote
+                className="text-base leading-normal text-ink-muted"
+                board={{
+                  sourceDisplay: leagueContext.sourceDisplay,
+                  formatDisplay: leagueContext.formatDisplay,
+                  closestMatch: true,
+                }}
+              />
+            )}
+          </div>
+        ) : (
+          <FormatFallbackBanner fallback={reconciled.fallback} className="mt-6" />
+        )}
 
         {/* The H2 and the picker render in BOTH the empty and loaded state
             (section 2.4): the indexed empty state must carry this heading
@@ -574,7 +640,12 @@ export default async function WhoShouldIStartPage({
                   <BoardSection
                     finalSlugs={finalSlugs}
                     breakdownSlugs={breakdownSlugs}
-                    params={reconciled.fallback ? { ...params, format: formatSlug } : params}
+                    params={!leagueForced && reconciled.fallback ? { ...params, format: formatSlug } : params}
+                    leagueValues={
+                      leagueForced && pricingSourceSlug
+                        ? { formatSlug, sourceSlug: pricingSourceSlug }
+                        : null
+                    }
                     pulseSettings={pulseSettings}
                     basePath={TOOL_PATH}
                   />
@@ -713,13 +784,17 @@ async function BoardSection({
   finalSlugs,
   breakdownSlugs,
   params,
+  leagueValues,
   pulseSettings,
   basePath,
 }: {
   finalSlugs: string[];
   /** finalSlugs without defenders (empty on a defensive board): the breakdown compares offense only. */
   breakdownSlugs: string[];
+  /** The address params, used for links. Never carries the league-derived format or source. */
   params: StartSitSearchParams;
+  /** League mode: the pair that prices the board, in place of ?format= and ?source=. Null otherwise. */
+  leagueValues: { formatSlug: string; sourceSlug: string } | null;
   pulseSettings: Awaited<ReturnType<typeof loadPowerPulseSettings>>;
   basePath: string;
 }) {
@@ -731,15 +806,15 @@ async function BoardSection({
       slugs: finalSlugs,
       weekParam: params.week,
       startParam: params.start,
-      formatParam: params.format,
-      sourceParam: params.source,
+      formatParam: leagueValues?.formatSlug ?? params.format,
+      sourceParam: leagueValues?.sourceSlug ?? params.source,
       allowDefenders: idpEnabledFrom(pulseSettings),
       unadjustedPositions: unadjustedPositionsFrom(pulseSettings.opponent.positionReliability),
     }),
     breakdownSlugs.length >= MIN_START_SIT_PLAYERS
       ? loadBreakdown(supabase, breakdownSlugs, {
-          formatParam: firstParamValue(params.format),
-          sourceParam: firstParamValue(params.source),
+          formatParam: leagueValues?.formatSlug ?? firstParamValue(params.format),
+          sourceParam: leagueValues?.sourceSlug ?? firstParamValue(params.source),
           pulseSettings,
         })
       : Promise.resolve({ ok: false as const, missing: [] as string[] }),
@@ -922,6 +997,19 @@ async function BoardSection({
 
     tabsContent = (
       <div className="mt-6 space-y-6">
+        {/* A league chosen in this tool becomes the member's current league
+            (owner rule 2026-12-21), and the "Working in" bar is told so it
+            names it. The slot decides on the server and the action checks
+            ownership again; it paints nothing. */}
+        {wantsLeague && leagueId && leagueReport && (
+          <Suspense fallback={null}>
+            <RememberLeagueSlot
+              sleeperLeagueId={leagueId}
+              viewer={gateViewer(handleGate)}
+              announce
+            />
+          </Suspense>
+        )}
         <LeaguePanel
           active={
             leagueReport

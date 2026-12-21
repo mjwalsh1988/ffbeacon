@@ -225,6 +225,23 @@ describe("leagueMastheadProps against the hand-built mastheads", () => {
   });
 });
 
+describe("teamSlotLeague", () => {
+  it("is set from the row id, season and settings type when the row has an id", () => {
+    const props = leagueMastheadProps(league({ id: "row-9" }), exact(), true);
+    expect(props.teamSlotLeague).toEqual({ leagueRowId: "row-9", season: "2026", leagueType: 2 });
+  });
+
+  it("is absent when the row has no id or an empty one", () => {
+    expect("teamSlotLeague" in leagueMastheadProps(league(), exact(), true)).toBe(false);
+    expect(leagueMastheadProps(league({ id: "" }), exact(), true).teamSlotLeague).toBeUndefined();
+  });
+
+  it("reads type 0 when the settings carry none", () => {
+    const props = leagueMastheadProps(league({ id: "r", metadata: {} }), exact(), true);
+    expect(props.teamSlotLeague?.leagueType).toBe(0);
+  });
+});
+
 describe("the source and format placeholders (decision 1)", () => {
   it("are the source's and the format's own names whenever there is coverage, as on every page", () => {
     for (const shape of SHAPES) {

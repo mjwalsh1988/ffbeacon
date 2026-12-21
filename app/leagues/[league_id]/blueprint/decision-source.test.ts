@@ -23,6 +23,20 @@ describe("blueprint page", () => {
   });
 });
 
+describe("waivers page", () => {
+  const src = read("waivers", "page.tsx");
+  it("defines the source as FF Beacon and hands it to the context and the panel", () => {
+    expect(src).toContain("const sourceSlug = FFBEACON_SOURCE_SLUG;");
+    expect(src).toContain("resolveLeagueContext(adminClient, sleeperLeague, sourceSlug)");
+    expect(src).toContain("sourceSlug={sourceSlug}");
+    expect(src).not.toContain("sourceSlug={resolvedSource.slug}");
+  });
+  it("shows the notice with the reader's source name", () => {
+    expect(src).toContain("<DecisionValuesNotice");
+    expect(src).toContain("readerSourceName={readerSourceName}");
+  });
+});
+
 describe("review page", () => {
   const src = read("review", "page.tsx");
   it("hands FF Beacon to the context and to the checkout form", () => {

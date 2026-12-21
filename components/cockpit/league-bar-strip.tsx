@@ -1,4 +1,13 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import {
+  CURRENT_LEAGUE_EVENT,
+  readCurrentLeagueDetail,
+  type CurrentLeagueDetail,
+} from "@/lib/cockpit/current-league-event";
+import { leagueHref } from "@/lib/league-links";
 import { TRADE_LINE_LINK_TEXT, type LeagueBarView } from "@/lib/cockpit/league-bar";
 
 /**
@@ -10,10 +19,34 @@ import { TRADE_LINE_LINK_TEXT, type LeagueBarView } from "@/lib/cockpit/league-b
  * Each link is at least 44 px tall and 44 px wide (a league can be named with
  * one letter), and a long league name wraps so the strip
  * never scrolls sideways on a phone.
+ *
+ * A client component for one reason: when the member picks another league
+ * inside a tool, the tool sends CURRENT_LEAGUE_EVENT and the strip names that
+ * league at once (owner rule 2026-12-21). The extra link and the trade line
+ * were built for the league the page loaded with, so they are dropped then.
+ * The tool that made the pick announces it; the strip stays ordinary text.
  */
 const LINK = "ss-link inline-flex min-h-11 min-w-11 items-center [overflow-wrap:anywhere]";
 
-export function LeagueBarStrip({ view }: { view: LeagueBarView }) {
+export function LeagueBarStrip({ view: loaded }: { view: LeagueBarView }) {
+  const [picked, setPicked] = useState<CurrentLeagueDetail | null>(null);
+  useEffect(() => {
+    const onPick = (event: Event) => {
+      const detail = readCurrentLeagueDetail(event);
+      if (detail) setPicked(detail);
+    };
+    window.addEventListener(CURRENT_LEAGUE_EVENT, onPick);
+    return () => window.removeEventListener(CURRENT_LEAGUE_EVENT, onPick);
+  }, []);
+  const view: LeagueBarView = picked
+    ? {
+        ...loaded,
+        leagueName: picked.leagueName,
+        leagueHref: leagueHref(picked.sleeperLeagueId, "", null),
+        action: null,
+        tradeLine: undefined,
+      }
+    : loaded;
   return (
     <div className="ss-rule-row flex flex-wrap items-center gap-x-6 gap-y-1 py-2">
       <p className="min-w-0 max-w-full text-base text-ink">

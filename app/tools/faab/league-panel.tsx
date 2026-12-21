@@ -30,6 +30,8 @@ import {
 } from "./actions";
 import { ClosestMatchNote } from "@/components/faab/closest-match-note";
 import { saveSleeperHandle } from "@/app/actions/sleeper-handle";
+import { rememberCurrentLeague } from "@/app/actions/current-league";
+import { announceCurrentLeague } from "@/lib/cockpit/current-league-event";
 import { SleeperHandleGate } from "@/components/sleeper-handle/handle-gate";
 import { noticeNextPath } from "@/components/sleeper-handle/notice-next-path";
 import type { IdentityCardStatus } from "@/components/sleeper-handle/identity-card";
@@ -333,6 +335,26 @@ export function LeaguePanel({
   // finished, clearing the list the reader is about to search.
   const leaguesRef = useRef(leagues);
   leaguesRef.current = leagues;
+  // "Use this league" also makes the pick the member's current league, so the
+  // "Working in" bar (drawn on the server) names it. The action reads stored
+  // rows only, so for a league the site has not stored yet it has to wait for
+  // the sync the free agent load starts. The press leaves the league id here
+  // and the load's success branch spends it. The bar is told by a browser
+  // event, never by a page refresh: a refresh drew the whole tool again in
+  // the middle of the load and left the list stuck. A reader on a ?username=
+  // link is looking at someone else's leagues, so nothing is announced then
+  // (the action refuses that write anyway).
+  const rememberPressedRef = useRef<string | null>(null);
+  const rememberLeagueRef = useRef<(id: string) => void>(() => {});
+  rememberLeagueRef.current = (id: string) => {
+    const leagueName = leaguesRef.current.find((l) => l.sleeperLeagueId === id)?.name ?? null;
+    const ownLeagues = urlViewer?.source !== "url";
+    void rememberCurrentLeague(id)
+      .then(() => {
+        if (leagueName && ownLeagues) announceCurrentLeague({ sleeperLeagueId: id, leagueName });
+      })
+      .catch(() => {});
+  };
   const sleeperUserIdRef = useRef(sleeperUserId);
   sleeperUserIdRef.current = sleeperUserId;
   // The handle the list belongs to, for the one message that names it. It comes
@@ -433,6 +455,11 @@ export function LeaguePanel({
       setRosteredCount(result.rostered);
       setLeaguePositions(result.positions);
       setValueBoard(result.valueBoard);
+      // The league is stored now, so a pending press can be remembered.
+      if (rememberPressedRef.current === committedLeagueId) {
+        rememberPressedRef.current = null;
+        rememberLeagueRef.current(committedLeagueId);
+      }
     });
 
     return () => {
@@ -867,9 +894,18 @@ export function LeaguePanel({
                 <button
                   type="button"
                   onClick={() => {
+                    if (loadingAgents) return;
                     // Cleared so the region is free for the sync line.
                     setAnnouncement(null);
                     setCommittedLeagueId(selectedLeagueId);
+                    // Pressing it makes this the member's current league too.
+                    // A league already loaded here is stored, so it is
+                    // remembered at once; a new pick waits for its load.
+                    if (selectedLeagueId === committedLeagueId) {
+                      rememberLeagueRef.current(selectedLeagueId);
+                    } else {
+                      rememberPressedRef.current = selectedLeagueId;
+                    }
                   }}
                   // NOT disabled once the league is committed. Both of those
                   // clauses went true in the same commit as the click, and a
@@ -878,7 +914,11 @@ export function LeaguePanel({
                   // dozens of tabs from the thing they had just asked for.
                   // Pressing it again is idempotent, so there is nothing to
                   // guard against.
-                  disabled={!selectedLeagueId || loadingAgents}
+                  // While the league loads the button is aria-disabled, never
+                  // disabled: a disabled button drops focus to the page body in
+                  // the middle of the load (seen in a browser, 2026-12-21).
+                  disabled={!selectedLeagueId}
+                  aria-disabled={loadingAgents || undefined}
                   className="ss-btn ss-btn-outline ss-btn-sm mt-3"
                 >
                   {loadingAgents

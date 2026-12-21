@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import { Suspense, cache } from "react";
 import { notFound } from "next/navigation";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
+import { loadViewerCandidates } from "@/lib/league-positional-war-data";
+import { matchViewerRoster } from "@/lib/league-viewer";
 import { resolveSleeperViewer } from "@/lib/sleeper-handle/resolve";
 import { viewerLinkUsername } from "@/lib/sleeper-handle/types";
 import { LEAGUE_CORE_COLUMNS, pulseLeagueCore, pulseLeagueDerived } from "@/lib/league-pulse";
@@ -884,72 +886,24 @@ async function resolveRosterId(
   searchedUsername: string | null,
   viewerSleeperUserId: string | null,
 ): Promise<{ rosterId: number; byDefault: boolean } | null> {
-  const { data } = await supabase
-    .from("rosters")
-    .select("sleeper_roster_id, owner_user_id, co_owners, league_users!inner(display_name)")
-    .eq("league_id", leagueRowId)
-    .order("sleeper_roster_id", { ascending: true });
+  // The shared candidate list (two plain reads, memoized per request, so the
+  // masthead strip and this page share them) and the shared matching rule.
+  // This used to be one read of rosters joined to league_users, but no foreign
+  // key links those two tables, so the join failed on every request and only
+  // a second, bare read of rosters ever answered.
+  const candidates = [...(await loadViewerCandidates(supabase, leagueRowId))].sort(
+    (x, y) => x.sleeperRosterId - y.sleeperRosterId,
+  );
+  if (candidates.length === 0) return null;
 
-  const rows = (data ?? []) as unknown as Array<{
-    sleeper_roster_id: number;
-    owner_user_id: string | null;
-    co_owners: unknown;
-    league_users: { display_name: string | null } | Array<{ display_name: string | null }> | null;
-  }>;
-
-  if (rows.length === 0) {
-    // The inner join above drops a roster with no owner, so a league that is
-    // all orphan rosters would look empty. Ask again without it before giving
-    // up: a lineup is worth rendering even when nobody is named.
-    const { data: bare } = await supabase
-      .from("rosters")
-      .select("sleeper_roster_id, owner_user_id, co_owners")
-      .eq("league_id", leagueRowId)
-      .order("sleeper_roster_id", { ascending: true });
-    const bareRows = bare ?? [];
-    const ids = bareRows.map((r) => Number(r.sleeper_roster_id));
-    if (ids.length === 0) return null;
-    if (requested !== null && ids.includes(requested)) return { rosterId: requested, byDefault: false };
-    // The joined read above also comes back empty when it fails, not only when
-    // every roster is an orphan. The reader's own team is still looked for by
-    // Sleeper user id here, so a member is never shown roster 1 by default.
-    const bareUserId = viewerSleeperUserId?.trim() || null;
-    if (bareUserId) {
-      const owned = bareRows.find((r) => r.owner_user_id === bareUserId);
-      if (owned) return { rosterId: Number(owned.sleeper_roster_id), byDefault: false };
-      const shared = bareRows.find((r) =>
-        (Array.isArray(r.co_owners) ? r.co_owners : []).some((id) => id === bareUserId),
-      );
-      if (shared) return { rosterId: Number(shared.sleeper_roster_id), byDefault: false };
-    }
-    return { rosterId: ids[0], byDefault: true };
+  if (requested !== null && candidates.some((c) => c.sleeperRosterId === requested)) {
+    return { rosterId: requested, byDefault: false };
   }
 
-  const ids = rows.map((r) => Number(r.sleeper_roster_id));
-  if (requested !== null && ids.includes(requested)) return { rosterId: requested, byDefault: false };
+  const own = matchViewerRoster(candidates, searchedUsername, null, viewerSleeperUserId);
+  if (own !== null) return { rosterId: own, byDefault: false };
 
-  // The Sleeper user id is exact, so it is tried before the handle. Owner
-  // first, then co-owners, matching lib/league-viewer.ts.
-  const userId = viewerSleeperUserId?.trim() || null;
-  if (userId) {
-    const owned = rows.find((r) => r.owner_user_id === userId);
-    if (owned) return { rosterId: Number(owned.sleeper_roster_id), byDefault: false };
-    const shared = rows.find((r) =>
-      (Array.isArray(r.co_owners) ? r.co_owners : []).some((id) => id === userId),
-    );
-    if (shared) return { rosterId: Number(shared.sleeper_roster_id), byDefault: false };
-  }
-
-  const handle = searchedUsername?.trim().toLowerCase() ?? null;
-  if (handle) {
-    const match = rows.find((row) => {
-      const users = Array.isArray(row.league_users) ? row.league_users : [row.league_users];
-      return users.some((u) => (u?.display_name ?? "").toLowerCase() === handle);
-    });
-    if (match) return { rosterId: Number(match.sleeper_roster_id), byDefault: false };
-  }
-
-  return { rosterId: ids[0], byDefault: true };
+  return { rosterId: candidates[0].sleeperRosterId, byDefault: true };
 }
 
 /** Positions the start/sit tool can project; anything else it refuses. */

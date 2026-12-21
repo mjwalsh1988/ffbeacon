@@ -8,6 +8,9 @@ import { viewerLinkUsername } from "@/lib/sleeper-handle/types";
 import { LEAGUE_CORE_COLUMNS, pulseLeagueCore } from "@/lib/league-pulse";
 import { resolveFormatSlug, resolveSourceSlug } from "@/lib/preferences";
 import { resolveLeagueContext } from "@/lib/league-format-resolution";
+import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
+import { describeSource, getAvailableSources } from "@/lib/source";
+import { DecisionValuesNotice } from "@/components/decision-values-notice";
 import { loadLeagueHeaderActions } from "@/lib/league-header-data";
 import { leagueMastheadProps } from "@/lib/league-masthead";
 import { LeagueShell } from "@/components/league-shell";
@@ -31,10 +34,11 @@ import { WaiversPanel } from "@/components/faab/waivers-panel";
  * app/tools/faab/actions.ts), so the bid here is the bid /tools/faab gives for
  * the same league, roster and player.
  *
- * FORMAT IS THE LEAGUE'S, SOURCE IS THE READER'S. The page resolves the source
- * once and hands that same slug to `resolveLeagueContext` for the masthead and
- * to the panel for both actions, so the masthead, the list and the bid sit on
- * one board.
+ * FORMAT IS THE LEAGUE'S, SOURCE IS FF BEACON'S. A tool that returns a decision
+ * always prices on FF Beacon values (owner decision 2026-12-21), so the page
+ * hands FFBEACON_SOURCE_SLUG to `resolveLeagueContext` for the masthead and to
+ * the panel for both actions, and the masthead, the list and the bid sit on one
+ * board. The reader's own source is resolved only to word the notice.
  *
  * WHOSE TEAM. The reader's own saved handle, matched against the stored rosters
  * with `matchViewerRoster`, the same rule the server action applies. A
@@ -71,6 +75,9 @@ export async function generateMetadata({
   params: Promise<{ league_id: string }>;
 }): Promise<Metadata> {
   const { league_id } = await params;
+  // Switch off: the page answers notFound for everyone, so it gets no preview
+  // card and no league sync for its title.
+  if (!(await loadSiteLayout()).cockpit.leagueJobs) return {};
   // Signed out: the preview card only, from the stored row, with no sync
   // (lib/league-locked-pages.ts).
   const lockedMetadata = await lockedLeagueMetadata(
@@ -79,8 +86,6 @@ export async function generateMetadata({
     `/api/og/league/${league_id}`,
   );
   if (lockedMetadata) return lockedMetadata;
-  // Switch off: the page answers notFound, so no league sync for its title.
-  if (!(await loadSiteLayout()).cockpit.leagueJobs) return {};
   const synced = await getSyncedLeague(league_id);
   if (!synced) return { title: "League not found" };
   const league = synced.league;
@@ -110,17 +115,19 @@ export default async function LeagueWaiversPage({
   searchParams: Promise<{ username?: string; source?: string }>;
 }) {
   const { league_id: sleeperLeagueId } = await params;
-  // The league page budget (lib/league-view-gate.ts). First, before any read:
-  // the guard test allows nothing to be awaited ahead of it, the switch
-  // included. So with the switch off a signed-out reader still meets the
-  // sign-in notice here, and the 404 comes after sign in.
+  // The switch comes first (owner decision 2026-12-21): while it is off this
+  // address does not exist for anyone, signed in or out, so nobody is asked to
+  // sign in for a page that then answers 404. It is the one read the guard
+  // test (lib/league-view-gate.test.ts) allows ahead of the budget: the cached
+  // site layout, which touches no league and no reader.
+  if (!(await loadSiteLayout()).cockpit.leagueJobs) notFound();
+  // The league page budget (lib/league-view-gate.ts), before any league read.
   const refused = await refuseLeagueView(
     sleeperLeagueId,
     lockedLeaguePage("waivers"),
     searchParams,
   );
   if (refused) return refused;
-  if (!(await loadSiteLayout()).cockpit.leagueJobs) notFound();
 
   const sp = await searchParams;
   const adminClient = createAdminClient();
@@ -132,14 +139,20 @@ export default async function LeagueWaiversPage({
 
   // The shell's viewer (URL first, as on every sibling), the reader's own
   // saved handle (whose team a bid is priced for), and the source preference.
-  const [viewer, ownViewer, resolvedSource] = await Promise.all([
+  const [viewer, ownViewer, resolvedSource, registry] = await Promise.all([
     resolveSleeperViewer(supabase, sp.username),
     resolveSleeperViewer(supabase, undefined),
     resolveSourceSlug(supabase, sp.source),
+    getAvailableSources(supabase),
   ]);
   const linkUsername = viewerLinkUsername(viewer);
-  // The one source slug for the masthead and both actions.
-  const sourceSlug = resolvedSource.slug;
+  // Owner rule 2026-12-21: the one source slug for the masthead and both
+  // actions is FF Beacon. The reader's source is used only for the notice.
+  const sourceSlug = FFBEACON_SOURCE_SLUG;
+  const readerSourceName =
+    resolvedSource.slug && resolvedSource.slug !== sourceSlug
+      ? describeSource(registry, resolvedSource.slug)
+      : null;
 
   const sleeperLeague = league.metadata as unknown as Parameters<typeof resolveLeagueContext>[1];
 
@@ -182,7 +195,7 @@ export default async function LeagueWaiversPage({
       copyHref={leaguePath(sleeperLeagueId, "/waivers")}
       copyAriaLabel="Copy link to this league's waivers"
       otherLeagues={otherLeagues}
-      masthead={mastheadProps}
+      masthead={{ ...mastheadProps, sourceIsFixed: true }}
     >
       {/* The masthead owns this page's h1 (the league name). */}
       <section aria-labelledby="waivers-heading">
@@ -194,6 +207,11 @@ export default async function LeagueWaiversPage({
           Pick a free agent and we price a bid against your roster: what to bid, your chance to
           win him and when to walk away.
         </p>
+        <DecisionValuesNotice
+          decisionSourceName={describeSource(registry, sourceSlug)}
+          readerSourceName={readerSourceName}
+          className="mt-4"
+        />
 
         {ownRosterId === null ? (
           <p className="mt-6 max-w-2xl text-base leading-normal text-ink">

@@ -5,6 +5,7 @@ import { serializeJsonLd, webApplicationJsonLd } from "@/lib/json-ld";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { FormatFallbackBanner } from "@/components/format-fallback-banner";
+import { DecisionValuesNotice } from "@/components/decision-values-notice";
 import { FaabForm } from "./faab-form";
 import { loadFaabCalculatorData } from "./calculator-data";
 import { ThisWeekWireForReader } from "./this-week";
@@ -115,6 +116,11 @@ export default async function FaabPage({
             {format?.display_name ?? "this format"}. Showing {fallbackBanner.actual} data instead.
           </p>
         )}
+        <DecisionValuesNotice
+          decisionSourceName={data.decisionSourceName}
+          readerSourceName={data.readerSourceName}
+          className="mb-4"
+        />
         <FaabForm
           masthead={
           <PageMasthead

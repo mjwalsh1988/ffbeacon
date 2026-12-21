@@ -1,0 +1,37 @@
+import { describe, expect, it } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import { LeagueMasthead, type LeagueMastheadProps } from "./league-masthead";
+
+const BASE: LeagueMastheadProps = {
+  leagueName: "Test League",
+  season: 2026,
+  teamCount: 12,
+  status: "in_season",
+  formatTags: [],
+  scoringTags: [],
+  lastUpdatedLabel: "today",
+  cached: true,
+  coverage: "fallback",
+  sourceDisplay: "KeepTradeCut",
+  formatDisplay: "Redraft 1QB PPR",
+  derivedLabel: "Redraft 1QB PPR",
+  fallbackDisplay: "Redraft 1QB PPR",
+  pickSourceDisplay: null,
+};
+
+const HEADER_SENTENCE = "A different value source in the site header may match more closely.";
+
+describe("LeagueMasthead closest-match sentence", () => {
+  it("suggests a different source in the header by default", () => {
+    const html = renderToStaticMarkup(<LeagueMasthead {...BASE} />);
+    expect(html).toContain("does not publish values for.");
+    expect(html).toContain(HEADER_SENTENCE);
+  });
+
+  it("drops only the header suggestion when the source is fixed", () => {
+    const html = renderToStaticMarkup(<LeagueMasthead {...BASE} sourceIsFixed />);
+    expect(html).toContain("does not publish values for.");
+    expect(html).toContain("The scoring shown above is the league&#x27;s own.");
+    expect(html).not.toContain(HEADER_SENTENCE);
+  });
+});

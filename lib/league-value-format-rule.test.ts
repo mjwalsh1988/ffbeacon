@@ -7,6 +7,7 @@ import {
   type FormatCandidate,
 } from "@/lib/sleeper-to-format";
 import type { SleeperLeague } from "@/lib/sleeper";
+import { pickStartSitValueInputs } from "@/lib/start-sit-league-values";
 
 /**
  * One rule for which value board a league uses. The league pages resolve it
@@ -114,6 +115,19 @@ describe("league value format rule", () => {
       const b = onTheClockRule(d);
       expect(a, `league pages for ${label}`).not.toBeNull();
       expect(b, `On The Clock for ${label}`).toBe(a);
+    }
+  });
+
+  it("Who Should I Start in league mode prices every shape on the league board and FF Beacon values", () => {
+    for (const d of allCombos()) {
+      const slug = leagueRule(d);
+      expect(slug).not.toBeNull();
+      const picked = pickStartSitValueInputs({
+        league: { coverage: "fallback", formatSlug: slug },
+        headerFormatSlug: "header-format",
+        readerSourceSlug: "ktc",
+      });
+      expect(picked).toEqual({ formatSlug: slug, sourceSlug: "ffbeacon", leagueForced: true });
     }
   });
 

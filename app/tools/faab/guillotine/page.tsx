@@ -8,6 +8,7 @@ import { PageMasthead } from "@/components/app-shell/page-masthead";
 import { FormatFallbackBanner } from "@/components/format-fallback-banner";
 import { DiscordCtaSection } from "@/components/discord-cta-section";
 import { MemberHeroCta } from "@/components/member-hero-cta";
+import { DecisionValuesNotice } from "@/components/decision-values-notice";
 import { FaabForm } from "../faab-form";
 import { parseManualSeed } from "../manual-setup";
 import { loadFaabCalculatorData } from "../calculator-data";
@@ -120,6 +121,11 @@ export default async function GuillotineFaabPage({
             {format?.display_name ?? "this format"}. Showing {fallbackBanner.actual} data instead.
           </p>
         )}
+        <DecisionValuesNotice
+          decisionSourceName={data.decisionSourceName}
+          readerSourceName={data.readerSourceName}
+          className="mb-4"
+        />
         <FaabForm
           masthead={
           <PageMasthead

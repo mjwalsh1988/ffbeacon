@@ -181,8 +181,18 @@ describe("every league page", () => {
       expect(call, `${page} does not call refuseLeagueView`).not.toBeNull();
       const check = call!.index;
       // Nothing between reading the params and asking: no other await may sit
-      // in front of the check.
-      const between = body.slice(params + "await params;".length, check);
+      // in front of the check. One exception, approved by the owner on
+      // 2026-12-21: a page that lives behind a cockpit switch may answer
+      // notFound from the cached site layout first, written exactly as below,
+      // so a switched-off page never asks anyone to sign in. That read touches
+      // no league and no reader. Nothing else is allowed, and it is allowed
+      // once.
+      const between = body
+        .slice(params + "await params;".length, check)
+        .replace(
+          /if \(!\(await loadSiteLayout\(\)\)\.cockpit\.[A-Za-z]+\) notFound\(\);/,
+          "",
+        );
       expect(between, `${page} awaits something before the budget check`).not.toMatch(
         /\bawait\b/,
       );

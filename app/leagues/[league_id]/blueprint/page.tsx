@@ -251,7 +251,7 @@ export default async function LeagueBlueprintPage({
       copyHref={canonical}
       copyAriaLabel={`Copy link to ${team.teamName}'s blueprint`}
       otherLeagues={otherLeagues}
-      masthead={leagueMastheadProps(league, context, pulseCached)}
+      masthead={{ ...leagueMastheadProps(league, context, pulseCached), sourceIsFixed: true }}
     >
       {/* The controls share a wrapper with the sheet so the sticky bar has the
           whole page to travel in; a wrapper of its own height pins it nowhere. */}

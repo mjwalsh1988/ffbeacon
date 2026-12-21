@@ -34,6 +34,7 @@
 
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
+import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
 import { getSleeperUser } from "@/lib/sleeper";
 import { listMemberLeagues } from "@/lib/sleeper-leagues/list-member-leagues";
 import {
@@ -96,10 +97,9 @@ async function claimSlot(bucket: string, max: number): Promise<boolean> {
 }
 
 /**
- * The reader's source as the browser sent it. Null when absent (the resolver
- * then takes the registry default), false when present and malformed. A source
- * slug is a preference rather than a permission, so the shape check is the
- * whole of the validation; an unknown slug simply falls through the resolver.
+ * The source as the browser sent it. Null when absent, false when present and
+ * malformed. Only the shape is checked: the value is then ignored, because a
+ * decision tool always prices on FF Beacon values (owner decision 2026-12-21).
  */
 function readSourceInput(value: unknown): string | null | false {
   if (value === null || value === undefined || value === "") return null;
@@ -282,7 +282,10 @@ export async function fetchLeagueFreeAgents(input: {
    * format, the same one the bid is priced on.
    */
   formatSlug: string;
-  /** The reader's chosen source, or null to take the registry default. */
+  /**
+   * The request's source. Validated for shape and then ignored: a decision tool
+   * always prices on FF Beacon values (owner decision 2026-12-21).
+   */
   sourceSlug: string | null;
 }): Promise<FreeAgentsResult> {
   const sleeperLeagueId = String(input.sleeperLeagueId ?? "");
@@ -314,10 +317,11 @@ export async function fetchLeagueFreeAgents(input: {
     };
   }
 
-  // The league's format is chosen the way the league pages choose it, with the
-  // reader's source kept, so the list is ranked on the same board the bid is
-  // priced on. The header's format stands in only for a league with no board.
-  const valueContext = await loadLeagueValueContext(admin, league.id, sourceSlug);
+  // The league's format is chosen the way the league pages choose it, on FF
+  // Beacon values whatever source the request names, so the list is ranked on
+  // the same board the bid is priced on. The header's format stands in only for
+  // a league with no board.
+  const valueContext = await loadLeagueValueContext(admin, league.id, FFBEACON_SOURCE_SLUG);
   let formatConfigId = valueContext.formatConfigId;
   if (!formatConfigId) {
     const { data: format } = await admin
@@ -330,14 +334,16 @@ export async function fetchLeagueFreeAgents(input: {
   }
   if (!formatConfigId) return { ok: false, error: "Unknown format" };
 
-  // The source the league pages resolved when the league had a board, else the
-  // reader's source. Either way it must still rank this format; if it does not,
+  // The source the league pages resolved when the league had a board, else FF
+  // Beacon values. Either way it must still rank this format; if it does not,
   // the standard fall-through applies (lib/source.ts resolveSourceForFormat).
   const rankingSource = await resolveSourceForFormatId(
     admin,
     "rankings",
     formatConfigId,
-    valueContext.formatConfigId ? (valueContext.valueSourceSlug ?? sourceSlug) : sourceSlug,
+    valueContext.formatConfigId
+      ? (valueContext.valueSourceSlug ?? FFBEACON_SOURCE_SLUG)
+      : FFBEACON_SOURCE_SLUG,
   );
   if (!rankingSource) {
     return {
@@ -667,7 +673,10 @@ export async function runLeagueBid(input: {
   budgetOverride?: number | null;
   /** Stands in when the league publishes no FAAB budget through Sleeper. */
   fallbackBudget?: number | null;
-  /** The reader's chosen value source. */
+  /**
+   * The request's source. Validated for shape and then ignored: a decision tool
+   * always prices on FF Beacon values (owner decision 2026-12-21).
+   */
   sourceSlug?: string | null;
 }): Promise<LeagueBidResult> {
   const sleeperLeagueId = String(input.sleeperLeagueId ?? "");
@@ -725,7 +734,7 @@ export async function runLeagueBid(input: {
       needLevel: readNeed(input.needLevel),
       budgetOverride,
       fallbackBudget,
-      sourceSlug,
+      sourceSlug: FFBEACON_SOURCE_SLUG,
       settings,
     });
     if (!outcome.ok) return { ok: false, error: outcome.error };
@@ -750,7 +759,10 @@ export async function runAllLeagueBids(input: {
   candidateSleeperId: string;
   needLevel: string;
   fallbackBudget?: number | null;
-  /** The reader's chosen value source. */
+  /**
+   * The request's source. Validated for shape and then ignored: a decision tool
+   * always prices on FF Beacon values (owner decision 2026-12-21).
+   */
   sourceSlug?: string | null;
 }): Promise<AllLeaguesResult> {
   const sleeperUserId = String(input.sleeperUserId ?? "");
@@ -802,7 +814,7 @@ export async function runAllLeagueBids(input: {
         Number.isFinite(Number(input.fallbackBudget))
           ? Number(input.fallbackBudget)
           : null,
-      sourceSlug,
+      sourceSlug: FFBEACON_SOURCE_SLUG,
       settings,
     });
     return {

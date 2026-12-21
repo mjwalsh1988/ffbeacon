@@ -838,7 +838,7 @@ function SourceContextBar({
         />
       )}
       <p className="ml-auto text-sm text-ink-subtle">
-        Change source or format from the site header.
+        Change format from the site header.
       </p>
     </div>
   );

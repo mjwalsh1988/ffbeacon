@@ -16,7 +16,7 @@ export function ClosestMatchNote({
   if (!board?.closestMatch) return null;
   return (
     <p className={className ?? "mt-2 text-base leading-normal text-ink-muted"}>
-      {`${board.sourceDisplay} does not publish values for this league's scoring, so player values here use the closest match, ${board.formatDisplay}.`}
+      {`This league uses scoring that ${board.sourceDisplay} does not publish values for. Player values here use the closest match, ${board.formatDisplay}.`}
     </p>
   );
 }

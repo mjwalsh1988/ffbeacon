@@ -20,6 +20,12 @@ import { createClient } from "@/lib/supabase/server";
  * rows and never starts a sync. With the league jobs switch off it reads the
  * cached site layout and stops. Any failure paints nothing.
  *
+ * Reads, in order: the site layout; the leagues row (skipped when the page
+ * passes its own row facts as the league prop); the viewer candidates (shared
+ * per request); the rosters row; the owner's league_users row (rosters has no
+ * foreign key to league_users, so the two stay separate reads); the source
+ * slug; the cached team statuses.
+ *
  * The slot does not know a page's ?roster= and does not try to read it. It
  * matches the way matchViewerRoster does for the page by default: Sleeper user
  * id against owner and co-owners, then the handle against the owner's name.
@@ -27,11 +33,14 @@ import { createClient } from "@/lib/supabase/server";
 export async function MastheadTeamSlot({
   sleeperLeagueId,
   viewer,
+  league: knownLeague,
 }: {
   sleeperLeagueId: string;
   viewer: SleeperViewer | null;
+  /** The page's own league row facts. When given, the slot skips its leagues read. */
+  league?: { leagueRowId: string; season: number | string | null; leagueType: number };
 }) {
-  const team = await load(sleeperLeagueId, viewer);
+  const team = await load(sleeperLeagueId, viewer, knownLeague);
   if (!team) return null;
   // Ordinary text, not a live region. One text node per figure.
   return (
@@ -47,6 +56,7 @@ export async function MastheadTeamSlot({
 async function load(
   sleeperLeagueId: string,
   viewer: SleeperViewer | null,
+  knownLeague?: { leagueRowId: string; season: number | string | null; leagueType: number },
 ): Promise<MastheadTeam | null> {
   try {
     if (!viewer) return null;
@@ -54,12 +64,22 @@ async function load(
     if (!layout.cockpit.leagueJobs) return null;
 
     const supabase = await createClient();
-    const { data: league } = await supabase
-      .from("leagues")
-      .select("id, season, league_type:metadata->settings->>type")
-      .eq("sleeper_league_id", sleeperLeagueId)
-      .maybeSingle();
-    if (!league) return null;
+    let league: { id: string; season: number | string | null; league_type: number | string | null };
+    if (knownLeague) {
+      league = {
+        id: knownLeague.leagueRowId,
+        season: knownLeague.season,
+        league_type: knownLeague.leagueType,
+      };
+    } else {
+      const { data } = await supabase
+        .from("leagues")
+        .select("id, season, league_type:metadata->settings->>type")
+        .eq("sleeper_league_id", sleeperLeagueId)
+        .maybeSingle();
+      if (!data) return null;
+      league = data as typeof league;
+    }
 
     const candidates = await loadViewerCandidates(supabase, league.id);
     const rosterId = matchViewerRoster(

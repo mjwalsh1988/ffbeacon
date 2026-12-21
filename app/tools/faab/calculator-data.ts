@@ -9,6 +9,7 @@ import {
   type ActiveFormatRow,
 } from "@/lib/source";
 import { resolveFormatSlug, resolveSourceSlug } from "@/lib/preferences";
+import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
 import { loadFaabSettings } from "@/lib/faab/settings";
 import type { FaabSettings } from "@/lib/faab/types";
 import {
@@ -37,7 +38,12 @@ export type FaabCalculatorData = {
   players: FaabPlayer[];
   format: ActiveFormatRow | null;
   formatSlug: string;
+  /** The decision source: always FF Beacon, whatever the reader chose. */
   requestedSourceSlug: string | null;
+  /** Display name of the decision source, for the notice. */
+  decisionSourceName: string;
+  /** The reader's own source name, or null when it is FF Beacon or unknown. */
+  readerSourceName: string | null;
   reconciled: ReturnType<typeof reconcileFormatWithSource>;
   fallbackBanner: { requested: string | null; actual: string } | null;
   rankingsSourceName: string | null;
@@ -65,7 +71,9 @@ export async function loadFaabCalculatorData(params: {
     resolveFormatSlug(supabase, params.format),
     resolveSourceSlug(supabase, params.source),
   ]);
-  const requestedSourceSlug = sourceResolution.slug;
+  // Owner rule 2026-12-21: a tool that returns a decision always prices on FF
+  // Beacon values. The reader's source is used only for the notice.
+  const requestedSourceSlug = FFBEACON_SOURCE_SLUG;
 
   // These are independent of each other, so they go together rather than in a
   // waterfall: the source registry and formats, who the league panel is
@@ -86,7 +94,13 @@ export async function loadFaabCalculatorData(params: {
     loadMarketFacts(settings.priors.minCellSamples),
   ]);
 
-  // Keep the reader's source and move the FORMAT when that source does not
+  const readerSourceName =
+    sourceResolution.slug && sourceResolution.slug !== FFBEACON_SOURCE_SLUG
+      ? describeSource(registry, sourceResolution.slug)
+      : null;
+  const decisionSourceName = describeSource(registry, FFBEACON_SOURCE_SLUG);
+
+  // Keep the decision source and move the FORMAT when that source does not
   // cover it, with a banner. A read-time correction only: nothing is written
   // to the cookie or the saved preference.
   const reconciled = reconcileFormatWithSource(
@@ -172,6 +186,8 @@ export async function loadFaabCalculatorData(params: {
     format,
     formatSlug,
     requestedSourceSlug,
+    decisionSourceName,
+    readerSourceName,
     reconciled,
     fallbackBanner,
     rankingsSourceName,

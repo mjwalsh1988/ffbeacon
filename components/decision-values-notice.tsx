@@ -1,6 +1,7 @@
 /**
  * The small note on a tool that returns a decision (Signal Check, the trade
- * calculator, Trade Ideas, On The Clock).
+ * calculator, Trade Ideas, On The Clock, Blueprint, the FAAB calculator and
+ * the league Waivers page).
  *
  * Owner rule, 2026-12-21: those tools always price on FF Beacon values,
  * whatever source the reader chose in the site header, because a grade needs

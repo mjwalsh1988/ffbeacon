@@ -115,7 +115,11 @@ export async function LeagueShell({
               team={
                 jobs ? (
                   <Suspense fallback={null}>
-                    <MastheadTeamSlot sleeperLeagueId={sleeperLeagueId} viewer={viewer} />
+                    <MastheadTeamSlot
+                      sleeperLeagueId={sleeperLeagueId}
+                      viewer={viewer}
+                      league={masthead.teamSlotLeague}
+                    />
                   </Suspense>
                 ) : undefined
               }

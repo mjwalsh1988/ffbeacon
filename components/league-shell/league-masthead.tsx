@@ -52,6 +52,17 @@ export type LeagueMastheadProps = {
   /** The reader's own team strip (MastheadTeamSlot). Paints nothing when the
    *  reader has no team here, so it carries its own spacing. */
   team?: ReactNode;
+  /**
+   * True on a page whose value source is forced (Blueprint, Trade Ideas,
+   * Waivers): the reader's header source changes nothing there, so the closest
+   * match sentence does not suggest picking another one. Default false.
+   */
+  sourceIsFixed?: boolean;
+  /**
+   * The league row facts the team slot needs, so it can skip its own leagues
+   * read. Read by LeagueShell, never rendered here.
+   */
+  teamSlotLeague?: { leagueRowId: string; season: number | string | null; leagueType: number };
 };
 
 export function LeagueMasthead({
@@ -74,6 +85,7 @@ export function LeagueMasthead({
   derivedLabel,
   fallbackDisplay,
   pickSourceDisplay,
+  sourceIsFixed = false,
 }: LeagueMastheadProps) {
   // Roster makeup: Start N + per-position slots. The SF flag is left out here
   // because the SF slot count and the derived format label already say it.
@@ -145,6 +157,7 @@ export function LeagueMasthead({
         derivedLabel={derivedLabel}
         fallbackDisplay={fallbackDisplay}
         pickSourceDisplay={pickSourceDisplay}
+        sourceIsFixed={sourceIsFixed}
       />
     </section>
   );
@@ -182,7 +195,9 @@ function MetaFooter({
   derivedLabel,
   fallbackDisplay,
   pickSourceDisplay,
+  sourceIsFixed,
 }: {
+  sourceIsFixed: boolean;
   lastUpdatedLabel: string;
   cached: boolean;
   coverage: "exact" | "fallback" | "none";
@@ -219,8 +234,10 @@ function MetaFooter({
         >
           This league uses scoring that {sourceDisplay} does not publish values for.
           Player values on this page use the closest match, {formatDisplay}. The
-          scoring shown above is the league&apos;s own. A different value source in the
-          site header may match more closely.
+          scoring shown above is the league&apos;s own.
+          {sourceIsFixed
+            ? ""
+            : " A different value source in the site header may match more closely."}
         </p>
       )}
 

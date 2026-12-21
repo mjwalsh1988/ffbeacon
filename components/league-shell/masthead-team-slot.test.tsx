@@ -5,6 +5,11 @@ const state = vi.hoisted(() => ({
   switchOn: true,
   fail: false,
   statuses: new Map<string, unknown>(),
+  tables: [] as string[],
+  owner: { team_name: "Show Me The Money", display_name: "Beacon" } as {
+    team_name: string | null;
+    display_name: string | null;
+  } | null,
 }));
 
 vi.mock("@/lib/site-layout/settings", () => ({
@@ -27,6 +32,7 @@ vi.mock("@/lib/league-team-status-data", () => ({
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
     from: (table: string) => {
+      state.tables.push(table);
       const chain: Record<string, unknown> = {};
       chain.select = () => chain;
       chain.eq = () => chain;
@@ -34,7 +40,7 @@ vi.mock("@/lib/supabase/server", () => ({
         if (table === "leagues") return { data: { id: "row-1", season: 2026, league_type: "0" } };
         if (table === "rosters")
           return { data: { owner_user_id: "111", wins: 2, losses: 12, ties: 0 } };
-        return { data: { team_name: "Show Me The Money", display_name: "Beacon" } };
+        return { data: state.owner };
       };
       return chain;
     },
@@ -51,11 +57,20 @@ const viewer = {
   source: "saved" as const,
 };
 
-async function html(v: typeof viewer | null = viewer): Promise<string> {
-  return renderToStaticMarkup(await MastheadTeamSlot({ sleeperLeagueId: "1048", viewer: v }));
+const known = { leagueRowId: "row-1", season: 2026, leagueType: 0 };
+
+async function html(
+  v: typeof viewer | null = viewer,
+  league?: typeof known,
+): Promise<string> {
+  return renderToStaticMarkup(
+    await MastheadTeamSlot({ sleeperLeagueId: "1048", viewer: v, league }),
+  );
 }
 
 beforeEach(() => {
+  state.tables = [];
+  state.owner = { team_name: "Show Me The Money", display_name: "Beacon" };
   state.switchOn = true;
   state.fail = false;
   state.statuses = new Map();
@@ -77,6 +92,26 @@ describe("MastheadTeamSlot", () => {
     const out = await html();
     expect(out).toContain(">Record 2-12<");
     expect(out).not.toContain("ss-tag");
+  });
+
+  it("does not read the leagues table when the page passes its league", async () => {
+    const out = await html(viewer, known);
+    expect(out).toContain("Show Me The Money");
+    expect(state.tables).not.toContain("leagues");
+  });
+
+  it("reads the leagues table when no league is passed", async () => {
+    await html();
+    expect(state.tables).toContain("leagues");
+  });
+
+  it("names the team by team_name, then display_name, then Team N", async () => {
+    state.owner = { team_name: null, display_name: "Beacon" };
+    expect(await html()).toContain(">Beacon<");
+    state.owner = { team_name: null, display_name: null };
+    expect(await html()).toContain(">Team 4<");
+    state.owner = null;
+    expect(await html()).toContain(">Team 4<");
   });
 
   it("renders nothing with the switch off", async () => {

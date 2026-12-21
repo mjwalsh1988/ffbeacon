@@ -50,6 +50,10 @@ vi.mock("@/lib/faab/free-agents", async () => {
   const { step } = await import("@/test/tool-action-kit");
   return { loadLeagueFreeAgents: step("loadLeagueFreeAgents") };
 });
+vi.mock("@/lib/faab/league-load", async () => {
+  const { step } = await import("@/test/tool-action-kit");
+  return { loadLeagueValueContext: step("loadLeagueValueContext") };
+});
 vi.mock("@/lib/faab/value-source", async () => {
   const { step } = await import("@/test/tool-action-kit");
   return { resolveSourceForFormatId: step("resolveSourceForFormatId") };
@@ -470,6 +474,77 @@ describe("the rate-limit claim at every other FAAB call site", () => {
       });
     });
   }
+});
+
+describe("decision tool: the request's source never reaches pricing", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    kit.tables.leagues = [{ id: "row1", sleeper_league_id: "L1", metadata: {} }];
+  });
+
+  it("fetchLeagueFreeAgents loads the value context and ranks on FF Beacon values", async () => {
+    fn("loadLeagueValueContext").mockResolvedValue({ formatConfigId: "fc1", valueSourceSlug: null });
+    await fetchLeagueFreeAgents({ sleeperLeagueId: "L1", formatSlug: "ppr", sourceSlug: "ktc" });
+    expect(fn("loadLeagueValueContext")).toHaveBeenCalledWith(kit.admin, "row1", "ffbeacon");
+    expect(fn("resolveSourceForFormatId")).toHaveBeenCalledWith(kit.admin, "rankings", "fc1", "ffbeacon");
+  });
+
+  it("runLeagueBid prices on FF Beacon values", async () => {
+    fn("calculateLeagueFaab").mockResolvedValue({ ok: false, error: "x" });
+    await runLeagueBid({
+      sleeperLeagueId: "L1",
+      sleeperRosterId: 3,
+      candidateSleeperId: "4046",
+      needLevel: "high",
+      sourceSlug: "ktc",
+    });
+    expect(fn("calculateLeagueFaab")).toHaveBeenCalledWith(
+      kit.admin,
+      expect.objectContaining({ sourceSlug: "ffbeacon" }),
+    );
+  });
+
+  it("runAllLeagueBids prices on FF Beacon values", async () => {
+    fn("calculateAcrossLeagues").mockResolvedValue({ rows: [], notChecked: 0 });
+    await runAllLeagueBids({
+      sleeperUserId: "sid-1",
+      sleeperLeagueIds: ["L1"],
+      candidateSleeperId: "4046",
+      needLevel: "high",
+      sourceSlug: "ktc",
+    });
+    expect(fn("calculateAcrossLeagues")).toHaveBeenCalledWith(
+      kit.admin,
+      expect.objectContaining({ sourceSlug: "ffbeacon" }),
+    );
+  });
+
+  it("still refuses a malformed source before any rate limit claim", async () => {
+    const bad = "Bad Source!";
+    expect(await fetchLeagueFreeAgents({ sleeperLeagueId: "L1", formatSlug: "ppr", sourceSlug: bad })).toEqual({
+      ok: false,
+      error: "Invalid format or source",
+    });
+    expect(
+      await runLeagueBid({
+        sleeperLeagueId: "L1",
+        sleeperRosterId: 3,
+        candidateSleeperId: "4046",
+        needLevel: "high",
+        sourceSlug: bad,
+      }),
+    ).toEqual({ ok: false, error: "Invalid source" });
+    expect(
+      await runAllLeagueBids({
+        sleeperUserId: "sid-1",
+        sleeperLeagueIds: ["L1"],
+        candidateSleeperId: "4046",
+        needLevel: "high",
+        sourceSlug: bad,
+      }),
+    ).toEqual({ ok: false, error: "Invalid source" });
+    expect(kit.events).toEqual([]);
+  });
 });
 
 describe("syncConnectedLeague, the steps", () => {

@@ -23,6 +23,8 @@ import { formatRelative } from "@/lib/datetime";
 
 /** The columns of a `leagues` row the masthead reads. */
 export type MastheadLeague = {
+  /** The leagues row id. Optional; when set the team slot skips its own read. */
+  id?: string;
   name: string;
   metadata: unknown;
   season: number | string | null;
@@ -40,7 +42,17 @@ export function leagueMastheadProps(
 ): LeagueMastheadProps {
   const avatar = (league.metadata as { avatar?: unknown } | null)?.avatar;
   const covered = context.coverage !== "none" ? context : null;
+  const settings = (league.metadata as { settings?: { type?: unknown } } | null)?.settings;
+  const teamSlotLeague =
+    typeof league.id === "string" && league.id !== ""
+      ? {
+          leagueRowId: league.id,
+          season: league.season ?? null,
+          leagueType: Number(settings?.type ?? 0),
+        }
+      : undefined;
   return {
+    ...(teamSlotLeague ? { teamSlotLeague } : {}),
     leagueName: league.name,
     avatarId: typeof avatar === "string" ? avatar : null,
     season: league.season ?? null,
