@@ -294,9 +294,9 @@ JSON-LD, same content. They serve search, visitors without a Sleeper league,
 and guests. The cockpit reuses their components. It does not replace their
 pages.
 
-**D10. Switches.** Three admin switches, default OFF, in the site layout
-settings: `cockpit.memberHome`, `cockpit.leagueJobs`, `cockpit.draftTab`.
-Each stage ships dark and the owner turns it on at `/admin/site-layout` after
+**D10. Switches.** Four admin switches, default OFF, in the site layout
+settings: `cockpit.memberHome`, `cockpit.leagueJobs`, `cockpit.draftTab`, and
+`cockpit.oneBuilder` (added by Stage 2B, CK-T251, see D14). Each stage ships dark and the owner turns it on at `/admin/site-layout` after
 verification. Turning a switch off restores the previous behavior at once. The
 old code paths stay until Stage 5 signs off, then the switches and the old
 paths are removed in one cleanup task so no duplicate code is left behind.
@@ -318,6 +318,28 @@ thing dynasty members do is draft.
 **D13. No switch is turned on for visitors before the fantasy championship
 week has finished** (NFL week 17, which ends 2027-01-04) unless the owner says
 otherwise. Building and pushing dark code before then is fine.
+
+**D14. One trade builder.** Owner decision 2026-12-21, made after Stage 2
+began. The site has one trade builder, used in two places and in two modes.
+
+- Open mode, no league: any player or pick from search, a format the reader
+  chooses, and a Signal Check verdict from values alone. This is what
+  `/tools/trade-calculator` does today, for a signed-out reader and for anyone
+  with no league chosen.
+- League mode, a league is known (a signed-in member's league, or a searched
+  username with a league selected): two teams from that league, each side
+  limited to that team's stored roster and picks, the league's own format, and
+  the league analysis with the Signal Check grade. This is what the Trade
+  Ideas build mode (`/leagues/[id]/trade-ideas?mode=build`) does today.
+
+The mode follows from whether a league is present. The reader never sets it.
+The engines do not change and stay on the no-touch list: open mode runs the
+`runSignalCheck` path, league mode runs `lib/trade-impact/evaluate.ts`, which
+already asks Signal Check for its grade through `lib/trade-finder-grade.ts`.
+Only the builder screen is merged. No third place to build a trade is added:
+the league trade route this spec first planned (`/leagues/[id]/trade`) is not
+built. The merge is Stage 2B (Part 8B), behind `cockpit.oneBuilder`. With
+that switch off, both builders are exactly what they are today.
 
 ---
 
@@ -395,7 +417,8 @@ open the pages below within the same five minutes and record the figures.
 | Optimal lineup projected total for the viewer's team this week | `/leagues/[id]/lineups` | The same route under This week, and any Stage 4 lineup call |
 | Who Should I Start call for two fixed players with league mode on | `/tools/who-should-i-start?p=...&league=&roster=` | The same call opened from the cockpit |
 | FAAB league bid range for one fixed free agent | `/tools/faab` with the league connected | The Waivers route for that league (Stage 2) |
-| Signal Check verdict and margin for one fixed two-for-one trade built by hand in the league's format | `/tools/trade-calculator` | The Trades build route for that league (Stage 2) |
+| Signal Check verdict and margin for one fixed two-for-one trade built by hand in the league's format | `/tools/trade-calculator` | The same page with `cockpit.oneBuilder` on, open mode (Stage 2B) |
+| League analysis and Signal Check grade for one fixed two-for-one trade between two fixed teams | `/leagues/[id]/trade-ideas?mode=build` | The same address with `cockpit.oneBuilder` on, league mode (Stage 2B) |
 | Trade Ideas first proposal | `/leagues/[id]/trade-ideas` | The same route under Trades |
 | Team status tag on the league list | `/my-beacon/sleeper-leagues` | The cockpit home league list |
 
@@ -403,11 +426,14 @@ Rules:
 
 - A figure read from the same route before and after must be identical apart
   from live data moving. Take both readings close together.
-- For the FAAB and Signal Check rows the cockpit route uses
-  `resolveLeagueContext` and the standalone tool uses its own format logic
-  (D8). If the two figures differ, stop and report it to the owner with both
-  numbers and both resolved formats. Do not pick one. This is the single most
-  likely place for a quiet change in a number.
+- For the FAAB row the cockpit route uses `resolveLeagueContext` and the
+  standalone tool uses its own format logic (D8). If the two figures differ,
+  stop and report it to the owner with both numbers and both resolved formats.
+  Do not pick one. This is the single most likely place for a quiet change in
+  a number.
+- The two trade rows compare the same address with `cockpit.oneBuilder` off
+  and then on (D14). The figures must be identical. Any difference is a
+  defect in the shared builder, never a format question.
 - A null is shown in words ("No projection", "No market value") in both
   places, never as zero.
 
@@ -681,9 +707,10 @@ byte-for-byte what it was for guests and unchanged in behavior for members.
 
 ## Part 8. Stage 2: the cockpit
 
-What a visitor gets: a league is organized by five jobs, the trade calculator
-and waiver bids open inside the league with rosters loaded, and the sign-in
-notice has the new design.
+What a visitor gets: a league is organized by five jobs, waiver bids open
+inside the league with rosters loaded, the Trades job leads to the league's
+own trade builder, and the sign-in notice has the new design. The merge of
+the two trade builders into one is Stage 2B (Part 8B, D14).
 
 ### 8.1 The job layer
 
@@ -742,25 +769,26 @@ notice has the new design.
   (`runSignalCheck`), `import-actions.ts`, and how the On The Clock Trade
   Builder already feeds assets into the same `BuilderView`
   (`app/tools/on-the-clock/trade-analyzer.tsx`, `lib/on-the-clock/trade-assets.ts`).
-- **CK-T221** Move the builder pieces both surfaces need from
-  `app/tools/trade-calculator/` to `components/signal-check/` with `git mv`,
-  one component per file, imports updated, no behavior change. Run the trade
-  calculator rows of the tool matrix.
-- **CK-T222** New route `app/leagues/[league_id]/trade/page.tsx`, locked
-  (Part 14, G1). Same opening as every league page: `refuseLeagueView` as the
-  first await, `lockedLeagueMetadata` before any sync, `resolveSleeperViewer`,
-  `pulseLeagueCore`, `resolveLeagueContext`, `LeagueShell` with the `trade`
-  tab. It renders the shared builder with a league context: a "Trading with"
-  choice of the other teams, and each side's asset list limited to that team's
-  stored roster and picks. Values and format come from the league context
-  (D8). The verdict is produced by the same `runSignalCheck` path with the
-  same rate-limit slot. Identity and ownership are re-derived on the server:
-  the roster ids in a request are checked against the league's stored rosters.
-- **CK-T223** Parity check for the Signal Check row of Part 4.5. Report
-  differences per D8.
+- **CK-T221** Withdrawn by D14 (2026-12-21). No builder files move in
+  Stage 2. Stage 2B decides where the shared builder lives.
+- **CK-T222** Replaced by D14. No new trade route is built. The `trade`
+  section of the Trades job, labeled "Build a trade", links to the existing
+  build mode, `/leagues/[id]/trade-ideas?mode=build`, with the viewer's
+  `?username=` kept. This needs a small change to what CK-T201 committed:
+  `leagueTabHref` in `components/league-shell/nav-items.ts` returns that
+  address for `trade` in place of a `/trade` route, and `jobForLeaguePath`
+  and the section row (CK-T204) mark "Build a trade" as the current section
+  when the path is `trade-ideas` and `mode=build`, and "Trade ideas"
+  otherwise. Update the tests in `jobs.test.ts` to say so. The link from one
+  section to the other changes only the address parameters, so it is a plain
+  anchor with a focus target on load (the Stage 1 rule).
+- **CK-T223** Moved to Stage 2B (CK-T258). Stage 2 changes no trade figure,
+  so the Trade Ideas row of Part 4.5 is the only trade row Stage 2 reads.
 - **CK-T224** `/tools/trade-calculator` for a member with a current league
   shows one line above the builder: "In {league name}? Build this trade with
-  both rosters loaded." linking to the new route.
+  both rosters loaded." linking to that league's build mode
+  (`/leagues/[id]/trade-ideas?mode=build`). Shown only when
+  `cockpit.leagueJobs` is on.
 - **CK-T225** Scouting. On the Trades job, each league mate's row links to
   their Manager Pulse report, reusing the handle link that
   `components/trade-finder-card.tsx` already builds. No new lookup.
@@ -793,7 +821,107 @@ notice has the new design.
 Done when: the gate passes, Part 4 is run and recorded, every one of the 13
 existing league addresses still answers at the same URL with the same content,
 `cockpit.leagueJobs` has been tested on and off, and the four route matchers
-in Part 2.2 have been checked against the two new routes.
+in Part 2.2 have been checked against the one new route (`waivers`).
+
+---
+
+## Part 8B. Stage 2B: one trade builder
+
+Added 2026-12-21 by owner decision D14. Runs after Stage 2 and before Stage 3,
+in its own session.
+
+What a visitor gets: one trade builder. With no league it grades a trade on
+values alone, as the trade calculator does today. With a league it loads both
+rosters and gives the league analysis, as the Trade Ideas build mode does
+today. Both live at the addresses they have now.
+
+Rules for this stage:
+
+- `lib/signal-check/**`, `lib/trade-impact/**` and `lib/trade-finder/**` stay
+  untouched (Part 4.1). Only the builder screen and its page wiring change.
+- Everything is behind `cockpit.oneBuilder`. Off: both pages render the
+  components they render today, from the files they are in today, unedited.
+  The shared builder is built as new files beside the old ones.
+- D9 holds: `/tools/trade-calculator` keeps its address, title, description,
+  canonical, JSON-LD and written sections in both switch positions.
+- No address changes (D1). `?mode=build` and the proposal parameters built by
+  `lib/trade-impact/proposal-url.ts` keep working in both switch positions.
+
+Tasks:
+
+- **CK-T250** Read first, no edits. Read both builders side by side and write
+  an inventory in Part 16 of everything each one does: every control, every
+  state, every message, every limit, every analytics event, every address
+  parameter, and every server call with its validation and rate-limit bucket.
+  Files: `app/tools/trade-calculator/signal-check-builder.tsx`,
+  `signal-check-workspace.tsx`, `asset-autocomplete.tsx`, `trade-result.tsx`,
+  `actions.ts`, `import-actions.ts`, `page.tsx`;
+  `components/trade-ideas/trade-builder.tsx`, the `mode=build` branch of
+  `app/leagues/[league_id]/trade-ideas/page.tsx`, and, read only,
+  `lib/trade-impact/evaluate.ts`, `lib/trade-impact/proposal-url.ts` and
+  `lib/trade-finder-grade.ts`. End the note with the shape chosen: one
+  component with two modes, or, if the two differ too much for that to be
+  honest, shared parts (asset rows, the picker, the side panels, the result
+  frame) under two thin wrappers. Either way a reader meets one builder.
+- **CK-T251** The switch. Add `cockpit.oneBuilder`, default OFF, to the site
+  layout settings, its parser and `/admin/site-layout`, with new parse test
+  cases (G3). This adds a key to an object read through `unstable_cache`:
+  raise the shape version in the cache key in `lib/site-layout/settings.ts`
+  and confirm the value still passes through `mergeSiteLayout` after it is
+  read (Part 16, the outage of 2026-12-21). Say in the stage report what was
+  checked.
+- **CK-T252** Characterization tests (Part 4.3) for both builders as they are
+  today, written from the CK-T250 inventory, before any shared code exists.
+- **CK-T253** The shared builder, in `components/trade-builder/`, one
+  component per file. Two modes, set by a `league` prop and never by the
+  reader. Open mode takes assets from search and a format from the reader.
+  League mode takes a "Trading with" choice of teams and fixed asset lists
+  from the two stored rosters and their picks, with the format from
+  `resolveLeagueContext` (D8). Part 11 applies in full: one labeled group per
+  side, every asset row a real control with a name that says the player and
+  the side, additions and removals announced through one `aria-live` region,
+  focus moved to the result heading when a result arrives, 44 px targets at
+  360 px.
+- **CK-T254** `/tools/trade-calculator` renders the shared builder in open
+  mode when the switch is on and the current workspace when it is off. Same
+  `runSignalCheck` action, same slot, same share and save behavior.
+- **CK-T255** The Trade Ideas build mode renders the shared builder in league
+  mode when the switch is on and `TradeBuilder` when it is off. Same
+  evaluation path, same rate limit, same address parameters.
+- **CK-T256** The trade calculator with a league chosen. When the page knows
+  a league (the member's current league from Stage 1, or a searched username
+  with a league selected through the existing import path), the builder
+  opens in league mode in place: teams, rosters and the league's format. The
+  verdict there is the Signal Check verdict for the league's format, with
+  roster ids and asset ownership checked on the server against the stored
+  rosters before the rate-limit slot is claimed. A signed-in reader also gets
+  a link "See the full league analysis" that carries the same trade to the
+  league's build mode through the existing proposal address. A signed-out
+  reader gets the sign-in line in its place, because Trade Ideas is a locked
+  page. A reader can always choose "No league" to return to open mode.
+  **OWNER CHECK:** this is the spec author's reading of D14 for a signed-out
+  reader. Confirm it with the owner before building this task.
+- **CK-T257** The league result. League analysis first, as today. Under it,
+  the full Signal Check report (verdict, margin graph, per-asset rows) in a
+  disclosure with `aria-expanded` and `aria-controls`, built from the grade
+  the page already has. No second grading call. If CK-T250 finds the page
+  has only a summary grade and the full report would need a second call,
+  stop and report it to the owner.
+- **CK-T258** Parity and matrix. Both trade rows of Part 4.5 with the switch
+  off and then on, for the three parity leagues. The trade calculator and
+  Trade Ideas rows of the tool matrix in all three reader states, five
+  widths and both editions, switch off and on. Sleeper call counts for both
+  pages, switch off and on.
+- **CK-T259** CK-T224's line is removed when `cockpit.oneBuilder` is on,
+  because CK-T256 replaces it.
+
+The old builder files are removed in the Stage 5 cleanup with the switch, as
+D10 says, and not before.
+
+Done when: the gate passes, Part 4 is run and recorded, both pages are
+identical to today with the switch off (proved by the CK-T252 tests and the
+parity rows), the switch has been tested on and off, and the review agents'
+findings are fixed.
 
 ---
 
@@ -1080,10 +1208,11 @@ finding that can be fixed. Ask the owner only where the fix is a decision.
 The owner approves these by approving this document. Each extends a guard to
 cover new code. None loosens one. Anything beyond this list needs the owner.
 
-- **G1.** `lib/league-locked-pages.ts`: add `waivers`, `trade` and `draft` to
-  the locked page map and to `LOCKED_LEAGUE_ROUTES`.
+- **G1.** `lib/league-locked-pages.ts`: add `waivers` and `draft` to
+  the locked page map and to `LOCKED_LEAGUE_ROUTES` (`trade` was dropped by
+  D14, so no `trade` entry is added).
   `lib/league-view-gate.test.ts`: raise the expected page count and the
-  expected locked count to match the new routes (two more locked pages in
+  expected locked count to match the new routes (one more locked page in
   Stage 2, one more locked page in Stage 3). The test's rules themselves are not changed, and every new page must
   satisfy all of them.
 - **G2.** `lib/sleeper-handle/guard.test.ts`: when CK-T130 moves the
@@ -1330,6 +1459,33 @@ what was done, and whether the owner has seen it.
   `unstable_cache` versions that cache key and normalizes the value after
   reading it, and the stage report says what was checked. The owner has seen
   it. `progress.md` entry INC-1221-01.
+- 2026-12-21, Stage 2, CK-T220 read-first note and a change of plan. What
+  the code shows, against what Part 8.3 assumed:
+  - `BuilderView` is a type in `lib/signal-check/builder-view.ts`, not a
+    component. On The Clock has its own builder and report and shares only
+    `lib/signal-check/run-manual` and that type with the trade calculator.
+  - `runSignalCheck` takes a format slug and asset ids from the client, does
+    no roster ownership check, and its result reads "Side A" and "Side B".
+  - Trade Ideas already has a build mode (`?mode=build`,
+    `components/trade-ideas/trade-builder.tsx`) with both rosters loaded. Its
+    evaluation (`lib/trade-impact/evaluate.ts`) already asks Signal Check for
+    a grade through `lib/trade-finder-grade.ts`, as do the suggestions.
+  So the planned `/leagues/[id]/trade` route would have been a third place
+  to build a trade and a second one inside a league. The owner decided on
+  2026-12-21 to have one builder with two modes (D14). Effect on the plan:
+  CK-T221 withdrawn, CK-T222 replaced by a link to the existing build mode,
+  CK-T223 moved, CK-T224 reworded, G1 loses `trade`, Part 4.5 has two trade
+  rows compared switch off against switch on, D10 gains
+  `cockpit.oneBuilder`, and Stage 2B (Part 8B) is new. CK-T201 was committed
+  before this decision with `trade` as its own route in `leagueTabHref`;
+  CK-T222 as rewritten corrects that.
+- 2026-12-21, Stage 2, found while surveying for CK-T202 (M8). The ten
+  inline mastheads differ visibly from `leagueMastheadProps`: "N/A" against
+  "Not available", and a local relative time ("12 seconds ago", "never")
+  against `lib/datetime` ("just now", "n/a"). M8 is therefore not a silent
+  swap. Write the characterization tests first, keep each page's visible
+  text as it is today, and report the two wordings to the owner to choose
+  one.
 
 ---
 
@@ -1371,10 +1527,25 @@ begins.
 > production. Do not start Stage 3. End with the stage report described in
 > Part 15.
 
+### Stage 2B
+
+> Read docs/cockpit/cockpit-build-spec.md in full, the CK-T entries in
+> progress.md, and the pitch artifact the spec names. Stages 0 to 2 are
+> built. Build Stage 2B (Part 8B, decision D14), following Parts 0, 3, 4, 5,
+> 11, 12, 14 and 15 exactly. Do CK-T250 first and edit nothing until its note
+> is written. Before you edit anything, run the gate and the Part 4 baseline
+> checks again and record them. Ask me about the OWNER CHECK in CK-T256
+> before you build that task, and carry on with the others meanwhile. With
+> cockpit.oneBuilder off, the trade calculator and the Trade Ideas build mode
+> must behave exactly as they do now: prove it. When Stage 2B is done, run
+> the gate, everything in Part 4 and the review agents, fix what they find,
+> commit, and stop. Do not push. Do not turn on any switch in production. Do
+> not start Stage 3. End with the stage report described in Part 15.
+
 ### Stage 3
 
 > Read docs/cockpit/cockpit-build-spec.md in full, the CK-T entries in
-> progress.md, and the pitch artifact the spec names. Stages 0 to 2 are built.
+> progress.md, and the pitch artifact the spec names. Stages 0 to 2B are built.
 > Build Stage 3 (Part 9), following Parts 0, 3, 4, 5, 11, 12, 14 and 15
 > exactly. Read app/tools/on-the-clock/on-the-clock-client.tsx end to end
 > before you change it. Before you edit anything, run the gate and the Part 4
