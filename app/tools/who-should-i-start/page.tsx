@@ -100,6 +100,7 @@ import { StatsCompare } from "./stats-compare";
 import { loadBreakdownStats } from "./load-stats";
 import {
   TOOL_PATH,
+  START_SIT_BOARD_HEADING_ID,
   START_SIT_TITLE,
   START_SIT_H1,
   buildStartSitDescription,
@@ -112,7 +113,6 @@ import {
 } from "./page-helpers";
 import { startSitLeagueBarAction } from "./league-bar-action";
 import { LeagueBar } from "@/components/cockpit/league-bar";
-import { loadViewerCandidates } from "@/lib/league-positional-war-data";
 import { matchViewerRoster } from "@/lib/league-viewer";
 
 export const dynamic = "force-dynamic";
@@ -512,11 +512,11 @@ export default async function WhoShouldIStartPage({
             rosters: no Sleeper request. */}
         <Suspense fallback={null}>
           <LeagueBar
-            resolveAction={async (league, handle) => {
-              // Checked before the roster read so the plain strip costs nothing extra.
+            resolveAction={(league, handle, candidates) => {
               if (!hasPlayers || firstParamValue(params.league)) return null;
               if (!handle.sleeperUserId) return null;
-              const candidates = await loadViewerCandidates(supabase, league.leagueRowId);
+              // The stored rosters the bar already read for its ownership
+              // check, so the link costs no read of its own.
               const rosterId = matchViewerRoster(candidates, null, null, handle.sleeperUserId);
               return startSitLeagueBarAction({ hasPlayers, params, league, rosterId });
             }}
@@ -534,12 +534,15 @@ export default async function WhoShouldIStartPage({
             be. */}
         <section
           id="start-sit-board-section"
-          aria-labelledby="start-sit-board-heading"
+          aria-labelledby={START_SIT_BOARD_HEADING_ID}
           className="mt-8 scroll-mt-4"
         >
           <div>
             <h2
-              id="start-sit-board-heading"
+              // tabIndex -1: the league bar's "Use" link ends in this id, and
+              // focus is moved here when it is followed.
+              id={START_SIT_BOARD_HEADING_ID}
+              tabIndex={-1}
               className="ss-display scroll-mt-4 text-[clamp(32px,4.5vw,44px)] text-ink"
             >
               Who should I start in Week {selectedWeek}?

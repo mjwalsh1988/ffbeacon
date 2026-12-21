@@ -36,7 +36,10 @@ import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
 import { getSleeperUser } from "@/lib/sleeper";
 import { listMemberLeagues } from "@/lib/sleeper-leagues/list-member-leagues";
-import { syncMemberLeague } from "@/lib/sleeper-leagues/sync-member-league";
+import {
+  SLEEPER_ID_PATTERN,
+  syncMemberLeague,
+} from "@/lib/sleeper-leagues/sync-member-league";
 import {
   ensureSleeperUserId,
   loadSavedSleeperHandle,
@@ -68,7 +71,6 @@ import type {
   NeedLevel,
 } from "@/lib/faab/types";
 
-const SLEEPER_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 const PLAYER_ID_PATTERN = /^[A-Za-z0-9_-]{1,32}$/;
 const USERNAME_PATTERN = /^[A-Za-z0-9_.-]{1,64}$/;
 const NEEDS: NeedLevel[] = ["low", "medium", "high"];

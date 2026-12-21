@@ -17,11 +17,9 @@
  * the link is followed.
  */
 
-import type { LeagueBarAction } from "@/lib/cockpit/league-bar";
-// Imported under another name: it is a plain function, and a name that starts
-// with "use" is read as a React hook by the hooks lint rule.
-import { useLeagueLabel as leagueUseLabel } from "@/lib/cockpit/league-bar";
+import { leagueUseLabel, type LeagueBarAction } from "@/lib/cockpit/league-bar";
 import {
+  START_SIT_BOARD_HEADING_ID,
   TOOL_PATH,
   buildBoardUrl,
   firstParamValue,
@@ -57,6 +55,8 @@ export function startSitLeagueBarAction(input: {
 
   return {
     label: leagueUseLabel(input.league.name),
-    href: buildBoardUrl(TOOL_PATH, input.params, overrides),
+    // The fragment is the board heading: once the link is followed it leaves
+    // the bar, and focus lands on the board instead of nowhere.
+    href: `${buildBoardUrl(TOOL_PATH, input.params, overrides)}#${START_SIT_BOARD_HEADING_ID}`,
   };
 }

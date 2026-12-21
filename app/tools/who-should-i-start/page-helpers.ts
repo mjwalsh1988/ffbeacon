@@ -26,6 +26,12 @@ import { MIN_START_SIT_PLAYERS, MAX_START_SIT_PLAYERS } from "@/lib/start-sit/ty
 export const TOOL_PATH = "/tools/who-should-i-start";
 
 /**
+ * The id of the board's h2. The league bar's "Use {league name}" link ends in
+ * this fragment, so focus has a real target once the link has left the bar.
+ */
+export const START_SIT_BOARD_HEADING_ID = "start-sit-board-heading";
+
+/**
  * Absolute title (bypasses the "%s | FF Beacon" template): 58 characters,
  * opens with the same six words as the H1 on purpose (section 2.4's own
  * reasoning: titles that match their H1 are rewritten far less often).

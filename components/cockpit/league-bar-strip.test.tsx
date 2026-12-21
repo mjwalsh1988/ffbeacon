@@ -17,6 +17,10 @@ vi.mock("next/link", () => ({
   ),
 }));
 
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 import { LeagueBarStrip } from "./league-bar-strip";
 
 const plain = {
@@ -50,6 +54,7 @@ describe("LeagueBarStrip", () => {
     const links = html.match(/<a [^>]*>/g) ?? [];
     for (const link of links) {
       expect(link).toContain("min-h-11");
+      expect(link).toContain("min-w-11");
       expect(link).toContain("[overflow-wrap:anywhere]");
     }
   });

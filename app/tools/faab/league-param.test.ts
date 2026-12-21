@@ -34,8 +34,17 @@ describe("faabLeagueBarAction", () => {
   it("offers Use {league name} to the calculator with the league in the URL", () => {
     expect(faabLeagueBarAction({ leagueParam: null, league })).toEqual({
       label: "Use Dynasty Dads",
-      href: "/tools/faab?league=1180000000000000001",
+      href: "/tools/faab?league=1180000000000000001#faab-league-heading",
     });
+  });
+
+  it("ends the link on the league panel heading, so focus has a target", () => {
+    const url = new URL(
+      faabLeagueBarAction({ leagueParam: null, league })?.href ?? "",
+      "https://example.test",
+    );
+    expect(url.hash).toBe("#faab-league-heading");
+    expect(url.searchParams.get("league")).toBe("1180000000000000001");
   });
 
   it("offers nothing when the page already has a league param", () => {

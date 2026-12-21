@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * the steps that matter (validate, session, claim, work, write).
  */
 const state = vi.hoisted(() => ({
+  switchOn: true,
   user: { id: "user-1" } as { id: string } | null,
   currentId: null as string | null,
   handle: { username: "beacon", sleeperUserId: "111" } as {
@@ -91,6 +92,13 @@ vi.mock("@/lib/sleeper-handle/resolve", () => ({
   },
 }));
 
+vi.mock("@/lib/site-layout/settings", () => ({
+  loadSiteLayout: async () => {
+    state.events.push("switch");
+    return { cockpit: { memberHome: state.switchOn } };
+  },
+}));
+
 const claimArgs = vi.hoisted(() => [] as unknown[]);
 vi.mock("@/lib/rate-limit-claim", () => ({
   claimRateLimitSlot: async (params: unknown) => {
@@ -105,6 +113,7 @@ import { rememberCurrentLeague } from "./current-league";
 const LEAGUE_ID = "1312182987554557952";
 
 beforeEach(() => {
+  state.switchOn = true;
   state.user = { id: "user-1" };
   state.currentId = null;
   state.handle = { username: "beacon", sleeperUserId: "111" };
@@ -125,6 +134,7 @@ describe("rememberCurrentLeague", () => {
   it("writes the league for a member whose roster is in it, in the right order", async () => {
     await rememberCurrentLeague(LEAGUE_ID);
     expect(state.events).toEqual([
+      "switch",
       "session",
       "current",
       "claim",
@@ -157,31 +167,39 @@ describe("rememberCurrentLeague", () => {
     expect(state.writes).toEqual([]);
   });
 
+  it("does nothing with the member home switch off, before reading the session", async () => {
+    state.switchOn = false;
+    await rememberCurrentLeague(LEAGUE_ID);
+    expect(state.events).toEqual(["switch"]);
+    expect(state.writes).toEqual([]);
+    expect(claimArgs).toEqual([]);
+  });
+
   it("returns quietly for a signed-out reader", async () => {
     state.user = null;
     await rememberCurrentLeague(LEAGUE_ID);
-    expect(state.events).toEqual(["session"]);
+    expect(state.events).toEqual(["switch", "session"]);
     expect(state.writes).toEqual([]);
   });
 
   it("stops when the value is unchanged, without claiming a slot", async () => {
     state.currentId = LEAGUE_ID;
     await rememberCurrentLeague(LEAGUE_ID);
-    expect(state.events).toEqual(["session", "current"]);
+    expect(state.events).toEqual(["switch", "session", "current"]);
     expect(state.writes).toEqual([]);
   });
 
   it("does no ownership work when the rate limit refuses", async () => {
     state.claim = false;
     await rememberCurrentLeague(LEAGUE_ID);
-    expect(state.events).toEqual(["session", "current", "claim"]);
+    expect(state.events).toEqual(["switch", "session", "current", "claim"]);
     expect(state.writes).toEqual([]);
   });
 
   it("does not write for a member with no saved handle", async () => {
     state.handle = null;
     await rememberCurrentLeague(LEAGUE_ID);
-    expect(state.events).toEqual(["session", "current", "claim", "handle"]);
+    expect(state.events).toEqual(["switch", "session", "current", "claim", "handle"]);
     expect(state.writes).toEqual([]);
   });
 

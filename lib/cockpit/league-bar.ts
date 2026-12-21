@@ -34,7 +34,7 @@ export function leagueBarName(name: string | null | undefined): string {
 }
 
 /** The label of the extra link on Who Should I Start and FAAB. */
-export function useLeagueLabel(name: string | null | undefined): string {
+export function leagueUseLabel(name: string | null | undefined): string {
   return `Use ${leagueBarName(name)}`;
 }
 

@@ -40,6 +40,30 @@ export function preferredLeagueInList(
   return match && pickable(match) ? match.sleeperLeagueId : null;
 }
 
+/**
+ * The id of the league panel's heading. The league bar's "Use {league name}"
+ * link ends in this fragment, so focus has somewhere real to land once the
+ * link has done its work and left the bar.
+ */
+export const FAAB_LEAGUE_HEADING_ID = "faab-league-heading";
+
+/**
+ * What the panel's polite region says when the league from the page URL is
+ * the highlighted one, or null when there is nothing to say: no league in the
+ * URL, a league that is not in the reader's list, or one that is already
+ * loaded (a reader with a single league).
+ */
+export function highlightAnnouncement(
+  leagues: readonly (LeaguePickCandidate & { name: string | null })[],
+  preferredLeagueId: string | null | undefined,
+  committedLeagueId: string,
+): string | null {
+  const preferred = preferredLeagueInList(leagues, preferredLeagueId);
+  if (!preferred || preferred === committedLeagueId) return null;
+  const name = leagues.find((l) => l.sleeperLeagueId === preferred)?.name?.trim();
+  return `${name || "This league"} is highlighted. Press Use this league to load it.`;
+}
+
 export function pickLeagueAfterLookup(
   leagues: readonly LeaguePickCandidate[],
   preferredLeagueId?: string | null,

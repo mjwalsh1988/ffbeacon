@@ -5,6 +5,7 @@ import { isSleeperLeagueId, loadCurrentLeagueId } from "@/lib/cockpit/current-le
 import { rosterOwnedBy } from "@/lib/league-viewer";
 import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
 import { loadSavedSleeperHandle } from "@/lib/sleeper-handle/resolve";
+import { loadSiteLayout } from "@/lib/site-layout/settings";
 
 /**
  * Remember the league a signed-in member just opened (cockpit spec, D7).
@@ -15,7 +16,8 @@ import { loadSavedSleeperHandle } from "@/lib/sleeper-handle/resolve";
  * established on the server from the reader's own session. Nothing in the
  * request is trusted beyond the league id, and that is only a key to look up.
  *
- * Order: validate the id shape, read the session, stop when the value is
+ * Order: validate the id shape, stop when the member home switch is off, read
+ * the session, stop when the value is
  * already stored, claim a rate limit slot, confirm the reader has a saved and
  * verified Sleeper account and that one of the league's STORED rosters is
  * theirs, then write. No Sleeper request is made: a league we hold no rosters
@@ -34,6 +36,10 @@ export async function rememberCurrentLeague(sleeperLeagueId: string): Promise<vo
   try {
     // 1. Shape. Digits only, the same rule as the column's CHECK.
     if (!isSleeperLeagueId(sleeperLeagueId)) return;
+
+    // 1b. The member home switch. With it off nothing in the cockpit is live,
+    //     so the action does nothing however it is called. A cached read.
+    if (!(await loadSiteLayout()).cockpit.memberHome) return;
 
     // 2. Session. A signed-out reader has no current league (owner decision 3).
     const supabase = await createClient();

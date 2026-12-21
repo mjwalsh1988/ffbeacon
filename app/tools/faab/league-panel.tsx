@@ -44,7 +44,12 @@ import { useStepScroll } from "@/lib/use-step-scroll";
 import { trackEvent } from "@/lib/analytics";
 import { BidResult, viewFromLeagueReport } from "./bid-result";
 import { analyticsBid, liveMessage, winPercent } from "./bid-view";
-import { pickLeagueAfterLookup, preferredLeagueInList } from "./league-pick";
+import {
+  FAAB_LEAGUE_HEADING_ID,
+  highlightAnnouncement,
+  pickLeagueAfterLookup,
+  preferredLeagueInList,
+} from "./league-pick";
 import { PlayerCombobox, type FaabPlayer } from "./player-combobox";
 import type {
   GoalKey,
@@ -213,6 +218,8 @@ export function LeaguePanel({
   // same way a reader picking that league in the list would. State adjusted
   // during render, not in an effect, and nothing is committed.
   const [appliedPreferredLeagueId, setAppliedPreferredLeagueId] = useState(preferredLeagueId);
+  /** A one-off message (a copy confirmation, a highlight) for the live region. */
+  const [announcement, setAnnouncement] = useState<string | null>(null);
   if (appliedPreferredLeagueId !== preferredLeagueId) {
     setAppliedPreferredLeagueId(preferredLeagueId);
     const preferred = preferredLeagueInList(leagues, preferredLeagueId);
@@ -221,7 +228,14 @@ export function LeaguePanel({
       setReport(null);
       setBidError(null);
     }
+    // Said in the panel's one polite region: the link that asked for this has
+    // gone from the bar, so the reader is told what it did.
+    const line = highlightAnnouncement(leagues, preferredLeagueId, committedLeagueId);
+    if (line) setAnnouncement(line);
   }
+  // The newest league id from the page URL, for a lookup already in flight.
+  const preferredLeagueIdRef = useRef(preferredLeagueId);
+  preferredLeagueIdRef.current = preferredLeagueId;
   /**
    * Which question the reader is asking of the answer on screen.
    *
@@ -230,8 +244,6 @@ export function LeaguePanel({
    * together. Switching costs no server call: the report carries both numbers.
    */
   const [goal, setGoal] = useState<GoalKey>("value");
-  /** A one-off message (a copy confirmation) for the same live region. */
-  const [announcement, setAnnouncement] = useState<string | null>(null);
 
   const [checkingAll, startCheckingAll] = useTransition();
   const [allRows, setAllRows] = useState<MultiLeagueRow[] | null>(null);
@@ -464,14 +476,22 @@ export function LeaguePanel({
       );
       // The first usable league, or the league named in the page URL when it
       // is one of these (league-pick.ts). That league is highlighted only.
-      const pick = pickLeagueAfterLookup(result.leagues, preferredLeagueId);
+      //
+      // Read from the ref, not the closure. The league bar's "Use" link can be
+      // followed while this lookup is still out, and the lookup that was
+      // started before the URL changed must still highlight that league.
+      const preferredNow = preferredLeagueIdRef.current;
+      const pick = pickLeagueAfterLookup(result.leagues, preferredNow);
       setSelectedLeagueId(pick.selectedLeagueId);
       // A reader with exactly one league is not making a choice, and no arrow
       // key was involved, so the hazard the two-step exists for cannot apply.
       // Any more than that and they pick, then press.
       setCommittedLeagueId(pick.committedLeagueId);
+      setAnnouncement(
+        highlightAnnouncement(result.leagues, preferredNow, pick.committedLeagueId),
+      );
     },
-    [season, preferredLeagueId],
+    [season],
   );
 
   const startLookup = useCallback(
@@ -642,15 +662,19 @@ export function LeaguePanel({
 
   return (
     <section
-      aria-labelledby={`${ids}-heading`}
+      aria-labelledby={FAAB_LEAGUE_HEADING_ID}
       className="relative"
     >
       <div className="flex items-start gap-3">
         <Link2 aria-hidden="true" className="mt-2 h-5 w-5 shrink-0" />
         <div className="min-w-0">
+          {/* A fixed id and tabIndex -1: the league bar's "Use" link ends in
+              this fragment, so focus lands here when the link is followed and
+              then leaves the bar. */}
           <h2
-            id={`${ids}-heading`}
-            className="ss-display text-[clamp(34px,5vw,56px)] text-ink"
+            id={FAAB_LEAGUE_HEADING_ID}
+            tabIndex={-1}
+            className="ss-display scroll-mt-4 text-[clamp(34px,5vw,56px)] text-ink"
           >
             Price a bid against your actual roster
           </h2>
@@ -819,13 +843,19 @@ export function LeaguePanel({
                     setSelectedLeagueId(id);
                     setReport(null);
                     setBidError(null);
+                    // The highlight line is about the league the bar chose.
+                    setAnnouncement(null);
                   }}
                   className="mt-3"
                 />
 
                 <button
                   type="button"
-                  onClick={() => setCommittedLeagueId(selectedLeagueId)}
+                  onClick={() => {
+                    // Cleared so the region is free for the sync line.
+                    setAnnouncement(null);
+                    setCommittedLeagueId(selectedLeagueId);
+                  }}
                   // NOT disabled once the league is committed. Both of those
                   // clauses went true in the same commit as the click, and a
                   // browser blurs a focused element the moment it is disabled,

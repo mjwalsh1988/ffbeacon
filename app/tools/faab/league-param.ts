@@ -11,10 +11,8 @@
  */
 
 import { isSleeperLeagueId } from "@/lib/cockpit/current-league";
-import type { LeagueBarAction } from "@/lib/cockpit/league-bar";
-// Imported under another name: it is a plain function, and a name that starts
-// with "use" is read as a React hook by the hooks lint rule.
-import { useLeagueLabel as leagueUseLabel } from "@/lib/cockpit/league-bar";
+import { leagueUseLabel, type LeagueBarAction } from "@/lib/cockpit/league-bar";
+import { FAAB_LEAGUE_HEADING_ID } from "./league-pick";
 
 export const FAAB_PATH = "/tools/faab";
 
@@ -39,6 +37,8 @@ export function faabLeagueBarAction(input: {
   if (!isSleeperLeagueId(input.league.sleeperLeagueId)) return null;
   return {
     label: leagueUseLabel(input.league.name),
-    href: `${FAAB_PATH}?league=${input.league.sleeperLeagueId}`,
+    // The fragment is the league panel's heading: once the link is followed it
+    // leaves the bar, and focus lands there instead of nowhere.
+    href: `${FAAB_PATH}?league=${input.league.sleeperLeagueId}#${FAAB_LEAGUE_HEADING_ID}`,
   };
 }

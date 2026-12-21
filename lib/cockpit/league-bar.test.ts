@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decideLeagueBar, leagueBarName, useLeagueLabel } from "./league-bar";
+import { decideLeagueBar, leagueBarName, leagueUseLabel } from "./league-bar";
 
 const league = { sleeperLeagueId: "1048", name: "Dynasty Degens" };
 
@@ -88,7 +88,7 @@ describe("league bar wording", () => {
   });
 
   it("labels the extra link with the league name", () => {
-    expect(useLeagueLabel("The League")).toBe("Use The League");
-    expect(useLeagueLabel("")).toBe("Use this league");
+    expect(leagueUseLabel("The League")).toBe("Use The League");
+    expect(leagueUseLabel("")).toBe("Use this league");
   });
 });

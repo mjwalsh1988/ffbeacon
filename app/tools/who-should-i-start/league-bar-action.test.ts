@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { startSitLeagueBarAction } from "./league-bar-action";
-import { buildBoardUrl, TOOL_PATH } from "./page-helpers";
+import { buildBoardUrl, START_SIT_BOARD_HEADING_ID, TOOL_PATH } from "./page-helpers";
 
 const LEAGUE = { sleeperLeagueId: "1180000000000000001", name: "Dynasty Dads" };
 
@@ -14,8 +14,20 @@ describe("startSitLeagueBarAction", () => {
     });
     expect(action).toEqual({
       label: "Use Dynasty Dads",
-      href: `${TOOL_PATH}?p=josh-allen%2Clamar-jackson&league=1180000000000000001&roster=4`,
+      href: `${TOOL_PATH}?p=josh-allen%2Clamar-jackson&league=1180000000000000001&roster=4#start-sit-board-heading`,
     });
+  });
+
+  it("ends the link on the board heading, so focus has a target", () => {
+    const action = startSitLeagueBarAction({
+      hasPlayers: true,
+      params: { p: "josh-allen,lamar-jackson" },
+      league: LEAGUE,
+      rosterId: 4,
+    });
+    expect(new URL(action?.href ?? "", "https://example.test").hash).toBe(
+      `#${START_SIT_BOARD_HEADING_ID}`,
+    );
   });
 
   it("keeps every other board param", () => {

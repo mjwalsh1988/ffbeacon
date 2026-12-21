@@ -33,7 +33,12 @@ import { rosterOwnedBy } from "@/lib/league-viewer";
  *   as found.
  */
 
-const SLEEPER_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+/**
+ * The shape of a Sleeper league id or user id as a tool action accepts it.
+ * Exported from here because the FAAB actions file is "use server" and may
+ * export only async functions: it imports this one copy.
+ */
+export const SLEEPER_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 
 export type SyncMemberLeagueOptions = {
   /** The made-up internal URL of the Request the actor key is derived from. */

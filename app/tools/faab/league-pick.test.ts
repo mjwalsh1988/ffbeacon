@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { pickLeagueAfterLookup, preferredLeagueInList } from "./league-pick";
+import {
+  highlightAnnouncement,
+  pickLeagueAfterLookup,
+  preferredLeagueInList,
+} from "./league-pick";
 
 const A = { sleeperLeagueId: "101", synced: true, rosterId: 3 };
 const B = { sleeperLeagueId: "202", synced: true, rosterId: 7 };
@@ -78,5 +82,26 @@ describe("preferredLeagueInList", () => {
     expect(preferredLeagueInList([A, B], null)).toBeNull();
     expect(preferredLeagueInList([A, B], "")).toBeNull();
     expect(preferredLeagueInList([], "101")).toBeNull();
+  });
+});
+
+describe("highlightAnnouncement", () => {
+  const NAMED_A = { ...A, name: "Dynasty Dads" };
+  const NAMED_B = { ...B, name: "Work League" };
+
+  it("names the highlighted league from the page URL and what to press", () => {
+    expect(highlightAnnouncement([NAMED_A, NAMED_B], "202", "")).toBe(
+      "Work League is highlighted. Press Use this league to load it.",
+    );
+    expect(highlightAnnouncement([NAMED_A, { ...NAMED_B, name: " " }], "202", "")).toBe(
+      "This league is highlighted. Press Use this league to load it.",
+    );
+  });
+
+  it("says nothing with no param, a league not in the list, an unusable league or one already loaded", () => {
+    expect(highlightAnnouncement([NAMED_A, NAMED_B], null, "")).toBeNull();
+    expect(highlightAnnouncement([NAMED_A, NAMED_B], "999", "")).toBeNull();
+    expect(highlightAnnouncement([NAMED_A, { ...UNSYNCED, name: "X" }], "303", "")).toBeNull();
+    expect(highlightAnnouncement([NAMED_A], "101", "101")).toBeNull();
   });
 });
