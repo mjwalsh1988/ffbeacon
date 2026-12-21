@@ -18804,3 +18804,11 @@ CK-T212 | completed | Cockpit Stage 2: the inline sign-in panel matches the noti
      | files: components/league-sign-in-panel.tsx
      | behavior: the panel on public league pages has the eyebrow "Free account needed", the same two buttons and the same closing line, in a 2 px outlined box. Its title, body, props and heading level are unchanged, and no page that uses it was edited.
      | verified: 2 tests in the notice test file. Typecheck, eslint.
+CK-T232 | completed | Cockpit Stage 2: the FAAB format check, and the owner's decision that follows from it
+     | files: docs/cockpit/cockpit-build-spec.md
+     | found: Price Check Army and RIP Ned Stark resolve to the same format on the FAAB path (stored format_config_id) and on the league pages (resolveLeagueContext). Brooklyn 99 Redraft does not: it scores 0.5 per reception with a 0.5 tight end bonus, its stored format is "Redraft 1QB Half PPR", and the league pages show it as "Redraft Half PPR TEP" with values from "Redraft 1QB PPR TEP". Reported to the owner as D8 requires.
+     | owner decision 2026-12-21: the league's displayed scoring is always its true scoring; the system picks one closest format per league and every tool uses it; a plain notice names the closest match where one is used. Recorded in Part 16 and added to the spec as task CK-T233.
+CK-T233 | not started | One value format per league across every tool (owner decision 2026-12-21)
+     | what: the FAAB league path and the league pages can match the same league to two different closest formats. Make one rule decide the format for a league and point every tool at it. Steps, the owner check before any edit, and the parity figures to record are in spec Part 8.4, CK-T233.
+     | blocks: CK-T230 and CK-T231 (the Waivers route) wait for this, so the new route is not built on the split.
+     | note: this changes a number for leagues with no exact format and touches no-touch files, so it follows Part 4.1 (own commit per file, Part 16 entry, verify:idp-invariant).

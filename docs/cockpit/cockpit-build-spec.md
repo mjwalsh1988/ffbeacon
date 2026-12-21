@@ -811,6 +811,39 @@ the two trade builders into one is Stage 2B (Part 8B, D14).
   reads the stored `format_config_id` and the cockpit rule is
   `resolveLeagueContext`. If they resolve to different formats for any of the
   three parity leagues, stop and report per D8.
+- **CK-T233** One value format per league (owner decision 2026-12-21, added
+  after CK-T232 found a split). Must be done before CK-T231 is built. Today
+  the FAAB league path prices from the stored `leagues.format_config_id` and
+  the league pages take their value format from `resolveLeagueContext`, and
+  for a league whose scoring has no exact format the two can pick different
+  closest matches (Brooklyn 99 Redraft, 1378599921342488576: half PPR with a
+  tight end bonus, stored as "Redraft 1QB Half PPR", league pages on
+  "Redraft 1QB PPR TEP"). The owner's rule: the system decides ONE closest
+  format for a league and every tool uses it, the league's displayed scoring
+  is always its true scoring, and a plain notice names the closest match
+  where one is used. Steps:
+  1. Read first, no edits: where `format_config_id` is derived and written
+     (`lib/sleeper-to-format.ts` `deriveLeagueFormat` and the league sync),
+     how `resolveLeagueContext` picks its fallback, and every reader of
+     `leagues.format_config_id` (FAAB actions, `lib/faab/league-load.ts`,
+     lineups, the trade import, Who Should I Start league mode, On The
+     Clock). List each tool and the format it uses for a league. Write the
+     list in Part 16.
+  2. Show the owner the list and the proposed single rule (which closest
+     match wins, for example half PPR with a tight end bonus) BEFORE any
+     edit, with the leagues in the database it would change (a count by
+     stored format against resolved format).
+  3. Build the single rule in one place and point every tool at it. This
+     changes a number and touches no-touch files, so each such file gets its
+     own commit, a Part 16 entry and `npm run verify:idp-invariant` where it
+     is a League Pulse loader or engine (Part 4.1).
+  4. Parity: for the three parity leagues record the FAAB bid, the lineup
+     total and the first Trade Ideas proposal before and after. Leagues with
+     an exact format must not change at all. Brooklyn 99 is expected to
+     change in the tools that move, and the stage report states both figures.
+  5. Every tool that prices with a closest match says so in plain words
+     beside the league's true scoring (the masthead notice reworded in this
+     stage is the model).
 
 ### 8.5 This week
 
@@ -1587,6 +1620,15 @@ what was done, and whether the owner has seen it.
 - 2026-12-21, Stage 2, CK-T225 and CK-T240. The spec does not put the
   scouting links or the Who Should I Start action behind a switch. Both are
   behind `cockpit.leagueJobs`, so the stage ships dark.
+- 2026-12-21, Stage 2, owner decision on the format split (follows the
+  CK-T232 entry above). The owner's words: every tool in the cockpit must
+  match a league to the same format; where no format matches, the whole
+  system decides on the closest one and uses it for all tools, because
+  different values on different tools are bad information. This replaces
+  the earlier reading that each tool keeps its own format logic (D8 and the
+  "deliberately not merged" line in Part 5 about the four ways of deciding
+  format). Added as task CK-T233 in Part 8.4. CK-T231 (the Waivers route)
+  waits for it, so the new route is never built on the old split.
 
 ---
 
