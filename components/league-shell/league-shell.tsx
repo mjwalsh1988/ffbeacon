@@ -28,11 +28,26 @@ import type { SwitcherLeague } from "@/components/league-switcher";
 import type { SleeperViewer } from "@/lib/sleeper-handle/types";
 import { LeagueRailSections } from "./league-rail-sections";
 import { LeagueMasthead, type LeagueMastheadProps } from "./league-masthead";
-import { LEAGUE_NAV_ITEMS, type LeagueTabId } from "./nav-items";
+import { LeagueSectionNav } from "./league-section-nav";
+import { leagueNavItem, type LeagueTabId } from "./nav-items";
+import { loadSiteLayout } from "@/lib/site-layout/settings";
+import { leagueReaderSignedIn } from "@/lib/league-reader";
 
-export function LeagueShell({
+/** The league jobs switch and whether the reader is signed out. A failed read
+ *  means the flat menu, never a thrown page. */
+async function readJobsState(): Promise<{ jobs: boolean; guest: boolean }> {
+  try {
+    const [layout, signedIn] = await Promise.all([loadSiteLayout(), leagueReaderSignedIn()]);
+    return { jobs: layout.cockpit.leagueJobs === true, guest: !signedIn };
+  } catch {
+    return { jobs: false, guest: false };
+  }
+}
+
+export async function LeagueShell({
   sleeperLeagueId,
   activeTab,
+  activeSection,
   viewer,
   homeHref,
   crumbs,
@@ -45,6 +60,10 @@ export function LeagueShell({
 }: {
   sleeperLeagueId: string;
   activeTab: LeagueTabId;
+  /** The section the page shows when it is not the one the flat menu
+   *  highlights (Build a trade is a mode of the Trade Ideas page). Read only
+   *  by the section row, which is painted only with the league jobs switch on. */
+  activeSection?: LeagueTabId;
   /** Who this page is acting for: the ?username= handle when there is one,
    *  otherwise the reader's saved handle. Every link built below carries the
    *  handle only when the reader arrived on one. */
@@ -61,6 +80,7 @@ export function LeagueShell({
   alert?: ReactNode;
   children: ReactNode;
 }) {
+  const { jobs, guest } = await readJobsState();
   return (
     <main id="main" className="w-full">
       {/* The league's five sections go into the site rail, opened, rather than
@@ -70,6 +90,8 @@ export function LeagueShell({
         leagueName={masthead.leagueName}
         activeTab={activeTab}
         viewer={viewer}
+        jobs={jobs}
+        guest={guest}
       />
       {/* Remembers this league as the member's current one (cockpit spec,
           CK-T104). Only for a reader on their own saved handle; the slot checks
@@ -112,6 +134,13 @@ export function LeagueShell({
                 (components/app-shell/section-subnav.tsx): a sticky row across
                 the top below lg, a sticky sidebar from lg. There is no second
                 switcher here. */}
+            {jobs && (
+              <LeagueSectionNav
+                sleeperLeagueId={sleeperLeagueId}
+                currentSection={activeSection ?? activeTab}
+                viewer={viewer}
+              />
+            )}
             <div className="mt-8">{children}</div>
           </div>
         </div>
@@ -122,5 +151,5 @@ export function LeagueShell({
 
 /** The written name of a league section, for a bookmark's default label. */
 function sectionLabel(tabId: LeagueTabId): string {
-  return LEAGUE_NAV_ITEMS.find((item) => item.id === tabId)?.label ?? "League";
+  return leagueNavItem(tabId)?.label ?? "League";
 }

@@ -27,18 +27,61 @@
 import { useMemo } from "react";
 import type { Route } from "next";
 import type { NavNode } from "@/lib/nav-types";
+import type { NavIconName } from "@/components/app-shell/nav-icons";
 import { RegisterRailSections } from "@/components/app-shell/rail-sections";
 import { useLeagueRefresh } from "@/lib/use-league-refresh";
 import type { SleeperViewer } from "@/lib/sleeper-handle/types";
 import { LEAGUE_NAV_ITEMS, leagueTabHref, type LeagueTabId } from "./nav-items";
+import { LEAGUE_JOBS, jobForTab, jobLinkLabel } from "./jobs";
 
 export const LEAGUE_RAIL_SECTION_ID = "league-sections";
+
+/** The league's rows in the rail, before the Refresh row. With the league jobs
+ *  switch off this is the flat list of sections the menu has always had. With
+ *  it on, it is the five jobs (CK-T203), and a guest sees "free account" in the
+ *  label of a job that opens on a page needing one. Pure, so a node test can
+ *  call it. */
+export function leagueRailRows({
+  sleeperLeagueId,
+  viewer,
+  jobs,
+  guest,
+}: {
+  sleeperLeagueId: string;
+  viewer: SleeperViewer | null;
+  jobs: boolean;
+  guest: boolean;
+}): { id: string; label: string; href: Route; hint: string; icon: NavIconName }[] {
+  if (!jobs) {
+    return LEAGUE_NAV_ITEMS.map((item) => ({
+      id: `league-${item.id}`,
+      label: item.label,
+      href: leagueTabHref(sleeperLeagueId, item.id, viewer) as Route,
+      hint: item.hint,
+      icon: item.icon,
+    }));
+  }
+  return LEAGUE_JOBS.map((job) => ({
+    id: `league-job-${job.id}`,
+    label: jobLinkLabel(job, guest),
+    href: leagueTabHref(sleeperLeagueId, job.defaultSection, viewer) as Route,
+    hint: job.hint,
+    icon: job.icon,
+  }));
+}
+
+/** The id of the active row for the page's section. */
+export function leagueRailActiveChildId(activeTab: LeagueTabId, jobs: boolean): string {
+  return jobs ? `league-job-${jobForTab(activeTab)}` : `league-${activeTab}`;
+}
 
 export function LeagueRailSections({
   sleeperLeagueId,
   leagueName,
   activeTab,
   viewer,
+  jobs = false,
+  guest = false,
 }: {
   sleeperLeagueId: string;
   leagueName: string;
@@ -46,6 +89,11 @@ export function LeagueRailSections({
   /** Who this page is acting for. leagueTabHref carries the handle into the
    *  row hrefs only when the reader arrived on a ?username= link. */
   viewer: SleeperViewer | null;
+  /** The league jobs switch (layout.cockpit.leagueJobs). Off: the flat list of
+   *  sections. On: the five jobs. */
+  jobs?: boolean;
+  /** The reader is signed out. Only changes the job labels. */
+  guest?: boolean;
 }) {
   const { refresh, pending, status, announcement } = useLeagueRefresh(sleeperLeagueId);
 
@@ -71,13 +119,7 @@ export function LeagueRailSections({
         hint: "Everything about this league",
         icon: "radio",
         children: [
-          ...LEAGUE_NAV_ITEMS.map((item) => ({
-            id: `league-${item.id}`,
-            label: item.label,
-            href: leagueTabHref(sleeperLeagueId, item.id, viewer) as Route,
-            hint: item.hint,
-            icon: item.icon,
-          })),
+          ...leagueRailRows({ sleeperLeagueId, viewer, jobs, guest }),
           {
             id: "league-refresh",
             label: pending ? "Refreshing" : "Refresh from Sleeper",
@@ -88,7 +130,7 @@ export function LeagueRailSections({
         ],
       },
     ],
-    [sleeperLeagueId, leagueName, viewer, pending, refreshHint, refresh],
+    [sleeperLeagueId, leagueName, viewer, jobs, guest, pending, refreshHint, refresh],
   );
 
   return (
@@ -96,7 +138,7 @@ export function LeagueRailSections({
       <RegisterRailSections
         sections={sections}
         openId={LEAGUE_RAIL_SECTION_ID}
-        active={{ sectionId: LEAGUE_RAIL_SECTION_ID, childId: `league-${activeTab}` }}
+        active={{ sectionId: LEAGUE_RAIL_SECTION_ID, childId: leagueRailActiveChildId(activeTab, jobs) }}
       />
       <p className="sr-only" aria-live="polite" role="status">
         {announcement}

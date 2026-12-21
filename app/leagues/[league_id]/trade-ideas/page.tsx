@@ -322,6 +322,7 @@ export default async function LeagueTradeFinderPage({
     <LeagueShell
       sleeperLeagueId={sleeperLeagueId}
       activeTab="trade-ideas"
+      activeSection={mode === "build" ? "trade" : "trade-ideas"}
       viewer={viewer}
       homeHref={homeHref}
       crumbs={[
