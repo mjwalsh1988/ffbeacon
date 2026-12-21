@@ -1324,6 +1324,16 @@ what was done, and whether the owner has seen it.
   click or navigation guard was found on those pages, and next.config has
   none. Next is 15.5.25. Plain anchors are used there. Other same-path Links
   (/rankings/community tabs, waiver wire board rail) were not seen failing.
+- 2026-12-20, CK-T101 follow-up, resolved. The three-line hand patch to
+  `lib/database.types.ts` was replaced by a true regeneration with the
+  current generator, byte-identical on a second run. With the owner's
+  approval to touch protected files for type-only edits, the failing jsonb
+  writes now cast to `JsonColumn` (`lib/json-column.ts`, `NonNullable<Json>`)
+  in 55 files. Protected files touched: `lib/league-activity/record.ts`,
+  `lib/league-blueprint/age-history.ts`, `lib/league-blueprint/cache.ts`,
+  `lib/league-manager-ledger.ts`, `lib/league-matchups.ts`,
+  `lib/league-power-pulse.ts`, `lib/league-power-rankings.ts`,
+  `lib/positional-war/share.ts`. No behavior change.
 
 ---
 
