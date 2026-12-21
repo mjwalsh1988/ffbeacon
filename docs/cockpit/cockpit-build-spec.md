@@ -1629,6 +1629,37 @@ what was done, and whether the owner has seen it.
   "deliberately not merged" line in Part 5 about the four ways of deciding
   format). Added as task CK-T233 in Part 8.4. CK-T231 (the Waivers route)
   waits for it, so the new route is never built on the old split.
+- 2026-12-21, Stage 2, CK-T204 and CK-T222. `LeagueShell` gained an
+  optional `activeSection` prop, used only by the section row. The Trade
+  Ideas page passes "trade" in build mode. `activeTab` stays "trade-ideas"
+  there, because the flat menu has no "trade" row and would lose its
+  highlight with the switch off.
+- 2026-12-21, Stage 2, CK-T203 and CK-T211. `LeagueShell` and
+  `LeagueSignInNotice` are now async server components so they can read the
+  switch and the reader's signed-in state and pass them to the client menu.
+  A failed read gives the flat menu.
+- 2026-12-21, Stage 2, CK-T211. The login page has no parameter that opens
+  the create-account form, so "Create a free account" and "Sign in" go to
+  the same address with the same return path.
+- 2026-12-21, Stage 2, CK-T225. Trade Ideas lists league mates as rows only
+  in the "Which team is yours?" chooser, which shows while the reader's team
+  is unknown. The scouting links are there. A member whose team is matched
+  sees scouting links on the suggestion cards, as before. The "Trading with"
+  control is a select and has none. For the stage report: the spec pictured
+  a row per league mate on the Trades job, and that list does not exist.
+- 2026-12-21, Stage 2, CK-T207. The switcher entries are built in
+  `lib/league-switcher-data.ts`, not `lib/league-header-data.ts`.
+  `SwitcherLeague` gained `leg` and `leagueType`. The entries are not read
+  through `unstable_cache` as far as this session checked; the next session
+  confirms that before the stage report, because a cached entry written by
+  older code would lack the two fields.
+- 2026-12-21, Stage 2, session 3 ended early, with context low. Built: M7,
+  the job menu, the section row, the phone job bar, the masthead team strip,
+  the phase-aware Open links, the sign-in notice and panel, the trade
+  calculator line, the scouting links, the Who Should I Start action. Not
+  built: CK-T233, CK-T230, CK-T231. Not done: any browser check of the new
+  screens, the review agents, the stage report. `progress.md`, entry "CK
+  Stage 2 session 3 end".
 
 ---
 
