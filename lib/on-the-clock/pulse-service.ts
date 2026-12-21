@@ -19,7 +19,8 @@ import { isDefender } from "@/lib/site";
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database, Json } from "@/lib/database.types";
+import type { Database } from "@/lib/database.types";
+import type { JsonColumn } from "@/lib/json-column";
 import { getNflState, currentNflSeason } from "@/lib/sleeper";
 import { resolveCurrentWeek } from "@/lib/league-matchups";
 import { mapSleeperToPlayerIds } from "@/lib/players/sleeper-map";
@@ -342,7 +343,7 @@ async function resolveContext(
           sleeper_draft_id: draftId,
           through_pick_no: throughPickNo,
           model_version: modelVersion,
-          payload: pulse as unknown as Json,
+          payload: pulse as unknown as JsonColumn,
           computed_at: new Date().toISOString(),
         },
         { onConflict: "sleeper_draft_id" },

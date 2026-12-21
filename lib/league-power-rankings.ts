@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/database.types";
+import type { JsonColumn } from "@/lib/json-column";
 import { resolveSleeperPlayers } from "@/lib/sleeper-player-lookup";
 import { loadLatestPickSnapshot } from "@/lib/draft-pick-snapshot";
 import { mapWithConcurrency } from "@/lib/supabase/fetch-all";
@@ -206,7 +207,7 @@ export async function calculateLeaguePowerRankings(
       bench_value: number;
       picks_value: number;
       total_value: number;
-      positional_breakdowns: Json;
+      positional_breakdowns: JsonColumn;
     };
 
     const calcs: RosterCalc[] = [];
@@ -257,7 +258,7 @@ export async function calculateLeaguePowerRankings(
               value: pricedPicks[i].value === null ? null : round2(pricedPicks[i].value as number),
             })),
           },
-        } as unknown as Json,
+        } as unknown as JsonColumn,
       });
     }
 

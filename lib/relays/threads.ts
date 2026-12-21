@@ -27,7 +27,8 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database, Json } from "@/lib/database.types";
+import type { Database } from "@/lib/database.types";
+import type { JsonColumn } from "@/lib/json-column";
 import { sharesSubject, type FollowupCandidate, type PostSubject } from "@/lib/beacon-brief/followup";
 import { discordSnowflakeTimeMs } from "@/lib/beacon-brief/thread";
 import type { QueueJobPayload } from "@/lib/beacon-brief/types";
@@ -314,7 +315,7 @@ export async function republishAttachedRelay(
   const payload: QueueJobPayload = { ingestion_id: relay.ingestion_id, relay_id: relay.id, role_ids: [] };
   await admin.from("beacon_brief_queue").insert({
     job_type: "discord_post",
-    payload: payload as unknown as Json,
+    payload: payload as unknown as JsonColumn,
     status: "pending",
     run_after: new Date().toISOString(),
   });
@@ -363,7 +364,7 @@ export async function enqueueCardRefresh(
   };
   const { error } = await admin.from("beacon_brief_queue").insert({
     job_type: "discord_patch",
-    payload: payload as unknown as Json,
+    payload: payload as unknown as JsonColumn,
     status: "pending",
     run_after: new Date(runAfterMs).toISOString(),
   });

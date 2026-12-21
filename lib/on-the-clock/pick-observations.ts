@@ -17,7 +17,8 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database, Json } from "@/lib/database.types";
+import type { Database } from "@/lib/database.types";
+import type { JsonColumn } from "@/lib/json-column";
 import type { SleeperDraftPick } from "@/lib/sleeper";
 
 type Client = SupabaseClient<Database>;
@@ -122,7 +123,7 @@ export function shapePickObservations(
       metadata: {
         pick: pick ?? {},
         ...(autopickers ? { autopickers } : {}),
-      } as unknown as Json,
+      } as unknown as JsonColumn,
     });
   }
 

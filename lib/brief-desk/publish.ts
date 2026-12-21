@@ -19,7 +19,8 @@
 import { revalidateTag } from "next/cache";
 import { after } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database, Json } from "@/lib/database.types";
+import type { Database } from "@/lib/database.types";
+import type { JsonColumn } from "@/lib/json-column";
 import { submitIndexNow } from "@/lib/indexnow";
 import { bustMemo } from "@/lib/memo-ttl";
 import { HAS_EDITIONS_MEMO_KEY } from "@/lib/sitemap/sections";
@@ -209,7 +210,7 @@ export async function approveEdition(
   if (queueDiscord) {
     await admin.from("beacon_brief_queue").insert({
       job_type: "discord_post",
-      payload: { kind: "brief", article_id: article.id, ingestion_id: "" } as unknown as Json,
+      payload: { kind: "brief", article_id: article.id, ingestion_id: "" } as unknown as JsonColumn,
       status: "pending",
       run_after: now,
     });
@@ -353,7 +354,7 @@ export async function updateEditionText(
     .update({ title: draft.title, meta_description: draft.meta_description, tl_dr: draft.tl_dr, content_md: contentMd, last_updated: now })
     .eq("id", loaded.article.id);
   if (error) return { ok: false, error: error.message };
-  await admin.from("brief_editions").update({ draft_payload: draft as unknown as Json }).eq("id", loaded.edition.id);
+  await admin.from("brief_editions").update({ draft_payload: draft as unknown as JsonColumn }).eq("id", loaded.edition.id);
   await snapshotRevision(admin, loaded.article.id, draft.title, contentMd, "Owner edit from the review page");
   if (loaded.article.status === "published") {
     after(() => submitIndexNow([`/brief/${loaded.article.slug}`]));

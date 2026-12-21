@@ -13,7 +13,8 @@
 
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database, Json } from "@/lib/database.types";
+import type { Database } from "@/lib/database.types";
+import type { JsonColumn } from "@/lib/json-column";
 import {
   DEFAULT_LEAGUE_RELAY_SETTINGS,
   DEFAULT_RELAY_CHANNEL,
@@ -219,7 +220,7 @@ export async function saveLeagueRelaySettings(
   const { error } = await supabase.from("league_relay_settings").upsert(
     {
       id: LEAGUE_RELAY_SETTINGS_ID,
-      settings: settings as unknown as Json,
+      settings: settings as unknown as JsonColumn,
       updated_at: new Date().toISOString(),
       updated_by: updatedBy,
     },

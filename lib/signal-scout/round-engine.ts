@@ -50,6 +50,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/database.types";
+import type { JsonColumn } from "@/lib/json-column";
 import { fetchAllRowsInChunks } from "@/lib/supabase/fetch-all";
 import type { ClueTierLimits, ScoringSettings, SignalScoutSettings } from "./types";
 import {
@@ -844,7 +845,7 @@ export async function startRound(
     ip_hash: identity.kind === "guest" ? identity.ipHash : null,
     target_player_id: selection.player.id,
     score_available: settings.scoring.starting_score,
-    settings_snapshot: settings as unknown as Json,
+    settings_snapshot: settings as unknown as JsonColumn,
     game_date: currentEasternGameDate(),
   };
 
@@ -980,7 +981,7 @@ export async function purchaseHint(
   const updated = await guardedActiveUpdate(supabase, round, {
     score_available: evalResult.newScore,
     hints_used: newHintsUsed,
-    tier_purchases: newTierPurchases as unknown as Json,
+    tier_purchases: newTierPurchases as unknown as JsonColumn,
     burned_out_at: burnedOutAt,
   });
   if (!updated) return { ok: false, code: "round_not_active" };

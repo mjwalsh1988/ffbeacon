@@ -25,6 +25,7 @@
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/database.types";
+import type { JsonColumn } from "@/lib/json-column";
 import { logBeaconBrief } from "@/lib/beacon-brief/ai";
 import { slugify } from "@/lib/beacon-brief/slug";
 import type { CategorizeResult, QueueJobPayload } from "@/lib/beacon-brief/types";
@@ -187,7 +188,7 @@ async function openGroundingModeration(
       error: reason,
       failures,
       attempts: 0,
-    } as unknown as Json,
+    } as unknown as JsonColumn,
   });
   if (error) {
     await logBeaconBrief(admin, {
@@ -323,7 +324,7 @@ export async function writeRelay(admin: Admin, input: WriteRelayInput): Promise<
     ingestion_id: ingestion.id,
     kind: extraction.kind,
     headline: extraction.headline,
-    facts: extraction.facts as unknown as Json,
+    facts: extraction.facts as unknown as JsonColumn,
     timeline: extraction.timeline,
     availability: extraction.availability,
     category_id: refs.categoryId,
@@ -477,7 +478,7 @@ export async function writeRelay(admin: Admin, input: WriteRelayInput): Promise<
     const delayMs = Math.max(0, Math.min(input.discordDelaySeconds ?? 0, 900)) * 1000;
     const { error: qErr } = await admin.from("beacon_brief_queue").insert({
       job_type: "discord_post",
-      payload: payload as unknown as Json,
+      payload: payload as unknown as JsonColumn,
       status: "pending",
       run_after: new Date(Date.now() + delayMs).toISOString(),
     });
@@ -582,7 +583,7 @@ export async function updateRelayText(
     .from("relays")
     .update({
       headline: normalized.headline,
-      facts: normalized.facts as unknown as Json,
+      facts: normalized.facts as unknown as JsonColumn,
       timeline: normalized.timeline,
       status: nextStatus,
       status_reason: grounding.ok ? (nextStatus === "hidden" ? relay.status_reason : null) : "grounding",
@@ -637,7 +638,7 @@ export async function updateRelayText(
       };
       await admin.from("beacon_brief_queue").insert({
         job_type: "discord_patch",
-        payload: payload as unknown as Json,
+        payload: payload as unknown as JsonColumn,
         status: "pending",
         run_after: new Date().toISOString(),
       });
@@ -646,7 +647,7 @@ export async function updateRelayText(
       const payload: QueueJobPayload = { ingestion_id: relay.ingestion_id, relay_id: relayId, role_ids: [] };
       await admin.from("beacon_brief_queue").insert({
         job_type: "discord_post",
-        payload: payload as unknown as Json,
+        payload: payload as unknown as JsonColumn,
         status: "pending",
         run_after: new Date().toISOString(),
       });
@@ -744,7 +745,7 @@ export async function setRelayStatus(
     };
     await admin.from("beacon_brief_queue").insert({
       job_type: "discord_patch",
-      payload: payload as unknown as Json,
+      payload: payload as unknown as JsonColumn,
       status: "pending",
       run_after: new Date().toISOString(),
     });
@@ -754,7 +755,7 @@ export async function setRelayStatus(
         ingestion_id: relay.ingestion_id,
         type: "brief_correction",
         status: "pending",
-        detail: { relay_id: relayId, headline: relay.headline, reason: reason?.trim() ?? "" } as unknown as Json,
+        detail: { relay_id: relayId, headline: relay.headline, reason: reason?.trim() ?? "" } as unknown as JsonColumn,
       });
       if (modErr) {
         await logBeaconBrief(admin, {

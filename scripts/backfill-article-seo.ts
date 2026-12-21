@@ -41,7 +41,7 @@ import { getServiceClient } from "./_supabase";
 import { fetchAllRows } from "../lib/supabase/fetch-all";
 import { loadBeaconBriefSettings } from "../lib/beacon-brief/settings";
 import { runStructuredCall } from "../lib/beacon-brief/ai";
-import type { Json } from "../lib/database.types";
+import type { JsonColumn } from "../lib/json-column";
 
 const TITLE_MIN = 50;
 const TITLE_MAX = 60;
@@ -281,7 +281,7 @@ async function main() {
       ...((row.metadata ?? {}) as Record<string, unknown>),
       seo_backfill_at: now,
       seo_backfill_previous_title: row.title,
-    } as unknown as Json;
+    } as unknown as JsonColumn;
 
     const { error: upErr } = await admin
       .from("articles")

@@ -57,7 +57,8 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database, Json } from "./database.types";
+import type { Database } from "./database.types";
+import type { JsonColumn } from "./json-column";
 import { getSleeperPlayers, type SleeperPlayer } from "./sleeper";
 import { withRetry } from "./supabase/retry";
 import { foldDefenderPosition, IDP_POSITIONS } from "./site";
@@ -517,7 +518,7 @@ export async function runSleeperPlayersSync(
     // not include it in the upsert payload.
     return {
       slug,
-      external_ids: externalIds as unknown as Json,
+      external_ids: externalIds as unknown as JsonColumn,
       first_name: s.first_name,
       last_name: s.last_name,
       position: s.position,
@@ -529,8 +530,8 @@ export async function runSleeperPlayersSync(
       weight_lbs: s.weight_lbs,
       college: s.college,
       years_experience: s.years_experience,
-      metadata: metadata as unknown as Json,
-      source_synced_at: sourceSyncedAt as unknown as Json,
+      metadata: metadata as unknown as JsonColumn,
+      source_synced_at: sourceSyncedAt as unknown as JsonColumn,
       updated_at: now,
     };
   });

@@ -22,6 +22,7 @@ import { revalidateTag } from "next/cache";
 import { after } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/database.types";
+import type { JsonColumn } from "@/lib/json-column";
 import { submitIndexNow } from "@/lib/indexnow";
 import { SITE } from "@/lib/site";
 import {
@@ -710,7 +711,7 @@ async function failOrRetry(
         job_type: job.job_type,
         error: errorMsg,
         attempts,
-      } as unknown as Json,
+      } as unknown as JsonColumn,
     });
     // The moderation row above always gets written; only the email is throttled.
     // One root cause can fail many jobs (the 2026-07-31 X outage failed 30), and
@@ -1720,7 +1721,7 @@ async function closeOrphanedMatchModeration(
       detail: {
         auto_closed: true,
         reason: `no article was written: ${why}`,
-      } as unknown as Json,
+      } as unknown as JsonColumn,
     })
     .eq("ingestion_id", ingestionId)
     .eq("status", "pending")
@@ -2299,7 +2300,7 @@ async function ensureDeletionSweepScheduled(
 
   await admin.from("beacon_brief_queue").insert({
     job_type: "deletion_sweep",
-    payload: {} as unknown as Json,
+    payload: {} as unknown as JsonColumn,
     status: "pending",
     run_after: new Date().toISOString(),
   });

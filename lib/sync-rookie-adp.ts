@@ -32,7 +32,8 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database, Json } from "./database.types";
+import type { Database } from "./database.types";
+import type { JsonColumn } from "./json-column";
 import { parseCsv } from "./csv";
 import { normalizeName } from "./sync-dynastyprocess";
 import { withRetry } from "./supabase/retry";
@@ -236,11 +237,11 @@ export function buildRookieInsert(
     snapshot_date: row.scrapeDate,
     sleeper_player_id: sleeperId,
     player_id: playerId,
-    adp: { [ROOKIE_ADP_KEY]: row.ecr } as unknown as Json,
+    adp: { [ROOKIE_ADP_KEY]: row.ecr } as unknown as JsonColumn,
     projected_pts_ppr: null,
     projected_pts_half_ppr: null,
     projected_pts_std: null,
-    metadata: row.raw as unknown as Json,
+    metadata: row.raw as unknown as JsonColumn,
     updated_at: nowIso,
   };
 }

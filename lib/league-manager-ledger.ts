@@ -27,7 +27,8 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database, Json } from "@/lib/database.types";
+import type { Database } from "@/lib/database.types";
+import type { JsonColumn } from "@/lib/json-column";
 import { coalesce } from "@/lib/request-coalesce";
 import {
   MANAGER_LEDGER_MODEL_VERSION,
@@ -846,16 +847,16 @@ function buildCacheRows(
     draft_rank: team.draftRank,
     scoring_rank: team.scoringRank,
 
-    weeks: team.lineup.weeks as unknown as Json,
+    weeks: team.lineup.weeks as unknown as JsonColumn,
     moves: {
       waivers: team.waivers.best,
       trades: team.trades.moves,
       draftBest: team.draft.best,
       draftWorst: team.draft.worst,
-    } as unknown as Json,
-    graded_weeks: result.gradedWeeks as unknown as Json,
-    gradable_slots: result.gradableSlots as unknown as Json,
-    ungradable_slots: result.ungradableSlots as unknown as Json,
+    } as unknown as JsonColumn,
+    graded_weeks: result.gradedWeeks as unknown as JsonColumn,
+    gradable_slots: result.gradableSlots as unknown as JsonColumn,
+    ungradable_slots: result.ungradableSlots as unknown as JsonColumn,
 
     fingerprint,
     model_version: MANAGER_LEDGER_MODEL_VERSION,

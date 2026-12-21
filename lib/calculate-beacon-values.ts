@@ -26,6 +26,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "./database.types";
+import type { JsonColumn } from "./json-column";
 import { withRetry, chunkUpsert } from "./supabase/retry";
 import { fetchAllRows } from "./supabase/fetch-all";
 import {
@@ -779,7 +780,7 @@ export async function runCalculateBeaconValues(
           baseline_value: p.value,
           pick_value_multiplier: pickMultiplier,
           baseline_metadata: p.metadata,
-        } as Json,
+        } as JsonColumn,
       }));
 
       // Inherit picks into the dynasty-baselined derived formats (KTC publishes
@@ -796,7 +797,7 @@ export async function runCalculateBeaconValues(
           pickInserts.push({
             ...bp,
             format_config_id: dId,
-            metadata: { baseline: "ktc", inherited_from: pi.baselineSlug } as Json,
+            metadata: { baseline: "ktc", inherited_from: pi.baselineSlug } as JsonColumn,
           });
         }
       }
@@ -827,7 +828,7 @@ export async function runCalculateBeaconValues(
             ...(p.metadata as Record<string, Json>),
             pre_manual_value: preManual,
             manual_signals: overrides.map((o) => ({ type: o.type, magnitude: o.magnitude })),
-          } as Json,
+          } as JsonColumn,
         };
       });
 

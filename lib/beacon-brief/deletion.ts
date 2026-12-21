@@ -26,7 +26,8 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database, Json } from "@/lib/database.types";
+import type { Database } from "@/lib/database.types";
+import type { JsonColumn } from "@/lib/json-column";
 import { getXTweetsByIds } from "@/lib/x";
 import { loadRelayForIngestion, setRelayStatus } from "@/lib/relays/write";
 import { logBeaconBrief } from "./ai";
@@ -136,7 +137,7 @@ async function openDeletionModeration(
     detail: {
       detected_at: new Date().toISOString(),
       source_external_id: row.source_external_id,
-    } as unknown as Json,
+    } as unknown as JsonColumn,
   });
   await logBeaconBrief(admin, {
     stage: "deletion_check",
@@ -333,7 +334,7 @@ export async function approveDeletion(
           ingestion_id: mod.ingestion_id,
           target_ingestion_id: mod.ingestion_id,
           retract: true,
-        } as unknown as Json,
+        } as unknown as JsonColumn,
         status: "pending",
         run_after: new Date().toISOString(),
       });

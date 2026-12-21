@@ -34,7 +34,8 @@ import "server-only";
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database, Json } from "@/lib/database.types";
+import type { Database } from "@/lib/database.types";
+import type { JsonColumn } from "@/lib/json-column";
 import { createAdminClient } from "@/lib/supabase/server";
 import { DEFAULT_SITE_LAYOUT, type SiteLayoutSettings } from "./default-settings";
 import { mergeSiteLayout } from "./parse";
@@ -146,7 +147,7 @@ export async function saveSiteLayout(
 ): Promise<SaveSiteLayoutResult> {
   const now = new Date().toISOString();
   const row = {
-    settings: settings as unknown as Json,
+    settings: settings as unknown as JsonColumn,
     updated_at: now,
     updated_by: updatedBy,
   };

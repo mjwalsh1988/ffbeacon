@@ -3,7 +3,7 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { boardTag, signalTag, revalidateProfileCaches } from "@/lib/signal-profile";
-import type { Json } from "@/lib/database.types";
+import type { JsonColumn } from "@/lib/json-column";
 import {
   BOARD_SCOPES,
   MAX_BOARD_NAME_LENGTH,
@@ -551,7 +551,7 @@ export async function saveBoardMeta(
   const update: {
     name?: string;
     tiers_enabled?: boolean;
-    tier_labels?: Json;
+    tier_labels?: JsonColumn;
     community_opt_out?: boolean;
     format_config_id?: string;
     updated_at?: string;
@@ -591,7 +591,7 @@ export async function saveBoardMeta(
       const label = value.trim().slice(0, 40);
       if (label.length > 0) cleanedLabels[key] = label;
     }
-    update.tier_labels = cleanedLabels as unknown as Json;
+    update.tier_labels = cleanedLabels as unknown as JsonColumn;
   }
 
   if (Object.keys(update).length === 0) return { ok: true };

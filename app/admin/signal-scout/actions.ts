@@ -12,7 +12,7 @@ import {
   SIGNAL_SCOUT_SETTINGS_ID,
 } from "@/lib/signal-scout/settings";
 import type { SignalScoutSettings } from "@/lib/signal-scout/types";
-import type { Json } from "@/lib/database.types";
+import type { JsonColumn } from "@/lib/json-column";
 
 /**
  * Admin moderation actions for the Signal Scout Players page (SS-T038). The
@@ -200,7 +200,7 @@ export async function saveSignalScoutSettings(raw: unknown): Promise<ActionResul
   const { error } = await admin.from("signal_scout_settings").upsert(
     {
       id: SIGNAL_SCOUT_SETTINGS_ID,
-      settings: validated.settings as unknown as Json,
+      settings: validated.settings as unknown as JsonColumn,
       updated_by: userId,
       updated_at: new Date().toISOString(),
     },
@@ -248,7 +248,7 @@ export async function resetSignalScoutSettings(): Promise<
   const { error } = await admin.from("signal_scout_settings").upsert(
     {
       id: SIGNAL_SCOUT_SETTINGS_ID,
-      settings: next as unknown as Json,
+      settings: next as unknown as JsonColumn,
       updated_by: userId,
       updated_at: new Date().toISOString(),
     },

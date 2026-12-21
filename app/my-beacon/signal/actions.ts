@@ -13,7 +13,7 @@ import {
   BIO_MAX,
   isSignalAccent,
 } from "@/lib/signal";
-import type { Json } from "@/lib/database.types";
+import type { JsonColumn } from "@/lib/json-column";
 import { isNflTeamCode } from "@/lib/nfl-teams";
 import { signalTag, revalidateProfileCaches } from "@/lib/signal-profile";
 import {
@@ -271,7 +271,7 @@ export async function saveLinks(input: SignalLink[]): Promise<ActionResult> {
   const { error } = await supabase
     .from("signals")
     .update({
-      links: cleaned as unknown as Json,
+      links: cleaned as unknown as JsonColumn,
       updated_at: new Date().toISOString(),
     })
     .eq("user_id", user.id);
@@ -589,7 +589,7 @@ export async function saveLayout(
     .from("signals")
     .update({
       layout,
-      layout_config: serializeLayoutConfig(filtered) as unknown as Json,
+      layout_config: serializeLayoutConfig(filtered) as unknown as JsonColumn,
       updated_at: new Date().toISOString(),
     })
     .eq("user_id", user.id);

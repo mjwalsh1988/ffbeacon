@@ -9,7 +9,8 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database, Json } from "@/lib/database.types";
+import type { Database } from "@/lib/database.types";
+import type { JsonColumn } from "@/lib/json-column";
 import { linkRelayReference } from "@/lib/relays/write";
 
 type Admin = SupabaseClient<Database>;
@@ -52,7 +53,7 @@ export async function resolveReferenceMatch(
             status: "approved",
             resolved_at: new Date().toISOString(),
             resolved_by: resolvedBy,
-            detail: { resolved_ref_id: chosenId, linked_to: "relay" } as unknown as Json,
+            detail: { resolved_ref_id: chosenId, linked_to: "relay" } as unknown as JsonColumn,
           })
           .eq("id", moderationId)
           .eq("status", "pending");
@@ -118,7 +119,7 @@ export async function resolveReferenceMatch(
       status: "approved",
       resolved_at: new Date().toISOString(),
       resolved_by: resolvedBy,
-      detail: { resolved_ref_id: chosenId } as unknown as Json,
+      detail: { resolved_ref_id: chosenId } as unknown as JsonColumn,
     })
     .eq("id", moderationId)
     .eq("status", "pending");

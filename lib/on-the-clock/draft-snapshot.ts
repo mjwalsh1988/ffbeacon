@@ -23,7 +23,8 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database, Json } from "@/lib/database.types";
+import type { Database } from "@/lib/database.types";
+import type { JsonColumn } from "@/lib/json-column";
 import { getAllSleeperTransactions, getSleeperLeague } from "@/lib/sleeper";
 import {
   adpFormatKeyCandidates,
@@ -465,7 +466,7 @@ export async function getOrCreateDraftSnapshot(
       sleeper_adp: pickAdp,
       pick_value_delta: delta,
       value_verdict: verdict,
-      metadata: { threshold_picks: threshold, adp_only: adpOnly } as unknown as Json,
+      metadata: { threshold_picks: threshold, adp_only: adpOnly } as unknown as JsonColumn,
     };
   });
 
@@ -640,12 +641,12 @@ export async function getOrCreateDraftSnapshot(
     adp_snapshot_date: adp.snapshotDate,
     projection_snapshot_date: projectionComputedAt,
     snapshot_confidence: confidence,
-    board: frozenBoard as unknown as Json,
-    draft: cache as unknown as Json,
-    transactions: trades as unknown as Json,
-    awards: awards as unknown as Json,
-    grades: grades as unknown as Json,
-    pulse: (pulse ?? {}) as unknown as Json,
+    board: frozenBoard as unknown as JsonColumn,
+    draft: cache as unknown as JsonColumn,
+    transactions: trades as unknown as JsonColumn,
+    awards: awards as unknown as JsonColumn,
+    grades: grades as unknown as JsonColumn,
+    pulse: (pulse ?? {}) as unknown as JsonColumn,
     snapshot_version: SNAPSHOT_VERSION,
     metadata: {
       threshold_picks: threshold,
@@ -665,7 +666,7 @@ export async function getOrCreateDraftSnapshot(
       value_format_slug: valueFormatSlug,
       value_format_substituted: valueFormatSubstituted,
       using_current_values: usingCurrentValues,
-    } as unknown as Json,
+    } as unknown as JsonColumn,
     updated_at: finalizedAt,
   };
 

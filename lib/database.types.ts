@@ -25,6 +25,7 @@ export type Database = {
           user_agent: string | null;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           address_hash?: string | null;
           country?: string | null;
@@ -80,6 +81,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           cap_refusals?: number;
           created_at?: string;
@@ -151,6 +153,7 @@ export type Database = {
           article_id: string;
           player_id: string;
         };
+        ComputedFields: never;
         Insert: {
           article_id: string;
           player_id: string;
@@ -189,6 +192,7 @@ export type Database = {
           tags: string[] | null;
           title: string | null;
         };
+        ComputedFields: never;
         Insert: {
           article_id: string;
           category_id?: string | null;
@@ -242,6 +246,7 @@ export type Database = {
           article_id: string;
           team_id: string;
         };
+        ComputedFields: never;
         Insert: {
           article_id: string;
           team_id: string;
@@ -280,7 +285,7 @@ export type Database = {
           id: string;
           last_updated: string;
           meta_description: string | null;
-          metadata: Json;
+          metadata: NonNullable<Json>;
           origin: string;
           published_at: string | null;
           schema_jsonld: Json | null;
@@ -293,6 +298,7 @@ export type Database = {
           view_count: number;
           week: number | null;
         };
+        ComputedFields: never;
         Insert: {
           article_type: string;
           author_id?: string | null;
@@ -305,7 +311,7 @@ export type Database = {
           id?: string;
           last_updated?: string;
           meta_description?: string | null;
-          metadata?: Json;
+          metadata?: NonNullable<Json>;
           origin?: string;
           published_at?: string | null;
           schema_jsonld?: Json | null;
@@ -330,7 +336,7 @@ export type Database = {
           id?: string;
           last_updated?: string;
           meta_description?: string | null;
-          metadata?: Json;
+          metadata?: NonNullable<Json>;
           origin?: string;
           published_at?: string | null;
           schema_jsonld?: Json | null;
@@ -370,6 +376,7 @@ export type Database = {
           player_id: string | null;
           rationale: string | null;
         };
+        ComputedFields: never;
         Insert: {
           adjustment_pct: number;
           confidence: number;
@@ -413,6 +420,7 @@ export type Database = {
           suppressed_alerts: number;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           component: string;
           consecutive_failures?: number;
@@ -458,6 +466,7 @@ export type Database = {
           stage: string;
           token_usage: Json | null;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           duration_ms?: number | null;
@@ -506,9 +515,9 @@ export type Database = {
       beacon_brief_moderation: {
         Row: {
           article_id: string | null;
-          candidates: Json;
+          candidates: NonNullable<Json>;
           created_at: string;
-          detail: Json;
+          detail: NonNullable<Json>;
           id: string;
           ingestion_id: string | null;
           queue_job_id: string | null;
@@ -518,11 +527,12 @@ export type Database = {
           status: string;
           type: string;
         };
+        ComputedFields: never;
         Insert: {
           article_id?: string | null;
-          candidates?: Json;
+          candidates?: NonNullable<Json>;
           created_at?: string;
-          detail?: Json;
+          detail?: NonNullable<Json>;
           id?: string;
           ingestion_id?: string | null;
           queue_job_id?: string | null;
@@ -534,9 +544,9 @@ export type Database = {
         };
         Update: {
           article_id?: string | null;
-          candidates?: Json;
+          candidates?: NonNullable<Json>;
           created_at?: string;
-          detail?: Json;
+          detail?: NonNullable<Json>;
           id?: string;
           ingestion_id?: string | null;
           queue_job_id?: string | null;
@@ -577,18 +587,19 @@ export type Database = {
           id: string;
           job_type: string;
           last_error: string | null;
-          payload: Json;
+          payload: NonNullable<Json>;
           run_after: string;
           status: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           attempts?: number;
           created_at?: string;
           id?: string;
           job_type: string;
           last_error?: string | null;
-          payload?: Json;
+          payload?: NonNullable<Json>;
           run_after?: string;
           status?: string;
           updated_at?: string;
@@ -599,7 +610,7 @@ export type Database = {
           id?: string;
           job_type?: string;
           last_error?: string | null;
-          payload?: Json;
+          payload?: NonNullable<Json>;
           run_after?: string;
           status?: string;
           updated_at?: string;
@@ -610,15 +621,16 @@ export type Database = {
         Row: {
           created_at: string;
           created_by: string;
-          descriptor: Json;
+          descriptor: NonNullable<Json>;
           descriptor_hash: string;
           id: string;
           label: string | null;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           created_by: string;
-          descriptor: Json;
+          descriptor: NonNullable<Json>;
           descriptor_hash: string;
           id?: string;
           label?: string | null;
@@ -626,7 +638,7 @@ export type Database = {
         Update: {
           created_at?: string;
           created_by?: string;
-          descriptor?: Json;
+          descriptor?: NonNullable<Json>;
           descriptor_hash?: string;
           id?: string;
           label?: string | null;
@@ -637,21 +649,22 @@ export type Database = {
         Row: {
           computed_at: string;
           descriptor_hash: string;
-          payload: Json;
+          payload: NonNullable<Json>;
           run_id: string;
           source_slug: string;
         };
+        ComputedFields: never;
         Insert: {
           computed_at?: string;
           descriptor_hash: string;
-          payload: Json;
+          payload: NonNullable<Json>;
           run_id: string;
           source_slug: string;
         };
         Update: {
           computed_at?: string;
           descriptor_hash?: string;
-          payload?: Json;
+          payload?: NonNullable<Json>;
           run_id?: string;
           source_slug?: string;
         };
@@ -666,6 +679,7 @@ export type Database = {
           updated_at: string;
           updated_by: string | null;
         };
+        ComputedFields: never;
         Insert: {
           baseline_format_config_id?: string | null;
           format_config_id: string;
@@ -718,6 +732,7 @@ export type Database = {
           silent: boolean;
           target: string;
         };
+        ComputedFields: never;
         Insert: {
           adjustment_type: string;
           created_at?: string;
@@ -775,7 +790,7 @@ export type Database = {
         Row: {
           activated_at: string | null;
           created_by: string | null;
-          diagnostics: Json;
+          diagnostics: NonNullable<Json>;
           expected_sources: string[];
           format_config_id: string;
           generated_at: string;
@@ -786,10 +801,11 @@ export type Database = {
           superseded_at: string | null;
           version: number;
         };
+        ComputedFields: never;
         Insert: {
           activated_at?: string | null;
           created_by?: string | null;
-          diagnostics?: Json;
+          diagnostics?: NonNullable<Json>;
           expected_sources?: string[];
           format_config_id: string;
           generated_at?: string;
@@ -803,7 +819,7 @@ export type Database = {
         Update: {
           activated_at?: string | null;
           created_by?: string | null;
-          diagnostics?: Json;
+          diagnostics?: NonNullable<Json>;
           expected_sources?: string[];
           format_config_id?: string;
           generated_at?: string;
@@ -832,9 +848,10 @@ export type Database = {
           label: string;
           updated_at: string;
           updated_by: string | null;
-          value: Json;
+          value: NonNullable<Json>;
           value_type: string;
         };
+        ComputedFields: never;
         Insert: {
           category: string;
           description?: string | null;
@@ -842,7 +859,7 @@ export type Database = {
           label: string;
           updated_at?: string;
           updated_by?: string | null;
-          value: Json;
+          value: NonNullable<Json>;
           value_type: string;
         };
         Update: {
@@ -852,7 +869,7 @@ export type Database = {
           label?: string;
           updated_at?: string;
           updated_by?: string | null;
-          value?: Json;
+          value?: NonNullable<Json>;
           value_type?: string;
         };
         Relationships: [];
@@ -862,18 +879,19 @@ export type Database = {
           confidence_cap: number;
           id: string;
           is_enabled: boolean;
-          params: Json;
+          params: NonNullable<Json>;
           signal_type: string;
           source_slug: string | null;
           updated_at: string;
           updated_by: string | null;
           weight: number;
         };
+        ComputedFields: never;
         Insert: {
           confidence_cap?: number;
           id?: string;
           is_enabled?: boolean;
-          params?: Json;
+          params?: NonNullable<Json>;
           signal_type: string;
           source_slug?: string | null;
           updated_at?: string;
@@ -884,7 +902,7 @@ export type Database = {
           confidence_cap?: number;
           id?: string;
           is_enabled?: boolean;
-          params?: Json;
+          params?: NonNullable<Json>;
           signal_type?: string;
           source_slug?: string | null;
           updated_at?: string;
@@ -895,21 +913,22 @@ export type Database = {
       };
       beacon_stat_profiles: {
         Row: {
-          components: Json;
+          components: NonNullable<Json>;
           games: number | null;
           player_id: string;
           recency: Json | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
-          components?: Json;
+          components?: NonNullable<Json>;
           games?: number | null;
           player_id: string;
           recency?: Json | null;
           updated_at?: string;
         };
         Update: {
-          components?: Json;
+          components?: NonNullable<Json>;
           games?: number | null;
           player_id?: string;
           recency?: Json | null;
@@ -935,6 +954,7 @@ export type Database = {
           updated_at: string;
           updated_by: string | null;
         };
+        ComputedFields: never;
         Insert: {
           ceiling: number;
           floor: number;
@@ -969,6 +989,7 @@ export type Database = {
           reference_scaled: number;
           version_id: string;
         };
+        ComputedFields: never;
         Insert: {
           player_id: string;
           reference_scaled: number;
@@ -1012,6 +1033,7 @@ export type Database = {
           status: string;
           weights_snapshot: Json | null;
         };
+        ComputedFields: never;
         Insert: {
           ai_calls?: number | null;
           error?: string | null;
@@ -1060,6 +1082,7 @@ export type Database = {
           submitted_user_id: string | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           admin_note?: string | null;
           created_at?: string;
@@ -1112,6 +1135,7 @@ export type Database = {
           source: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           alias: string;
           alias_kind?: string;
@@ -1161,6 +1185,7 @@ export type Database = {
           source_slug: string | null;
           user_id: string | null;
         };
+        ComputedFields: never;
         Insert: {
           actor_hash?: string | null;
           capability_id?: string | null;
@@ -1198,19 +1223,20 @@ export type Database = {
       beam_settings: {
         Row: {
           id: string;
-          settings: Json;
+          settings: NonNullable<Json>;
           updated_at: string;
           updated_by: string | null;
         };
+        ComputedFields: never;
         Insert: {
           id: string;
-          settings?: Json;
+          settings?: NonNullable<Json>;
           updated_at?: string;
           updated_by?: string | null;
         };
         Update: {
           id?: string;
-          settings?: Json;
+          settings?: NonNullable<Json>;
           updated_at?: string;
           updated_by?: string | null;
         };
@@ -1223,7 +1249,7 @@ export type Database = {
           created_at: string;
           discord_posted_at: string | null;
           draft_model: string | null;
-          draft_payload: Json;
+          draft_payload: NonNullable<Json>;
           draft_run_id: string | null;
           draft_source: string;
           id: string;
@@ -1231,22 +1257,23 @@ export type Database = {
           period_start: string;
           relay_count: number;
           relay_ids: string[];
-          research_log: Json;
+          research_log: NonNullable<Json>;
           review_notes: string | null;
           reviewed_at: string | null;
           reviewed_by: string | null;
           season: string;
           title_choice: number | null;
-          validation_report: Json;
+          validation_report: NonNullable<Json>;
           week: number | null;
         };
+        ComputedFields: never;
         Insert: {
           article_id: string;
           cadence: string;
           created_at?: string;
           discord_posted_at?: string | null;
           draft_model?: string | null;
-          draft_payload: Json;
+          draft_payload: NonNullable<Json>;
           draft_run_id?: string | null;
           draft_source: string;
           id?: string;
@@ -1254,13 +1281,13 @@ export type Database = {
           period_start: string;
           relay_count?: number;
           relay_ids?: string[];
-          research_log?: Json;
+          research_log?: NonNullable<Json>;
           review_notes?: string | null;
           reviewed_at?: string | null;
           reviewed_by?: string | null;
           season: string;
           title_choice?: number | null;
-          validation_report?: Json;
+          validation_report?: NonNullable<Json>;
           week?: number | null;
         };
         Update: {
@@ -1269,7 +1296,7 @@ export type Database = {
           created_at?: string;
           discord_posted_at?: string | null;
           draft_model?: string | null;
-          draft_payload?: Json;
+          draft_payload?: NonNullable<Json>;
           draft_run_id?: string | null;
           draft_source?: string;
           id?: string;
@@ -1277,13 +1304,13 @@ export type Database = {
           period_start?: string;
           relay_count?: number;
           relay_ids?: string[];
-          research_log?: Json;
+          research_log?: NonNullable<Json>;
           review_notes?: string | null;
           reviewed_at?: string | null;
           reviewed_by?: string | null;
           season?: string;
           title_choice?: number | null;
-          validation_report?: Json;
+          validation_report?: NonNullable<Json>;
           week?: number | null;
         };
         Relationships: [
@@ -1300,21 +1327,22 @@ export type Database = {
         Row: {
           created_at: string;
           id: string;
-          settings: Json;
+          settings: NonNullable<Json>;
           updated_at: string;
           updated_by: string | null;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: string;
-          settings: Json;
+          settings: NonNullable<Json>;
           updated_at?: string;
           updated_by?: string | null;
         };
         Update: {
           created_at?: string;
           id?: string;
-          settings?: Json;
+          settings?: NonNullable<Json>;
           updated_at?: string;
           updated_by?: string | null;
         };
@@ -1335,6 +1363,7 @@ export type Database = {
           updated_at: string;
           watermark_at: string;
         };
+        ComputedFields: never;
         Insert: {
           added_by?: string | null;
           created_at?: string;
@@ -1384,6 +1413,7 @@ export type Database = {
           previous_built_at: string | null;
           published: boolean;
         };
+        ComputedFields: never;
         Insert: {
           built_at?: string;
           eligible_accounts?: number;
@@ -1427,6 +1457,7 @@ export type Database = {
           previous_rank: number | null;
           strength: number;
         };
+        ComputedFields: never;
         Insert: {
           boards_count: number;
           built_at?: string;
@@ -1487,6 +1518,7 @@ export type Database = {
           starts_at: string | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           amount_off_cents?: number | null;
           code: string;
@@ -1545,6 +1577,7 @@ export type Database = {
           started_at: string;
           status: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           duration_ms?: number | null;
@@ -1579,6 +1612,7 @@ export type Database = {
           updated_at: string;
           url: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           created_by?: string | null;
@@ -1617,6 +1651,7 @@ export type Database = {
           surface: string | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           amount_total_cents: number;
           attempts?: number;
@@ -1669,6 +1704,7 @@ export type Database = {
           player_pool: string;
           season: number;
         };
+        ComputedFields: never;
         Insert: {
           adp: number;
           adp_median: number;
@@ -1715,7 +1751,7 @@ export type Database = {
           draft_slot: number | null;
           first_seen_at: string;
           id: string;
-          metadata: Json;
+          metadata: NonNullable<Json>;
           observation_gap_ms: number | null;
           pick_no: number;
           picked_by: string | null;
@@ -1726,12 +1762,13 @@ export type Database = {
           sleeper_player_id: string | null;
           was_autopick: boolean | null;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           draft_slot?: number | null;
           first_seen_at?: string;
           id?: string;
-          metadata?: Json;
+          metadata?: NonNullable<Json>;
           observation_gap_ms?: number | null;
           pick_no: number;
           picked_by?: string | null;
@@ -1747,7 +1784,7 @@ export type Database = {
           draft_slot?: number | null;
           first_seen_at?: string;
           id?: string;
-          metadata?: Json;
+          metadata?: NonNullable<Json>;
           observation_gap_ms?: number | null;
           pick_no?: number;
           picked_by?: string | null;
@@ -1766,19 +1803,20 @@ export type Database = {
           created_at: string;
           format_config_id: string;
           id: string;
-          metadata: Json;
+          metadata: NonNullable<Json>;
           pick_position: string;
           round: number;
           season: number;
           source: string;
           value: number;
         };
+        ComputedFields: never;
         Insert: {
           captured_at?: string;
           created_at?: string;
           format_config_id: string;
           id?: string;
-          metadata?: Json;
+          metadata?: NonNullable<Json>;
           pick_position: string;
           round: number;
           season: number;
@@ -1790,7 +1828,7 @@ export type Database = {
           created_at?: string;
           format_config_id?: string;
           id?: string;
-          metadata?: Json;
+          metadata?: NonNullable<Json>;
           pick_position?: string;
           round?: number;
           season?: number;
@@ -1825,7 +1863,7 @@ export type Database = {
           id: string;
           ingest_source: string;
           is_keeper: boolean;
-          metadata: Json;
+          metadata: NonNullable<Json>;
           pick_no: number;
           picked_by: string | null;
           player_id: string | null;
@@ -1840,6 +1878,7 @@ export type Database = {
           teams: number | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           draft_slot?: number | null;
@@ -1850,7 +1889,7 @@ export type Database = {
           id?: string;
           ingest_source: string;
           is_keeper?: boolean;
-          metadata?: Json;
+          metadata?: NonNullable<Json>;
           pick_no: number;
           picked_by?: string | null;
           player_id?: string | null;
@@ -1875,7 +1914,7 @@ export type Database = {
           id?: string;
           ingest_source?: string;
           is_keeper?: boolean;
-          metadata?: Json;
+          metadata?: NonNullable<Json>;
           pick_no?: number;
           picked_by?: string | null;
           player_id?: string | null;
@@ -1903,19 +1942,20 @@ export type Database = {
       draft_value_settings: {
         Row: {
           id: string;
-          settings: Json;
+          settings: NonNullable<Json>;
           updated_at: string;
           updated_by: string | null;
         };
+        ComputedFields: never;
         Insert: {
           id: string;
-          settings?: Json;
+          settings?: NonNullable<Json>;
           updated_at?: string;
           updated_by?: string | null;
         };
         Update: {
           id?: string;
-          settings?: Json;
+          settings?: NonNullable<Json>;
           updated_at?: string;
           updated_by?: string | null;
         };
@@ -1949,6 +1989,7 @@ export type Database = {
           value_gap: number | null;
           verdict: string;
         };
+        ComputedFields: never;
         Insert: {
           availability?: number | null;
           beacon_pick?: number | null;
@@ -2017,21 +2058,22 @@ export type Database = {
         Row: {
           created_at: string;
           id: string;
-          settings: Json;
+          settings: NonNullable<Json>;
           updated_at: string;
           updated_by: string | null;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: string;
-          settings: Json;
+          settings: NonNullable<Json>;
           updated_at?: string;
           updated_by?: string | null;
         };
         Update: {
           created_at?: string;
           id?: string;
-          settings?: Json;
+          settings?: NonNullable<Json>;
           updated_at?: string;
           updated_by?: string | null;
         };
@@ -2062,6 +2104,7 @@ export type Database = {
           superflex: string;
           zero_share: number;
         };
+        ComputedFields: never;
         Insert: {
           bidders: string;
           built_at?: string;
@@ -2128,6 +2171,7 @@ export type Database = {
           week: number;
           winning_pct: number;
         };
+        ComputedFields: never;
         Insert: {
           alive_fraction?: number | null;
           bidder_count: number;
@@ -2187,6 +2231,7 @@ export type Database = {
           updated_at: string;
           watermark: string | null;
         };
+        ComputedFields: never;
         Insert: {
           current_season?: number | null;
           id?: string;
@@ -2240,6 +2285,7 @@ export type Database = {
           slug: string;
           te_premium_bonus: number;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           display_name: string;
@@ -2283,6 +2329,7 @@ export type Database = {
           page_id: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           body: string;
           created_at?: string;
@@ -2328,6 +2375,7 @@ export type Database = {
           title: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           description?: string | null;
@@ -2365,6 +2413,7 @@ export type Database = {
           submitted_user_id: string | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           email?: string | null;
@@ -2427,6 +2476,7 @@ export type Database = {
           season: number;
           team_code: string | null;
         };
+        ComputedFields: never;
         Insert: {
           games?: number;
           history_player_id: string;
@@ -2493,6 +2543,7 @@ export type Database = {
           season: number;
           team_code: string;
         };
+        ComputedFields: never;
         Insert: {
           franchise_key?: string | null;
           history_player_id: string;
@@ -2560,6 +2611,7 @@ export type Database = {
           sleeper_id: string | null;
           synced_at: string;
         };
+        ComputedFields: never;
         Insert: {
           all_pro?: number;
           birth_date?: string | null;
@@ -2658,12 +2710,13 @@ export type Database = {
           observed_from: string | null;
           occurred_at: string;
           occurred_at_precision: string;
-          payload: Json;
+          payload: NonNullable<Json>;
           player_ids: string[];
           roster_ids: number[];
           season: number | null;
           week: number | null;
         };
+        ComputedFields: never;
         Insert: {
           category: string;
           created_at?: string;
@@ -2675,7 +2728,7 @@ export type Database = {
           observed_from?: string | null;
           occurred_at: string;
           occurred_at_precision?: string;
-          payload?: Json;
+          payload?: NonNullable<Json>;
           player_ids?: string[];
           roster_ids?: number[];
           season?: number | null;
@@ -2692,7 +2745,7 @@ export type Database = {
           observed_from?: string | null;
           occurred_at?: string;
           occurred_at_precision?: string;
-          payload?: Json;
+          payload?: NonNullable<Json>;
           player_ids?: string[];
           roster_ids?: number[];
           season?: number | null;
@@ -2719,8 +2772,9 @@ export type Database = {
           roster_id: number;
           season: string;
           source: string;
-          view: Json;
+          view: NonNullable<Json>;
         };
+        ComputedFields: never;
         Insert: {
           fingerprint: string;
           format_config_id: string;
@@ -2731,7 +2785,7 @@ export type Database = {
           roster_id: number;
           season: string;
           source: string;
-          view: Json;
+          view: NonNullable<Json>;
         };
         Update: {
           fingerprint?: string;
@@ -2743,7 +2797,7 @@ export type Database = {
           roster_id?: number;
           season?: string;
           source?: string;
-          view?: Json;
+          view?: NonNullable<Json>;
         };
         Relationships: [
           {
@@ -2766,21 +2820,22 @@ export type Database = {
         Row: {
           created_at: string;
           id: string;
-          settings: Json;
+          settings: NonNullable<Json>;
           updated_at: string;
           updated_by: string | null;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: string;
-          settings: Json;
+          settings: NonNullable<Json>;
           updated_at?: string;
           updated_by?: string | null;
         };
         Update: {
           created_at?: string;
           id?: string;
-          settings?: Json;
+          settings?: NonNullable<Json>;
           updated_at?: string;
           updated_by?: string | null;
         };
@@ -2794,6 +2849,7 @@ export type Database = {
           requested_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           completed_at?: string | null;
           id?: string;
@@ -2816,30 +2872,31 @@ export type Database = {
           draft_order: Json | null;
           id: string;
           league_id: string;
-          metadata: Json;
+          metadata: NonNullable<Json>;
           pick_capture_attempts: number;
           picks_captured_at: string | null;
           season: number;
           settings: Json | null;
           sleeper_draft_id: string;
-          slot_to_roster_id: Json;
+          slot_to_roster_id: NonNullable<Json>;
           start_time: string | null;
           status: string | null;
           type: string | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           draft_order?: Json | null;
           id?: string;
           league_id: string;
-          metadata?: Json;
+          metadata?: NonNullable<Json>;
           pick_capture_attempts?: number;
           picks_captured_at?: string | null;
           season: number;
           settings?: Json | null;
           sleeper_draft_id: string;
-          slot_to_roster_id?: Json;
+          slot_to_roster_id?: NonNullable<Json>;
           start_time?: string | null;
           status?: string | null;
           type?: string | null;
@@ -2850,13 +2907,13 @@ export type Database = {
           draft_order?: Json | null;
           id?: string;
           league_id?: string;
-          metadata?: Json;
+          metadata?: NonNullable<Json>;
           pick_capture_attempts?: number;
           picks_captured_at?: string | null;
           season?: number;
           settings?: Json | null;
           sleeper_draft_id?: string;
-          slot_to_roster_id?: Json;
+          slot_to_roster_id?: NonNullable<Json>;
           start_time?: string | null;
           status?: string | null;
           type?: string | null;
@@ -2887,13 +2944,13 @@ export type Database = {
           efficiency_rank: number | null;
           fingerprint: string;
           generated_at: string;
-          gradable_slots: Json;
-          graded_weeks: Json;
+          gradable_slots: NonNullable<Json>;
+          graded_weeks: NonNullable<Json>;
           id: string;
           league_id: string;
           lineup_efficiency: number | null;
           model_version: string;
-          moves: Json;
+          moves: NonNullable<Json>;
           optimal_points: number;
           points_left: number;
           scoring_rank: number | null;
@@ -2906,7 +2963,7 @@ export type Database = {
           trade_points_in: number;
           trade_points_out: number;
           trade_rank: number | null;
-          ungradable_slots: Json;
+          ungradable_slots: NonNullable<Json>;
           waiver_faab_spent: number | null;
           waiver_hits: number;
           waiver_moves: number;
@@ -2914,11 +2971,12 @@ export type Database = {
           waiver_points_per_dollar: number | null;
           waiver_points_started: number;
           waiver_rank: number | null;
-          weeks: Json;
+          weeks: NonNullable<Json>;
           weeks_graded: number;
           weeks_with_ungraded_slots: number;
           wins_left_on_bench: number;
         };
+        ComputedFields: never;
         Insert: {
           actual_losses?: number;
           actual_ties?: number;
@@ -2933,13 +2991,13 @@ export type Database = {
           efficiency_rank?: number | null;
           fingerprint: string;
           generated_at?: string;
-          gradable_slots?: Json;
-          graded_weeks?: Json;
+          gradable_slots?: NonNullable<Json>;
+          graded_weeks?: NonNullable<Json>;
           id?: string;
           league_id: string;
           lineup_efficiency?: number | null;
           model_version?: string;
-          moves?: Json;
+          moves?: NonNullable<Json>;
           optimal_points?: number;
           points_left?: number;
           scoring_rank?: number | null;
@@ -2952,7 +3010,7 @@ export type Database = {
           trade_points_in?: number;
           trade_points_out?: number;
           trade_rank?: number | null;
-          ungradable_slots?: Json;
+          ungradable_slots?: NonNullable<Json>;
           waiver_faab_spent?: number | null;
           waiver_hits?: number;
           waiver_moves?: number;
@@ -2960,7 +3018,7 @@ export type Database = {
           waiver_points_per_dollar?: number | null;
           waiver_points_started?: number;
           waiver_rank?: number | null;
-          weeks?: Json;
+          weeks?: NonNullable<Json>;
           weeks_graded?: number;
           weeks_with_ungraded_slots?: number;
           wins_left_on_bench?: number;
@@ -2979,13 +3037,13 @@ export type Database = {
           efficiency_rank?: number | null;
           fingerprint?: string;
           generated_at?: string;
-          gradable_slots?: Json;
-          graded_weeks?: Json;
+          gradable_slots?: NonNullable<Json>;
+          graded_weeks?: NonNullable<Json>;
           id?: string;
           league_id?: string;
           lineup_efficiency?: number | null;
           model_version?: string;
-          moves?: Json;
+          moves?: NonNullable<Json>;
           optimal_points?: number;
           points_left?: number;
           scoring_rank?: number | null;
@@ -2998,7 +3056,7 @@ export type Database = {
           trade_points_in?: number;
           trade_points_out?: number;
           trade_rank?: number | null;
-          ungradable_slots?: Json;
+          ungradable_slots?: NonNullable<Json>;
           waiver_faab_spent?: number | null;
           waiver_hits?: number;
           waiver_moves?: number;
@@ -3006,7 +3064,7 @@ export type Database = {
           waiver_points_per_dollar?: number | null;
           waiver_points_started?: number;
           waiver_rank?: number | null;
-          weeks?: Json;
+          weeks?: NonNullable<Json>;
           weeks_graded?: number;
           weeks_with_ungraded_slots?: number;
           wins_left_on_bench?: number;
@@ -3028,29 +3086,30 @@ export type Database = {
           league_id: string;
           matchup_id: number | null;
           metadata: Json | null;
-          player_ids: Json;
-          player_points: Json;
+          player_ids: NonNullable<Json>;
+          player_points: NonNullable<Json>;
           points: number;
           season: number;
           sleeper_roster_id: number;
-          starter_ids: Json;
-          starter_points: Json;
+          starter_ids: NonNullable<Json>;
+          starter_points: NonNullable<Json>;
           synced_at: string;
           week: number;
         };
+        ComputedFields: never;
         Insert: {
           id?: string;
           is_final?: boolean;
           league_id: string;
           matchup_id?: number | null;
           metadata?: Json | null;
-          player_ids?: Json;
-          player_points?: Json;
+          player_ids?: NonNullable<Json>;
+          player_points?: NonNullable<Json>;
           points?: number;
           season: number;
           sleeper_roster_id: number;
-          starter_ids?: Json;
-          starter_points?: Json;
+          starter_ids?: NonNullable<Json>;
+          starter_points?: NonNullable<Json>;
           synced_at?: string;
           week: number;
         };
@@ -3060,13 +3119,13 @@ export type Database = {
           league_id?: string;
           matchup_id?: number | null;
           metadata?: Json | null;
-          player_ids?: Json;
-          player_points?: Json;
+          player_ids?: NonNullable<Json>;
+          player_points?: NonNullable<Json>;
           points?: number;
           season?: number;
           sleeper_roster_id?: number;
-          starter_ids?: Json;
-          starter_points?: Json;
+          starter_ids?: NonNullable<Json>;
+          starter_points?: NonNullable<Json>;
           synced_at?: string;
           week?: number;
         };
@@ -3084,7 +3143,7 @@ export type Database = {
         Row: {
           avg_seated_points: number | null;
           cliff_rank: number | null;
-          curve: Json;
+          curve: NonNullable<Json>;
           deficit: number | null;
           fingerprint: string;
           from_week: number;
@@ -3100,12 +3159,13 @@ export type Database = {
           through_week: number;
           war_at_demand: number | null;
           war_rank_1: number | null;
-          weekly_diagnostics: Json;
+          weekly_diagnostics: NonNullable<Json>;
         };
+        ComputedFields: never;
         Insert: {
           avg_seated_points?: number | null;
           cliff_rank?: number | null;
-          curve?: Json;
+          curve?: NonNullable<Json>;
           deficit?: number | null;
           fingerprint: string;
           from_week: number;
@@ -3121,12 +3181,12 @@ export type Database = {
           through_week: number;
           war_at_demand?: number | null;
           war_rank_1?: number | null;
-          weekly_diagnostics?: Json;
+          weekly_diagnostics?: NonNullable<Json>;
         };
         Update: {
           avg_seated_points?: number | null;
           cliff_rank?: number | null;
-          curve?: Json;
+          curve?: NonNullable<Json>;
           deficit?: number | null;
           fingerprint?: string;
           from_week?: number;
@@ -3142,7 +3202,7 @@ export type Database = {
           through_week?: number;
           war_at_demand?: number | null;
           war_rank_1?: number | null;
-          weekly_diagnostics?: Json;
+          weekly_diagnostics?: NonNullable<Json>;
         };
         Relationships: [
           {
@@ -3159,8 +3219,8 @@ export type Database = {
           bye_odds: number | null;
           chop_odds_this_week: number | null;
           chopped: boolean;
-          components: Json;
-          drivers: Json;
+          components: NonNullable<Json>;
+          drivers: NonNullable<Json>;
           expected_points_per_week: number | null;
           expected_points_stdev: number | null;
           expected_weeks_alive: number | null;
@@ -3196,14 +3256,15 @@ export type Database = {
           survive_all_odds: number | null;
           through_week: number;
           title_odds: number | null;
-          weekly: Json;
+          weekly: NonNullable<Json>;
         };
+        ComputedFields: never;
         Insert: {
           bye_odds?: number | null;
           chop_odds_this_week?: number | null;
           chopped?: boolean;
-          components?: Json;
-          drivers?: Json;
+          components?: NonNullable<Json>;
+          drivers?: NonNullable<Json>;
           expected_points_per_week?: number | null;
           expected_points_stdev?: number | null;
           expected_weeks_alive?: number | null;
@@ -3239,14 +3300,14 @@ export type Database = {
           survive_all_odds?: number | null;
           through_week?: number;
           title_odds?: number | null;
-          weekly?: Json;
+          weekly?: NonNullable<Json>;
         };
         Update: {
           bye_odds?: number | null;
           chop_odds_this_week?: number | null;
           chopped?: boolean;
-          components?: Json;
-          drivers?: Json;
+          components?: NonNullable<Json>;
+          drivers?: NonNullable<Json>;
           expected_points_per_week?: number | null;
           expected_points_stdev?: number | null;
           expected_weeks_alive?: number | null;
@@ -3282,7 +3343,7 @@ export type Database = {
           survive_all_odds?: number | null;
           through_week?: number;
           title_odds?: number | null;
-          weekly?: Json;
+          weekly?: NonNullable<Json>;
         };
         Relationships: [
           {
@@ -3305,21 +3366,22 @@ export type Database = {
         Row: {
           created_at: string;
           id: string;
-          settings: Json;
+          settings: NonNullable<Json>;
           updated_at: string;
           updated_by: string | null;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: string;
-          settings: Json;
+          settings: NonNullable<Json>;
           updated_at?: string;
           updated_by?: string | null;
         };
         Update: {
           created_at?: string;
           id?: string;
-          settings?: Json;
+          settings?: NonNullable<Json>;
           updated_at?: string;
           updated_by?: string | null;
         };
@@ -3334,13 +3396,14 @@ export type Database = {
           league_id: string;
           overall_rank: number | null;
           picks_value: number;
-          positional_breakdowns: Json;
+          positional_breakdowns: NonNullable<Json>;
           roster_id: string;
           source: string;
           starter_rank: number | null;
           starter_value: number;
           total_value: number;
         };
+        ComputedFields: never;
         Insert: {
           bench_value?: number;
           format_config_id: string;
@@ -3349,7 +3412,7 @@ export type Database = {
           league_id: string;
           overall_rank?: number | null;
           picks_value?: number;
-          positional_breakdowns?: Json;
+          positional_breakdowns?: NonNullable<Json>;
           roster_id: string;
           source: string;
           starter_rank?: number | null;
@@ -3364,7 +3427,7 @@ export type Database = {
           league_id?: string;
           overall_rank?: number | null;
           picks_value?: number;
-          positional_breakdowns?: Json;
+          positional_breakdowns?: NonNullable<Json>;
           roster_id?: string;
           source?: string;
           starter_rank?: number | null;
@@ -3409,6 +3472,7 @@ export type Database = {
           triggered_by_user_id: string | null;
           triggered_via: string | null;
         };
+        ComputedFields: never;
         Insert: {
           last_attempt_at?: string;
           league_id: string;
@@ -3449,6 +3513,7 @@ export type Database = {
           webhook_id: string | null;
           week: number | null;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           dedupe_key: string;
@@ -3504,21 +3569,22 @@ export type Database = {
         Row: {
           created_at: string;
           id: string;
-          settings: Json;
+          settings: NonNullable<Json>;
           updated_at: string;
           updated_by: string | null;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: string;
-          settings: Json;
+          settings: NonNullable<Json>;
           updated_at?: string;
           updated_by?: string | null;
         };
         Update: {
           created_at?: string;
           id?: string;
-          settings?: Json;
+          settings?: NonNullable<Json>;
           updated_at?: string;
           updated_by?: string | null;
         };
@@ -3526,15 +3592,16 @@ export type Database = {
       };
       league_roster_age_history: {
         Row: {
-          ages: Json;
+          ages: NonNullable<Json>;
           as_of_day: string;
           id: string;
           league_id: string;
           roster_id: number;
           season: string;
         };
+        ComputedFields: never;
         Insert: {
-          ages: Json;
+          ages: NonNullable<Json>;
           as_of_day: string;
           id?: string;
           league_id: string;
@@ -3542,7 +3609,7 @@ export type Database = {
           season: string;
         };
         Update: {
-          ages?: Json;
+          ages?: NonNullable<Json>;
           as_of_day?: string;
           id?: string;
           league_id?: string;
@@ -3566,6 +3633,7 @@ export type Database = {
           released_at: string | null;
           sleeper_league_id: string | null;
         };
+        ComputedFields: never;
         Insert: {
           actor_key: string;
           claimed_at?: string;
@@ -3599,6 +3667,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           attempts?: number;
           created_at?: string;
@@ -3659,6 +3728,7 @@ export type Database = {
           id: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           held_until?: string;
           holder?: string | null;
@@ -3675,57 +3745,58 @@ export type Database = {
       };
       league_transactions: {
         Row: {
-          adds: Json;
+          adds: NonNullable<Json>;
           created_at: string;
           created_at_sleeper: string | null;
-          draft_picks: Json;
-          drops: Json;
+          draft_picks: NonNullable<Json>;
+          drops: NonNullable<Json>;
           id: string;
           league_id: string;
-          metadata: Json;
-          roster_ids: Json;
+          metadata: NonNullable<Json>;
+          roster_ids: NonNullable<Json>;
           season: number | null;
           sleeper_transaction_id: string;
           status: string | null;
           type: string;
           updated_at: string;
-          waiver_budget: Json;
+          waiver_budget: NonNullable<Json>;
           week: number | null;
         };
+        ComputedFields: never;
         Insert: {
-          adds?: Json;
+          adds?: NonNullable<Json>;
           created_at?: string;
           created_at_sleeper?: string | null;
-          draft_picks?: Json;
-          drops?: Json;
+          draft_picks?: NonNullable<Json>;
+          drops?: NonNullable<Json>;
           id?: string;
           league_id: string;
-          metadata?: Json;
-          roster_ids?: Json;
+          metadata?: NonNullable<Json>;
+          roster_ids?: NonNullable<Json>;
           season?: number | null;
           sleeper_transaction_id: string;
           status?: string | null;
           type: string;
           updated_at?: string;
-          waiver_budget?: Json;
+          waiver_budget?: NonNullable<Json>;
           week?: number | null;
         };
         Update: {
-          adds?: Json;
+          adds?: NonNullable<Json>;
           created_at?: string;
           created_at_sleeper?: string | null;
-          draft_picks?: Json;
-          drops?: Json;
+          draft_picks?: NonNullable<Json>;
+          drops?: NonNullable<Json>;
           id?: string;
           league_id?: string;
-          metadata?: Json;
-          roster_ids?: Json;
+          metadata?: NonNullable<Json>;
+          roster_ids?: NonNullable<Json>;
           season?: number | null;
           sleeper_transaction_id?: string;
           status?: string | null;
           type?: string;
           updated_at?: string;
-          waiver_budget?: Json;
+          waiver_budget?: NonNullable<Json>;
           week?: number | null;
         };
         Relationships: [
@@ -3747,11 +3818,12 @@ export type Database = {
           is_commissioner: boolean;
           is_owner: boolean;
           league_id: string;
-          metadata: Json;
+          metadata: NonNullable<Json>;
           sleeper_user_id: string;
           team_name: string | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           avatar?: string | null;
           created_at?: string;
@@ -3760,7 +3832,7 @@ export type Database = {
           is_commissioner?: boolean;
           is_owner?: boolean;
           league_id: string;
-          metadata?: Json;
+          metadata?: NonNullable<Json>;
           sleeper_user_id: string;
           team_name?: string | null;
           updated_at?: string;
@@ -3773,7 +3845,7 @@ export type Database = {
           is_commissioner?: boolean;
           is_owner?: boolean;
           league_id?: string;
-          metadata?: Json;
+          metadata?: NonNullable<Json>;
           sleeper_user_id?: string;
           team_name?: string | null;
           updated_at?: string;
@@ -3794,6 +3866,7 @@ export type Database = {
           last_refusal_count: number;
           last_sent_at: string;
         };
+        ComputedFields: never;
         Insert: {
           cap_key: string;
           last_refusal_count?: number;
@@ -3810,21 +3883,22 @@ export type Database = {
         Row: {
           created_at: string;
           id: string;
-          settings: Json;
+          settings: NonNullable<Json>;
           updated_at: string;
           updated_by: string | null;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: string;
-          settings: Json;
+          settings: NonNullable<Json>;
           updated_at?: string;
           updated_by?: string | null;
         };
         Update: {
           created_at?: string;
           id?: string;
-          settings?: Json;
+          settings?: NonNullable<Json>;
           updated_at?: string;
           updated_by?: string | null;
         };
@@ -3838,6 +3912,7 @@ export type Database = {
           refusal_count: number;
           sleeper_league_id: string;
         };
+        ComputedFields: never;
         Insert: {
           audience: string;
           hour_bucket: string;
@@ -3867,7 +3942,7 @@ export type Database = {
           manager_ledger_detail: string | null;
           manager_ledger_status: string | null;
           manager_ledger_succeeded_at: string | null;
-          metadata: Json;
+          metadata: NonNullable<Json>;
           name: string;
           positional_war_attempted_at: string | null;
           positional_war_detail: string | null;
@@ -3879,9 +3954,9 @@ export type Database = {
           power_pulse_succeeded_at: string | null;
           pulse_error: string | null;
           pulse_status: string;
-          roster_positions: Json;
+          roster_positions: NonNullable<Json>;
           rosters_changed_at: string | null;
-          scoring_settings: Json;
+          scoring_settings: NonNullable<Json>;
           season: number;
           sleeper_league_id: string;
           sleeper_missing_since: string | null;
@@ -3890,6 +3965,7 @@ export type Database = {
           total_rosters: number | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           capture_completed_at?: string | null;
           capture_error?: string | null;
@@ -3902,7 +3978,7 @@ export type Database = {
           manager_ledger_detail?: string | null;
           manager_ledger_status?: string | null;
           manager_ledger_succeeded_at?: string | null;
-          metadata?: Json;
+          metadata?: NonNullable<Json>;
           name: string;
           positional_war_attempted_at?: string | null;
           positional_war_detail?: string | null;
@@ -3914,9 +3990,9 @@ export type Database = {
           power_pulse_succeeded_at?: string | null;
           pulse_error?: string | null;
           pulse_status?: string;
-          roster_positions?: Json;
+          roster_positions?: NonNullable<Json>;
           rosters_changed_at?: string | null;
-          scoring_settings?: Json;
+          scoring_settings?: NonNullable<Json>;
           season: number;
           sleeper_league_id: string;
           sleeper_missing_since?: string | null;
@@ -3937,7 +4013,7 @@ export type Database = {
           manager_ledger_detail?: string | null;
           manager_ledger_status?: string | null;
           manager_ledger_succeeded_at?: string | null;
-          metadata?: Json;
+          metadata?: NonNullable<Json>;
           name?: string;
           positional_war_attempted_at?: string | null;
           positional_war_detail?: string | null;
@@ -3949,9 +4025,9 @@ export type Database = {
           power_pulse_succeeded_at?: string | null;
           pulse_error?: string | null;
           pulse_status?: string;
-          roster_positions?: Json;
+          roster_positions?: NonNullable<Json>;
           rosters_changed_at?: string | null;
-          scoring_settings?: Json;
+          scoring_settings?: NonNullable<Json>;
           season?: number;
           sleeper_league_id?: string;
           sleeper_missing_since?: string | null;
@@ -3976,6 +4052,7 @@ export type Database = {
           created_at: string;
           relay_slug: string;
         };
+        ComputedFields: never;
         Insert: {
           article_slug: string;
           created_at?: string;
@@ -3994,6 +4071,7 @@ export type Database = {
           player_id: string;
           prompt_id: string;
         };
+        ComputedFields: never;
         Insert: {
           count?: number;
           player_id: string;
@@ -4029,6 +4107,7 @@ export type Database = {
           state: string;
           tier: string | null;
         };
+        ComputedFields: never;
         Insert: {
           answered_at?: string | null;
           attempt_id: string;
@@ -4092,6 +4171,7 @@ export type Database = {
           total_points: number;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           base_points?: number;
           bonus_points?: number;
@@ -4140,20 +4220,21 @@ export type Database = {
         Row: {
           answer_count: number;
           answered_total: number;
-          answers: Json;
+          answers: NonNullable<Json>;
           id: string;
-          params: Json;
+          params: NonNullable<Json>;
           position: number;
           prompt_text: string;
           puzzle_id: string;
           template_key: string;
         };
+        ComputedFields: never;
         Insert: {
           answer_count: number;
           answered_total?: number;
-          answers: Json;
+          answers: NonNullable<Json>;
           id?: string;
-          params?: Json;
+          params?: NonNullable<Json>;
           position: number;
           prompt_text: string;
           puzzle_id: string;
@@ -4162,9 +4243,9 @@ export type Database = {
         Update: {
           answer_count?: number;
           answered_total?: number;
-          answers?: Json;
+          answers?: NonNullable<Json>;
           id?: string;
-          params?: Json;
+          params?: NonNullable<Json>;
           position?: number;
           prompt_text?: string;
           puzzle_id?: string;
@@ -4193,6 +4274,7 @@ export type Database = {
           settled_at: string | null;
           status: string;
         };
+        ComputedFields: never;
         Insert: {
           completed_attempts?: number;
           game_date: string;
@@ -4222,19 +4304,20 @@ export type Database = {
       long_shot_settings: {
         Row: {
           id: string;
-          settings: Json;
+          settings: NonNullable<Json>;
           updated_at: string;
           updated_by: string | null;
         };
+        ComputedFields: never;
         Insert: {
           id?: string;
-          settings?: Json;
+          settings?: NonNullable<Json>;
           updated_at?: string;
           updated_by?: string | null;
         };
         Update: {
           id?: string;
-          settings?: Json;
+          settings?: NonNullable<Json>;
           updated_at?: string;
           updated_by?: string | null;
         };
@@ -4257,6 +4340,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           best_day_points?: number;
           best_streak?: number;
@@ -4298,25 +4382,26 @@ export type Database = {
           generated_at: string;
           id: string;
           league_seasons_counted: number;
-          metadata: Json;
+          metadata: NonNullable<Json>;
           model_version: string;
           redraft_seasons_counted: number;
-          report: Json;
+          report: NonNullable<Json>;
           season_from: number;
           season_to: number;
           sleeper_handle: string | null;
           sleeper_user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           dynasty_seasons_counted?: number;
           fingerprint: string;
           generated_at?: string;
           id?: string;
           league_seasons_counted?: number;
-          metadata?: Json;
+          metadata?: NonNullable<Json>;
           model_version: string;
           redraft_seasons_counted?: number;
-          report: Json;
+          report: NonNullable<Json>;
           season_from: number;
           season_to: number;
           sleeper_handle?: string | null;
@@ -4328,10 +4413,10 @@ export type Database = {
           generated_at?: string;
           id?: string;
           league_seasons_counted?: number;
-          metadata?: Json;
+          metadata?: NonNullable<Json>;
           model_version?: string;
           redraft_seasons_counted?: number;
-          report?: Json;
+          report?: NonNullable<Json>;
           season_from?: number;
           season_to?: number;
           sleeper_handle?: string | null;
@@ -4345,18 +4430,19 @@ export type Database = {
           coverage: number;
           coverage_total: number;
           model_version: string;
-          report: Json;
+          report: NonNullable<Json>;
           season_from: number;
           season_to: number;
           sleeper_user_id: string;
           version: number;
         };
+        ComputedFields: never;
         Insert: {
           computed_at?: string;
           coverage?: number;
           coverage_total?: number;
           model_version: string;
-          report: Json;
+          report: NonNullable<Json>;
           season_from: number;
           season_to: number;
           sleeper_user_id: string;
@@ -4367,7 +4453,7 @@ export type Database = {
           coverage?: number;
           coverage_total?: number;
           model_version?: string;
-          report?: Json;
+          report?: NonNullable<Json>;
           season_from?: number;
           season_to?: number;
           sleeper_user_id?: string;
@@ -4383,6 +4469,7 @@ export type Database = {
           stack: string | null;
           stage: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           message: string;
@@ -4422,6 +4509,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           detail?: string | null;
@@ -4489,6 +4577,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           completed_at?: string | null;
           counts_against_cooldown?: boolean;
@@ -4537,21 +4626,22 @@ export type Database = {
         Row: {
           created_at: string;
           id: string;
-          settings: Json;
+          settings: NonNullable<Json>;
           updated_at: string;
           updated_by: string | null;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: string;
-          settings: Json;
+          settings: NonNullable<Json>;
           updated_at?: string;
           updated_by?: string | null;
         };
         Update: {
           created_at?: string;
           id?: string;
-          settings?: Json;
+          settings?: NonNullable<Json>;
           updated_at?: string;
           updated_by?: string | null;
         };
@@ -4568,8 +4658,9 @@ export type Database = {
           seasons_covered: number;
           sleeper_handle: string | null;
           sleeper_user_id: string;
-          tendency: Json;
+          tendency: NonNullable<Json>;
         };
+        ComputedFields: never;
         Insert: {
           dynasty_sample?: number;
           generated_at?: string;
@@ -4580,7 +4671,7 @@ export type Database = {
           seasons_covered?: number;
           sleeper_handle?: string | null;
           sleeper_user_id: string;
-          tendency: Json;
+          tendency: NonNullable<Json>;
         };
         Update: {
           dynasty_sample?: number;
@@ -4592,7 +4683,7 @@ export type Database = {
           seasons_covered?: number;
           sleeper_handle?: string | null;
           sleeper_user_id?: string;
-          tendency?: Json;
+          tendency?: NonNullable<Json>;
         };
         Relationships: [];
       };
@@ -4607,6 +4698,7 @@ export type Database = {
           rows_written: number;
           source: string;
         };
+        ComputedFields: never;
         Insert: {
           as_of_day: string;
           changes_written: number;
@@ -4641,21 +4733,22 @@ export type Database = {
         Row: {
           created_at: string;
           id: string;
-          settings: Json;
+          settings: NonNullable<Json>;
           updated_at: string;
           updated_by: string | null;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: string;
-          settings: Json;
+          settings: NonNullable<Json>;
           updated_at?: string;
           updated_by?: string | null;
         };
         Update: {
           created_at?: string;
           id?: string;
-          settings?: Json;
+          settings?: NonNullable<Json>;
           updated_at?: string;
           updated_by?: string | null;
         };
@@ -4673,6 +4766,7 @@ export type Database = {
           slug: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           description?: string | null;
@@ -4714,7 +4808,7 @@ export type Database = {
           id: string;
           is_revision: boolean;
           media: Json | null;
-          metadata: Json;
+          metadata: NonNullable<Json>;
           processed_at: string | null;
           quoted: Json | null;
           retweeted: Json | null;
@@ -4726,6 +4820,7 @@ export type Database = {
           status: string;
           text: string | null;
         };
+        ComputedFields: never;
         Insert: {
           ai_result?: Json | null;
           article_id?: string | null;
@@ -4742,7 +4837,7 @@ export type Database = {
           id?: string;
           is_revision?: boolean;
           media?: Json | null;
-          metadata?: Json;
+          metadata?: NonNullable<Json>;
           processed_at?: string | null;
           quoted?: Json | null;
           retweeted?: Json | null;
@@ -4770,7 +4865,7 @@ export type Database = {
           id?: string;
           is_revision?: boolean;
           media?: Json | null;
-          metadata?: Json;
+          metadata?: NonNullable<Json>;
           processed_at?: string | null;
           quoted?: Json | null;
           retweeted?: Json | null;
@@ -4827,6 +4922,7 @@ export type Database = {
           source_name: string | null;
           source_url: string | null;
         };
+        ComputedFields: never;
         Insert: {
           ai_summary?: string | null;
           body?: string | null;
@@ -4875,10 +4971,11 @@ export type Database = {
           last_poll_error: string | null;
           last_poll_status: string | null;
           last_polled_at: string | null;
-          metadata: Json;
+          metadata: NonNullable<Json>;
           source_type: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           admin_label: string;
           created_at?: string;
@@ -4890,7 +4987,7 @@ export type Database = {
           last_poll_error?: string | null;
           last_poll_status?: string | null;
           last_polled_at?: string | null;
-          metadata?: Json;
+          metadata?: NonNullable<Json>;
           source_type?: string;
           updated_at?: string;
         };
@@ -4905,7 +5002,7 @@ export type Database = {
           last_poll_error?: string | null;
           last_poll_status?: string | null;
           last_polled_at?: string | null;
-          metadata?: Json;
+          metadata?: NonNullable<Json>;
           source_type?: string;
           updated_at?: string;
         };
@@ -4927,6 +5024,7 @@ export type Database = {
           shrunk_multiplier: number | null;
           team: string;
         };
+        ComputedFields: never;
         Insert: {
           adjusted_multiplier?: number | null;
           adjusted_points_allowed_per_game?: number | null;
@@ -4982,6 +5080,7 @@ export type Database = {
           under_odds: number | null;
           week: number;
         };
+        ComputedFields: never;
         Insert: {
           away_moneyline?: number | null;
           away_team: string;
@@ -5047,6 +5146,7 @@ export type Database = {
           updated_at: string;
           week: number;
         };
+        ComputedFields: never;
         Insert: {
           away_implied_total?: number | null;
           away_team: string;
@@ -5113,6 +5213,7 @@ export type Database = {
           wind_mph: number | null;
           wind_mph_max_3h: number | null;
         };
+        ComputedFields: never;
         Insert: {
           away_team: string;
           conditions?: string | null;
@@ -5185,7 +5286,7 @@ export type Database = {
           country: string;
           created_at: string;
           elevation_m: number | null;
-          external_ids: Json;
+          external_ids: NonNullable<Json>;
           field_heading_deg: number | null;
           home_teams: string[];
           id: string;
@@ -5202,6 +5303,7 @@ export type Database = {
           time_zone: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           active_from?: number | null;
           active_to?: number | null;
@@ -5209,7 +5311,7 @@ export type Database = {
           country?: string;
           created_at?: string;
           elevation_m?: number | null;
-          external_ids?: Json;
+          external_ids?: NonNullable<Json>;
           field_heading_deg?: number | null;
           home_teams?: string[];
           id: string;
@@ -5233,7 +5335,7 @@ export type Database = {
           country?: string;
           created_at?: string;
           elevation_m?: number | null;
-          external_ids?: Json;
+          external_ids?: NonNullable<Json>;
           field_heading_deg?: number | null;
           home_teams?: string[];
           id?: string;
@@ -5266,6 +5368,7 @@ export type Database = {
           secondary_color: string;
           tertiary_color: string;
         };
+        ComputedFields: never;
         Insert: {
           abbreviation: string;
           chant: string;
@@ -5300,33 +5403,34 @@ export type Database = {
           draft_status: string | null;
           draft_type: string | null;
           last_synced_at: string | null;
-          league_metadata: Json;
+          league_metadata: NonNullable<Json>;
           league_users: Json | null;
-          metadata: Json;
+          metadata: NonNullable<Json>;
           pick_count: number;
           rosters: Json | null;
           season: string;
           sleeper_draft_id: string;
           sleeper_league_id: string;
           sync_locked_until: string | null;
-          traded_picks: Json;
+          traded_picks: NonNullable<Json>;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           draft_status?: string | null;
           draft_type?: string | null;
           last_synced_at?: string | null;
-          league_metadata?: Json;
+          league_metadata?: NonNullable<Json>;
           league_users?: Json | null;
-          metadata?: Json;
+          metadata?: NonNullable<Json>;
           pick_count?: number;
           rosters?: Json | null;
           season: string;
           sleeper_draft_id: string;
           sleeper_league_id: string;
           sync_locked_until?: string | null;
-          traded_picks?: Json;
+          traded_picks?: NonNullable<Json>;
           updated_at?: string;
         };
         Update: {
@@ -5334,16 +5438,16 @@ export type Database = {
           draft_status?: string | null;
           draft_type?: string | null;
           last_synced_at?: string | null;
-          league_metadata?: Json;
+          league_metadata?: NonNullable<Json>;
           league_users?: Json | null;
-          metadata?: Json;
+          metadata?: NonNullable<Json>;
           pick_count?: number;
           rosters?: Json | null;
           season?: string;
           sleeper_draft_id?: string;
           sleeper_league_id?: string;
           sync_locked_until?: string | null;
-          traded_picks?: Json;
+          traded_picks?: NonNullable<Json>;
           updated_at?: string;
         };
         Relationships: [];
@@ -5353,22 +5457,22 @@ export type Database = {
           adp_format_key: string | null;
           adp_snapshot_date: string | null;
           adp_snapshot_source: string | null;
-          awards: Json;
-          board: Json;
+          awards: NonNullable<Json>;
+          board: NonNullable<Json>;
           created_at: string;
-          draft: Json;
+          draft: NonNullable<Json>;
           draft_completed_at: string | null;
           draft_status: string;
           draft_type: string | null;
           finalized_at: string;
           format_label: string | null;
           format_slug: string | null;
-          grades: Json;
+          grades: NonNullable<Json>;
           league_name: string | null;
-          metadata: Json;
+          metadata: NonNullable<Json>;
           player_pool: string;
           projection_snapshot_date: string | null;
-          pulse: Json;
+          pulse: NonNullable<Json>;
           rounds: number | null;
           season: string;
           sleeper_draft_id: string;
@@ -5376,31 +5480,32 @@ export type Database = {
           snapshot_confidence: string;
           snapshot_version: number;
           teams: number | null;
-          transactions: Json;
+          transactions: NonNullable<Json>;
           updated_at: string;
           value_snapshot_date: string | null;
           value_snapshot_source: string | null;
         };
+        ComputedFields: never;
         Insert: {
           adp_format_key?: string | null;
           adp_snapshot_date?: string | null;
           adp_snapshot_source?: string | null;
-          awards?: Json;
-          board?: Json;
+          awards?: NonNullable<Json>;
+          board?: NonNullable<Json>;
           created_at?: string;
-          draft?: Json;
+          draft?: NonNullable<Json>;
           draft_completed_at?: string | null;
           draft_status?: string;
           draft_type?: string | null;
           finalized_at?: string;
           format_label?: string | null;
           format_slug?: string | null;
-          grades?: Json;
+          grades?: NonNullable<Json>;
           league_name?: string | null;
-          metadata?: Json;
+          metadata?: NonNullable<Json>;
           player_pool?: string;
           projection_snapshot_date?: string | null;
-          pulse?: Json;
+          pulse?: NonNullable<Json>;
           rounds?: number | null;
           season: string;
           sleeper_draft_id: string;
@@ -5408,7 +5513,7 @@ export type Database = {
           snapshot_confidence?: string;
           snapshot_version?: number;
           teams?: number | null;
-          transactions?: Json;
+          transactions?: NonNullable<Json>;
           updated_at?: string;
           value_snapshot_date?: string | null;
           value_snapshot_source?: string | null;
@@ -5417,22 +5522,22 @@ export type Database = {
           adp_format_key?: string | null;
           adp_snapshot_date?: string | null;
           adp_snapshot_source?: string | null;
-          awards?: Json;
-          board?: Json;
+          awards?: NonNullable<Json>;
+          board?: NonNullable<Json>;
           created_at?: string;
-          draft?: Json;
+          draft?: NonNullable<Json>;
           draft_completed_at?: string | null;
           draft_status?: string;
           draft_type?: string | null;
           finalized_at?: string;
           format_label?: string | null;
           format_slug?: string | null;
-          grades?: Json;
+          grades?: NonNullable<Json>;
           league_name?: string | null;
-          metadata?: Json;
+          metadata?: NonNullable<Json>;
           player_pool?: string;
           projection_snapshot_date?: string | null;
-          pulse?: Json;
+          pulse?: NonNullable<Json>;
           rounds?: number | null;
           season?: string;
           sleeper_draft_id?: string;
@@ -5440,7 +5545,7 @@ export type Database = {
           snapshot_confidence?: string;
           snapshot_version?: number;
           teams?: number | null;
-          transactions?: Json;
+          transactions?: NonNullable<Json>;
           updated_at?: string;
           value_snapshot_date?: string | null;
           value_snapshot_source?: string | null;
@@ -5454,6 +5559,7 @@ export type Database = {
           updated_at: string;
           window_started_at: string;
         };
+        ComputedFields: never;
         Insert: {
           ip_key: string;
           request_count?: number;
@@ -5473,6 +5579,7 @@ export type Database = {
           key: string;
           last_attempt_at: string;
         };
+        ComputedFields: never;
         Insert: {
           key: string;
           last_attempt_at?: string;
@@ -5498,6 +5605,7 @@ export type Database = {
           sleeper_player_id: string | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           draft_slot?: number | null;
@@ -5550,7 +5658,7 @@ export type Database = {
           created_at: string;
           draft_slot: number | null;
           is_keeper: boolean;
-          metadata: Json;
+          metadata: NonNullable<Json>;
           pick_no: number;
           pick_value_delta: number | null;
           picked_by: string | null;
@@ -5566,13 +5674,14 @@ export type Database = {
           updated_at: string;
           value_verdict: string | null;
         };
+        ComputedFields: never;
         Insert: {
           beacon_rank?: number | null;
           beacon_value?: number | null;
           created_at?: string;
           draft_slot?: number | null;
           is_keeper?: boolean;
-          metadata?: Json;
+          metadata?: NonNullable<Json>;
           pick_no: number;
           pick_value_delta?: number | null;
           picked_by?: string | null;
@@ -5594,7 +5703,7 @@ export type Database = {
           created_at?: string;
           draft_slot?: number | null;
           is_keeper?: boolean;
-          metadata?: Json;
+          metadata?: NonNullable<Json>;
           pick_no?: number;
           pick_value_delta?: number | null;
           picked_by?: string | null;
@@ -5632,16 +5741,17 @@ export type Database = {
           computed_at: string;
           data_version: string | null;
           from_week: number;
-          payload: Json;
+          payload: NonNullable<Json>;
           player_count: number;
           scoring_signature: string;
           season: number;
         };
+        ComputedFields: never;
         Insert: {
           computed_at?: string;
           data_version?: string | null;
           from_week: number;
-          payload?: Json;
+          payload?: NonNullable<Json>;
           player_count?: number;
           scoring_signature: string;
           season: number;
@@ -5650,7 +5760,7 @@ export type Database = {
           computed_at?: string;
           data_version?: string | null;
           from_week?: number;
-          payload?: Json;
+          payload?: NonNullable<Json>;
           player_count?: number;
           scoring_signature?: string;
           season?: number;
@@ -5661,21 +5771,22 @@ export type Database = {
         Row: {
           computed_at: string;
           model_version: string;
-          payload: Json;
+          payload: NonNullable<Json>;
           sleeper_draft_id: string;
           through_pick_no: number;
         };
+        ComputedFields: never;
         Insert: {
           computed_at?: string;
           model_version: string;
-          payload?: Json;
+          payload?: NonNullable<Json>;
           sleeper_draft_id: string;
           through_pick_no?: number;
         };
         Update: {
           computed_at?: string;
           model_version?: string;
-          payload?: Json;
+          payload?: NonNullable<Json>;
           sleeper_draft_id?: string;
           through_pick_no?: number;
         };
@@ -5685,21 +5796,22 @@ export type Database = {
         Row: {
           created_at: string;
           id: string;
-          settings: Json;
+          settings: NonNullable<Json>;
           updated_at: string;
           updated_by: string | null;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: string;
-          settings: Json;
+          settings: NonNullable<Json>;
           updated_at?: string;
           updated_by?: string | null;
         };
         Update: {
           created_at?: string;
           id?: string;
-          settings?: Json;
+          settings?: NonNullable<Json>;
           updated_at?: string;
           updated_by?: string | null;
         };
@@ -5723,6 +5835,7 @@ export type Database = {
           updated_at: string;
           upload_state: string;
         };
+        ComputedFields: never;
         Insert: {
           body?: string | null;
           created_at?: string;
@@ -5780,6 +5893,7 @@ export type Database = {
           title: string;
           visible_to_customer: boolean;
         };
+        ComputedFields: never;
         Insert: {
           actor: string;
           actor_user_id?: string | null;
@@ -5827,6 +5941,7 @@ export type Database = {
           status: string;
           subject: string;
         };
+        ComputedFields: never;
         Insert: {
           body_text: string;
           created_at?: string;
@@ -5865,7 +5980,7 @@ export type Database = {
         Row: {
           amount_cents: number;
           cancelled_at: string | null;
-          context: Json;
+          context: NonNullable<Json>;
           coupon_code: string | null;
           coupon_id: string | null;
           created_at: string;
@@ -5883,7 +5998,7 @@ export type Database = {
           external_payment_reference: string | null;
           fulfillment_status: string;
           id: string;
-          intake: Json;
+          intake: NonNullable<Json>;
           list_price_cents: number;
           livemode: boolean | null;
           metadata: Json | null;
@@ -5895,7 +6010,7 @@ export type Database = {
           payment_method: string;
           payment_status: string;
           product_id: string;
-          product_snapshot: Json;
+          product_snapshot: NonNullable<Json>;
           receipt_email_attempts: number;
           receipt_email_error: string | null;
           receipt_email_sent_at: string | null;
@@ -5912,10 +6027,11 @@ export type Database = {
           updated_at: string;
           user_id: string | null;
         };
+        ComputedFields: never;
         Insert: {
           amount_cents: number;
           cancelled_at?: string | null;
-          context?: Json;
+          context?: NonNullable<Json>;
           coupon_code?: string | null;
           coupon_id?: string | null;
           created_at?: string;
@@ -5933,7 +6049,7 @@ export type Database = {
           external_payment_reference?: string | null;
           fulfillment_status?: string;
           id?: string;
-          intake?: Json;
+          intake?: NonNullable<Json>;
           list_price_cents: number;
           livemode?: boolean | null;
           metadata?: Json | null;
@@ -5945,7 +6061,7 @@ export type Database = {
           payment_method: string;
           payment_status?: string;
           product_id: string;
-          product_snapshot: Json;
+          product_snapshot: NonNullable<Json>;
           receipt_email_attempts?: number;
           receipt_email_error?: string | null;
           receipt_email_sent_at?: string | null;
@@ -5965,7 +6081,7 @@ export type Database = {
         Update: {
           amount_cents?: number;
           cancelled_at?: string | null;
-          context?: Json;
+          context?: NonNullable<Json>;
           coupon_code?: string | null;
           coupon_id?: string | null;
           created_at?: string;
@@ -5983,7 +6099,7 @@ export type Database = {
           external_payment_reference?: string | null;
           fulfillment_status?: string;
           id?: string;
-          intake?: Json;
+          intake?: NonNullable<Json>;
           list_price_cents?: number;
           livemode?: boolean | null;
           metadata?: Json | null;
@@ -5995,7 +6111,7 @@ export type Database = {
           payment_method?: string;
           payment_status?: string;
           product_id?: string;
-          product_snapshot?: Json;
+          product_snapshot?: NonNullable<Json>;
           receipt_email_attempts?: number;
           receipt_email_error?: string | null;
           receipt_email_sent_at?: string | null;
@@ -6041,6 +6157,7 @@ export type Database = {
           provider: string;
           received_at: string;
         };
+        ComputedFields: never;
         Insert: {
           completed_at?: string | null;
           endpoint: string;
@@ -6106,6 +6223,7 @@ export type Database = {
           season_type: string;
           tm_def_snp: number | null;
         };
+        ComputedFields: never;
         Insert: {
           avg_def_snap_pct?: number | null;
           bonus_sack_2p?: number | null;
@@ -6182,7 +6300,7 @@ export type Database = {
       };
       player_market_latest: {
         Row: {
-          adp: Json;
+          adp: NonNullable<Json>;
           player_id: string | null;
           projected_pts_half_ppr: number | null;
           projected_pts_ppr: number | null;
@@ -6194,8 +6312,9 @@ export type Database = {
           source: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
-          adp?: Json;
+          adp?: NonNullable<Json>;
           player_id?: string | null;
           projected_pts_half_ppr?: number | null;
           projected_pts_ppr?: number | null;
@@ -6208,7 +6327,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
-          adp?: Json;
+          adp?: NonNullable<Json>;
           player_id?: string | null;
           projected_pts_half_ppr?: number | null;
           projected_pts_ppr?: number | null;
@@ -6232,10 +6351,10 @@ export type Database = {
       };
       player_market_snapshots: {
         Row: {
-          adp: Json;
+          adp: NonNullable<Json>;
           created_at: string;
           id: string;
-          metadata: Json;
+          metadata: NonNullable<Json>;
           player_id: string | null;
           projected_pts_half_ppr: number | null;
           projected_pts_ppr: number | null;
@@ -6247,11 +6366,12 @@ export type Database = {
           source: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
-          adp?: Json;
+          adp?: NonNullable<Json>;
           created_at?: string;
           id?: string;
-          metadata?: Json;
+          metadata?: NonNullable<Json>;
           player_id?: string | null;
           projected_pts_half_ppr?: number | null;
           projected_pts_ppr?: number | null;
@@ -6264,10 +6384,10 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
-          adp?: Json;
+          adp?: NonNullable<Json>;
           created_at?: string;
           id?: string;
-          metadata?: Json;
+          metadata?: NonNullable<Json>;
           player_id?: string | null;
           projected_pts_half_ppr?: number | null;
           projected_pts_ppr?: number | null;
@@ -6300,6 +6420,7 @@ export type Database = {
           season: number;
           total_points: number;
         };
+        ComputedFields: never;
         Insert: {
           computed_at?: string;
           finish: number;
@@ -6350,6 +6471,7 @@ export type Database = {
           weeks_played: number;
           weeks_projected: number;
         };
+        ComputedFields: never;
         Insert: {
           availability_rate?: number | null;
           beat_rate?: number | null;
@@ -6406,6 +6528,7 @@ export type Database = {
           sleeper_player_id: string;
           total_rosters: number;
         };
+        ComputedFields: never;
         Insert: {
           computed_at?: string;
           roster_rate: number;
@@ -6435,6 +6558,7 @@ export type Database = {
           season: number;
           sleeper_player_id: string;
         };
+        ComputedFields: never;
         Insert: {
           computed_at?: string;
           dynasty_rostered?: number;
@@ -6596,6 +6720,7 @@ export type Database = {
           xpmiss: number;
           yds_allow: number | null;
         };
+        ComputedFields: never;
         Insert: {
           blk_kick?: number;
           bonus_pass_cmp_25?: number;
@@ -6869,6 +6994,7 @@ export type Database = {
           source: string;
           value: number;
         };
+        ComputedFields: never;
         Insert: {
           captured_at?: string;
           format_config_id: string;
@@ -6918,6 +7044,7 @@ export type Database = {
           source: string;
           to_signal: string;
         };
+        ComputedFields: never;
         Insert: {
           band_pct?: number | null;
           changed_on: string;
@@ -6977,6 +7104,7 @@ export type Database = {
           source: string;
           stdev_30: number | null;
         };
+        ComputedFields: never;
         Insert: {
           as_of_day: string;
           band_lower?: number | null;
@@ -7065,6 +7193,7 @@ export type Database = {
           value_90d_ago: number | null;
           volatility_30d: number | null;
         };
+        ComputedFields: never;
         Insert: {
           change_30d?: number | null;
           change_30d_pct?: number | null;
@@ -7168,6 +7297,7 @@ export type Database = {
           updated_at: string;
           week: number;
         };
+        ComputedFields: never;
         Insert: {
           availability?: string;
           game_id?: string | null;
@@ -7229,26 +7359,27 @@ export type Database = {
           draft_round: number | null;
           draft_year: number | null;
           eligible_positions: string[];
-          external_ids: Json;
+          external_ids: NonNullable<Json>;
           first_name: string;
           full_name: string | null;
           height_inches: number | null;
           id: string;
-          internal_attributes: Json;
+          internal_attributes: NonNullable<Json>;
           last_name: string;
-          metadata: Json;
+          metadata: NonNullable<Json>;
           position: string;
           search_last_name: string | null;
           search_name: string | null;
           sleeper_slug_tail: string | null;
           slug: string;
-          source_synced_at: Json;
+          source_synced_at: NonNullable<Json>;
           status: string;
           team: string | null;
           updated_at: string;
           weight_lbs: number | null;
           years_experience: number | null;
         };
+        ComputedFields: never;
         Insert: {
           birth_date?: string | null;
           college?: string | null;
@@ -7257,20 +7388,20 @@ export type Database = {
           draft_round?: number | null;
           draft_year?: number | null;
           eligible_positions?: string[];
-          external_ids?: Json;
+          external_ids?: NonNullable<Json>;
           first_name: string;
-          full_name?: string | null;
+          full_name?: never;
           height_inches?: number | null;
           id?: string;
-          internal_attributes?: Json;
+          internal_attributes?: NonNullable<Json>;
           last_name: string;
-          metadata?: Json;
+          metadata?: NonNullable<Json>;
           position: string;
-          search_last_name?: string | null;
-          search_name?: string | null;
-          sleeper_slug_tail?: string | null;
+          search_last_name?: never;
+          search_name?: never;
+          sleeper_slug_tail?: never;
           slug: string;
-          source_synced_at?: Json;
+          source_synced_at?: NonNullable<Json>;
           status?: string;
           team?: string | null;
           updated_at?: string;
@@ -7285,20 +7416,20 @@ export type Database = {
           draft_round?: number | null;
           draft_year?: number | null;
           eligible_positions?: string[];
-          external_ids?: Json;
+          external_ids?: NonNullable<Json>;
           first_name?: string;
-          full_name?: string | null;
+          full_name?: never;
           height_inches?: number | null;
           id?: string;
-          internal_attributes?: Json;
+          internal_attributes?: NonNullable<Json>;
           last_name?: string;
-          metadata?: Json;
+          metadata?: NonNullable<Json>;
           position?: string;
-          search_last_name?: string | null;
-          search_name?: string | null;
-          sleeper_slug_tail?: string | null;
+          search_last_name?: never;
+          search_name?: never;
+          sleeper_slug_tail?: never;
           slug?: string;
-          source_synced_at?: Json;
+          source_synced_at?: NonNullable<Json>;
           status?: string;
           team?: string | null;
           updated_at?: string;
@@ -7312,12 +7443,12 @@ export type Database = {
           avg_seated_points: number | null;
           cliff_rank: number | null;
           computed_at: string;
-          curve: Json;
+          curve: NonNullable<Json>;
           deficit: number | null;
           fingerprint: string;
           first_league_id: string | null;
           from_week: number;
-          inputs_digest: Json;
+          inputs_digest: NonNullable<Json>;
           model_version: string;
           position: string;
           replacement_points: number | null;
@@ -7326,18 +7457,19 @@ export type Database = {
           through_week: number;
           war_at_demand: number | null;
           war_rank_1: number | null;
-          weekly_diagnostics: Json;
+          weekly_diagnostics: NonNullable<Json>;
         };
+        ComputedFields: never;
         Insert: {
           avg_seated_points?: number | null;
           cliff_rank?: number | null;
           computed_at?: string;
-          curve?: Json;
+          curve?: NonNullable<Json>;
           deficit?: number | null;
           fingerprint: string;
           first_league_id?: string | null;
           from_week: number;
-          inputs_digest: Json;
+          inputs_digest: NonNullable<Json>;
           model_version: string;
           position: string;
           replacement_points?: number | null;
@@ -7346,18 +7478,18 @@ export type Database = {
           through_week: number;
           war_at_demand?: number | null;
           war_rank_1?: number | null;
-          weekly_diagnostics?: Json;
+          weekly_diagnostics?: NonNullable<Json>;
         };
         Update: {
           avg_seated_points?: number | null;
           cliff_rank?: number | null;
           computed_at?: string;
-          curve?: Json;
+          curve?: NonNullable<Json>;
           deficit?: number | null;
           fingerprint?: string;
           first_league_id?: string | null;
           from_week?: number;
-          inputs_digest?: Json;
+          inputs_digest?: NonNullable<Json>;
           model_version?: string;
           position?: string;
           replacement_points?: number | null;
@@ -7366,7 +7498,7 @@ export type Database = {
           through_week?: number;
           war_at_demand?: number | null;
           war_rank_1?: number | null;
-          weekly_diagnostics?: Json;
+          weekly_diagnostics?: NonNullable<Json>;
         };
         Relationships: [
           {
@@ -7386,7 +7518,7 @@ export type Database = {
           description: string | null;
           display_order: number;
           family: string;
-          features: Json;
+          features: NonNullable<Json>;
           id: string;
           intake_form: string;
           is_active: boolean;
@@ -7400,6 +7532,7 @@ export type Database = {
           turnaround_days: number;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           badge?: string | null;
           created_at?: string;
@@ -7407,7 +7540,7 @@ export type Database = {
           description?: string | null;
           display_order?: number;
           family: string;
-          features?: Json;
+          features?: NonNullable<Json>;
           id?: string;
           intake_form?: string;
           is_active?: boolean;
@@ -7428,7 +7561,7 @@ export type Database = {
           description?: string | null;
           display_order?: number;
           family?: string;
-          features?: Json;
+          features?: NonNullable<Json>;
           id?: string;
           intake_form?: string;
           is_active?: boolean;
@@ -7447,34 +7580,35 @@ export type Database = {
       ranking_builder_runs: {
         Row: {
           answer_count: number;
-          answers: Json;
+          answers: NonNullable<Json>;
           board_id: string;
           checkpoint_count: number;
           created_at: string;
           id: string;
-          setup: Json;
+          setup: NonNullable<Json>;
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           answer_count?: number;
-          answers?: Json;
+          answers?: NonNullable<Json>;
           board_id: string;
           checkpoint_count?: number;
           created_at?: string;
           id?: string;
-          setup: Json;
+          setup: NonNullable<Json>;
           updated_at?: string;
           user_id: string;
         };
         Update: {
           answer_count?: number;
-          answers?: Json;
+          answers?: NonNullable<Json>;
           board_id?: string;
           checkpoint_count?: number;
           created_at?: string;
           id?: string;
-          setup?: Json;
+          setup?: NonNullable<Json>;
           updated_at?: string;
           user_id?: string;
         };
@@ -7492,21 +7626,22 @@ export type Database = {
         Row: {
           created_at: string;
           id: string;
-          settings: Json;
+          settings: NonNullable<Json>;
           updated_at: string;
           updated_by: string | null;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: string;
-          settings: Json;
+          settings: NonNullable<Json>;
           updated_at?: string;
           updated_by?: string | null;
         };
         Update: {
           created_at?: string;
           id?: string;
-          settings?: Json;
+          settings?: NonNullable<Json>;
           updated_at?: string;
           updated_by?: string | null;
         };
@@ -7524,12 +7659,13 @@ export type Database = {
           left_off_player_ids: string[];
           name: string;
           player_ids: string[];
-          run_answers: Json;
+          run_answers: NonNullable<Json>;
           run_setup: Json | null;
           scope: string;
           seed_source_slug: string | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           actor_key?: string | null;
           answer_count?: number;
@@ -7541,7 +7677,7 @@ export type Database = {
           left_off_player_ids?: string[];
           name?: string;
           player_ids?: string[];
-          run_answers?: Json;
+          run_answers?: NonNullable<Json>;
           run_setup?: Json | null;
           scope: string;
           seed_source_slug?: string | null;
@@ -7558,7 +7694,7 @@ export type Database = {
           left_off_player_ids?: string[];
           name?: string;
           player_ids?: string[];
-          run_answers?: Json;
+          run_answers?: NonNullable<Json>;
           run_setup?: Json | null;
           scope?: string;
           seed_source_slug?: string | null;
@@ -7591,6 +7727,7 @@ export type Database = {
           trend: string | null;
           week: number | null;
         };
+        ComputedFields: never;
         Insert: {
           confidence?: string | null;
           format_config_id: string;
@@ -7648,6 +7785,7 @@ export type Database = {
           updated_at: string;
           window_started_at: string;
         };
+        ComputedFields: never;
         Insert: {
           bucket: string;
           key: string;
@@ -7670,6 +7808,7 @@ export type Database = {
           player_id: string;
           relay_id: string;
         };
+        ComputedFields: never;
         Insert: {
           is_primary?: boolean;
           player_id: string;
@@ -7702,6 +7841,7 @@ export type Database = {
           relay_id: string;
           team_id: string;
         };
+        ComputedFields: never;
         Insert: {
           relay_id: string;
           team_id: string;
@@ -7734,7 +7874,7 @@ export type Database = {
           category_id: string | null;
           created_at: string;
           discord_card_ingestion_id: string | null;
-          facts: Json;
+          facts: NonNullable<Json>;
           follows_relay_id: string | null;
           headline: string;
           id: string;
@@ -7753,13 +7893,14 @@ export type Database = {
           updated_at: string;
           week: number | null;
         };
+        ComputedFields: never;
         Insert: {
           availability?: string | null;
           brief_id?: string | null;
           category_id?: string | null;
           created_at?: string;
           discord_card_ingestion_id?: string | null;
-          facts?: Json;
+          facts?: NonNullable<Json>;
           follows_relay_id?: string | null;
           headline: string;
           id?: string;
@@ -7784,7 +7925,7 @@ export type Database = {
           category_id?: string | null;
           created_at?: string;
           discord_card_ingestion_id?: string | null;
-          facts?: Json;
+          facts?: NonNullable<Json>;
           follows_relay_id?: string | null;
           headline?: string;
           id?: string;
@@ -7843,43 +7984,44 @@ export type Database = {
       };
       rosters: {
         Row: {
-          co_owners: Json;
+          co_owners: NonNullable<Json>;
           created_at: string;
-          draft_pick_assets: Json;
+          draft_pick_assets: NonNullable<Json>;
           id: string;
           league_id: string;
           losses: number;
-          metadata: Json;
+          metadata: NonNullable<Json>;
           owner_user_id: string | null;
-          player_ids: Json;
+          player_ids: NonNullable<Json>;
           points_against: number;
           points_for: number;
-          reserve_ids: Json;
+          reserve_ids: NonNullable<Json>;
           sleeper_roster_id: number;
-          starter_ids: Json;
-          taxi_ids: Json;
+          starter_ids: NonNullable<Json>;
+          taxi_ids: NonNullable<Json>;
           ties: number;
           updated_at: string;
           waiver_budget: number | null;
           waiver_position: number | null;
           wins: number;
         };
+        ComputedFields: never;
         Insert: {
-          co_owners?: Json;
+          co_owners?: NonNullable<Json>;
           created_at?: string;
-          draft_pick_assets?: Json;
+          draft_pick_assets?: NonNullable<Json>;
           id?: string;
           league_id: string;
           losses?: number;
-          metadata?: Json;
+          metadata?: NonNullable<Json>;
           owner_user_id?: string | null;
-          player_ids?: Json;
+          player_ids?: NonNullable<Json>;
           points_against?: number;
           points_for?: number;
-          reserve_ids?: Json;
+          reserve_ids?: NonNullable<Json>;
           sleeper_roster_id: number;
-          starter_ids?: Json;
-          taxi_ids?: Json;
+          starter_ids?: NonNullable<Json>;
+          taxi_ids?: NonNullable<Json>;
           ties?: number;
           updated_at?: string;
           waiver_budget?: number | null;
@@ -7887,21 +8029,21 @@ export type Database = {
           wins?: number;
         };
         Update: {
-          co_owners?: Json;
+          co_owners?: NonNullable<Json>;
           created_at?: string;
-          draft_pick_assets?: Json;
+          draft_pick_assets?: NonNullable<Json>;
           id?: string;
           league_id?: string;
           losses?: number;
-          metadata?: Json;
+          metadata?: NonNullable<Json>;
           owner_user_id?: string | null;
-          player_ids?: Json;
+          player_ids?: NonNullable<Json>;
           points_against?: number;
           points_for?: number;
-          reserve_ids?: Json;
+          reserve_ids?: NonNullable<Json>;
           sleeper_roster_id?: number;
-          starter_ids?: Json;
-          taxi_ids?: Json;
+          starter_ids?: NonNullable<Json>;
+          taxi_ids?: NonNullable<Json>;
           ties?: number;
           updated_at?: string;
           waiver_budget?: number | null;
@@ -7920,24 +8062,24 @@ export type Database = {
       };
       signal_check_analyses: {
         Row: {
-          adjusted_values: Json;
+          adjusted_values: NonNullable<Json>;
           confidence: string | null;
           created_at: string;
           format_config_id: string | null;
           format_detection_evidence: Json | null;
           format_slug: string;
           id: string;
-          input_assets: Json;
+          input_assets: NonNullable<Json>;
           is_public: boolean;
           margin: number | null;
           public_payload: Json | null;
           public_share_id: string;
-          raw_values: Json;
+          raw_values: NonNullable<Json>;
           rule_interpreter_version: string;
-          rule_trace: Json;
+          rule_trace: NonNullable<Json>;
           ruleset_version: number | null;
-          side_totals_post: Json;
-          side_totals_pre: Json;
+          side_totals_post: NonNullable<Json>;
+          side_totals_pre: NonNullable<Json>;
           sleeper_context: Json | null;
           trade_shape: string | null;
           user_id: string | null;
@@ -7947,25 +8089,26 @@ export type Database = {
           verdict_label: string;
           winner_side: string | null;
         };
+        ComputedFields: never;
         Insert: {
-          adjusted_values?: Json;
+          adjusted_values?: NonNullable<Json>;
           confidence?: string | null;
           created_at?: string;
           format_config_id?: string | null;
           format_detection_evidence?: Json | null;
           format_slug: string;
           id?: string;
-          input_assets?: Json;
+          input_assets?: NonNullable<Json>;
           is_public?: boolean;
           margin?: number | null;
           public_payload?: Json | null;
           public_share_id: string;
-          raw_values?: Json;
+          raw_values?: NonNullable<Json>;
           rule_interpreter_version: string;
-          rule_trace?: Json;
+          rule_trace?: NonNullable<Json>;
           ruleset_version?: number | null;
-          side_totals_post?: Json;
-          side_totals_pre?: Json;
+          side_totals_post?: NonNullable<Json>;
+          side_totals_pre?: NonNullable<Json>;
           sleeper_context?: Json | null;
           trade_shape?: string | null;
           user_id?: string | null;
@@ -7976,24 +8119,24 @@ export type Database = {
           winner_side?: string | null;
         };
         Update: {
-          adjusted_values?: Json;
+          adjusted_values?: NonNullable<Json>;
           confidence?: string | null;
           created_at?: string;
           format_config_id?: string | null;
           format_detection_evidence?: Json | null;
           format_slug?: string;
           id?: string;
-          input_assets?: Json;
+          input_assets?: NonNullable<Json>;
           is_public?: boolean;
           margin?: number | null;
           public_payload?: Json | null;
           public_share_id?: string;
-          raw_values?: Json;
+          raw_values?: NonNullable<Json>;
           rule_interpreter_version?: string;
-          rule_trace?: Json;
+          rule_trace?: NonNullable<Json>;
           ruleset_version?: number | null;
-          side_totals_post?: Json;
-          side_totals_pre?: Json;
+          side_totals_post?: NonNullable<Json>;
+          side_totals_pre?: NonNullable<Json>;
           sleeper_context?: Json | null;
           trade_shape?: string | null;
           user_id?: string | null;
@@ -8023,6 +8166,7 @@ export type Database = {
           id: string;
           target: string | null;
         };
+        ComputedFields: never;
         Insert: {
           action: string;
           actor_user_id?: string | null;
@@ -8055,11 +8199,12 @@ export type Database = {
           expected_verdict: string | null;
           format_slug: string;
           id: string;
-          input_assets: Json;
+          input_assets: NonNullable<Json>;
           label: string;
-          tolerance: Json;
+          tolerance: NonNullable<Json>;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           admin_notes?: string | null;
           created_at?: string;
@@ -8071,9 +8216,9 @@ export type Database = {
           expected_verdict?: string | null;
           format_slug: string;
           id?: string;
-          input_assets?: Json;
+          input_assets?: NonNullable<Json>;
           label: string;
-          tolerance?: Json;
+          tolerance?: NonNullable<Json>;
           updated_at?: string;
         };
         Update: {
@@ -8087,18 +8232,18 @@ export type Database = {
           expected_verdict?: string | null;
           format_slug?: string;
           id?: string;
-          input_assets?: Json;
+          input_assets?: NonNullable<Json>;
           label?: string;
-          tolerance?: Json;
+          tolerance?: NonNullable<Json>;
           updated_at?: string;
         };
         Relationships: [];
       };
       signal_check_rules: {
         Row: {
-          action: Json;
+          action: NonNullable<Json>;
           admin_label: string;
-          condition: Json;
+          condition: NonNullable<Json>;
           created_at: string;
           enabled: boolean;
           id: string;
@@ -8113,10 +8258,11 @@ export type Database = {
           stackable: boolean;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
-          action?: Json;
+          action?: NonNullable<Json>;
           admin_label: string;
-          condition?: Json;
+          condition?: NonNullable<Json>;
           created_at?: string;
           enabled?: boolean;
           id?: string;
@@ -8132,9 +8278,9 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
-          action?: Json;
+          action?: NonNullable<Json>;
           admin_label?: string;
-          condition?: Json;
+          condition?: NonNullable<Json>;
           created_at?: string;
           enabled?: boolean;
           id?: string;
@@ -8171,6 +8317,7 @@ export type Database = {
           status: string;
           version: number;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           created_by?: string | null;
@@ -8210,6 +8357,7 @@ export type Database = {
           post_id: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           author_user_id: string;
           body: string;
@@ -8254,6 +8402,7 @@ export type Database = {
           followee_user_id: string;
           follower_user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           followee_user_id: string;
@@ -8272,6 +8421,7 @@ export type Database = {
           old_handle: string;
           signal_id: string;
         };
+        ComputedFields: never;
         Insert: {
           changed_at?: string;
           old_handle: string;
@@ -8303,6 +8453,7 @@ export type Database = {
           storage_path: string;
           width: number;
         };
+        ComputedFields: never;
         Insert: {
           alt_text: string;
           created_at?: string;
@@ -8348,6 +8499,7 @@ export type Database = {
           signal_id: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           body: string;
           created_at?: string;
@@ -8393,6 +8545,7 @@ export type Database = {
           target_id: string;
           target_type: string;
         };
+        ComputedFields: never;
         Insert: {
           count?: number;
           reaction_type_id: string;
@@ -8428,6 +8581,7 @@ export type Database = {
           slug: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           char?: string | null;
           created_at?: string;
@@ -8463,6 +8617,7 @@ export type Database = {
           target_type: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: string;
@@ -8500,6 +8655,7 @@ export type Database = {
           target_id: string;
           target_type: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           details?: string | null;
@@ -8526,6 +8682,7 @@ export type Database = {
         Row: {
           handle: string;
         };
+        ComputedFields: never;
         Insert: {
           handle: string;
         };
@@ -8542,6 +8699,7 @@ export type Database = {
           identity_key: string;
           last_at: string;
         };
+        ComputedFields: never;
         Insert: {
           action: string;
           count?: number;
@@ -8567,6 +8725,7 @@ export type Database = {
           user_id: string;
           wins: number;
         };
+        ComputedFields: never;
         Insert: {
           first_play_at?: string;
           game_date: string;
@@ -8593,6 +8752,7 @@ export type Database = {
           is_correct: boolean;
           round_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           guess_number: number;
@@ -8632,6 +8792,7 @@ export type Database = {
           updated_at: string;
           updated_by: string | null;
         };
+        ComputedFields: never;
         Insert: {
           admin_note?: string | null;
           is_hidden?: boolean;
@@ -8669,6 +8830,7 @@ export type Database = {
           specificity: number;
           tier: string;
         };
+        ComputedFields: never;
         Insert: {
           clue_key: string;
           cost: number;
@@ -8714,14 +8876,15 @@ export type Database = {
           ip_hash: string | null;
           score_available: number;
           score_awarded: number;
-          settings_snapshot: Json;
+          settings_snapshot: NonNullable<Json>;
           started_at: string;
           status: string;
           target_player_id: string;
-          tier_purchases: Json;
+          tier_purchases: NonNullable<Json>;
           user_id: string | null;
           wrong_guess_count: number;
         };
+        ComputedFields: never;
         Insert: {
           burned_out_at?: string | null;
           completed_at?: string | null;
@@ -8732,11 +8895,11 @@ export type Database = {
           ip_hash?: string | null;
           score_available: number;
           score_awarded?: number;
-          settings_snapshot: Json;
+          settings_snapshot: NonNullable<Json>;
           started_at?: string;
           status?: string;
           target_player_id: string;
-          tier_purchases?: Json;
+          tier_purchases?: NonNullable<Json>;
           user_id?: string | null;
           wrong_guess_count?: number;
         };
@@ -8750,11 +8913,11 @@ export type Database = {
           ip_hash?: string | null;
           score_available?: number;
           score_awarded?: number;
-          settings_snapshot?: Json;
+          settings_snapshot?: NonNullable<Json>;
           started_at?: string;
           status?: string;
           target_player_id?: string;
-          tier_purchases?: Json;
+          tier_purchases?: NonNullable<Json>;
           user_id?: string | null;
           wrong_guess_count?: number;
         };
@@ -8772,21 +8935,22 @@ export type Database = {
         Row: {
           created_at: string;
           id: string;
-          settings: Json;
+          settings: NonNullable<Json>;
           updated_at: string;
           updated_by: string | null;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: string;
-          settings: Json;
+          settings: NonNullable<Json>;
           updated_at?: string;
           updated_by?: string | null;
         };
         Update: {
           created_at?: string;
           id?: string;
-          settings?: Json;
+          settings?: NonNullable<Json>;
           updated_at?: string;
           updated_by?: string | null;
         };
@@ -8816,6 +8980,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           best_daily_streak?: number;
           best_signal_streak?: number;
@@ -8882,14 +9047,15 @@ export type Database = {
           hidden_reason: string | null;
           id: string;
           layout: string;
-          layout_config: Json;
-          links: Json;
+          layout_config: NonNullable<Json>;
+          links: NonNullable<Json>;
           published_at: string | null;
           status: string;
           updated_at: string;
           user_id: string;
           visibility: string;
         };
+        ComputedFields: never;
         Insert: {
           accent?: string;
           avatar_path?: string | null;
@@ -8907,8 +9073,8 @@ export type Database = {
           hidden_reason?: string | null;
           id?: string;
           layout?: string;
-          layout_config?: Json;
-          links?: Json;
+          layout_config?: NonNullable<Json>;
+          links?: NonNullable<Json>;
           published_at?: string | null;
           status?: string;
           updated_at?: string;
@@ -8932,8 +9098,8 @@ export type Database = {
           hidden_reason?: string | null;
           id?: string;
           layout?: string;
-          layout_config?: Json;
-          links?: Json;
+          layout_config?: NonNullable<Json>;
+          links?: NonNullable<Json>;
           published_at?: string | null;
           status?: string;
           updated_at?: string;
@@ -8954,21 +9120,22 @@ export type Database = {
         Row: {
           created_at: string;
           id: string;
-          settings: Json;
+          settings: NonNullable<Json>;
           updated_at: string;
           updated_by: string | null;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: string;
-          settings: Json;
+          settings: NonNullable<Json>;
           updated_at?: string;
           updated_by?: string | null;
         };
         Update: {
           created_at?: string;
           id?: string;
-          settings?: Json;
+          settings?: NonNullable<Json>;
           updated_at?: string;
           updated_by?: string | null;
         };
@@ -8987,6 +9154,7 @@ export type Database = {
           supported_format_slugs: string[] | null;
           update_cadence: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           data_type: string[];
@@ -9022,6 +9190,7 @@ export type Database = {
           suggestion_key: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           declined_at?: string;
           expires_at?: string;
@@ -9047,17 +9216,18 @@ export type Database = {
           league_name: string | null;
           saved_at: string;
           sleeper_league_id: string;
-          snapshot: Json;
+          snapshot: NonNullable<Json>;
           suggestion_key: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           grade?: Json | null;
           id?: string;
           league_name?: string | null;
           saved_at?: string;
           sleeper_league_id: string;
-          snapshot: Json;
+          snapshot: NonNullable<Json>;
           suggestion_key: string;
           user_id: string;
         };
@@ -9067,7 +9237,7 @@ export type Database = {
           league_name?: string | null;
           saved_at?: string;
           sleeper_league_id?: string;
-          snapshot?: Json;
+          snapshot?: NonNullable<Json>;
           suggestion_key?: string;
           user_id?: string;
         };
@@ -9083,6 +9253,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: string;
@@ -9111,6 +9282,7 @@ export type Database = {
           team_slot: number | null;
           tracker_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: string;
@@ -9159,11 +9331,12 @@ export type Database = {
           order_by: string;
           status: string;
           team_count: number;
-          team_names: Json;
+          team_names: NonNullable<Json>;
           tracking_mode: string;
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           format_config_id: string;
@@ -9173,7 +9346,7 @@ export type Database = {
           order_by?: string;
           status?: string;
           team_count?: number;
-          team_names?: Json;
+          team_names?: NonNullable<Json>;
           tracking_mode?: string;
           updated_at?: string;
           user_id: string;
@@ -9187,7 +9360,7 @@ export type Database = {
           order_by?: string;
           status?: string;
           team_count?: number;
-          team_names?: Json;
+          team_names?: NonNullable<Json>;
           tracking_mode?: string;
           updated_at?: string;
           user_id?: string;
@@ -9214,10 +9387,11 @@ export type Database = {
           first_name: string | null;
           is_admin: boolean;
           last_name: string | null;
-          sleeper_league_settings: Json;
+          sleeper_league_settings: NonNullable<Json>;
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           avatar_path?: string | null;
           bio?: string | null;
@@ -9229,7 +9403,7 @@ export type Database = {
           first_name?: string | null;
           is_admin?: boolean;
           last_name?: string | null;
-          sleeper_league_settings?: Json;
+          sleeper_league_settings?: NonNullable<Json>;
           updated_at?: string;
           user_id: string;
         };
@@ -9244,7 +9418,7 @@ export type Database = {
           first_name?: string | null;
           is_admin?: boolean;
           last_name?: string | null;
-          sleeper_league_settings?: Json;
+          sleeper_league_settings?: NonNullable<Json>;
           updated_at?: string;
           user_id?: string;
         };
@@ -9274,6 +9448,7 @@ export type Database = {
           rank_position: number;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           board_id: string;
           created_at?: string;
@@ -9323,11 +9498,12 @@ export type Database = {
           scope: string;
           seed_source_slug: string | null;
           tier_breaks: number[];
-          tier_labels: Json;
+          tier_labels: NonNullable<Json>;
           tiers_enabled: boolean;
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           community_opt_out?: boolean;
           created_at?: string;
@@ -9343,7 +9519,7 @@ export type Database = {
           scope?: string;
           seed_source_slug?: string | null;
           tier_breaks?: number[];
-          tier_labels?: Json;
+          tier_labels?: NonNullable<Json>;
           tiers_enabled?: boolean;
           updated_at?: string;
           user_id: string;
@@ -9363,7 +9539,7 @@ export type Database = {
           scope?: string;
           seed_source_slug?: string | null;
           tier_breaks?: number[];
-          tier_labels?: Json;
+          tier_labels?: NonNullable<Json>;
           tiers_enabled?: boolean;
           updated_at?: string;
           user_id?: string;
@@ -9394,6 +9570,7 @@ export type Database = {
           votes_b: number;
           week: number | null;
         };
+        ComputedFields: never;
         Insert: {
           analysis_generated_at?: string | null;
           analysis_md?: string | null;
@@ -9456,6 +9633,7 @@ export type Database = {
           user_id: string;
           voted_at: string;
         };
+        ComputedFields: never;
         Insert: {
           chose: string;
           id?: string;
@@ -9484,19 +9662,20 @@ export type Database = {
         Row: {
           built_at: string;
           leagues_count: number;
-          players: Json;
+          players: NonNullable<Json>;
           season: number;
         };
+        ComputedFields: never;
         Insert: {
           built_at?: string;
           leagues_count: number;
-          players?: Json;
+          players?: NonNullable<Json>;
           season: number;
         };
         Update: {
           built_at?: string;
           leagues_count?: number;
-          players?: Json;
+          players?: NonNullable<Json>;
           season?: number;
         };
         Relationships: [];
@@ -9522,6 +9701,7 @@ export type Database = {
           voters_resolved: boolean;
           webhook_id: string | null;
         };
+        ComputedFields: never;
         Insert: {
           answer_id_a?: number | null;
           answer_id_b?: number | null;
@@ -9588,6 +9768,7 @@ export type Database = {
           side: string;
           trade_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           discord_user_id: string;
@@ -9625,21 +9806,22 @@ export type Database = {
         Row: {
           created_at: string;
           id: string;
-          settings: Json;
+          settings: NonNullable<Json>;
           updated_at: string;
           updated_by: string | null;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: string;
-          settings: Json;
+          settings: NonNullable<Json>;
           updated_at?: string;
           updated_by?: string | null;
         };
         Update: {
           created_at?: string;
           id?: string;
-          settings?: Json;
+          settings?: NonNullable<Json>;
           updated_at?: string;
           updated_by?: string | null;
         };
@@ -9672,6 +9854,7 @@ export type Database = {
           votes_b: number;
           week: number | null;
         };
+        ComputedFields: never;
         Insert: {
           added_at?: string;
           discord_identity_gap?: boolean;
@@ -9751,6 +9934,7 @@ export type Database = {
           trade_id: string;
           user_id: string | null;
         };
+        ComputedFields: never;
         Insert: {
           actor_key?: string | null;
           created_at?: string;
@@ -9786,6 +9970,7 @@ export type Database = {
           format_slug: string | null;
           season: number | null;
         };
+        ComputedFields: never;
         Relationships: [];
       };
       player_market_latest_view: {
@@ -9805,6 +9990,7 @@ export type Database = {
           source: string | null;
           updated_at: string | null;
         };
+        ComputedFields: never;
         Relationships: [
           {
             foreignKeyName: "player_market_snapshots_player_id_fkey";
@@ -9821,6 +10007,7 @@ export type Database = {
           pick_count: number | null;
           tracker_id: string | null;
         };
+        ComputedFields: never;
         Relationships: [];
       };
     };
@@ -9832,7 +10019,10 @@ export type Database = {
           user_id: string;
         }[];
       };
-      account_has_password: { Args: never; Returns: boolean };
+      account_has_password: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
       activate_beacon_reference: {
         Args: { p_min_shared?: number; p_version_id: string };
         Returns: undefined;
@@ -9853,7 +10043,7 @@ export type Database = {
           id: string;
           job_type: string;
           last_error: string | null;
-          payload: Json;
+          payload: NonNullable<Json>;
           run_after: string;
           status: string;
           updated_at: string;
@@ -10002,21 +10192,21 @@ export type Database = {
       find_player_trade_transactions: {
         Args: { p_limit?: number; p_sleeper_id: string };
         Returns: {
-          adds: Json;
+          adds: NonNullable<Json>;
           created_at: string;
           created_at_sleeper: string | null;
-          draft_picks: Json;
-          drops: Json;
+          draft_picks: NonNullable<Json>;
+          drops: NonNullable<Json>;
           id: string;
           league_id: string;
-          metadata: Json;
-          roster_ids: Json;
+          metadata: NonNullable<Json>;
+          roster_ids: NonNullable<Json>;
           season: number | null;
           sleeper_transaction_id: string;
           status: string | null;
           type: string;
           updated_at: string;
-          waiver_budget: Json;
+          waiver_budget: NonNullable<Json>;
           week: number | null;
         }[];
         SetofOptions: {
@@ -10027,7 +10217,7 @@ export type Database = {
         };
       };
       get_my_active_sessions: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           created_at: string;
           id: string;
@@ -10141,8 +10331,14 @@ export type Database = {
           user_id: string;
         }[];
       };
-      rebuild_player_roster_exposure: { Args: never; Returns: Json };
-      rebuild_positional_finishes: { Args: never; Returns: number };
+      rebuild_player_roster_exposure: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      rebuild_positional_finishes: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
+      };
       record_account_login: {
         Args: {
           p_address_hash?: string;
@@ -10195,7 +10391,7 @@ export type Database = {
         }[];
       };
       set_default_source: { Args: { target_slug: string }; Returns: undefined };
-      show_limit: { Args: never; Returns: number };
+      show_limit: { Args: Record<PropertyKey, never>; Returns: number };
       show_trgm: { Args: { "": string }; Returns: string[] };
       signal_gif_valid: { Args: { gif: Json }; Returns: boolean };
       signal_links_valid: { Args: { links: Json }; Returns: boolean };
@@ -10364,12 +10560,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
+  TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never) = never,
+    : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -10391,12 +10587,13 @@ export type Tables<
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
-    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never) = never,
+    : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -10415,12 +10612,13 @@ export type TablesInsert<
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
-    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never) = never,
+    : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -10439,12 +10637,13 @@ export type TablesUpdate<
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
-    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never) = never,
+    : never = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -10457,11 +10656,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never) = never,
+    : never = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }

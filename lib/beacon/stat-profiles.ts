@@ -12,6 +12,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "../database.types";
+import type { JsonColumn } from "../json-column";
 import { withRetry } from "../supabase/retry";
 import { PROFILE_COLUMNS } from "./scoring";
 
@@ -123,7 +124,7 @@ export async function materializeStatProfiles(
     }
     return {
       player_id,
-      components: components as unknown as Json,
+      components: components as unknown as JsonColumn,
       games: totalGames,
       recency: seasonNums as unknown as Json,
       updated_at: new Date().toISOString(),

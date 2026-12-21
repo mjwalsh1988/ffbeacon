@@ -46,6 +46,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/database.types";
+import type { JsonColumn } from "@/lib/json-column";
 import { getSleeperMatchups, mapLimit, SLEEPER_BATCH_SIZE, type SleeperMatchup } from "@/lib/sleeper";
 
 type ServiceClient = SupabaseClient<Database>;
@@ -286,10 +287,10 @@ export async function syncLeagueMatchups(
           m.matchup_id === null || m.matchup_id === undefined ? null : Number(m.matchup_id),
         points: Number.isFinite(points) ? points : 0,
         // Verbatim, placeholders included. See normalizeIdList above.
-        starter_ids: normalizeIdList(m.starters) as unknown as Json,
-        starter_points: (m.starters_points ?? []) as unknown as Json,
-        player_ids: normalizeIdList(m.players) as unknown as Json,
-        player_points: (m.players_points ?? {}) as unknown as Json,
+        starter_ids: normalizeIdList(m.starters) as unknown as JsonColumn,
+        starter_points: (m.starters_points ?? []) as unknown as JsonColumn,
+        player_ids: normalizeIdList(m.players) as unknown as JsonColumn,
+        player_points: (m.players_points ?? {}) as unknown as JsonColumn,
         // A past week with points on the board is settled, for every roster in
         // it. A past week with no points anywhere is a league that has not
         // started yet, which stays projectable. See weekHasScoring above.

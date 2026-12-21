@@ -17,7 +17,7 @@ import {
   replayOptionsFrom,
   type ReplaySummary,
 } from "@/lib/faab/replay";
-import type { Json } from "@/lib/database.types";
+import type { JsonColumn } from "@/lib/json-column";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -36,7 +36,7 @@ export async function saveFaabSettings(raw: unknown): Promise<ActionResult> {
   const { error } = await admin.from("faab_calculator_settings").upsert(
     {
       id: FAAB_SETTINGS_ID,
-      settings: validated.settings as unknown as Json,
+      settings: validated.settings as unknown as JsonColumn,
       updated_by: userId,
       updated_at: new Date().toISOString(),
     },

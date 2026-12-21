@@ -11,6 +11,7 @@ import type { Bundle, Draft } from "@/lib/brief-desk/types";
 import { validateDraft } from "@/lib/brief-desk/validate-draft";
 import { buildValidationContext, editionArticleMetadata } from "@/lib/brief-desk/edition-write";
 import type { Database, Json } from "@/lib/database.types";
+import type { JsonColumn } from "@/lib/json-column";
 import { formatEasternDate } from "@/lib/datetime";
 import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -187,7 +188,7 @@ async function writeEdition(
       season: Number(e.season),
       week: e.week,
       tags: [],
-      metadata: editionArticleMetadata(bundle, draft) as unknown as Json,
+      metadata: editionArticleMetadata(bundle, draft) as unknown as JsonColumn,
     })
     .select("id")
     .single();
@@ -207,9 +208,9 @@ async function writeEdition(
       draft_source: draft.run.source,
       draft_run_id: draft.run.run_id ?? null,
       draft_model: draft.run.model ?? null,
-      draft_payload: draft as unknown as Json,
-      research_log: draft.research_log as unknown as Json,
-      validation_report: { errors: report.errors, warnings: report.warnings, word_count: report.word_count } as unknown as Json,
+      draft_payload: draft as unknown as JsonColumn,
+      research_log: draft.research_log as unknown as JsonColumn,
+      validation_report: { errors: report.errors, warnings: report.warnings, word_count: report.word_count } as unknown as JsonColumn,
     })
     .select("id")
     .single();
@@ -245,7 +246,7 @@ async function writeEdition(
     type: "brief_review",
     status: "pending",
     article_id: article.id,
-    detail: { edition_id: edition.id, warnings: report.warnings, word_count: report.word_count } as unknown as Json,
+    detail: { edition_id: edition.id, warnings: report.warnings, word_count: report.word_count } as unknown as JsonColumn,
   });
   if (modError) {
     await admin.from("brief_editions").delete().eq("id", edition.id);

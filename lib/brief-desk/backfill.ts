@@ -26,7 +26,8 @@
 
 import { revalidateTag } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database, Json } from "@/lib/database.types";
+import type { Database } from "@/lib/database.types";
+import type { JsonColumn } from "@/lib/json-column";
 import { logBeaconBrief } from "@/lib/beacon-brief/ai";
 import { buildBundle } from "./bundle";
 import { draftSchema } from "./draft-schema";
@@ -127,7 +128,7 @@ export async function storeBackfillDraft(
       season: Number(e.season),
       week: e.week,
       tags: [],
-      metadata: { ...editionArticleMetadata(bundle, draft), backfill_of: live.articleId } as unknown as Json,
+      metadata: { ...editionArticleMetadata(bundle, draft), backfill_of: live.articleId } as unknown as JsonColumn,
     })
     .select("id")
     .single();
@@ -147,9 +148,9 @@ export async function storeBackfillDraft(
       draft_source: "manual",
       draft_run_id: draft.run.run_id ?? null,
       draft_model: draft.run.model ?? null,
-      draft_payload: draft as unknown as Json,
-      research_log: draft.research_log as unknown as Json,
-      validation_report: { errors: report.errors, warnings: report.warnings, word_count: report.word_count } as unknown as Json,
+      draft_payload: draft as unknown as JsonColumn,
+      research_log: draft.research_log as unknown as JsonColumn,
+      validation_report: { errors: report.errors, warnings: report.warnings, word_count: report.word_count } as unknown as JsonColumn,
     })
     .select("id")
     .single();
@@ -282,7 +283,7 @@ export async function applyBackfill(
   const { error: editionError } = await admin
     .from("brief_editions")
     .update({
-      draft_payload: draft as unknown as Json,
+      draft_payload: draft as unknown as JsonColumn,
       research_log: redo.research_log,
       validation_report: redo.validation_report,
       relay_ids: redo.relay_ids,
@@ -303,7 +304,7 @@ export async function applyBackfill(
       meta_description: draft.meta_description,
       tl_dr: draft.tl_dr,
       content_md: contentMd,
-      metadata: metadata as Json,
+      metadata: metadata as JsonColumn,
       last_updated: now,
     })
     .eq("id", target.id)

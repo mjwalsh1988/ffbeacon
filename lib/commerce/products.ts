@@ -9,7 +9,8 @@
 
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database, Json } from "@/lib/database.types";
+import type { Database } from "@/lib/database.types";
+import type { JsonColumn } from "@/lib/json-column";
 import { parseDonationAmount } from "@/lib/donate/amounts";
 import type { IntakeForm, Product, ProductPlacement, ProductSnapshot } from "./types";
 
@@ -107,7 +108,7 @@ export async function saveProduct(
       tagline: input.tagline || null,
       description: input.description || null,
       badge: input.badge || null,
-      features: input.features as unknown as Json,
+      features: input.features as unknown as JsonColumn,
       price_cents: input.priceCents,
       turnaround_days: input.turnaroundDays,
       // The form a product takes follows its family, so an admin-made second

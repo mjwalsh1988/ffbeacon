@@ -41,7 +41,8 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database, Json } from "@/lib/database.types";
+import type { Database } from "@/lib/database.types";
+import type { JsonColumn } from "@/lib/json-column";
 import type { PositionCurve } from "@/lib/positional-war/types";
 import { digestsMatch, type WarInputsDigest } from "@/lib/positional-war/fingerprint";
 
@@ -150,13 +151,13 @@ export async function resolveSharedCurves(
     war_rank_1: c.warRank1,
     war_at_demand: c.warAtDemand,
     cliff_rank: c.cliffRank,
-    curve: c.curve as unknown as Json,
-    weekly_diagnostics: c.weeklyDiagnostics as unknown as Json,
+    curve: c.curve as unknown as JsonColumn,
+    weekly_diagnostics: c.weeklyDiagnostics as unknown as JsonColumn,
     from_week: fromWeek,
     through_week: toWeek,
     model_version: modelVersion,
     fingerprint,
-    inputs_digest: digest as unknown as Json,
+    inputs_digest: digest as unknown as JsonColumn,
     first_league_id: leagueRowId,
     computed_at: computedAt,
   }));
@@ -218,8 +219,8 @@ async function writeLeagueCache(
       war_rank_1: c.warRank1,
       war_at_demand: c.warAtDemand,
       cliff_rank: c.cliffRank,
-      curve: c.curve as unknown as Json,
-      weekly_diagnostics: c.weeklyDiagnostics as unknown as Json,
+      curve: c.curve as unknown as JsonColumn,
+      weekly_diagnostics: c.weeklyDiagnostics as unknown as JsonColumn,
       from_week: fromWeek,
       through_week: toWeek,
       model_version: modelVersion,

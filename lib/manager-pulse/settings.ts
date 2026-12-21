@@ -13,7 +13,8 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database, Json } from "@/lib/database.types";
+import type { Database } from "@/lib/database.types";
+import type { JsonColumn } from "@/lib/json-column";
 import {
   DEFAULT_MANAGER_PULSE_SETTINGS,
   mergeManagerPulseSettings,
@@ -58,7 +59,7 @@ export async function saveManagerPulseSettings(
   const { error } = await admin.from("manager_pulse_settings").upsert(
     {
       id: MANAGER_PULSE_SETTINGS_ID,
-      settings: settings as unknown as Json,
+      settings: settings as unknown as JsonColumn,
       updated_at: new Date().toISOString(),
       updated_by: userId,
     },

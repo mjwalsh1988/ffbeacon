@@ -9,7 +9,8 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database, Json } from "@/lib/database.types";
+import type { Database } from "@/lib/database.types";
+import type { JsonColumn } from "@/lib/json-column";
 import { SITE_TIME_ZONE } from "@/lib/datetime";
 import type { BlueprintAge } from "./types";
 
@@ -46,7 +47,7 @@ export async function writeAgeHistory(
       roster_id: args.rosterId,
       season: args.season,
       as_of_day: easternDay(args.at),
-      ages: ageHistoryPayload(args.age) as Json,
+      ages: ageHistoryPayload(args.age) as JsonColumn,
     },
     { onConflict: "league_id,roster_id,as_of_day" },
   );

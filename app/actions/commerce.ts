@@ -31,7 +31,7 @@ import { reconcileStripeOrder } from "@/lib/commerce/reconcile";
 import { loadCommerceSettings } from "@/lib/commerce/settings";
 import { closeOpenSession, startStripeCheckout } from "@/lib/commerce/stripe";
 import { canTransitionPayment } from "@/lib/commerce/transitions";
-import type { Json } from "@/lib/database.types";
+import type { JsonColumn } from "@/lib/json-column";
 import type { Coupon, Order, OrderContext, OrderIntake, TradeReviewContext } from "@/lib/commerce/types";
 
 /**
@@ -598,7 +598,7 @@ export async function updateIntakeAction(orderId: unknown, raw: unknown): Promis
   const intake = { ...parsed.data, contact: "email", providedBy: "admin" };
   const { data, error } = await admin
     .from("orders")
-    .update({ intake: intake as unknown as Json })
+    .update({ intake: intake as unknown as JsonColumn })
     .eq("id", order.id)
     .eq("fulfillment_status", "queued")
     .select("*")

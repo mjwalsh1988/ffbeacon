@@ -10,7 +10,8 @@
 
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database, Json } from "@/lib/database.types";
+import type { Database } from "@/lib/database.types";
+import type { JsonColumn } from "@/lib/json-column";
 import { bustMemo, memoTtl } from "@/lib/memo-ttl";
 import { DEFAULT_LONG_SHOT_SETTINGS, LONG_SHOT_SETTING_BOUNDS } from "./default-settings";
 import { TEMPLATE_KEYS, TIERS, type LongShotSettings, type TemplateKey } from "./types";
@@ -225,7 +226,7 @@ export async function saveLongShotSettings(
   const { error } = await supabase.from("long_shot_settings").upsert(
     {
       id: LONG_SHOT_SETTINGS_ID,
-      settings: settings as unknown as Json,
+      settings: settings as unknown as JsonColumn,
       updated_at: new Date().toISOString(),
       updated_by: updatedBy,
     },

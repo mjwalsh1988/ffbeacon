@@ -32,6 +32,7 @@
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/database.types";
+import type { JsonColumn } from "@/lib/json-column";
 import { isValidSuggestionKey } from "@/lib/trade-finder/fingerprint";
 import type { SuggestionGrade } from "@/lib/trade-finder-grade";
 import type { TradeSuggestion } from "@/lib/trade-finder/types";
@@ -327,7 +328,7 @@ export async function saveTrade(
       sleeper_league_id: params.sleeperLeagueId,
       suggestion_key: parsed.data.key,
       league_name: params.leagueName,
-      snapshot: parsed.data as unknown as Json,
+      snapshot: parsed.data as unknown as JsonColumn,
       grade: (grade ?? null) as unknown as Json,
       saved_at: new Date().toISOString(),
     },

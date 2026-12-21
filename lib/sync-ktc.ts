@@ -20,6 +20,7 @@ import {
   type PendingKtcUpdate,
 } from "./ktc-player-match";
 import type { Database, Json } from "./database.types";
+import type { JsonColumn } from "./json-column";
 
 /** players writes in flight at once after the scrape (one per matched player). */
 const PLAYER_WRITE_CONCURRENCY = 8;
@@ -34,7 +35,7 @@ type PickRow = {
   source: string;
   value: number;
   captured_at: string;
-  metadata: Json;
+  metadata: JsonColumn;
 };
 
 type KtcPlayer = {
@@ -260,7 +261,7 @@ export async function runKtcSync(
           source: "ktc",
           value,
           captured_at: now,
-          metadata: k as unknown as Json,
+          metadata: k as unknown as JsonColumn,
         });
         continue;
       }
@@ -425,9 +426,9 @@ export async function runKtcSync(
     const existing = existingByPlayerId.get(playerId);
     if (!update || !existing) return;
     const patch = buildKtcPlayerPatch(existing, update, now);
-    const externalIds = patch.external_ids as Json;
-    const sourceSyncedAt = patch.source_synced_at as Json;
-    const metadata = patch.metadata as Json;
+    const externalIds = patch.external_ids as JsonColumn;
+    const sourceSyncedAt = patch.source_synced_at as JsonColumn;
+    const metadata = patch.metadata as JsonColumn;
     try {
       await withRetry(
         async () => {

@@ -22,6 +22,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "../database.types";
+import type { JsonColumn } from "../json-column";
 import { withRetry, chunkUpsert } from "../supabase/retry";
 import { gatherSourceValues, type ExternalSource } from "./signals/source-value";
 import {
@@ -331,7 +332,7 @@ export async function persistReference(
         min_shared_players: opts.minShared,
         sources: candidate.reference.diagnostics as unknown as Json,
         present_sources: candidate.completeness.present,
-      } as unknown as Json,
+      } as unknown as JsonColumn,
       notes: opts.notes ?? null,
       created_by: opts.actorId ?? null,
     })

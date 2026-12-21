@@ -88,6 +88,7 @@ import { fetchKtcPlayers, type KtcRoute } from "../lib/ktc-fetch";
 import { parsePickName } from "../lib/ktc-picks";
 import { buildKtcPlayerIndex } from "../lib/ktc-player-match";
 import type { Json } from "../lib/database.types";
+import type { JsonColumn } from "../lib/json-column";
 
 type KtcFormatSection = {
   valueHistory?: unknown;
@@ -271,7 +272,7 @@ type PickRowInsert = {
   source: string;
   value: number;
   captured_at: string;
-  metadata: Json;
+  metadata: JsonColumn;
 };
 
 function isPickPosition(raw: string | null | undefined): boolean {
@@ -491,7 +492,7 @@ async function main() {
                     value: e.value,
                     raw_entry: e.rawValueEntry,
                   },
-                } as unknown as Json,
+                } as unknown as JsonColumn,
               });
             }
             pickRows.push(...pushed);
@@ -511,7 +512,7 @@ async function main() {
                   derived_from: { source_slug: SOURCE_SLUG, base_format_slug: "dynasty-ppr-sflex" },
                   algorithm: "copy",
                   original: row.metadata,
-                } as unknown as Json,
+                } as unknown as JsonColumn,
               });
             }
           }

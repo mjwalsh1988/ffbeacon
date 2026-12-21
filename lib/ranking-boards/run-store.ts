@@ -17,7 +17,8 @@ import "server-only";
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database, Json } from "@/lib/database.types";
+import type { Database } from "@/lib/database.types";
+import type { JsonColumn } from "@/lib/json-column";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import {
   isBoardScope,
@@ -181,7 +182,7 @@ export async function writeAccountAnswers(
   checkpointCount?: number,
 ): Promise<boolean> {
   const update: Database["public"]["Tables"]["ranking_builder_runs"]["Update"] = {
-    answers: answers as unknown as Json,
+    answers: answers as unknown as JsonColumn,
     answer_count: answers.length,
     updated_at: new Date().toISOString(),
   };
@@ -206,7 +207,7 @@ export async function writeGuestAnswers(
   const { data, error } = await admin
     .from("ranking_guest_boards")
     .update({
-      run_answers: answers as unknown as Json,
+      run_answers: answers as unknown as JsonColumn,
       answer_count: answers.length,
       player_ids: board,
       left_off_player_ids: leftOff,

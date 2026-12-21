@@ -17,6 +17,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/database.types";
+import type { JsonColumn } from "@/lib/json-column";
 import { fetchSourceItems } from "./ingest-x";
 import { logBeaconBrief, runStructuredCall } from "./ai";
 import { loadBeaconBriefSettings } from "./settings";
@@ -211,7 +212,7 @@ async function enqueue(
 ): Promise<void> {
   await admin.from("beacon_brief_queue").insert({
     job_type: jobType,
-    payload: payload as unknown as Json,
+    payload: payload as unknown as JsonColumn,
     status: "pending",
     run_after: runAfterIso ?? new Date().toISOString(),
   });
@@ -825,7 +826,7 @@ async function processRevision(
           article_id: null,
           type: "failed_task",
           status: "pending",
-          detail: { job_type: "relay_write", error: message.slice(0, 400), attempts: 0 } as unknown as Json,
+          detail: { job_type: "relay_write", error: message.slice(0, 400), attempts: 0 } as unknown as JsonColumn,
         });
         await logBeaconBrief(admin, {
           stage: "error",
@@ -1445,7 +1446,7 @@ async function processItem(
       article_id: null,
       type: "failed_task",
       status: "pending",
-      detail: { job_type: "relay_write", error: message.slice(0, 400), attempts: 0 } as unknown as Json,
+      detail: { job_type: "relay_write", error: message.slice(0, 400), attempts: 0 } as unknown as JsonColumn,
     });
     await logBeaconBrief(admin, {
       stage: "error",

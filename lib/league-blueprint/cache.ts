@@ -19,6 +19,7 @@
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/database.types";
+import type { JsonColumn } from "@/lib/json-column";
 import { latestSignalComputedAt } from "@/lib/market-signals/read";
 import { BLUEPRINT_MODEL_VERSION, type BlueprintView } from "./types";
 
@@ -242,7 +243,7 @@ export async function writeCachedBlueprint(
       season: args.season,
       format_config_id: args.formatConfigId,
       source: args.source,
-      view: args.view as unknown as Json,
+      view: args.view as unknown as JsonColumn,
       fingerprint: args.fingerprint,
       model_version: BLUEPRINT_MODEL_VERSION,
       generated_at: args.view.generatedAt,

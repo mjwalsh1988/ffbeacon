@@ -22,6 +22,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/database.types";
+import type { JsonColumn } from "@/lib/json-column";
 import {
   getSleeperDraft,
   getSleeperDraftAutopickers,
@@ -310,15 +311,15 @@ export async function performDraftSync(admin: Client, params: PerformSyncParams)
         draft_status: draftObj.status ?? null,
         draft_type: draftObj.type ?? null,
         pick_count: picks.length,
-        metadata: draftObj as unknown as Json,
+        metadata: draftObj as unknown as JsonColumn,
         league_users: leagueUsersJson as unknown as Json,
         rosters: rostersJson as unknown as Json,
-        traded_picks: tradedPicks as unknown as Json,
+        traded_picks: tradedPicks as unknown as JsonColumn,
         // Only overwrite league_metadata when Sleeper actually answered. A failed
         // league fetch must not blank a previously captured scoring map, which
         // would silently switch every points-based feature into its degraded
         // path until the next successful sync.
-        ...(league ? { league_metadata: league as unknown as Json } : {}),
+        ...(league ? { league_metadata: league as unknown as JsonColumn } : {}),
         updated_at: new Date().toISOString(),
       },
       { onConflict: "sleeper_draft_id" },

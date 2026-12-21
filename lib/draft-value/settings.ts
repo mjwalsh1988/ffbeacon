@@ -12,7 +12,8 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database, Json } from "@/lib/database.types";
+import type { Database } from "@/lib/database.types";
+import type { JsonColumn } from "@/lib/json-column";
 import {
   DEFAULT_DRAFT_VALUE_SETTINGS,
   mergeDraftValueSettings,
@@ -46,7 +47,7 @@ export async function saveDraftValueSettings(
   const { error } = await supabase.from("draft_value_settings").upsert(
     {
       id: DRAFT_VALUE_SETTINGS_ID,
-      settings: settings as unknown as Json,
+      settings: settings as unknown as JsonColumn,
       updated_at: new Date().toISOString(),
       updated_by: updatedBy,
     },

@@ -14,7 +14,8 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database, Json } from "@/lib/database.types";
+import type { Database } from "@/lib/database.types";
+import type { JsonColumn } from "@/lib/json-column";
 import { closestScoringBase } from "@/lib/league-scoring";
 import { isDraftPending } from "@/lib/league-readiness";
 import { getNflState } from "@/lib/sleeper";
@@ -997,7 +998,7 @@ async function keepFinalResult(
       .update({
         title_odds: titleOdds,
         playoff_odds: playoffOdds,
-        components: { ...components, playoff: state } as unknown as Json,
+        components: { ...components, playoff: state } as unknown as JsonColumn,
       })
       .eq("id", row.id);
     if (writeError) throw new Error(`power pulse final result write failed: ${writeError.message}`);
@@ -1049,9 +1050,9 @@ function toCacheRow(
     chop_odds_this_week: t.chopOddsThisWeek,
     survive_all_odds: t.surviveAllOdds,
     expected_weeks_alive: t.expectedWeeksAlive,
-    weekly: t.weekly as unknown as Json,
-    drivers: t.drivers as unknown as Json,
-    components: t.components as unknown as Json,
+    weekly: t.weekly as unknown as JsonColumn,
+    drivers: t.drivers as unknown as JsonColumn,
+    components: t.components as unknown as JsonColumn,
     model_version: modelVersion,
     generated_at: generatedAt,
   };

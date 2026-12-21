@@ -41,7 +41,8 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database, Json } from "@/lib/database.types";
+import type { Database } from "@/lib/database.types";
+import type { JsonColumn } from "@/lib/json-column";
 import { closestScoringBase, type ScoringSettings } from "@/lib/league-scoring";
 import {
   loadAccuracy,
@@ -672,7 +673,7 @@ export async function getProjectionBoard(
         scoring_signature: signature,
         season: params.season,
         from_week: params.fromWeek,
-        payload: board as unknown as Json,
+        payload: board as unknown as JsonColumn,
         player_count: Object.keys(board.players).length,
         data_version: dataVersion,
         computed_at: new Date().toISOString(),

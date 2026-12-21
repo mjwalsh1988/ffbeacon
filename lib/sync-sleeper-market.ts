@@ -31,7 +31,8 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database, Json } from "./database.types";
+import type { Database } from "./database.types";
+import type { JsonColumn } from "./json-column";
 import {
   currentNflSeason,
   getNflState,
@@ -172,11 +173,11 @@ export async function runSleeperMarketSync(
       snapshot_date: snapshotDate,
       sleeper_player_id: sleeperId,
       player_id: playerId,
-      adp: adp as unknown as Json,
+      adp: adp as unknown as JsonColumn,
       projected_pts_ppr: ptsPpr,
       projected_pts_half_ppr: ptsHalf,
       projected_pts_std: ptsStd,
-      metadata: row as unknown as Json,
+      metadata: row as unknown as JsonColumn,
       updated_at: nowIso,
     });
   }

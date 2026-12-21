@@ -23,6 +23,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/database.types";
+import type { JsonColumn } from "@/lib/json-column";
 import { sendEmail } from "@/lib/email/send";
 import { renderOrderEmail, type OrderEmailExtra, type OrderEmailTemplate } from "@/lib/email/order-emails";
 import { ORDER_NUMBER_RE, formatMoney } from "./constants";
@@ -197,7 +198,7 @@ export async function createOrder(admin: Client, args: CreateOrderArgs): Promise
     .insert({
       user_id: args.userId,
       product_id: args.product.id,
-      product_snapshot: args.snapshot as unknown as Json,
+      product_snapshot: args.snapshot as unknown as JsonColumn,
       origin: args.origin,
       list_price_cents: args.listPriceCents,
       discount_cents: args.discountCents,
@@ -208,8 +209,8 @@ export async function createOrder(admin: Client, args: CreateOrderArgs): Promise
       expires_at: args.expiresAt,
       coupon_id: args.couponId,
       coupon_code: args.couponCode,
-      context: args.context as unknown as Json,
-      intake: args.intake as unknown as Json,
+      context: args.context as unknown as JsonColumn,
+      intake: args.intake as unknown as JsonColumn,
     })
     .select("*")
     .single();

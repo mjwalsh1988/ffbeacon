@@ -10,7 +10,8 @@
  * can reach a secret on its own.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database, Json } from "@/lib/database.types";
+import type { Database } from "@/lib/database.types";
+import type { JsonColumn } from "@/lib/json-column";
 import type {
   SleeperDraft,
   SleeperLeague,
@@ -301,7 +302,7 @@ export async function writeActivity(
       week: e.week,
       roster_ids: e.rosterIds,
       player_ids: e.playerIds,
-      payload: e.payload as unknown as Json,
+      payload: e.payload as unknown as JsonColumn,
     }),
   );
 

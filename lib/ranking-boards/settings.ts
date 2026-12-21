@@ -10,7 +10,8 @@ import "server-only";
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database, Json } from "@/lib/database.types";
+import type { Database } from "@/lib/database.types";
+import type { JsonColumn } from "@/lib/json-column";
 import { memoTtl } from "@/lib/memo-ttl";
 import {
   DEFAULT_RANKING_BUILDER_SETTINGS,
@@ -49,7 +50,7 @@ export async function saveRankingBuilderSettings(
   const { error } = await admin.from("ranking_builder_settings").upsert(
     {
       id: RANKING_BUILDER_SETTINGS_ID,
-      settings: settings as unknown as Json,
+      settings: settings as unknown as JsonColumn,
       updated_at: new Date().toISOString(),
       updated_by: userId,
     },

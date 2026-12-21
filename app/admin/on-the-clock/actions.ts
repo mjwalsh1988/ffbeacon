@@ -10,7 +10,7 @@ import {
   ON_THE_CLOCK_SETTINGS_ID,
 } from "@/lib/on-the-clock/settings";
 import type { OnTheClockSettings } from "@/lib/on-the-clock/types";
-import type { Json } from "@/lib/database.types";
+import type { JsonColumn } from "@/lib/json-column";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -44,7 +44,7 @@ export async function saveOnTheClockSettings(raw: unknown): Promise<ActionResult
   const { error } = await admin.from("on_the_clock_settings").upsert(
     {
       id: ON_THE_CLOCK_SETTINGS_ID,
-      settings: validated.settings as unknown as Json,
+      settings: validated.settings as unknown as JsonColumn,
       updated_by: userId,
       updated_at: new Date().toISOString(),
     },
@@ -91,7 +91,7 @@ export async function resetOnTheClockSettings(): Promise<
   const { error } = await admin.from("on_the_clock_settings").upsert(
     {
       id: ON_THE_CLOCK_SETTINGS_ID,
-      settings: next as unknown as Json,
+      settings: next as unknown as JsonColumn,
       updated_by: userId,
       updated_at: new Date().toISOString(),
     },

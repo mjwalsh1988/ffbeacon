@@ -30,7 +30,8 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database, Json } from "@/lib/database.types";
+import type { Database } from "@/lib/database.types";
+import type { JsonColumn } from "@/lib/json-column";
 import { mapSleeperToPlayerIds } from "@/lib/players/sleeper-map";
 import { sanitizeSleeperPlayerId, isValidDraftId } from "@/lib/on-the-clock/validation";
 import { fetchAllRowsInChunks } from "@/lib/supabase/fetch-all";
@@ -136,7 +137,7 @@ export function shapeDraftSelections(
       rounds: ctx.rounds,
       drafted_at: ctx.draftedAt,
       ingest_source: ctx.ingestSource,
-      metadata: (pick ?? {}) as unknown as Json,
+      metadata: (pick ?? {}) as unknown as JsonColumn,
       updated_at: timestamp,
     });
   }
