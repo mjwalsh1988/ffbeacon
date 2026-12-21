@@ -23,6 +23,7 @@ import { Suspense, type ReactNode } from "react";
 import { LeagueBreadcrumb, type LeagueCrumb } from "@/components/league-breadcrumb";
 import { LeagueHeaderActions } from "@/components/league-header-actions";
 import { BookmarkToggleSlot } from "@/components/bookmarks/bookmark-slots";
+import { RememberLeagueSlot } from "@/components/cockpit/remember-league-slot";
 import type { SwitcherLeague } from "@/components/league-switcher";
 import type { SleeperViewer } from "@/lib/sleeper-handle/types";
 import { LeagueRailSections } from "./league-rail-sections";
@@ -70,6 +71,14 @@ export function LeagueShell({
         activeTab={activeTab}
         viewer={viewer}
       />
+      {/* Remembers this league as the member's current one (cockpit spec,
+          CK-T104). Only for a reader on their own saved handle; the slot checks
+          the switch and the stored rosters, paints nothing and holds nothing. */}
+      {viewer?.source === "saved" && (
+        <Suspense fallback={null}>
+          <RememberLeagueSlot sleeperLeagueId={sleeperLeagueId} viewer={viewer} />
+        </Suspense>
+      )}
       <div className="w-full">
         <div className="min-w-0 flex-1">
           <div className="ss-page pt-2">
