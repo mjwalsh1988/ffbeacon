@@ -21,6 +21,8 @@ import type { Database } from "@/lib/database.types";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { formatTeamLabel } from "@/lib/team-label";
 import { scoreStatMap } from "@/lib/league-scoring";
+import { resolveLeagueContext } from "@/lib/league-format-resolution";
+import type { SleeperLeague } from "@/lib/sleeper";
 import type { GameLogEntry, PositionalFinish } from "./signals";
 
 type ServiceClient = SupabaseClient<Database>;
@@ -401,13 +403,17 @@ export async function loadPositionalFinishes(
  * The cut guard in lib/faab/marginal.ts needs both. A dynasty roster and a
  * redraft roster disagree completely about what a player on IR is worth, and
  * the disagreement is already priced: the same player carries two different
- * numbers on two different boards. So rather than guessing at return dates we
- * read the board that matches the league, which `pulseLeague` already derived
- * from the league's own Sleeper settings.
+ * numbers on two different boards.
+ *
+ * The board is chosen the way every league page chooses it: the stored Sleeper
+ * league settings go through resolveLeagueContext with the reader's source. The
+ * reader's source is kept. If it carries the league's own board that board is
+ * used, otherwise the closest board that same source carries. The stored
+ * `leagues.format_config_id` column is not read for this. When no board can be
+ * found, the format is null and the source is null.
  *
  * Sleeper's `settings.type` is 0 redraft, 1 keeper, 2 dynasty, 3 chopped. It is
- * the fallback for a league whose scoring shape matched no format of ours,
- * where `format_config_id` is null and there is no board to read.
+ * the fallback for a league with no board to read.
  *
  * Type 3 is NOT a keeper league. It is a one-season elimination league, and
  * reading "3 is at least 1" as keeper ran the keeper cut guard (protect the
@@ -418,11 +424,20 @@ export type LeagueValueContext = {
   formatConfigId: string | null;
   /** True for dynasty and keeper leagues, where a cut gives up the asset. */
   isKeeperLeague: boolean;
+  /** The source whose board prices this league, or null when none could. */
+  valueSourceSlug: string | null;
+  /** Display name of the board's format, or null when none could be found. */
+  formatDisplay: string | null;
+  /** Display name of the source, or null when none could be found. */
+  sourceDisplay: string | null;
+  /** True when the board is the closest match, not the league's own format. */
+  closestMatch: boolean;
 };
 
 export async function loadLeagueValueContext(
   supabase: ServiceClient,
   leagueRowId: string,
+  sourceSlug?: string | null,
 ): Promise<LeagueValueContext> {
   const { data } = await supabase
     .from("leagues")
@@ -430,7 +445,16 @@ export async function loadLeagueValueContext(
     .eq("id", leagueRowId)
     .maybeSingle();
 
-  if (!data) return { formatConfigId: null, isKeeperLeague: false };
+  if (!data) {
+    return {
+      formatConfigId: null,
+      isKeeperLeague: false,
+      valueSourceSlug: null,
+      formatDisplay: null,
+      sourceDisplay: null,
+      closestMatch: false,
+    };
+  }
 
   const config = data.format_configs as { league_type?: string | null } | null;
   const meta = (data.metadata ?? {}) as { settings?: Record<string, unknown> };
@@ -441,7 +465,30 @@ export async function loadLeagueValueContext(
   const isKeeperLeague =
     config?.league_type === "dynasty" || sleeperType === 1 || sleeperType === 2;
 
-  return { formatConfigId: data.format_config_id ?? null, isKeeperLeague };
+  // A throw here is a failed read, not an empty answer, so it is not caught.
+  const context = await resolveLeagueContext(
+    supabase,
+    data.metadata as unknown as SleeperLeague,
+    sourceSlug ?? null,
+  );
+  if (context.coverage === "none" || !context.formatConfigId) {
+    return {
+      formatConfigId: null,
+      isKeeperLeague,
+      valueSourceSlug: null,
+      formatDisplay: null,
+      sourceDisplay: null,
+      closestMatch: false,
+    };
+  }
+  return {
+    formatConfigId: context.formatConfigId,
+    isKeeperLeague,
+    valueSourceSlug: context.sourceSlug,
+    formatDisplay: context.formatDisplay,
+    sourceDisplay: context.sourceDisplay,
+    closestMatch: context.coverage === "fallback",
+  };
 }
 
 /**

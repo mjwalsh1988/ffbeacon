@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   depthRoomFor,
@@ -7,6 +7,29 @@ import {
   loadLeagueValueContext,
   type AuctionTransactionRow,
 } from "./league-load";
+
+const { resolveMock } = vi.hoisted(() => ({ resolveMock: vi.fn() }));
+
+vi.mock("@/lib/league-format-resolution", () => ({
+  resolveLeagueContext: resolveMock,
+}));
+
+function resolved(coverage: "exact" | "fallback", formatConfigId: string) {
+  return {
+    formatSlug: "fmt-slug",
+    formatDisplay: "Format Name",
+    formatConfigId,
+    sourceSlug: "src",
+    sourceDisplay: "Source Name",
+    coverage,
+    fallback: null,
+  };
+}
+
+beforeEach(() => {
+  resolveMock.mockReset();
+  resolveMock.mockResolvedValue(resolved("exact", "fmt"));
+});
 
 function waiverRow(
   over: Partial<AuctionTransactionRow> & { player?: string; roster?: number; bid?: number },
@@ -166,7 +189,55 @@ describe("loadLeagueValueContext keeper detection", () => {
 
   it("returns no format when the league is missing", async () => {
     const out = await loadLeagueValueContext(clientReturning(null), "l1");
-    expect(out).toEqual({ formatConfigId: null, isKeeperLeague: false });
+    expect(out).toEqual({
+      formatConfigId: null,
+      isKeeperLeague: false,
+      valueSourceSlug: null,
+      formatDisplay: null,
+      sourceDisplay: null,
+      closestMatch: false,
+    });
+  });
+});
+
+describe("loadLeagueValueContext format resolution", () => {
+  it("returns the resolved format, not the stored column, when they differ", async () => {
+    resolveMock.mockResolvedValueOnce(resolved("exact", "resolved-fmt"));
+    const out = await loadLeagueValueContext(clientReturning(leagueRow(2)), "l1");
+    expect(out.formatConfigId).toBe("resolved-fmt");
+    expect(out.valueSourceSlug).toBe("src");
+    expect(out.closestMatch).toBe(false);
+  });
+
+  it("passes the reader's source through to the resolver", async () => {
+    await loadLeagueValueContext(clientReturning(leagueRow(2)), "l1", "readers-source");
+    expect(resolveMock.mock.calls[0]?.[2]).toBe("readers-source");
+    resolveMock.mockClear();
+    await loadLeagueValueContext(clientReturning(leagueRow(2)), "l1");
+    expect(resolveMock.mock.calls[0]?.[2]).toBeNull();
+  });
+
+  it("gives no format and no closest match when the resolver finds no board", async () => {
+    resolveMock.mockResolvedValueOnce({
+      formatSlug: null,
+      formatConfigId: null,
+      sourceSlug: "src",
+      sourceDisplay: "Source",
+      coverage: "none",
+    });
+    const out = await loadLeagueValueContext(clientReturning(leagueRow(2)), "l1");
+    expect(out.formatConfigId).toBeNull();
+    expect(out.valueSourceSlug).toBeNull();
+    expect(out.closestMatch).toBe(false);
+  });
+
+  it("marks a closest-match board and carries the display names", async () => {
+    resolveMock.mockResolvedValueOnce(resolved("fallback", "near-fmt"));
+    const out = await loadLeagueValueContext(clientReturning(leagueRow(2)), "l1");
+    expect(out.closestMatch).toBe(true);
+    expect(out.formatDisplay).toBe("Format Name");
+    expect(out.sourceDisplay).toBe("Source Name");
+    expect(out.formatConfigId).toBe("near-fmt");
   });
 });
 
