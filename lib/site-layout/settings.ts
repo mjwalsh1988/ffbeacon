@@ -108,10 +108,17 @@ async function fetchStoredLayout(): Promise<SiteLayoutSettings> {
 /** The layout every public page renders with. Cached; never throws. */
 export const loadSiteLayout = cache(async (): Promise<SiteLayoutSettings> => {
   try {
-    return await unstable_cache(fetchStoredLayout, ["site-layout"], {
+    // The data cache outlives a deployment, so the value that comes back may
+    // have been written by OLDER code and lack a key this code reads (the
+    // cockpit switches were missing that way on 2026-12-21 and the home page
+    // failed for every reader). Two guards: the key carries a shape version,
+    // so a deployment that adds a key starts from a fresh read, and whatever
+    // comes back is merged over the defaults again before any page sees it.
+    const cached = await unstable_cache(fetchStoredLayout, ["site-layout", "shape-2"], {
       revalidate: 300,
       tags: [SITE_LAYOUT_CACHE_TAG],
     })();
+    return mergeSiteLayout(cached);
   } catch {
     return DEFAULT_SITE_LAYOUT;
   }
