@@ -169,7 +169,7 @@ describe("every league page", () => {
 
   it("asks the budget before its body reads anything", () => {
     const pages = leaguePages(join(process.cwd(), "app", "leagues", "[league_id]"));
-    expect(pages.length).toBeGreaterThanOrEqual(13);
+    expect(pages.length).toBeGreaterThanOrEqual(14);
 
     for (const page of pages) {
       const source = readFileSync(page, "utf8");
@@ -236,6 +236,6 @@ describe("every league page", () => {
       }
     }
     // Eight section pages and the single matchup page.
-    expect(lockedPages).toHaveLength(9);
+    expect(lockedPages).toHaveLength(10);
   });
 });

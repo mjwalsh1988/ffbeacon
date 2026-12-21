@@ -1,0 +1,191 @@
+"use client";
+
+import { useCallback, useEffect, useId, useMemo, useState, useTransition } from "react";
+import { Calculator, Loader2 } from "lucide-react";
+import { loadWaiverFreeAgents, priceWaiverBid } from "@/app/actions/waivers";
+import { trackEvent } from "@/lib/analytics";
+import type { GoalKey, LeagueFaabReport } from "@/lib/faab/types";
+import { BidResult, viewFromLeagueReport } from "./bid-result";
+import { analyticsBid, liveMessage } from "./bid-view";
+import type { FaabPlayer } from "./player-combobox";
+import {
+  WaiversFreeAgentField,
+  type WaiversFreeAgentList,
+} from "./waivers-free-agent-field";
+import { waiverBidRequest, waiverFreeAgentRequest } from "@/lib/league-waivers/requests";
+
+/**
+ * The Waivers page's bid panel (/leagues/[id]/waivers).
+ *
+ * The connected-league half of the standalone FAAB calculator with the connect
+ * step taken away: the league is the page's, and the roster is derived on the
+ * server from the reader's saved handle (app/actions/waivers.ts). The list,
+ * the bid and the result card are the calculator's own pieces, with the same
+ * words, and the answer is announced through one polite live region the way
+ * the calculator's league panel does it.
+ */
+export function WaiversPanel({
+  sleeperLeagueId,
+  formatSlug,
+  formatName,
+  sourceSlug,
+  leagueModeNotice,
+}: {
+  sleeperLeagueId: string;
+  /** The header's format, used only for a league with no board of its own. */
+  formatSlug: string;
+  formatName: string;
+  /** The reader's resolved source, the same one the page's masthead used. */
+  sourceSlug: string | null;
+  leagueModeNotice: string;
+}) {
+  const ids = useId();
+  const [loadingAgents, startLoadingAgents] = useTransition();
+  const [pricing, startPricing] = useTransition();
+  const [list, setList] = useState<WaiversFreeAgentList | null>(null);
+  const [listError, setListError] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [player, setPlayer] = useState<FaabPlayer | null>(null);
+  const [report, setReport] = useState<LeagueFaabReport | null>(null);
+  const [bidError, setBidError] = useState<string | null>(null);
+  const [goal, setGoal] = useState<GoalKey | null>(null);
+  const [announcement, setAnnouncement] = useState<string | null>(null);
+
+  // One list per page view. The free agent action claims its own rate-limit
+  // slot, so this runs once on mount and never on a re-render.
+  useEffect(() => {
+    let current = true;
+    startLoadingAgents(async () => {
+      const result = await loadWaiverFreeAgents(
+        waiverFreeAgentRequest({ sleeperLeagueId, formatSlug, sourceSlug }),
+      );
+      if (!current) return;
+      if (!result.ok) {
+        setListError(result.error);
+        return;
+      }
+      setList({
+        players: result.players,
+        rostered: result.rostered,
+        positions: result.positions,
+        valueBoard: result.valueBoard,
+      });
+    });
+    return () => {
+      current = false;
+    };
+  }, [sleeperLeagueId, formatSlug, sourceSlug]);
+
+  const priceOne = useCallback(() => {
+    if (!player?.sleeper_id) return;
+    const playerId = player.sleeper_id;
+    setBidError(null);
+    setAnnouncement(null);
+    startPricing(async () => {
+      const result = await priceWaiverBid(
+        waiverBidRequest({ sleeperLeagueId, formatSlug, sourceSlug }, playerId),
+      );
+      if (!result.ok) {
+        setBidError(result.error);
+        setReport(null);
+        return;
+      }
+      trackEvent("tool_use", { tool: "faab" });
+      trackEvent("faab_result", {
+        mode: "league",
+        league_kind: result.report.leagueKind,
+        goal: result.report.ladder.goal,
+        ...analyticsBid(result.report.ladder, result.report.ladder.goal),
+      });
+      setGoal(null);
+      setReport(result.report);
+    });
+  }, [player, sleeperLeagueId, formatSlug, sourceSlug]);
+
+  const view = useMemo(() => (report ? viewFromLeagueReport(report) : null), [report]);
+  const activeGoal: GoalKey | null = goal ?? report?.goalDefault ?? null;
+
+  const changeGoal = useCallback((next: GoalKey) => {
+    setAnnouncement(null);
+    setGoal(next);
+  }, []);
+
+  return (
+    <div className="mt-6 space-y-6">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          priceOne();
+        }}
+        className="space-y-4"
+      >
+        <WaiversFreeAgentField
+          // Loading until the first answer lands, so the first paint says so.
+          loading={loadingAgents || (!list && !listError)}
+          error={listError}
+          list={list}
+          query={query}
+          onQueryChange={setQuery}
+          selected={player}
+          onSelect={(p) => {
+            setPlayer(p);
+            setQuery(p ? p.name : "");
+            setReport(null);
+            setBidError(null);
+          }}
+          formatName={formatName}
+        />
+        {list && (
+          <button
+            type="submit"
+            disabled={pricing || !player?.sleeper_id}
+            className="ss-btn ss-btn-violet"
+          >
+            {pricing ? (
+              <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none" />
+            ) : (
+              <Calculator aria-hidden="true" className="h-4 w-4" />
+            )}
+            {pricing ? "Pricing" : "Price this bid"}
+          </button>
+        )}
+      </form>
+
+      {/* The one polite region for this panel, as in the calculator. */}
+      <p className="sr-only" role="status" aria-live="polite">
+        {announcement ??
+          (pricing ? "Working on it." : view && activeGoal ? liveMessage(view, activeGoal) : "")}
+      </p>
+
+      {bidError && (
+        <p role="alert" className="text-sm text-signal-danger">
+          {bidError}
+        </p>
+      )}
+
+      {report && view && activeGoal && (
+        <div id={`${ids}-result`} className="scroll-mt-4 space-y-3">
+          <p className="border-t border-line pt-3 text-base leading-normal text-ink-muted">
+            {leagueModeNotice}
+          </p>
+          <p className="border-t border-line pt-3 text-base leading-normal text-ink-muted">
+            {report.injuredStarters.length === 0
+              ? "No starters out. We read your need off your lineup rather than asking for it."
+              : `${report.injuredStarters.length} starter${report.injuredStarters.length === 1 ? "" : "s"} out this week: ${report.injuredStarters
+                  .map(
+                    (starter) =>
+                      `${starter.name} (${starter.status.toLowerCase()}${starter.weeksOut !== null ? `, ${starter.weeksOut} week${starter.weeksOut === 1 ? "" : "s"}` : ""})`,
+                  )
+                  .join(", ")}.`}
+          </p>
+          <BidResult
+            view={view}
+            goal={activeGoal}
+            onGoalChange={changeGoal}
+            onAnnounce={setAnnouncement}
+          />
+        </div>
+      )}
+    </div>
+  );
+}

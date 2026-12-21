@@ -18,7 +18,7 @@ import { PlayerHeadshot } from "@/components/player-headshot";
 import { BeaconValue } from "@/components/beacon-value-icon";
 import { LeaguePanel } from "./league-panel";
 import { ManualResult } from "./manual-result";
-import { PlayerCombobox, type FaabPlayer } from "./player-combobox";
+import { PlayerCombobox, type FaabPlayer } from "@/components/faab/player-combobox";
 import {
   CHOPPED_PLATFORMS,
   COMPETITION_LABEL,

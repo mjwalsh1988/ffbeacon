@@ -34,7 +34,8 @@ export type LockedLeaguePageId =
   | "matchup"
   | "positional-war"
   | "power-pulse"
-  | "trade-ideas";
+  | "trade-ideas"
+  | "waivers";
 
 export type LockedLeaguePage = {
   id: LockedLeaguePageId;
@@ -121,6 +122,14 @@ const PAGES: Record<Exclude<LockedLeaguePageId, "matchup">, LockedLeaguePage> = 
     highlights: ["Trade ideas worth offering in this league", "A check on any deal you are weighing", "A builder for your own trade, with both rosters loaded"],
     path: "/trade-ideas",
   },
+  waivers: {
+    id: "waivers",
+    tab: "waivers",
+    label: "Waivers",
+    summary: "This league's free agents, and a FAAB bid priced against your own roster.",
+    highlights: ["Every free agent in the positions this league starts", "A FAAB bid priced against your own roster", "Your chance to win the player and when to walk away"],
+    path: "/waivers",
+  },
 };
 
 export function lockedLeaguePage(id: Exclude<LockedLeaguePageId, "matchup">): LockedLeaguePage {
@@ -167,4 +176,5 @@ export const LOCKED_LEAGUE_ROUTES: readonly string[] = [
   "positional-war",
   "power-pulse",
   "trade-ideas",
+  "waivers",
 ];

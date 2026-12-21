@@ -26,7 +26,9 @@ import {
   runLeagueBid,
   syncConnectedLeague,
   type ConnectedLeague,
+  type FreeAgentsValueBoard,
 } from "./actions";
+import { ClosestMatchNote } from "@/components/faab/closest-match-note";
 import { saveSleeperHandle } from "@/app/actions/sleeper-handle";
 import { SleeperHandleGate } from "@/components/sleeper-handle/handle-gate";
 import { noticeNextPath } from "@/components/sleeper-handle/notice-next-path";
@@ -42,8 +44,8 @@ import {
 } from "@/lib/sleeper-handle/types";
 import { useStepScroll } from "@/lib/use-step-scroll";
 import { trackEvent } from "@/lib/analytics";
-import { BidResult, viewFromLeagueReport } from "./bid-result";
-import { analyticsBid, liveMessage, winPercent } from "./bid-view";
+import { BidResult, viewFromLeagueReport } from "@/components/faab/bid-result";
+import { analyticsBid, liveMessage, winPercent } from "@/components/faab/bid-view";
 import {
   FAAB_LEAGUE_HEADING_ID,
   focusLeagueHeadingOnLoad,
@@ -51,7 +53,7 @@ import {
   pickLeagueAfterLookup,
   preferredLeagueInList,
 } from "./league-pick";
-import { PlayerCombobox, type FaabPlayer } from "./player-combobox";
+import { PlayerCombobox, type FaabPlayer } from "@/components/faab/player-combobox";
 import type {
   GoalKey,
   LeagueFaabReport,
@@ -201,6 +203,7 @@ export function LeaguePanel({
   const [freeAgents, setFreeAgents] = useState<FaabPlayer[] | null>(null);
   const [rosteredCount, setRosteredCount] = useState(0);
   const [leaguePositions, setLeaguePositions] = useState<string[]>([]);
+  const [valueBoard, setValueBoard] = useState<FreeAgentsValueBoard | null>(null);
   const [freeAgentError, setFreeAgentError] = useState<string | null>(null);
   const [loadingAgents, startLoadingAgents] = useTransition();
   // Split out from loadingAgents because the two waits are different lengths and
@@ -348,6 +351,7 @@ export function LeaguePanel({
   useEffect(() => {
     setFreeAgents(null);
     setFreeAgentError(null);
+    setValueBoard(null);
     setPlayer(null);
     setQuery("");
     setSyncingLeague(false);
@@ -428,6 +432,7 @@ export function LeaguePanel({
       setFreeAgents(result.players);
       setRosteredCount(result.rostered);
       setLeaguePositions(result.positions);
+      setValueBoard(result.valueBoard);
     });
 
     return () => {
@@ -926,6 +931,7 @@ export function LeaguePanel({
                       {freeAgentError}
                     </p>
                   ) : freeAgents ? (
+                    <>
                     <PlayerCombobox
                       players={freeAgents}
                       query={query}
@@ -939,6 +945,8 @@ export function LeaguePanel({
                       label="Free agent you are bidding on"
                       helpText={`${freeAgents.length} free agents, in the positions this league starts (${leaguePositions.join(", ")}). ${rosteredCount} ranked players are already owned.`}
                     />
+                    <ClosestMatchNote board={valueBoard} />
+                    </>
                   ) : (
                     <p className="text-base text-ink-muted">
                       Pick a league first and we will list who is free in it.

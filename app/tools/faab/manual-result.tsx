@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { Info, Loader2, Sparkles } from "lucide-react";
 import { fetchMarketCell, fetchPlayerOutlook } from "./actions";
-import { BidResult } from "./bid-result";
-import { analyticsBid, liveMessage, type BidView } from "./bid-view";
+import { BidResult } from "@/components/faab/bid-result";
+import { analyticsBid, liveMessage, type BidView } from "@/components/faab/bid-view";
 import { biddersFor, choppedPlatform, type ManualSetupState } from "./manual-setup";
-import type { FaabPlayer } from "./player-combobox";
+import type { FaabPlayer } from "@/components/faab/player-combobox";
 import { computeManualMarginal } from "@/lib/faab/manual";
 import { isDefender } from "@/lib/site";
 import { buildLadder, upgradeStrengthOf } from "@/lib/faab/ladder";

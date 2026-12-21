@@ -252,8 +252,20 @@ export type FreeAgentsResult =
       rostered: number;
       /** The positions this league actually starts. */
       positions: string[];
+      /**
+       * The board the list is ranked on, or null when the league had no board
+       * and the header's format stood in. `closestMatch` is true when the
+       * source does not publish values for this league's own scoring.
+       */
+      valueBoard: FreeAgentsValueBoard | null;
     }
   | { ok: false; error: string };
+
+export type FreeAgentsValueBoard = {
+  formatDisplay: string;
+  sourceDisplay: string;
+  closestMatch: boolean;
+};
 
 /**
  * Who is actually available in the selected league.
@@ -359,6 +371,16 @@ export async function fetchLeagueFreeAgents(input: {
       players: [...result.players, ...defenders],
       positions,
       rostered: result.rostered,
+      valueBoard:
+        valueContext.formatConfigId &&
+        valueContext.formatDisplay &&
+        valueContext.sourceDisplay
+          ? {
+              formatDisplay: valueContext.formatDisplay,
+              sourceDisplay: valueContext.sourceDisplay,
+              closestMatch: valueContext.closestMatch,
+            }
+          : null,
     };
   } catch (err) {
     console.error("[faab] free agent list failed", err);
