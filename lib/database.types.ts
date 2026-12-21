@@ -9208,6 +9208,7 @@ export type Database = {
           bio: string | null;
           bookmarks_bar_enabled: boolean;
           created_at: string;
+          current_sleeper_league_id: string | null;
           default_format_config_id: string | null;
           default_source_slug: string | null;
           first_name: string | null;
@@ -9222,6 +9223,7 @@ export type Database = {
           bio?: string | null;
           bookmarks_bar_enabled?: boolean;
           created_at?: string;
+          current_sleeper_league_id?: string | null;
           default_format_config_id?: string | null;
           default_source_slug?: string | null;
           first_name?: string | null;
@@ -9236,6 +9238,7 @@ export type Database = {
           bio?: string | null;
           bookmarks_bar_enabled?: boolean;
           created_at?: string;
+          current_sleeper_league_id?: string | null;
           default_format_config_id?: string | null;
           default_source_slug?: string | null;
           first_name?: string | null;
