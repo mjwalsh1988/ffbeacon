@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { LeagueBar } from "@/components/cockpit/league-bar";
 import { pageShareMetadata } from "@/lib/page-og";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
@@ -178,6 +180,12 @@ export default async function SignalCheckPage({
             {buildTradeCalculatorTitle(settings.publicLabel)}
           </h1>
         </div>
+        {/* The league bar (CK-T143): the plain strip only. Nothing at all for
+            a guest, a member with no current league, or with the member home
+            switch off. */}
+        <Suspense fallback={null}>
+          <LeagueBar />
+        </Suspense>
 
         <section
           id="signal-check-builder-section"

@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Link from "next/link";
+import { LeagueBar } from "@/components/cockpit/league-bar";
 import {
   ArrowDownWideNarrow,
   Calculator,
@@ -226,6 +228,11 @@ export default async function FreeAgentFinderPage() {
           ]}
           description="Type one player's name and see every Sleeper league you are in where he is still unowned. The question you cannot answer from inside a single league."
         />
+        {/* The league bar (CK-T143). Nothing at all for a guest, a member with
+            no current league, or with the member home switch off. */}
+        <Suspense fallback={null}>
+          <LeagueBar />
+        </Suspense>
 
         <div className="mt-8 ss-stack">
           <div className="min-w-0 space-y-6">

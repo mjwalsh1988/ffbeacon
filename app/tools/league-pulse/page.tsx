@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { LeagueBar } from "@/components/cockpit/league-bar";
 import { pageShareMetadata } from "@/lib/page-og";
 import { serializeJsonLd, webApplicationJsonLd } from "@/lib/json-ld";
 import Link from "next/link";
@@ -211,6 +213,11 @@ export default async function LeaguePulsePage({
             nothing saved. Saying it to someone whose handle is already on file
             sends them to a page to do a thing they did. */}
         <Masthead />
+        {/* The league bar (CK-T143). Nothing at all for a guest, a member with
+            no current league, or with the member home switch off. */}
+        <Suspense fallback={null}>
+          <LeagueBar />
+        </Suspense>
         <section
           id="league-pulse-connect"
           aria-labelledby="sync-heading"

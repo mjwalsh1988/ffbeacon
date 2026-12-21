@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Link from "next/link";
+import { LeagueBar } from "@/components/cockpit/league-bar";
 import { Gauge, LogIn, UserPlus } from "lucide-react";
 import { pageShareMetadata } from "@/lib/page-og";
 import { serializeJsonLd, webApplicationJsonLd } from "@/lib/json-ld";
@@ -89,6 +91,12 @@ export default async function ManagerPulsePage() {
             title="Manager Pulse"
             description="Type a Sleeper handle and see how a manager actually plays: what they win, how they draft, and what they overpay for."
           />
+          {/* The league bar (CK-T143), on the signed-in branch only. Nothing
+              at all for a member with no current league or with the member
+              home switch off. */}
+          <Suspense fallback={null}>
+            <LeagueBar />
+          </Suspense>
           <div className="mt-8 max-w-3xl">
           <section aria-label="Look up a manager">
             <ManagerSearchForm />
