@@ -274,6 +274,14 @@ export function PlayerCombobox({
           id={listboxId}
           role="listbox"
           aria-label="Player suggestions"
+          // A scrolling box is a Tab stop of its own in Chrome. The options are
+          // reached with the arrow keys from the input, so the list stays out
+          // of the Tab order.
+          tabIndex={-1}
+          // A click on the scrollbar or on the "no match" line must not move
+          // focus onto the list: the arrow keys, Enter and Escape are handled
+          // on the input.
+          onMouseDown={(event) => event.preventDefault()}
           className="ss-scroll absolute left-0 right-0 z-30 mt-1 max-h-72 overflow-y-auto border border-line bg-ground"
         >
           {matches.length === 0 ? (

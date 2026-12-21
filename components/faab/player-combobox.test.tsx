@@ -45,6 +45,10 @@ describe("PlayerCombobox", () => {
     expect(source).toMatch(/contains\(next\)\) return;\s+setOpen\(false\);/);
   });
 
+  it("keeps the scrolling list out of the Tab order", () => {
+    expect(source).toMatch(/role="listbox"[\s\S]{0,400}tabIndex=\{-1\}/);
+  });
+
   it("words the status after typing settles", () => {
     expect(matchStatusText(0)).toBe("No players match");
     expect(matchStatusText(1)).toBe("1 player matches");

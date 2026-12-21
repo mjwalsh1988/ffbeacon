@@ -388,7 +388,7 @@ async function LineupBody({
   // the metadata alone gets a dynasty league with missing or zero Sleeper
   // settings wrong in the one direction that matters: the cut guard stands
   // down and the panel offers a valuable dynasty asset as droppable.
-  const [resolvedWeek, storedWeeks, rosterId, valueContext] = await Promise.all([
+  const [resolvedWeek, storedWeeks, resolvedRoster, valueContext] = await Promise.all([
     resolveScheduleWeek(season, playoffWeekStart),
     loadStoredWeeks(supabase, leagueRowId, season),
     resolveRosterId(
@@ -406,6 +406,10 @@ async function LineupBody({
   const weekOptions = buildWeekOptions(storedWeeks, currentWeek, playoffWeekStart);
   const week = clampWeek(weekOptions, requestedWeek, currentWeek);
 
+  const rosterId = resolvedRoster?.rosterId ?? null;
+  // True only when nothing named a team: no roster in the address, and no
+  // team of the reader's own found. The page then says whose lineup this is.
+  const rosterByDefault = resolvedRoster?.byDefault === true;
   if (rosterId === null) {
     return (
       <div className="mt-6">
@@ -488,6 +492,13 @@ async function LineupBody({
         rosterId={rosterId}
         teams={teams}
       />
+      {rosterByDefault && (
+        <p className="text-sm leading-relaxed text-ink-muted">
+          {requestedRoster !== null
+            ? "The team in the link is not in this league, so this is the first team in the league. Pick yours above."
+            : "No team was chosen, so this is the first team in the league. Pick yours above."}
+        </p>
+      )}
 
       {/* WHAT THE READER IS LOOKING AT, before any number. A forecast and a
           result are different kinds of thing and the page has to say which
@@ -872,7 +883,7 @@ async function resolveRosterId(
   requested: number | null,
   searchedUsername: string | null,
   viewerSleeperUserId: string | null,
-): Promise<number | null> {
+): Promise<{ rosterId: number; byDefault: boolean } | null> {
   const { data } = await supabase
     .from("rosters")
     .select("sleeper_roster_id, owner_user_id, co_owners, league_users!inner(display_name)")
@@ -898,35 +909,35 @@ async function resolveRosterId(
     const bareRows = bare ?? [];
     const ids = bareRows.map((r) => Number(r.sleeper_roster_id));
     if (ids.length === 0) return null;
-    if (requested !== null && ids.includes(requested)) return requested;
+    if (requested !== null && ids.includes(requested)) return { rosterId: requested, byDefault: false };
     // The joined read above also comes back empty when it fails, not only when
     // every roster is an orphan. The reader's own team is still looked for by
     // Sleeper user id here, so a member is never shown roster 1 by default.
     const bareUserId = viewerSleeperUserId?.trim() || null;
     if (bareUserId) {
       const owned = bareRows.find((r) => r.owner_user_id === bareUserId);
-      if (owned) return Number(owned.sleeper_roster_id);
+      if (owned) return { rosterId: Number(owned.sleeper_roster_id), byDefault: false };
       const shared = bareRows.find((r) =>
         (Array.isArray(r.co_owners) ? r.co_owners : []).some((id) => id === bareUserId),
       );
-      if (shared) return Number(shared.sleeper_roster_id);
+      if (shared) return { rosterId: Number(shared.sleeper_roster_id), byDefault: false };
     }
-    return ids[0];
+    return { rosterId: ids[0], byDefault: true };
   }
 
   const ids = rows.map((r) => Number(r.sleeper_roster_id));
-  if (requested !== null && ids.includes(requested)) return requested;
+  if (requested !== null && ids.includes(requested)) return { rosterId: requested, byDefault: false };
 
   // The Sleeper user id is exact, so it is tried before the handle. Owner
   // first, then co-owners, matching lib/league-viewer.ts.
   const userId = viewerSleeperUserId?.trim() || null;
   if (userId) {
     const owned = rows.find((r) => r.owner_user_id === userId);
-    if (owned) return Number(owned.sleeper_roster_id);
+    if (owned) return { rosterId: Number(owned.sleeper_roster_id), byDefault: false };
     const shared = rows.find((r) =>
       (Array.isArray(r.co_owners) ? r.co_owners : []).some((id) => id === userId),
     );
-    if (shared) return Number(shared.sleeper_roster_id);
+    if (shared) return { rosterId: Number(shared.sleeper_roster_id), byDefault: false };
   }
 
   const handle = searchedUsername?.trim().toLowerCase() ?? null;
@@ -935,10 +946,10 @@ async function resolveRosterId(
       const users = Array.isArray(row.league_users) ? row.league_users : [row.league_users];
       return users.some((u) => (u?.display_name ?? "").toLowerCase() === handle);
     });
-    if (match) return Number(match.sleeper_roster_id);
+    if (match) return { rosterId: Number(match.sleeper_roster_id), byDefault: false };
   }
 
-  return ids[0];
+  return { rosterId: ids[0], byDefault: true };
 }
 
 /** Positions the start/sit tool can project; anything else it refuses. */
