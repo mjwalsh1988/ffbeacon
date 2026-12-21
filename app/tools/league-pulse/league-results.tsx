@@ -108,11 +108,12 @@ function leagueFilterText(
   league: SleeperLeague,
   teamStatuses: TeamStatusMap,
   phaseLabels?: LeaguePhaseLabels,
+  playoffFlags?: LeaguePlayoffFlags,
 ): string {
   const parts = [
     league.name,
     `${league.season} season`,
-    rowStatus(league, phaseLabels).label,
+    spokenStatus(rowStatus(league, phaseLabels, playoffFlags)),
     `${league.total_rosters} teams`,
   ];
   const standing = teamStatuses[league.league_id]?.status?.label;
@@ -233,6 +234,13 @@ export type LeagueResultsVariant = "public" | "dashboard";
  */
 export type LeaguePhaseLabels = Record<string, string | null | undefined>;
 
+/**
+ * Which leagues are in their playoffs, keyed by Sleeper league id
+ * (lib/cockpit/league-phase.ts). A league that is true here shows a separate
+ * "Playoffs" flag beside its week label.
+ */
+export type LeaguePlayoffFlags = Record<string, boolean | null | undefined>;
+
 export function LeagueResults({
   variant = "public",
   leagues,
@@ -243,6 +251,7 @@ export function LeagueResults({
   sourceSlug = null,
   bulkSync,
   phaseLabels,
+  playoffFlags,
 }: {
   variant?: LeagueResultsVariant;
   leagues: SleeperLeague[];
@@ -284,6 +293,13 @@ export function LeagueResults({
    * league when this prop is absent, keeps the status tag it has always had.
    */
   phaseLabels?: LeaguePhaseLabels;
+  /**
+   * Leagues in their playoffs, keyed by Sleeper league id. THE COCKPIT HOME
+   * ONLY passes this. A flagged league keeps its week label and gains a
+   * separate "Playoffs" flag next to it, and "Playoffs" joins the row's
+   * accessible name, the quick filter and the detail sheet.
+   */
+  playoffFlags?: LeaguePlayoffFlags;
 }) {
   const [openLeagueId, setOpenLeagueId] = useState<string | null>(null);
   const openLeague = leagues.find((l) => l.league_id === openLeagueId) ?? null;
@@ -367,9 +383,17 @@ export function LeagueResults({
       matchesLeagueType(categorizeLeague(league), typeFilter),
     );
     return filterByLeagueQuery(byType, query, (league) =>
-      leagueFilterText(league, teamStatuses, phaseLabels),
+      leagueFilterText(league, teamStatuses, phaseLabels, playoffFlags),
     );
-  }, [showFilter, leagues, query, typeFilter, teamStatuses, phaseLabels]);
+  }, [
+    showFilter,
+    leagues,
+    query,
+    typeFilter,
+    teamStatuses,
+    phaseLabels,
+    playoffFlags,
+  ]);
 
   // Null when the chips are showing everything, so the announced sentence
   // names only the half of the filter that is actually doing something.
@@ -453,6 +477,7 @@ export function LeagueResults({
         sleeperUsername={sleeperUsername}
         teamStatuses={teamStatuses}
         phaseLabels={phaseLabels}
+        playoffFlags={playoffFlags}
         bulkStatuses={bulkStatuses}
         sourceSlug={sourceSlug}
         featuredId={featuredId}
@@ -464,6 +489,7 @@ export function LeagueResults({
         leagues={group.leagues}
         teamStatuses={teamStatuses}
         phaseLabels={phaseLabels}
+        playoffFlags={playoffFlags}
         bulkStatuses={bulkStatuses}
         sourceSlug={sourceSlug}
         featuredId={featuredId}
@@ -586,12 +612,14 @@ export function LeagueResults({
                     sleeperUsername={sleeperUsername}
                     teamStatuses={teamStatuses}
                     phaseLabels={phaseLabels}
+                    playoffFlags={playoffFlags}
                     sourceSlug={sourceSlug}
                   />
                   <MobilePublicList
                     leagues={group.leagues}
                     teamStatuses={teamStatuses}
                     phaseLabels={phaseLabels}
+                    playoffFlags={playoffFlags}
                     sourceSlug={sourceSlug}
                     onOpen={(id) => setOpenLeagueId(id)}
                   />
@@ -615,8 +643,10 @@ export function LeagueResults({
             open={!!openLeague}
             onClose={() => setOpenLeagueId(null)}
             sleeperUsername={sleeperUsername}
-            statusDisplay={rowStatus(openLeague, phaseLabels).label}
-            statusTone={rowStatus(openLeague, phaseLabels).tone}
+            statusDisplay={spokenStatus(
+              rowStatus(openLeague, phaseLabels, playoffFlags),
+            )}
+            statusTone={rowStatus(openLeague, phaseLabels, playoffFlags).tone}
             summary={teamStatuses[openLeague.league_id] ?? null}
             sourceSlug={sourceSlug}
             profile={
@@ -865,12 +895,14 @@ function DesktopPublicList({
   sleeperUsername,
   teamStatuses,
   phaseLabels,
+  playoffFlags,
   sourceSlug,
 }: {
   leagues: SleeperLeague[];
   sleeperUsername: string | null;
   teamStatuses: TeamStatusMap;
   phaseLabels?: LeaguePhaseLabels;
+  playoffFlags?: LeaguePlayoffFlags;
   sourceSlug: string | null;
 }) {
   return (
@@ -899,7 +931,8 @@ function DesktopPublicList({
         className="divide-y divide-line-soft"
       >
         {leagues.map((league) => {
-          const { label, tone } = rowStatus(league, phaseLabels);
+          const status = rowStatus(league, phaseLabels, playoffFlags);
+          const label = spokenStatus(status);
           const summary = teamStatuses[league.league_id] ?? null;
           return (
             <li
@@ -942,7 +975,11 @@ function DesktopPublicList({
                   </span>
                 </span>
                 <span className="flex justify-center">
-                  <StatusBadge label={label} tone={tone} />
+                  <StatusBadge
+                    label={status.label}
+                    tone={status.tone}
+                    playoffs={status.playoffs}
+                  />
                 </span>
                 <span className="ss-fig flex items-center justify-center gap-1.5 text-ink">
                   <Users aria-hidden="true" className="h-3.5 w-3.5" />
@@ -1006,12 +1043,14 @@ function MobilePublicList({
   leagues,
   teamStatuses,
   phaseLabels,
+  playoffFlags,
   sourceSlug,
   onOpen,
 }: {
   leagues: SleeperLeague[];
   teamStatuses: TeamStatusMap;
   phaseLabels?: LeaguePhaseLabels;
+  playoffFlags?: LeaguePlayoffFlags;
   sourceSlug: string | null;
   onOpen: (id: string) => void;
 }) {
@@ -1037,7 +1076,9 @@ function MobilePublicList({
         {leagues.map((league) => {
           // Only the label is used here now: the mobile row dropped the status badge,
           // but the button's accessible name still names the league status.
-          const { label } = rowStatus(league, phaseLabels);
+          const label = spokenStatus(
+            rowStatus(league, phaseLabels, playoffFlags),
+          );
           const summary = teamStatuses[league.league_id] ?? null;
           return (
             <li
@@ -1105,6 +1146,7 @@ function DesktopDashboardTable({
   sleeperUsername,
   teamStatuses,
   phaseLabels,
+  playoffFlags,
   bulkStatuses,
   sourceSlug,
   featuredId,
@@ -1116,6 +1158,7 @@ function DesktopDashboardTable({
   sleeperUsername: string | null;
   teamStatuses: TeamStatusMap;
   phaseLabels?: LeaguePhaseLabels;
+  playoffFlags?: LeaguePlayoffFlags;
   bulkStatuses: BulkStatusMap;
   sourceSlug: string | null;
   featuredId: string | null;
@@ -1166,7 +1209,7 @@ function DesktopDashboardTable({
         </thead>
         <tbody>
           {leagues.map((league) => {
-            const { label, tone } = rowStatus(league, phaseLabels);
+            const status = rowStatus(league, phaseLabels, playoffFlags);
             const summary = teamStatuses[league.league_id] ?? null;
             const bulkStatus = bulkStatuses[league.league_id] ?? null;
             const isFeatured = featuredId === league.league_id;
@@ -1223,7 +1266,11 @@ function DesktopDashboardTable({
                   </div>
                 </td>
                 <td className="py-3.5 pr-5 text-center">
-                  <StatusBadge label={label} tone={tone} />
+                  <StatusBadge
+                    label={status.label}
+                    tone={status.tone}
+                    playoffs={status.playoffs}
+                  />
                 </td>
                 <td className="py-3.5 pr-5 text-center">
                   <span className="ss-fig inline-flex items-center gap-1.5 text-ink">
@@ -1283,6 +1330,7 @@ function MobileDashboardCards({
   leagues,
   teamStatuses,
   phaseLabels,
+  playoffFlags,
   bulkStatuses,
   sourceSlug,
   featuredId,
@@ -1292,6 +1340,7 @@ function MobileDashboardCards({
   leagues: SleeperLeague[];
   teamStatuses: TeamStatusMap;
   phaseLabels?: LeaguePhaseLabels;
+  playoffFlags?: LeaguePlayoffFlags;
   bulkStatuses: BulkStatusMap;
   sourceSlug: string | null;
   featuredId: string | null;
@@ -1305,7 +1354,8 @@ function MobileDashboardCards({
       className="ss-rule-section md:hidden"
     >
       {leagues.map((league) => {
-        const { label, tone } = rowStatus(league, phaseLabels);
+        const status = rowStatus(league, phaseLabels, playoffFlags);
+        const label = spokenStatus(status);
         const summary = teamStatuses[league.league_id] ?? null;
         const bulkStatus = bulkStatuses[league.league_id] ?? null;
         const isFeatured = featuredId === league.league_id;
@@ -1339,7 +1389,11 @@ function MobileDashboardCards({
                   {league.name}
                   <ChevronRight aria-hidden="true" className="h-4 w-4" />
                 </span>
-                <StatusBadge label={label} tone={tone} />
+                <StatusBadge
+                  label={status.label}
+                  tone={status.tone}
+                  playoffs={status.playoffs}
+                />
               </span>
               <span className="ss-fig mt-1.5 flex items-center gap-1.5 text-xs text-ink-muted">
                 <Users aria-hidden="true" className="h-3 w-3" />
@@ -1502,9 +1556,25 @@ function FilterEmptyState({ onReset }: { onReset: () => void }) {
 
 /* ---------- Shared visual pieces ---------- */
 
-function StatusBadge({ label, tone }: { label: string; tone: string }) {
+function StatusBadge({
+  label,
+  tone,
+  playoffs = false,
+}: {
+  label: string;
+  tone: string;
+  playoffs?: boolean;
+}) {
+  if (!playoffs) {
+    return <span className={`ss-tag ${tone}`}>{label}</span>;
+  }
+  // The week tag, then a separate "Playoffs" flag after it, in one wrapping
+  // row so a narrow screen drops the flag under the week and never overflows.
   return (
-    <span className={`ss-tag ${tone}`}>{label}</span>
+    <span className="inline-flex flex-wrap items-center justify-center gap-1">
+      <span className={`ss-tag ${tone}`}>{label}</span>
+      <span className="ss-tag ss-tag-lamp">{PLAYOFFS_FLAG}</span>
+    </span>
   );
 }
 
@@ -1545,8 +1615,21 @@ function describeStatus(raw: string): { label: string; tone: string } {
 function rowStatus(
   league: SleeperLeague,
   phaseLabels: LeaguePhaseLabels | undefined,
-): { label: string; tone: string } {
+  playoffFlags?: LeaguePlayoffFlags,
+): { label: string; tone: string; playoffs: boolean } {
   const described = describeStatus(league.status);
   const phase = phaseLabels?.[league.league_id];
-  return phase ? { label: phase, tone: described.tone } : described;
+  const label = phase || described.label;
+  // The flag sits beside a week label. When the label already says
+  // "Playoffs" a second tag would only repeat it.
+  const playoffs =
+    playoffFlags?.[league.league_id] === true && label !== PLAYOFFS_FLAG;
+  return { label, tone: described.tone, playoffs };
 }
+
+/** The status in words for an accessible name, the filter and the sheet. */
+function spokenStatus(status: { label: string; playoffs: boolean }): string {
+  return status.playoffs ? `${status.label}, ${PLAYOFFS_FLAG}` : status.label;
+}
+
+const PLAYOFFS_FLAG = "Playoffs";

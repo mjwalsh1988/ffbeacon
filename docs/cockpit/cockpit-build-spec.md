@@ -640,7 +640,10 @@ save notice wherever they type a name.
   started", "Week {n}", "Season complete", read from the Sleeper league status
   already in the lookup result. A pure function with tests. If `LeagueResults`
   needs a new optional prop for the tag, add it without changing the public or
-  dashboard output when the prop is absent.
+  dashboard output when the prop is absent. Owner decision of 2026-12-20: a
+  league in its playoffs keeps its "Week {n}" label and gains a separate
+  "Playoffs" flag beside it, and the "Post Season" status label is renamed
+  "Playoffs" everywhere a person reads it.
 - **CK-T134** Menu label. For a signed-in viewer the home entry reads "My
   cockpit" in the desktop menu, the drawer and the phone bottom bar, when
   `cockpit.memberHome` is on. The section id stays `home` so the admin order
@@ -1283,6 +1286,25 @@ what was done, and whether the owner has seen it.
 - 2026-12-20, Stage 1, not checked in a browser. The "signed in with no
   handle saved" state of the member home is covered by tests only: the owner
   account has a handle saved and the pass did not remove it.
+- 2026-12-20, follow-up, fixed. The bookmark bar setting fault above was
+  real: column-level grants (migration 0133) never covered the column that
+  migration 0279 added. Migration 0389 grants INSERT and UPDATE on
+  `bookmarks_bar_enabled` to `authenticated` only. Checked under rollback:
+  own row updates, `current_sleeper_league_id` stays denied, anon denied.
+- 2026-12-20, follow-up, no change. The phone tab bar labels appear twice in
+  raw HTML because the root layout's Suspense fallback is the plain bar and
+  the resolved copy streams in a hidden element. Only one bar is visible or
+  announced. Reading the auth cookie in the layout to skip the slot would
+  make every route dynamic, so it was not done.
+- 2026-12-20, follow-up, not determined. "FF Beacon" appears twice fewer in
+  the raw HTML of six tool pages than in the copies saved before Stage 1. No
+  source change removes the words on those pages. Treated as a difference in
+  the saved copies, not a loss.
+- 2026-12-20, follow-up, not proven. A next/link Link to the same path with
+  only search params changed did nothing in a production build twice. No
+  click or navigation guard was found on those pages, and next.config has
+  none. Next is 15.5.25. Plain anchors are used there. Other same-path Links
+  (/rankings/community tabs, waiver wire board rail) were not seen failing.
 
 ---
 

@@ -37,6 +37,47 @@ export function leaguePhaseLabel(league: {
 }
 
 /**
+ * Whether a league is in its playoffs, for the "Playoffs" flag beside the week
+ * label. Sleeper status "post_season" is the playoffs. Sleeper also keeps a
+ * league "in_season" through them, so an "in_season" league counts once its
+ * week (`settings.leg`) has reached `settings.playoff_week_start`. A start of 0
+ * or a missing start means playoffs off or unknown, and a complete, drafting or
+ * pre-draft league is never flagged. Reads only the league object.
+ */
+export function leagueInPlayoffs(league: {
+  status: string;
+  settings?: Record<string, number>;
+}): boolean {
+  if (league.status === "post_season") return true;
+  if (league.status !== "in_season") return false;
+  const start = league.settings?.playoff_week_start;
+  const week = league.settings?.leg;
+  return (
+    typeof start === "number" &&
+    Number.isInteger(start) &&
+    start >= 1 &&
+    typeof week === "number" &&
+    Number.isInteger(week) &&
+    week >= start
+  );
+}
+
+/** The leagues in their playoffs, keyed by Sleeper league id. */
+export function leaguePlayoffFlags(
+  leagues: ReadonlyArray<{
+    league_id: string;
+    status: string;
+    settings?: Record<string, number>;
+  }>,
+): Record<string, boolean> {
+  const flags: Record<string, boolean> = {};
+  for (const league of leagues) {
+    if (leagueInPlayoffs(league)) flags[league.league_id] = true;
+  }
+  return flags;
+}
+
+/**
  * The phase label for each league, keyed by Sleeper league id: the shape the
  * league table's `phaseLabels` prop takes. A league with no label is left out,
  * so its row keeps today's status tag.

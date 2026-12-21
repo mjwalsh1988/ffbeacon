@@ -6,6 +6,8 @@
  * - Underscores AND hyphens collapse to spaces (so "pre-draft" and
  *   "pre_draft" render identically).
  * - Each word is title-cased (first letter capitalized, rest lower).
+ * - Sleeper's "post_season" (and "post-season") reads "Playoffs", the word a
+ *   league member uses for it.
  * - Empty / nullish input renders as "Unknown" so the UI never shows a
  *   bare empty pill.
  *
@@ -15,6 +17,7 @@
  */
 export function humanizeLeagueStatus(raw: string | null | undefined): string {
   if (!raw) return "Unknown";
+  if (/^post[_-]?season$/i.test(raw)) return "Playoffs";
   return raw
     .replace(/[_-]+/g, " ")
     .split(" ")

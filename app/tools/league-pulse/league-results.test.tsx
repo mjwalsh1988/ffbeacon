@@ -237,12 +237,72 @@ describe("LeagueResults with a phase prop", () => {
   it("keeps the Sleeper status tag on a league with no label or a null one", () => {
     for (const html of [publicAfter, dashboardAfter]) {
       expect(html).toContain(
-        '<span class="ss-tag ss-tag-wash">Post Season</span>',
+        '<span class="ss-tag ss-tag-wash">Playoffs</span>',
       );
       expect(html).toContain(
         '<span class="ss-tag ss-tag-dotted">Something Else</span>',
       );
-      expect(html).toContain("Open details for Playoff League, Post Season, ");
+      expect(html).toContain("Open details for Playoff League, Playoffs, ");
     }
+  });
+});
+
+describe("LeagueResults with a playoff flag", () => {
+  const flags = { "101": true, "104": true, "106": true };
+  const render = (variant: "public" | "dashboard") =>
+    renderToStaticMarkup(
+      <LeagueResults
+        variant={variant}
+        leagues={leagues}
+        season="2026"
+        sleeperUsername={variant === "public" ? "beacon" : null}
+        bulkSync={variant === "dashboard" ? IDLE_BULK_SYNC_STATE : undefined}
+        phaseLabels={phaseLabels}
+        playoffFlags={flags}
+      />,
+    );
+
+  it("keeps the week tag and adds a separate Playoffs flag after it", () => {
+    for (const variant of ["public", "dashboard"] as const) {
+      const html = render(variant);
+      expect(html).toContain(
+        '<span class="ss-tag ss-tag-ink">Week 7</span><span class="ss-tag ss-tag-lamp">Playoffs</span>',
+      );
+    }
+  });
+
+  it("puts Playoffs in the accessible name of the phone rows", () => {
+    for (const variant of ["public", "dashboard"] as const) {
+      expect(render(variant)).toContain(
+        "Open details for Dynasty In Season, Week 7, Playoffs, 12 teams",
+      );
+    }
+  });
+
+  it("does not repeat Playoffs on a league whose status already says it", () => {
+    const html = render("dashboard");
+    expect(html).not.toContain("Playoffs</span><span");
+    expect(html).toContain("Open details for Playoff League, Playoffs, ");
+  });
+
+  it("is the same markup with no flags as with an empty map", () => {
+    const none = renderToStaticMarkup(
+      <LeagueResults
+        leagues={leagues}
+        season="2026"
+        sleeperUsername="beacon"
+        phaseLabels={phaseLabels}
+      />,
+    );
+    const empty = renderToStaticMarkup(
+      <LeagueResults
+        leagues={leagues}
+        season="2026"
+        sleeperUsername="beacon"
+        phaseLabels={phaseLabels}
+        playoffFlags={{}}
+      />,
+    );
+    expect(empty).toBe(none);
   });
 });

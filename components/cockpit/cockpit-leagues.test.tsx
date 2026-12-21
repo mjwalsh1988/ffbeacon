@@ -134,6 +134,27 @@ describe("CockpitLeagues", () => {
     });
   });
 
+  it("hands the league table the leagues that are in their playoffs", async () => {
+    const html = await leaguesHtml(
+      result({
+        leagues: [
+          { ...league, league_id: "1", settings: { leg: 7 } },
+          {
+            ...league,
+            league_id: "2",
+            settings: { leg: 15, playoff_week_start: 15 },
+          },
+          { ...league, league_id: "3", status: "post_season" },
+          { ...league, league_id: "4", status: "complete" },
+        ],
+      }),
+    );
+    const props = JSON.parse(
+      unescape(html).replace(/^<div[^>]*>/, "").replace(/<\/div>$/, ""),
+    );
+    expect(props.playoffFlags).toEqual({ "2": true, "3": true });
+  });
+
   it("shows a failed Sleeper league request as a retry, never an empty list", async () => {
     const html = await leaguesHtml(result({ leagues: [], leaguesFailed: true }));
     expect(html).toContain("Sleeper did not send your league list just now.");
