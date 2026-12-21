@@ -1,0 +1,305 @@
+/**
+ * Characterization of the FAAB league actions (cockpit spec Part 4.3).
+ *
+ * These pin what the actions do today, so the merges in Part 5 (M1 to M4) can
+ * be shown to change nothing: every input to its output, each failure message
+ * and reason word, the rate-limit bucket, limit and window, the columns read,
+ * the sort, and the order of validate, claim, work.
+ */
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("next/headers", async () => (await import("@/test/tool-action-kit")).mocks.nextHeaders);
+vi.mock("@/lib/supabase/server", async () => (await import("@/test/tool-action-kit")).mocks.supabaseServer);
+vi.mock("@/lib/rate-limit-actor", async () => (await import("@/test/tool-action-kit")).mocks.rateLimitActor);
+vi.mock("@/lib/sleeper", async () => (await import("@/test/tool-action-kit")).mocks.sleeper);
+vi.mock("@/lib/sleeper-handle/resolve", async () => (await import("@/test/tool-action-kit")).mocks.handleResolve);
+vi.mock("@/lib/league-on-demand-sync", async () => (await import("@/test/tool-action-kit")).mocks.onDemandSync);
+vi.mock("@/lib/league-category", async () => (await import("@/test/tool-action-kit")).mocks.leagueCategory);
+vi.mock("@/lib/faab/settings", async () => {
+  const { step } = await import("@/test/tool-action-kit");
+  return { loadFaabSettings: step("loadFaabSettings") };
+});
+vi.mock("@/lib/faab/league-faab", async () => {
+  const { step } = await import("@/test/tool-action-kit");
+  return { calculateLeagueFaab: step("calculateLeagueFaab") };
+});
+vi.mock("@/lib/faab/idp-free-agents", async () => {
+  const { step } = await import("@/test/tool-action-kit");
+  return { loadFaabDefenders: step("loadFaabDefenders") };
+});
+vi.mock("@/lib/faab/multi-league", async () => {
+  const { step } = await import("@/test/tool-action-kit");
+  return {
+    MAX_PRICED_LEAGUES: 10,
+    calculateAcrossLeagues: step("calculateAcrossLeagues"),
+  };
+});
+vi.mock("@/lib/faab/outlook", async () => {
+  const { step } = await import("@/test/tool-action-kit");
+  return { loadPlayerOutlook: step("loadPlayerOutlook") };
+});
+vi.mock("@/lib/faab/priors-read", async () => {
+  const { step } = await import("@/test/tool-action-kit");
+  return { loadPriorCellsCached: step("loadPriorCellsCached") };
+});
+vi.mock("@/lib/faab/priors-math", async () => {
+  const { step } = await import("@/test/tool-action-kit");
+  return { pickCell: step("pickCell") };
+});
+vi.mock("@/lib/faab/free-agents", async () => {
+  const { step } = await import("@/test/tool-action-kit");
+  return { loadLeagueFreeAgents: step("loadLeagueFreeAgents") };
+});
+vi.mock("@/lib/faab/value-source", async () => {
+  const { step } = await import("@/test/tool-action-kit");
+  return { resolveSourceForFormatId: step("resolveSourceForFormatId") };
+});
+
+import { claimOf, fn, kit, sleeperLeague } from "@/test/tool-action-kit";
+import { connectSleeperLeagues } from "./actions";
+
+const SAVED = {
+  username: "alice",
+  sleeperUserId: "sid-1",
+  displayName: "Alice",
+  avatar: null,
+};
+
+const REFUSED = {
+  ok: false,
+  error: "That is a lot of lookups in one minute. Give it a moment.",
+  reason: "rate-limited",
+};
+
+/** Four leagues in Sleeper's order, three of them stored, one with a team. */
+function seedLeagues() {
+  fn("getSleeperLeagues").mockResolvedValue([
+    sleeperLeague("L1", "beta"),
+    sleeperLeague("L2", "Alpha", { total_rosters: undefined, avatar: "av2" }),
+    sleeperLeague("L3", "alpha"),
+    sleeperLeague("L4", "Zeta"),
+  ]);
+  kit.tables.leagues = [
+    { id: "row1", sleeper_league_id: "L1", metadata: { settings: { waiver_budget: 100 } } },
+    { id: "row3", sleeper_league_id: "L3", metadata: { settings: {} } },
+    { id: "row4", sleeper_league_id: "L4", metadata: null },
+  ];
+  kit.tables.rosters = [
+    // Owner of roster 3 AND co-owner of roster 7 in one league: the later row wins.
+    { league_id: "row1", sleeper_roster_id: 3, owner_user_id: "sid-1", co_owners: null, waiver_budget: 40 },
+    { league_id: "row1", sleeper_roster_id: 5, owner_user_id: "other", co_owners: ["x"], waiver_budget: 1 },
+    { league_id: "row1", sleeper_roster_id: 7, owner_user_id: "other-2", co_owners: ["sid-1", 9], waiver_budget: 25 },
+    // co_owners that is not an array owns nothing.
+    { league_id: "row3", sleeper_roster_id: 2, owner_user_id: "someone", co_owners: "sid-1", waiver_budget: null },
+  ];
+}
+
+beforeEach(() => {
+  vi.restoreAllMocks();
+  kit.reset();
+});
+
+describe("connectSleeperLeagues, checks before the claim", () => {
+  it("rejects a season that is not four digits and does nothing else", async () => {
+    for (const season of ["", "26", "20266", "abcd"]) {
+      expect(await connectSleeperLeagues({ season, username: "alice" })).toEqual({
+        ok: false,
+        error: "Pick a season.",
+        reason: "invalid-input",
+      });
+    }
+    expect(kit.events).toEqual([]);
+  });
+
+  it("rejects a typed username that is not a Sleeper handle, with no claim", async () => {
+    for (const username of ["", "a..b", "bad name", "x".repeat(65)]) {
+      expect(await connectSleeperLeagues({ season: "2026", username })).toEqual({
+        ok: false,
+        error: "That does not look like a Sleeper username.",
+        reason: "invalid-input",
+      });
+    }
+    expect(kit.events).toEqual([]);
+  });
+
+  it("answers no-saved-handle before any claim", async () => {
+    fn("loadSavedSleeperHandle").mockResolvedValue(null);
+    expect(await connectSleeperLeagues({ season: "2026", saved: true })).toEqual({
+      ok: false,
+      error: "We have no Sleeper username saved for you yet.",
+      reason: "no-saved-handle",
+    });
+    expect(kit.events).toEqual(["loadSavedSleeperHandle"]);
+  });
+
+  it("runs a saved handle through the username pattern too", async () => {
+    fn("loadSavedSleeperHandle").mockResolvedValue({ ...SAVED, username: "a..b" });
+    expect(await connectSleeperLeagues({ season: "2026", saved: true })).toEqual({
+      ok: false,
+      error: "That does not look like a Sleeper username.",
+      reason: "invalid-input",
+    });
+    expect(kit.events).toEqual(["loadSavedSleeperHandle"]);
+  });
+});
+
+describe("connectSleeperLeagues, the claim", () => {
+  it("claims faab_connect at 10 per 60 seconds, and a refusal does no work", async () => {
+    kit.rpc = { data: false, error: null };
+    expect(await connectSleeperLeagues({ season: "2026", username: "alice" })).toEqual(REFUSED);
+    expect(kit.onlyClaim()).toEqual(claimOf("faab_connect", 10));
+    expect(kit.events).toEqual(["rpc:faab_connect"]);
+  });
+
+  it("fails closed when the limit cannot be evaluated", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    kit.rpc = { data: null, error: { message: "rpc down" } };
+    expect(await connectSleeperLeagues({ season: "2026", username: "alice" })).toEqual(REFUSED);
+    expect(kit.events).toEqual(["rpc:faab_connect"]);
+
+    kit.reset();
+    kit.actorThrows = true;
+    expect(await connectSleeperLeagues({ season: "2026", username: "alice" })).toEqual(REFUSED);
+    expect(kit.events).toEqual([]);
+  });
+
+  it("on the saved path, claims after the handle read and before the id backfill", async () => {
+    fn("loadSavedSleeperHandle").mockResolvedValue({ ...SAVED, sleeperUserId: null });
+    fn("ensureSleeperUserId").mockResolvedValue({ ...SAVED, sleeperUserId: "sid-1" });
+    fn("getSleeperLeagues").mockResolvedValue([]);
+    await connectSleeperLeagues({ season: "2026", saved: true });
+    expect(kit.events).toEqual([
+      "loadSavedSleeperHandle",
+      "rpc:faab_connect",
+      "ensureSleeperUserId",
+      "getSleeperLeagues",
+    ]);
+    expect(fn("getSleeperLeagues")).toHaveBeenCalledWith("sid-1", "2026");
+  });
+});
+
+describe("connectSleeperLeagues, identity and Sleeper", () => {
+  it("answers unknown-user when Sleeper has no such typed handle", async () => {
+    fn("getSleeperUser").mockResolvedValue(null);
+    expect(await connectSleeperLeagues({ season: "2026", username: " alice " })).toEqual({
+      ok: false,
+      error: 'Sleeper has no user called "alice".',
+      reason: "unknown-user",
+    });
+    expect(fn("getSleeperUser")).toHaveBeenCalledWith("alice");
+    expect(kit.events).toEqual(["rpc:faab_connect", "getSleeperUser"]);
+  });
+
+  it("falls back to a username lookup when the saved id cannot be filled", async () => {
+    fn("loadSavedSleeperHandle").mockResolvedValue({ ...SAVED, sleeperUserId: null });
+    fn("ensureSleeperUserId").mockResolvedValue({ ...SAVED, sleeperUserId: null });
+    fn("getSleeperUser").mockResolvedValue(null);
+    expect(await connectSleeperLeagues({ season: "2026", saved: true })).toEqual({
+      ok: false,
+      error: 'Sleeper has no user called "alice".',
+      reason: "unknown-user",
+    });
+    expect(kit.events).toEqual([
+      "loadSavedSleeperHandle",
+      "rpc:faab_connect",
+      "ensureSleeperUserId",
+      "getSleeperUser",
+    ]);
+  });
+
+  it("skips the user lookup when the saved id is cached", async () => {
+    fn("loadSavedSleeperHandle").mockResolvedValue(SAVED);
+    fn("getSleeperLeagues").mockResolvedValue([]);
+    expect(await connectSleeperLeagues({ season: "2026", saved: true })).toEqual({
+      ok: false,
+      error: "No 2026 leagues found for alice.",
+      reason: "no-leagues",
+    });
+    expect(kit.events).toEqual([
+      "loadSavedSleeperHandle",
+      "rpc:faab_connect",
+      "getSleeperLeagues",
+    ]);
+  });
+
+  it("answers no-leagues without a stored read", async () => {
+    fn("getSleeperUser").mockResolvedValue({ user_id: "sid-1" });
+    fn("getSleeperLeagues").mockResolvedValue([]);
+    expect(await connectSleeperLeagues({ season: "2026", username: "alice" })).toEqual({
+      ok: false,
+      error: "No 2026 leagues found for alice.",
+      reason: "no-leagues",
+    });
+    expect(kit.events).toEqual(["rpc:faab_connect", "getSleeperUser", "getSleeperLeagues"]);
+  });
+});
+
+describe("connectSleeperLeagues, the stored join", () => {
+  it("returns every league with its roster, budget and synced flag, synced first then by name", async () => {
+    fn("getSleeperUser").mockResolvedValue({ user_id: "sid-1" });
+    seedLeagues();
+    const result = await connectSleeperLeagues({ season: "2026", username: "alice" });
+    const base = { season: "2026", teamName: null };
+    expect(result).toEqual({
+      ok: true,
+      sleeperUserId: "sid-1",
+      username: "alice",
+      leagues: [
+        { ...base, sleeperLeagueId: "L3", name: "alpha", avatar: null, totalRosters: 12, rosterId: null, synced: true, remainingBudget: null, categoryKey: "category-of-L3" },
+        { ...base, sleeperLeagueId: "L1", name: "beta", avatar: null, totalRosters: 12, rosterId: 7, synced: true, remainingBudget: 75, categoryKey: "category-of-L1" },
+        { ...base, sleeperLeagueId: "L2", name: "Alpha", avatar: "av2", totalRosters: null, rosterId: null, synced: false, remainingBudget: null, categoryKey: "category-of-L2" },
+        { ...base, sleeperLeagueId: "L4", name: "Zeta", avatar: null, totalRosters: 12, rosterId: null, synced: false, remainingBudget: null, categoryKey: "category-of-L4" },
+      ],
+    });
+    expect(kit.events).toEqual([
+      "rpc:faab_connect",
+      "getSleeperUser",
+      "getSleeperLeagues",
+      "db:leagues",
+      "db:rosters",
+    ]);
+  });
+
+  it("reads the stored rows with these columns, filters, order and paging", async () => {
+    fn("getSleeperUser").mockResolvedValue({ user_id: "sid-1" });
+    seedLeagues();
+    await connectSleeperLeagues({ season: "2026", username: "alice" });
+    expect(kit.queries).toEqual([
+      {
+        table: "leagues",
+        select: "id, sleeper_league_id, metadata",
+        filters: [["in", "sleeper_league_id", ["L1", "L2", "L3", "L4"]]],
+        order: ["id", { ascending: true }],
+        range: [0, 999],
+      },
+      {
+        table: "rosters",
+        select: "league_id, sleeper_roster_id, owner_user_id, co_owners, waiver_budget",
+        filters: [["in", "league_id", ["row1", "row3", "row4"]]],
+        order: ["id", { ascending: true }],
+        range: [0, 999],
+      },
+    ]);
+  });
+
+  it("treats a failed stored read as nothing synced, and logs it under its own label", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    fn("getSleeperUser").mockResolvedValue({ user_id: "sid-1" });
+    seedLeagues();
+    kit.tables.rosters = new Error("boom");
+    const result = await connectSleeperLeagues({ season: "2026", username: "alice" });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.leagues.map((l) => [l.sleeperLeagueId, l.synced, l.rosterId, l.remainingBudget])).toEqual([
+      ["L2", false, null, null],
+      ["L3", false, null, null],
+      ["L1", false, null, null],
+      ["L4", false, null, null],
+    ]);
+    expect(logged).toHaveBeenCalledTimes(1);
+    expect(logged.mock.calls[0][0]).toBe("[faab] connect leagues read failed:");
+    expect(String((logged.mock.calls[0][1] as Error).message)).toBe(
+      "faab connect rosters [chunk 1]: read failed at row 0: boom",
+    );
+  });
+});

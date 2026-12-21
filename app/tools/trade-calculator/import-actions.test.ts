@@ -1,0 +1,172 @@
+/**
+ * Characterization of the trade calculator's Sleeper import actions (cockpit
+ * spec Part 4.3). The league list here is the odd sibling of the FAAB and Who
+ * Should I Start lists: it has no rate-limit claim, reads no stored rows, does
+ * not sort, and an empty list is a success.
+ */
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("next/headers", async () => (await import("@/test/tool-action-kit")).mocks.nextHeaders);
+vi.mock("@/lib/supabase/server", async () => (await import("@/test/tool-action-kit")).mocks.supabaseServer);
+vi.mock("@/lib/rate-limit-actor", async () => (await import("@/test/tool-action-kit")).mocks.rateLimitActor);
+vi.mock("@/lib/sleeper", async () => (await import("@/test/tool-action-kit")).mocks.sleeper);
+vi.mock("@/lib/sleeper-handle/resolve", async () => (await import("@/test/tool-action-kit")).mocks.handleResolve);
+vi.mock("@/lib/league-category", async () => (await import("@/test/tool-action-kit")).mocks.leagueCategory);
+vi.mock("@/lib/site", () => ({ SITE: { url: "https://example.test" } }));
+vi.mock("@/lib/team-label", () => ({ formatTeamLabel: () => "Team" }));
+vi.mock("@/lib/league-pulse", async () => {
+  const { step } = await import("@/test/tool-action-kit");
+  return { pulseLeague: step("pulseLeague"), normalizeDraftPicks: () => [] };
+});
+vi.mock("@/lib/signal-check/settings", async () => {
+  const { step } = await import("@/test/tool-action-kit");
+  return {
+    loadSignalCheckSettings: step("loadSignalCheckSettings"),
+    loadActiveRuleset: step("loadActiveRuleset"),
+  };
+});
+vi.mock("@/lib/sleeper-to-format", () => ({
+  deriveLeagueFormat: vi.fn(),
+  mapToFormatSlug: vi.fn(),
+  describeDerivedFormat: vi.fn(),
+  pickClosestSupportedFormat: vi.fn(),
+}));
+vi.mock("@/lib/signal-check/format", () => ({
+  resolveFormat: vi.fn(),
+  supportedFormatCandidates: vi.fn(),
+}));
+vi.mock("@/lib/signal-check/values", () => ({ buildValueResolver: vi.fn() }));
+vi.mock("@/lib/signal-check/pipeline", () => ({ runPipeline: vi.fn() }));
+vi.mock("@/lib/signal-check/freeze", () => ({ freezeAnalysis: vi.fn() }));
+vi.mock("@/lib/signal-check/builder-view", () => ({ toBuilderView: vi.fn() }));
+vi.mock("@/lib/league-pick-position", () => ({ buildPickPositionResolver: vi.fn() }));
+vi.mock("@/lib/signal-check/errors", () => ({
+  SignalCheckError: class SignalCheckError extends Error {},
+}));
+
+import { fn, kit, sleeperLeague } from "@/test/tool-action-kit";
+import { listImportLeagues } from "./import-actions";
+
+const SAVED = {
+  username: "alice",
+  sleeperUserId: "sid-1",
+  displayName: "Alice",
+  avatar: "face",
+};
+
+const SETTINGS_ON = { enabled: true, sleeperImportsEnabled: true };
+
+beforeEach(() => {
+  vi.restoreAllMocks();
+  kit.reset();
+  fn("loadSignalCheckSettings").mockResolvedValue(SETTINGS_ON);
+});
+
+describe("listImportLeagues", () => {
+  it("reads the feature switch first and stops when imports are off", async () => {
+    for (const settings of [
+      { enabled: false, sleeperImportsEnabled: true },
+      { enabled: true, sleeperImportsEnabled: false },
+    ]) {
+      kit.events.length = 0;
+      fn("loadSignalCheckSettings").mockResolvedValue(settings);
+      expect(await listImportLeagues()).toEqual({
+        ok: false,
+        error: "Sleeper imports are currently unavailable.",
+      });
+      expect(kit.events).toEqual(["loadSignalCheckSettings"]);
+    }
+  });
+
+  it("asks a signed-out reader for a username, without reading a handle", async () => {
+    kit.user = null;
+    expect(await listImportLeagues()).toEqual({
+      ok: false,
+      needsUsername: true,
+      error: "Save your Sleeper username first to import a trade.",
+    });
+    expect(kit.events).toEqual(["loadSignalCheckSettings", "session"]);
+  });
+
+  it("gives a signed-in reader with no saved handle the same answer", async () => {
+    fn("loadSavedSleeperHandle").mockResolvedValue(null);
+    expect(await listImportLeagues()).toEqual({
+      ok: false,
+      needsUsername: true,
+      error: "Save your Sleeper username first to import a trade.",
+    });
+    expect(kit.events).toEqual(["loadSignalCheckSettings", "session", "loadSavedSleeperHandle"]);
+  });
+
+  it("reports a saved handle Sleeper cannot resolve", async () => {
+    fn("loadSavedSleeperHandle").mockResolvedValue({ ...SAVED, sleeperUserId: null });
+    fn("ensureSleeperUserId").mockResolvedValue({ ...SAVED, sleeperUserId: null });
+    expect(await listImportLeagues()).toEqual({
+      ok: false,
+      error: 'No Sleeper user found for "alice".',
+    });
+    expect(kit.events).toEqual([
+      "loadSignalCheckSettings",
+      "session",
+      "loadSavedSleeperHandle",
+      "ensureSleeperUserId",
+    ]);
+  });
+
+  it("returns the current season's leagues in Sleeper's order with the handle, unsorted", async () => {
+    fn("loadSavedSleeperHandle").mockResolvedValue(SAVED);
+    fn("getSleeperLeagues").mockResolvedValue([
+      sleeperLeague("L1", "beta"),
+      sleeperLeague("L2", "Alpha", { avatar: "av2", season: undefined }),
+      sleeperLeague("L3", undefined as unknown as string),
+    ]);
+    expect(await listImportLeagues()).toEqual({
+      ok: true,
+      handle: SAVED,
+      leagues: [
+        { sleeperLeagueId: "L1", name: "beta", season: "2026", avatar: null, categoryKey: "category-of-L1" },
+        { sleeperLeagueId: "L2", name: "Alpha", season: "2026", avatar: "av2", categoryKey: "category-of-L2" },
+        { sleeperLeagueId: "L3", name: "League", season: "2026", avatar: null, categoryKey: "category-of-L3" },
+      ],
+    });
+    expect(fn("getSleeperLeagues")).toHaveBeenCalledWith("sid-1", "2026");
+  });
+
+  it("fills a missing id once and returns it on the handle", async () => {
+    fn("loadSavedSleeperHandle").mockResolvedValue({ ...SAVED, sleeperUserId: null });
+    fn("ensureSleeperUserId").mockResolvedValue({ ...SAVED, sleeperUserId: "sid-9" });
+    fn("getSleeperLeagues").mockResolvedValue([]);
+    const result = await listImportLeagues();
+    expect(result).toEqual({ ok: true, handle: { ...SAVED, sleeperUserId: "sid-9" }, leagues: [] });
+    expect(fn("getSleeperLeagues")).toHaveBeenCalledWith("sid-9", "2026");
+  });
+
+  it("makes no rate-limit claim and no stored read, and an empty list is a success", async () => {
+    fn("loadSavedSleeperHandle").mockResolvedValue(SAVED);
+    fn("getSleeperLeagues").mockResolvedValue([]);
+    expect(await listImportLeagues()).toEqual({ ok: true, handle: SAVED, leagues: [] });
+    expect(kit.rpcCalls).toEqual([]);
+    expect(kit.actorUrls).toEqual([]);
+    expect(kit.queries).toEqual([]);
+    expect(kit.events).toEqual([
+      "loadSignalCheckSettings",
+      "session",
+      "loadSavedSleeperHandle",
+      "getSleeperLeagues",
+    ]);
+  });
+
+  it("makes no claim and no stored read when there are leagues either", async () => {
+    fn("loadSavedSleeperHandle").mockResolvedValue(SAVED);
+    fn("getSleeperLeagues").mockResolvedValue([sleeperLeague("L1", "beta")]);
+    await listImportLeagues();
+    expect(kit.rpcCalls).toEqual([]);
+    expect(kit.queries).toEqual([]);
+    expect(kit.events).toEqual([
+      "loadSignalCheckSettings",
+      "session",
+      "loadSavedSleeperHandle",
+      "getSleeperLeagues",
+    ]);
+  });
+});
