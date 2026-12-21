@@ -34,9 +34,9 @@
 
 import { headers } from "next/headers";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
-import { fetchAllRowsInChunks } from "@/lib/supabase/fetch-all";
 import { resolveRateLimitActorKey } from "@/lib/rate-limit-actor";
-import { getSleeperLeagues, getSleeperUser } from "@/lib/sleeper";
+import { getSleeperUser } from "@/lib/sleeper";
+import { listMemberLeagues } from "@/lib/sleeper-leagues/list-member-leagues";
 import {
   ensureSleeperUserId,
   loadSavedSleeperHandle,
@@ -528,7 +528,19 @@ export async function connectSleeperLeagues(
   }
   const user = { user_id: sleeperUserId };
 
-  const leagues = await getSleeperLeagues(user.user_id, season);
+  // Sleeper's list, joined to the rows we hold. The shared core does the reads
+  // (chunked and paged) and picks the reader's roster in each league; a failed
+  // read comes back as nothing synced, never as a partial list.
+  const { leagues, storedFor } = await listMemberLeagues({
+    sleeperUserId: user.user_id,
+    season,
+    stored: {
+      withBudget: true,
+      leaguesLabel: "faab connect leagues",
+      rostersLabel: "faab connect rosters",
+      readFailedLog: "[faab] connect leagues read failed:",
+    },
+  });
   if (leagues.length === 0) {
     return {
       ok: false,
@@ -537,77 +549,15 @@ export async function connectSleeperLeagues(
     };
   }
 
-  const admin = createAdminClient();
-  const sleeperIds = leagues.map((l) => l.league_id);
-
-  // Chunked and paged: a reader with many leagues has more rosters than one
-  // request returns. A failed read is treated as nothing synced (the prior
-  // behavior on error), never as a partial list.
-  let leagueRows: Array<{ id: string; sleeper_league_id: string; metadata: unknown }> = [];
-  let rosterRows: Array<{
-    league_id: string;
-    sleeper_roster_id: number;
-    owner_user_id: string | null;
-    co_owners: unknown;
-    waiver_budget: number | null;
-  }> = [];
-  try {
-    leagueRows = await fetchAllRowsInChunks("faab connect leagues", sleeperIds, (chunk, from, to) =>
-      admin
-        .from("leagues")
-        .select("id, sleeper_league_id, metadata")
-        .in("sleeper_league_id", chunk)
-        .order("id", { ascending: true })
-        .range(from, to),
-    );
-    rosterRows = await fetchAllRowsInChunks(
-      "faab connect rosters",
-      leagueRows.map((l) => l.id),
-      (chunk, from, to) =>
-        admin
-          .from("rosters")
-          .select(
-            "league_id, sleeper_roster_id, owner_user_id, co_owners, waiver_budget",
-          )
-          .in("league_id", chunk)
-          .order("id", { ascending: true })
-          .range(from, to),
-    );
-  } catch (err) {
-    console.error("[faab] connect leagues read failed:", err);
-    leagueRows = [];
-    rosterRows = [];
-  }
-
-  const rowBySleeperId = new Map(
-    leagueRows.map((l) => [l.sleeper_league_id, l]),
-  );
-
-  const mineByLeagueRow = new Map<
-    string,
-    { rosterId: number; waiverBudgetUsed: number }
-  >();
-  const rosterCountByLeagueRow = new Map<string, number>();
-  for (const r of rosterRows) {
-    rosterCountByLeagueRow.set(
-      r.league_id,
-      (rosterCountByLeagueRow.get(r.league_id) ?? 0) + 1,
-    );
-    const co = Array.isArray(r.co_owners) ? r.co_owners : [];
-    const owns =
-      r.owner_user_id === user.user_id ||
-      co.some((c) => typeof c === "string" && c === user.user_id);
-    if (!owns) continue;
-    mineByLeagueRow.set(r.league_id, {
-      rosterId: Number(r.sleeper_roster_id),
-      waiverBudgetUsed: Number(r.waiver_budget ?? 0),
-    });
-  }
-
   const out: ConnectedLeague[] = leagues.map((l) => {
-    const row = rowBySleeperId.get(l.league_id);
-    const mine = row ? mineByLeagueRow.get(row.id) : undefined;
-    const meta = (row?.metadata ?? {}) as {
+    const stored = storedFor(l.league_id);
+    const mine = stored?.mine
+      ? {
+          rosterId: Number(stored.mine.sleeper_roster_id),
+          waiverBudgetUsed: Number(stored.mine.waiver_budget ?? 0),
+        }
+      : undefined;
+    const meta = (stored?.row.metadata ?? {}) as {
       settings?: Record<string, unknown>;
     };
     const total = Number(meta.settings?.waiver_budget);
@@ -623,7 +573,7 @@ export async function connectSleeperLeagues(
       totalRosters: l.total_rosters ?? null,
       rosterId: mine?.rosterId ?? null,
       teamName: null,
-      synced: Boolean(row && (rosterCountByLeagueRow.get(row.id) ?? 0) > 0),
+      synced: Boolean(stored && stored.rosterCount > 0),
       remainingBudget: remaining,
       categoryKey: categorizeLeague(l),
     };

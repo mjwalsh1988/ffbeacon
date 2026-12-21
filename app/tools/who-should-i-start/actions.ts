@@ -27,9 +27,9 @@
 
 import { headers } from "next/headers";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
-import { fetchAllRowsInChunks } from "@/lib/supabase/fetch-all";
 import { resolveRateLimitActorKey } from "@/lib/rate-limit-actor";
-import { getSleeperLeagues, getSleeperUser } from "@/lib/sleeper";
+import { getSleeperUser } from "@/lib/sleeper";
+import { listMemberLeagues } from "@/lib/sleeper-leagues/list-member-leagues";
 import {
   categorizeLeague,
   type LeagueCategoryKey,
@@ -221,7 +221,19 @@ export async function connectBreakdownLeagues(
   if (!identity.ok) return identity;
   const { username, sleeperUserId } = identity;
 
-  const leagues = await getSleeperLeagues(sleeperUserId, season);
+  // Sleeper's list, joined to the rows we hold. The shared core does the reads
+  // (chunked and paged) and picks the reader's roster in each league; a failed
+  // read comes back as nothing synced, never as a partial list.
+  const { leagues, storedFor } = await listMemberLeagues({
+    sleeperUserId,
+    season,
+    stored: {
+      withBudget: false,
+      leaguesLabel: "start/sit connect leagues",
+      rostersLabel: "start/sit connect rosters",
+      readFailedLog: "[who-should-i-start] connect leagues read failed:",
+    },
+  });
   if (leagues.length === 0) {
     return {
       ok: false,
@@ -230,72 +242,14 @@ export async function connectBreakdownLeagues(
     };
   }
 
-  const admin = createAdminClient();
-  const sleeperIds = leagues.map((l) => l.league_id);
-
-  // Chunked and paged: a reader with many leagues has more rosters than one
-  // request returns. A failed read is treated as nothing synced (the prior
-  // behavior on error), never as a partial list.
-  let leagueRows: Array<{ id: string; sleeper_league_id: string }> = [];
-  let rosterRows: Array<{
-    league_id: string;
-    sleeper_roster_id: number;
-    owner_user_id: string | null;
-    co_owners: unknown;
-  }> = [];
-  try {
-    leagueRows = await fetchAllRowsInChunks("start/sit connect leagues", sleeperIds, (chunk, from, to) =>
-      admin
-        .from("leagues")
-        .select("id, sleeper_league_id")
-        .in("sleeper_league_id", chunk)
-        .order("id", { ascending: true })
-        .range(from, to),
-    );
-    rosterRows = await fetchAllRowsInChunks(
-      "start/sit connect rosters",
-      leagueRows.map((l) => l.id),
-      (chunk, from, to) =>
-        admin
-          .from("rosters")
-          .select("league_id, sleeper_roster_id, owner_user_id, co_owners")
-          .in("league_id", chunk)
-          .order("id", { ascending: true })
-          .range(from, to),
-    );
-  } catch (err) {
-    console.error("[who-should-i-start] connect leagues read failed:", err);
-    leagueRows = [];
-    rosterRows = [];
-  }
-
-  const rowBySleeperId = new Map(
-    leagueRows.map((l) => [l.sleeper_league_id, l]),
-  );
-
-  const mineByLeagueRow = new Map<string, number>();
-  const rosterCountByLeagueRow = new Map<string, number>();
-  for (const r of rosterRows) {
-    rosterCountByLeagueRow.set(
-      r.league_id,
-      (rosterCountByLeagueRow.get(r.league_id) ?? 0) + 1,
-    );
-    const co = Array.isArray(r.co_owners) ? r.co_owners : [];
-    const owns =
-      r.owner_user_id === sleeperUserId ||
-      co.some((c) => typeof c === "string" && c === sleeperUserId);
-    if (owns) mineByLeagueRow.set(r.league_id, Number(r.sleeper_roster_id));
-  }
-
   const out: BreakdownLeague[] = leagues.map((l) => {
-    const row = rowBySleeperId.get(l.league_id);
-    const rosterId = row ? (mineByLeagueRow.get(row.id) ?? null) : null;
+    const stored = storedFor(l.league_id);
     return {
       sleeperLeagueId: l.league_id,
       name: l.name,
       season: l.season,
-      rosterId,
-      synced: Boolean(row && (rosterCountByLeagueRow.get(row.id) ?? 0) > 0),
+      rosterId: stored?.mine ? Number(stored.mine.sleeper_roster_id) : null,
+      synced: Boolean(stored && stored.rosterCount > 0),
       teams: l.total_rosters ?? null,
       avatar: l.avatar ?? null,
       categoryKey: categorizeLeague(l),

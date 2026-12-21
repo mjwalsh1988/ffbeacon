@@ -8,6 +8,7 @@ import {
   currentNflSeason,
   type SleeperLeague,
 } from "@/lib/sleeper";
+import { listMemberLeagues } from "@/lib/sleeper-leagues/list-member-leagues";
 import { formatTeamLabel } from "@/lib/team-label";
 import {
   categorizeLeague,
@@ -179,7 +180,9 @@ export async function listImportLeagues(): Promise<ListLeaguesResult> {
     };
   }
   const season = currentNflSeason();
-  const leagues = await getSleeperLeagues(sleeperUserId, season);
+  // The shared list core with no stored join: one Sleeper call, no database
+  // read, no claim, and Sleeper's own order. An empty list is a success here.
+  const { leagues } = await listMemberLeagues({ sleeperUserId, season });
   return {
     ok: true,
     // The whole identity, so the panel's card can show the reader's Sleeper
