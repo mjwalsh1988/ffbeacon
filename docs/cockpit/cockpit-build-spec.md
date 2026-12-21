@@ -1660,6 +1660,50 @@ what was done, and whether the owner has seen it.
   built: CK-T233, CK-T230, CK-T231. Not done: any browser check of the new
   screens, the review agents, the stage report. `progress.md`, entry "CK
   Stage 2 session 3 end".
+- 2026-12-21, Stage 2, session 4, CK-T233 step 1 (read, no code edit). The
+  split is wider than one league. The site decides a league's value format
+  in four different ways:
+  - Way A, source first. `resolveLeagueContext` keeps the reader's value
+    source and takes the league's own board when that source carries it,
+    else the closest board that source carries inside the league type
+    (superflex, then scoring, then TE premium, then best ball). Used by all
+    thirteen league pages and their share images, Blueprint, Trade Ideas
+    proposals and values, the lineups page (all but its keeper cut guard),
+    the purchase context, the league relay and Would You Rather (both with
+    the default source).
+  - Way B, stored format first. `leagues.format_config_id` is written by the
+    league sync from `deriveFormatSlug`, which knows nothing about sources
+    and is null when no board maps (every dynasty league that is not PPR).
+    Read for pricing by the FAAB league bid (`lib/faab/league-load.ts`
+    `loadLeagueValueContext`, called from `lib/faab/league-faab.ts`), the
+    FAAB free agent list (`app/tools/faab/actions.ts`), the keeper cut guard
+    on the lineups page (`app/leagues/[league_id]/lineups/page.tsx`, through
+    `loadLeagueValueContext`), and the status tag on league lists
+    (`lib/league-team-status-data.ts`, which prefers the stored format and
+    then the reader's source). When the reader's source does not carry the
+    stored format these tools quietly price from another source.
+    `lib/player-trades.ts` reads the column for a label only, and
+    `lib/league-power-rankings.ts` reads it only to compute one more board.
+  - Way C, FF Beacon values only. Signal Check grades on Trade Ideas and the
+    league trade pages (`lib/trade-finder-grade.ts`,
+    `lib/league-signal-check.ts`), the trade calculator's league import
+    (`app/tools/trade-calculator/import-actions.ts`) and On The Clock
+    (`lib/on-the-clock/format-detect.ts`) derive the format from the league
+    and take the closest FF Beacon board. No stored column, no reader source.
+  - Way D, no league format. Who Should I Start league mode prices on the
+    format in the site header, Manager Pulse uses two fixed market formats,
+    and the Free Agent Finder shows no values.
+  Counts on 2026-12-21, 2,296 stored leagues: 1,966 have scoring with an
+  exact board somewhere; 133 have no stored format; 28 carry a stored format
+  the sync would no longer derive (best ball boards added after their last
+  sync). Way B against Way A, by the reader's source: FF Beacon 394 leagues
+  differ (189 half PPR to Redraft 1QB PPR, 21 half PPR with a tight end
+  bonus to Redraft 1QB PPR TEP, 16 standard, 133 with no stored format that
+  gain a board, 35 stale or best ball), KTC 670, FantasyCalc 828,
+  DynastyProcess 2,025 (it carries two dynasty boards only). The switcher
+  entries (`lib/league-switcher-data.ts`) are confirmed to use React `cache`
+  per request and not `unstable_cache`, so the `leg` and `leagueType` fields
+  need no key version.
 
 ---
 
