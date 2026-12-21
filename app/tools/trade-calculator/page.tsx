@@ -19,6 +19,7 @@ import { DiscordCtaSection } from "@/components/discord-cta-section";
 import { MemberHeroCta } from "@/components/member-hero-cta";
 import { isDiscordMember } from "@/lib/discord-membership";
 import { PageBody } from "@/components/app-shell/page-body";
+import { DecisionValuesNotice } from "@/components/decision-values-notice";
 
 export const dynamic = "force-dynamic";
 
@@ -213,10 +214,12 @@ export default async function SignalCheckPage({
               <>
               <p className="mb-6 text-sm leading-relaxed text-ink-muted">
                 Every trade here is priced on {beaconValuesName} values.
-                {readerSourceName
-                  ? ` Your selected source, ${readerSourceName}, is not used on this page.`
-                  : ""}
               </p>
+              <DecisionValuesNotice
+                decisionSourceName={beaconValuesName}
+                readerSourceName={readerSourceName}
+                className="mb-6"
+              />
               <SignalCheckWorkspace
                 formats={formats}
                 minLength={settings.autocompleteMinLength}

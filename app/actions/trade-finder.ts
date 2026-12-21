@@ -39,7 +39,7 @@
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { leagueReaderId } from "@/lib/league-reader";
 import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
-import { resolveSourceSlug } from "@/lib/preferences";
+import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
 import { findTrades } from "@/lib/trade-finder/engine";
 import { loadTradeFinderLeague } from "@/lib/trade-finder-data";
 import { refreshStaleLeagues } from "@/lib/league-on-demand-sync";
@@ -323,7 +323,10 @@ export async function findLeagueTrade(input: {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const resolvedSource = await resolveSourceSlug(supabase, input.source ?? undefined);
+  // Owner rule 2026-12-21: a decision tool prices on FF Beacon values whatever
+  // `input.source` says. The field stays in the input type so old callers
+  // still type-check; it no longer chooses values.
+  const resolvedSource = { slug: FFBEACON_SOURCE_SLUG };
 
   // The reader's own Sleeper identity, from their SESSION rather than from the
   // payload. It is what makes this work for a signed-in reader on a clean URL:
@@ -472,7 +475,8 @@ export async function findPortfolioTrade(input: {
     };
   }
 
-  const resolvedSource = await resolveSourceSlug(supabase, input.source ?? undefined);
+  // Same owner rule: FF Beacon values whatever `input.source` says.
+  const resolvedSource = { slug: FFBEACON_SOURCE_SLUG };
   const excludeByLeague = await loadDeclinedKeysForLeagues(supabase, sleeperLeagueIds);
   // One admin client for the walk: the quality config and the grade both need
   // service-role reads, and building two of them per press buys nothing.

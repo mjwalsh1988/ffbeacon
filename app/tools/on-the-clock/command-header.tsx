@@ -27,6 +27,7 @@ import { useEffect, useRef } from "react";
 import { Users, Baby, Lock, Eye, ArrowLeft } from "lucide-react";
 import { MASTHEAD_TITLE_SIZE } from "@/components/app-shell/masthead-card";
 import type { ShapedDraftCache, PlayerPool } from "@/lib/on-the-clock/types";
+import { DecisionValuesNotice } from "@/components/decision-values-notice";
 import { SyncPanel } from "./sync-panel";
 
 function Chip({ label, value, accent = false }: { label: string; value: string; accent?: boolean }) {
@@ -46,6 +47,8 @@ export function CommandHeader({
   draft,
   formatLabel,
   formatIsClosest,
+  readerSourceName = null,
+  decisionSourceName = "FF Beacon",
   pool,
   onTheClockTeam,
   onTheClockPickLabel,
@@ -55,6 +58,10 @@ export function CommandHeader({
   sync,
   snapshotNotice = null,
 }: {
+  /** The reader's chosen source when it is not FF Beacon; null shows nothing. */
+  readerSourceName?: string | null;
+  /** The decision source's registry display name. Defaults to "FF Beacon". */
+  decisionSourceName?: string;
   leagueName: string;
   /**
    * The view showing right now. It is named here because the switcher moved to
@@ -286,6 +293,11 @@ export function CommandHeader({
           Detected from your Sleeper league.
           {formatIsClosest ? " Closest FF Beacon format used." : ""}
         </p>
+        <DecisionValuesNotice
+          decisionSourceName={decisionSourceName}
+          readerSourceName={readerSourceName}
+          className="mt-3"
+        />
       </div>
     </div>
   );

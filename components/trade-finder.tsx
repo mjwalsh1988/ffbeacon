@@ -220,6 +220,8 @@ export function TradeFinder(props: {
   sleeperUserId?: string | null;
   /** Both modes. Keeps the value source in step with the rest of the page. */
   source?: string | null;
+  /** The reader's own `source` address parameter. Used only to build links. */
+  linkSource?: string | null;
   /**
    * Positional WAR for this league season, keyed by Sleeper id. League mode
    * only; portfolio mode spans leagues, so there is no one curve to read.
@@ -478,11 +480,11 @@ export function TradeFinder(props: {
         },
         {
           searchedUsername: props.linkUsername ?? null,
-          source: props.source ?? null,
+          source: props.linkSource ?? null,
         },
       );
     },
-    [props.myRosterId, props.linkUsername, props.sleeperLeagueId, props.source],
+    [props.myRosterId, props.linkUsername, props.sleeperLeagueId, props.linkSource],
   );
 
   /**

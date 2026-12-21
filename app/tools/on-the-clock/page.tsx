@@ -23,6 +23,9 @@ import {
   resolveHandleGate,
   resolveSleeperViewer,
 } from "@/lib/sleeper-handle/resolve";
+import { resolveSourceSlug } from "@/lib/preferences";
+import { describeSource, getAvailableSources } from "@/lib/source";
+import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
 import { OnTheClockClient } from "./on-the-clock-client";
 import { StartDraftingButton } from "./start-drafting-button";
 import { WrittenSections } from "./written-sections";
@@ -98,6 +101,18 @@ export default async function OnTheClockPage({
   ]);
   const reviewOffer = publicOffer(offerState, "on-the-clock");
 
+  // The board always prices on FF Beacon values. A reader who chose another
+  // source in the header is told so in the room's command bar.
+  const [sourceResolution, sourceRegistry] = await Promise.all([
+    resolveSourceSlug(supabase, undefined),
+    getAvailableSources(supabase),
+  ]);
+  const readerSourceName =
+    sourceResolution.slug && sourceResolution.slug !== FFBEACON_SOURCE_SLUG
+      ? describeSource(sourceRegistry, sourceResolution.slug)
+      : null;
+  const decisionSourceName = describeSource(sourceRegistry, FFBEACON_SOURCE_SLUG);
+
   // Confirmed Discord members don't need the "Join our Discord" CTAs; the hero
   // button becomes a scroll-to-draft shortcut and the bottom CTA points them
   // at the rest of the toolkit instead.
@@ -146,6 +161,8 @@ export default async function OnTheClockPage({
                 autoRefreshSeconds={settings.sync.autoRefreshSeconds}
                 settings={settings}
                 reviewOffer={reviewOffer}
+                readerSourceName={readerSourceName}
+                decisionSourceName={decisionSourceName}
               />
             ) : (
               <>

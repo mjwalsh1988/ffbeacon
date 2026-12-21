@@ -513,7 +513,16 @@ export function OnTheClockClient({
   autoRefreshSeconds = 60,
   settings,
   reviewOffer = null,
+  readerSourceName = null,
+  decisionSourceName,
 }: {
+  /** The registry display name of the decision source (FF Beacon). */
+  decisionSourceName?: string;
+  /**
+   * The reader's chosen value source when it is not FF Beacon, so the command
+   * bar can say the board does not use it. Null when there is nothing to say.
+   */
+  readerSourceName?: string | null;
   /**
    * The page hero, rendered on the server and handed in so this component can
    * decide when it belongs. Every step before a draft is open shows it; the
@@ -2732,6 +2741,8 @@ export function OnTheClockClient({
         draft={draftCache.draft}
         formatLabel={formatLabel}
         formatIsClosest={formatIsClosest}
+        readerSourceName={readerSourceName}
+        decisionSourceName={decisionSourceName}
         pool={pool}
         onTheClockTeam={onTheClockTeam}
         onTheClockPickLabel={onTheClockPickLabel}

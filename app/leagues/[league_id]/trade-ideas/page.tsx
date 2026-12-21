@@ -19,6 +19,9 @@ import {
 import { LEAGUE_CORE_COLUMNS, pulseLeagueCore, pulseLeagueDerived } from "@/lib/league-pulse";
 import { resolveSourceSlug } from "@/lib/preferences";
 import { resolveLeagueContext } from "@/lib/league-format-resolution";
+import { getAvailableSources, describeSource } from "@/lib/source";
+import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
+import { DecisionValuesNotice } from "@/components/decision-values-notice";
 import { loadLeagueHeaderActions } from "@/lib/league-header-data";
 import { leagueMastheadProps } from "@/lib/league-masthead";
 import { LeagueShell } from "@/components/league-shell";
@@ -287,7 +290,7 @@ export default async function LeagueTradeFinderPage({
   // defect Power Pulse refuses to cache. It needs nothing the others produce,
   // so awaiting it on its own line would put a whole round trip in front of
   // the wave that exists to avoid one.
-  const [{ otherLeagues }, resolvedSource, userResult, seasonView] =
+  const [{ otherLeagues }, resolvedSource, userResult, seasonView, registry] =
     await Promise.all([
       loadLeagueHeaderActions(
         supabase,
@@ -299,7 +302,16 @@ export default async function LeagueTradeFinderPage({
       resolveSourceSlug(supabase, sp.source),
       supabase.auth.getUser(),
       loadLeagueSeasonView(supabase, league.id),
+      getAvailableSources(supabase),
     ]);
+  // Owner rule 2026-12-21: a tool that returns a decision always prices on FF
+  // Beacon values, whatever source the reader chose. The reader's own source
+  // only feeds the mode tab links and the notice below.
+  const decisionSource = FFBEACON_SOURCE_SLUG;
+  const readerName =
+    resolvedSource.slug && resolvedSource.slug !== decisionSource
+      ? describeSource(registry, resolvedSource.slug)
+      : null;
   const user = userResult.data.user;
   const postSeason = seasonView?.phase === "complete";
 
@@ -311,11 +323,11 @@ export default async function LeagueTradeFinderPage({
   const homeHref = `/tools/league-pulse${qs}`;
   const leagueHref = buildLeagueHref(sleeperLeagueId, "", linkUsername);
 
-  // Format is the league's own; only the value source follows the reader.
+  // Format is the league's own and the value source is always FF Beacon.
   const context = await resolveLeagueContext(
     adminClient,
     sleeperLeague,
-    resolvedSource.slug,
+    decisionSource,
   );
 
   const mastheadProps = leagueMastheadProps(league, context, pulseCached);
@@ -382,6 +394,12 @@ export default async function LeagueTradeFinderPage({
           </p>
         </section>
 
+        <DecisionValuesNotice
+          decisionSourceName={describeSource(registry, decisionSource)}
+          readerSourceName={readerName}
+          className="mt-4"
+        />
+
         {/* Both modes are addresses, so the tabs sit above whichever one is
             showing rather than inside it. */}
         <div className="mt-4">
@@ -409,7 +427,8 @@ export default async function LeagueTradeFinderPage({
                   sleeperLeagueId={sleeperLeagueId}
                   leagueRowId={league.id}
                   resynced={!pulseCached}
-                  sourceSlug={resolvedSource.slug}
+                  sourceSlug={decisionSource}
+                  linkSource={sp.source ?? null}
                   season={league.season ?? null}
                   searchedUsername={searchedUsername}
                   viewerSleeperUserId={viewer?.sleeperUserId ?? null}
@@ -436,7 +455,8 @@ export default async function LeagueTradeFinderPage({
                     sleeperLeagueId={sleeperLeagueId}
                     leagueRowId={league.id}
                     resynced={!pulseCached}
-                    sourceSlug={resolvedSource.slug}
+                    sourceSlug={decisionSource}
+                    linkSource={sp.source ?? null}
                     season={league.season ?? null}
                     searchedUsername={searchedUsername}
                     viewerSleeperUserId={viewer?.sleeperUserId ?? null}
@@ -464,7 +484,7 @@ export default async function LeagueTradeFinderPage({
                   sleeperLeagueId={sleeperLeagueId}
                   leagueRowId={league.id}
                   resynced={!pulseCached}
-                  sourceSlug={resolvedSource.slug}
+                  sourceSlug={decisionSource}
                   formatConfigId={context.formatConfigId}
                   season={league.season ?? null}
                   searchedUsername={searchedUsername}
@@ -590,6 +610,7 @@ async function TradeFinderSection({
   leagueRowId,
   resynced,
   sourceSlug,
+  linkSource,
   season,
   searchedUsername,
   viewerSleeperUserId,
@@ -602,6 +623,8 @@ async function TradeFinderSection({
   resynced: boolean;
   /** Null when the registry has no active value source at all. */
   sourceSlug: string | null;
+  /** The reader's own `source` address parameter, for links only. */
+  linkSource: string | null;
   season: number | null;
   searchedUsername: string | null;
   /** The viewer's Sleeper user id, which decides whose team is theirs before
@@ -830,6 +853,7 @@ async function TradeFinderSection({
       searchedUsername={searchedUsername}
       linkUsername={linkUsername}
       source={sourceSlug}
+      linkSource={linkSource}
       // What makes "Open in builder" possible on a card: the builder needs to
       // know whose side of the deal is whose, and only the page knows that.
       myRosterId={myRosterId}
@@ -924,6 +948,7 @@ async function BuildSection({
   leagueRowId,
   resynced,
   sourceSlug,
+  linkSource,
   season,
   searchedUsername,
   viewerSleeperUserId,
@@ -937,6 +962,8 @@ async function BuildSection({
   leagueRowId: string;
   resynced: boolean;
   sourceSlug: string | null;
+  /** The reader's own `source` address parameter, for links only. */
+  linkSource: string | null;
   season: number | null;
   searchedUsername: string | null;
   /** The viewer's Sleeper user id, which decides whose team is theirs before
@@ -1068,7 +1095,7 @@ async function BuildSection({
       roster: String(myRosterId),
     });
     if (linkUsername) qs.set("username", linkUsername);
-    if (sourceSlug) qs.set("source", sourceSlug);
+    if (linkSource) qs.set("source", linkSource);
     return leagueHrefWithParams(sleeperLeagueId, "/trade-ideas", qs);
   })();
 
@@ -1096,7 +1123,7 @@ async function BuildSection({
           decoded.proposal,
           {
             searchedUsername: linkUsername,
-            source: sourceSlug,
+            source: linkSource,
           },
         )}${strategyQuery(activeStrategy)}#trade-evaluation`;
 
@@ -1108,7 +1135,7 @@ async function BuildSection({
           decoded.proposal,
           {
             searchedUsername: linkUsername,
-            source: sourceSlug,
+            source: linkSource,
           },
         )}${strategyQuery(strategy)}#trade-evaluation`;
 
@@ -1132,7 +1159,7 @@ async function BuildSection({
         key={`${decoded.proposal?.theirRosterId ?? "none"}|${proposalParams.in ?? ""}|${proposalParams.out ?? ""}`}
         sleeperLeagueId={sleeperLeagueId}
         linkUsername={linkUsername}
-        source={sourceSlug}
+        linkSource={linkSource}
         myRosterId={myRosterId}
         teams={teams}
         isDynasty={finderLeague.isDynasty}

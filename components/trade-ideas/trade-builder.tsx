@@ -125,7 +125,7 @@ function fmtValue(value: number): string {
 export function TradeBuilder({
   sleeperLeagueId,
   linkUsername,
-  source,
+  linkSource,
   myRosterId,
   teams,
   isDynasty,
@@ -134,7 +134,8 @@ export function TradeBuilder({
 }: {
   sleeperLeagueId: string;
   linkUsername: string | null;
-  source: string | null;
+  /** The reader's own `source` address parameter. Used only to build links. */
+  linkSource: string | null;
   myRosterId: number;
   /** Every team in the league, the reader's own included. */
   teams: BuilderTeam[];
@@ -337,7 +338,7 @@ export function TradeBuilder({
   const evaluateHref = proposal
     ? `${proposalHref(sleeperLeagueId, proposal, {
         searchedUsername: linkUsername,
-        source,
+        source: linkSource,
       })}#trade-evaluation`
     : null;
 

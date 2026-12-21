@@ -14,6 +14,9 @@ import {
 import { formatTeamLabelCompact } from "@/lib/team-label";
 import { LEAGUE_CORE_COLUMNS, pulseLeagueCore, pulseLeagueDerived } from "@/lib/league-pulse";
 import { resolveSourceSlug } from "@/lib/preferences";
+import { describeSource, getAvailableSources } from "@/lib/source";
+import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
+import { DecisionValuesNotice } from "@/components/decision-values-notice";
 import {
   resolveLeagueContext,
   type LeagueContext,
@@ -167,7 +170,8 @@ export default async function LeagueTransactionsPage({
   // changes is one sentence above it. A sentence must not cost a round trip of
   // its own in front of the shell, and it fails soft: if the read errors the
   // note simply does not render (see the catch below).
-  const [{ otherLeagues }, context, seasonView] = await Promise.all([
+  let readerSourceSlug: string | null = null;
+  const [{ otherLeagues }, context, seasonView, sourceRegistry] = await Promise.all([
     loadLeagueHeaderActions(
       supabase,
       league.id,
@@ -177,13 +181,22 @@ export default async function LeagueTransactionsPage({
     ),
     // Format is derived from the Sleeper league settings; only the value source
     // follows the user's preference.
-    resolveSourceSlug(supabase, sp.source).then((resolved) =>
-      resolveLeagueContext(adminClient, sleeperLeague, resolved.slug),
-    ),
+    resolveSourceSlug(supabase, sp.source).then((resolved) => {
+      readerSourceSlug = resolved.slug;
+      return resolveLeagueContext(adminClient, sleeperLeague, resolved.slug);
+    }),
     // Fails soft on purpose. Its only job here is one explanatory sentence, and
     // a sentence must never be able to take the page down.
     loadLeagueSeasonView(supabase, league.id).catch(() => null),
+    getAvailableSources(supabase),
   ]);
+  // The trade grades always use FF Beacon values; a reader on another source is
+  // told so. The page's other values still follow the reader's source.
+  const decisionSourceName = describeSource(sourceRegistry, FFBEACON_SOURCE_SLUG);
+  const readerSourceName =
+    readerSourceSlug && readerSourceSlug !== FFBEACON_SOURCE_SLUG
+      ? describeSource(sourceRegistry, readerSourceSlug)
+      : null;
   const seasonComplete = seasonView?.phase === "complete";
 
   // Back-links carry the handle only for a reader who arrived on one, so the
@@ -254,6 +267,8 @@ export default async function LeagueTransactionsPage({
               sp={sp}
               resynced={!pulseCached}
               signedIn={signedIn}
+              decisionSourceName={decisionSourceName}
+              readerSourceName={readerSourceName}
             />
           </Suspense>
         </div>
@@ -305,9 +320,15 @@ async function TransactionsFeed({
   sp,
   resynced,
   signedIn,
+  decisionSourceName,
+  readerSourceName,
 }: {
   /** False for a signed-out reader: the log with no trade grades or values. */
   signedIn: boolean;
+  /** Display name of the values the trade grades use (FF Beacon). */
+  decisionSourceName: string;
+  /** The reader's chosen source when it is not FF Beacon, else null. */
+  readerSourceName: string | null;
   leagueRowId: string;
   sleeperLeagueId: string;
   sleeperLeague: SleeperLeague;
@@ -459,6 +480,14 @@ async function TransactionsFeed({
                   {tradeAnalysis.formatNotice}
                 </p>
               )}
+
+              {gradedTrades.size > 0 ? (
+                <DecisionValuesNotice
+                  decisionSourceName={decisionSourceName}
+                  readerSourceName={readerSourceName}
+                  className="mb-6"
+                />
+              ) : null}
 
               {rows.length === 0 ? (
                 <div className="py-12">

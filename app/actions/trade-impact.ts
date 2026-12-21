@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { leagueReaderId } from "@/lib/league-reader";
-import { resolveSourceSlug } from "@/lib/preferences";
+import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
 import {
   claimTradeEntrySlot,
   claimTradeEvaluationSlot,
@@ -120,7 +120,9 @@ export async function evaluateProposedTrade(raw: unknown): Promise<EvaluateTrade
 
     const supabase = await createClient();
     const admin = createAdminClient();
-    const resolvedSource = await resolveSourceSlug(supabase, input.source ?? undefined);
+    // Owner rule 2026-12-21: a decision tool prices on FF Beacon values whatever
+    // `input.source` says. The field stays in the input type for old callers.
+    const resolvedSource = { slug: FFBEACON_SOURCE_SLUG };
 
     // Gate 2: ownership, against what the database says. One league read.
     const validated = await validateProposal(supabase, admin, {
