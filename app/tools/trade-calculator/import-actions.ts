@@ -44,8 +44,7 @@ import {
 import { buildPickPositionResolver } from "@/lib/league-pick-position";
 import { SignalCheckError } from "@/lib/signal-check/errors";
 import type { AnalysisInput, SideKey } from "@/lib/signal-check/types";
-import { headers } from "next/headers";
-import { resolveRateLimitActorKey } from "@/lib/rate-limit-actor";
+import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
 
 type AnalysisInsert =
   Database["public"]["Tables"]["signal_check_analyses"]["Insert"];
@@ -251,7 +250,9 @@ const IMPORT_TRADES_MAX = 12;
 const IMPORT_ANALYZE_MAX = 8;
 
 /**
- * Fails closed. A limit we cannot evaluate is not a limit that passes.
+ * One slot in a per-actor limit, through the shared claim in
+ * lib/rate-limit-claim.ts. Fails closed. A limit we cannot evaluate is not a
+ * limit that passes.
  *
  * WHY THIS EXISTS ON A SIGNED-IN-ONLY ACTION. `userOwnsLeague` reads the
  * reader's Sleeper user id out of `user_preferences.sleeper_league_settings`.
@@ -265,29 +266,7 @@ const IMPORT_ANALYZE_MAX = 8;
  * The meter is the guard that holds regardless, so the meter stays here.
  */
 async function claimImportSlot(bucket: string, max: number): Promise<boolean> {
-  try {
-    const requestHeaders = await headers();
-    const actorKey = await resolveRateLimitActorKey(
-      new Request("https://ffbeacon.internal/signal-check-import", {
-        headers: requestHeaders,
-      }),
-    );
-    const admin = createAdminClient();
-    const { data, error } = await admin.rpc(
-      "try_claim_rate_limit" as never,
-      {
-        p_bucket: bucket,
-        p_key: actorKey,
-        p_max_requests: max,
-        p_window_seconds: IMPORT_RATE_WINDOW_SECONDS,
-      } as never,
-    );
-    if (error) throw new Error(error.message);
-    return Boolean(data);
-  } catch (err) {
-    console.error("[signal-check-import] rate-limit check failed", err);
-    return false;
-  }
+  return claimRateLimitSlot({ bucket, max, windowSeconds: IMPORT_RATE_WINDOW_SECONDS });
 }
 
 export async function listLeagueTrades(

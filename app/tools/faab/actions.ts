@@ -35,6 +35,7 @@
 import { headers } from "next/headers";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { resolveRateLimitActorKey } from "@/lib/rate-limit-actor";
+import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
 import { getSleeperUser } from "@/lib/sleeper";
 import { listMemberLeagues } from "@/lib/sleeper-leagues/list-member-leagues";
 import { rosterOwnedBy } from "@/lib/league-viewer";
@@ -88,31 +89,12 @@ const ALL_LEAGUES_RATE_MAX = 4;
 const OUTLOOK_RATE_MAX = 30;
 const MARKET_CELL_RATE_MAX = 30;
 
-/** Fails closed: a limit we cannot evaluate is not a limit that passes. */
+/**
+ * One slot in a per-actor limit, through the shared claim. It fails closed: a
+ * limit we cannot evaluate is not a limit that passes.
+ */
 async function claimSlot(bucket: string, max: number): Promise<boolean> {
-  try {
-    const requestHeaders = await headers();
-    const actorKey = await resolveRateLimitActorKey(
-      new Request("https://ffbeacon.internal/faab", {
-        headers: requestHeaders,
-      }),
-    );
-    const admin = createAdminClient();
-    const { data, error } = await admin.rpc(
-      "try_claim_rate_limit" as never,
-      {
-        p_bucket: bucket,
-        p_key: actorKey,
-        p_max_requests: max,
-        p_window_seconds: RATE_WINDOW_SECONDS,
-      } as never,
-    );
-    if (error) throw new Error(error.message);
-    return Boolean(data);
-  } catch (err) {
-    console.error("[faab] rate-limit check failed", err);
-    return false;
-  }
+  return claimRateLimitSlot({ bucket, max, windowSeconds: RATE_WINDOW_SECONDS });
 }
 
 /**

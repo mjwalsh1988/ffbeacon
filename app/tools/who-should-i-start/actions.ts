@@ -28,6 +28,7 @@
 import { headers } from "next/headers";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { resolveRateLimitActorKey } from "@/lib/rate-limit-actor";
+import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
 import { getSleeperUser } from "@/lib/sleeper";
 import { listMemberLeagues } from "@/lib/sleeper-leagues/list-member-leagues";
 import { rosterOwnedBy } from "@/lib/league-viewer";
@@ -46,30 +47,9 @@ const USERNAME_PATTERN = /^[A-Za-z0-9_.-]{1,64}$/;
 const RATE_WINDOW_SECONDS = 60;
 const CONNECT_RATE_MAX = 10;
 
+/** One slot in a per-actor limit, through the shared claim. Fails closed. */
 async function claimSlot(bucket: string, max: number): Promise<boolean> {
-  try {
-    const requestHeaders = await headers();
-    const actorKey = await resolveRateLimitActorKey(
-      new Request("https://ffbeacon.internal/breakdown", {
-        headers: requestHeaders,
-      }),
-    );
-    const admin = createAdminClient();
-    const { data, error } = await admin.rpc(
-      "try_claim_rate_limit" as never,
-      {
-        p_bucket: bucket,
-        p_key: actorKey,
-        p_max_requests: max,
-        p_window_seconds: RATE_WINDOW_SECONDS,
-      } as never,
-    );
-    if (error) throw new Error(error.message);
-    return Boolean(data);
-  } catch (err) {
-    console.error("[breakdown] rate-limit check failed", err);
-    return false;
-  }
+  return claimRateLimitSlot({ bucket, max, windowSeconds: RATE_WINDOW_SECONDS });
 }
 
 export type BreakdownLeague = {
