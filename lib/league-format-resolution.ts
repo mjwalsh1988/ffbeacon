@@ -291,7 +291,7 @@ export async function resolveLeagueContext(
 
 /** Choose the player-value source. Honors the user's request if active;
  * otherwise picks the first-priority active source that publishes rankings. */
-function pickSourceForLeagueValues(
+export function pickSourceForLeagueValues(
   registry: SourceRegistryRow[],
   requestedSlug: string | null,
 ): SourceRegistryRow | null {

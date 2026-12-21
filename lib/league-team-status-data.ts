@@ -35,7 +35,18 @@ import {
   type TeamStatus,
   type TeamStatusVariant,
 } from "@/lib/league-team-status";
+import {
+  pickSourceForLeagueValues,
+  resolveLeagueFormatForSource,
+} from "@/lib/league-format-resolution";
 import { compareProjectedFinish } from "@/lib/power-pulse/projected-order";
+import type { SleeperLeague } from "@/lib/sleeper";
+import {
+  deriveLeagueFormat,
+  isExactFormatMatch,
+  toFormatCandidate,
+} from "@/lib/sleeper-to-format";
+import { getActiveFormats, getAvailableSources } from "@/lib/source";
 import { fetchAllRowsInChunks } from "@/lib/supabase/fetch-all";
 
 type AnySupabase =
@@ -62,20 +73,19 @@ export type LeagueTeamStatusSummary = {
   /** Total roster trade value backing that rank. */
   totalValue: number | null;
   /**
-   * True when the value figures come from a row matching BOTH the league's own
-   * derived format and the reader's source.
+   * True when the figure comes from the board the league's own pages show AND
+   * that board matches the league on every axis we price (league type, scoring,
+   * superflex, TE premium, best ball).
    *
-   * False means we fell back. Around a fifth of synced leagues have no
-   * `format_config_id` at all (Sleeper scoring that maps to none of the active
-   * formats, the "Unmatched" case), and those can never produce an exact match.
+   * The board is picked the way the league pages pick it: the reader's source,
+   * the league's own board if that source carries it, else the closest board
+   * that source carries. False means either that source has no board matching
+   * the league exactly (so the league pages show a closest match too), or no
+   * cached row exists yet for that board and we used another one.
    *
-   * The number is shown either way. Withholding it was the wrong call: a
-   * rebuild's whole story is what the roster is worth, and a fifth of them
-   * were getting a projected finish instead, which is the one number a rebuild
-   * is not measured by. The tag beside it was already quoting a rank from this
-   * same fallback, so refusing to print the value only meant naming a rank whose
-   * number was hidden. Callers use this to say the figure is our closest match
-   * rather than an exact one.
+   * The number is shown either way. A rebuild's whole story is what the roster
+   * is worth, so withholding it was the wrong call. Callers use this to say the
+   * figure is our closest match rather than an exact one.
    */
   valueIsExact: boolean;
 };
@@ -117,8 +127,14 @@ export async function loadSearchedTeamStatuses(
         // object back for every row on a list that can be twenty-plus leagues
         // long. It draws the Contender and Bubble cut lines, so the tag on this
         // list and the tag inside the league have to read the same setting.
+        //
+        // The same path trick pulls the handful of fields deriveLeagueFormat
+        // reads, so the format below is derived from the same object the league
+        // pages derive from.
+        // One string literal on purpose: the typed client parses the select
+        // from its literal type, and a concatenation widens it to string.
         .select(
-          "id, sleeper_league_id, total_rosters, format_config_id, playoff_teams:metadata->settings->>playoff_teams",
+          "id, sleeper_league_id, total_rosters, playoff_teams:metadata->settings->>playoff_teams, settings_type:metadata->settings->>type, settings_best_ball:metadata->settings->>best_ball, scoring_rec:metadata->scoring_settings->>rec, scoring_bonus_rec_te:metadata->scoring_settings->>bonus_rec_te, scoring_rec_te:metadata->scoring_settings->>rec_te, roster_positions:metadata->roster_positions",
         )
         .in("sleeper_league_id", ids)
         .order("id", { ascending: true })
@@ -127,6 +143,29 @@ export async function loadSearchedTeamStatuses(
     if (leagueRows.length === 0) return out;
 
     const leagueById = new Map(leagueRows.map((l) => [l.id, l]));
+
+    // The value board each league is read from is the one its own pages use:
+    // the reader's source (or the first source that publishes rankings), then
+    // that source's board for the league, or the closest board it carries.
+    const [registry, allFormats] = await Promise.all([
+      getAvailableSources(supabase as SupabaseClient<Database>),
+      getActiveFormats(supabase as SupabaseClient<Database>),
+    ]);
+    const sourceRow = pickSourceForLeagueValues(registry, sourceSlug);
+    const resolvedByLeagueId = new Map<
+      string,
+      { formatId: string | null; exactBoard: boolean }
+    >();
+    for (const l of leagueRows) {
+      const derived = deriveLeagueFormat(leagueToDeriveInput(l));
+      const resolved = sourceRow
+        ? resolveLeagueFormatForSource(allFormats, derived, sourceRow)
+        : null;
+      resolvedByLeagueId.set(l.id, {
+        formatId: resolved?.id ?? null,
+        exactBoard: resolved ? isExactFormatMatch(derived, toFormatCandidate(resolved)) : false,
+      });
+    }
 
     // The searched user's roster in each league. owner_user_id holds the
     // Sleeper user id verbatim (see lib/league-pulse.ts), so this matches
@@ -231,25 +270,25 @@ export async function loadSearchedTeamStatuses(
           a.format_config_id.localeCompare(b.format_config_id),
       );
 
-      const exact =
-        sorted.find(
-          (c) =>
-            c.format_config_id === league.format_config_id &&
-            c.source === sourceSlug,
-        ) ?? null;
+      const resolved = resolvedByLeagueId.get(league.id);
+      const resolvedSlug = sourceRow?.slug ?? sourceSlug;
 
-      // ONE row now backs both the tag and the printed figure. They used to
-      // disagree: the tag walked this chain while the figure insisted on
-      // `exact`, so a row could say "3rd by value" and then decline to show the
-      // value it had just ranked.
-      //
-      // League format first, then the reader's source, then anything at all,
-      // because an Unmatched league (no format_config_id) can never match on
-      // format and still deserves its number.
+      // The row at the board and source the league's own pages use.
+      const exact =
+        resolved?.formatId != null
+          ? (sorted.find(
+              (c) => c.format_config_id === resolved.formatId && c.source === resolvedSlug,
+            ) ?? null)
+          : null;
+
+      // ONE row backs both the tag and the printed figure. Order: that row,
+      // then any row at the same source, then anything at all so a league with
+      // no cached board for its source still gets a number. The stored
+      // format_config_id on the league is not consulted, so a league list and
+      // the league's own pages never pick different boards.
       const chosen =
         exact ??
-        sorted.find((c) => c.format_config_id === league.format_config_id) ??
-        sorted.find((c) => c.source === sourceSlug) ??
+        sorted.find((c) => c.source === resolvedSlug) ??
         sorted[0] ??
         null;
 
@@ -262,7 +301,7 @@ export async function loadSearchedTeamStatuses(
         rankedTeamCount: seed?.of ?? null,
         valueRank: chosen?.overall_rank ?? null,
         totalValue: chosen?.total_value ?? null,
-        valueIsExact: chosen !== null && chosen === exact,
+        valueIsExact: chosen !== null && chosen === exact && resolved?.exactBoard === true,
         status: classifyTeamStatus({
           pulseRank,
           valueRank: chosen?.overall_rank ?? null,
@@ -284,6 +323,31 @@ export async function loadSearchedTeamStatuses(
   }
 
   return out;
+}
+
+/**
+ * The partial league object deriveLeagueFormat needs. Those are the only fields
+ * that function reads (settings.type, settings.best_ball, scoring_settings.rec,
+ * bonus_rec_te, rec_te and roster_positions), so the cast to SleeperLeague is
+ * safe. Path selects come back as text, which its Number() calls accept.
+ */
+function leagueToDeriveInput(l: {
+  settings_type: unknown;
+  settings_best_ball: unknown;
+  scoring_rec: unknown;
+  scoring_bonus_rec_te: unknown;
+  scoring_rec_te: unknown;
+  roster_positions: unknown;
+}): SleeperLeague {
+  return {
+    settings: { type: l.settings_type, best_ball: l.settings_best_ball },
+    scoring_settings: {
+      rec: l.scoring_rec,
+      bonus_rec_te: l.scoring_bonus_rec_te,
+      rec_te: l.scoring_rec_te,
+    },
+    roster_positions: Array.isArray(l.roster_positions) ? l.roster_positions : [],
+  } as unknown as SleeperLeague;
 }
 
 type PulseRow = {
