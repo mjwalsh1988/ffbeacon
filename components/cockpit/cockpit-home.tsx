@@ -2,8 +2,10 @@ import { Suspense } from "react";
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
-import { createClient } from "@/lib/supabase/server";
-import { loadSavedSleeperHandle } from "@/lib/sleeper-handle/resolve";
+import {
+  loadSavedSleeperHandle,
+  signedInUserId,
+} from "@/lib/sleeper-handle/resolve";
 import {
   loadMemberLeagues,
   type MemberLeagues,
@@ -11,6 +13,7 @@ import {
 import { NO_LEAGUE_LINKS, cockpitGreeting } from "@/lib/cockpit/member-home";
 import { PageBody } from "@/components/app-shell/page-body";
 import { PageMasthead } from "@/components/app-shell/page-masthead";
+import { CockpitLeagueArea } from "@/components/cockpit/cockpit-league-area";
 import { CockpitLeagueCount } from "@/components/cockpit/cockpit-league-count";
 import { CockpitLeagues } from "@/components/cockpit/cockpit-leagues";
 import { CockpitSaveHandle } from "@/components/cockpit/cockpit-save-handle";
@@ -23,7 +26,8 @@ import { CockpitSaveHandle } from "@/components/cockpit/cockpit-save-handle";
  * THE SHELL NEVER WAITS ON SLEEPER
  *   Two small reads are awaited here, both of the reader's own stored row and
  *   neither able to reach Sleeper: the first name for the h1, and the saved
- *   handle (the same memoized read the page's sign-in check already made).
+ *   handle with the reader's id (the same memoized read the page's sign-in
+ *   check already made, because the page hands its client down).
  *   Everything that can make a Sleeper request is inside Suspense.
  *
  * ONE SLEEPER REQUEST, AT MOST
@@ -34,15 +38,31 @@ import { CockpitSaveHandle } from "@/components/cockpit/cockpit-save-handle";
  * Headings: the masthead is the page's one h1. Each block under it is an h2
  * (the league table brings its own, visually hidden).
  */
-export async function CockpitHome() {
-  const supabase = await createClient();
-  const [firstName, saved] = await Promise.all([
+export async function CockpitHome({
+  supabase,
+}: {
+  /**
+   * The client the page asked the session with. Passing the same one down is
+   * what makes the reads of the reader's identity below reuse the page's
+   * memoized answer: no second auth.getUser() for this page.
+   */
+  supabase: SupabaseClient<Database>;
+}) {
+  const [firstName, saved, userId] = await Promise.all([
     loadFirstName(supabase),
     loadSavedSleeperHandle(supabase),
+    signedInUserId(supabase),
   ]);
 
   // Started, not awaited. Null when nothing is saved: no loader, no request.
-  const data = saved ? startMemberLeagues(supabase) : null;
+  // The id is the session's own, from the memoized auth.getUser(), never a
+  // value from the request. With no id the session is gone, and the league
+  // area says so.
+  const data: Promise<MemberLeagues | null> | null = saved
+    ? userId
+      ? loadMemberLeagues(supabase, userId)
+      : Promise.resolve(null)
+    : null;
   // The two readers below each handle a failed load themselves. This only
   // keeps a load that fails before either has attached from being reported as
   // unhandled; it does not swallow the failure for them.
@@ -63,22 +83,27 @@ export async function CockpitHome() {
       />
 
       <div className="mt-8">
-        {data ? (
-          <Suspense
-            fallback={
-              <div
-                aria-busy="true"
-                className="min-h-[320px] border-y border-line py-5"
-              >
-                <p className="sr-only">Loading your leagues</p>
-              </div>
-            }
-          >
-            <CockpitLeagues data={data} />
-          </Suspense>
-        ) : (
-          <CockpitSaveHandle />
-        )}
+        {/* Stays mounted across the refresh after a saved username, so focus
+            can follow the reader from the form to the list that replaces it. */}
+        <CockpitLeagueArea>
+          {data ? (
+            <Suspense
+              fallback={
+                // Words a reader can see, with the list's height held so the
+                // page does not jump when the leagues arrive.
+                <div className="min-h-[320px] border-y border-line py-5">
+                  <p className="text-base text-ink-muted">
+                    Loading your leagues
+                  </p>
+                </div>
+              }
+            >
+              <CockpitLeagues data={data} />
+            </Suspense>
+          ) : (
+            <CockpitSaveHandle />
+          )}
+        </CockpitLeagueArea>
       </div>
 
       <section
@@ -123,19 +148,4 @@ async function loadFirstName(
   } catch {
     return null;
   }
-}
-
-/**
- * Starts the one league load. The id handed to the loader is the session's
- * own, from supabase.auth.getUser(), never a value from the request. Null when
- * the session is gone by the time this runs.
- */
-async function startMemberLeagues(
-  supabase: SupabaseClient<Database>,
-): Promise<MemberLeagues | null> {
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return null;
-  return loadMemberLeagues(supabase, user.id);
 }

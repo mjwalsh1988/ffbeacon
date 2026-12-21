@@ -100,6 +100,19 @@ export function leagueCountLineFor(
     : null;
 }
 
+/**
+ * The id of the one-step form's heading. The league area watches for it to
+ * leave after a save (components/cockpit/cockpit-league-area.tsx), so the
+ * form and the watcher share the one id from here.
+ */
+export const COCKPIT_SAVE_HEADING_ID = "cockpit-save-heading";
+
+/** The line focus moves to once a saved username has swapped the form away. */
+export const COCKPIT_SAVED_LINE = "Username saved. Your leagues load below.";
+
+/** Where a member whose session ended signs in again, coming back to "/". */
+export const COCKPIT_SIGN_IN_HREF = "/login?next=%2F";
+
 /** The "No league needed" row, in order. */
 export const NO_LEAGUE_LINKS = [
   { label: "Player rankings", href: "/rankings" },

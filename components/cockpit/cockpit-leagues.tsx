@@ -1,6 +1,9 @@
 import { Trophy } from "lucide-react";
 import type { MemberLeagues } from "@/lib/cockpit/member-leagues";
-import { memberHomeState } from "@/lib/cockpit/member-home";
+import {
+  COCKPIT_SIGN_IN_HREF,
+  memberHomeState,
+} from "@/lib/cockpit/member-home";
 import { leaguePhaseLabels } from "@/lib/cockpit/league-phase";
 import { LeagueResults } from "@/app/tools/league-pulse/league-results";
 import { SleeperIdentityCard } from "@/components/sleeper-handle/identity-card";
@@ -16,9 +19,11 @@ import { CockpitSaveHandle } from "@/components/cockpit/cockpit-save-handle";
  * What it shows, by memberHomeState:
  * - list: the same league table My Beacon uses (LeagueResults, dashboard
  *   variant, with Sync all). There is no second league list.
- * - leagues-failed: Sleeper did not answer. A retry, never an empty list.
- * - handle-failed: the saved username no longer resolves. The same message My
- *   Beacon shows, with the form to save the right one.
+ * - leagues-failed: Sleeper did not answer. A retry, never an empty list. A
+ *   load that threw gets the same block.
+ * - handle-failed: Sleeper could not confirm the saved username. The lookup
+ *   may only have timed out, so the message never says the account is gone:
+ *   the Free Agent Finder's words, with the form to save a new one.
  * - empty: Sleeper answered with no leagues for the season.
  * - unsaved: the one-step form (the page normally catches this before the
  *   loader starts; this is the same block if the handle went away in between).
@@ -35,10 +40,32 @@ export async function CockpitLeagues({
 }: {
   data: Promise<MemberLeagues | null>;
 }) {
-  const result = await data;
+  let result: MemberLeagues | null;
+  try {
+    result = await data;
+  } catch {
+    // The load threw. That says nothing about the reader's leagues, so it is
+    // the same retry block a failed Sleeper request gets. Letting it through
+    // would replace the whole home page with the error page.
+    return <SleeperUnavailable href="/" headingId="cockpit-unavailable-heading" />;
+  }
   // The session went away between the page's check and this read. There is
-  // nothing of the reader's to show, and nothing is guessed.
-  if (!result) return null;
+  // nothing of the reader's to show and nothing is guessed, but the area is
+  // not left blank: one line says what happened and where to sign in.
+  if (!result) {
+    return (
+      <p className="border-y border-line py-5 text-base leading-relaxed text-ink">
+        Your session has ended.{" "}
+        <a
+          href={COCKPIT_SIGN_IN_HREF}
+          className="ss-link inline-flex min-h-11 min-w-11 items-center font-semibold"
+        >
+          Sign in again
+        </a>{" "}
+        to see your leagues.
+      </p>
+    );
+  }
 
   const state = memberHomeState(result);
 
@@ -52,7 +79,9 @@ export async function CockpitLeagues({
         headingLevel={2}
         compact
         status="failed"
-        statusMessage={`Sleeper no longer has an account called "${result.handle.username}", so we could not load your leagues. Save the handle you use now and they will come back.`}
+        // The lookup may only have timed out, so this never says the account
+        // is gone. The same words the Free Agent Finder uses for this state.
+        statusMessage={`We could not confirm "${result.handle.username}" with Sleeper just now. If you have changed your Sleeper username, save the new one here. If not, Sleeper may be slow, so reload the page in a minute.`}
       >
         <SaveHandleForm
           defaultUsername={result.handle.username}

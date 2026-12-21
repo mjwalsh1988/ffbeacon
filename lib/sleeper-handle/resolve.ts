@@ -61,12 +61,16 @@ const BACKFILL_MAX_PER_WINDOW = 3;
 const readIdentityRow = cache(
   async (
     supabase: Client,
-  ): Promise<{ signedIn: boolean; settings: SleeperLeagueSettings | null }> => {
+  ): Promise<{
+    signedIn: boolean;
+    userId: string | null;
+    settings: SleeperLeagueSettings | null;
+  }> => {
     try {
       const {
         data: { user },
       } = await supabase.auth.getUser();
-      if (!user) return { signedIn: false, settings: null };
+      if (!user) return { signedIn: false, userId: null, settings: null };
       const { data } = await supabase
         .from("user_preferences")
         .select("sleeper_league_settings")
@@ -74,11 +78,12 @@ const readIdentityRow = cache(
         .maybeSingle();
       return {
         signedIn: true,
+        userId: user.id,
         settings: parseSleeperLeagueSettings(data?.sleeper_league_settings),
       };
     } catch {
       // A broken session or a failed read is not evidence about a reader.
-      return { signedIn: false, settings: null };
+      return { signedIn: false, userId: null, settings: null };
     }
   },
 );
@@ -138,6 +143,16 @@ export async function loadSleeperHandleForUser(
  */
 export async function isSignedIn(supabase: Client): Promise<boolean> {
   return (await readIdentityRow(supabase)).signedIn;
+}
+
+/**
+ * The signed-in reader's own user id, or null. From the same memoized
+ * `auth.getUser()` as everything above, so a page that already asked whether
+ * the reader is signed in learns the id with no second round trip. The id is
+ * the session's own, never a value from the request.
+ */
+export async function signedInUserId(supabase: Client): Promise<string | null> {
+  return (await readIdentityRow(supabase)).userId;
 }
 
 /** A searchParams value, which Next hands over as a string, an array or nothing. */

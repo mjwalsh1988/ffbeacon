@@ -30,6 +30,11 @@ vi.mock("@/components/sleeper-handle/save-handle-form", () => ({
 import type { MemberLeagues } from "@/lib/cockpit/member-leagues";
 import { CockpitLeagues } from "./cockpit-leagues";
 import { CockpitLeagueCount } from "./cockpit-league-count";
+import { CockpitLeagueArea } from "./cockpit-league-area";
+import {
+  COCKPIT_SAVED_LINE,
+  COCKPIT_SAVE_HEADING_ID,
+} from "@/lib/cockpit/member-home";
 
 const handle = {
   username: "beacon",
@@ -147,7 +152,7 @@ describe("CockpitLeagues", () => {
     expect(html).not.toContain("league-results");
   });
 
-  it("shows the My Beacon message and a form when the saved handle no longer resolves", async () => {
+  it("says the handle could not be confirmed, never that the account is gone, and keeps the form", async () => {
     const html = unescape(
       await leaguesHtml(
         result({
@@ -161,8 +166,10 @@ describe("CockpitLeagues", () => {
     expect(html).toContain('data-stub="identity-card"');
     expect(html).toContain('"status":"failed"');
     expect(html).toContain(
-      'Sleeper no longer has an account called \\"beacon\\", so we could not load your leagues. Save the handle you use now and they will come back.',
+      'We could not confirm \\"beacon\\" with Sleeper just now. If you have changed your Sleeper username, save the new one here. If not, Sleeper may be slow, so reload the page in a minute.',
     );
+    // The lookup may only have timed out.
+    expect(html).not.toContain("no longer has an account");
     expect(html).toContain('data-stub="save-handle-form"');
     expect(html).toContain('"defaultUsername":"beacon"');
     expect(html).not.toContain("league-results");
@@ -181,8 +188,43 @@ describe("CockpitLeagues", () => {
     expect(html).not.toContain("league-results");
   });
 
-  it("renders nothing when the session is gone", async () => {
-    expect(await leaguesHtml(null)).toBe("");
+  it("says the session ended, with a link back through sign in, when the session is gone", async () => {
+    const html = await leaguesHtml(null);
+    expect(html).toContain("Your session has ended.");
+    expect(html).toMatch(/<a href="\/login\?next=%2F"[^>]*>Sign in again<\/a>/);
+    expect(html).toContain("min-h-11");
+    expect(html).toContain("min-w-11");
+    expect(html).not.toContain("league-results");
+  });
+
+  it("shows the retry block, not the error page, when the load throws", async () => {
+    const html = renderToStaticMarkup(
+      await CockpitLeagues({ data: Promise.reject(new Error("boom")) }),
+    );
+    expect(html).toContain("Sleeper did not send your league list just now.");
+    expect(html).toMatch(/<a href="\/"[^>]*>.*Try again<\/a>/);
+    expect(html).not.toContain("No active leagues found");
+    expect(html).not.toContain("league-results");
+  });
+});
+
+describe("the league area around the list", () => {
+  it("renders its children and no saved line before any save", () => {
+    const html = renderToStaticMarkup(
+      <CockpitLeagueArea>
+        <p>inside</p>
+      </CockpitLeagueArea>,
+    );
+    expect(html).toBe("<div><p>inside</p></div>");
+    expect(html).not.toContain(COCKPIT_SAVED_LINE);
+  });
+
+  it("shares the form heading id the area watches for", async () => {
+    const html = await leaguesHtml(
+      result({ handle: null, sleeperUserId: null, leagues: [] }),
+    );
+    expect(html).toContain(`<h2 id="${COCKPIT_SAVE_HEADING_ID}"`);
+    expect(html).toContain(`aria-labelledby="${COCKPIT_SAVE_HEADING_ID}"`);
   });
 });
 

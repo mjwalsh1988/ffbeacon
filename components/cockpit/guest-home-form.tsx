@@ -31,7 +31,7 @@ export function GuestHomeForm() {
             id="home-sleeper-username"
             name="username"
             type="text"
-            autoComplete="off"
+            autoComplete="username"
             autoCapitalize="none"
             spellCheck={false}
             required

@@ -203,42 +203,62 @@ async function loadMemberContext(): Promise<MemberContext> {
   return { isMember, discordStats };
 }
 
-export default async function HomePage() {
-  const [{ latestBrief, relays, formats, sources }, layout] = await Promise.all([
-    loadHomeContent(),
-    loadSiteLayout(),
-  ]);
+/**
+ * Asks the session whether the reader is signed in. Never throws: a check that
+ * could not be made is null, which is not a signed-in reader. The client comes
+ * back with the answer so the cockpit home can reuse the memoized read.
+ */
+async function readSession(): Promise<{
+  signedIn: boolean | null;
+  supabase: Awaited<ReturnType<typeof createClient>>;
+} | null> {
+  try {
+    const supabase = await createClient();
+    return { signedIn: await isSignedIn(supabase), supabase };
+  } catch {
+    return null;
+  }
+}
 
+export default async function HomePage() {
   // A hint only, read off the request with no network round trip. It decides
   // WHEN the guest form can render, never who the reader is: with no cookie
   // the form renders with the page, and with one the session is asked first
   // (lib/cockpit/guest-home.ts).
   const hasAuthCookie = hasSupabaseAuthCookie((await headers()).get("cookie"));
 
-  // The member home (CK-T132). With the switch off, or with no auth cookie,
-  // nothing is asked and the page below is the page it has always been. With
-  // both, the session decides: only a reader who really is signed in gets the
-  // cockpit home, and the cookie alone never renders member content.
+  // The session read for the member home (CK-T132), started beside the two
+  // content reads so it never waits behind them. Started only when the
+  // request carries an auth cookie: a crawler or a signed-out reader has none,
+  // so they cost no read at all. Whether the answer is USED is decided below,
+  // once the switch is known.
   //
   // isSignedIn is a session read and one read of the reader's own row. It
   // cannot make a Sleeper request, so this function never waits on Sleeper.
-  // Everything that can is inside Suspense, in CockpitHome. The metadata
-  // export above is the same for every reader.
+  const session = hasAuthCookie ? readSession() : null;
+
+  const [{ latestBrief, relays, formats, sources }, layout, sessionAnswer] =
+    await Promise.all([loadHomeContent(), loadSiteLayout(), session]);
+
+  // With the switch off, or with no auth cookie, the page below is the page it
+  // has always been. With both, the session decides: only a reader who really
+  // is signed in gets the cockpit home, and the cookie alone never renders
+  // member content. Everything that can reach Sleeper is inside Suspense, in
+  // CockpitHome. The metadata export above is the same for every reader.
   const memberHomeOn = layout.cockpit.memberHome;
-  if (homeNeedsSessionCheck(memberHomeOn, hasAuthCookie)) {
-    let signedIn: boolean | null = null;
-    try {
-      signedIn = await isSignedIn(await createClient());
-    } catch {
-      signedIn = null;
-    }
+  if (homeNeedsSessionCheck(memberHomeOn, hasAuthCookie) && sessionAnswer) {
     if (
-      whichHome({ switchOn: memberHomeOn, hasAuthCookie, signedIn }) ===
-      "cockpit"
+      whichHome({
+        switchOn: memberHomeOn,
+        hasAuthCookie,
+        signedIn: sessionAnswer.signedIn,
+      }) === "cockpit"
     ) {
       return (
         <main id="main">
-          <CockpitHome />
+          {/* The same client the session was read with, so the cockpit home's
+              own reads of the reader's row reuse that one memoized answer. */}
+          <CockpitHome supabase={sessionAnswer.supabase} />
         </main>
       );
     }
