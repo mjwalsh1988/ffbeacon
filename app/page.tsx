@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { headers } from "next/headers";
 import { pageShareMetadata } from "@/lib/page-og";
 import Link from "next/link";
 import { MemberHeroCta } from "@/components/member-hero-cta";
@@ -67,6 +68,10 @@ import type { ToolHref } from "@/lib/tools-catalog";
 import type { HomepageToolCard } from "@/lib/site-layout/default-settings";
 import { loadSiteLayout } from "@/lib/site-layout/settings";
 import { ToolBadgePill } from "@/components/tool-badge";
+import { hasSupabaseAuthCookie } from "@/lib/supabase/auth-cookie";
+import { guestHomeFormTiming } from "@/lib/cockpit/guest-home";
+import { GuestHomeForm } from "@/components/cockpit/guest-home-form";
+import { GuestHomeFormAfterCheck } from "@/components/cockpit/guest-home-form-after-check";
 
 // What the homepage says about itself to a search engine and to anyone who
 // pastes the link into a group chat. Leads with what is free and what you get,
@@ -205,9 +210,15 @@ export default async function HomePage() {
   // run exactly once and the static sections below don't wait on either of them.
   const memberContext = loadMemberContext();
 
+  // A hint only, read off the request with no network round trip. It decides
+  // WHEN the guest form can render, never who the reader is: with no cookie
+  // the form renders with the page, and with one the session is asked first
+  // (lib/cockpit/guest-home.ts).
+  const hasAuthCookie = hasSupabaseAuthCookie((await headers()).get("cookie"));
+
   return (
     <main id="main">
-      <Hero memberContext={memberContext} />
+      <Hero memberContext={memberContext} hasAuthCookie={hasAuthCookie} />
       {layout.homepage.blueprintStrip.enabled && (
         <BlueprintFeatureStrip eyebrow={<SectionEyebrow>New in League Pulse</SectionEyebrow>} />
       )}
@@ -232,7 +243,14 @@ const HERO_FEATURES: HeroFeature[] = [
   { icon: BarChart3, label: "League-specific insights" },
 ];
 
-function Hero({ memberContext }: { memberContext: Promise<MemberContext> }) {
+function Hero({
+  memberContext,
+  hasAuthCookie,
+}: {
+  memberContext: Promise<MemberContext>;
+  /** The auth cookie hint. See guestHomeFormTiming. */
+  hasAuthCookie: boolean;
+}) {
   return (
     <header>
       <div className="ss-page flex flex-wrap items-end gap-x-12 gap-y-8 pb-12 pt-8">
@@ -251,6 +269,19 @@ function Hero({ memberContext }: { memberContext: Promise<MemberContext> }) {
             Your <span className="ss-mark">signal</span> through the fantasy
             noise.
           </h1>
+          {/* The guest's way in: a Sleeper username, straight to League Pulse.
+              The h1 stays the first element of the column. A reader with no
+              auth cookie gets the form with the page. A reader with one gets
+              it only after the session says they are signed out, so a
+              signed-in member never sees it, and the empty fallback means
+              nothing flashes for them while that is checked. */}
+          {guestHomeFormTiming(hasAuthCookie) === "with-page" ? (
+            <GuestHomeForm />
+          ) : (
+            <Suspense fallback={null}>
+              <GuestHomeFormAfterCheck />
+            </Suspense>
+          )}
           <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-ink-muted">
             We are a community first, and everything we build grows out of that.
             Our mission is simple: keep sharp fantasy football help free for
