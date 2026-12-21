@@ -1,0 +1,71 @@
+import { describe, expect, it, vi } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+
+vi.mock("next/link", () => ({
+  default: ({
+    href,
+    className,
+    children,
+  }: {
+    href: string;
+    className?: string;
+    children: React.ReactNode;
+  }) => (
+    <a href={href} className={className}>
+      {children}
+    </a>
+  ),
+}));
+
+import { LeagueBarStrip } from "./league-bar-strip";
+
+const plain = {
+  leagueName: "Dynasty Degens",
+  leagueHref: "/leagues/1048",
+  switchHref: "/",
+  action: null,
+};
+
+describe("LeagueBarStrip", () => {
+  const html = renderToStaticMarkup(<LeagueBarStrip view={plain} />);
+
+  it("reads Working in, then the league as a link, then Switch league", () => {
+    expect(html).toContain("Working in");
+    expect(html).toMatch(/<a href="\/leagues\/1048"[^>]*>Dynasty Degens<\/a>/);
+    expect(html).toMatch(/<a href="\/"[^>]*>Switch league<\/a>/);
+    expect(html.indexOf("Working in")).toBeLessThan(html.indexOf("Dynasty Degens"));
+    expect(html.indexOf("Dynasty Degens")).toBeLessThan(html.indexOf("Switch league"));
+    expect(html.match(/<a /g)).toHaveLength(2);
+  });
+
+  it("is ordinary text: no live region, no role, no heading, nothing hidden", () => {
+    expect(html).not.toContain("aria-live");
+    expect(html).not.toContain("role=");
+    expect(html).not.toMatch(/<h[1-6]/);
+    expect(html).not.toContain("aria-hidden");
+    expect(html).not.toContain("sr-only");
+  });
+
+  it("gives every link a 44 px tap height and lets a long name wrap", () => {
+    const links = html.match(/<a [^>]*>/g) ?? [];
+    for (const link of links) {
+      expect(link).toContain("min-h-11");
+      expect(link).toContain("[overflow-wrap:anywhere]");
+    }
+  });
+
+  it("puts the extra link between the league and Switch league", () => {
+    const withAction = renderToStaticMarkup(
+      <LeagueBarStrip
+        view={{ ...plain, action: { label: "Use Dynasty Degens", href: "/tools/faab?league=1048" } }}
+      />,
+    );
+    expect(withAction).toMatch(
+      /<a href="\/tools\/faab\?league=1048"[^>]*>Use Dynasty Degens<\/a>/,
+    );
+    expect(withAction.indexOf("Use Dynasty Degens")).toBeLessThan(
+      withAction.indexOf("Switch league"),
+    );
+    expect(withAction.match(/<a /g)).toHaveLength(3);
+  });
+});
