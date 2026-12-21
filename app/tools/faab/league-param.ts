@@ -24,21 +24,29 @@ export function parseFaabLeagueParam(value: string | string[] | undefined): stri
 
 /**
  * "Use {league name}", a link to the calculator with the member's current
- * league in the URL. Offered only while the page has no league param of its
- * own. It is a plain link: the league is highlighted when it is followed, and
- * the reader still presses "Use this league".
+ * league in the URL. Hidden only when the URL already names that league, which
+ * is the one case where following it would change nothing. Any other value in
+ * the URL (another league's id, or text that is not an id) highlights nothing
+ * from the URL, so the page is the page with no param and the link shows.
+ *
+ * It is a plain link: the league is highlighted when it is followed, and the
+ * reader still presses "Use this league". It asks for a full page load
+ * (fullNavigation). In a browser on the production build the same link as a
+ * client-side navigation left the address and the page unchanged, while
+ * opening the address directly worked, so the link does exactly that.
  */
 export function faabLeagueBarAction(input: {
   /** The page's parsed league param (parseFaabLeagueParam). */
   leagueParam: string | null;
   league: { sleeperLeagueId: string; name: string | null };
 }): LeagueBarAction | null {
-  if (input.leagueParam) return null;
   if (!isSleeperLeagueId(input.league.sleeperLeagueId)) return null;
+  if (input.leagueParam === input.league.sleeperLeagueId) return null;
   return {
     label: leagueUseLabel(input.league.name),
     // The fragment is the league panel's heading: once the link is followed it
     // leaves the bar, and focus lands there instead of nowhere.
     href: `${FAAB_PATH}?league=${input.league.sleeperLeagueId}#${FAAB_LEAGUE_HEADING_ID}`,
+    fullNavigation: true,
   };
 }

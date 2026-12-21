@@ -13,7 +13,15 @@
  */
 
 /** One extra link a tool page may add to the bar, such as "Use {league}". */
-export type LeagueBarAction = { label: string; href: string };
+export type LeagueBarAction = {
+  label: string;
+  href: string;
+  /**
+   * True when the link must load the page from the server as a new document
+   * and not as a client-side navigation. The FAAB calculator sets it.
+   */
+  fullNavigation?: boolean;
+};
 
 export type LeagueBarView = {
   leagueName: string;

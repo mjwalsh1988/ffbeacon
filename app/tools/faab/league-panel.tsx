@@ -46,6 +46,7 @@ import { BidResult, viewFromLeagueReport } from "./bid-result";
 import { analyticsBid, liveMessage, winPercent } from "./bid-view";
 import {
   FAAB_LEAGUE_HEADING_ID,
+  focusLeagueHeadingOnLoad,
   highlightAnnouncement,
   pickLeagueAfterLookup,
   preferredLeagueInList,
@@ -304,6 +305,15 @@ export function LeaguePanel({
     id: `${ids}-league-step`,
   });
   useStepScroll(report ? report.headline : null, { id: `${ids}-result` });
+
+  // The league bar's "Use {league name}" link is a full page load that ends in
+  // this panel's heading. Browsers differ on whether a fragment moves real
+  // focus, so the page does it once, on load, and only for that address.
+  const preferredOnLoadRef = useRef(preferredLeagueId);
+  useEffect(() => {
+    if (!focusLeagueHeadingOnLoad(preferredOnLoadRef.current, window.location.hash)) return;
+    document.getElementById(FAAB_LEAGUE_HEADING_ID)?.focus();
+  }, []);
 
   // A new player invalidates every answer on screen. A stale bid sitting under a
   // different name is the one failure here that could cost somebody money.

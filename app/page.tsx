@@ -227,26 +227,36 @@ export default async function HomePage() {
   // (lib/cockpit/guest-home.ts).
   const hasAuthCookie = hasSupabaseAuthCookie((await headers()).get("cookie"));
 
-  // The session read for the member home (CK-T132), started beside the two
-  // content reads so it never waits behind them. Started only when the
-  // request carries an auth cookie: a crawler or a signed-out reader has none,
-  // so they cost no read at all. Whether the answer is USED is decided below,
-  // once the switch is known.
+  // The content read starts first and is not awaited yet, so nothing below
+  // waits behind it.
+  const content = loadHomeContent();
+  // The switch, from the cached layout read. It is known before the session is
+  // asked anything, so with the switch off this page makes no session read of
+  // its own, auth cookie or not: it costs what it cost before the cockpit.
+  const layout = await loadSiteLayout();
+  const memberHomeOn = layout.cockpit.memberHome;
+
+  // The session read for the member home (CK-T132), started beside the content
+  // read so it never waits behind it. Started only with the switch on AND an
+  // auth cookie on the request: a crawler or a signed-out reader has no
+  // cookie, so they cost no read at all.
   //
   // isSignedIn is a session read and one read of the reader's own row. It
   // cannot make a Sleeper request, so this function never waits on Sleeper.
-  const session = hasAuthCookie ? readSession() : null;
+  const needsSession = homeNeedsSessionCheck(memberHomeOn, hasAuthCookie);
+  const session = needsSession ? readSession() : null;
 
-  const [{ latestBrief, relays, formats, sources }, layout, sessionAnswer] =
-    await Promise.all([loadHomeContent(), loadSiteLayout(), session]);
+  const [{ latestBrief, relays, formats, sources }, sessionAnswer] = await Promise.all([
+    content,
+    session,
+  ]);
 
   // With the switch off, or with no auth cookie, the page below is the page it
   // has always been. With both, the session decides: only a reader who really
   // is signed in gets the cockpit home, and the cookie alone never renders
   // member content. Everything that can reach Sleeper is inside Suspense, in
   // CockpitHome. The metadata export above is the same for every reader.
-  const memberHomeOn = layout.cockpit.memberHome;
-  if (homeNeedsSessionCheck(memberHomeOn, hasAuthCookie) && sessionAnswer) {
+  if (needsSession && sessionAnswer) {
     if (
       whichHome({
         switchOn: memberHomeOn,

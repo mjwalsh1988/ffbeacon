@@ -23,11 +23,18 @@ export function LeagueBarStrip({ view }: { view: LeagueBarView }) {
           {view.leagueName}
         </Link>
       </p>
-      {view.action && (
-        <Link href={view.action.href} className={`${LINK} min-w-0 max-w-full text-base text-ink`}>
-          {view.action.label}
-        </Link>
-      )}
+      {view.action &&
+        (view.action.fullNavigation ? (
+          // A plain anchor on purpose: the page asked for a full load, so the
+          // browser fetches the address and focuses the fragment itself.
+          <a href={view.action.href} className={`${LINK} min-w-0 max-w-full text-base text-ink`}>
+            {view.action.label}
+          </a>
+        ) : (
+          <Link href={view.action.href} className={`${LINK} min-w-0 max-w-full text-base text-ink`}>
+            {view.action.label}
+          </Link>
+        ))}
       <Link href={view.switchHref} className={`${LINK} text-base text-ink`}>
         Switch league
       </Link>

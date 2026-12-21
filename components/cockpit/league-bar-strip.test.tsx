@@ -11,7 +11,7 @@ vi.mock("next/link", () => ({
     className?: string;
     children: React.ReactNode;
   }) => (
-    <a href={href} className={className}>
+    <a href={href} className={className} data-router-link="">
       {children}
     </a>
   ),
@@ -72,5 +72,32 @@ describe("LeagueBarStrip", () => {
       withAction.indexOf("Switch league"),
     );
     expect(withAction.match(/<a /g)).toHaveLength(3);
+    // By default the extra link is a client-side navigation.
+    expect(withAction.match(/data-router-link/g)).toHaveLength(3);
+  });
+
+  it("renders a full-navigation extra link as a plain anchor, same size and place", () => {
+    const withAction = renderToStaticMarkup(
+      <LeagueBarStrip
+        view={{
+          ...plain,
+          action: {
+            label: "Use Dynasty Degens",
+            href: "/tools/faab?league=1048#faab-league-heading",
+            fullNavigation: true,
+          },
+        }}
+      />,
+    );
+    const anchor = withAction.match(/<a [^>]*>Use Dynasty Degens<\/a>/)?.[0] ?? "";
+    expect(anchor).toContain('href="/tools/faab?league=1048#faab-league-heading"');
+    expect(anchor).not.toContain("data-router-link");
+    expect(anchor).toContain("min-h-11");
+    expect(anchor).toContain("min-w-11");
+    // The league link and Switch league stay client-side navigations.
+    expect(withAction.match(/data-router-link/g)).toHaveLength(2);
+    expect(withAction.indexOf("Use Dynasty Degens")).toBeLessThan(
+      withAction.indexOf("Switch league"),
+    );
   });
 });

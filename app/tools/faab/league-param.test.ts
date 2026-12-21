@@ -35,7 +35,12 @@ describe("faabLeagueBarAction", () => {
     expect(faabLeagueBarAction({ leagueParam: null, league })).toEqual({
       label: "Use Dynasty Dads",
       href: "/tools/faab?league=1180000000000000001#faab-league-heading",
+      fullNavigation: true,
     });
+  });
+
+  it("asks for a full page load, not a client-side navigation", () => {
+    expect(faabLeagueBarAction({ leagueParam: null, league })?.fullNavigation).toBe(true);
   });
 
   it("ends the link on the league panel heading, so focus has a target", () => {
@@ -47,9 +52,19 @@ describe("faabLeagueBarAction", () => {
     expect(url.searchParams.get("league")).toBe("1180000000000000001");
   });
 
-  it("offers nothing when the page already has a league param", () => {
+  it("offers nothing when the URL already names the current league", () => {
     expect(faabLeagueBarAction({ leagueParam: "1180000000000000001", league })).toBeNull();
-    expect(faabLeagueBarAction({ leagueParam: "999", league })).toBeNull();
+  });
+
+  it("still offers the link when the URL names any other league", () => {
+    const withNoParam = faabLeagueBarAction({ leagueParam: null, league });
+    // ?league=999 parses to "999" and ?league=abc parses to null. Neither is
+    // the highlighted league, so both read as the page with no param.
+    expect(faabLeagueBarAction({ leagueParam: "999", league })).toEqual(withNoParam);
+    expect(faabLeagueBarAction({ leagueParam: parseFaabLeagueParam("abc"), league })).toEqual(
+      withNoParam,
+    );
+    expect(withNoParam).not.toBeNull();
   });
 
   it("never puts a username on the link", () => {

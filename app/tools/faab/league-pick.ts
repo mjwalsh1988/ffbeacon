@@ -48,6 +48,19 @@ export function preferredLeagueInList(
 export const FAAB_LEAGUE_HEADING_ID = "faab-league-heading";
 
 /**
+ * Whether the panel moves focus to its heading when the page loads: only when
+ * the address carries a league id and ends in the heading's fragment, which is
+ * the address the league bar's "Use {league name}" link loads. Any other
+ * address leaves focus where the browser put it.
+ */
+export function focusLeagueHeadingOnLoad(
+  preferredLeagueId: string | null | undefined,
+  hash: string,
+): boolean {
+  return Boolean(preferredLeagueId) && hash === `#${FAAB_LEAGUE_HEADING_ID}`;
+}
+
+/**
  * What the panel's polite region says when the league from the page URL is
  * the highlighted one, or null when there is nothing to say: no league in the
  * URL, a league that is not in the reader's list, or one that is already

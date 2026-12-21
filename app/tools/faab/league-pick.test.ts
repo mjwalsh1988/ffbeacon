@@ -1,9 +1,24 @@
 import { describe, expect, it } from "vitest";
 import {
+  focusLeagueHeadingOnLoad,
   highlightAnnouncement,
   pickLeagueAfterLookup,
   preferredLeagueInList,
 } from "./league-pick";
+
+describe("focusLeagueHeadingOnLoad", () => {
+  it("is true only for a league id with the panel heading's fragment", () => {
+    expect(focusLeagueHeadingOnLoad("101", "#faab-league-heading")).toBe(true);
+  });
+
+  it("leaves focus alone for any other address", () => {
+    expect(focusLeagueHeadingOnLoad(null, "#faab-league-heading")).toBe(false);
+    expect(focusLeagueHeadingOnLoad("", "#faab-league-heading")).toBe(false);
+    expect(focusLeagueHeadingOnLoad("101", "")).toBe(false);
+    expect(focusLeagueHeadingOnLoad("101", "#faab-form-section")).toBe(false);
+    expect(focusLeagueHeadingOnLoad(undefined, "")).toBe(false);
+  });
+});
 
 const A = { sleeperLeagueId: "101", synced: true, rosterId: 3 };
 const B = { sleeperLeagueId: "202", synced: true, rosterId: 7 };
