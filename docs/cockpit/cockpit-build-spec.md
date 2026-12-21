@@ -1704,6 +1704,49 @@ what was done, and whether the owner has seen it.
   entries (`lib/league-switcher-data.ts`) are confirmed to use React `cache`
   per request and not `unstable_cache`, so the `leg` and `leagueType` fields
   need no key version.
+- 2026-12-21, Stage 2, session 4, CK-T233 step 2, the owner's answer. Two
+  rules, not one.
+  - Format: Way A everywhere. Keep the reader's source and take the closest
+    board that source carries. The FAAB league bid, the FAAB free agent
+    list, the keeper cut guard and the status tag on league lists move onto
+    it, and none of them switches source quietly any more.
+  - Source for tools that return a decision (Signal Check, the trade
+    calculator, Trade Ideas, On The Clock): always FF Beacon values, because
+    most other sources do not publish every value a grade needs (draft
+    picks, redraft boards). Signal Check, the league import and On The Clock
+    already did this. Trade Ideas did not: for a reader on a source with no
+    pick values it priced players from that source and picks from FF Beacon
+    inside one trade (`lib/trade-finder-data.ts`, `context.pickSource`). It
+    now asks for FF Beacon values outright. A small notice says so, shown
+    only to a reader whose chosen source is not FF Beacon.
+  - Blueprint, by the owner's second answer the same day: it is a decision
+    tool and is forced to FF Beacon values too. Done at the call sites only
+    (the Blueprint page, the Review page and its checkout action, the admin
+    order action, the share card, the overview's Blueprint figure).
+    `lib/league-blueprint/**` was not edited. A Review already bought is a
+    stored snapshot and is not reloaded by source.
+- 2026-12-21, Stage 2, session 4, CK-T233 step 3, built. No-touch files
+  changed, each in its own commit: `lib/faab/league-load.ts`
+  (`loadLeagueValueContext` takes the reader's source and resolves the board
+  through `resolveLeagueContext`; the stored column is no longer read for
+  pricing) and `lib/faab/league-faab.ts` (passes the reader's source and
+  prices on the resolved source; two lines). Neither is a League Pulse
+  loader. Also changed: `app/tools/faab/actions.ts`,
+  `lib/league-lineups/data.ts`, `lib/league-team-status-data.ts`,
+  `lib/league-format-resolution.ts` (one helper exported), the Trade Ideas
+  page, `app/actions/trade-finder.ts`, `app/actions/trade-impact.ts` (the
+  server no longer trusts the source in the request). New:
+  `components/decision-values-notice.tsx`, mounted on the trade calculator,
+  Trade Ideas, league transactions, On The Clock, Blueprint and the Review
+  checkout, and `lib/league-value-format-rule.test.ts`, which holds On The
+  Clock's format choice equal to the league pages' choice for all 48 league
+  shapes. Links on Trade Ideas carry only the source the reader arrived
+  with, never the decision source.
+  Left as it was, for the stage report: Who Should I Start league mode
+  still prices on the format in the site header (its board shows nothing
+  league-specific), Manager Pulse keeps its two fixed market formats, and
+  the stored `leagues.format_config_id` column is still written by the
+  sync and read by the power rankings writer to compute one more board.
 
 ---
 
