@@ -465,7 +465,7 @@ export async function calculateLeagueFaab(
       chopped
         ? Promise.resolve({ weeks: [], setLineups: new Map<string, string[]>() })
         : loadSchedule(supabase, input.leagueRowId, league.season),
-      loadLeagueValueContext(supabase, input.leagueRowId),
+      loadLeagueValueContext(supabase, input.leagueRowId, input.sourceSlug ?? null),
       chopped ? loadSeasonPoints(supabase, input.leagueRowId) : Promise.resolve(new Map()),
     ]);
 
@@ -480,17 +480,13 @@ export async function calculateLeagueFaab(
         .filter((id): id is string => Boolean(id)),
     ),
   );
-  // The reader's source when it covers this league's derived format, otherwise
-  // the standard fall-through. Resolved once so the cut guard, the player's own
-  // value and the elite-value scale below all read the same board.
+  // The source the league pages resolved for this league (the reader's source
+  // when it carries the league's board or a closest board). Resolved once so the
+  // cut guard, the player's own value and the elite-value scale below all read
+  // the same board.
   const valueSource =
     settings.dropGuard.enabled || settings.dynastyValue.enabled
-      ? await resolveSourceForFormatId(
-          supabase,
-          "player_value_history",
-          valueContext.formatConfigId,
-          input.sourceSlug ?? null,
-        )
+      ? valueContext.valueSourceSlug
       : null;
   const playerValues =
     settings.dropGuard.enabled || settings.dynastyValue.enabled
