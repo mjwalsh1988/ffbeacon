@@ -105,10 +105,15 @@ import {
   buildStartSitDescription,
   buildStartSitCanonical,
   buildStartSitOgImagePath,
+  buildBoardUrl,
   parseRawPlayerEntries,
   firstParamValue,
   type StartSitSearchParams,
 } from "./page-helpers";
+import { startSitLeagueBarAction } from "./league-bar-action";
+import { LeagueBar } from "@/components/cockpit/league-bar";
+import { loadViewerCandidates } from "@/lib/league-positional-war-data";
+import { matchViewerRoster } from "@/lib/league-viewer";
 
 export const dynamic = "force-dynamic";
 
@@ -500,6 +505,23 @@ export default async function WhoShouldIStartPage({
           title={START_SIT_H1}
           description="Put your players in and get a start/sit verdict built from this week's projections and matchups, with a confidence figure to back it."
         />
+
+        {/* The league bar (CK-T141). Nothing at all for a guest, a member with
+            no current league, or with the member home switch off. The "Use"
+            link is worked out only once the bar is going to show, from stored
+            rosters: no Sleeper request. */}
+        <Suspense fallback={null}>
+          <LeagueBar
+            resolveAction={async (league, handle) => {
+              // Checked before the roster read so the plain strip costs nothing extra.
+              if (!hasPlayers || firstParamValue(params.league)) return null;
+              if (!handle.sleeperUserId) return null;
+              const candidates = await loadViewerCandidates(supabase, league.leagueRowId);
+              const rosterId = matchViewerRoster(candidates, null, null, handle.sleeperUserId);
+              return startSitLeagueBarAction({ hasPlayers, params, league, rosterId });
+            }}
+          />
+        </Suspense>
 
         <FormatFallbackBanner fallback={reconciled.fallback} className="mt-6" />
 
@@ -991,27 +1013,6 @@ function HeadToHeadPanel({
       <QuickTakeaways sides={sides} edge={edge} lens={lens} />
     </div>
   );
-}
-
-/**
- * The current board URL with the named overrides applied. Only the params
- * the board itself owns are considered; an unrecognized key already present
- * in `params` is dropped rather than carried through blind, matching
- * lib/start-sit/picker-url.ts buildStartSitHref's own owned-params list.
- */
-function buildBoardUrl(
-  basePath: string,
-  params: StartSitSearchParams,
-  overrides: Partial<Record<"p" | "start" | "week" | "format" | "source" | "league" | "roster", string | undefined>>,
-): string {
-  const keys = ["p", "start", "week", "format", "source", "league", "roster"] as const;
-  const merged = new URLSearchParams();
-  for (const key of keys) {
-    const value = key in overrides ? overrides[key] : firstParamValue(params[key]);
-    if (value) merged.set(key, value);
-  }
-  const qs = merged.toString();
-  return qs ? `${basePath}?${qs}` : basePath;
 }
 
 /**

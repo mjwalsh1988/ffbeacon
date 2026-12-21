@@ -127,6 +127,27 @@ export function parseRawPlayerEntries(params: StartSitSearchParams): string[] {
   return [];
 }
 
+/**
+ * The current board URL with the named overrides applied. Only the params
+ * the board itself owns are considered; an unrecognized key already present
+ * in `params` is dropped rather than carried through blind, matching
+ * lib/start-sit/picker-url.ts buildStartSitHref's own owned-params list.
+ */
+export function buildBoardUrl(
+  basePath: string,
+  params: StartSitSearchParams,
+  overrides: Partial<Record<"p" | "start" | "week" | "format" | "source" | "league" | "roster", string | undefined>>,
+): string {
+  const keys = ["p", "start", "week", "format", "source", "league", "roster"] as const;
+  const merged = new URLSearchParams();
+  for (const key of keys) {
+    const value = key in overrides ? overrides[key] : firstParamValue(params[key]);
+    if (value) merged.set(key, value);
+  }
+  const qs = merged.toString();
+  return qs ? `${basePath}?${qs}` : basePath;
+}
+
 /** True once there are enough raw entries that a board is even worth attempting. Final feasibility (after slug resolution) is decided in page.tsx. */
 export function hasEnoughRawEntries(entries: string[]): boolean {
   return entries.length >= MIN_START_SIT_PLAYERS;
