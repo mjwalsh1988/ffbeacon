@@ -115,12 +115,15 @@ export function CallsPanel({
   view,
   bands,
   linkUsername,
+  linkSource,
   signalWindowDays,
   number,
 }: {
   view: BlueprintView;
   bands: [number, number];
   linkUsername: string | null;
+  /** The reader's own `source` address parameter, for links only. */
+  linkSource: string | null;
   /** The stored Market Signals window, so the helper names the band the job used. */
   signalWindowDays: number;
   number: string;
@@ -210,7 +213,7 @@ export function CallsPanel({
                             On {teamWithHandle(t.ownerTeamName, t.ownerHandle)}
                           </p>
                           <Link
-                            href={builderHref(view.sleeperLeagueId, t.proposal, linkUsername, view.header.sourceSlug) as Route}
+                            href={builderHref(view.sleeperLeagueId, t.proposal, linkUsername, linkSource) as Route}
                             className={LINK}
                           >
                             Open in builder<span className="sr-only">: a trade for {p.name}</span>

@@ -48,12 +48,12 @@ export function posRank(p: BlueprintPlayer): string | null {
   return p.positionRank === null ? null : `${p.position}${p.positionRank}`;
 }
 
-/** A builder link for a stored proposal, with the reader's own username and source. */
+/** A builder link for a stored proposal, with the reader's own username and the source they arrived with (never the decision source). */
 export function builderHref(
   sleeperLeagueId: string,
   proposal: TradeProposal,
   linkUsername: string | null,
-  sourceSlug: string | null,
+  linkSource: string | null,
 ): string {
-  return proposalHref(sleeperLeagueId, proposal, { searchedUsername: linkUsername, source: sourceSlug });
+  return proposalHref(sleeperLeagueId, proposal, { searchedUsername: linkUsername, source: linkSource });
 }

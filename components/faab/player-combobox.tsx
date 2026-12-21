@@ -26,6 +26,18 @@ export type FaabPlayer = {
 };
 
 const MAX_SUGGESTIONS = 40;
+const STATUS_DEBOUNCE_MS = 400;
+
+/** The words a screen reader hears once typing settles. */
+export function matchStatusText(count: number): string {
+  if (count === 0) return "No players match";
+  return count === 1 ? "1 player matches" : `${count} players match`;
+}
+
+/** Only a mouse or touch pick defocuses; an Enter pick keeps focus in the input. */
+export function shouldBlurAfterPick(fromPointer: boolean): boolean {
+  return fromPointer;
+}
 
 /**
  * Accessible combobox/listbox replacement for the old <datalist>. The native
@@ -114,13 +126,31 @@ export function PlayerCombobox({
     };
   }, [open]);
 
+  // The polite status line a screen reader hears while the list narrows. It is
+  // set after typing settles, so one announcement covers a burst of keys.
+  const [statusText, setStatusText] = useState("");
+  const typedRef = useRef(false);
+  const matchCount = matches.length;
+  useEffect(() => {
+    if (!typedRef.current) return;
+    const timer = setTimeout(() => {
+      setStatusText(
+        (selected && query === selected.name) || !query.trim()
+          ? ""
+          : matchStatusText(matchCount),
+      );
+    }, STATUS_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [query, matchCount, selected]);
+
   const commit = useCallback(
-    (player: FaabPlayer) => {
+    (player: FaabPlayer, fromPointer: boolean) => {
       onSelect(player);
       setOpen(false);
-      // Defocus on touch devices so the on-screen keyboard collapses; users
-      // wanted to see the recommendation after selecting.
-      inputRef.current?.blur();
+      // Defocus after a mouse or touch pick so the on-screen keyboard collapses;
+      // users wanted to see the recommendation after selecting. A keyboard pick
+      // keeps focus in the input so the reader does not lose their place.
+      if (shouldBlurAfterPick(fromPointer)) inputRef.current?.blur();
     },
     [onSelect],
   );
@@ -137,7 +167,7 @@ export function PlayerCombobox({
     } else if (event.key === "Enter") {
       if (open && matches[activeIdx]) {
         event.preventDefault();
-        commit(matches[activeIdx]);
+        commit(matches[activeIdx], false);
       }
     } else if (event.key === "Escape") {
       if (open) {
@@ -160,7 +190,17 @@ export function PlayerCombobox({
   const showClear = query.length > 0 || selected != null;
 
   return (
-    <div ref={wrapperRef} className="relative">
+    <div
+      ref={wrapperRef}
+      className="relative"
+      // Focus leaving the whole combobox (Tab or Shift+Tab) closes the list so
+      // it never covers the control that focus lands on.
+      onBlur={(event) => {
+        const next = event.relatedTarget as Node | null;
+        if (next && wrapperRef.current?.contains(next)) return;
+        setOpen(false);
+      }}
+    >
       <label htmlFor={inputId} className="ss-field-label">
         {label}
       </label>
@@ -184,6 +224,7 @@ export function PlayerCombobox({
           inputMode="search"
           value={query}
           onChange={(event) => {
+            typedRef.current = true;
             onQueryChange(event.target.value);
             setOpen(true);
             // Editing invalidates the current selection; the caller re-resolves
@@ -224,6 +265,10 @@ export function PlayerCombobox({
         {helpText ?? `Top ranked players, ${formatName} format.`}
       </p>
 
+      <p role="status" aria-live="polite" className="sr-only">
+        {statusText}
+      </p>
+
       {open && (
         <ul
           id={listboxId}
@@ -250,7 +295,7 @@ export function PlayerCombobox({
                   // we get the chance to handle selection.
                   onMouseDown={(event) => {
                     event.preventDefault();
-                    commit(p);
+                    commit(p, true);
                   }}
                   className={`flex min-h-11 cursor-pointer items-center justify-between gap-3 border-b border-line px-3 py-2 text-base ${
                     isActive ? "bg-ink text-ground" : "text-ink-muted"

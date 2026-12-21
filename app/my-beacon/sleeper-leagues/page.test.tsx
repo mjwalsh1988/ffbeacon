@@ -77,6 +77,13 @@ vi.mock("@/lib/preferences", () => ({
   resolveSourceSlug: h.resolveSourceSlug,
 }));
 
+import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
+
+vi.mock("@/lib/source", () => ({
+  getAvailableSources: async () => [],
+  describeSource: (_registry: unknown, slug: string | null) => slug ?? "",
+}));
+
 vi.mock("@/lib/league-team-status-data", () => ({
   loadSearchedTeamStatuses: h.loadSearchedTeamStatuses,
 }));
@@ -405,6 +412,8 @@ describe("/my-beacon/sleeper-leagues, a handle with leagues", () => {
         sleeperLeagueIds: ["L1", "L2"],
         sleeperUserId: "sleeper-9",
         sourceSlug: "beacon-source",
+        decisionSourceName: FFBEACON_SOURCE_SLUG,
+        readerSourceName: "beacon-source",
       },
     ]);
   });

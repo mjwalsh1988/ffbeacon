@@ -162,7 +162,7 @@ export async function resolveLeagueContext(
         derived,
       };
     }
-    const fc = await loadFormatConfigId(supabase, fallbackFormat.slug);
+    const fc = fallbackFormat.id ?? null;
     if (!fc) {
       return {
         formatSlug: null,
@@ -208,7 +208,7 @@ export async function resolveLeagueContext(
         derived,
       };
     }
-    const fc = await loadFormatConfigId(supabase, idealSlug);
+    const fc = ideal.id ?? null;
     if (!fc) {
       return {
         formatSlug: null,
@@ -255,7 +255,7 @@ export async function resolveLeagueContext(
     };
   }
   const idealRow = allFormats.find((f) => f.slug === idealSlug);
-  const fc = await loadFormatConfigId(supabase, replacement.slug);
+  const fc = replacement.id ?? null;
   if (!fc) {
     return {
       formatSlug: null,
@@ -370,21 +370,6 @@ export function resolveLeagueFormatForSource<
     return allFormats.find((f) => f.slug === idealSlug) ?? null;
   }
   return pickLeagueTypeSafeFormat(allFormats, derived, source.supported_format_slugs);
-}
-
-async function loadFormatConfigId(
-  supabase: ServiceClient,
-  slug: string,
-): Promise<string | null> {
-  const { data, error } = await (supabase as SupabaseClient<Database>)
-    .from("format_configs")
-    .select("id")
-    .eq("slug", slug)
-    .maybeSingle();
-  // A failed read is not "no such format": that would show the reader an empty
-  // league instead of an error.
-  if (error) throw new Error(`format_configs read failed for ${slug}: ${error.message}`);
-  return data?.id ?? null;
 }
 
 /** Human-readable description of the league's structural format. Used in

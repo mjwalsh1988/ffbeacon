@@ -1,5 +1,6 @@
 "use client";
 
+import { DecisionValuesNotice } from "@/components/decision-values-notice";
 import { SidePanel } from "@/components/side-panel";
 import { TradeFinder } from "@/components/trade-finder";
 
@@ -29,7 +30,12 @@ export function TradeFinderPanel({
   sleeperUsername,
   syncedLeagueCount,
   sourceSlug,
+  decisionSourceName,
+  readerSourceName,
 }: {
+  /** Display names for the notice: FF Beacon, and the reader's own source. */
+  decisionSourceName?: string;
+  readerSourceName?: string | null;
   open: boolean;
   onClose: () => void;
   /** Every league Sleeper reports for this reader, synced or not. */
@@ -52,6 +58,12 @@ export function TradeFinderPanel({
       size="lg"
     >
       <div className="space-y-6">
+        {decisionSourceName && readerSourceName ? (
+          <DecisionValuesNotice
+            decisionSourceName={decisionSourceName}
+            readerSourceName={readerSourceName}
+          />
+        ) : null}
         {/* The subtitle already says "one trade at a time, across N leagues",
             so this only has to say the part it does not: that a press covers
             some of them and the button is how you reach the rest. */}

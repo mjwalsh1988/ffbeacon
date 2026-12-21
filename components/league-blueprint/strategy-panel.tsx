@@ -39,10 +39,12 @@ function Shape({
   entry,
   view,
   linkUsername,
+  linkSource,
 }: {
   entry: StrategyEntry;
   view: BlueprintView;
   linkUsername: string | null;
+  linkSource: string | null;
 }) {
   const [shape, detail] = entry.label.split(": ");
   const c = entry.card;
@@ -93,7 +95,7 @@ function Shape({
           </p>
           <div className="mt-auto pt-2">
             <Link
-              href={builderHref(view.sleeperLeagueId, c.proposal, linkUsername, view.header.sourceSlug) as Route}
+              href={builderHref(view.sleeperLeagueId, c.proposal, linkUsername, linkSource) as Route}
               className={LINK}
             >
               Open in builder<span className="sr-only">: the {shape.toLowerCase()} with {c.counterpartyTeamName}</span>
@@ -105,7 +107,18 @@ function Shape({
   );
 }
 
-export function StrategyPanel({ view, linkUsername, number }: { view: BlueprintView; linkUsername: string | null; number: string }) {
+export function StrategyPanel({
+  view,
+  linkUsername,
+  linkSource,
+  number,
+}: {
+  view: BlueprintView;
+  linkUsername: string | null;
+  /** The reader's own `source` address parameter, for links only. */
+  linkSource: string | null;
+  number: string;
+}) {
   return (
     <SheetSection
       id="bp-strategy"
@@ -115,11 +128,11 @@ export function StrategyPanel({ view, linkUsername, number }: { view: BlueprintV
     >
       <div className="grid items-stretch gap-x-8 gap-y-5 lg:grid-cols-3">
         {view.strategy.map((e) => (
-          <Shape key={e.shape} entry={e} view={view} linkUsername={linkUsername} />
+          <Shape key={e.shape} entry={e} view={view} linkUsername={linkUsername} linkSource={linkSource} />
         ))}
       </div>
       <h3 className={`mt-8 ${SUBLIST_HEADING}`}>Ideal trade partners</h3>
-      <PartnersList view={view} linkUsername={linkUsername} />
+      <PartnersList view={view} linkUsername={linkUsername} linkSource={linkSource} />
     </SheetSection>
   );
 }

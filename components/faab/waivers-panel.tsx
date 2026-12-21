@@ -77,7 +77,7 @@ export function WaiversPanel({
   }, [sleeperLeagueId, formatSlug, sourceSlug]);
 
   const priceOne = useCallback(() => {
-    if (!player?.sleeper_id) return;
+    if (pricing || !player?.sleeper_id) return;
     const playerId = player.sleeper_id;
     setBidError(null);
     setAnnouncement(null);
@@ -100,7 +100,7 @@ export function WaiversPanel({
       setGoal(null);
       setReport(result.report);
     });
-  }, [player, sleeperLeagueId, formatSlug, sourceSlug]);
+  }, [pricing, player, sleeperLeagueId, formatSlug, sourceSlug]);
 
   const view = useMemo(() => (report ? viewFromLeagueReport(report) : null), [report]);
   const activeGoal: GoalKey | null = goal ?? report?.goalDefault ?? null;
@@ -136,18 +136,28 @@ export function WaiversPanel({
           formatName={formatName}
         />
         {list && (
-          <button
-            type="submit"
-            disabled={pricing || !player?.sleeper_id}
-            className="ss-btn ss-btn-violet"
-          >
-            {pricing ? (
-              <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none" />
-            ) : (
-              <Calculator aria-hidden="true" className="h-4 w-4" />
+          <div>
+            {/* aria-disabled, not disabled, so the button keeps focus while it
+                prices and stays in the Tab order before a player is picked. */}
+            <button
+              type="submit"
+              aria-disabled={pricing || !player?.sleeper_id}
+              aria-describedby={player?.sleeper_id ? undefined : `${ids}-price-help`}
+              className="ss-btn ss-btn-violet"
+            >
+              {pricing ? (
+                <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none" />
+              ) : (
+                <Calculator aria-hidden="true" className="h-4 w-4" />
+              )}
+              {pricing ? "Pricing" : "Price this bid"}
+            </button>
+            {!player?.sleeper_id && (
+              <p id={`${ids}-price-help`} className="mt-1 text-sm text-ink-subtle">
+                Pick a free agent first.
+              </p>
             )}
-            {pricing ? "Pricing" : "Price this bid"}
-          </button>
+          </div>
         )}
       </form>
 

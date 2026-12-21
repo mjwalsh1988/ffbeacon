@@ -17,13 +17,15 @@
  * Order in each action, and it matters:
  *   1. the input shapes, before anything is read;
  *   2. a signed-in reader and the cockpit switch on;
- *   3. the reader's saved handle, the league row and the derived roster;
- *   4. the calculator's action, with the derived roster.
+ *   3. one rate limit slot (the "waivers_reader" bucket), before any roster read;
+ *   4. the reader's saved handle, the league row and the derived roster;
+ *   5. the calculator's action, with the derived roster.
  * Every failure is a typed result with words. Nothing throws to the page.
  */
 
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { leagueReaderId } from "@/lib/league-reader";
+import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
 import { loadSiteLayout } from "@/lib/site-layout/settings";
 import { resolveSleeperViewer } from "@/lib/sleeper-handle/resolve";
 import { loadViewerCandidates } from "@/lib/league-positional-war-data";
@@ -36,6 +38,10 @@ import {
   type FreeAgentsResult,
   type LeagueBidResult,
 } from "@/app/tools/faab/actions";
+
+/** Same window and ceiling as the calculator's free agent action (app/tools/faab/actions.ts). */
+const READER_RATE_MAX = 30;
+const READER_RATE_WINDOW_SECONDS = 60;
 
 const LEAGUE_ID_PATTERN = /^\d{1,32}$/;
 const PLAYER_ID_PATTERN = /^[A-Za-z0-9_-]{1,32}$/;
@@ -63,6 +69,15 @@ async function deriveReaderRoster(
     }
     if (!(await loadSiteLayout()).cockpit.leagueJobs) {
       return { ok: false, error: "Waivers is not open yet." };
+    }
+    if (
+      !(await claimRateLimitSlot({
+        bucket: "waivers_reader",
+        max: READER_RATE_MAX,
+        windowSeconds: READER_RATE_WINDOW_SECONDS,
+      }))
+    ) {
+      return { ok: false, error: "Slow down a moment and try that again." };
     }
 
     const supabase = await createClient();

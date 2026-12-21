@@ -38,7 +38,7 @@ export async function MastheadTeamSlot({
     <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-base text-ink">
       <span className="ss-label font-semibold text-ink-subtle">Your team</span>
       <span className="font-bold">{team.teamName}</span>
-      {team.record && <span className="font-mono text-sm">{team.record}</span>}
+      {team.record && <span className="font-mono text-sm">{`Record ${team.record}`}</span>}
       {team.status && <span className="ss-tag">{team.status}</span>}
     </p>
   );

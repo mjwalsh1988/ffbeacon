@@ -44,7 +44,12 @@ export function LeagueQuickLinks({
   sleeperLeagueIds,
   sleeperUserId,
   sourceSlug,
+  decisionSourceName,
+  readerSourceName,
 }: {
+  /** Display names for the notice on Trade Ideas, which prices on FF Beacon values. */
+  decisionSourceName?: string;
+  readerSourceName?: string | null;
   exposure: PlayerExposure;
   projections: ProjectionInput[];
   sleeperUsername: string | null;
@@ -177,6 +182,8 @@ export function LeagueQuickLinks({
         sleeperUsername={sleeperUsername}
         syncedLeagueCount={exposure.totalLeagues}
         sourceSlug={sourceSlug}
+        decisionSourceName={decisionSourceName}
+        readerSourceName={readerSourceName}
       />
     </section>
   );

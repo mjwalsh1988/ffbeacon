@@ -79,6 +79,8 @@ export async function generateMetadata({
     `/api/og/league/${league_id}`,
   );
   if (lockedMetadata) return lockedMetadata;
+  // Switch off: the page answers notFound, so no league sync for its title.
+  if (!(await loadSiteLayout()).cockpit.leagueJobs) return {};
   const synced = await getSyncedLeague(league_id);
   if (!synced) return { title: "League not found" };
   const league = synced.league;
@@ -108,7 +110,10 @@ export default async function LeagueWaiversPage({
   searchParams: Promise<{ username?: string; source?: string }>;
 }) {
   const { league_id: sleeperLeagueId } = await params;
-  // The league page budget (lib/league-view-gate.ts). First, before any read.
+  // The league page budget (lib/league-view-gate.ts). First, before any read:
+  // the guard test allows nothing to be awaited ahead of it, the switch
+  // included. So with the switch off a signed-out reader still meets the
+  // sign-in notice here, and the 404 comes after sign in.
   const refused = await refuseLeagueView(
     sleeperLeagueId,
     lockedLeaguePage("waivers"),

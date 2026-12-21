@@ -11,12 +11,17 @@ const leagueReaderId = vi.fn(async (): Promise<string | null> => {
   calls.push("session");
   return "user-1";
 });
+const claimRateLimitSlot = vi.fn(async (params: unknown): Promise<boolean> => {
+  void params;
+  calls.push("slot");
+  return true;
+});
 const loadSiteLayout = vi.fn(async () => ({ cockpit: { leagueJobs: true } }));
 const resolveSleeperViewer = vi.fn(
-  async (): Promise<{ username: string; sleeperUserId: string | null } | null> => ({
-    username: "me",
-    sleeperUserId: "u-me",
-  }),
+  async (): Promise<{ username: string; sleeperUserId: string | null } | null> => {
+    calls.push("viewer");
+    return { username: "me", sleeperUserId: "u-me" };
+  },
 );
 let leagueRow: { id: string; metadata: unknown } | null = {
   id: "row-1",
@@ -37,6 +42,9 @@ const runLeagueBid = vi.fn(async (input: unknown) => {
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/league-reader", () => ({ leagueReaderId: () => leagueReaderId() }));
+vi.mock("@/lib/rate-limit-claim", () => ({
+  claimRateLimitSlot: (params: unknown) => claimRateLimitSlot(params),
+}));
 vi.mock("@/lib/site-layout/settings", () => ({ loadSiteLayout: () => loadSiteLayout() }));
 vi.mock("@/lib/sleeper-handle/resolve", () => ({
   resolveSleeperViewer: () => resolveSleeperViewer(),
@@ -80,6 +88,24 @@ beforeEach(() => {
 });
 
 describe("priceWaiverBid", () => {
+  it("claims the reader slot after validation and before any roster read", async () => {
+    await priceWaiverBid(BID);
+    expect(calls.slice(0, 3)).toEqual(["session", "slot", "viewer"]);
+  });
+
+  it("reads nothing and prices nothing when the slot is refused", async () => {
+    claimRateLimitSlot.mockResolvedValueOnce(false);
+    expect(await priceWaiverBid(BID)).toEqual({ ok: false, error: "Slow down a moment and try that again." });
+    expect(resolveSleeperViewer).not.toHaveBeenCalled();
+    expect(loadViewerCandidates).not.toHaveBeenCalled();
+    expectNothingPriced();
+  });
+
+  it("claims no slot for bad input", async () => {
+    await priceWaiverBid({ ...BID, sleeperLeagueId: "abc" });
+    expect(claimRateLimitSlot).not.toHaveBeenCalled();
+  });
+
   it("refuses bad input before it reads the session", async () => {
     for (const bad of [
       { ...BID, sleeperLeagueId: "abc" },
@@ -151,6 +177,20 @@ describe("priceWaiverBid", () => {
 });
 
 describe("loadWaiverFreeAgents", () => {
+  it("claims the reader slot after validation and before any roster read", async () => {
+    await loadWaiverFreeAgents(LIST);
+    expect(calls.slice(0, 3)).toEqual(["session", "slot", "viewer"]);
+    expect(claimRateLimitSlot.mock.calls[0][0]).toMatchObject({ bucket: "waivers_reader", max: 30 });
+  });
+
+  it("reads nothing and prices nothing when the slot is refused", async () => {
+    claimRateLimitSlot.mockResolvedValueOnce(false);
+    expect(await loadWaiverFreeAgents(LIST)).toEqual({ ok: false, error: "Slow down a moment and try that again." });
+    expect(resolveSleeperViewer).not.toHaveBeenCalled();
+    expect(loadViewerCandidates).not.toHaveBeenCalled();
+    expectNothingPriced();
+  });
+
   it("refuses bad input before it reads the session", async () => {
     expect((await loadWaiverFreeAgents({ ...LIST, sleeperLeagueId: "x" })).ok).toBe(false);
     expect((await loadWaiverFreeAgents({ ...LIST, formatSlug: "" })).ok).toBe(false);

@@ -12,13 +12,22 @@ import { NO_PARTNERS } from "@/lib/league-blueprint/partners";
 import type { BlueprintView } from "@/lib/league-blueprint/types";
 import { LINK } from "./bits";
 
-export function PartnersList({ view, linkUsername }: { view: BlueprintView; linkUsername: string | null }) {
+export function PartnersList({
+  view,
+  linkUsername,
+  linkSource,
+}: {
+  view: BlueprintView;
+  linkUsername: string | null;
+  /** The reader's own `source` address parameter, for links only. */
+  linkSource: string | null;
+}) {
   if (view.partners.length === 0) return <p className="mt-2 text-sm text-ink-muted">{NO_PARTNERS}</p>;
   return (
     <ul role="list" className="mt-2 grid gap-x-8 gap-y-4 sm:grid-cols-2">
       {view.partners.map((p, i) => {
         const qs = new URLSearchParams({ mode: "build", with: String(p.rosterId), roster: String(view.rosterId) });
-        if (view.header.sourceSlug) qs.set("source", view.header.sourceSlug);
+        if (linkSource) qs.set("source", linkSource);
         const href = withUsername(leagueHrefWithParams(view.sleeperLeagueId, "/trade-ideas", qs), linkUsername);
         return (
           <li key={p.rosterId} className="border-t border-line-soft pt-3">

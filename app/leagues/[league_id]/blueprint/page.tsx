@@ -304,6 +304,7 @@ export default async function LeagueBlueprintPage({
                 sourceSlug={decisionSource}
                 resynced={!pulseCached}
                 linkUsername={linkUsername}
+                linkSource={typeof sp.source === "string" && sp.source !== "" ? sp.source : null}
                 canonical={canonical}
                 prefetched={{ context, cached: cachedNow }}
                 offer={showOffer ? offer : null}
@@ -369,6 +370,7 @@ async function BlueprintBody({
   sourceSlug,
   resynced,
   linkUsername,
+  linkSource,
   canonical,
   prefetched,
   offer,
@@ -381,6 +383,8 @@ async function BlueprintBody({
   sourceSlug: string | null;
   resynced: boolean;
   linkUsername: string | null;
+  /** The reader's own `source` address parameter, for links only. */
+  linkSource: string | null;
   canonical: string;
   prefetched: LoadBlueprintArgs["prefetched"];
   /** The offer to sell in section 13, or null when the placement is off. */
@@ -460,8 +464,8 @@ async function BlueprintBody({
         </Letterhead>
         <StandingPanel view={view} number={num()} />
         <PrioritiesPanel priorities={view.priorities} number={num()} />
-        <CallsPanel view={view} bands={bands} linkUsername={linkUsername} signalWindowDays={marketSettings.windowDays} number={num()} />
-        <StrategyPanel view={view} linkUsername={linkUsername} number={num()} />
+        <CallsPanel view={view} bands={bands} linkUsername={linkUsername} linkSource={linkSource} signalWindowDays={marketSettings.windowDays} number={num()} />
+        <StrategyPanel view={view} linkUsername={linkUsername} linkSource={linkSource} number={num()} />
         <GradeRings grades={view.grades} teamCount={T} number={num()} />
         <LineupTable view={view} number={num()} />
         <DepthLists view={view} number={num()} />

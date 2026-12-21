@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Trophy } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
+import { describeSource, getAvailableSources } from "@/lib/source";
 import { loadMemberLeagues } from "@/lib/cockpit/member-leagues";
 import type { ProjectionInput } from "@/lib/league-projections";
 import { LeagueResults } from "@/app/tools/league-pulse/league-results";
@@ -60,6 +62,17 @@ export default async function SleeperLeaguesPage() {
     shownLeagueIds,
     exposure,
   } = await loadMemberLeagues(supabase, user!.id, { includeExposure: true });
+
+  // Trade Ideas across leagues always prices on FF Beacon values (owner rule
+  // 2026-12-21). A reader on another source is told so in the panel.
+  const decisionSourceName =
+    sourceSlug && sourceSlug !== FFBEACON_SOURCE_SLUG
+      ? describeSource(await getAvailableSources(supabase), FFBEACON_SOURCE_SLUG)
+      : undefined;
+  const readerSourceName =
+    sourceSlug && sourceSlug !== FFBEACON_SOURCE_SLUG
+      ? describeSource(await getAvailableSources(supabase), sourceSlug)
+      : null;
 
   // This page is only for a member on their saved handle, so the league links
   // below carry no ?username= (viewerLinkUsername in lib/sleeper-handle/types).
@@ -196,6 +209,8 @@ export default async function SleeperLeaguesPage() {
               sleeperLeagueIds={leagues.map((l) => l.league_id)}
               sleeperUserId={sleeperUserId}
               sourceSlug={sourceSlug}
+              decisionSourceName={decisionSourceName}
+              readerSourceName={readerSourceName}
             />
             <LeagueResults
               variant="dashboard"

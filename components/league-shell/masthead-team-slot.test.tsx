@@ -69,13 +69,13 @@ describe("MastheadTeamSlot", () => {
     const out = await html();
     expect(out).toContain("Your team");
     expect(out).toContain("Show Me The Money");
-    expect(out).toContain("2-12");
+    expect(out).toContain(">Record 2-12<");
     expect(out).toContain("Longshot");
   });
 
   it("leaves the status out when the cache holds none", async () => {
     const out = await html();
-    expect(out).toContain("2-12");
+    expect(out).toContain(">Record 2-12<");
     expect(out).not.toContain("ss-tag");
   });
 

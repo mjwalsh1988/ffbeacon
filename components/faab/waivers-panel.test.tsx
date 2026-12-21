@@ -73,6 +73,21 @@ describe("WaiversPanel", () => {
   });
 });
 
+describe("the Price this bid button", () => {
+  const source = readFileSync(join(process.cwd(), "components", "faab", "waivers-panel.tsx"), "utf8");
+
+  it("stays focusable: aria-disabled, described by the help sentence, never disabled", () => {
+    expect(source).toContain("aria-disabled={pricing || !player?.sleeper_id}");
+    expect(source).toContain("aria-describedby={player?.sleeper_id ? undefined : `${ids}-price-help`}");
+    expect(source).toContain("Pick a free agent first.");
+    expect(source).not.toMatch(/\sdisabled=\{/);
+  });
+
+  it("does nothing when clicked before a pick or while pricing", () => {
+    expect(source).toContain("if (pricing || !player?.sleeper_id) return;");
+  });
+});
+
 describe("WaiversFreeAgentField", () => {
   it("shows the count line the calculator shows", () => {
     const html = field({ list: list(false) });

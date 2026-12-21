@@ -398,7 +398,7 @@ async function LineupBody({
       searchedUsername,
       viewerSleeperUserId,
     ),
-    loadLeagueValueContext(adminClient, leagueRowId),
+    loadLeagueValueContext(adminClient, leagueRowId, undefined, { keeperOnly: true }),
   ]);
 
   // A failed NFL state request is not week 1: show what is stored.
@@ -892,12 +892,25 @@ async function resolveRosterId(
     // up: a lineup is worth rendering even when nobody is named.
     const { data: bare } = await supabase
       .from("rosters")
-      .select("sleeper_roster_id")
+      .select("sleeper_roster_id, owner_user_id, co_owners")
       .eq("league_id", leagueRowId)
       .order("sleeper_roster_id", { ascending: true });
-    const ids = (bare ?? []).map((r) => Number(r.sleeper_roster_id));
+    const bareRows = bare ?? [];
+    const ids = bareRows.map((r) => Number(r.sleeper_roster_id));
     if (ids.length === 0) return null;
     if (requested !== null && ids.includes(requested)) return requested;
+    // The joined read above also comes back empty when it fails, not only when
+    // every roster is an orphan. The reader's own team is still looked for by
+    // Sleeper user id here, so a member is never shown roster 1 by default.
+    const bareUserId = viewerSleeperUserId?.trim() || null;
+    if (bareUserId) {
+      const owned = bareRows.find((r) => r.owner_user_id === bareUserId);
+      if (owned) return Number(owned.sleeper_roster_id);
+      const shared = bareRows.find((r) =>
+        (Array.isArray(r.co_owners) ? r.co_owners : []).some((id) => id === bareUserId),
+      );
+      if (shared) return Number(shared.sleeper_roster_id);
+    }
     return ids[0];
   }
 
