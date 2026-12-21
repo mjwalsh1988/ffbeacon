@@ -894,13 +894,27 @@ Tasks:
   opens in league mode in place: teams, rosters and the league's format. The
   verdict there is the Signal Check verdict for the league's format, with
   roster ids and asset ownership checked on the server against the stored
-  rosters before the rate-limit slot is claimed. A signed-in reader also gets
-  a link "See the full league analysis" that carries the same trade to the
-  league's build mode through the existing proposal address. A signed-out
-  reader gets the sign-in line in its place, because Trade Ideas is a locked
-  page. A reader can always choose "No league" to return to open mode.
-  **OWNER CHECK:** this is the spec author's reading of D14 for a signed-out
-  reader. Confirm it with the owner before building this task.
+  rosters before the rate-limit slot is claimed. The full Signal Check
+  report is shown to everyone, signed in or not. A reader can always choose
+  "No league" to return to open mode.
+  Owner decision 2026-12-21: the league analysis stays a locked feature.
+  Under the Signal Check report:
+  - A signed-in reader gets a link "See the full league analysis" that
+    carries the same trade to the league's build mode through the existing
+    proposal address.
+  - A signed-out reader gets a notice in the same design as the redesigned
+    sign-in notice (CK-T211), built for this spot and not a bare line: a
+    small label "Free account needed", a heading "The full analysis of this
+    trade in {league name}", three ruled rows saying what the league
+    analysis adds (written from what the build mode really shows), and the
+    two buttons "Create a free account" and "Sign in". Signing in or
+    creating the account returns the reader straight to the league's build
+    mode with this exact trade already built and analyzed: the return path
+    is the proposal address from `lib/trade-impact/proposal-url.ts` with
+    `?username=` kept, passed through the same return-path handling the
+    locked pages use. The reader never rebuilds the trade. Test the round
+    trip in a browser for both buttons, and confirm the return path accepts
+    only a same-site league address.
 - **CK-T257** The league result. League analysis first, as today. Under it,
   the full Signal Check report (verdict, margin graph, per-asset rows) in a
   disclosure with `aria-expanded` and `aria-controls`, built from the grade
@@ -1534,8 +1548,7 @@ begins.
 > built. Build Stage 2B (Part 8B, decision D14), following Parts 0, 3, 4, 5,
 > 11, 12, 14 and 15 exactly. Do CK-T250 first and edit nothing until its note
 > is written. Before you edit anything, run the gate and the Part 4 baseline
-> checks again and record them. Ask me about the OWNER CHECK in CK-T256
-> before you build that task, and carry on with the others meanwhile. With
+> checks again and record them. With
 > cockpit.oneBuilder off, the trade calculator and the Trade Ideas build mode
 > must behave exactly as they do now: prove it. When Stage 2B is done, run
 > the gate, everything in Part 4 and the review agents, fix what they find,
