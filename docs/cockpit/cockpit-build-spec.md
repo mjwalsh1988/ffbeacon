@@ -271,7 +271,9 @@ state renders the cockpit home. The hint alone never renders member content.
 **D6. No redirect for a one-league member.** The artifact said a member in one
 league lands inside it. That would need the Sleeper call to finish before the
 page can answer, and a failed call would strand the home page. The cockpit
-home shows the one league with its job links instead. OWNER CHECK.
+home shows the one league with its job links instead. Confirmed by the owner
+on 2026-12-20: a member in one league lands on the home page like a member in
+many, with no redirect.
 
 **D7. Current league for members only.** One new nullable column,
 `user_preferences.current_sleeper_league_id text`, digits only. It is a hint:
