@@ -1305,25 +1305,6 @@ what was done, and whether the owner has seen it.
   click or navigation guard was found on those pages, and next.config has
   none. Next is 15.5.25. Plain anchors are used there. Other same-path Links
   (/rankings/community tabs, waiver wire board rail) were not seen failing.
-- 2026-12-20, follow-up, fixed. The bookmark bar setting fault above was
-  real: column-level grants (migration 0133) never covered the column that
-  migration 0279 added. Migration 0389 grants INSERT and UPDATE on
-  `bookmarks_bar_enabled` to `authenticated` only. Checked under rollback:
-  own row updates, `current_sleeper_league_id` stays denied, anon denied.
-- 2026-12-20, follow-up, no change. The phone tab bar labels appear twice in
-  raw HTML because the root layout's Suspense fallback is the plain bar and
-  the resolved copy streams in a hidden element. Only one bar is visible or
-  announced. Reading the auth cookie in the layout to skip the slot would
-  make every route dynamic, so it was not done.
-- 2026-12-20, follow-up, not determined. "FF Beacon" appears twice fewer in
-  the raw HTML of six tool pages than in the copies saved before Stage 1. No
-  source change removes the words on those pages. Treated as a difference in
-  the saved copies, not a loss.
-- 2026-12-20, follow-up, not proven. A next/link Link to the same path with
-  only search params changed did nothing in a production build twice. No
-  click or navigation guard was found on those pages, and next.config has
-  none. Next is 15.5.25. Plain anchors are used there. Other same-path Links
-  (/rankings/community tabs, waiver wire board rail) were not seen failing.
 - 2026-12-20, CK-T101 follow-up, resolved. The three-line hand patch to
   `lib/database.types.ts` was replaced by a true regeneration with the
   current generator, byte-identical on a second run. With the owner's
