@@ -177,7 +177,6 @@ export default async function FreeAgentFinderPage() {
       syncedCount = await countSyncedLeagues(supabase, leagueIds);
     }
   }
-  const rosterMatchName = handle?.displayName ?? handle?.username ?? null;
   const ready = Boolean(sleeperUserId) && !leaguesFailed;
 
   const jsonLd = [
@@ -263,7 +262,12 @@ export default async function FreeAgentFinderPage() {
                       sleeperLeagueIds={leagueIds}
                       sleeperUserId={sleeperUserId}
                       syncedLeagueCount={syncedCount}
-                      sleeperUsername={rosterMatchName}
+                      // Null on purpose (CK-T115). Only a reader with a saved
+                      // handle reaches these links, and a saved reader browses
+                      // on clean URLs: the league page finds their roster from
+                      // the saved handle. A display name here would turn them
+                      // into a visitor following somebody's link.
+                      sleeperUsername={null}
                     />
                   </section>
                 )}

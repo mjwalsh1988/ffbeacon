@@ -34,7 +34,7 @@ import {
   resolveHandleGate,
   resolveSleeperViewer,
 } from "./resolve";
-import type { SavedSleeperHandle } from "./types";
+import { viewerLinkUsername, type SavedSleeperHandle } from "./types";
 
 const mockGetSleeperUser = vi.mocked(getSleeperUser);
 
@@ -159,6 +159,45 @@ describe("resolveSleeperViewer", () => {
     const viewer = await resolveSleeperViewer(client, "beaconmike");
     expect(viewer?.source).toBe("url");
     expect(viewer?.sleeperUserId).toBe("111");
+  });
+
+  // CK-T115 (M6), the finding on record. A league link that carries the saved
+  // reader's DISPLAY NAME as ?username= turns that reader into a visitor
+  // following somebody's link whenever the display name is not the username.
+  it("treats a saved reader whose link carries their display name as a link visitor with no Sleeper id", async () => {
+    const { client } = stubClient({
+      user: { id: "u1" },
+      settings: {
+        username: "beaconmike",
+        sleeper_user_id: "111",
+        sleeper_display_name: "Beacon Mike",
+      },
+    });
+    const viewer = await resolveSleeperViewer(client, "Beacon Mike");
+    expect(viewer).toEqual({
+      username: "Beacon Mike",
+      sleeperUserId: null,
+      displayName: null,
+      avatar: null,
+      source: "url",
+    });
+    // So every further league link carries the handle again.
+    expect(viewerLinkUsername(viewer)).toBe("Beacon Mike");
+  });
+
+  it("gives the same saved reader their id and a clean link on a clean URL", async () => {
+    const { client } = stubClient({
+      user: { id: "u1" },
+      settings: {
+        username: "beaconmike",
+        sleeper_user_id: "111",
+        sleeper_display_name: "Beacon Mike",
+      },
+    });
+    const viewer = await resolveSleeperViewer(client, undefined);
+    expect(viewer?.source).toBe("saved");
+    expect(viewer?.sleeperUserId).toBe("111");
+    expect(viewerLinkUsername(viewer)).toBeNull();
   });
 
   it("falls back to the saved handle with no param", async () => {

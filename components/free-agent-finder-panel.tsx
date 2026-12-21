@@ -20,6 +20,7 @@ import {
   type FreeAgentReport,
 } from "@/lib/free-agent-finder";
 import type { SearchablePlayer } from "@/lib/ranking-boards";
+import { freeAgentLeagueHref } from "@/lib/free-agent-league-href";
 import { NO_ACTIVE_OPTION, nextComboboxIndex } from "@/lib/keyboard-navigation";
 
 /**
@@ -710,10 +711,11 @@ function LeagueRow({
   playerName: string;
   sleeperUsername: string | null;
 }) {
-  const params = new URLSearchParams();
-  if (sleeperUsername) params.set("username", sleeperUsername);
-  params.set("name", league.leagueName);
-  const href = `/leagues/${league.sleeperLeagueId}?${params.toString()}`;
+  const href = freeAgentLeagueHref(
+    league.sleeperLeagueId,
+    league.leagueName,
+    sleeperUsername,
+  );
 
   const holder = league.isYours
     ? "on your team"
