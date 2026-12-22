@@ -82,7 +82,7 @@ const LAYOUT_2026_09_14 = {
  */
 const LAYOUT_TODAY = {
   ...LAYOUT_2026_09_14,
-  cockpit: { memberHome: false, leagueJobs: false, draftTab: false },
+  cockpit: { memberHome: false, leagueJobs: false, draftTab: false, oneBuilder: false },
   toolsPage: { toolOrder: SHIPPED_ORDER },
   homepage: {
     // Team Blueprint plan 20.2: the homepage strip, on by default.
@@ -321,6 +321,7 @@ describe("cockpit switches", () => {
       memberHome: false,
       leagueJobs: false,
       draftTab: false,
+      oneBuilder: false,
     });
   });
 
@@ -329,6 +330,7 @@ describe("cockpit switches", () => {
       memberHome: false,
       leagueJobs: false,
       draftTab: false,
+      oneBuilder: false,
     });
     expect(mergeSiteLayout({ homepage: { cards: [] } }).cockpit).toEqual(
       DEFAULT_SITE_LAYOUT.cockpit,
@@ -340,11 +342,13 @@ describe("cockpit switches", () => {
       memberHome: true,
       leagueJobs: false,
       draftTab: false,
+      oneBuilder: false,
     });
     expect(mergeSiteLayout({ cockpit: { draftTab: true, leagueJobs: true } }).cockpit).toEqual({
       memberHome: false,
       leagueJobs: true,
       draftTab: true,
+      oneBuilder: false,
     });
   });
 
@@ -359,7 +363,7 @@ describe("cockpit switches", () => {
 
   it("pass the strict validation on and off", () => {
     const on = clone(DEFAULT_SITE_LAYOUT);
-    on.cockpit = { memberHome: true, leagueJobs: true, draftTab: true };
+    on.cockpit = { memberHome: true, leagueJobs: true, draftTab: true, oneBuilder: true };
     expect(validateSiteLayout(on)).toEqual({ ok: true, settings: on });
     expect(validateSiteLayout(clone(DEFAULT_SITE_LAYOUT)).ok).toBe(true);
   });
@@ -388,5 +392,34 @@ describe("cockpit switches", () => {
     const extraResult = validateSiteLayout(extra);
     expect(extraResult.ok).toBe(false);
     if (!extraResult.ok) expect(extraResult.error).toMatch(/^Cockpit switches:/);
+  });
+});
+
+describe("the one trade builder switch", () => {
+  it("is off in the defaults", () => {
+    expect(DEFAULT_SITE_LAYOUT.cockpit.oneBuilder).toBe(false);
+  });
+
+  it("keeps a stored on through the merge and the strict validation", () => {
+    expect(mergeSiteLayout({ cockpit: { oneBuilder: true } }).cockpit.oneBuilder).toBe(true);
+    const on = clone(DEFAULT_SITE_LAYOUT);
+    on.cockpit.oneBuilder = true;
+    expect(validateSiteLayout(on)).toEqual({ ok: true, settings: on });
+  });
+
+  it("reads as off for a cached object holding only the three older switches", () => {
+    const old = { cockpit: { memberHome: true, leagueJobs: true, draftTab: true } };
+    expect(mergeSiteLayout(old).cockpit.oneBuilder).toBe(false);
+  });
+
+  it("turns nothing on, and is refused on save, when not a boolean", () => {
+    for (const bad of ["true", 1, null, {}, []]) {
+      expect(mergeSiteLayout({ cockpit: { oneBuilder: bad } }).cockpit.oneBuilder).toBe(false);
+    }
+    const notBoolean = clone(DEFAULT_SITE_LAYOUT) as unknown as { cockpit: Record<string, unknown> };
+    notBoolean.cockpit.oneBuilder = "true";
+    const result = validateSiteLayout(notBoolean);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toMatch(/^Cockpit switches:/);
   });
 });

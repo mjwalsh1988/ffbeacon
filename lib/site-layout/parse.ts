@@ -121,6 +121,7 @@ export function mergeSiteLayout(raw: unknown): SiteLayoutSettings {
       memberHome: cockpitSwitch("memberHome"),
       leagueJobs: cockpitSwitch("leagueJobs"),
       draftTab: cockpitSwitch("draftTab"),
+      oneBuilder: cockpitSwitch("oneBuilder"),
     },
   };
 }
@@ -155,6 +156,7 @@ const strictSchema = z.strictObject({
     memberHome: z.boolean(),
     leagueJobs: z.boolean(),
     draftTab: z.boolean(),
+    oneBuilder: z.boolean(),
   }),
 });
 
@@ -168,6 +170,7 @@ const LIST_NAMES: Record<string, string> = {
   "cockpit.memberHome": "Cockpit switches",
   "cockpit.leagueJobs": "Cockpit switches",
   "cockpit.draftTab": "Cockpit switches",
+  "cockpit.oneBuilder": "Cockpit switches",
 };
 
 function listName(path: ReadonlyArray<PropertyKey>): string {

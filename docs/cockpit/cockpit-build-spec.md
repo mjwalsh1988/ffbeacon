@@ -2002,6 +2002,19 @@ what was done, and whether the owner has seen it.
     username box and a league list for a signed-out reader. It reuses the
     existing username form, the shared league list core and the on-demand sync
     core the FAAB tool uses. No second copy of any of them is written.
+- 2026-12-21, Stage 2B, session 2, CK-T251: an owner-approved exception to G3.
+  Adding `oneBuilder` made five existing cases in
+  `lib/site-layout/parse.test.ts` fail, because each asserts the whole cockpit
+  object with exactly three keys (the `LAYOUT_TODAY` fixture, "are all off in
+  the defaults", "read as all off for a stored row written before they
+  existed", "keep a stored on, one switch at a time" and "pass the strict
+  validation on and off"). G3 says existing cases are not edited. The owner
+  approved, in chat, adding the `oneBuilder` key to the cockpit objects in
+  those five cases and nothing else. No assertion was removed or loosened.
+  Cache check for the outage rule: the `unstable_cache` key in
+  `lib/site-layout/settings.ts` is now `shape-3`, and the cached value still
+  passes through `mergeSiteLayout` before any page reads it, so an object
+  cached by older code reads `oneBuilder` as false; a new parse case pins that.
 
 ---
 

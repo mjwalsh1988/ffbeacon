@@ -18951,3 +18951,9 @@ CK Stage 2B session 2 baseline (2026-12-21, main at b884a87, before any code edi
      | Sleeper calls (server not restarted between journeys): trade calculator open 0 in all three states; Signal Check run 0; import open 1 with a handle (league list), 0 without; load league 1; pick a trade 1. Trade Ideas signed out 0. With handle: ideas 2 (league list, NFL state); ?mode=build 1 (league list); choose a team 0; evaluate 1 to 2 (league list, NFL state); first ?mode=build of Brooklyn 99 4 (league list and matchups 15, 16, 17). No handle: ideas 4 (NFL state, matchups 15 to 17), ?mode=build 0.
      | rows written and deleted: four signal_check_analyses rows (share ids 3e66f3e8, 02a5fe23, 4c3c8ceb, c94c3eb2); table back to 8. The owner's five saved-handle keys were removed by SQL and put back, equal to the snapshot; preferences updated_at unchanged; session cookies restored.
      | not verified: function checks at exactly 1280; the viewer's-team marker on Trade Ideas beyond the send side carrying the team name; layout in the signed-out and no-handle states.
+CK-T251 | completed | Cockpit Stage 2B: the cockpit.oneBuilder switch, default off
+     | files: lib/site-layout/default-settings.ts, parse.ts, settings.ts, parse.test.ts. The admin form needed no edit because it maps COCKPIT_SWITCH_KEYS.
+     | behavior: default false, admin label "One trade builder", nothing reads it yet.
+     | cache: unstable_cache key shape-2 to shape-3; the cached value is merged after the read (settings.ts 117 to 121), so an object cached by older code reads oneBuilder as false.
+     | tests: lib/site-layout 2 files, 42 tests passed; four new cases; five existing cases gained the oneBuilder key by owner approval (Part 16), none removed or loosened.
+     | verified: typecheck and the site-layout tests pass; eslint on lib/site-layout is clean. The full lint run is taken with CK-T252, whose test files were being written in the same tree at the time.
