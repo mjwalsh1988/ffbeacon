@@ -1,0 +1,141 @@
+"use client";
+
+import { useId } from "react";
+import { AlsoFreeAnswer, type AlsoFreeState } from "./also-free-answer";
+import type { FaabPlayer } from "./player-combobox";
+
+export const WAIVER_TABLE_ROWS = 10;
+
+const COLUMNS = ["Player", "Position and team", "Rank", "Bid", "Also free in"];
+
+// On a phone each row stacks into a block. The "!" beats .ss-table's cell rules.
+const CELL = "align-top max-sm:block max-sm:!border-0 max-sm:!py-1 max-sm:!pr-0";
+
+/**
+ * The first ten free agents the FAAB action returns, in its order (CK-T420).
+ * A bid is priced only when asked for: each one is a full evaluation.
+ *
+ * The roles repeat what the elements already say because the phone layout sets
+ * display: block, which drops table semantics in some browsers.
+ */
+export function WaiversFreeAgentTable({
+  players,
+  headlines,
+  failedId,
+  alsoFree,
+  pricing,
+  onPrice,
+}: {
+  players: FaabPlayer[];
+  /** The report's headline for each player priced so far, by Sleeper id. */
+  headlines: Readonly<Record<string, string>>;
+  /** The player whose last pricing failed. */
+  failedId: string | null;
+  alsoFree: Readonly<Record<string, AlsoFreeState>>;
+  pricing: boolean;
+  onPrice: (player: FaabPlayer) => void;
+}) {
+  const headingId = `${useId()}-free-agents`;
+  const rows = players.slice(0, WAIVER_TABLE_ROWS);
+  if (rows.length === 0) return null;
+
+  return (
+    <section aria-labelledby={headingId} className="border-t border-line pt-6">
+      <h3 id={headingId} className="ss-display text-[28px] text-ink">
+        Top free agents
+      </h3>
+      <table role="table" className="ss-table mt-3 max-sm:block">
+        <caption className="sr-only">
+          The first {rows.length} free agents in this league, in board rank order.
+        </caption>
+        {/* eslint-disable-next-line jsx-a11y/no-redundant-roles -- stated so the stacked phone layout keeps its table semantics */}
+        <thead role="rowgroup" className="max-sm:sr-only">
+          <tr role="row">
+            {COLUMNS.map((column) => (
+              <th key={column} role="columnheader" scope="col">
+                {column}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        {/* eslint-disable-next-line jsx-a11y/no-redundant-roles -- stated so the stacked phone layout keeps its table semantics */}
+        <tbody role="rowgroup" className="max-sm:block">
+          {rows.map((p) => {
+            const id = p.sleeper_id;
+            const headline = id ? headlines[id] : undefined;
+            const state = id ? alsoFree[id] : undefined;
+            // One per column after the player, in COLUMNS order.
+            const cells = [
+              {
+                tone: "text-ink-muted",
+                content: `${p.position}, ${p.team ?? "no team"}`,
+              },
+              {
+                tone: "ss-fig text-ink-muted",
+                content: (
+                  <>
+                    <span className="sm:hidden">Rank </span>
+                    {p.unranked ? "Not ranked" : p.overall_rank}
+                  </>
+                ),
+              },
+              {
+                tone: "",
+                content: (
+                  <>
+                    {id ? (
+                      // aria-disabled, so the button keeps focus while it prices.
+                      <button
+                        type="button"
+                        aria-disabled={pricing}
+                        onClick={() => onPrice(p)}
+                        className="ss-btn ss-btn-sm min-h-11"
+                      >
+                        Price a bid for {p.name}
+                      </button>
+                    ) : (
+                      <span className="text-ink-muted">No Sleeper match, so no bid</span>
+                    )}
+                    {headline && <p className="mt-2 text-ink">{headline}</p>}
+                    {id && failedId === id && (
+                      <p className="mt-2 text-signal-danger">
+                        Not priced. The reason is above this table.
+                      </p>
+                    )}
+                  </>
+                ),
+              },
+              {
+                tone: "text-ink-muted",
+                content: state ? (
+                  <AlsoFreeAnswer state={state} playerName={p.name} />
+                ) : id ? (
+                  "Price a bid to check your other leagues"
+                ) : (
+                  "Not checked"
+                ),
+              },
+            ];
+            return (
+              <tr
+                key={p.slug}
+                role="row"
+                className="max-sm:block max-sm:border-b max-sm:border-line-soft max-sm:py-3"
+              >
+                <th role="rowheader" scope="row" className={`${CELL} font-bold text-ink`}>
+                  {p.name}
+                </th>
+                {cells.map((cell, column) => (
+                  // eslint-disable-next-line jsx-a11y/no-interactive-element-to-noninteractive-role -- stated so the stacked phone layout keeps its table semantics
+                  <td key={COLUMNS[column + 1]} role="cell" className={`${CELL} ${cell.tone}`}>
+                    {cell.content}
+                  </td>
+                ))}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </section>
+  );
+}

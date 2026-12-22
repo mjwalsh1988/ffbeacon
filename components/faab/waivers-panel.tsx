@@ -2,9 +2,15 @@
 
 import { useCallback, useEffect, useId, useMemo, useState, useTransition } from "react";
 import { Calculator, Loader2 } from "lucide-react";
-import { loadWaiverFreeAgents, priceWaiverBid } from "@/app/actions/waivers";
+import {
+  findAlsoFreeLeagues,
+  loadWaiverFreeAgents,
+  priceWaiverBid,
+  type AlsoFreeResult,
+} from "@/app/actions/waivers";
 import { trackEvent } from "@/lib/analytics";
 import type { GoalKey, LeagueFaabReport } from "@/lib/faab/types";
+import { AlsoFreeAnswer, alsoFreeSentence, type AlsoFreeState } from "./also-free-answer";
 import { BidResult, viewFromLeagueReport } from "./bid-result";
 import { analyticsBid, liveMessage } from "./bid-view";
 import type { FaabPlayer } from "./player-combobox";
@@ -12,6 +18,7 @@ import {
   WaiversFreeAgentField,
   type WaiversFreeAgentList,
 } from "./waivers-free-agent-field";
+import { WAIVER_TABLE_ROWS, WaiversFreeAgentTable } from "./waivers-free-agent-table";
 import { waiverBidRequest, waiverFreeAgentRequest } from "@/lib/league-waivers/requests";
 
 /**
@@ -23,6 +30,9 @@ import { waiverBidRequest, waiverFreeAgentRequest } from "@/lib/league-waivers/r
  * the bid and the result card are the calculator's own pieces, with the same
  * words, and the answer is announced through one polite live region the way
  * the calculator's league panel does it.
+ *
+ * Under them, the first ten free agents with a bid priced on request, and for
+ * whichever player is priced, the reader's other leagues where they are free.
  */
 export function WaiversPanel({
   sleeperLeagueId,
@@ -50,6 +60,11 @@ export function WaiversPanel({
   const [bidError, setBidError] = useState<string | null>(null);
   const [goal, setGoal] = useState<GoalKey | null>(null);
   const [announcement, setAnnouncement] = useState<string | null>(null);
+  // All three are keyed by Sleeper id.
+  const [headlines, setHeadlines] = useState<Record<string, string>>({});
+  const [alsoFree, setAlsoFree] = useState<Record<string, AlsoFreeState>>({});
+  const [pricedId, setPricedId] = useState<string | null>(null);
+  const [failedId, setFailedId] = useState<string | null>(null);
 
   // One list per page view. The free agent action claims its own rate-limit
   // slot, so this runs once on mount and never on a re-render.
@@ -76,31 +91,85 @@ export function WaiversPanel({
     };
   }, [sleeperLeagueId, formatSlug, sourceSlug]);
 
+  // Stored rosters only, after the bid, so the bid never waits on it.
+  const lookUpAlsoFree = useCallback(
+    async (playerId: string, playerName: string) => {
+      const known = alsoFree[playerId];
+      if (known?.status === "done" && known.result.ok) return;
+      setAlsoFree((all) => ({ ...all, [playerId]: { status: "loading" } }));
+      let result: AlsoFreeResult;
+      try {
+        result = await findAlsoFreeLeagues({ sleeperLeagueId, playerId });
+      } catch {
+        result = { ok: false, error: "Something went wrong checking your other leagues. Try again." };
+      }
+      setAlsoFree((all) => ({ ...all, [playerId]: { status: "done", result } }));
+      setAnnouncement(alsoFreeSentence(result, playerName));
+    },
+    [alsoFree, sleeperLeagueId],
+  );
+
+  const priceFor = useCallback(
+    (playerId: string, playerName: string) => {
+      setBidError(null);
+      setFailedId(null);
+      setAnnouncement(null);
+      startPricing(async () => {
+        const result = await priceWaiverBid(
+          waiverBidRequest({ sleeperLeagueId, formatSlug, sourceSlug }, playerId),
+        );
+        if (!result.ok) {
+          setBidError(result.error);
+          setFailedId(playerId);
+          setReport(null);
+          return;
+        }
+        trackEvent("tool_use", { tool: "faab" });
+        trackEvent("faab_result", {
+          mode: "league",
+          league_kind: result.report.leagueKind,
+          goal: result.report.ladder.goal,
+          ...analyticsBid(result.report.ladder, result.report.ladder.goal),
+        });
+        setGoal(null);
+        setReport(result.report);
+        setPricedId(playerId);
+        setHeadlines((all) => ({ ...all, [playerId]: result.report.headline }));
+        void lookUpAlsoFree(playerId, playerName);
+      });
+    },
+    [sleeperLeagueId, formatSlug, sourceSlug, lookUpAlsoFree],
+  );
+
   const priceOne = useCallback(() => {
     if (pricing || !player?.sleeper_id) return;
-    const playerId = player.sleeper_id;
+    priceFor(player.sleeper_id, player.name);
+  }, [pricing, player, priceFor]);
+
+  const pickPlayer = useCallback((p: FaabPlayer | null) => {
+    setPlayer(p);
+    setQuery(p ? p.name : "");
+    setReport(null);
     setBidError(null);
+    setFailedId(null);
     setAnnouncement(null);
-    startPricing(async () => {
-      const result = await priceWaiverBid(
-        waiverBidRequest({ sleeperLeagueId, formatSlug, sourceSlug }, playerId),
-      );
-      if (!result.ok) {
-        setBidError(result.error);
-        setReport(null);
-        return;
-      }
-      trackEvent("tool_use", { tool: "faab" });
-      trackEvent("faab_result", {
-        mode: "league",
-        league_kind: result.report.leagueKind,
-        goal: result.report.ladder.goal,
-        ...analyticsBid(result.report.ladder, result.report.ladder.goal),
-      });
-      setGoal(null);
-      setReport(result.report);
-    });
-  }, [pricing, player, sleeperLeagueId, formatSlug, sourceSlug]);
+  }, []);
+
+  // A table row prices the same way the picker does, and fills the picker.
+  const priceRow = useCallback(
+    (p: FaabPlayer) => {
+      if (pricing || !p.sleeper_id) return;
+      pickPlayer(p);
+      priceFor(p.sleeper_id, p.name);
+    },
+    [pricing, pickPlayer, priceFor],
+  );
+
+  // A priced player outside the table has no cell, so the answer sits with the result.
+  const pricedState = pricedId ? alsoFree[pricedId] : undefined;
+  const pricedInTable = list?.players
+    .slice(0, WAIVER_TABLE_ROWS)
+    .some((p) => p.sleeper_id === pricedId);
 
   const view = useMemo(() => (report ? viewFromLeagueReport(report) : null), [report]);
   const activeGoal: GoalKey | null = goal ?? report?.goalDefault ?? null;
@@ -127,12 +196,7 @@ export function WaiversPanel({
           query={query}
           onQueryChange={setQuery}
           selected={player}
-          onSelect={(p) => {
-            setPlayer(p);
-            setQuery(p ? p.name : "");
-            setReport(null);
-            setBidError(null);
-          }}
+          onSelect={pickPlayer}
           formatName={formatName}
         />
         {list && (
@@ -194,7 +258,23 @@ export function WaiversPanel({
             onGoalChange={changeGoal}
             onAnnounce={setAnnouncement}
           />
+          {pricedState && !pricedInTable && (
+            <div className="border-t border-line pt-3 text-base leading-normal text-ink-muted">
+              <AlsoFreeAnswer state={pricedState} playerName={report.player.name} />
+            </div>
+          )}
         </div>
+      )}
+
+      {list && (
+        <WaiversFreeAgentTable
+          players={list.players}
+          headlines={headlines}
+          failedId={failedId}
+          alsoFree={alsoFree}
+          pricing={pricing}
+          onPrice={priceRow}
+        />
       )}
     </div>
   );

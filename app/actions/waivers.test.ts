@@ -40,6 +40,24 @@ const runLeagueBid = vi.fn(async (input: unknown) => {
   return { ok: true as const, report: {} as never };
 });
 
+const queries: { table: string; filters: unknown[][] }[] = [];
+let ownedRosters: { league_id: string }[] = [];
+let otherLeagues: { sleeper_league_id: string }[] = [];
+const loadSavedSleeperHandle = vi.fn(async (): Promise<{ sleeperUserId: string | null } | null> => {
+  calls.push("handle");
+  return { sleeperUserId: "u-me" };
+});
+const findFreeAgentLeagues = vi.fn(async (client: unknown, input: unknown) => {
+  void client;
+  void input;
+  return {
+    leagues: [
+      { sleeperLeagueId: "222", leagueName: "Open League", isFreeAgent: true },
+      { sleeperLeagueId: "333", leagueName: "Taken League", isFreeAgent: false },
+    ],
+  };
+});
+
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/league-reader", () => ({ leagueReaderId: () => leagueReaderId() }));
 vi.mock("@/lib/rate-limit-claim", () => ({
@@ -48,6 +66,10 @@ vi.mock("@/lib/rate-limit-claim", () => ({
 vi.mock("@/lib/site-layout/settings", () => ({ loadSiteLayout: () => loadSiteLayout() }));
 vi.mock("@/lib/sleeper-handle/resolve", () => ({
   resolveSleeperViewer: () => resolveSleeperViewer(),
+  loadSavedSleeperHandle: () => loadSavedSleeperHandle(),
+}));
+vi.mock("@/lib/free-agent-finder", () => ({
+  findFreeAgentLeagues: (client: unknown, input: unknown) => findFreeAgentLeagues(client, input),
 }));
 vi.mock("@/lib/league-positional-war-data", () => ({
   loadViewerCandidates: () => loadViewerCandidates(),
@@ -55,8 +77,25 @@ vi.mock("@/lib/league-positional-war-data", () => ({
 vi.mock("@/lib/faab/settings", () => ({
   loadFaabSettings: async () => ({ userDefaults: { defaultNeed: "medium" } }),
 }));
+/** One chainable, awaitable query per table, recording its filters. */
+function query(table: string) {
+  const filters: unknown[][] = [];
+  queries.push({ table, filters });
+  const chain = {
+    select: () => chain,
+    order: () => chain,
+    range: () => chain,
+    eq: (...args: unknown[]) => (filters.push(["eq", ...args]), chain),
+    neq: (...args: unknown[]) => (filters.push(["neq", ...args]), chain),
+    in: (...args: unknown[]) => (filters.push(["in", ...args]), chain),
+    maybeSingle: async () => ({ data: { season: 2026 }, error: null }),
+    then: (resolve: (value: unknown) => unknown) =>
+      resolve({ data: table === "rosters" ? ownedRosters : otherLeagues, error: null }),
+  };
+  return chain;
+}
 vi.mock("@/lib/supabase/server", () => ({
-  createClient: async () => ({}),
+  createClient: async () => ({ from: (table: string) => query(table) }),
   createAdminClient: () => ({
     from: () => ({
       select: () => ({
@@ -70,7 +109,7 @@ vi.mock("@/app/tools/faab/actions", () => ({
   runLeagueBid: (input: unknown) => runLeagueBid(input),
 }));
 
-import { loadWaiverFreeAgents, priceWaiverBid } from "./waivers";
+import { findAlsoFreeLeagues, loadWaiverFreeAgents, priceWaiverBid } from "./waivers";
 
 const BID = { sleeperLeagueId: "123456", playerId: "4046", sourceSlug: "ffbeacon" };
 const LIST = { sleeperLeagueId: "123456", formatSlug: "redraft-1qb-ppr", sourceSlug: "ffbeacon" };
@@ -211,5 +250,69 @@ describe("loadWaiverFreeAgents", () => {
     expect(result.ok).toBe(true);
     expect(fetchLeagueFreeAgents.mock.calls[0][0]).toEqual(LIST);
     expect(runLeagueBid).not.toHaveBeenCalled();
+  });
+});
+
+describe("findAlsoFreeLeagues", () => {
+  const ASK = { sleeperLeagueId: "123456", playerId: "4046" };
+
+  beforeEach(() => {
+    queries.length = 0;
+    ownedRosters = [{ league_id: "row-1" }, { league_id: "row-2" }, { league_id: "row-3" }];
+    otherLeagues = [{ sleeper_league_id: "222" }, { sleeper_league_id: "333" }];
+  });
+
+  it("validates before it reads the session", async () => {
+    expect((await findAlsoFreeLeagues({ ...ASK, sleeperLeagueId: "x" })).ok).toBe(false);
+    expect((await findAlsoFreeLeagues({ ...ASK, playerId: "no spaces!" })).ok).toBe(false);
+    expect(calls).toEqual([]);
+  });
+
+  it("reads nothing for a signed-out reader, a switch that is off or a refused slot", async () => {
+    leagueReaderId.mockResolvedValueOnce(null);
+    expect((await findAlsoFreeLeagues(ASK)).ok).toBe(false);
+    loadSiteLayout.mockResolvedValueOnce({ cockpit: { leagueJobs: false } });
+    expect((await findAlsoFreeLeagues(ASK)).ok).toBe(false);
+    claimRateLimitSlot.mockResolvedValueOnce(false);
+    expect((await findAlsoFreeLeagues(ASK)).ok).toBe(false);
+    expect(loadSavedSleeperHandle).not.toHaveBeenCalled();
+    expect(queries).toEqual([]);
+    expect(findFreeAgentLeagues).not.toHaveBeenCalled();
+  });
+
+  it("searches the stored leagues of this season that the saved id owns a roster in", async () => {
+    expect(await findAlsoFreeLeagues(ASK)).toEqual({
+      ok: true,
+      free: [{ sleeperLeagueId: "222", name: "Open League" }],
+      checked: 2,
+    });
+    expect(calls).toEqual(["session", "slot", "handle"]);
+    expect(queries[1].filters).toContainEqual(["eq", "owner_user_id", "u-me"]);
+    expect(queries[2].filters).toContainEqual(["eq", "season", 2026]);
+    expect(queries[2].filters).toContainEqual(["neq", "sleeper_league_id", "123456"]);
+    expect(findFreeAgentLeagues.mock.calls[0][1]).toEqual({
+      sleeperPlayerId: "4046",
+      sleeperLeagueIds: ["222", "333"],
+      sleeperUserId: "u-me",
+    });
+    // Stored rows only: the handle is never resolved against Sleeper.
+    expect(resolveSleeperViewer).not.toHaveBeenCalled();
+  });
+
+  it("says nothing was checked when we hold no other league", async () => {
+    ownedRosters = [];
+    expect(await findAlsoFreeLeagues(ASK)).toEqual({ ok: true, free: [], checked: 0 });
+    expect(findFreeAgentLeagues).not.toHaveBeenCalled();
+  });
+
+  it("refuses a reader with no saved Sleeper id", async () => {
+    loadSavedSleeperHandle.mockResolvedValueOnce({ sleeperUserId: null });
+    expect((await findAlsoFreeLeagues(ASK)).ok).toBe(false);
+    expect(queries).toEqual([]);
+  });
+
+  it("reports an unanswered search as a failure, never as not free", async () => {
+    findFreeAgentLeagues.mockResolvedValueOnce({ leagues: [] });
+    expect((await findAlsoFreeLeagues(ASK)).ok).toBe(false);
   });
 });

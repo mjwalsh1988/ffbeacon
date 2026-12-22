@@ -1,9 +1,10 @@
 "use server";
 
 /**
- * The Waivers page's two actions (/leagues/[id]/waivers, cockpit CK-T231).
+ * The Waivers page's actions (/leagues/[id]/waivers, cockpit CK-T231 and
+ * CK-T421).
  *
- * Both hand off to the standalone FAAB calculator's own actions
+ * The list and the bid hand off to the standalone FAAB calculator's own actions
  * (app/tools/faab/actions.ts), so the free agent list and the bid are the
  * numbers /tools/faab gives for the same league, roster and player: the same
  * validation, the same rate-limit buckets claimed by those actions, the same
@@ -21,13 +22,18 @@
  *   4. the reader's saved handle, the league row and the derived roster;
  *   5. the calculator's action, with the derived roster.
  * Every failure is a typed result with words. Nothing throws to the page.
+ *
+ * "Also free in" (findAlsoFreeLeagues) keeps steps 1 to 3, then reads STORED
+ * rosters only: no Sleeper request and no league sync.
  */
 
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { leagueReaderId } from "@/lib/league-reader";
 import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
 import { loadSiteLayout } from "@/lib/site-layout/settings";
-import { resolveSleeperViewer } from "@/lib/sleeper-handle/resolve";
+import { loadSavedSleeperHandle, resolveSleeperViewer } from "@/lib/sleeper-handle/resolve";
+import { findFreeAgentLeagues } from "@/lib/free-agent-finder";
+import { fetchAllRows, fetchAllRowsInChunks } from "@/lib/supabase/fetch-all";
 import { loadViewerCandidates } from "@/lib/league-positional-war-data";
 import { matchViewerRoster } from "@/lib/league-viewer";
 import { loadFaabSettings } from "@/lib/faab/settings";
@@ -56,29 +62,36 @@ function readSlug(value: unknown): string | null | false {
   return SLUG_PATTERN.test(slug) ? slug : false;
 }
 
+/** Steps 2 and 3: a signed-in reader, the switch on, and one rate limit slot. */
+async function admitReader(signedOutError: string): Promise<Failure | null> {
+  if (!(await leagueReaderId())) {
+    return { ok: false, error: signedOutError };
+  }
+  if (!(await loadSiteLayout()).cockpit.leagueJobs) {
+    return { ok: false, error: "Waivers is not open yet." };
+  }
+  if (
+    !(await claimRateLimitSlot({
+      bucket: "waivers_reader",
+      max: READER_RATE_MAX,
+      windowSeconds: READER_RATE_WINDOW_SECONDS,
+    }))
+  ) {
+    return { ok: false, error: "Slow down a moment and try that again." };
+  }
+  return null;
+}
+
 /**
- * Steps 2 and 3: who is asking, and which roster in this league is theirs.
+ * Who is asking, and which roster in this league is theirs.
  * Returns the derived roster id, or a failure in words.
  */
 async function deriveReaderRoster(
   sleeperLeagueId: string,
 ): Promise<{ ok: true; rosterId: number } | Failure> {
   try {
-    if (!(await leagueReaderId())) {
-      return { ok: false, error: "Sign in to price a bid in this league." };
-    }
-    if (!(await loadSiteLayout()).cockpit.leagueJobs) {
-      return { ok: false, error: "Waivers is not open yet." };
-    }
-    if (
-      !(await claimRateLimitSlot({
-        bucket: "waivers_reader",
-        max: READER_RATE_MAX,
-        windowSeconds: READER_RATE_WINDOW_SECONDS,
-      }))
-    ) {
-      return { ok: false, error: "Slow down a moment and try that again." };
-    }
+    const refused = await admitReader("Sign in to price a bid in this league.");
+    if (refused) return refused;
 
     const supabase = await createClient();
     // The reader's own saved handle only. A `?username=` link names somebody
@@ -190,5 +203,105 @@ export async function priceWaiverBid(input: {
   } catch (err) {
     console.error("[waivers] bid failed", err);
     return { ok: false, error: "Something went wrong pricing that bid. Try again." };
+  }
+}
+
+export type AlsoFreeResult =
+  | {
+      ok: true;
+      /** The reader's other leagues where the player is on no stored roster. */
+      free: { sleeperLeagueId: string; name: string }[];
+      /** How many other leagues were answered. Zero means we hold none. */
+      checked: number;
+    }
+  | Failure;
+
+const ALSO_FREE_ERROR = "Something went wrong checking your other leagues. Try again.";
+
+/**
+ * "Also free in" for one player (CK-T421).
+ *
+ * The other leagues are the ones of this league's season in which a stored
+ * roster is owned by the reader's saved Sleeper id. A league with no stored
+ * rosters cannot appear, so it is never reported as free.
+ */
+export async function findAlsoFreeLeagues(input: {
+  sleeperLeagueId: string;
+  playerId: string;
+}): Promise<AlsoFreeResult> {
+  const sleeperLeagueId = String(input?.sleeperLeagueId ?? "");
+  if (!LEAGUE_ID_PATTERN.test(sleeperLeagueId)) {
+    return { ok: false, error: "Invalid league id" };
+  }
+  const playerId = String(input.playerId ?? "");
+  if (!PLAYER_ID_PATTERN.test(playerId)) {
+    return { ok: false, error: "Invalid player id" };
+  }
+
+  try {
+    const refused = await admitReader("Sign in to check your other leagues.");
+    if (refused) return refused;
+
+    const supabase = await createClient();
+    // The stored id only. Resolving a handle would be a Sleeper request.
+    const sleeperUserId = (await loadSavedSleeperHandle(supabase))?.sleeperUserId;
+    if (!sleeperUserId) {
+      return {
+        ok: false,
+        error: "Save your Sleeper username in your account and we can check your other leagues.",
+      };
+    }
+
+    const { data: league, error: leagueError } = await supabase
+      .from("leagues")
+      .select("season")
+      .eq("sleeper_league_id", sleeperLeagueId)
+      .maybeSingle();
+    if (leagueError) throw new Error(leagueError.message);
+    const season = league?.season;
+    if (season == null) {
+      return { ok: false, error: "We do not hold this league yet. Open its page again in a moment." };
+    }
+
+    const owned = await fetchAllRows("also free in: rosters", (from, to) =>
+      supabase
+        .from("rosters")
+        .select("league_id")
+        .eq("owner_user_id", sleeperUserId)
+        .order("id", { ascending: true })
+        .range(from, to),
+    );
+    const others = await fetchAllRowsInChunks(
+      "also free in: leagues",
+      [...new Set(owned.map((r) => r.league_id))],
+      (chunk, from, to) =>
+        supabase
+          .from("leagues")
+          .select("sleeper_league_id")
+          .in("id", chunk)
+          .eq("season", season)
+          .neq("sleeper_league_id", sleeperLeagueId)
+          .order("id", { ascending: true })
+          .range(from, to),
+    );
+    if (others.length === 0) return { ok: true, free: [], checked: 0 };
+
+    const report = await findFreeAgentLeagues(supabase, {
+      sleeperPlayerId: playerId,
+      sleeperLeagueIds: others.map((l) => l.sleeper_league_id),
+      sleeperUserId,
+    });
+    // Every id above has a stored roster, so no answered league is a failure.
+    if (report.leagues.length === 0) return { ok: false, error: ALSO_FREE_ERROR };
+    return {
+      ok: true,
+      free: report.leagues
+        .filter((l) => l.isFreeAgent)
+        .map((l) => ({ sleeperLeagueId: l.sleeperLeagueId, name: l.leagueName })),
+      checked: report.leagues.length,
+    };
+  } catch (err) {
+    console.error("[waivers] also free in failed", err);
+    return { ok: false, error: ALSO_FREE_ERROR };
   }
 }
