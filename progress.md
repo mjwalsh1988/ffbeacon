@@ -19166,3 +19166,38 @@ CK Stage 3 browser testing and fix (2026-12-22) | completed | Job A passes run, 
      | For the owner (no-touch model code, present with switches off): 0.0 standing in for no games left on Power Pulse, Matchups strength of schedule and Trade Ideas in a playoff league; a projected total for a chopped team; the paid game plan offer above an empty Blueprint; Not yet synced on the league list after a sync; the member home says Week 15 where Lineups and Matchups say 16; League Pulse opens the overview, not the draft room, for a looked-up pre-draft league; signed-out My Beacon sub-pages return to My Beacon.
      | Not verified: a live draft (none exists), a pick arriving over Realtime after the fix, signed in with no saved username, a real screen reader. The fixes were verified by tests and the gate only, not in a browser.
      | Production rows removed after the passes: 3 on_the_clock_ip_budget, 10 on_the_clock_lookup_attempts, 18 rate_limit_hits under the owner's account, 1 manager_pulse_runs. No production switch was changed. Gate on the fix: typecheck clean, lint clean, 767 files and 10240 tests pass, build passes.
+
+CK-T402 | completed | The attention list switch
+     | cockpit.attentionList, default off, label Attention list; site layout cache key raised to shape-4. The admin form needed no edit.
+     | parse.test.ts: five new cases; six existing whole-object expectations gained the key and the made-up unknown key was renamed, no assertion loosened. Same commit as the switch (a hunk split needs an interactive git command). OWNER CHECK: accept or revert the test edits.
+
+CK-T410 | completed | Week summary on the Matchups page
+     | components/cockpit/week-summary.tsx, behind cockpit.leagueJobs for a matched reader, drawn from the board already loaded with the board's own matchup row. Words for no matchup, a chopped league, a week not held and a season whose games are over. No new loader or Sleeper request.
+
+CK-T411 | completed | Compare in Who Should I Start on Lineups swaps
+     | A 44 px link per swap that replaces a player, named with both players. Shown on upcoming and live weeks; defenders get no link (the page's position list has none). OWNER CHECK on both choices.
+
+CK-T420 | completed | Top free agents table on Waivers
+     | First ten in the board's order, a Price a bid button per row, the report headline unchanged, stacked rows on a phone with table roles kept. OWNER CHECK: board rank order, not by fit, and nothing priced until asked.
+
+CK-T421 | completed | Also free in, from stored rosters
+     | findAlsoFreeLeagues in app/actions/waivers.ts: validate, signed in and switch, one waivers_reader slot, stored rows only. Always says only synced leagues are checked. Co-owned leagues are not searched (owner decision).
+
+CK-T430 | completed | lib/cockpit/attention.ts
+     | Pure function: draft live, trade deadline within seven days, draft not started, Not checked yet. One item per league. Not checked yet lists a league with no standing entry and is left out when the standings read failed (loadSearchedTeamStatuses now reports readFailed).
+
+CK-T431 | completed | Needs your attention list on the member home
+     | components/cockpit/attention-list.tsx above the league table behind cockpit.attentionList; not rendered when empty or off. Links do not prefetch.
+
+CK-T432 | completed | Sleeper calls and syncs on the member home
+     | Local production build, all five switches on: 1 Sleeper request on load, 0 on a slow scroll, 0 league prefetches with 34 league links. Before the fix below the same page made 7 on load and 120 on scroll.
+
+CK Stage 4 review pass and browser pass (2026-12-22) | completed | Four Opus reviewers, findings fixed, checked on a local production build
+     | Found in the browser and fixed: league row links (components/league-open-link.tsx) prefetched league pages, and each prefetch ran metadata that syncs a stale league, so the member home synced twenty leagues by scrolling with cockpit.leagueJobs on. Prefetch is off there; the hover and focus warmup still runs.
+     | Found in the browser and fixed: Who Should I Start and the League Pulse Change form hung on submit in a visible tab, 3 of 3 (a same-path query navigation that never commits on Next 15.5.25). Both now do a full page load (components/use-full-page-load.ts); the button keeps focus; Who Should I Start lands focus on the board heading. Confirmed in the browser: 1.9 s and 1.2 s.
+     | Found in the browser and fixed: the Waivers bid was never announced because the bid and the also-free lookup shared one transition. Pricing is now its own state and there are two polite regions. Confirmed with recorded live region text for two players.
+     | Review fixes: a failed who-holds-the-player read is could not search, never free (lib/free-agent-finder.ts, also fixes the Free Agent Finder tool); a failed schedule read is not cached; week summary bounds; attention list focus and wording; a lookup by hand is announced; Realtime rejoins after signing back in; 44 px activity links; copy fallback focus on a second failure.
+     | Confirmed in the browser for the Stage 3 fix: the Realtime join carries an access token and the server answered Subscribed to PostgreSQL; status words in the room header; heading and status after a lookup by hand; Leaderboards has no sideways scroll; clipboard text absent before Copy; breadcrumb targets 44 px.
+     | Gate on the clean tree: typecheck clean, lint clean, 774 files and 10324 tests pass, build passes. No-touch diff from f614e7b is empty for lib/on-the-clock, lib/sleeper.ts, lib/sleeper-budget.ts, lib/league-pulse.ts, lib/power-pulse, lib/breakdown, lib/idp, lib/positional-war, lib/blueprint and lib/projections.
+     | Not verified: a live draft and a pick arriving over Realtime (no live draft exists); the draft and trade deadline attention items and Show all (the owner's leagues have none now); Open the full matchup (no opponent this week); signed in with no saved username; a real screen reader; the attention list at 360 px with more than one item.
+     | For the owner: co-owned leagues (attention list and also free in); whether a suspension should block the Waivers, trade and Positional WAR actions; two same-named leagues read alike in also free in; the Lineups swap gain (7.4) and the Who Should I Start margin (8.5) differ for the same two players; the switch label and note wording; plus the Stage 3 list of zeros standing in for no games left in no-touch model code.
