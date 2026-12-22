@@ -2,13 +2,20 @@
 
 /**
  * The phone bottom bar's tabs inside a league (CK-T205): one link per league
- * job, in the order of LEAGUE_JOBS, in place of Home, Rankings, Tools and
+ * job, in the order of leagueJobsFor, in place of Home, Rankings, Tools and
  * Leagues. Menu stays in the bar and is not drawn here.
  *
  * This is the only place the bar reads the query string. components/
  * mobile-tab-bar.tsx is also the Suspense fallback in the root layout, and a
  * fallback must not call useSearchParams, so the bar renders this component
  * only when the admin switch passes `leagueJobs`, which the fallback never does.
+ *
+ * The Draft job (CK-T306) depends on the league, which this bar cannot know
+ * from the address. The league page already registers its menu rows with
+ * components/app-shell/rail-sections.tsx, so the bar reads whether one of them
+ * is Draft and makes no request of its own. That registration is taken down
+ * while the next page of the league loads. The bar keeps its last answer for
+ * the same league meanwhile, so a tab does not vanish under the reader's focus.
  *
  * The current job comes from the path and the query (jobForLeaguePath). A
  * reader who arrived on a ?username= handle keeps it on every job link.
@@ -17,15 +24,36 @@
  * another route.
  */
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { Route } from "next";
 import { usePathname, useSearchParams } from "next/navigation";
-import { jobForLeaguePath, jobLinkLabel, LEAGUE_JOBS } from "@/components/league-shell/jobs";
+import { useRailSections } from "@/components/app-shell/rail-sections";
+import {
+  jobForLeaguePath,
+  jobLinkLabel,
+  LEAGUE_RAIL_SECTION_ID,
+  leagueJobRowId,
+  leagueJobsFor,
+} from "@/components/league-shell/jobs";
 import { leagueSectionHref } from "@/lib/league-links";
+import type { NavNode } from "@/lib/nav-types";
 
-/** The class every tab in the bar shares. Six targets share 360 px, so a label
- *  wraps and centers, the bar grows for a longer one, and each target is at
- *  least 44 px square. */
+/**
+ * Whether the registered menu rows of this league include the Draft job, or
+ * null when no rows of this league are registered. Rows of another league,
+ * still up for a moment after a switch, count as none.
+ */
+export function registeredDraftJob(extra: readonly NavNode[], leagueId: string): boolean | null {
+  const rows = extra.find((section) => section.id === LEAGUE_RAIL_SECTION_ID)?.children ?? [];
+  const own = rows.filter((row) => row.href?.split(/[/?#]/)[2] === leagueId);
+  if (own.length === 0) return null;
+  return own.some((row) => row.id === leagueJobRowId("draft"));
+}
+
+/** The class every tab in the bar shares. Up to seven targets share 360 px, so
+ *  a label wraps and centers, the bar grows for a longer one, and each target
+ *  is at least 44 px square. */
 export const JOB_TAB =
   "flex min-h-[56px] min-w-11 flex-1 basis-0 items-center justify-center border-t-4 px-1 py-1 text-center text-[12px] font-bold leading-tight no-underline";
 
@@ -41,11 +69,19 @@ export function MobileLeagueJobTabs({
   const searchParams = useSearchParams();
   const leagueId = /^\/leagues\/([^/?#]+)/.exec(pathname)?.[1] ?? "";
   const linkUsername = searchParams?.get("username") || null;
-  const currentJob = menuOpen ? null : jobForLeaguePath(pathname, searchParams);
+  const registered = registeredDraftJob(useRailSections().extra, leagueId);
+  const [last, setLast] = useState<{ leagueId: string; draftJob: boolean } | null>(null);
+  useEffect(() => {
+    if (registered !== null) setLast({ leagueId, draftJob: registered });
+  }, [leagueId, registered]);
+  const draftJob = registered ?? (last?.leagueId === leagueId && last.draftJob);
+  // "recap" and "none" are the same bar: the Draft address is under League.
+  const draft = draftJob ? "job" : "none";
+  const currentJob = menuOpen ? null : jobForLeaguePath(pathname, searchParams, draft);
 
   return (
     <>
-      {LEAGUE_JOBS.map((job) => {
+      {leagueJobsFor(draft).map((job) => {
         const href = leagueSectionHref(leagueId, job.defaultSection, linkUsername);
         const current = currentJob === job.id;
         const className = `${JOB_TAB} ${

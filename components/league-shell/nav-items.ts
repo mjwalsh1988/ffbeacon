@@ -41,9 +41,12 @@ export type LeagueTabId =
   // (components/league-shell/jobs.ts) and are NOT in the flat list below,
   // which is the menu a league has while the league jobs switch is off.
   | "waivers"
-  | "trade";
+  | "trade"
+  // The league's draft room (Stage 3). Which job it is in depends on the league
+  // (components/league-shell/draft-job.ts), so it is not in the list below.
+  | "draft";
 
-/** Every section id, for tests and lookups that must cover all of them. */
+/** Every section id that is in the same job for every league. */
 export const LEAGUE_TAB_IDS: readonly LeagueTabId[] = [
   "overview",
   "blueprint",
@@ -163,12 +166,21 @@ export const LEAGUE_COCKPIT_ITEMS: LeagueNavItem[] = [
   },
 ];
 
+/** The Draft section. Kept out of both lists: no league always has it. */
+const LEAGUE_DRAFT_ITEM: LeagueNavItem = {
+  id: "draft",
+  label: "Draft",
+  hint: "The draft room for this league",
+  icon: "timer",
+};
+
 /** The nav item for any section id, cockpit sections included. */
 export function leagueNavItem(tabId: LeagueTabId): LeagueNavItem {
+  if (tabId === "draft") return LEAGUE_DRAFT_ITEM;
   const item =
     LEAGUE_NAV_ITEMS.find((entry) => entry.id === tabId) ??
     LEAGUE_COCKPIT_ITEMS.find((entry) => entry.id === tabId);
-  // Every id is in one of the two lists; jobs.test.ts pins that.
+  // Every other id is in one of the two lists; jobs.test.ts pins that.
   return item as LeagueNavItem;
 }
 

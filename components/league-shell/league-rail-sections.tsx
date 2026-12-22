@@ -32,25 +32,32 @@ import { RegisterRailSections } from "@/components/app-shell/rail-sections";
 import { useLeagueRefresh } from "@/lib/use-league-refresh";
 import type { SleeperViewer } from "@/lib/sleeper-handle/types";
 import { LEAGUE_NAV_ITEMS, leagueTabHref, type LeagueTabId } from "./nav-items";
-import { LEAGUE_JOBS, jobForTab, jobLinkLabel } from "./jobs";
-
-export const LEAGUE_RAIL_SECTION_ID = "league-sections";
+import type { DraftJobState } from "./draft-job";
+import {
+  LEAGUE_RAIL_SECTION_ID,
+  jobForTab,
+  jobLinkLabel,
+  leagueJobRowId,
+  leagueJobsFor,
+} from "./jobs";
 
 /** The league's rows in the rail, before the Refresh row. With the league jobs
  *  switch off this is the flat list of sections the menu has always had. With
- *  it on, it is the five jobs (CK-T203), and a guest sees "free account" in the
- *  label of a job that opens on a page needing one. Pure, so a node test can
- *  call it. */
+ *  it on, it is the five jobs (CK-T203), plus Draft when `draft` is "job"
+ *  (CK-T306), and a guest sees "free account" in the label of a job that opens
+ *  on a page needing one. Pure, so a node test can call it. */
 export function leagueRailRows({
   sleeperLeagueId,
   viewer,
   jobs,
   guest,
+  draft = "none",
 }: {
   sleeperLeagueId: string;
   viewer: SleeperViewer | null;
   jobs: boolean;
   guest: boolean;
+  draft?: DraftJobState;
 }): { id: string; label: string; href: Route; hint: string; icon: NavIconName }[] {
   if (!jobs) {
     return LEAGUE_NAV_ITEMS.map((item) => ({
@@ -61,8 +68,8 @@ export function leagueRailRows({
       icon: item.icon,
     }));
   }
-  return LEAGUE_JOBS.map((job) => ({
-    id: `league-job-${job.id}`,
+  return leagueJobsFor(draft).map((job) => ({
+    id: leagueJobRowId(job.id),
     label: jobLinkLabel(job, guest),
     href: leagueTabHref(sleeperLeagueId, job.defaultSection, viewer) as Route,
     hint: job.hint,
@@ -70,9 +77,15 @@ export function leagueRailRows({
   }));
 }
 
-/** The id of the active row for the page's section. */
-export function leagueRailActiveChildId(activeTab: LeagueTabId, jobs: boolean): string {
-  return jobs ? `league-job-${jobForTab(activeTab)}` : `league-${activeTab}`;
+/** The id of the active row for the page's section. The flat list has no Draft
+ *  row, so there the Draft page marks Overview. */
+export function leagueRailActiveChildId(
+  activeTab: LeagueTabId,
+  jobs: boolean,
+  draft: DraftJobState = "none",
+): string {
+  if (jobs) return leagueJobRowId(jobForTab(activeTab, draft));
+  return `league-${activeTab === "draft" ? "overview" : activeTab}`;
 }
 
 export function LeagueRailSections({
@@ -82,6 +95,7 @@ export function LeagueRailSections({
   viewer,
   jobs = false,
   guest = false,
+  draft = "none",
 }: {
   sleeperLeagueId: string;
   leagueName: string;
@@ -94,6 +108,8 @@ export function LeagueRailSections({
   jobs?: boolean;
   /** The reader is signed out. Only changes the job labels. */
   guest?: boolean;
+  /** Where this league's Draft page is linked from. Read only with `jobs` on. */
+  draft?: DraftJobState;
 }) {
   const { refresh, pending, status, announcement } = useLeagueRefresh(sleeperLeagueId);
 
@@ -119,7 +135,7 @@ export function LeagueRailSections({
         hint: "Everything about this league",
         icon: "radio",
         children: [
-          ...leagueRailRows({ sleeperLeagueId, viewer, jobs, guest }),
+          ...leagueRailRows({ sleeperLeagueId, viewer, jobs, guest, draft }),
           {
             id: "league-refresh",
             label: pending ? "Refreshing" : "Refresh from Sleeper",
@@ -130,7 +146,7 @@ export function LeagueRailSections({
         ],
       },
     ],
-    [sleeperLeagueId, leagueName, viewer, jobs, guest, pending, refreshHint, refresh],
+    [sleeperLeagueId, leagueName, viewer, jobs, guest, draft, pending, refreshHint, refresh],
   );
 
   return (
@@ -138,7 +154,10 @@ export function LeagueRailSections({
       <RegisterRailSections
         sections={sections}
         openId={LEAGUE_RAIL_SECTION_ID}
-        active={{ sectionId: LEAGUE_RAIL_SECTION_ID, childId: leagueRailActiveChildId(activeTab, jobs) }}
+        active={{
+          sectionId: LEAGUE_RAIL_SECTION_ID,
+          childId: leagueRailActiveChildId(activeTab, jobs, draft),
+        }}
       />
       <p className="sr-only" aria-live="polite" role="status">
         {announcement}

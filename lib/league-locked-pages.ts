@@ -74,8 +74,7 @@ const PAGES: Record<Exclude<LockedLeaguePageId, "matchup">, LockedLeaguePage> = 
   },
   draft: {
     id: "draft",
-    // No Draft section yet; a league waiting to draft lands on the overview.
-    tab: "overview",
+    tab: "draft",
     label: "Draft",
     summary: "Live help with this league's Sleeper draft while it runs, and grades after it ends.",
     highlights: ["Pick suggestions for your team while you are on the clock", "The draft board and every roster as picks come in", "Grades for every team when the draft ends"],

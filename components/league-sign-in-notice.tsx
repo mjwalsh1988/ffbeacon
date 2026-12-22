@@ -1,6 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
+import type { DraftJobLeague, DraftJobState } from "@/components/league-shell/draft-job";
 import { LeagueRailSections } from "@/components/league-shell/league-rail-sections";
+import { readDraftJobState } from "@/components/league-shell/read-draft-job";
 import { leaguePath as buildLeaguePath } from "@/lib/league-links";
 import type { LockedLeaguePage } from "@/lib/league-locked-pages";
 import { loadSiteLayout } from "@/lib/site-layout/settings";
@@ -9,12 +11,19 @@ import { loadSiteLayout } from "@/lib/site-layout/settings";
 export const SIGN_IN_FREE_LINE =
   "It is free. You come straight back to this page, and you never type your Sleeper name again.";
 
-/** The admin switch for the league jobs rail entry. A failed read means off. */
-async function readLeagueJobs(): Promise<boolean> {
+/** The admin switch for the league jobs rail entry, and where the league's
+ *  Draft page is linked from. A failed read means off. */
+async function readLeagueJobs(
+  draftLeague: DraftJobLeague | undefined,
+): Promise<{ jobs: boolean; draft: DraftJobState }> {
   try {
-    return (await loadSiteLayout()).cockpit.leagueJobs === true;
+    const { cockpit } = await loadSiteLayout();
+    return {
+      jobs: cockpit.leagueJobs === true,
+      draft: await readDraftJobState(cockpit, draftLeague),
+    };
   } catch {
-    return false;
+    return { jobs: false, draft: "none" };
   }
 }
 
@@ -38,6 +47,7 @@ async function readLeagueJobs(): Promise<boolean> {
 export async function LeagueSignInNotice({
   sleeperLeagueId,
   leagueName,
+  draftLeague,
   page,
   shareImagePath,
   returnQuery = "",
@@ -45,13 +55,15 @@ export async function LeagueSignInNotice({
   sleeperLeagueId: string;
   /** Null when we hold no row for this league yet. */
   leagueName: string | null;
+  /** The stored facts that place the Draft link in the menu. */
+  draftLeague?: DraftJobLeague;
   page: LockedLeaguePage;
   /** The page's own share image, when it has one. */
   shareImagePath: string | null;
   /** The already validated query string to come back to, with its leading ?. */
   returnQuery?: string;
 }) {
-  const jobs = await readLeagueJobs();
+  const { jobs, draft } = await readLeagueJobs(draftLeague);
   const leaguePath = buildLeaguePath(sleeperLeagueId);
   const returnTo = buildLeaguePath(sleeperLeagueId, `${page.path}${returnQuery}`);
   const loginHref = `/login?next=${encodeURIComponent(returnTo)}`;
@@ -67,6 +79,7 @@ export async function LeagueSignInNotice({
           viewer={null}
           jobs={jobs}
           guest
+          draft={draft}
         />
       ) : null}
       <div className="ss-page ss-page-y flex min-h-[60vh] flex-col justify-center">

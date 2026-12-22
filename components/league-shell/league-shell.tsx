@@ -30,18 +30,27 @@ import { MastheadTeamSlot } from "./masthead-team-slot";
 import { LeagueRailSections } from "./league-rail-sections";
 import { LeagueMasthead, type LeagueMastheadProps } from "./league-masthead";
 import { LeagueSectionNav } from "./league-section-nav";
+import type { DraftJobLeague, DraftJobState } from "./draft-job";
 import { leagueNavItem, type LeagueTabId } from "./nav-items";
+import { readDraftJobState } from "./read-draft-job";
 import { loadSiteLayout } from "@/lib/site-layout/settings";
 import { leagueReaderSignedIn } from "@/lib/league-reader";
 
-/** The league jobs switch and whether the reader is signed out. A failed read
- *  means the flat menu, never a thrown page. */
-async function readJobsState(): Promise<{ jobs: boolean; guest: boolean }> {
+/** The league jobs switch, whether the reader is signed out, and where the
+ *  league's Draft page is linked from. A failed read means the flat menu, never
+ *  a thrown page. */
+async function readJobsState(
+  draftLeague: DraftJobLeague | undefined,
+): Promise<{ jobs: boolean; guest: boolean; draft: DraftJobState }> {
   try {
     const [layout, signedIn] = await Promise.all([loadSiteLayout(), leagueReaderSignedIn()]);
-    return { jobs: layout.cockpit.leagueJobs === true, guest: !signedIn };
+    return {
+      jobs: layout.cockpit.leagueJobs === true,
+      guest: !signedIn,
+      draft: await readDraftJobState(layout.cockpit, draftLeague),
+    };
   } catch {
-    return { jobs: false, guest: false };
+    return { jobs: false, guest: false, draft: "none" };
   }
 }
 
@@ -49,7 +58,6 @@ export async function LeagueShell({
   sleeperLeagueId,
   activeTab,
   activeSection,
-  unlistedSection,
   viewer,
   homeHref,
   crumbs,
@@ -66,9 +74,6 @@ export async function LeagueShell({
    *  highlights (Build a trade is a mode of the Trade Ideas page). Read only
    *  by the section row, which is painted only with the league jobs switch on. */
   activeSection?: LeagueTabId;
-  /** The name of a page that is not in the section list (Draft). It names the
-   *  bookmark, and no section row is drawn, so none is marked current. */
-  unlistedSection?: string;
   /** Who this page is acting for: the ?username= handle when there is one,
    *  otherwise the reader's saved handle. Every link built below carries the
    *  handle only when the reader arrived on one. */
@@ -85,7 +90,7 @@ export async function LeagueShell({
   alert?: ReactNode;
   children: ReactNode;
 }) {
-  const { jobs, guest } = await readJobsState();
+  const { jobs, guest, draft } = await readJobsState(masthead.draftLeague);
   return (
     <main id="main" className="w-full">
       {/* The league's five sections go into the site rail, opened, rather than
@@ -97,6 +102,7 @@ export async function LeagueShell({
         viewer={viewer}
         jobs={jobs}
         guest={guest}
+        draft={draft}
       />
       {/* Remembers this league as the member's current one (cockpit spec,
           CK-T104). Only for a reader on their own saved handle; the slot checks
@@ -141,7 +147,7 @@ export async function LeagueShell({
                       label is written out because the URL holds a Sleeper id. */}
                   <Suspense fallback={null}>
                     <BookmarkToggleSlot
-                      pageLabel={`${masthead.leagueName}: ${unlistedSection ?? sectionLabel(activeTab)}`}
+                      pageLabel={`${masthead.leagueName}: ${sectionLabel(activeTab)}`}
                     />
                   </Suspense>
                 </>
@@ -151,11 +157,12 @@ export async function LeagueShell({
                 (components/app-shell/section-subnav.tsx): a sticky row across
                 the top below lg, a sticky sidebar from lg. There is no second
                 switcher here. */}
-            {jobs && !unlistedSection && (
+            {jobs && (
               <LeagueSectionNav
                 sleeperLeagueId={sleeperLeagueId}
                 currentSection={activeSection ?? activeTab}
                 viewer={viewer}
+                draft={draft}
               />
             )}
             <div className="mt-8">{children}</div>

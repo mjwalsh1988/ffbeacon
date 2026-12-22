@@ -8,17 +8,22 @@
  * This file is the single source for the site menu, the phone bottom bar, the
  * section row and the tests. Pure: no React, no reads.
  *
- * The Draft job from D3 is not in the table yet. Its route arrives in Stage 3
- * (CK-T305), and a job with no route would be a link to a 404. Until then a
- * league that is waiting to draft or drafting lands on the League job, whose
- * overview already carries the pre-draft notice.
+ * The Draft job from D3 is not in LEAGUE_JOBS, because whether it exists
+ * depends on the league (./draft-job.ts, CK-T306). Every reader takes that
+ * answer as `draft` and reads the table through `leagueJobsFor`. Left out, it
+ * is "none", which is the five jobs alone.
  */
 
 import type { NavIconName } from "@/components/app-shell/nav-icons";
 import { LOCKED_LEAGUE_ROUTES } from "@/lib/league-locked-pages";
+import type { DraftJobState } from "./draft-job";
 import type { LeagueTabId } from "./nav-items";
 
-export type LeagueJobId = "week" | "waivers" | "trades" | "league" | "team";
+/** The id of the league's entry in the site menu. It lives here so the phone
+ *  bar can find the entry without importing the component that registers it. */
+export const LEAGUE_RAIL_SECTION_ID = "league-sections";
+
+export type LeagueJobId = "week" | "waivers" | "trades" | "league" | "team" | "draft";
 
 export type LeagueJob = {
   id: LeagueJobId;
@@ -84,15 +89,46 @@ export const LEAGUE_JOBS: readonly LeagueJob[] = [
   },
 ];
 
-/** The job a section belongs to. Every section belongs to exactly one. */
-export function jobForTab(tabId: LeagueTabId): LeagueJobId {
-  const job = LEAGUE_JOBS.find((entry) => entry.sections.includes(tabId));
+/** The Draft job, last as in the D3 map. One section, so no section row: the
+ *  Draft page's own "Draft views" nav is the row for this job. */
+const DRAFT_JOB: LeagueJob = {
+  id: "draft",
+  label: "Draft",
+  hint: "The draft room for this league",
+  icon: "timer",
+  defaultSection: "draft",
+  sections: ["draft"],
+};
+
+const JOBS_BY_DRAFT_STATE: Record<DraftJobState, readonly LeagueJob[]> = {
+  none: LEAGUE_JOBS,
+  job: [...LEAGUE_JOBS, DRAFT_JOB],
+  recap: LEAGUE_JOBS.map((job) =>
+    job.id === "league" ? { ...job, sections: [...job.sections, "draft" as const] } : job,
+  ),
+};
+
+/** The jobs this league has, in order. */
+export function leagueJobsFor(draft: DraftJobState = "none"): readonly LeagueJob[] {
+  return JOBS_BY_DRAFT_STATE[draft];
+}
+
+/** The menu row id of a job. */
+export function leagueJobRowId(jobId: LeagueJobId): string {
+  return `league-job-${jobId}`;
+}
+
+/** The job a section belongs to. Every section belongs to exactly one, except
+ *  Draft with nothing linking to it, whose address counts as League. */
+export function jobForTab(tabId: LeagueTabId, draft: DraftJobState = "none"): LeagueJobId {
+  const job = leagueJobsFor(draft).find((entry) => entry.sections.includes(tabId));
   // jobs.test.ts pins that every LeagueTabId is in exactly one job.
   return (job ?? LEAGUE_JOBS[3]).id;
 }
 
-export function leagueJob(jobId: LeagueJobId): LeagueJob {
-  return LEAGUE_JOBS.find((entry) => entry.id === jobId) as LeagueJob;
+export function leagueJob(jobId: LeagueJobId, draft: DraftJobState = "none"): LeagueJob {
+  if (jobId === "draft") return DRAFT_JOB;
+  return leagueJobsFor(draft).find((entry) => entry.id === jobId) as LeagueJob;
 }
 
 export function sectionsForJob(jobId: LeagueJobId): readonly LeagueTabId[] {
@@ -114,7 +150,7 @@ export type JobLeagueInput = {
  * The job a member lands on for a league, by time of year (D4). Used only to
  * pick the target of an Open link. It is never a redirect.
  *
- *   pre_draft, drafting   League (Draft, once Stage 3 adds the route)
+ *   pre_draft, drafting   League, whose overview carries the pre-draft notice
  *   in_season, no week    My team: the draft is done and nothing has been played
  *   in_season with a week This week
  *   post_season           This week: the playoffs are still games to set
@@ -153,9 +189,10 @@ export function defaultJobFor(league: JobLeagueInput): LeagueJobId {
 export function jobForLeaguePath(
   pathname: string,
   searchParams?: { get(name: string): string | null } | null,
+  draft: DraftJobState = "none",
 ): LeagueJobId | null {
-  const section = sectionForLeaguePath(pathname, searchParams);
-  if (section) return jobForTab(section);
+  const section = sectionForLeaguePath(pathname, searchParams, draft);
+  if (section) return jobForTab(section, draft);
   return /^\/leagues\/[^/]+/.test(pathname) ? "league" : null;
 }
 
@@ -171,6 +208,7 @@ export function jobForLeaguePath(
 export function sectionForLeaguePath(
   pathname: string,
   searchParams?: { get(name: string): string | null } | null,
+  draft: DraftJobState = "none",
 ): LeagueTabId | null {
   const match = /^\/leagues\/[^/]+(?:\/([^/]+))?(?:\/.*)?$/.exec(pathname);
   if (!match) return null;
@@ -187,7 +225,11 @@ export function sectionForLeaguePath(
   // "trade" is a section with no route of its own, so a path segment never
   // names it.
   if (segment === "trade") return null;
-  return LEAGUE_JOBS.flatMap((job) => job.sections).find((id) => id === segment) ?? null;
+  return (
+    leagueJobsFor(draft)
+      .flatMap((job) => job.sections)
+      .find((id) => id === segment) ?? null
+  );
 }
 
 /**

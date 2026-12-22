@@ -13,6 +13,7 @@
  */
 
 import type { LeagueMastheadProps } from "@/components/league-shell";
+import { hasUsableDraftId } from "@/components/league-shell/draft-job";
 import {
   describeDerived,
   type LeagueContext,
@@ -51,8 +52,18 @@ export function leagueMastheadProps(
           leagueType: Number(settings?.type ?? 0),
         }
       : undefined;
+  const stored = league.metadata as {
+    draft_id?: unknown;
+    settings?: { last_scored_leg?: unknown };
+  } | null;
+  const draftLeague = {
+    status: league.status,
+    draft_id: stored?.draft_id,
+    settings: { last_scored_leg: stored?.settings?.last_scored_leg },
+  };
   return {
     ...(teamSlotLeague ? { teamSlotLeague } : {}),
+    ...(hasUsableDraftId(draftLeague) ? { draftLeague } : {}),
     leagueName: league.name,
     avatarId: typeof avatar === "string" ? avatar : null,
     season: league.season ?? null,

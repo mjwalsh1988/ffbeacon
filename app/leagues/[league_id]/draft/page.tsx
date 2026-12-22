@@ -157,10 +157,7 @@ export default async function LeagueDraftPage({
   return (
     <LeagueShell
       sleeperLeagueId={sleeperLeagueId}
-      // Draft is not in the section list yet, so the menu marks the job a
-      // drafting league lands on and no section row is drawn.
-      activeTab="overview"
-      unlistedSection="Draft"
+      activeTab="draft"
       viewer={viewer}
       homeHref={
         linkUsername

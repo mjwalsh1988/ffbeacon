@@ -4,7 +4,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { after } from "next/server";
 import { LeagueSignInNotice } from "@/components/league-sign-in-notice";
-import { leagueReaderId, storedLeagueName } from "@/lib/league-reader";
+import { leagueReaderId, storedLeagueFacts } from "@/lib/league-reader";
 import { leaguePath as buildLeaguePath } from "@/lib/league-links";
 import type { LockedLeaguePage } from "@/lib/league-locked-pages";
 import {
@@ -114,10 +114,12 @@ export async function refuseLeagueView(
   // Not a Sleeper league id: the layout has already answered 404 for it.
   if (!/^\d{1,32}$/.test(sleeperLeagueId)) return null;
   if (locked && !(await leagueReaderId())) {
+    const stored = await storedLeagueFacts(sleeperLeagueId);
     return (
       <LeagueSignInNotice
         sleeperLeagueId={sleeperLeagueId}
-        leagueName={await storedLeagueName(sleeperLeagueId)}
+        leagueName={stored?.name ?? null}
+        draftLeague={stored?.draftLeague}
         page={locked}
         returnQuery={await lockedReturnQuery(query)}
         shareImagePath={locked.shareImagePath?.(sleeperLeagueId) ?? null}

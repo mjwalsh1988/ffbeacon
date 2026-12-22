@@ -16,6 +16,7 @@ import type { ReactNode } from "react";
 import { LeagueLogo } from "@/components/league-logo";
 import { humanizeLeagueStatus } from "@/lib/league-status";
 import type { FormatTag } from "@/lib/league-format-tags";
+import type { DraftJobLeague } from "./draft-job";
 
 export type LeagueMastheadProps = {
   leagueName: string;
@@ -63,6 +64,12 @@ export type LeagueMastheadProps = {
    * read. Read by LeagueShell, never rendered here.
    */
   teamSlotLeague?: { leagueRowId: string; season: number | string | null; leagueType: number };
+  /**
+   * The stored facts that say where the league's Draft page is linked from
+   * (./draft-job.ts). Absent for a league with no draft. Read by LeagueShell,
+   * never rendered here.
+   */
+  draftLeague?: DraftJobLeague;
 };
 
 export function LeagueMasthead({

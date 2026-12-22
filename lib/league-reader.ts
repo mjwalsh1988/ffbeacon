@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { cache } from "react";
+import type { DraftJobLeague } from "@/components/league-shell/draft-job";
 import { createClient } from "@/lib/supabase/server";
 import type { LockedLeaguePage } from "@/lib/league-locked-pages";
 import { allowLeagueReadCache } from "@/lib/league-read-cache";
@@ -34,12 +35,18 @@ export async function leagueReaderSignedIn(): Promise<boolean> {
   return (await leagueReaderId()) !== null;
 }
 
+/** A stored league's name, and the facts that say where its Draft page is
+ *  linked from (components/league-shell/draft-job.ts). */
+export type StoredLeagueFacts = { name: string | null; draftLeague: DraftJobLeague };
+
 /**
- * The stored name of a league, or null when we hold no row (or the read
- * failed). One indexed read of one column, and never a sync: a signed-out
- * request to a locked page must not be able to start one.
+ * What the sign-in notice needs of a stored league, or null when we hold no
+ * row (or the read failed). One indexed read of one row, and never a sync: a
+ * signed-out request to a locked page must not be able to start one.
  */
-export const storedLeagueName = cache(async (sleeperLeagueId: string): Promise<string | null> => {
+export const storedLeagueFacts = cache(async (
+  sleeperLeagueId: string,
+): Promise<StoredLeagueFacts | null> => {
   if (!/^\d{1,32}$/.test(sleeperLeagueId)) return null;
   try {
     // A signed-out reader may be answered from memory, so a burst of requests
@@ -48,10 +55,20 @@ export const storedLeagueName = cache(async (sleeperLeagueId: string): Promise<s
     const supabase = await createClient();
     const { data } = await supabase
       .from("leagues")
-      .select("name")
+      .select(
+        "name, status, draft_id:metadata->draft_id, last_scored_leg:metadata->settings->last_scored_leg",
+      )
       .eq("sleeper_league_id", sleeperLeagueId)
       .maybeSingle();
-    return data?.name ?? null;
+    if (!data) return null;
+    return {
+      name: data.name ?? null,
+      draftLeague: {
+        status: data.status,
+        draft_id: data.draft_id,
+        settings: { last_scored_leg: data.last_scored_leg },
+      },
+    };
   } catch {
     return null;
   }
@@ -71,7 +88,7 @@ export async function lockedLeagueMetadata(
   ogPath: string | null,
 ): Promise<Metadata | null> {
   if (await leagueReaderSignedIn()) return null;
-  const name = await storedLeagueName(sleeperLeagueId);
+  const name = (await storedLeagueFacts(sleeperLeagueId))?.name ?? null;
   const subject = page.id === "matchup" ? "Matchup" : page.label;
   const title = name ? `${name} ${subject}` : subject;
   const description = `${page.summary} Sign in with a free FF Beacon account to open it.`;

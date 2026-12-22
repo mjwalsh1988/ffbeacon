@@ -20,7 +20,8 @@
  * read. Only the label changes; the link and the current-tab rule do not.
  *
  * Inside a league, with `leagueJobs` on, the four site tabs become the five
- * league jobs (components/mobile-league-job-tabs.tsx) and Menu stays. That
+ * league jobs (components/mobile-league-job-tabs.tsx), six while the league
+ * has a Draft job, and Menu stays. That
  * child is the only code that reads the query string; this file must never
  * read it, because it is also the Suspense fallback.
  */
