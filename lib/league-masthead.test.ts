@@ -347,9 +347,10 @@ describe("every league page builds its masthead through the helper", () => {
 
   const pages = leaguePages(join(process.cwd(), "app", "leagues", "[league_id]"));
 
-  it("finds all fourteen pages", () => {
-    // Fourteen since the Waivers route (CK-T231) joined the thirteen.
-    expect(pages.length).toBe(14);
+  it("finds all fifteen pages", () => {
+    // Fourteen since the Waivers route (CK-T231) joined the thirteen, fifteen
+    // since the Draft route (CK-T305).
+    expect(pages.length).toBe(15);
   });
 
   for (const page of pages) {
