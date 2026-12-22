@@ -95,6 +95,11 @@ export type MemberLeagues = {
    * so a league nobody has opened has no entry). Empty with no leagues.
    */
   teamStatuses: Record<string, LeagueTeamStatusSummary>;
+  /**
+   * True when the standings read failed. `teamStatuses` is then empty and says
+   * nothing about any league.
+   */
+  teamStatusesFailed: boolean;
   /** The reader's resolved value source slug (DB, then cookie, then default). */
   sourceSlug: string | null;
   /**
@@ -146,6 +151,7 @@ export async function loadMemberLeagues(
   // Standing per league, read from cache only. Same contract as the public
   // tool: this never triggers a sync, so unopened leagues report pending.
   let teamStatuses: Record<string, LeagueTeamStatusSummary> = {};
+  let teamStatusesFailed = false;
   let exposure: PlayerExposure = EMPTY_PLAYER_EXPOSURE;
   const resolvedSource = await resolveSourceSlug(supabase, undefined);
 
@@ -179,6 +185,7 @@ export async function loadMemberLeagues(
           : Promise.resolve(EMPTY_PLAYER_EXPOSURE),
       ]);
       teamStatuses = Object.fromEntries(statusMap);
+      teamStatusesFailed = statusMap.readFailed === true;
       exposure = exposureResult;
     }
   }
@@ -191,6 +198,7 @@ export async function loadMemberLeagues(
     leagues,
     leaguesFailed,
     teamStatuses,
+    teamStatusesFailed,
     sourceSlug: resolvedSource.slug,
     bulkSync,
     featuredLeagueId,

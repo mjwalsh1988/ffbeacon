@@ -12,8 +12,13 @@
  *                resolveTradeDeadline the league page notice uses, so the week
  *                and the day count match. Soonest first.
  *   draft-soon   Sleeper status "pre_draft".
- *   unchecked    in season or in the playoffs with no stored standing: the
- *                leagues whose row reads "Not yet synced".
+ *   unchecked    in season or in the playoffs with no entry at all in the
+ *                stored standings. An entry with a null status is not listed.
+ *
+ * A FAILED STANDINGS READ
+ *   Its empty map says nothing about any league, so with teamStatusesFailed no
+ *   unchecked league is listed. An empty map from a read that answered means
+ *   nothing is synced, and every league in play is listed.
  *
  * ONE ITEM PER LEAGUE, its most urgent. Ties go by league name, then id.
  *
@@ -66,6 +71,8 @@ export type AttentionInput = {
   leagues: readonly AttentionLeague[];
   /** Stored standings keyed by Sleeper league id (MemberLeagues.teamStatuses). */
   teamStatuses: Readonly<Record<string, { status: unknown } | undefined>>;
+  /** True when the standings read failed (MemberLeagues.teamStatusesFailed). */
+  teamStatusesFailed: boolean;
   /** The leagues whose Draft job is showing. */
   draftJobLeagueIds: readonly string[];
   /** The last kickoff of each week of the season the list is for. */
@@ -154,7 +161,11 @@ function itemFor(
 
   const inPlay =
     league.status === "in_season" || league.status === "post_season";
-  if (inPlay && !input.teamStatuses[league.league_id]?.status) {
+  if (
+    inPlay &&
+    !input.teamStatusesFailed &&
+    !input.teamStatuses[league.league_id]
+  ) {
     return {
       item: {
         ...base,

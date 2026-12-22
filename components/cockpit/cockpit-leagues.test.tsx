@@ -82,6 +82,7 @@ function result(over: Partial<MemberLeagues> = {}): MemberLeagues {
     leagues: [league],
     leaguesFailed: false,
     teamStatuses: {},
+    teamStatusesFailed: false,
     sourceSlug: "source-a",
     bulkSync: { marker: "bulk" },
     featuredLeagueId: "900",
@@ -258,14 +259,20 @@ describe("the attention list above the league table", () => {
     } as unknown as MemberLeagues["teamStatuses"],
   });
 
+  /** One league with a standing and one with none, which is listed. */
+  const oneUnchecked = result({
+    leagues: [league, { ...league, league_id: "901" }],
+    teamStatuses: nothingToSay.teamStatuses,
+  });
+
   afterEach(() => {
     layout.cockpit = {};
     vi.mocked(loadSeasonScheduleCached).mockClear();
   });
 
   it("is absent with the switch off, and reads no schedule", async () => {
-    // This league has no stored standing, so it would be listed with it on.
-    const html = await leaguesHtml(result());
+    // One league has no stored standing, so it would be listed with it on.
+    const html = await leaguesHtml(oneUnchecked);
     expect(html).toMatch(TABLE_ONLY);
     expect(loadSeasonScheduleCached).not.toHaveBeenCalled();
   });
@@ -279,9 +286,9 @@ describe("the attention list above the league table", () => {
   });
 
   it("sits above the table when a league needs the reader", async () => {
-    const off = await leaguesHtml(result());
+    const off = await leaguesHtml(oneUnchecked);
     layout.cockpit = { attentionList: true };
-    const on = await leaguesHtml(result());
+    const on = await leaguesHtml(oneUnchecked);
     expect(on).toContain("Needs your attention");
     expect(on).toContain("Not checked yet.");
     expect(on.indexOf("Needs your attention")).toBeLessThan(
@@ -291,10 +298,18 @@ describe("the attention list above the league table", () => {
     expect(loadSeasonScheduleCached).toHaveBeenCalledWith(2026);
   });
 
+  it("lists a member with nothing synced, and not when the read failed", async () => {
+    layout.cockpit = { attentionList: true };
+    expect(await leaguesHtml(result())).toContain("Not checked yet.");
+    expect(
+      await leaguesHtml(result({ teamStatusesFailed: true })),
+    ).toMatch(TABLE_ONLY);
+  });
+
   it("is left out, not an error, when the schedule read fails", async () => {
     layout.cockpit = { attentionList: true };
     vi.mocked(loadSeasonScheduleCached).mockRejectedValueOnce(new Error("no"));
-    expect(await leaguesHtml(result())).toMatch(TABLE_ONLY);
+    expect(await leaguesHtml(oneUnchecked)).toMatch(TABLE_ONLY);
   });
 });
 

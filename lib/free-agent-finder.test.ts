@@ -1,6 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   compareFreeAgentLeagues,
+  EMPTY_FREE_AGENT_REPORT,
+  findFreeAgentLeagues,
   resolveSlot,
   ROSTER_SLOT_LABEL,
   type FreeAgentLeague,
@@ -100,6 +102,47 @@ describe("resolveSlot", () => {
         taxi_ids: undefined,
       }),
     ).toBe("bench");
+  });
+});
+
+/** One league with one stored roster. `holders` answers the who-has-him read only. */
+function client(holders: { data: unknown[] | null; error: { message: string } | null }) {
+  return {
+    from: (table: string) => {
+      let holderRead = false;
+      const chain = {
+        select: () => chain,
+        in: () => chain,
+        order: () => chain,
+        range: () => chain,
+        contains: () => ((holderRead = true), chain),
+        then: (resolve: (value: unknown) => unknown) => {
+          if (holderRead) return resolve(holders);
+          const data =
+            table === "leagues"
+              ? [{ id: "row-1", sleeper_league_id: "111", name: "Home", avatar: null }]
+              : [{ league_id: "row-1" }];
+          return resolve({ data, error: null });
+        },
+      };
+      return chain;
+    },
+  } as unknown as Parameters<typeof findFreeAgentLeagues>[0];
+}
+
+describe("findFreeAgentLeagues", () => {
+  const ASK = { sleeperPlayerId: "4046", sleeperLeagueIds: ["111"], sleeperUserId: null };
+
+  it("reports a league with no holder as free", async () => {
+    const report = await findFreeAgentLeagues(client({ data: [], error: null }), ASK);
+    expect(report.freeCount).toBe(1);
+  });
+
+  it("reports nothing when only the who-holds-him read fails", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const report = await findFreeAgentLeagues(client({ data: null, error: { message: "timeout" } }), ASK);
+    expect(report).toEqual(EMPTY_FREE_AGENT_REPORT);
+    warn.mockRestore();
   });
 });
 

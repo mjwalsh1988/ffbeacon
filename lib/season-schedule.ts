@@ -66,7 +66,10 @@ async function loadSeasonSchedule(season: number): Promise<SeasonSchedule> {
   // client boundary as a prop and a Map does not survive serialization.
   const out: SeasonKickoffs = {};
   const weeks = new Set<number>();
-  if (error || !data) return { kickoffs: out, weeksCovered: [] };
+  // Thrown so unstable_cache does not keep a failed read for an hour.
+  if (error || !data) {
+    throw new Error(`season schedule read failed: ${error?.message ?? "no data"}`);
+  }
 
   for (const row of data) {
     const kickoff = row.kickoff_at;
@@ -111,11 +114,21 @@ export function byeWeeksFor(
   return out;
 }
 
-/** Memoized per season. The odds sync revalidates the tag it shares. */
-export function loadSeasonScheduleCached(season: number): Promise<SeasonSchedule> {
-  return unstable_cache(
-    () => loadSeasonSchedule(season),
-    ["season-schedule", String(season)],
-    { revalidate: CACHE_TTL.hourly, tags: [CACHE_TAGS.playerProjections] },
-  )();
+/**
+ * Memoized per season. The odds sync revalidates the tag it shares. A failed
+ * read answers with an empty schedule and is not cached.
+ */
+export async function loadSeasonScheduleCached(
+  season: number,
+): Promise<SeasonSchedule> {
+  try {
+    return await unstable_cache(
+      () => loadSeasonSchedule(season),
+      ["season-schedule", String(season)],
+      { revalidate: CACHE_TTL.hourly, tags: [CACHE_TAGS.playerProjections] },
+    )();
+  } catch (err) {
+    console.error("[season-schedule]", (err as Error).message);
+    return { kickoffs: {}, weeksCovered: [] };
+  }
 }

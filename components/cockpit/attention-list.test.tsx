@@ -5,6 +5,32 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn() }),
 }));
 
+const synced = vi.hoisted(() => ({ on: false }));
+
+vi.mock("@/lib/league-sync-queue", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/league-sync-queue")>();
+  return {
+    ...actual,
+    useLeagueSync: (id: string) => {
+      const view = actual.useLeagueSync(id);
+      return synced.on ? { ...view, didSucceed: true } : view;
+    },
+  };
+});
+
+vi.mock("next/link", () => ({
+  default: ({
+    prefetch,
+    children,
+    ...props
+  }: React.ComponentProps<"a"> & { prefetch?: boolean }) => (
+    <a {...props} data-prefetch={String(prefetch)}>
+      {children}
+    </a>
+  ),
+}));
+
 import type { AttentionItem } from "@/lib/cockpit/attention";
 import { AttentionList } from "./attention-list";
 
@@ -71,7 +97,29 @@ describe("AttentionList", () => {
     expect(html.match(/<li hidden=""/g)).toHaveLength(2);
     const listId = /<ol id="([^"]+)"/.exec(html)?.[1];
     expect(html).toContain(`aria-expanded="false" aria-controls="${listId}"`);
-    expect(html).toContain("Show all 8");
+    expect(html).toContain(">Show all 8 items that need attention</button>");
+  });
+
+  it("lets each item take focus", () => {
+    const html = renderToStaticMarkup(
+      <AttentionList items={[linkItem("1")]} />,
+    );
+    expect(html).toMatch(/<li [^>]*tabindex="-1"/);
+  });
+
+  it("never prefetches an item's page", () => {
+    const html = renderToStaticMarkup(
+      <AttentionList items={[linkItem("1")]} />,
+    );
+    expect(html).toContain('data-prefetch="false"');
+  });
+
+  it("says it is refreshing, not that there is nothing, right after a sync", () => {
+    synced.on = true;
+    const html = renderToStaticMarkup(<AttentionList items={[unchecked]} />);
+    synced.on = false;
+    expect(html).toContain("Synced. Refreshing your standing.");
+    expect(html).not.toContain("Nothing to project");
   });
 
   it("has no disclosure at exactly six", () => {

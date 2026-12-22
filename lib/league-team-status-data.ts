@@ -91,13 +91,22 @@ export type LeagueTeamStatusSummary = {
 };
 
 /**
+ * The standings map. `readFailed` is set only when a read threw, so a caller
+ * that needs to can tell a failed lookup from one that found nothing.
+ */
+export type TeamStatusMapResult = Map<string, LeagueTeamStatusSummary> & {
+  readFailed?: true;
+};
+
+/**
  * Map of Sleeper league id to the searched user's standing in that league.
  * Leagues we have never pulsed are simply absent from the map, and the UI
  * renders the pending state for them.
  *
  * Never throws. A failed lookup (any page of any read) degrades to "nothing
  * synced" for every league, which is the same thing the reader sees before
- * their first visit to a league. It never returns a partial set.
+ * their first visit to a league. It never returns a partial set. The empty map
+ * from a failure carries `readFailed`.
  */
 export async function loadSearchedTeamStatuses(
   supabase: AnySupabase,
@@ -114,8 +123,8 @@ export async function loadSearchedTeamStatuses(
    * Anything missing from the map falls back to the dynasty wording.
    */
   variantByLeagueId: Readonly<Record<string, TeamStatusVariant>> = {},
-): Promise<Map<string, LeagueTeamStatusSummary>> {
-  const out = new Map<string, LeagueTeamStatusSummary>();
+): Promise<TeamStatusMapResult> {
+  const out: TeamStatusMapResult = new Map();
   if (sleeperLeagueIds.length === 0 || !sleeperUserId) return out;
 
   try {
@@ -320,6 +329,7 @@ export async function loadSearchedTeamStatuses(
     );
     // Nothing rather than a partial answer.
     out.clear();
+    out.readFailed = true;
   }
 
   return out;

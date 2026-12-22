@@ -16,6 +16,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { MatchupRow } from "@/components/league-schedule/matchup-row";
 import { leagueHref } from "@/lib/league-links";
+import { MAX_MATCHUP_WEEK } from "@/lib/league-matchups";
 import type { ScheduleBoard } from "@/lib/league-schedule/types";
 
 const LINK_CLASS =
@@ -46,18 +47,29 @@ export function WeekSummary({
           m.away?.sleeperRosterId === sleeperRosterId,
       ) ?? null);
   const paired = matchup !== null && matchup.away !== null;
+  // A past season and the NFL postseason resolve to one past the last week.
+  const over = board.currentWeek > MAX_MATCHUP_WEEK;
 
   return (
     <section aria-labelledby="week-summary-heading" className="border-b border-line pb-4">
       <h2 id="week-summary-heading" className="ss-display text-[24px] text-ink sm:text-[28px]">
-        Your week {board.currentWeek} matchup
+        {over ? "Your matchup" : `Your week ${board.currentWeek} matchup`}
       </h2>
 
-      {board.chopped ? (
+      {over ? (
+        <p className="mt-3 text-sm leading-relaxed text-ink-muted">
+          The games for this season are over.
+        </p>
+      ) : board.chopped ? (
         <p className="mt-3 text-sm leading-relaxed text-ink-muted">
           This is a chopped league, so there is no head-to-head matchup.
         </p>
-      ) : matchup === null || week === null ? (
+      ) : week === null ? (
+        // A week we never stored (board.missingWeeks), not a week off.
+        <p className="mt-3 text-sm leading-relaxed text-ink-muted">
+          We do not have the games for week {board.currentWeek} yet.
+        </p>
+      ) : matchup === null ? (
         <p className="mt-3 text-sm leading-relaxed text-ink-muted">
           You have no matchup in week {board.currentWeek}.
         </p>
@@ -92,11 +104,13 @@ export function WeekSummary({
             </Link>
           </li>
         )}
-        <li>
-          <Link href={leagueHref(sleeperLeagueId, "/lineups", linkUsername)} className={LINK_CLASS}>
-            Check your lineup for swaps
-          </Link>
-        </li>
+        {!over && (
+          <li>
+            <Link href={leagueHref(sleeperLeagueId, "/lineups", linkUsername)} className={LINK_CLASS}>
+              Check your lineup for swaps
+            </Link>
+          </li>
+        )}
       </ul>
 
       <div className="mt-3">{action}</div>

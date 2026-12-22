@@ -29,6 +29,8 @@ function league(
 }
 
 const synced = { status: { label: "Contender" } };
+// Standings for some league not under test.
+const otherSynced = { other: synced };
 
 function build(
   leagues: AttentionLeague[],
@@ -37,6 +39,7 @@ function build(
   return buildAttentionItems({
     leagues,
     teamStatuses: Object.fromEntries(leagues.map((l) => [l.league_id, synced])),
+    teamStatusesFailed: false,
     draftJobLeagueIds: [],
     kickoffs: KICKOFFS,
     phaseLinks: true,
@@ -122,7 +125,7 @@ describe("buildAttentionItems", () => {
     ).toEqual([]);
   });
 
-  it("says Not checked yet for in-season and playoff leagues with no standing", () => {
+  it("says Not checked yet for in-season and playoff leagues with no entry", () => {
     const items = build(
       [
         league("1"),
@@ -130,15 +133,45 @@ describe("buildAttentionItems", () => {
         league("3"),
         league("4", { status: "complete" }),
       ],
+      // An entry with a null status has been checked.
       { teamStatuses: { "3": { status: null } } },
     );
     expect(items.map((i) => [i.sleeperLeagueId, i.kind])).toEqual([
       ["1", "unchecked"],
       ["2", "unchecked"],
-      ["3", "unchecked"],
     ]);
     expect(items[0]).toMatchObject({ sentence: "Not checked yet." });
     expect(items[0]).not.toHaveProperty("href");
+  });
+
+  it("lists every league in play when the read answered with nothing", () => {
+    const items = build(
+      [
+        league("1"),
+        league("2", { status: "post_season" }),
+        league("3", { status: "complete" }),
+      ],
+      { teamStatuses: {} },
+    );
+    expect(items.map((i) => [i.sleeperLeagueId, i.kind])).toEqual([
+      ["1", "unchecked"],
+      ["2", "unchecked"],
+    ]);
+  });
+
+  it("lists no unchecked league when the standings read failed", () => {
+    const items = build(
+      [
+        league("1"),
+        league("2", { status: "post_season" }),
+        league("3", { status: "pre_draft" }),
+      ],
+      { teamStatuses: {}, teamStatusesFailed: true },
+    );
+    // The other kinds do not depend on the standings.
+    expect(items.map((i) => [i.sleeperLeagueId, i.kind])).toEqual([
+      ["3", "draft-soon"],
+    ]);
   });
 
   it("orders by kind, then soonest deadline, then name", () => {
@@ -151,7 +184,7 @@ describe("buildAttentionItems", () => {
         league("sooner", { settings: { trade_deadline: 9 } }),
         league("live", { status: "drafting" }),
       ],
-      { teamStatuses: {} },
+      { teamStatuses: otherSynced },
     );
     expect(items.map((i) => i.sleeperLeagueId)).toEqual([
       "live",
@@ -166,7 +199,7 @@ describe("buildAttentionItems", () => {
   it("gives a league one item, its most urgent", () => {
     const items = build(
       [league("1", { settings: { trade_deadline: 10 } })],
-      { teamStatuses: {} },
+      { teamStatuses: otherSynced },
     );
     expect(items).toHaveLength(1);
     expect(items[0].kind).toBe("deadline");

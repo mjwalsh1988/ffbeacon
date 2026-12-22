@@ -213,6 +213,8 @@ export type AlsoFreeResult =
       free: { sleeperLeagueId: string; name: string }[];
       /** How many other leagues were answered. Zero means we hold none. */
       checked: number;
+      /** All the other leagues we hold, set only when some were not checked. */
+      held?: number;
     }
   | Failure;
 
@@ -299,6 +301,8 @@ export async function findAlsoFreeLeagues(input: {
         .filter((l) => l.isFreeAgent)
         .map((l) => ({ sleeperLeagueId: l.sleeperLeagueId, name: l.leagueName })),
       checked: report.leagues.length,
+      // The finder stops at its ceiling, so say so when it did.
+      ...(others.length > report.leagues.length ? { held: others.length } : {}),
     };
   } catch (err) {
     console.error("[waivers] also free in failed", err);

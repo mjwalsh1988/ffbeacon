@@ -342,6 +342,11 @@ describe("the standalone tool", () => {
   });
 
   describe("a saved handle, then a lookup by hand", () => {
+    const statuses = () =>
+      all()
+        .filter((el) => el.getAttribute("role") === "status")
+        .map((el) => el.textContent);
+
     const lookUp = async (username: string) => {
       await click(byRole("button", "Change"));
       await tick(50);
@@ -360,7 +365,37 @@ describe("the standalone tool", () => {
       expect(pageText()).toContain("Your saved username is @reader.");
       expect(pageText()).not.toContain("Using On The Clock as");
       expect(pageText()).not.toContain("Loaded 1 league.");
+      expect(statuses()).toContain("Loaded 1 league for @abnav21.");
       expect(byId("otc-step-panel")!.getAttribute("aria-label")).toBe("Drafts for @abnav21");
+    });
+
+    it("says the new list when it is as long as the old one", async () => {
+      vi.mocked(fetchLeagues).mockResolvedValue({
+        ok: true,
+        data: {
+          season: "2026",
+          userId: "u1",
+          leagues: [LEAGUE, MOCK_LEAGUES[1]!],
+          truncated: false,
+        },
+      });
+      await mount(element({ handleGate: SAVED }));
+      await tick(50);
+      expect(statuses()).toContain("Loaded 2 leagues.");
+      await lookUp("abnav21");
+      expect(statuses()).toContain("Loaded 2 leagues for @abnav21.");
+    });
+
+    it("keeps the Find button focusable while it is finding", async () => {
+      await mount(element({ handleGate: SAVED }));
+      await tick(50);
+      vi.mocked(fetchLeagues).mockReturnValue(new Promise(() => {}));
+      await lookUp("abnav21");
+      const find = byRole("button", "Finding...");
+      expect(find.getAttribute("aria-disabled")).toBe("true");
+      expect(find.hasAttribute("disabled")).toBe(false);
+      await fire(all().find((el) => el.nodeName === "FORM")!, "submit");
+      expect(fetchLeagues).toHaveBeenCalledTimes(2);
     });
 
     it("keeps the saved wording when it is the saved handle again", async () => {
@@ -378,6 +413,19 @@ describe("the standalone tool", () => {
       await lookUp("abnav21");
       expect(pageText()).toContain("Using On The Clock as @reader");
       expect(pageText()).toContain("Loaded 1 league.");
+    });
+  });
+
+  it("heads the typed-username draft list at level 2, like the picker", async () => {
+    await mount(element());
+    await type(byId("otc-username")!, "abnav21");
+    await fire(all().find((el) => el.nodeName === "FORM")!, "submit");
+    await tick(50);
+    const levels = headings().map((el) => Number(el.nodeName.slice(1)));
+    expect(headings()[0]!.textContent).toBe("Choose your draft");
+    expect(levels.slice(0, 2)).toEqual([2, 2]);
+    levels.forEach((level, i) => {
+      if (i > 0) expect(level - levels[i - 1]!).toBeLessThanOrEqual(1);
     });
   });
 

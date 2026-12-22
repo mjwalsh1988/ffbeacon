@@ -25,6 +25,7 @@ export function WaiversFreeAgentTable({
   alsoFree,
   pricing,
   onPrice,
+  shownBidId,
 }: {
   players: FaabPlayer[];
   /** The report's headline for each player priced so far, by Sleeper id. */
@@ -34,6 +35,11 @@ export function WaiversFreeAgentTable({
   alsoFree: Readonly<Record<string, AlsoFreeState>>;
   pricing: boolean;
   onPrice: (player: FaabPlayer) => void;
+  /**
+   * The player whose full bid is on screen above the table, or null for none.
+   * Left out, every priced row points up to it.
+   */
+  shownBidId?: string | null;
 }) {
   const headingId = `${useId()}-free-agents`;
   const rows = players.slice(0, WAIVER_TABLE_ROWS);
@@ -74,8 +80,14 @@ export function WaiversFreeAgentTable({
                 tone: "ss-fig text-ink-muted",
                 content: (
                   <>
-                    <span className="sm:hidden">Rank </span>
-                    {p.unranked ? "Not ranked" : p.overall_rank}
+                    {p.unranked ? (
+                      "Not ranked"
+                    ) : (
+                      <>
+                        <span className="sm:hidden">Rank </span>
+                        {p.overall_rank}
+                      </>
+                    )}
                   </>
                 ),
               },
@@ -97,6 +109,9 @@ export function WaiversFreeAgentTable({
                       <span className="text-ink-muted">No Sleeper match, so no bid</span>
                     )}
                     {headline && <p className="mt-2 text-ink">{headline}</p>}
+                    {headline && (shownBidId === undefined || shownBidId === id) && (
+                      <p className="mt-1 text-ink-muted">The full bid is above this table.</p>
+                    )}
                     {id && failedId === id && (
                       <p className="mt-2 text-signal-danger">
                         Not priced. The reason is above this table.

@@ -299,6 +299,11 @@ describe("findAlsoFreeLeagues", () => {
     expect(resolveSleeperViewer).not.toHaveBeenCalled();
   });
 
+  it("says how many leagues we hold when the search did not reach them all", async () => {
+    otherLeagues = [{ sleeper_league_id: "222" }, { sleeper_league_id: "333" }, { sleeper_league_id: "444" }];
+    expect(await findAlsoFreeLeagues(ASK)).toMatchObject({ ok: true, checked: 2, held: 3 });
+  });
+
   it("says nothing was checked when we hold no other league", async () => {
     ownedRosters = [];
     expect(await findAlsoFreeLeagues(ASK)).toEqual({ ok: true, free: [], checked: 0 });

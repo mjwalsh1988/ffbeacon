@@ -145,7 +145,7 @@ export function ActivityCard({
           {card.href && (
             <Link
               href={card.href}
-              className="inline-flex min-h-[44px] items-center gap-1.5 text-[12px] font-semibold text-ink transition-colors hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:min-h-0 sm:py-2"
+              className="inline-flex min-h-[44px] items-center gap-1.5 text-[12px] font-semibold text-ink transition-colors hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:py-2"
             >
               {/* The same words end many cards, so the card's title, which
                   names the teams, finishes the accessible name. */}
@@ -196,7 +196,7 @@ function TeamChip({ chip }: { chip: ActivityChip }) {
       // saying where it goes turns "Alice FC @alice, link" into something a
       // reader can act on without entering it.
       aria-label={`${chip.label}, open this team`}
-      className="inline-flex min-h-[44px] items-center gap-2 py-1 underline underline-offset-2 transition-colors hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:min-h-[32px]"
+      className="inline-flex min-h-[44px] items-center gap-2 py-1 underline underline-offset-2 transition-colors hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
     >
       {body}
     </Link>

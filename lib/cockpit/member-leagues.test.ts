@@ -113,6 +113,7 @@ describe("loadMemberLeagues", () => {
       leagues: LEAGUES,
       leaguesFailed: false,
       teamStatuses: { L1: { sleeperLeagueId: "L1" } },
+      teamStatusesFailed: false,
       sourceSlug: "beacon-source",
       bulkSync: BULK_SYNC,
       featuredLeagueId: "L1",
@@ -136,6 +137,20 @@ describe("loadMemberLeagues", () => {
     const empty = await loadMemberLeagues(supabase, "user-1");
     expect(empty.leaguesFailed).toBe(false);
     expect(empty.leagues).toEqual([]);
+  });
+
+  it("passes on a failed standings read, apart from an empty one", async () => {
+    h.loadSearchedTeamStatuses.mockResolvedValue(new Map());
+    const empty = await loadMemberLeagues(supabase, "user-1");
+    expect(empty.teamStatuses).toEqual({});
+    expect(empty.teamStatusesFailed).toBe(false);
+
+    h.loadSearchedTeamStatuses.mockResolvedValue(
+      Object.assign(new Map(), { readFailed: true }),
+    );
+    const failed = await loadMemberLeagues(supabase, "user-1");
+    expect(failed.teamStatuses).toEqual({});
+    expect(failed.teamStatusesFailed).toBe(true);
   });
 
   it("makes one league request, and never a second one after a failure", async () => {

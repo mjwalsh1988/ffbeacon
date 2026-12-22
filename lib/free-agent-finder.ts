@@ -211,16 +211,22 @@ export async function findFreeAgentLeagues(
     // a jsonb column: passing a JS array makes supabase-js emit a Postgres array
     // literal (`cs.{11569}`) and PostgREST answers "invalid input syntax for
     // type json". Verified against production before this shipped.
-    const { data: hitRows } = await supabase
-      .from("rosters")
-      .select("league_id, owner_user_id, starter_ids, reserve_ids, taxi_ids")
-      .in("league_id", [...syncedRowIds])
-      .contains("player_ids", JSON.stringify([sleeperPlayerId]));
+    // A failed read throws into the catch below. Read as "no rows", it would
+    // report him free in every league.
+    const hitRows = await fetchAllRowsInChunks("free agent holders", [...syncedRowIds], (chunk, from, to) =>
+      supabase
+        .from("rosters")
+        .select("league_id, owner_user_id, starter_ids, reserve_ids, taxi_ids")
+        .in("league_id", chunk)
+        .contains("player_ids", JSON.stringify([sleeperPlayerId]))
+        .order("id", { ascending: true })
+        .range(from, to),
+    );
 
     // One roster per league. A player on two rosters in the same league is a
     // Sleeper data glitch, and either answer to "who has him" is equally true.
     const hitByLeagueRowId = new Map<string, RosterHit>();
-    for (const row of hitRows ?? []) {
+    for (const row of hitRows) {
       if (!hitByLeagueRowId.has(row.league_id)) {
         hitByLeagueRowId.set(row.league_id, row);
       }

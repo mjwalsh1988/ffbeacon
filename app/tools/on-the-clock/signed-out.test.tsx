@@ -34,6 +34,33 @@ const nav = vi.hoisted(() => ({ path: "", search: "" }));
 /** The last props each lazily loaded panel was given, told apart by one prop. */
 const panels = vi.hoisted(() => ({ list: [] as Record<string, unknown>[] }));
 
+/** Every live channel the room opened, by name, and the ones it removed. */
+const channels = vi.hoisted(() => ({
+  opened: [] as { name: string; onStatus?: (status: string) => void }[],
+  removed: [] as string[],
+}));
+vi.mock("@/lib/supabase/client", () => ({
+  createClient: () => ({
+    realtime: { setAuth: async () => {} },
+    channel: (name: string) => {
+      const entry: (typeof channels.opened)[number] = { name };
+      channels.opened.push(entry);
+      const channel = {
+        name,
+        on: () => channel,
+        subscribe(callback: (status: string) => void) {
+          entry.onStatus = callback;
+          return channel;
+        },
+      };
+      return channel;
+    },
+    removeChannel: async (channel: { name: string }) => {
+      channels.removed.push(channel.name);
+      return "ok";
+    },
+  }),
+}));
 vi.mock("next/navigation", () => ({
   usePathname: () => nav.path,
   useSearchParams: () => new URLSearchParams(nav.search),
@@ -219,6 +246,8 @@ beforeEach(() => {
   nav.path = "/leagues/2222222222/draft";
   nav.search = "view=trade";
   panels.list = [];
+  channels.opened = [];
+  channels.removed = [];
   markPoolNoticeSeen(LEAGUE.draftId);
   vi.mocked(fetchDraft).mockResolvedValue(draftAnswer());
   vi.mocked(syncDraft).mockResolvedValue(syncAnswer());
@@ -314,6 +343,31 @@ describe("a session that ends while the room is open", () => {
     await click(syncButton());
     expect(syncDraft).toHaveBeenCalledTimes(2);
     expect(statusLine().textContent).toBe(SIGNED_OUT_MESSAGE);
+  });
+
+  it("opens a new live channel once the reader has signed in again", async () => {
+    const first = `otc-draft-${LEAGUE.draftId}-0`;
+    const second = `otc-draft-${LEAGUE.draftId}-1`;
+    const names = () => channels.opened.map((c) => c.name);
+    await openRoom({ realtimeEnabled: true });
+    await vi.waitFor(() => expect(names()).toEqual([first]));
+
+    vi.mocked(syncDraft).mockResolvedValue(REFUSED);
+    await nextAuto();
+    expect(names()).toEqual([first]);
+
+    vi.mocked(syncDraft).mockResolvedValue(syncAnswer());
+    await returnToTab();
+    await vi.waitFor(() => expect(names()).toEqual([first, second]));
+    expect(channels.removed).toEqual([first]);
+
+    // The removed channel closing does not speak for the new one.
+    await act(async () => channels.opened[1]!.onStatus!("SUBSCRIBED"));
+    await act(async () => channels.opened[0]!.onStatus!("CLOSED"));
+    expect(pageText()).not.toContain("Live updates between viewers are unavailable.");
+
+    await nextAuto();
+    expect(names()).toEqual([first, second]);
   });
 
   it("recovers when the tab is visible again and restarts the loop", async () => {

@@ -134,7 +134,10 @@ export function UsernameGate({
         <div className="md:self-end">
           <button
             type="submit"
-            disabled={busy || !username.trim()}
+            // Not natively disabled while finding, which would drop focus.
+            // The submit handler ignores the press.
+            disabled={!busy && !username.trim()}
+            aria-disabled={busy || undefined}
             className="ss-btn w-full md:w-auto"
           >
             <Search aria-hidden="true" className="h-3.5 w-3.5" />

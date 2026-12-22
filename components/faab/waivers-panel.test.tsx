@@ -91,6 +91,34 @@ describe("the Price this bid button", () => {
   });
 });
 
+// No DOM here, so the order of these steps is checked in the source.
+describe("the panel's live region", () => {
+  const source = readFileSync(join(process.cwd(), "components", "faab", "waivers-panel.tsx"), "utf8");
+
+  it("announces a lookup only for the player last picked or priced", () => {
+    expect(source).toContain("currentIdRef.current = playerId;");
+    expect(source).toContain("currentIdRef.current = p?.sleeper_id ?? null;");
+    expect(source).toContain("if (currentIdRef.current === playerId) setAnnouncement(");
+  });
+
+  it("clears the announcement when a bid result lands", () => {
+    expect(source).toMatch(/await priceWaiverBid\([\s\S]*?setAnnouncement\(null\);\s*if \(!result\.ok\)/);
+  });
+
+  it("speaks the player's name before the bid", () => {
+    expect(source).toContain("`${report.player.name}: ${liveMessage(view, activeGoal)}`");
+  });
+
+  it("points only the row whose bid is on screen up to it", () => {
+    expect(source).toContain("shownBidId={report ? pricedId : null}");
+  });
+
+  it("does not start a second lookup for a player still being looked up", () => {
+    expect(source).toContain("if (lookingUpRef.current.has(playerId)) return;");
+    expect(source).toContain("lookingUpRef.current.delete(playerId);");
+  });
+});
+
 describe("WaiversFreeAgentField", () => {
   it("shows the count line the calculator shows", () => {
     const html = field({ list: list(false) });
@@ -200,12 +228,27 @@ describe("WaiversFreeAgentTable", () => {
     expect(html.match(/Price a bid to check your other leagues/g)).toHaveLength(9);
   });
 
+  it("labels a numbered rank on phones", () => {
+    expect(table({})).toContain('<span class="sm:hidden">Rank </span>40');
+  });
+
+  it("points a priced row up to the full bid", () => {
+    const above = /The full bid is above this table\./g;
+    const headlines = { "100": "Worth a small bid", "101": "Skip" };
+    expect(table({})).not.toMatch(above);
+    expect(table({ headlines }).match(above)).toHaveLength(2);
+    expect(table({ headlines, shownBidId: "101" }).match(above)).toHaveLength(1);
+    expect(table({ headlines, shownBidId: null })).not.toMatch(above);
+  });
+
   it("says in words when there is no rank, team or Sleeper match", () => {
     const html = table({
       players: [{ ...base, team: null, sleeper_id: null, unranked: true }],
     });
     expect(html).toContain("RB, no team");
     expect(html).toContain("Not ranked");
+    // The phone-only "Rank " label goes with a number, never with the words.
+    expect(html).not.toContain(">Rank </span>");
     expect(html).toContain("No Sleeper match, so no bid");
     expect(html).not.toContain("<button");
   });
@@ -228,6 +271,18 @@ describe("Also free in", () => {
     const empty = alsoFreeSentence({ ok: true, free: [], checked: 0 }, "Some Runner");
     expect(empty).toContain("We hold no other league of yours this season");
     expect(empty).toContain(SCOPE);
+  });
+
+  it("says how many were checked when the search did not reach them all", () => {
+    const result = { ok: true as const, free: [], checked: 200, held: 231 };
+    const sentence = alsoFreeSentence(result, "Some Runner");
+    expect(sentence).toBe(
+      `Some Runner is not free in any of the other leagues checked. Checked 200 of your 231 other leagues. ${SCOPE}`,
+    );
+    const html = renderToStaticMarkup(
+      createElement(AlsoFreeAnswer, { state: { status: "done", result }, playerName: "Some Runner" }),
+    );
+    expect(html).toContain("Checked 200 of your 231 other leagues.");
   });
 
   it("shows a failure in words, not as an answer", () => {

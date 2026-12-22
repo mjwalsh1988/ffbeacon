@@ -144,3 +144,24 @@ describe("loadSearchedTeamStatuses format choice", () => {
     expect(out.get("L1")?.valueRank).toBe(3);
   });
 });
+
+describe("loadSearchedTeamStatuses failure signal", () => {
+  it("is not set when the reads answer with nothing", async () => {
+    const out = await loadSearchedTeamStatuses(fakeSupabase({}), ["L1"], "u1", 2026, "ktc");
+    expect(out.size).toBe(0);
+    expect(out.readFailed).toBeUndefined();
+  });
+
+  it("is set, with an empty map, when a read fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const builder: Record<string, unknown> = {};
+    for (const m of ["select", "in", "eq", "order", "range"]) builder[m] = () => builder;
+    builder.then = (resolve: (v: unknown) => unknown) =>
+      resolve({ data: null, error: { message: "down" } });
+    const supabase = { from: () => builder } as never;
+    const out = await loadSearchedTeamStatuses(supabase, ["L1"], "u1", 2026, "ktc");
+    expect(out.size).toBe(0);
+    expect(out.readFailed).toBe(true);
+    vi.restoreAllMocks();
+  });
+});

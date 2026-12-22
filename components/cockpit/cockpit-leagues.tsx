@@ -79,6 +79,7 @@ async function attentionItems(
     return buildAttentionItems({
       leagues: result.leagues,
       teamStatuses: result.teamStatuses,
+      teamStatusesFailed: result.teamStatusesFailed,
       draftJobLeagueIds,
       kickoffs: lastKickoffByWeek(schedule.kickoffs),
       phaseLinks,

@@ -27,8 +27,12 @@ const HEADING_ID = "cockpit-attention-heading";
  *
  * FOCUS. A league that syncs leaves the list, and takes the button that had
  * focus with it. Focus then goes to this list's heading, or to the league
- * list's heading when this list is gone. The provider stays mounted after the
- * last item leaves, so its "synced" announcement is still spoken.
+ * list's heading when this list is gone. A refresh that keeps the item but
+ * removes its focused control (Sync swapped for Queued) puts focus on the item.
+ * A pointer press outside the item means the reader moved on, so nothing is
+ * pulled back. "Show all" puts focus on the first item it reveals. The provider
+ * stays mounted after the last item leaves, so its "synced" announcement is
+ * still spoken.
  */
 export function AttentionList({
   items,
@@ -42,16 +46,38 @@ export function AttentionList({
   const [hasHadItems, setHasHadItems] = useState(items.length > 0);
   const listId = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const listRef = useRef<HTMLOListElement>(null);
+  const justExpanded = useRef(false);
   const focusedLeague = useRef<string | null>(null);
 
   if (items.length > 0 && !hasHadItems) setHasHadItems(true);
 
+  // A press on plain text leaves no relatedTarget on blur, so watch the press.
+  useEffect(() => {
+    function onPointerDown(event: PointerEvent) {
+      const item = (event.target as Element).closest("[data-attention-league]");
+      if (
+        item?.getAttribute("data-attention-league") !== focusedLeague.current
+      ) {
+        focusedLeague.current = null;
+      }
+    }
+    document.addEventListener("pointerdown", onPointerDown, true);
+    return () =>
+      document.removeEventListener("pointerdown", onPointerDown, true);
+  }, []);
+
   useEffect(() => {
     const id = focusedLeague.current;
-    if (!id || items.some((item) => item.sleeperLeagueId === id)) return;
-    focusedLeague.current = null;
-    // Only when the removed item took focus with it.
+    if (!id) return;
+    const index = items.findIndex((item) => item.sleeperLeagueId === id);
+    if (index < 0) focusedLeague.current = null;
+    // Only when the removed control or item took focus with it.
     if (document.activeElement && document.activeElement !== document.body) {
+      return;
+    }
+    if (index >= 0) {
+      (listRef.current?.children[index] as HTMLElement | undefined)?.focus();
       return;
     }
     const target =
@@ -59,7 +85,15 @@ export function AttentionList({
     if (!target) return;
     target.setAttribute("tabindex", "-1");
     target.focus();
-  }, [items]);
+  }, [items, jobStatuses]);
+
+  useEffect(() => {
+    if (!justExpanded.current) return;
+    justExpanded.current = false;
+    (
+      listRef.current?.children[ATTENTION_VISIBLE] as HTMLElement | undefined
+    )?.focus();
+  }, [expanded]);
 
   if (items.length === 0 && !hasHadItems) return null;
 
@@ -75,12 +109,19 @@ export function AttentionList({
           >
             Needs your attention
           </h2>
-          <ol id={listId} role="list" className="ss-rule-section mt-4">
+          <ol
+            id={listId}
+            ref={listRef}
+            role="list"
+            className="ss-rule-section mt-4"
+          >
             {items.map((item, index) => (
               <li
                 key={item.sleeperLeagueId}
                 hidden={!expanded && index >= ATTENTION_VISIBLE}
-                className="ss-rule-row"
+                className="ss-rule-row focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                tabIndex={-1}
+                data-attention-league={item.sleeperLeagueId}
                 onFocus={() => {
                   focusedLeague.current = item.sleeperLeagueId;
                 }}
@@ -107,6 +148,7 @@ export function AttentionList({
                         sleeperLeagueId={item.sleeperLeagueId}
                         leagueName={item.leagueName}
                         jobStatus={jobStatuses?.[item.sleeperLeagueId]}
+                        items={items}
                         hadFocus={() =>
                           focusedLeague.current === item.sleeperLeagueId
                         }
@@ -114,6 +156,8 @@ export function AttentionList({
                     ) : (
                       <Link
                         href={item.href as Route}
+                        // A prefetch runs the page's metadata, which can start a league sync.
+                        prefetch={false}
                         className="ss-btn ss-btn-sm ss-btn-outline inline-flex min-h-11 items-center"
                       >
                         {item.actionLabel}
@@ -130,10 +174,15 @@ export function AttentionList({
               type="button"
               aria-expanded={expanded}
               aria-controls={listId}
-              onClick={() => setExpanded((open) => !open)}
+              onClick={() => {
+                justExpanded.current = !expanded;
+                setExpanded(!expanded);
+              }}
               className="ss-btn ss-btn-sm ss-btn-outline mt-3 min-h-11"
             >
-              {expanded ? "Show fewer" : `Show all ${items.length}`}
+              {expanded
+                ? "Show fewer"
+                : `Show all ${items.length} items that need attention`}
             </button>
           )}
         </section>
@@ -147,16 +196,26 @@ function SyncAction({
   sleeperLeagueId,
   leagueName,
   jobStatus,
+  items,
   hadFocus,
 }: {
   sleeperLeagueId: string;
   leagueName: string;
   jobStatus: LeagueSyncJobStatus | undefined;
+  /** The server's list. A new one after a sync means the refresh finished. */
+  items: AttentionItem[];
   /** Whether focus was in this item, so on the button that is about to go. */
   hadFocus: () => boolean;
 }) {
   const sync = useLeagueSync(sleeperLeagueId);
   const syncedRef = useRef<HTMLParagraphElement>(null);
+
+  const [itemsAtSuccess, setItemsAtSuccess] = useState<AttentionItem[] | null>(
+    null,
+  );
+  if (sync.didSucceed && !itemsAtSuccess) setItemsAtSuccess(items);
+  // Still here with a new list: the league really has no standing.
+  const refreshed = itemsAtSuccess !== null && itemsAtSuccess !== items;
 
   // The sentence replaces the button, so it takes the button's focus.
   useEffect(() => {
@@ -173,10 +232,13 @@ function SyncAction({
       <p
         ref={syncedRef}
         tabIndex={-1}
+        // Speaks the change of sentence without moving focus again.
+        aria-live="polite"
         className="max-w-[16rem] text-[15px] leading-snug text-ink-muted"
       >
-        Synced. Nothing to project here yet, usually because the season is over
-        or the schedule is not out.
+        {refreshed
+          ? "Synced. Nothing to project here yet, usually because the season is over or the schedule is not out."
+          : "Synced. Refreshing your standing."}
       </p>
     );
   }

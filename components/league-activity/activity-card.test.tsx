@@ -41,3 +41,27 @@ describe("ActivityCard link name", () => {
     );
   });
 });
+
+describe("ActivityCard link size", () => {
+  it("stays 44 px tall at every width", () => {
+    const markup = renderToStaticMarkup(
+      createElement(ActivityCard, { card: card("Alice FC added Josh Allen") }),
+    );
+    expect(markup).toContain("min-h-[44px]");
+    expect(markup).not.toContain("min-h-0");
+  });
+
+  it("keeps a team chip link 44 px tall at every width", () => {
+    const withChip = {
+      ...card("Alice FC added Josh Allen"),
+      href: null,
+      chips: [{ rosterId: 1, avatarId: null, label: "Alice FC", owner: null, href: "/leagues/123/teams/1" }],
+    };
+    const markup = renderToStaticMarkup(
+      createElement(ActivityCard, { card: withChip as unknown as ComponentProps<typeof ActivityCard>["card"] }),
+    );
+    expect(markup).toContain('aria-label="Alice FC, open this team"');
+    expect(markup).toContain("min-h-[44px]");
+    expect(markup).not.toContain("min-h-[32px]");
+  });
+});

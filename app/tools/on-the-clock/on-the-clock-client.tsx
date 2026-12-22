@@ -1653,10 +1653,14 @@ export function OnTheClockClient({
               : `Loaded ${result.data.leagues.length} leagues.`,
           );
         } else if (mode === "connect") {
-          // Whatever the card last said was about the list this one replaced.
+          // Said on the card, whose last message was about the list this one
+          // replaced. A new list of the same length is otherwise silent.
           autoUnreachableRef.current = false;
           setAutoStatus("idle");
-          setAutoMessage(null);
+          const count = result.data.leagues.length;
+          setAutoMessage(
+            `Loaded ${count} ${count === 1 ? "league" : "leagues"} for @${username}.`,
+          );
         }
       } else if (mode === "auto") {
         const failure = classifyLookupFailure(result.status);
@@ -2250,7 +2254,10 @@ export function OnTheClockClient({
   // Only a signed-in reader may select from the table, and the channel sends
   // whatever token the socket holds at the moment it joins. So the session's
   // token is put on the socket first; without the wait the join goes out as
-  // anon and is refused. -----
+  // anon and is refused.
+  //
+  // A reader who signs in again gets a new channel, joined with the new token.
+  // The count in the name keeps it apart from the one still being removed. -----
   useEffect(() => {
     if (!league || !realtimeEnabled || snapshot) {
       setLiveStatus(realtimeEnabled && !snapshot ? "connecting" : "off");
@@ -2266,7 +2273,7 @@ export function OnTheClockClient({
       await supabase.realtime.setAuth();
       if (canceled) return;
       const channel = supabase
-        .channel(`otc-draft-${draftId}`)
+        .channel(`otc-draft-${draftId}-${signedInAgain}`)
         .on(
           "postgres_changes",
           {
@@ -2306,6 +2313,9 @@ export function OnTheClockClient({
           else if (payload.status === "ok") setLiveStatus("live");
         })
         .subscribe((status) => {
+          // Removing a channel reports CLOSED, which says nothing about the
+          // one that replaced it.
+          if (canceled) return;
           if (status === "SUBSCRIBED") setLiveStatus("live");
           else if (
             status === "CHANNEL_ERROR" ||
@@ -2325,7 +2335,7 @@ export function OnTheClockClient({
       canceled = true;
       if (cleanupChannel) cleanupChannel();
     };
-  }, [league, realtimeEnabled, snapshot]);
+  }, [league, realtimeEnabled, snapshot, signedInAgain]);
 
   // ----- lazy-load the heavy engines (trade catalog, team rollups, awards,
   // grades, pick surplus, trade margins, recap text) the first time a view
@@ -2668,12 +2678,12 @@ export function OnTheClockClient({
               <p className="ss-kicker">
                 Draft cockpit
               </p>
-              <h3
+              <h2
                 id={STEP_HEADING_ID}
                 className="ss-display mt-2 text-[22px] text-ink sm:text-[24px]"
               >
                 Choose your draft
-              </h3>
+              </h2>
             </div>
           </div>
           <p className="mt-4 text-base leading-relaxed text-ink-muted">

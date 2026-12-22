@@ -81,6 +81,9 @@ export function CopyLinkButton({
   onCopied,
 }: CopyLinkButtonProps) {
   const [status, setStatus] = useState<"idle" | "copied" | "manual">("idle");
+  // Counts failed copies: a second one leaves status at "manual", and focus
+  // still has to go back into the field.
+  const [failures, setFailures] = useState(0);
   const [resolvedUrl, setResolvedUrl] = useState<string>("");
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fallbackInputRef = useRef<HTMLInputElement | null>(null);
@@ -104,7 +107,7 @@ export function CopyLinkButton({
     if (status !== "manual") return;
     fallbackInputRef.current?.focus({ preventScroll: true });
     fallbackInputRef.current?.select();
-  }, [status]);
+  }, [status, failures]);
 
   // Rendering the share image is the slow half of sharing it, and it only has
   // to happen once per (team, source): the route caches for an hour at the
@@ -135,6 +138,7 @@ export function CopyLinkButton({
       timerRef.current = setTimeout(() => setStatus("idle"), 2500);
     } catch {
       setStatus("manual");
+      setFailures((n) => n + 1);
     }
   };
 

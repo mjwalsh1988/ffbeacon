@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useMemo, useState, useTransition } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 import { Calculator, Loader2 } from "lucide-react";
 import {
   findAlsoFreeLeagues,
@@ -91,11 +91,19 @@ export function WaiversPanel({
     };
   }, [sleeperLeagueId, formatSlug, sourceSlug]);
 
-  // Stored rosters only, after the bid, so the bid never waits on it.
+  // The player the reader last picked or priced, and the lookups still running.
+  const currentIdRef = useRef<string | null>(null);
+  const lookingUpRef = useRef(new Set<string>());
+
+  // Stored rosters only, asked for after the bid. Server actions run one at a
+  // time, so only the first bid is sure not to wait: a later bid queues behind
+  // a lookup that is still running.
   const lookUpAlsoFree = useCallback(
     async (playerId: string, playerName: string) => {
       const known = alsoFree[playerId];
       if (known?.status === "done" && known.result.ok) return;
+      if (lookingUpRef.current.has(playerId)) return;
+      lookingUpRef.current.add(playerId);
       setAlsoFree((all) => ({ ...all, [playerId]: { status: "loading" } }));
       let result: AlsoFreeResult;
       try {
@@ -103,14 +111,17 @@ export function WaiversPanel({
       } catch {
         result = { ok: false, error: "Something went wrong checking your other leagues. Try again." };
       }
+      lookingUpRef.current.delete(playerId);
       setAlsoFree((all) => ({ ...all, [playerId]: { status: "done", result } }));
-      setAnnouncement(alsoFreeSentence(result, playerName));
+      // A late answer for an earlier player must not talk over the current bid.
+      if (currentIdRef.current === playerId) setAnnouncement(alsoFreeSentence(result, playerName));
     },
     [alsoFree, sleeperLeagueId],
   );
 
   const priceFor = useCallback(
     (playerId: string, playerName: string) => {
+      currentIdRef.current = playerId;
       setBidError(null);
       setFailedId(null);
       setAnnouncement(null);
@@ -118,6 +129,8 @@ export function WaiversPanel({
         const result = await priceWaiverBid(
           waiverBidRequest({ sleeperLeagueId, formatSlug, sourceSlug }, playerId),
         );
+        // So the region reads this bid, not whatever was announced while it priced.
+        setAnnouncement(null);
         if (!result.ok) {
           setBidError(result.error);
           setFailedId(playerId);
@@ -147,6 +160,7 @@ export function WaiversPanel({
   }, [pricing, player, priceFor]);
 
   const pickPlayer = useCallback((p: FaabPlayer | null) => {
+    currentIdRef.current = p?.sleeper_id ?? null;
     setPlayer(p);
     setQuery(p ? p.name : "");
     setReport(null);
@@ -228,7 +242,11 @@ export function WaiversPanel({
       {/* The one polite region for this panel, as in the calculator. */}
       <p className="sr-only" role="status" aria-live="polite">
         {announcement ??
-          (pricing ? "Working on it." : view && activeGoal ? liveMessage(view, activeGoal) : "")}
+          (pricing
+            ? "Working on it."
+            : report && view && activeGoal
+              ? `${report.player.name}: ${liveMessage(view, activeGoal)}`
+              : "")}
       </p>
 
       {bidError && (
@@ -274,6 +292,7 @@ export function WaiversPanel({
           alsoFree={alsoFree}
           pricing={pricing}
           onPrice={priceRow}
+          shownBidId={report ? pricedId : null}
         />
       )}
     </div>

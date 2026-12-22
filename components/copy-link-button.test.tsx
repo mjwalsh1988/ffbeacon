@@ -33,6 +33,34 @@ async function press(container: FakeElement) {
   });
 }
 
+describe("CopyLinkButton second failed copy", () => {
+  it("moves focus back into the field", async () => {
+    Object.assign(navigator, {
+      clipboard: {
+        writeText: async () => {
+          throw new Error("denied");
+        },
+      },
+    });
+    const container = fakeDocument.createElement("div");
+    fakeDocument.body.appendChild(container);
+    const root = createRoot(container as unknown as Element);
+    await act(async () => root.render(CASES[0]!.element));
+
+    await press(container);
+    const button = container.all().find((el) => el.nodeName === "BUTTON")!;
+    button.focus();
+    expect(fakeDocument.activeElement).toBe(button);
+    await press(container);
+
+    const field = container.all().find((el) => el.nodeName === "INPUT")!;
+    expect(fakeDocument.activeElement).toBe(field);
+
+    await act(async () => root.unmount());
+    fakeDocument.body.removeChild(container);
+  });
+});
+
 describe.each(CASES)("$name clipboard fallback", ({ element, announcement }) => {
   it("says nothing about a refusal before anyone presses Copy", () => {
     const markup = renderToStaticMarkup(element);

@@ -95,6 +95,20 @@ describe("WeekSummary", () => {
     expect(html).toContain('data-stub="action"');
   });
 
+  it("says the games are over past the last week and names no week", () => {
+    const html = render(board([matchup()], { currentWeek: 19 }));
+    expect(html).toContain("Your matchup</h2>");
+    expect(html).toContain("The games for this season are over.");
+    expect(html).not.toContain("week 19");
+    expect(html).not.toContain("Check your lineup for swaps");
+  });
+
+  it("says a week we do not hold is missing, not a week without a matchup", () => {
+    const html = render(board([matchup()], { currentWeek: 6, missingWeeks: [6] }));
+    expect(html).toContain("We do not have the games for week 6 yet.");
+    expect(html).not.toContain("You have no matchup");
+  });
+
   it("says a chopped league has no head-to-head and draws no pairing", () => {
     const html = render(board([matchup()], { chopped: true }));
     expect(html).toContain("This is a chopped league");
