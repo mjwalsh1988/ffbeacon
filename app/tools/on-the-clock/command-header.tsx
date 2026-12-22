@@ -29,6 +29,7 @@ import { MASTHEAD_TITLE_SIZE } from "@/components/app-shell/masthead-card";
 import type { ShapedDraftCache, PlayerPool } from "@/lib/on-the-clock/types";
 import { DecisionValuesNotice } from "@/components/decision-values-notice";
 import { SyncPanel } from "./sync-panel";
+import { BackToOverviewLink } from "./back-to-overview-link";
 
 function Chip({ label, value, accent = false }: { label: string; value: string; accent?: boolean }) {
   return (
@@ -55,6 +56,8 @@ export function CommandHeader({
   isYourTurn,
   yourSeatLabel,
   onBack,
+  backHref,
+  ownsPageTitle = true,
   sync,
   snapshotNotice = null,
 }: {
@@ -82,7 +85,14 @@ export function CommandHeader({
   isYourTurn: boolean;
   yourSeatLabel: string;
   /** Leaves the room. Rendered above the title, where a way out belongs. */
-  onBack: () => void;
+  onBack?: () => void;
+  /** Leaves the room by a link, in place of `onBack`. */
+  backHref?: string;
+  /**
+   * False when the page around the room already has an h1 naming the league.
+   * The bar then drops its own, and the room's headings start at h2.
+   */
+  ownsPageTitle?: boolean;
   /**
    * Controlled sync state, owned by the room. Null once the draft is over, in
    * either sense: complete but still locking its results, or fully in snapshot
@@ -163,14 +173,18 @@ export function CommandHeader({
         {/* The way out, above the title it leaves. A back control belongs before
             the thing it backs out of, not below a header the reader has to
             scroll past first. */}
-        <button
-          type="button"
-          onClick={onBack}
-          className="-ml-1 inline-flex min-h-11 items-center gap-1.5 px-1 text-sm font-medium text-ink-muted underline underline-offset-4 hover:text-ink"
-        >
-          <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
-          Back to leagues
-        </button>
+        {backHref ? (
+          <BackToOverviewLink href={backHref} />
+        ) : onBack ? (
+          <button
+            type="button"
+            onClick={onBack}
+            className="-ml-1 inline-flex min-h-11 items-center gap-1.5 px-1 text-sm font-medium text-ink-muted underline underline-offset-4 hover:text-ink"
+          >
+            <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
+            Back to leagues
+          </button>
+        ) : null}
 
         <div className="mt-1 flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
@@ -179,11 +193,13 @@ export function CommandHeader({
                 is not rendered here (see app/tools/on-the-clock/page.tsx), so
                 the league name is the h1 and takes the same treatment every
                 other page title on the site gets. */}
-            <h1
-              className={`beacon-page-title mt-2 ${MASTHEAD_TITLE_SIZE}`}
-            >
-              {leagueName}
-            </h1>
+            {ownsPageTitle && (
+              <h1
+                className={`beacon-page-title mt-2 ${MASTHEAD_TITLE_SIZE}`}
+              >
+                {leagueName}
+              </h1>
+            )}
             <p className="mt-2 text-sm text-ink-muted">
               <span className="font-semibold text-ink">{statusWord}</span>
               <span className="mr-1.5 text-ink-subtle">,</span>

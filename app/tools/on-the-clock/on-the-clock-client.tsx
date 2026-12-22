@@ -156,6 +156,8 @@ import {
 import { useStepScroll } from "@/lib/use-step-scroll";
 import { DraftRoomRail, type DraftRailView } from "./draft-room-rail";
 import { DEFAULT_ROOM_VIEW, ROOM_VIEWS, type ViewId } from "./room-views";
+import { resolveRoomEntry, resolveRoomExit, type Step } from "./room-entry";
+import { BackToOverviewLink } from "./back-to-overview-link";
 import { DraftViewSheet } from "./draft-view-sheet";
 import { UsernameGate } from "./username-gate";
 import { LeaguePicker } from "./league-picker";
@@ -320,8 +322,6 @@ type ResolvedPulse = Omit<OtcPulsePayload, "players"> & {
   players: Record<string, PulsePlayerSummary>;
 };
 
-type Step = "connect" | "pick-league" | "room";
-
 /**
  * The trade catalog, team rollups, awards, grades, pick surplus, trade
  * margins and recap-text functions, loaded as one group the first time a view
@@ -476,7 +476,23 @@ export function OnTheClockClient({
   rail = "own",
   controlledView,
   onSelectView,
+  initialLeague,
+  initialUserId = null,
+  backHref,
 }: {
+  /**
+   * Open straight into this league's draft: no connect step, no league list,
+   * and no handle lookup. Read once, on mount, so a parent that can move to
+   * another draft keys this component by draft id.
+   */
+  initialLeague?: LeagueCard;
+  /** The reader's Sleeper user id, which the league lookup supplies otherwise. */
+  initialUserId?: string | null;
+  /**
+   * Where the way out goes, as a link. Absent, it is the button that returns to
+   * the league list, or nothing when `initialLeague` means there is no list.
+   */
+  backHref?: string;
   /**
    * "own" (the default) puts the room's views in the site rail. "none" leaves
    * the rail alone, for a page that already fills it with its own sections.
@@ -502,8 +518,10 @@ export function OnTheClockClient({
    * decide when it belongs. Every step before a draft is open shows it; the
    * room does not, because a drafter reading the board under a clock does not
    * need marketing copy above it, and the room already names itself.
+   *
+   * Null renders nothing, for a page that has its own masthead.
    */
-  masthead: ReactNode;
+  masthead: ReactNode | null;
   defaultSeason: string;
   /**
    * Which of the four identity states this reader is in, resolved server-side.
@@ -537,8 +555,13 @@ export function OnTheClockClient({
   const savedIdentity =
     handleGate.kind === "member-saved" ||
     handleGate.kind === "member-overridden";
-  const autoLookup: LookupRequest | null =
-    handleGate.kind === "member-saved"
+  // One league handed in by the page around this one, which then owns the h1.
+  const embedded = initialLeague !== undefined;
+  const entry = resolveRoomEntry({ hasInitialLeague: embedded, savedIdentity });
+  const roomExit = resolveRoomExit({ hasInitialLeague: embedded, backHref });
+  const autoLookup: LookupRequest | null = !entry.autoLookup
+    ? null
+    : handleGate.kind === "member-saved"
       ? { saved: true }
       : handleGate.kind === "member-overridden"
         ? { username: handleGate.viewer.username }
@@ -556,9 +579,7 @@ export function OnTheClockClient({
       : {};
 
   // ----- flow -----
-  const [step, setStep] = useState<Step>(
-    savedIdentity ? "pick-league" : "connect",
-  );
+  const [step, setStep] = useState<Step>(entry.step);
   // Each step replaces the whole page, but the URL never changes, so nothing
   // moves the scroll position on its own. Picking a league from the bottom of
   // a long list used to open the draft room already scrolled halfway down it.
@@ -580,7 +601,7 @@ export function OnTheClockClient({
   const [truncated, setTruncated] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState<string | null>(null);
-  const [myUserId, setMyUserId] = useState<string | null>(null);
+  const [myUserId, setMyUserId] = useState<string | null>(initialUserId);
   /**
    * What the last successful lookup was for.
    *
@@ -615,8 +636,10 @@ export function OnTheClockClient({
 
   // ----- draft room -----
   const [league, setLeague] = useState<LeagueCard | null>(null);
-  const [draftLoading, setDraftLoading] = useState(false);
+  const [draftLoading, setDraftLoading] = useState(entry.draftLoading);
   const [draftError, setDraftError] = useState<string | null>(null);
+  // Always null on the first render, whatever the entry. The room below reads
+  // matchMedia, so it must never be in the server HTML (see railInSheet).
   const [cache, setCache] = useState<ShapedDraftCache | null>(null);
 
   // ----- heavy engines (trade catalog, rollups, awards, grades, surplus,
@@ -857,7 +880,7 @@ export function OnTheClockClient({
    *
    * Reading matchMedia in the initializer is safe here even though this is a
    * client component Next also renders on the server. The room never reaches
-   * the server HTML: `step` starts at "connect" and the rail lives behind two
+   * the server HTML: `cache` always starts null and the rail lives behind two
    * early returns, so the server and the first client render agree on the
    * markup whatever this value is.
    */
@@ -1724,7 +1747,9 @@ export function OnTheClockClient({
     trackEvent("tool_use", { tool: "on_the_clock" });
     activeDraftIdRef.current = l.draftId;
     setLeague(l);
-    changeView(DEFAULT_ROOM_VIEW);
+    // A room opened from entry props starts on the view it was given, so a link
+    // to one of its views is not sent back to the default.
+    if (!embedded) changeView(DEFAULT_ROOM_VIEW);
     setCache(null);
     setDraftError(null);
     setBoard(null);
@@ -1758,6 +1783,27 @@ export function OnTheClockClient({
     // the round count is known, so the inferred pool drives the ADP market.
     void loadDraft(l);
   };
+
+  /**
+   * Opens `initialLeague`, once per mount, the way the auto-run above does and
+   * for the same reason: StrictMode runs a mount effect twice, and a second pass
+   * would count the tool as used twice. An effect and not a state initializer,
+   * because selectLeague reads localStorage.
+   */
+  const openedInitialRef = useRef(false);
+  const openInitialLeague = () => {
+    if (initialLeague) selectLeague(initialLeague);
+  };
+  const openInitialLeagueRef = useRef(openInitialLeague);
+  useEffect(() => {
+    openInitialLeagueRef.current = openInitialLeague;
+  });
+
+  useEffect(() => {
+    if (openedInitialRef.current) return;
+    openedInitialRef.current = true;
+    openInitialLeagueRef.current();
+  }, []);
 
   // ----- the sync runner -----
   //
@@ -2105,6 +2151,15 @@ export function OnTheClockClient({
     writeWatchlist(league.draftId, watchlist);
   }, [league, watchlist]);
 
+  const backToLeagues = () => setStep("pick-league");
+  /** The way out, on the two room branches that have no command bar. */
+  const roomExitControl =
+    roomExit === "link" && backHref ? (
+      <BackToOverviewLink href={backHref} />
+    ) : roomExit === "button" ? (
+      <BackToLeagues onClick={backToLeagues} />
+    ) : null;
+
   /** The hero, then the step. Used by every return that is not the room. */
   const beforeRoom = (children: ReactNode) => (
     <>
@@ -2280,7 +2335,7 @@ export function OnTheClockClient({
       // draft loads, rather than finding nothing and leaving focus adrift.
       // Only one of the three room branches renders, so the id stays unique.
       <div id={ROOM_ID} className="max-w-3xl scroll-mt-24">
-        <BackToLeagues onClick={() => setStep("pick-league")} />
+        {roomExitControl}
         <div className="mt-4">
           <LoadingCard label="Loading the draft room..." />
         </div>
@@ -2292,7 +2347,7 @@ export function OnTheClockClient({
   if (!cache || !derivedState || !rec) {
     return beforeRoom(
       <div id={ROOM_ID} className="max-w-3xl scroll-mt-24">
-        <BackToLeagues onClick={() => setStep("pick-league")} />
+        {roomExitControl}
         <div className="mt-4 space-y-4">
           <ErrorCard message={draftError ?? "We could not load that draft."} />
           {league && (
@@ -2620,7 +2675,11 @@ export function OnTheClockClient({
   // a league is open (the dialog is reached from the in-room pool notice).
   const reportContext: FormatReportContext | null = league
     ? {
-        sleeperUsername: lookupRef.current.username || "Unknown",
+        // No lookup runs in an embedded room, so the handle comes from the page.
+        sleeperUsername:
+          lookupRef.current.username ||
+          (embedded ? actingUsername : "") ||
+          "Unknown",
         leagueName: league.name,
         leagueId: league.leagueId,
         draftId: league.draftId,
@@ -2741,7 +2800,9 @@ export function OnTheClockClient({
         onTheClockPickLabel={onTheClockPickLabel}
         isYourTurn={isYourTurn}
         yourSeatLabel={yourSeatLabel}
-        onBack={() => setStep("pick-league")}
+        onBack={roomExit === "button" ? backToLeagues : undefined}
+        backHref={backHref}
+        ownsPageTitle={!embedded}
         sync={
           // Gone the moment the draft reports complete, not merely dimmed. The
           // clock stops at the same instant, so a control left on screen here

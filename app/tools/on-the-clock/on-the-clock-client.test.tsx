@@ -1,5 +1,6 @@
 import { fakeDocument, FakeElement, fakeWindow } from "@/app/tools/trade-calculator/characterization-dom";
-import { act, createElement, useState, type ComponentProps } from "react";
+import { act, createElement, StrictMode, useState, type ComponentProps } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   active,
@@ -18,6 +19,7 @@ import { fetchDraft, fetchLeagues } from "@/lib/on-the-clock/client";
 import { DEFAULT_ON_THE_CLOCK_SETTINGS } from "@/lib/on-the-clock/default-settings";
 import { MOCK_DRAFT_CACHE, MOCK_LEAGUES } from "./fixtures";
 import { OnTheClockClient } from "./on-the-clock-client";
+import { markPoolNoticeSeen } from "./pool-notice";
 import type { ViewId } from "./room-views";
 
 /** What the site rail was handed, one entry per render of the room's rail. */
@@ -302,5 +304,119 @@ describe("a room without its own rail, driven by a parent", () => {
     await tick();
     expect(shownViews()).toEqual(["otc-view-grades"]);
     expect(active()).toBe(before);
+  });
+});
+
+describe("a room opened straight into one league", () => {
+  const BACK = "/leagues/2222222222";
+  const EMBEDDED: Partial<Props> = {
+    masthead: null,
+    initialLeague: LEAGUE,
+    initialUserId: MOCK_DRAFT_CACHE.users[0]!.userId,
+    backHref: BACK,
+    rail: "none",
+  };
+  // The one-time player pool dialog takes focus and adds a heading of its own.
+  beforeEach(() => markPoolNoticeSeen(LEAGUE.draftId));
+
+  const backLinks = () =>
+    all().filter((el) => el.nodeName === "A" && el.getAttribute("href") === BACK);
+  const failDraft = () =>
+    vi.mocked(fetchDraft).mockResolvedValue({
+      ok: false,
+      status: 500,
+      code: "server",
+      message: "It broke.",
+    });
+
+  it("renders the loading state on the server, not the error card", () => {
+    const html = renderToStaticMarkup(element(EMBEDDED));
+    expect(html).toContain("Loading the draft room...");
+    expect(html).not.toContain("role=\"alert\"");
+    expect(html).toContain("Back to league overview");
+    expect(trackEvent).not.toHaveBeenCalled();
+  });
+
+  it("opens the room once under StrictMode, with no league lookup", async () => {
+    await mount(createElement(StrictMode, null, element({ ...EMBEDDED, handleGate: SAVED })));
+    await tick(50);
+    expect(trackEvent).toHaveBeenCalledTimes(1);
+    expect(trackEvent).toHaveBeenCalledWith("tool_use", { tool: "on_the_clock" });
+    expect(fetchDraft).toHaveBeenCalledTimes(1);
+    expect(fetchDraft).toHaveBeenCalledWith(LEAGUE.draftId);
+    expect(fetchLeagues).not.toHaveBeenCalled();
+    expect(shownViews()).toEqual(["otc-view-pick"]);
+    expect(rail.renders).toEqual([]);
+  });
+
+  it("knows the reader from initialUserId", async () => {
+    await mount(element(EMBEDDED));
+    await tick(50);
+    expect(pageText()).toContain("You, Seat ");
+    await unmount();
+    await mount(element({ ...EMBEDDED, initialUserId: null }));
+    await tick(50);
+    expect(pageText()).toContain("Team not detected");
+  });
+
+  it("leaves the h1 and the league name to the page and starts at h2", async () => {
+    await mount(element(EMBEDDED));
+    await tick(50);
+    const levels = headings().map((el) => Number(el.nodeName.slice(1)));
+    expect(levels[0]).toBe(2);
+    expect(levels).not.toContain(1);
+    levels.forEach((level, i) => {
+      if (i > 0) expect(level - levels[i - 1]!).toBeLessThanOrEqual(1);
+    });
+    expect(pageText()).not.toContain(LEAGUE.name);
+  });
+
+  it("has one way out, a link, in the loading, error and open states", async () => {
+    const check = () => {
+      expect(backLinks().map((el) => el.textContent)).toEqual(["Back to league overview"]);
+      expect(backLinks()[0]!.getAttribute("class")).toContain("min-h-11");
+      expect(queryRole("button", "Back to leagues")).toBeNull();
+    };
+    let answer!: (value: typeof draftAnswer) => void;
+    vi.mocked(fetchDraft).mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    await mount(element(EMBEDDED));
+    expect(pageText()).toContain("Loading the draft room...");
+    check();
+    await act(async () => answer(draftAnswer));
+    await tick(50);
+    expect(shownViews()).toEqual(["otc-view-pick"]);
+    check();
+    await unmount();
+
+    failDraft();
+    await mount(element(EMBEDDED));
+    await tick(50);
+    expect(byRole("alert").textContent).toBe("It broke.");
+    check();
+    vi.mocked(fetchDraft).mockResolvedValue(draftAnswer);
+    await click(byRole("button", "Try again"));
+    await tick(50);
+    expect(shownViews()).toEqual(["otc-view-pick"]);
+  });
+
+  it("offers no way out rather than an empty league list without backHref", async () => {
+    await mount(element({ ...EMBEDDED, backHref: undefined }));
+    await tick(50);
+    expect(queryRole("button", "Back to leagues")).toBeNull();
+    expect(backLinks()).toEqual([]);
+  });
+
+  it("opens on the view the parent gave and does not ask for the default", async () => {
+    const onSelectView = vi.fn();
+    await mount(element({ ...EMBEDDED, controlledView: "grades", onSelectView }));
+    await tick(50);
+    expect(shownViews()).toEqual(["otc-view-grades"]);
+    expect(onSelectView).not.toHaveBeenCalled();
+  });
+
+  it("does not take focus from the page around it", async () => {
+    await mount(element(EMBEDDED));
+    await tick(200);
+    expect(active() === fakeDocument.body).toBe(true);
   });
 });
