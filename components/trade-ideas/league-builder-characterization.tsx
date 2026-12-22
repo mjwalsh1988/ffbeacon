@@ -98,6 +98,8 @@ export type LeagueBuilderDifferences = {
   fullSideAddStaysFocusable?: boolean;
   /** The builder's live region is blank while the drawer is open. */
   onlyDrawerAnnouncesWhileOpen?: boolean;
+  /** A side with nothing priced says so in its footer, not a total of 0. */
+  namesUnpricedInTotals?: boolean;
 };
 
 export function describeLeagueBuilder(
@@ -106,6 +108,7 @@ export function describeLeagueBuilder(
   {
     fullSideAddStaysFocusable = false,
     onlyDrawerAnnouncesWhileOpen = false,
+    namesUnpricedInTotals = false,
   }: LeagueBuilderDifferences = {},
 ): void {
   function setup(overrides: Partial<LeagueBuilderProps> = {}) {
@@ -446,8 +449,12 @@ export function describeLeagueBuilder(
         const send = textOf(t.side("You send"));
         expect(send).toContain("Unpriced DefenderLB. No market value");
         expect(send).toContain("Draft pick, No market value");
-        expect(send).toContain("Total value 0");
-        expect(t.totals().slice(4)).toEqual(["Value gap, level", "0"]);
+        expect(send).toContain(
+          namesUnpricedInTotals ? "Total value: No market value" : "Total value 0",
+        );
+        expect(t.totals().slice(4)).toEqual(
+          namesUnpricedInTotals ? ["Value gap", "Not compared"] : ["Value gap, level", "0"],
+        );
       });
 
       it("shows a stale player and a stale pick as rows left out of the total", () => {

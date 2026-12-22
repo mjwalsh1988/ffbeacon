@@ -87,20 +87,17 @@ export function CalculatorLeaguePicker({
       // A failed sync does not stop the reader. The page shows the rosters
       // already stored and says they may be old, or says the league is not
       // loaded when there are none.
-      let synced = false;
       try {
-        synced = (
-          await syncCalculatorLeague({
-            sleeperLeagueId: selected.sleeperLeagueId,
-            sleeperUserId: found.sleeperUserId,
-          })
-        ).ok;
+        await syncCalculatorLeague({
+          sleeperLeagueId: selected.sleeperLeagueId,
+          sleeperUserId: found.sleeperUserId,
+        });
       } catch {
         // The same as a refused sync.
       }
       requestFocusHandoff("league");
       router.push(
-        `/tools/trade-calculator?league=${encodeURIComponent(selected.sleeperLeagueId)}&username=${encodeURIComponent(found.username)}&user=${encodeURIComponent(found.sleeperUserId)}${synced ? "" : "&sync=failed"}`,
+        `/tools/trade-calculator?league=${encodeURIComponent(selected.sleeperLeagueId)}&username=${encodeURIComponent(found.username)}&user=${encodeURIComponent(found.sleeperUserId)}`,
       );
     });
   }

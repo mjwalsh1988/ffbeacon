@@ -1,8 +1,9 @@
-import type { ComponentProps, ComponentType } from "react";
+import { Suspense, type ComponentProps, type ComponentType } from "react";
+import { RememberLeagueSlot } from "@/components/cockpit/remember-league-slot";
 import { refuseLeagueView } from "@/components/league-view-refused";
 import { CalculatorLeaguePicker } from "@/components/trade-builder/calculator-league-picker";
 import { LeagueCheckBuilder } from "@/components/trade-builder/league-check-builder";
-import type { SavedSleeperHandle } from "@/lib/sleeper-handle/types";
+import { gateViewer, type SavedSleeperHandle } from "@/lib/sleeper-handle/types";
 import { signedInUserId } from "@/lib/sleeper-handle/resolve";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -39,15 +40,36 @@ export async function CalculatorSlot({
   });
 
   if (calculator.mode === "league") {
+    // Only a league seen through the reader's own saved handle is remembered,
+    // never one opened as somebody else (another name, or another team's id).
+    const ownView =
+      calculator.signedIn &&
+      savedHandle !== null &&
+      calculator.linkUsername === null &&
+      (params.user === undefined || params.user === savedHandle.sleeperUserId);
     return (
-      <LeagueCheckBuilder
-        key={calculator.league.sleeperLeagueId}
-        league={calculator.league}
-        signedIn={calculator.signedIn}
-        username={calculator.username}
-        noLeagueHref={calculator.noLeagueHref}
-        staleRosters={calculator.staleRosters}
-      />
+      <>
+        {/* A league chosen here becomes the member's current one, and the
+            "Working in" bar is told so. The slot decides on the server and the
+            action checks ownership again; it paints nothing. */}
+        {ownView && (
+          <Suspense fallback={null}>
+            <RememberLeagueSlot
+              sleeperLeagueId={calculator.league.sleeperLeagueId}
+              viewer={gateViewer({ kind: "member-saved", handle: savedHandle })}
+              announce
+            />
+          </Suspense>
+        )}
+        <LeagueCheckBuilder
+          key={calculator.league.sleeperLeagueId}
+          league={calculator.league}
+          signedIn={calculator.signedIn}
+          username={calculator.linkUsername}
+          noLeagueHref={calculator.noLeagueHref}
+          staleRosters={calculator.staleRosters}
+        />
+      </>
     );
   }
   return (

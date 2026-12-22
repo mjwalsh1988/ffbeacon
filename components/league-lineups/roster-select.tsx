@@ -23,6 +23,7 @@ export function RosterSelect({
   onChange,
   visibleLabel = false,
   label = "Team",
+  busy = false,
 }: {
   id: string;
   rosterId: number;
@@ -30,6 +31,8 @@ export function RosterSelect({
   onChange: (rosterId: number) => void;
   visibleLabel?: boolean;
   label?: string;
+  /** A change is loading. The select keeps focus. */
+  busy?: boolean;
 }) {
   return (
     <>
@@ -42,6 +45,7 @@ export function RosterSelect({
       <select
         id={id}
         value={rosterId}
+        aria-disabled={busy || undefined}
         onChange={(event) => onChange(Number(event.target.value))}
         className={CONTROL}
       >

@@ -41,6 +41,7 @@ export function MatchupRow({
   headingLevel = 3,
   isPlayoffWeek = false,
   chopped = false,
+  past = false,
 }: {
   matchup: ScheduleMatchup;
   sleeperLeagueId: string;
@@ -64,6 +65,8 @@ export function MatchupRow({
   isPlayoffWeek?: boolean;
   /** A chopped league: nobody wins a pairing, so no card says "Won". */
   chopped?: boolean;
+  /** A week behind the live one: with no score stored, nothing is projected. */
+  past?: boolean;
 }) {
   const Heading = (`h${headingLevel}` as const) as "h3" | "h4";
   const { home, away, isFinal, week } = matchup;
@@ -83,7 +86,9 @@ export function MatchupRow({
     ? "final"
     : matchup.awaitingFinal
       ? "pending"
-      : (home.liveScore ?? null) !== null || (away?.liveScore ?? null) !== null
+      : past
+        ? "unstored"
+        : (home.liveScore ?? null) !== null || (away?.liveScore ?? null) !== null
       ? "live"
       : (home.projectedSet ?? away?.projectedSet ?? null) !== null
         ? "set"
@@ -104,21 +109,14 @@ export function MatchupRow({
         ? "In progress"
         : basis === "set"
           ? "Projected"
-          : "Best lineup";
+          : basis === "unstored"
+            ? "No score stored"
+            : "Best lineup";
 
   return (
     <article
       className={`group relative border-b border-line-soft py-4 ${away !== null ? "hover:bg-wash" : ""}`}
     >
-      <div className="flex flex-wrap items-center gap-2">
-        {raised && (
-          <span className="ss-tag ss-tag-lamp">
-            This week
-          </span>
-        )}
-        <span className={CHIP}>{chip}</span>
-      </div>
-
       <Heading className="mt-2 text-base font-bold tracking-tight text-ink">
         {away === null ? (
           <span>
@@ -136,6 +134,17 @@ export function MatchupRow({
         )}
       </Heading>
 
+      {/* After the heading, so a reader moving by headings hears the status
+          before the scores it qualifies. */}
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        {raised && (
+          <span className="ss-tag ss-tag-lamp">
+            This week
+          </span>
+        )}
+        <span className={CHIP}>{chip}</span>
+      </div>
+
       <ul role="list" className="mt-3 space-y-2">
         <li>
           <SideRow side={home} basis={basis} chopped={chopped} />
@@ -148,11 +157,14 @@ export function MatchupRow({
       </ul>
 
       {away === null ? (
+        // Nobody has an opponent in a chopped league, so no card says so.
+        chopped ? null : (
         <p className="mt-3 text-sm text-ink-muted">
           {isPlayoffWeek
             ? "No playoff game this week: a bye, or out of the bracket."
             : "No opponent this week."}
         </p>
+        )
       ) : (
         !isFinal &&
         homeProb !== null && (
@@ -197,7 +209,7 @@ export function MatchupRow({
  * flex line with the figure pinned right, so the compaction happens in the
  * middle column by wrapping rather than by dropping anything.
  */
-type FigureBasis = "final" | "pending" | "live" | "set" | "best";
+type FigureBasis = "final" | "pending" | "live" | "set" | "best" | "unstored";
 
 function SideRow({
   side,
@@ -274,6 +286,9 @@ function ScoreFigure({ side, basis }: { side: ScheduleMatchupSide; basis: Figure
     return <p className="text-xs font-semibold text-ink">Chopped in week {side.outWeek}</p>;
   }
   const scored = basis === "final" || basis === "pending";
+  if (basis === "unstored") {
+    return <p className="text-xs text-ink-subtle">Score not available</p>;
+  }
   const value =
     scored
       ? side.actual

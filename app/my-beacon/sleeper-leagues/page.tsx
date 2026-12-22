@@ -5,7 +5,10 @@ import { ArrowRight, Trophy } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
 import { describeSource, getAvailableSources } from "@/lib/source";
-import { loadMemberLeagues } from "@/lib/cockpit/member-leagues";
+import {
+  handleUnconfirmedMessage,
+  loadMemberLeagues,
+} from "@/lib/cockpit/member-leagues";
 import type { ProjectionInput } from "@/lib/league-projections";
 import { LeagueResults } from "@/app/tools/league-pulse/league-results";
 import { LeagueQuickLinks } from "@/components/league-quick-links";
@@ -50,15 +53,13 @@ export default async function SleeperLeaguesPage() {
   // The loading itself is lib/cockpit/member-leagues.ts, shared with the
   // cockpit home. Player exposure is this page's own extra, so it is asked for.
   //
-  // leaguesFailed is deliberately not read here. This page has always shown a
-  // failed Sleeper league request as "No active leagues found", and CK-T130
-  // moved the loading without changing what the page shows.
   const {
     handle,
     sleeperUserId,
     handleLookupFailed: lookupFailed,
     season,
     leagues,
+    leaguesFailed,
     teamStatuses,
     teamStatusesFailed,
     sourceSlug,
@@ -118,9 +119,7 @@ export default async function SleeperLeaguesPage() {
           compact
           status={lookupFailed ? "failed" : "idle"}
           statusMessage={
-            lookupFailed
-              ? `Sleeper no longer has an account called "${handle.username}", so we could not load your leagues. Save the handle you use now and they will come back.`
-              : null
+            lookupFailed ? handleUnconfirmedMessage(handle.username) : null
           }
         >
           <SaveHandleForm
@@ -195,7 +194,16 @@ export default async function SleeperLeaguesPage() {
           />
         )}
 
-        {sleeperUserId && leagues.length === 0 && (
+        {/* A request Sleeper did not answer is not an empty list. */}
+        {leaguesFailed && (
+          <EmptyState
+            role="status"
+            title="Sleeper did not answer, so we could not load your leagues."
+            body="Reload the page in a minute."
+          />
+        )}
+
+        {sleeperUserId && !leaguesFailed && leagues.length === 0 && (
           <EmptyState
             title={`No active leagues found for ${season}.`}
             body="If you joined a league after this page loaded, refresh to pick it up."
@@ -238,9 +246,17 @@ export default async function SleeperLeaguesPage() {
 
 /* ---------- UI helpers ---------- */
 
-function EmptyState({ title, body }: { title: string; body: string }) {
+function EmptyState({
+  title,
+  body,
+  role,
+}: {
+  title: string;
+  body: string;
+  role?: "status";
+}) {
   return (
-    <div className="mt-6 flex items-start gap-4 border-y border-line py-5">
+    <div role={role} className="mt-6 flex items-start gap-4 border-y border-line py-5">
       <Trophy aria-hidden="true" className="h-5 w-5 shrink-0 text-accent" />
       <div>
         <p className="text-base font-bold text-ink">{title}</p>

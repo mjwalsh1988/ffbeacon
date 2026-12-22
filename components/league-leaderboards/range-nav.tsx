@@ -6,11 +6,21 @@
  * line above it says so and names the latest, so the last week here is not read
  * as the week now being played. A playoff week carries a "Playoffs" tag inside
  * the same link.
+ *
+ * Every link stays on this page and changes only the week in the query (Season
+ * removes it, the rest of the address is kept), so each is a plain
+ * anchor, a full page load: a next/link for that fetched the new page and did
+ * not show it. The fragment names this nav, which takes focus on load
+ * (LeagueViewFocus, since the list streams in after the browser looks for it).
  */
 
-import Link from "next/link";
-import type { Route } from "next";
+import {
+  LeagueViewFocus,
+  LeagueViewLink,
+} from "@/components/league-shell/load-league-view";
 import { leagueHref } from "@/lib/league-links";
+
+const RANGE_NAV_ID = "leaderboard-range";
 
 const PILL =
   "ss-seg shrink-0 gap-1";
@@ -51,7 +61,13 @@ export function RangeNav({
     })),
   ];
   return (
-    <nav aria-label="Season or a finished week">
+    <nav
+      id={RANGE_NAV_ID}
+      tabIndex={-1}
+      aria-label="Season or a finished week"
+      className="scroll-mt-4 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+    >
+      <LeagueViewFocus id={RANGE_NAV_ID} />
       {weeks.length > 0 && (
         <p className="mb-1 text-sm text-ink-muted">
           {`Finished weeks only. Week ${Math.max(...weeks)} is the latest.`}
@@ -65,8 +81,12 @@ export function RangeNav({
             // positioned ancestor inside the scroller, or it escapes the clip
             // and widens the whole page.
             <li key={item.week ?? "season"} className="relative [&:not(:first-child)]:-ml-0.5">
-              <Link
-                href={leaderboardsHref(sleeperLeagueId, item.week, linkUsername) as Route}
+              <LeagueViewLink
+                sleeperLeagueId={sleeperLeagueId}
+                rest="/leaderboards"
+                linkUsername={linkUsername}
+                changes={{ week: item.week === null ? null : String(item.week) }}
+                focusId={RANGE_NAV_ID}
                 aria-current={active ? "page" : undefined}
                 className={PILL}
               >
@@ -77,7 +97,7 @@ export function RangeNav({
                     <span className="ss-tag ss-tag-violet">Playoffs</span>
                   </>
                 )}
-              </Link>
+              </LeagueViewLink>
             </li>
           );
         })}

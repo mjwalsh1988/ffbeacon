@@ -3,6 +3,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { RangeNav } from "./range-nav";
 
+let search = "";
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(search),
+}));
+
 vi.mock("next/link", async () => {
   const { createElement: h } = await import("react");
   return { default: (props: Record<string, unknown>) => h("a", props) };
@@ -44,6 +49,16 @@ describe("RangeNav", () => {
     expect(markup).toContain('aria-label="Season or a finished week"');
     expect(markup).toContain("Finished weeks only. Week 15 is the latest.");
     expect(render([3, 1, 2])).toContain("Week 3 is the latest.");
+  });
+
+  it("keeps the rest of the address and changes only the week", () => {
+    search = "source=ktc&week=14";
+    const html = render([14, 15]);
+    search = "";
+    expect(html).toContain('href="/leagues/123/leaderboards?source=ktc#leaderboard-range"');
+    expect(html).toContain(
+      'href="/leagues/123/leaderboards?source=ktc&amp;week=15#leaderboard-range"',
+    );
   });
 
   it("has no line with no finished week", () => {

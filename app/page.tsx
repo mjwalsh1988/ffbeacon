@@ -230,6 +230,9 @@ export default async function HomePage() {
   // The content read starts first and is not awaited yet, so nothing below
   // waits behind it.
   const content = loadHomeContent();
+  // The member home returns without ever awaiting it, so a failure there must
+  // not go unhandled. The await further down still throws for everyone else.
+  content.catch(() => {});
   // The switch, from the cached layout read. It is known before the session is
   // asked anything, so with the switch off this page makes no session read of
   // its own, auth cookie or not: it costs what it cost before the cockpit.
@@ -246,10 +249,8 @@ export default async function HomePage() {
   const needsSession = homeNeedsSessionCheck(memberHomeOn, hasAuthCookie);
   const session = needsSession ? readSession() : null;
 
-  const [{ latestBrief, relays, formats, sources }, sessionAnswer] = await Promise.all([
-    content,
-    session,
-  ]);
+  // The session alone: the member home uses none of the content.
+  const sessionAnswer = await session;
 
   // With the switch off, or with no auth cookie, the page below is the page it
   // has always been. With both, the session decides: only a reader who really
@@ -273,6 +274,8 @@ export default async function HomePage() {
       );
     }
   }
+
+  const { latestBrief, relays, formats, sources } = await content;
 
   // Started here, not awaited: Hero and CtaSection each read this same promise
   // from their own Suspense boundary, so the auth check and the Discord call

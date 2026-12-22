@@ -4,8 +4,8 @@
  * The Schedule page's control bar: which mode, and which week or team.
  *
  * CLIENT, because every control here changes the URL. The page itself stays a
- * server component and re-renders from the new search params; this bar owns
- * nothing but the pending filter text and the sentence it announces.
+ * server component; a change loads it again with the new search params
+ * (components/league-shell/load-league-view.ts).
  *
  * WHY THE STATE IS IN THE OPTION TEXT
  *   A week can be final, live, or a playoff week, and the obvious build tints
@@ -31,11 +31,16 @@
  */
 
 import { useMemo, useState, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
 import { CalendarDays, ChevronLeft, ChevronRight, Search, Users } from "lucide-react";
 import { FILTER_THRESHOLD, PanelFilterField } from "@/components/panel-filter-field";
+import { LeagueViewStatus } from "@/components/league-shell/league-view-status";
+import { LeagueViewSubmit } from "@/components/league-shell/league-view-submit";
+import {
+  leagueViewHref,
+  useLeagueViewChoice,
+  useLeagueViewLoad,
+} from "@/components/league-shell/load-league-view";
 import type { ScheduleTeam } from "@/lib/league-schedule/types";
-import { leagueHrefWithParams, withUsername } from "@/lib/league-links";
 import { recordLabel } from "./format";
 
 export type ScheduleWeekOption = {
@@ -54,6 +59,18 @@ const CONTROL =
 const FIRST_NOTE_ID = "schedule-week-first-note";
 const LAST_NOTE_ID = "schedule-week-last-note";
 const FILTER_PANEL_ID = "schedule-team-filter";
+
+/** Where focus may land after a load, and what stands in for a stepper. */
+const FOCUS_TARGETS = {
+  "schedule-view-week": null,
+  "schedule-view-team": null,
+  "schedule-week-prev": "schedule-week-select",
+  "schedule-week-next": "schedule-week-select",
+  "schedule-week-select": null,
+  "schedule-week-show": null,
+  "schedule-team-select": null,
+  "schedule-team-show": null,
+};
 
 const STEPPER =
   "ss-seg h-11 w-11 shrink-0 disabled:cursor-not-allowed disabled:border-dashed disabled:text-ink-subtle";
@@ -104,17 +121,13 @@ export function ScheduleControls({
   weeks: ScheduleWeekOption[];
   teams: ScheduleTeam[];
 }) {
-  const router = useRouter();
   const [query, setQuery] = useState("");
-  /**
-   * Empty until the reader changes something.
-   *
-   * A live region populated on first paint gets announced on arrival, on top of
-   * the page title and the heading, which buries all three. It fills in only
-   * inside a change handler, so it says one thing at the moment one thing
-   * happened.
-   */
-  const [announcement, setAnnouncement] = useState("");
+  const { working, pending, load } = useLeagueViewLoad<{
+    week?: number;
+    roster?: number;
+  }>(FOCUS_TARGETS);
+  const [chosenWeek, setChosenWeek] = useLeagueViewChoice(week, "schedule-week-select");
+  const [chosenRoster, setChosenRoster] = useLeagueViewChoice(rosterId, "schedule-team-select");
   /** The filter starts closed so the pinned bar is one row tall. */
   const [filterOpen, setFilterOpen] = useState(false);
 
@@ -122,43 +135,45 @@ export function ScheduleControls({
   const atFirst = weekIndex <= 0;
   const atLast = weekIndex === -1 || weekIndex >= weeks.length - 1;
 
-  /**
-   * How many games a week holds.
-   *
-   * The week list carries state, not contents, so the count comes from the
-   * roster count: an even league pairs off exactly, an odd one leaves a roster
-   * out, which is the case ceil covers. It is used only in the spoken
-   * confirmation, where the count is what tells a reader the board under them
-   * actually changed.
-   */
-  const matchupCount = Math.ceil(teams.length / 2);
-  const matchupWords = `${matchupCount} ${matchupCount === 1 ? "matchup" : "matchups"}`;
-
-  const go = (next: { view: "week" | "team"; week?: number; roster?: number | null }) => {
-    const params = new URLSearchParams({ view: next.view });
-    if (next.view === "week") {
-      params.set("week", String(next.week ?? week));
-    } else if (next.roster !== null && next.roster !== undefined) {
-      params.set("roster", String(next.roster));
-    }
-    router.push(
-      withUsername(
-        leagueHrefWithParams(sleeperLeagueId, "/matchups", params),
+  const go = (
+    next: { view: "week" | "team"; week?: number; roster?: number },
+    focusId: string,
+    sentence: string,
+  ) => {
+    // Each view removes the other's param, as a week has no team and a
+    // team's season has no week.
+    const changes: Record<string, string | null> =
+      next.view === "week"
+        ? { view: next.view, week: String(next.week ?? week), roster: null }
+        : {
+            view: next.view,
+            week: null,
+            roster: next.roster === undefined ? null : String(next.roster),
+          };
+    load(
+      leagueViewHref(
+        sleeperLeagueId,
+        "/matchups",
         linkUsername,
+        window.location.search,
+        changes,
       ),
+      focusId,
+      { week: next.week, roster: next.roster },
+      sentence,
     );
   };
 
-  const goWeek = (nextWeek: number) => {
-    go({ view: "week", week: nextWeek });
-    setAnnouncement(`Week ${nextWeek}, ${matchupWords}.`);
+  const goWeek = (nextWeek: number, focusId: string) => {
+    go({ view: "week", week: nextWeek }, focusId, `Loading week ${nextWeek}.`);
   };
 
-  const goTeam = (nextRoster: number) => {
-    go({ view: "team", roster: nextRoster });
+  const goTeam = (nextRoster: number, focusId: string) => {
     const team = teams.find((t) => t.sleeperRosterId === nextRoster);
-    setAnnouncement(
-      `Showing ${team ? team.teamName : "the selected team"}, ${weeks.length} weeks.`,
+    go(
+      { view: "team", roster: nextRoster },
+      focusId,
+      `Loading ${team ? team.teamName : "the selected team"}.`,
     );
   };
 
@@ -174,17 +189,21 @@ export function ScheduleControls({
     });
   }, [teams, terms]);
 
-  // The current pick rides along whether or not it matches. Narrowing the list
-  // must never quietly discard the team the reader is looking at.
+  // The team on the page, and one picked but not yet shown, ride along whether
+  // or not they match. Narrowing the list must never quietly discard either.
   const shownTeams = useMemo(() => {
-    if (
-      !selectedTeam ||
-      matches.some((t) => t.sleeperRosterId === selectedTeam.sleeperRosterId)
-    ) {
-      return matches;
-    }
-    return [selectedTeam, ...matches];
-  }, [matches, selectedTeam]);
+    const kept = teams.filter(
+      (t) =>
+        (t.sleeperRosterId === rosterId || t.sleeperRosterId === chosenRoster) &&
+        !matches.includes(t),
+    );
+    return kept.length === 0 ? matches : [...kept, ...matches];
+  }, [matches, teams, rosterId, chosenRoster]);
+
+  const keptTeams =
+    chosenRoster === rosterId
+      ? "the team you are viewing"
+      : "the team you are viewing or have picked";
 
   const filterStatus = (() => {
     if (terms.length === 0) {
@@ -192,11 +211,11 @@ export function ScheduleControls({
     }
     if (matches.length === 0) {
       return selectedTeam
-        ? "No teams match. Only the team you are viewing is left in the list."
+        ? `No teams match. Only ${keptTeams} is left in the list.`
         : "No teams match.";
     }
     const kept =
-      shownTeams.length > matches.length ? ", plus the team you are viewing" : "";
+      shownTeams.length > matches.length ? `, plus ${keptTeams}` : "";
     return matches.length === 1
       ? `1 of ${teams.length} teams matches${kept}.`
       : `${matches.length} of ${teams.length} teams match${kept}.`;
@@ -204,6 +223,15 @@ export function ScheduleControls({
 
   const prevWeek = atFirst ? null : weeks[weekIndex - 1].week;
   const nextWeek = atLast ? null : weeks[weekIndex + 1].week;
+
+  const chosenTeam = teams.find((t) => t.sleeperRosterId === chosenRoster) ?? null;
+  const weekReason = chosenWeek === week ? `Already showing week ${week}.` : null;
+  const teamReason =
+    chosenRoster === null
+      ? "Choose a team first."
+      : chosenRoster === rosterId
+        ? `Already showing ${chosenTeam?.teamName ?? "this team"}.`
+        : null;
 
   return (
     <div className="bg-ground">
@@ -224,19 +252,20 @@ export function ScheduleControls({
         >
           <ViewButton
             active={view === "week"}
-            onClick={() => {
-              go({ view: "week", week });
-              setAnnouncement(`Week ${week}, ${matchupWords}.`);
-            }}
+            id="schedule-view-week"
+            busy={working}
+            onClick={() => goWeek(chosenWeek, "schedule-view-week")}
             icon={<CalendarDays aria-hidden="true" className="h-4 w-4" />}
             label="By week"
           />
           <ViewButton
             active={view === "team"}
+            id="schedule-view-team"
+            busy={working}
             onClick={() => {
-              const target = rosterId ?? teams[0]?.sleeperRosterId ?? null;
+              const target = chosenRoster ?? teams[0]?.sleeperRosterId ?? null;
               if (target === null) return;
-              goTeam(target);
+              goTeam(target, "schedule-view-team");
             }}
             icon={<Users aria-hidden="true" className="h-4 w-4" />}
             label="By team"
@@ -244,15 +273,26 @@ export function ScheduleControls({
         </div>
 
         {view === "week" ? (
-          <div className="flex min-w-0 flex-1 items-center justify-end gap-1.5">
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (chosenWeek === week) return;
+              goWeek(chosenWeek, "schedule-week-show");
+            }}
+            autoComplete="off"
+            className="flex min-w-0 flex-1 basis-full flex-wrap items-center justify-end gap-1.5 lg:basis-0"
+          >
             <button
+              id="schedule-week-prev"
               type="button"
               className={STEPPER}
               disabled={atFirst}
+              aria-disabled={working || undefined}
               aria-describedby={prevWeek === null ? FIRST_NOTE_ID : undefined}
               onClick={() => {
                 if (prevWeek === null) return;
-                goWeek(prevWeek);
+                // The first week disables this button on the new page.
+                goWeek(prevWeek, weekIndex === 1 ? "schedule-week-select" : "schedule-week-prev");
               }}
               aria-label={
                 prevWeek === null
@@ -268,9 +308,13 @@ export function ScheduleControls({
             </label>
             <select
               id="schedule-week-select"
-              value={week}
-              onChange={(event) => goWeek(Number(event.target.value))}
-              className={`${CONTROL} min-w-0 flex-1 sm:w-64 sm:flex-none`}
+              autoComplete="off"
+              value={pending?.value.week ?? chosenWeek}
+              aria-disabled={working || undefined}
+              onChange={(event) => {
+                if (!working) setChosenWeek(Number(event.target.value));
+              }}
+              className={`${CONTROL} min-w-0 flex-1 basis-40 sm:w-64 sm:flex-none sm:basis-auto`}
             >
               {weeks.map((option) => (
                 <option key={option.week} value={option.week}>
@@ -280,13 +324,18 @@ export function ScheduleControls({
             </select>
 
             <button
+              id="schedule-week-next"
               type="button"
               className={STEPPER}
               disabled={atLast}
+              aria-disabled={working || undefined}
               aria-describedby={nextWeek === null ? LAST_NOTE_ID : undefined}
               onClick={() => {
                 if (nextWeek === null) return;
-                goWeek(nextWeek);
+                goWeek(
+                  nextWeek,
+                  weekIndex === weeks.length - 2 ? "schedule-week-select" : "schedule-week-next",
+                );
               }}
               aria-label={
                 nextWeek === null
@@ -296,9 +345,24 @@ export function ScheduleControls({
             >
               <ChevronRight aria-hidden="true" className="h-4 w-4" />
             </button>
-          </div>
+
+            <LeagueViewSubmit
+              id="schedule-week-show"
+              label="Show week"
+              busy={working}
+              reason={working ? null : weekReason}
+            />
+          </form>
         ) : (
-          <div className="flex min-w-0 flex-1 items-center justify-end gap-1.5">
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (chosenRoster === null || chosenRoster === rosterId) return;
+              goTeam(chosenRoster, "schedule-team-show");
+            }}
+            autoComplete="off"
+            className="flex min-w-0 flex-1 basis-full flex-wrap items-center justify-end gap-1.5 lg:basis-0"
+          >
             {showFilter && (
               <button
                 type="button"
@@ -319,9 +383,15 @@ export function ScheduleControls({
             </label>
             <select
               id="schedule-team-select"
-              value={rosterId ?? ""}
-              onChange={(event) => goTeam(Number(event.target.value))}
-              className={`${CONTROL} min-w-0 flex-1 sm:w-80 sm:flex-none`}
+              autoComplete="off"
+              value={pending?.value.roster ?? chosenRoster ?? ""}
+              aria-disabled={working || undefined}
+              onChange={(event) => {
+                if (working) return;
+                const value = event.target.value;
+                setChosenRoster(value === "" ? null : Number(value));
+              }}
+              className={`${CONTROL} min-w-0 flex-1 basis-40 sm:w-80 sm:flex-none sm:basis-auto`}
             >
               {rosterId === null && <option value="">Choose a team</option>}
               {shownTeams.map((team) => (
@@ -330,7 +400,13 @@ export function ScheduleControls({
                 </option>
               ))}
             </select>
-          </div>
+            <LeagueViewSubmit
+              id="schedule-team-show"
+              label="Show team"
+              busy={working}
+              reason={working ? null : teamReason}
+            />
+          </form>
         )}
 
         {/* Why a stepper is grayed out. The sentence is in the button's
@@ -366,31 +442,34 @@ export function ScheduleControls({
         </div>
       )}
 
-      {/* What just changed, said once. role="status" rather than a bare
-          aria-live, for the implicit aria-atomic and the better support on a
-          node whose whole text is replaced. */}
-      <p role="status" aria-live="polite" className="sr-only">
-        {announcement}
-      </p>
+      {/* What is loading, said once. The new page's title and heading say
+          what arrived. */}
+      <LeagueViewStatus sentence={pending?.sentence ?? null} />
     </div>
   );
 }
 
 function ViewButton({
+  id,
   active,
+  busy,
   onClick,
   icon,
   label,
 }: {
+  id: string;
   active: boolean;
+  busy: boolean;
   onClick: () => void;
   icon: ReactNode;
   label: string;
 }) {
   return (
     <button
+      id={id}
       type="button"
       onClick={onClick}
+      aria-disabled={busy || undefined}
       aria-pressed={active}
       className="ss-seg gap-1.5 first:ml-0 [&:not(:first-child)]:-ml-0.5"
     >

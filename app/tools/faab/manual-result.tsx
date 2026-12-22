@@ -410,6 +410,12 @@ export function ManualResult({
     });
   }, [view, goal, playerId]);
 
+  // "No bid" is only true once the server has answered for this player.
+  const answered = error !== null || (outlook !== null && outlook.playerId === playerId);
+  const unpriced = error ?? (defender ? DEFENDER_NO_PROJECTION : null);
+
+  // The one place a result or an error is announced from. The copies on screen
+  // carry no live role of their own.
   const liveSummary = !player
     ? ""
     : refusal
@@ -423,13 +429,21 @@ export function ManualResult({
         : view
           ? liveMessage(view, goal)
           : fallback
-            ? `Recommended bid ${fallback.lowBid} to ${fallback.highBid} FAAB.`
-            : defender
-              ? DEFENDER_NO_PROJECTION
+            ? `Recommended bid ${fallback.lowBid} to ${fallback.highBid} FAAB.${error ? ` ${error}` : ""}`
+            : answered
+              ? (unpriced ?? UNPRICED)
               : "";
 
+  // A copy message holds the region only until the answer changes. Left there,
+  // it would silence the next bid, refusal or error. Keyed on the summary
+  // alone, so setting the message does not clear it.
+  useEffect(() => {
+    setAnnouncement(null);
+  }, [liveSummary]);
+
   return (
-    <div ref={resultRef} tabIndex={-1} className="space-y-3">
+    // Named, because focus is moved here after "Try again".
+    <div ref={resultRef} tabIndex={-1} role="group" aria-label="Bid result" className="space-y-3">
       <p className="sr-only" role="status" aria-live="polite">
         {announcement ?? liveSummary}
       </p>
@@ -472,7 +486,7 @@ export function ManualResult({
           onAnnounce={setAnnouncement}
         />
       ) : (
-        <FallbackResult result={fallback} error={error ?? (defender ? DEFENDER_NO_PROJECTION : null)} />
+        <FallbackResult result={fallback} error={unpriced} />
       )}
 
       <p className="border-t border-line pt-3 text-base leading-normal text-ink-muted">
@@ -485,6 +499,8 @@ export function ManualResult({
 
 const DEFENDER_NO_PROJECTION =
   "No weekly projections are published for this defender right now, and no value source ranks defenders, so there is no bid to show.";
+
+const UNPRICED = "We could not price this player right now.";
 
 function clamp(n: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, n));
@@ -504,12 +520,7 @@ function FallbackResult({
 }) {
   if (!result) {
     return (
-      <p
-        role="status"
-        className="border-t border-line pt-6 text-base text-ink-muted"
-      >
-        {error ?? "We could not price this player right now."}
-      </p>
+      <p className="border-t border-line pt-6 text-base text-ink-muted">{error ?? UNPRICED}</p>
     );
   }
 

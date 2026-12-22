@@ -211,6 +211,16 @@ export default async function LeagueMatchupsPage({
 
   const mastheadProps = leagueMastheadProps(league, context, pulseCached);
 
+  // Only the chopped type waits on the board to know which sentence is true.
+  const mayBeChopped = Number((sleeperLeague as { settings?: { type?: unknown } } | null)?.settings?.type) === 3;
+  const intro = (
+    <p className="mt-4 max-w-2xl text-sm leading-relaxed text-ink-muted">
+      Sleeper shows you who you play. This shows you what that costs:
+      every opponent projected under your league&apos;s own scoring, and
+      both starting lineups on any game you open.
+    </p>
+  );
+
   return (
     <LeagueShell
       sleeperLeagueId={sleeperLeagueId}
@@ -238,11 +248,19 @@ export default async function LeagueMatchupsPage({
           >
             Matchups
           </h2>
-          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-ink-muted">
-            Sleeper shows you who you play. This shows you what that costs:
-            every opponent projected under your league&apos;s own scoring, and
-            both starting lineups on any game you open.
-          </p>
+          {mayBeChopped ? (
+            <Suspense fallback={null}>
+              <ChoppedAwareIntro
+                leagueRowId={league.id}
+                season={Number(league.season)}
+                playoffWeekStart={playoffWeekStart}
+                resynced={!pulseCached}
+                otherwise={intro}
+              />
+            </Suspense>
+          ) : (
+            intro
+          )}
           {/* Its own boundary because the week chip comes from the same derived
               sync as the board, and the heading above it should not wait. */}
           <Suspense fallback={null}>
@@ -272,6 +290,30 @@ export default async function LeagueMatchupsPage({
         </Suspense>
       </>
     </LeagueShell>
+  );
+}
+
+/** The intro sentence for a league of the chopped type. */
+async function ChoppedAwareIntro({
+  leagueRowId,
+  season,
+  playoffWeekStart,
+  resynced,
+  otherwise,
+}: {
+  leagueRowId: string;
+  season: number;
+  playoffWeekStart: number;
+  resynced: boolean;
+  otherwise: React.ReactNode;
+}) {
+  const board = await getScheduleData(leagueRowId, season, playoffWeekStart, resynced);
+  if (!board.chopped) return otherwise;
+  return (
+    <p className="mt-4 max-w-2xl text-sm leading-relaxed text-ink-muted">
+      Each week of this chopped league: the teams still in, their scores and
+      who was chopped.
+    </p>
   );
 }
 
@@ -310,7 +352,7 @@ async function IntroChips({
         accent
       />
       <Chip label={`${board.teams.length} teams`} />
-      <Chip label={`Playoffs start week ${board.playoffWeekStart}`} />
+      {!board.chopped && <Chip label={`Playoffs start week ${board.playoffWeekStart}`} />}
     </div>
   );
 }
@@ -383,7 +425,10 @@ async function ScheduleBody({
     matchups: week.matchups,
   }));
 
-  const weekView = board.weeks.find((w) => w.week === selectedWeek) ?? null;
+  // No bracket in a chopped league, so no week of one is a playoff week.
+  const isPlayoff = (week: { isPlayoffWeek: boolean }) => !board.chopped && week.isPlayoffWeek;
+  const found = board.weeks.find((w) => w.week === selectedWeek) ?? null;
+  const weekView = found && { ...found, isPlayoffWeek: isPlayoff(found) };
 
   // Only in team mode, and only for the team on screen.
   const projectedWins =
@@ -438,7 +483,7 @@ async function ScheduleBody({
           isFinal: w.isFinal,
           awaitingFinal: w.awaitingFinal,
           isCurrent: w.isCurrent,
-          isPlayoffWeek: w.isPlayoffWeek,
+          isPlayoffWeek: isPlayoff(w),
         }))}
         teams={board.teams}
       />
@@ -531,6 +576,10 @@ async function ScheduleBody({
               sleeperLeagueId={sleeperLeagueId}
               linkUsername={linkUsername}
               chopped={board.chopped}
+              past={weekView.week < board.currentWeek}
+              choppedThisWeek={board.teams
+                .filter((t) => t.eliminatedWeek === weekView.week)
+                .map((t) => t.teamName)}
             />
           )}
         </div>
@@ -1150,7 +1199,7 @@ function buildSeasonRows(
     isFinal: week.isFinal,
     awaitingFinal: week.awaitingFinal,
     isCurrent: week.isCurrent,
-    isPlayoffWeek: week.isPlayoffWeek,
+    isPlayoffWeek: !board.chopped && week.isPlayoffWeek,
     matchup:
       week.matchups.find((m) => sidesFor(m, sleeperRosterId).self !== null) ??
       null,

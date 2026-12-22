@@ -26,6 +26,8 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { resolveRateLimitActorKey } from "@/lib/rate-limit-actor";
 import { resolveLiveWeek, WeekUnknownError } from "@/lib/live-week";
 import { DEFAULT_PLAYOFF_WEEK_START } from "@/lib/power-pulse/playoff-defaults";
+import { loadPowerPulseSettings } from "@/lib/power-pulse/settings";
+import { resolveProjectionSourceForWindow } from "@/lib/projections/source";
 import { MIN_START_SIT_PLAYERS, MAX_START_SIT_PLAYERS } from "@/lib/start-sit/types";
 import {
   calculateLeagueImpact,
@@ -185,7 +187,15 @@ export async function loadLeagueMode(
     // The report is for the live week, so an entry never outlives a rollover.
     const week = await resolveLiveWeek(admin, Number(league.season), DEFAULT_PLAYOFF_WEEK_START);
     if (week === null) return { report: null, notice: new WeekUnknownError().message };
-    const key = `${league.id}:${request.rosterId}:w${week}:${sleeperIds.map((id) => id ?? "-").join(":")}`;
+    // In the key so a change of projection source does not serve the old one's
+    // answer. calculateLeagueImpact resolves it the same way, from the same memos.
+    const source = await resolveProjectionSourceForWindow({
+      supabase: admin,
+      season: Number(league.season),
+      fromWeek: week,
+      settings: (await loadPowerPulseSettings(admin)).beaconProjections,
+    });
+    const key = `${league.id}:${request.rosterId}:w${week}:${source}:${sleeperIds.map((id) => id ?? "-").join(":")}`;
     const outcome = await cachedImpact(key)(league.id, request.rosterId, sleeperIds);
     if (!outcome.ok) return { report: null, notice: outcome.error };
     return { report: outcome.report, notice: null };

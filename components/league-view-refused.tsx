@@ -4,6 +4,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { after } from "next/server";
 import { LeagueSignInNotice } from "@/components/league-sign-in-notice";
+import { SuspendedNotice } from "@/components/suspended-notice";
 import { leagueReaderId, storedLeagueFacts } from "@/lib/league-reader";
 import { leaguePath as buildLeaguePath } from "@/lib/league-links";
 import type { LockedLeaguePage } from "@/lib/league-locked-pages";
@@ -144,30 +145,34 @@ export function LeagueViewRefused({
   reason: LeagueViewRefusalReason;
   sleeperLeagueId: string;
 }) {
+  // Set by an admin for one account (lib/account-tracking/suspension.ts).
+  // Waiting does not lift it, so it gets the same notice and choices as every
+  // other suspended page. It is the page's content, not an alert.
+  if (reason === "suspended") {
+    return (
+      <main id="main">
+        <div className="ss-page ss-page-y">
+          <SuspendedNotice />
+        </div>
+      </main>
+    );
+  }
   const waitMinutes = Math.round(LEAGUE_VIEW_WINDOW_SECONDS / 60);
   const leaguePath = buildLeaguePath(sleeperLeagueId);
   const unavailable = reason === "unavailable";
   const member = reason === "member";
-  // Set by an admin for one account (lib/account-tracking/suspension.ts).
-  // Waiting does not lift it, so this version offers the contact page in
-  // place of "try again".
-  const suspended = reason === "suspended";
 
-  const title = suspended
-    ? "This account is suspended"
-    : unavailable
-      ? "League pages are not loading right now"
-      : member
-        ? "You have opened a lot of league pages"
-        : "League pages are busy right now";
-  const body = suspended
-    ? "Your account tools, league pages and saved items are turned off. You can still read rankings, player pages, guides and the Beacon Brief. If you think this is a mistake, contact support."
-    : unavailable
-      ? "We could not reach our database, so this league cannot load yet. Wait a minute and try again."
-      : member
-        ? `Your account opened a lot of league pages in the last few minutes, so we paused new ones. Wait ${waitMinutes} minutes and try again.`
-        : `A lot of league pages were requested in the last few minutes, so we paused new ones for readers who are not signed in. Wait ${waitMinutes} minutes and try again, or sign in to open your league now.`;
-  const offerSignIn = !unavailable && !member && !suspended;
+  const title = unavailable
+    ? "League pages are not loading right now"
+    : member
+      ? "You have opened a lot of league pages"
+      : "League pages are busy right now";
+  const body = unavailable
+    ? "We could not reach our database, so this league cannot load yet. Wait a minute and try again."
+    : member
+      ? `Your account opened a lot of league pages in the last few minutes, so we paused new ones. Wait ${waitMinutes} minutes and try again.`
+      : `A lot of league pages were requested in the last few minutes, so we paused new ones for readers who are not signed in. Wait ${waitMinutes} minutes and try again, or sign in to open your league now.`;
+  const offerSignIn = !unavailable && !member;
 
   const secondary = "ss-btn ss-btn-outline";
 
@@ -188,22 +193,14 @@ export function LeagueViewRefused({
                 Sign in
               </Link>
             )}
-            {suspended ? (
-              <Link href="/contact" prefetch={false} className={secondary}>
-                Contact support
-              </Link>
-            ) : (
-              /* A plain anchor on purpose. A router link would be answered from
-                 the client cache, and trying again has to be a real request. */
-              <a href={leaguePath} className={secondary}>
-                Try this league again
-              </a>
-            )}
-            {!suspended && (
-              <Link href="/tools/league-pulse" prefetch={false} className={secondary}>
-                Back to League Pulse
-              </Link>
-            )}
+            {/* A plain anchor on purpose. A router link would be answered from
+                the client cache, and trying again has to be a real request. */}
+            <a href={leaguePath} className={secondary}>
+              Try this league again
+            </a>
+            <Link href="/tools/league-pulse" prefetch={false} className={secondary}>
+              Back to League Pulse
+            </Link>
           </div>
         </div>
       </div>

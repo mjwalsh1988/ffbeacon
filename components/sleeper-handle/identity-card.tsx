@@ -64,7 +64,10 @@ export function SleeperIdentityCard({
   headingLevel?: 1 | 2 | 3;
   status?: IdentityCardStatus;
   statusMessage?: string | null;
-  /** Rendered for "throttled": the auto-run can simply be tried again. */
+  /**
+   * Rendered for "throttled": the auto-run can simply be tried again. Once
+   * pressed, the button stays through "loading" so focus is not dropped.
+   */
   onRetry?: () => void;
   /** The tool's own form. Mounted only while the disclosure is open. */
   children?: ReactNode;
@@ -171,6 +174,22 @@ export function SleeperIdentityCard({
     [close],
   );
 
+  // A pressed Retry. If the answer removes the button, focus would fall to the
+  // page, so it goes to the card's heading. Anything that took focus on
+  // purpose (the reader, or a tool focusing its new list) keeps it.
+  const [retried, setRetried] = useState(false);
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
+  useEffect(() => {
+    if (!retried || status === "loading" || status === "throttled") return;
+    setRetried(false);
+    const focused = document.activeElement;
+    const heading = headingRef.current;
+    if (!heading || (focused && focused !== document.body)) return;
+    heading.setAttribute("tabindex", "-1");
+    heading.focus();
+  }, [status, retried]);
+  const pending = retried && status === "loading";
+
   const Heading = `h${headingLevel}` as "h1" | "h2" | "h3";
   const displayName = handle.displayName;
   const avatarId = showing ? null : acting ? acting.avatar : handle.avatar;
@@ -189,6 +208,7 @@ export function SleeperIdentityCard({
 
         <div className="min-w-0 flex-1">
           <Heading
+            ref={headingRef}
             id={headingId}
             className={`font-semibold tracking-tight text-ink ${
               compact ? "text-sm" : "text-base"
@@ -293,10 +313,16 @@ export function SleeperIdentityCard({
         </p>
       )}
 
-      {status === "throttled" && onRetry && (
+      {(status === "throttled" || pending) && onRetry && (
         <button
           type="button"
-          onClick={onRetry}
+          onClick={() => {
+            if (pending) return;
+            setRetried(true);
+            onRetry();
+          }}
+          // aria-disabled, not disabled: a disabled button drops focus.
+          aria-disabled={pending || undefined}
           className="mt-1 inline-flex h-11 min-h-11 items-center border-t border-line px-4 text-sm font-medium text-ink transition-colors hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           Retry

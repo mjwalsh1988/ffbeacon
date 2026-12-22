@@ -282,9 +282,11 @@ describe("/my-beacon/sleeper-leagues, a handle Sleeper no longer resolves", () =
       compact: true,
       status: "failed",
       statusMessage:
-        'Sleeper no longer has an account called "walsh", so we could not load your leagues. Save the handle you use now and they will come back.',
+        'We could not confirm "walsh" with Sleeper just now. If you have changed your Sleeper username, save the new one here. If not, Sleeper may be slow, so reload the page in a minute.',
     });
-    expect(html).toContain("Sleeper no longer has an account called");
+    expect(html).toContain("We could not confirm");
+    // The lookup may only have timed out.
+    expect(html).not.toContain("no longer has an account");
     expect(h.rendered.form).toEqual([
       { defaultUsername: "walsh", submitLabel: "Save username" },
     ]);
@@ -341,10 +343,13 @@ describe("/my-beacon/sleeper-leagues, a handle with no leagues", () => {
     expect(h.loadPlayerExposure).not.toHaveBeenCalled();
   });
 
-  it("reads a FAILED league request as the same empty list, with one request", async () => {
+  it("says a FAILED league request failed, never that there are no leagues", async () => {
     h.leagueRequest.mockResolvedValue(null);
     const html = await render();
-    expect(html).toContain("No active leagues found for 2026.");
+    expect(html).toContain('role="status"');
+    expect(html).toContain("Sleeper did not answer, so we could not load your leagues.");
+    expect(html).toContain("Reload the page in a minute.");
+    expect(html).not.toContain("No active leagues found");
     expect(h.rendered.results).toEqual([]);
     expect(h.rendered.quickLinks).toEqual([]);
     expect(h.leagueRequest).toHaveBeenCalledTimes(1);

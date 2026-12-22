@@ -1,4 +1,4 @@
-import { suspendedPage } from "@/lib/account-tracking/reader-access";
+import { readerAccess, suspendedPage } from "@/lib/account-tracking/reader-access";
 import type { Metadata } from "next";
 import {
   BarChart3,
@@ -20,11 +20,18 @@ import { OfferView } from "@/components/commerce/offer-view";
 import { loadCommerceSettings } from "@/lib/commerce/settings";
 import { createAdminClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = {
-  title: "Dashboard",
-  description:
-    "Your My Beacon dashboard: quick links to every FF Beacon tool, your own boards, and your Signal.",
-};
+/** The layout's title template does not reach this page, which shares its segment. */
+export async function generateMetadata(): Promise<Metadata> {
+  // The same cached call the layout and the page body make.
+  if ((await readerAccess()).state === "suspended") {
+    return { title: { absolute: "Account suspended" } };
+  }
+  return {
+    title: "Dashboard",
+    description:
+      "Your My Beacon dashboard: quick links to every FF Beacon tool, your own boards, and your Signal.",
+  };
+}
 
 /**
  * /my-beacon

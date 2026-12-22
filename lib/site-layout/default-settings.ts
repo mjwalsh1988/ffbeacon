@@ -256,7 +256,7 @@ export const COCKPIT_SWITCH_LABELS: Record<CockpitSwitchKey, { label: string; no
   },
   draftTab: {
     label: "Draft tab",
-    note: "A league that is waiting to draft or drafting shows a Draft job that opens the draft room.",
+    note: "A league that is waiting to draft or drafting shows a Draft job that opens the draft room. It has no menu link while League jobs is off.",
   },
   oneBuilder: {
     label: "One trade builder",

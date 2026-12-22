@@ -60,7 +60,7 @@ function field(props: Partial<Parameters<typeof WaiversFreeAgentField>[0]>) {
 }
 
 describe("WaiversPanel", () => {
-  it("opens on the loading line, with two polite regions and no result", () => {
+  it("opens on the loading line, with three polite regions and no result", () => {
     const html = renderToStaticMarkup(
       createElement(WaiversPanel, {
         sleeperLeagueId: "123",
@@ -71,7 +71,8 @@ describe("WaiversPanel", () => {
       }),
     );
     expect(html).toContain("Checking who is available.");
-    expect(html.match(/aria-live="polite"/g)).toHaveLength(2);
+    // The list's loading state, the bid and "also free in".
+    expect(html.match(/aria-live="polite"/g)).toHaveLength(3);
     expect(html).not.toContain("Price this bid");
   });
 });
@@ -154,6 +155,26 @@ describe("WaiversFreeAgentField", () => {
   it("says nothing for an exact match or a league with no board", () => {
     expect(field({ list: list(false) })).not.toContain("closest match");
     expect(field({ list: list(null) })).not.toContain("closest match");
+  });
+
+  const REGION = '<p class="sr-only" role="status" aria-live="polite"></p>';
+
+  // Present and empty on the first paint, so its text is a later change.
+  it("has an empty status region in every state, before anything is said", () => {
+    for (const props of [{ loading: true }, { list: list(false) }, { error: "No." }]) {
+      expect(field(props)).toContain(REGION);
+    }
+  });
+
+  // No DOM here, so what the region is given is checked in the source.
+  it("says loading, then the count, and leaves a failure to the alert", () => {
+    const source = readFileSync(
+      join(process.cwd(), "components", "faab", "waivers-free-agent-field.tsx"),
+      "utf8",
+    );
+    expect(source).toMatch(/const status = loading\s*\? CHECKING\s*: error \|\| !list\s*\? ""/);
+    expect(source).toContain('free agent${list.players.length === 1 ? "" : "s"} loaded.');
+    expect(source).toContain("useEffect(() => setSpoken(status), [status]);");
   });
 
   it("shows an error as an alert", () => {

@@ -8,7 +8,19 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("next/headers", async () => (await import("@/test/tool-action-kit")).mocks.nextHeaders);
 vi.mock("@/lib/supabase/server", async () => (await import("@/test/tool-action-kit")).mocks.supabaseServer);
 vi.mock("@/lib/rate-limit-actor", async () => (await import("@/test/tool-action-kit")).mocks.rateLimitActor);
-vi.mock("@/lib/sleeper", async () => (await import("@/test/tool-action-kit")).mocks.sleeper);
+// The league list asks through getSleeperLeaguesOrNull. It shares the step name,
+// so null stands for a request Sleeper did not answer.
+vi.mock("@/lib/sleeper", async () => {
+  const { mocks, step } = await import("@/test/tool-action-kit");
+  // The typed lookup asks through lookupSleeperUser. It shares the step name:
+  // null is "no such user" and "no-answer" is a request Sleeper did not answer.
+  const lookupSleeperUser = async (name: string) => {
+    const user = await step("getSleeperUser")(name);
+    if (user === "no-answer") return { status: "failed" };
+    return user ? { status: "found", user } : { status: "not_found" };
+  };
+  return { ...mocks.sleeper, lookupSleeperUser, getSleeperLeaguesOrNull: step("getSleeperLeagues") };
+});
 vi.mock("@/lib/sleeper-handle/resolve", async () => (await import("@/test/tool-action-kit")).mocks.handleResolve);
 vi.mock("@/lib/league-on-demand-sync", async () => (await import("@/test/tool-action-kit")).mocks.onDemandSync);
 vi.mock("@/lib/league-category", async () => (await import("@/test/tool-action-kit")).mocks.leagueCategory);
@@ -176,6 +188,21 @@ describe("connectBreakdownLeagues, identity and Sleeper", () => {
     ]);
   });
 
+  it("does not say the saved handle is gone when Sleeper did not answer", async () => {
+    fn("loadSavedSleeperHandle").mockResolvedValue({ ...SAVED, sleeperUserId: null });
+    fn("ensureSleeperUserId").mockImplementation(
+      async (_client: unknown, handle: unknown, options: { onLookupFailed: () => void }) => {
+        options.onLookupFailed();
+        return handle;
+      },
+    );
+    expect(await connectBreakdownLeagues({ season: "2026", saved: true })).toEqual({
+      ok: false,
+      reason: "lookup-failed",
+      error: 'Sleeper did not answer, so we could not look up "alice". Try again in a moment.',
+    });
+  });
+
   it("answers not-found when Sleeper has no such typed handle", async () => {
     fn("getSleeperUser").mockResolvedValue(null);
     expect(await connectBreakdownLeagues({ season: "2026", username: " alice " })).toEqual({
@@ -185,6 +212,26 @@ describe("connectBreakdownLeagues, identity and Sleeper", () => {
     });
     expect(fn("getSleeperUser")).toHaveBeenCalledWith("alice");
     expect(kit.events).toEqual(["rpc:breakdown_connect", "getSleeperUser"]);
+  });
+
+  it("does not say a typed handle is missing when Sleeper did not answer", async () => {
+    fn("getSleeperUser").mockResolvedValue("no-answer");
+    expect(await connectBreakdownLeagues({ season: "2026", username: "alice" })).toEqual({
+      ok: false,
+      reason: "lookup-failed",
+      error: 'Sleeper did not answer, so we could not look up "alice". Try again in a moment.',
+    });
+  });
+
+  it("does not call a request Sleeper did not answer an empty account", async () => {
+    fn("getSleeperUser").mockResolvedValue({ user_id: "sid-1" });
+    fn("getSleeperLeagues").mockResolvedValue(null);
+    expect(await connectBreakdownLeagues({ season: "2026", username: "alice" })).toEqual({
+      ok: false,
+      reason: "lookup-failed",
+      error: "Sleeper did not answer, so we could not load those leagues. Try again in a moment.",
+    });
+    expect(kit.queries).toEqual([]);
   });
 
   it("answers empty without a stored read", async () => {

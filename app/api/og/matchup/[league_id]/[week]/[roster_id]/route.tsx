@@ -313,6 +313,8 @@ function SidePanel({
     side.record.ties > 0 ? `-${side.record.ties}` : ""
   }`;
 
+  const missing = showsResults ? "No score" : "No projection";
+
   return (
     <div
       style={{
@@ -359,7 +361,8 @@ function SidePanel({
           <p
             style={{
               ...OG_MONO_STYLE,
-              fontSize: 52,
+              // The words are wider than a score, so they take the team name size.
+              fontSize: side.outWeek == null && total === null ? 38 : 52,
               margin: 0,
               padding: leading ? "0 10px" : 0,
               // Satori throws on a style key set to undefined, so the key is left out.
@@ -367,14 +370,18 @@ function SidePanel({
               color: leading ? OG_COLORS.onLamp : INK,
             }}
           >
-            {side.outWeek != null ? "Chopped" : total === null ? "--" : total.toFixed(1)}
+            {side.outWeek != null ? "Chopped" : total === null ? missing : total.toFixed(1)}
           </p>
           <p style={{ fontSize: 14, color: INK_SUBTLE, margin: 0 }}>
             {side.outWeek != null
               ? `in week ${side.outWeek}`
-              : `${showsResults ? "scored" : "projected"}${
-                  winProb !== null ? `, ${Math.round(winProb * 100)}% to win` : ""
-                }`}
+              : [
+                  // Words in place of a total already say which figure is missing.
+                  total === null ? null : showsResults ? "scored" : "projected",
+                  winProb === null ? null : `${Math.round(winProb * 100)}% to win`,
+                ]
+                  .filter(Boolean)
+                  .join(", ")}
           </p>
         </div>
       </div>
@@ -428,16 +435,16 @@ function SidePanel({
               <p
                 style={{
                   ...OG_MONO_STYLE,
-                  fontSize: 18,
+                  fontSize: entry.points === null ? 12 : 18,
                   color: INK_MUTED,
                   margin: 0,
-                  width: 56,
+                  minWidth: 56,
                   flexShrink: 0,
                   justifyContent: "flex-end",
                   display: "flex",
                 }}
               >
-                {entry.points === null ? "--" : entry.points.toFixed(1)}
+                {entry.points === null ? missing : entry.points.toFixed(1)}
               </p>
             </div>
           ))

@@ -28,7 +28,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
 import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
-import { getSleeperUser } from "@/lib/sleeper";
+import { lookupSleeperUser } from "@/lib/sleeper";
 import { listMemberLeagues } from "@/lib/sleeper-leagues/list-member-leagues";
 import { syncMemberLeague } from "@/lib/sleeper-leagues/sync-member-league";
 import {
@@ -87,6 +87,7 @@ export type ConnectBreakdownFailure =
   | "rate-limited"
   | "not-found"
   | "empty"
+  | "lookup-failed"
   | "suspended";
 
 export type ConnectBreakdownResult =
@@ -110,7 +111,7 @@ export type ConnectBreakdownInput = { season: string } & (
  * Resolve the Sleeper identity this lookup runs as.
  *
  * Both branches end in the same pair (username for the messages, user id for
- * the Sleeper call). The saved branch skips `getSleeperUser` entirely when the
+ * the Sleeper call). The saved branch skips the user lookup entirely when the
  * id was cached at save time, which is the one Sleeper call per visit that D3
  * exists to save.
  */
@@ -145,10 +146,24 @@ async function resolveConnectIdentity(
 
     // Null only for a row saved before the id was stored. One Sleeper call
     // fills it in and writes it back, so the next visit costs nothing.
+    // An outage and a renamed account both leave the id empty, and only one of
+    // them is a fact about the handle.
+    let unanswered = false;
     const filled = saved.sleeperUserId
       ? saved
-      : await ensureSleeperUserId(supabase, saved);
+      : await ensureSleeperUserId(supabase, saved, {
+          onLookupFailed: () => {
+            unanswered = true;
+          },
+        });
     if (!filled.sleeperUserId) {
+      if (unanswered) {
+        return {
+          ok: false,
+          reason: "lookup-failed",
+          error: `Sleeper did not answer, so we could not look up "${saved.username}". Try again in a moment.`,
+        };
+      }
       return {
         ok: false,
         reason: "not-found",
@@ -184,15 +199,22 @@ async function resolveConnectIdentity(
     };
   }
 
-  const user = await getSleeperUser(username);
-  if (!user) {
+  const lookup = await lookupSleeperUser(username);
+  if (lookup.status === "failed") {
+    return {
+      ok: false,
+      reason: "lookup-failed",
+      error: `Sleeper did not answer, so we could not look up "${username}". Try again in a moment.`,
+    };
+  }
+  if (lookup.status === "not_found") {
     return {
       ok: false,
       reason: "not-found",
       error: `Sleeper has no user called "${username}".`,
     };
   }
-  return { ok: true, username, sleeperUserId: user.user_id };
+  return { ok: true, username, sleeperUserId: lookup.user.user_id };
 }
 
 export async function connectBreakdownLeagues(
@@ -214,7 +236,7 @@ export async function connectBreakdownLeagues(
   // Sleeper's list, joined to the rows we hold. The shared core does the reads
   // (chunked and paged) and picks the reader's roster in each league; a failed
   // read comes back as nothing synced, never as a partial list.
-  const { leagues, storedFor } = await listMemberLeagues({
+  const { leagues, failed, storedFor } = await listMemberLeagues({
     sleeperUserId,
     season,
     stored: {
@@ -224,6 +246,13 @@ export async function connectBreakdownLeagues(
       readFailedLog: "[who-should-i-start] connect leagues read failed:",
     },
   });
+  if (failed) {
+    return {
+      ok: false,
+      reason: "lookup-failed",
+      error: "Sleeper did not answer, so we could not load those leagues. Try again in a moment.",
+    };
+  }
   if (leagues.length === 0) {
     return {
       ok: false,

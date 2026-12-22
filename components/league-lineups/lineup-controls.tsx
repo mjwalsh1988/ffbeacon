@@ -4,8 +4,8 @@
  * Which team, and which week.
  *
  * CLIENT, because both controls change the URL. The page stays a server
- * component and re-renders from the new search params; this bar owns nothing
- * but the announcement it makes after a change.
+ * component; a change loads it again with the new search params
+ * (components/league-shell/load-league-view.ts).
  *
  * DELIBERATELY SIMPLER THAN components/league-schedule/schedule-controls.tsx,
  * which also has a mode switch and a team search box. This page has two
@@ -15,18 +15,16 @@
  * touch and correct announcements in every screen reader), state carried in the
  * option TEXT rather than in a tint, and a sticky one-row bar at the deep
  * view's own top offset.
- *
- * WHY THE ANNOUNCEMENT STARTS EMPTY
- *   A live region populated on first paint gets announced on arrival, on top of
- *   the page title and the heading, which buries all three. It fills in only
- *   inside a change handler, so it says one thing at the moment one thing
- *   happened.
  */
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { leagueHrefWithParams, withUsername } from "@/lib/league-links";
+import { LeagueViewStatus } from "@/components/league-shell/league-view-status";
+import { LeagueViewSubmit } from "@/components/league-shell/league-view-submit";
+import {
+  leagueViewHref,
+  useLeagueViewChoice,
+  useLeagueViewLoad,
+} from "@/components/league-shell/load-league-view";
 import { CONTROL, RosterSelect } from "@/components/league-lineups/roster-select";
 import type { LineupTeamOption } from "@/lib/league-lineups/types";
 import type { LineupWeekOption } from "@/lib/league-lineups/weeks";
@@ -36,6 +34,16 @@ const STEPPER =
 
 const FIRST_NOTE_ID = "lineup-week-first-note";
 const LAST_NOTE_ID = "lineup-week-last-note";
+
+/** Where focus may land after a load, and what stands in for a stepper. */
+const FOCUS_TARGETS = {
+  "lineup-team-select": null,
+  "lineup-team-show": null,
+  "lineup-week-prev": "lineup-week-select",
+  "lineup-week-next": "lineup-week-select",
+  "lineup-week-select": null,
+  "lineup-week-show": null,
+};
 
 /** "Week 8 (this week)". Every piece of state that matters lives in the text. */
 function weekOptionLabel(option: LineupWeekOption): string {
@@ -59,15 +67,36 @@ export function LineupControls({
   rosterId: number;
   teams: LineupTeamOption[];
 }) {
-  const router = useRouter();
-  const [announcement, setAnnouncement] = useState("");
+  const { working, pending, load } = useLeagueViewLoad<{
+    week?: number;
+    roster?: number;
+  }>(FOCUS_TARGETS);
+  const [chosenWeek, setChosenWeek] = useLeagueViewChoice(week, "lineup-week-select");
+  const [chosenRoster, setChosenRoster] = useLeagueViewChoice(rosterId, "lineup-team-select");
+  const shownTeamName = teams.find((t) => t.sleeperRosterId === rosterId)?.teamName ?? "this team";
+  const unchanged = chosenWeek === week && chosenRoster === rosterId;
 
-  const go = (next: { week?: number; roster?: number }) => {
-    const params = new URLSearchParams();
-    params.set("roster", String(next.roster ?? rosterId));
-    params.set("week", String(next.week ?? week));
-    router.push(
-      withUsername(leagueHrefWithParams(sleeperLeagueId, "/lineups", params), linkUsername),
+  // Every control loads both choices: whatever it does not set itself comes
+  // from the other select, so a pick waiting there is not silently dropped.
+  const go = (next: { week?: number; roster?: number }, focusId: string) => {
+    const target = { week: next.week ?? chosenWeek, roster: next.roster ?? chosenRoster };
+    const teamName =
+      teams.find((t) => t.sleeperRosterId === target.roster)?.teamName ?? "the selected team";
+    let sentence = `Loading week ${target.week}.`;
+    if (target.roster !== rosterId) {
+      sentence =
+        target.week !== week
+          ? `Loading week ${target.week} for ${teamName}.`
+          : `Loading ${teamName}, week ${week}.`;
+    }
+    load(
+      leagueViewHref(sleeperLeagueId, "/lineups", linkUsername, window.location.search, {
+        roster: String(target.roster),
+        week: String(target.week),
+      }),
+      focusId,
+      target,
+      sentence,
     );
   };
 
@@ -77,16 +106,7 @@ export function LineupControls({
   const prevWeek = atFirst ? null : weeks[weekIndex - 1].week;
   const nextWeek = atLast ? null : weeks[weekIndex + 1].week;
 
-  const goWeek = (target: number) => {
-    go({ week: target });
-    setAnnouncement(`Week ${target}.`);
-  };
-
-  const goTeam = (target: number) => {
-    go({ roster: target });
-    const team = teams.find((t) => t.sleeperRosterId === target);
-    setAnnouncement(`Showing ${team ? team.teamName : "the selected team"}, week ${week}.`);
-  };
+  const goWeek = (target: number, focusId: string) => go({ week: target }, focusId);
 
   return (
     <div className="ss-rule-section sticky top-[calc(var(--subnav-h,0px)+0.5rem)] z-20 bg-ground">
@@ -95,19 +115,54 @@ export function LineupControls({
           "Week 8 (this week)" and "Team name (6-2)", so a visible label above
           the control would repeat what the control says. */}
       <div className="flex flex-wrap items-center gap-3 py-3">
-        <div className="min-w-0 flex-1 basis-full sm:basis-0">
-          <RosterSelect id="lineup-team-select" rosterId={rosterId} teams={teams} onChange={goTeam} />
-        </div>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!unchanged) go({}, "lineup-team-show");
+          }}
+          autoComplete="off"
+          className="flex min-w-0 flex-1 basis-full flex-wrap items-center gap-1.5 lg:basis-0"
+        >
+          <div className="min-w-0 flex-1 basis-40">
+            <RosterSelect
+              id="lineup-team-select"
+              rosterId={pending?.value.roster ?? chosenRoster}
+              teams={teams}
+              onChange={(value) => {
+                if (!working) setChosenRoster(value);
+              }}
+              busy={working}
+            />
+          </div>
+          <LeagueViewSubmit
+            id="lineup-team-show"
+            label="Show team"
+            busy={working}
+            reason={
+              !working && unchanged ? `Already showing ${shownTeamName}.` : null
+            }
+          />
+        </form>
 
-        <div className="flex min-w-0 flex-1 items-center justify-end gap-1.5">
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!unchanged) go({}, "lineup-week-show");
+          }}
+          autoComplete="off"
+          className="flex min-w-0 flex-1 basis-full flex-wrap items-center justify-end gap-1.5 lg:flex-none lg:basis-auto"
+        >
           <button
+            id="lineup-week-prev"
             type="button"
             className={STEPPER}
             disabled={atFirst}
+            aria-disabled={working || undefined}
             aria-describedby={prevWeek === null ? FIRST_NOTE_ID : undefined}
             onClick={() => {
               if (prevWeek === null) return;
-              goWeek(prevWeek);
+              // The first week disables this button on the new page.
+              goWeek(prevWeek, weekIndex === 1 ? "lineup-week-select" : "lineup-week-prev");
             }}
             aria-label={
               prevWeek === null
@@ -123,9 +178,13 @@ export function LineupControls({
           </label>
           <select
             id="lineup-week-select"
-            value={week}
-            onChange={(event) => goWeek(Number(event.target.value))}
-            className={`${CONTROL} min-w-0 flex-1 sm:w-56 sm:flex-none`}
+            autoComplete="off"
+            value={pending?.value.week ?? chosenWeek}
+            aria-disabled={working || undefined}
+            onChange={(event) => {
+              if (!working) setChosenWeek(Number(event.target.value));
+            }}
+            className={`${CONTROL} min-w-0 flex-1 basis-40 sm:w-56 sm:flex-none sm:basis-auto`}
           >
             {weeks.map((option) => (
               <option key={option.week} value={option.week}>
@@ -135,13 +194,18 @@ export function LineupControls({
           </select>
 
           <button
+            id="lineup-week-next"
             type="button"
             className={STEPPER}
             disabled={atLast}
+            aria-disabled={working || undefined}
             aria-describedby={nextWeek === null ? LAST_NOTE_ID : undefined}
             onClick={() => {
               if (nextWeek === null) return;
-              goWeek(nextWeek);
+              goWeek(
+                nextWeek,
+                weekIndex === weeks.length - 2 ? "lineup-week-select" : "lineup-week-next",
+              );
             }}
             aria-label={
               nextWeek === null
@@ -151,7 +215,14 @@ export function LineupControls({
           >
             <ChevronRight aria-hidden="true" className="h-4 w-4" />
           </button>
-        </div>
+
+          <LeagueViewSubmit
+            id="lineup-week-show"
+            label="Show week"
+            busy={working}
+            reason={!working && unchanged ? `Already showing week ${week}.` : null}
+          />
+        </form>
 
         {/* WHY A STEPPER IS GRAYED OUT, and why this is VISIBLE and CONDITIONAL.
             Both properties are load bearing and the first version of this file
@@ -180,12 +251,9 @@ export function LineupControls({
         )}
       </div>
 
-      {/* What just changed, said once. `role="status"` rather than a bare
-          aria-live, for the implicit aria-atomic and the better support on a
-          node whose whole text is replaced. */}
-      <p role="status" aria-live="polite" className="sr-only">
-        {announcement}
-      </p>
+      {/* What is loading, said once. The new page's title and heading say
+          what arrived. */}
+      <LeagueViewStatus sentence={pending?.sentence ?? null} />
     </div>
   );
 }

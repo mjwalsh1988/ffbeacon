@@ -16,11 +16,7 @@ import type { SignalStatus } from "@/components/signal/signal-status-card";
 import { BeaconRail, type BeaconRailFacts } from "./beacon-rail";
 import { DashboardColumns } from "./dashboard-columns";
 
-export const metadata: Metadata = {
-  title: {
-    template: "%s | My Beacon",
-    default: "My Beacon",
-  },
+const metadata: Metadata = {
   description:
     "My Beacon is your personal fantasy cockpit: leagues, rankings, custom boards, and every FF Beacon tool in one accessible place.",
   // Every page under /my-beacon is private, but a link to one still gets
@@ -33,6 +29,25 @@ export const metadata: Metadata = {
     path: "/my-beacon",
   }),
 };
+
+/**
+ * The tab title is the first thing a screen reader speaks, so a suspended
+ * reader's must not name a page they are not getting. A template with no %s is
+ * a constant: it replaces each child page's own title on the server. The
+ * orders pages stay open, so they set an absolute title the template leaves
+ * alone. It does not reach app/my-beacon/page.tsx, which shares this segment
+ * and says it itself.
+ * readerAccess is the same cached call the layout body makes.
+ */
+export async function generateMetadata(): Promise<Metadata> {
+  const suspended = (await readerAccess()).state === "suspended";
+  return {
+    ...metadata,
+    title: suspended
+      ? { template: "Account suspended", default: "Account suspended" }
+      : { template: "%s | My Beacon", default: "My Beacon" },
+  };
+}
 
 // Force-dynamic across the entire /my-beacon space because every page
 // reads the authenticated user's session on the server.

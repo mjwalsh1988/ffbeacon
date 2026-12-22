@@ -9,7 +9,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("next/headers", async () => (await import("@/test/tool-action-kit")).mocks.nextHeaders);
 vi.mock("@/lib/supabase/server", async () => (await import("@/test/tool-action-kit")).mocks.supabaseServer);
 vi.mock("@/lib/rate-limit-actor", async () => (await import("@/test/tool-action-kit")).mocks.rateLimitActor);
-vi.mock("@/lib/sleeper", async () => (await import("@/test/tool-action-kit")).mocks.sleeper);
+// The league list asks through getSleeperLeaguesOrNull. It shares the step name,
+// so null stands for a request Sleeper did not answer.
+vi.mock("@/lib/sleeper", async () => {
+  const { mocks, step } = await import("@/test/tool-action-kit");
+  return { ...mocks.sleeper, getSleeperLeaguesOrNull: step("getSleeperLeagues") };
+});
 vi.mock("@/lib/sleeper-handle/resolve", async () => (await import("@/test/tool-action-kit")).mocks.handleResolve);
 vi.mock("@/lib/league-category", async () => (await import("@/test/tool-action-kit")).mocks.leagueCategory);
 vi.mock("@/lib/site", () => ({ SITE: { url: "https://example.test" } }));
@@ -117,6 +122,20 @@ describe("listImportLeagues", () => {
     ]);
   });
 
+  it("does not say the user is missing when Sleeper did not answer", async () => {
+    fn("loadSavedSleeperHandle").mockResolvedValue({ ...SAVED, sleeperUserId: null });
+    fn("ensureSleeperUserId").mockImplementation(
+      async (_client: unknown, handle: unknown, options: { onLookupFailed: () => void }) => {
+        options.onLookupFailed();
+        return handle;
+      },
+    );
+    expect(await listImportLeagues()).toEqual({
+      ok: false,
+      error: 'Sleeper did not answer, so we could not look up "alice". Try again in a moment.',
+    });
+  });
+
   it("returns the current season's leagues in Sleeper's order with the handle, unsorted", async () => {
     fn("loadSavedSleeperHandle").mockResolvedValue(SAVED);
     fn("getSleeperLeagues").mockResolvedValue([
@@ -158,6 +177,15 @@ describe("listImportLeagues", () => {
       "loadSavedSleeperHandle",
       "getSleeperLeagues",
     ]);
+  });
+
+  it("does not return an empty list when Sleeper did not answer", async () => {
+    fn("loadSavedSleeperHandle").mockResolvedValue(SAVED);
+    fn("getSleeperLeagues").mockResolvedValue(null);
+    expect(await listImportLeagues()).toEqual({
+      ok: false,
+      error: "Sleeper did not answer, so we could not load those leagues. Try again in a moment.",
+    });
   });
 
   it("makes no claim and no stored read when there are leagues either", async () => {
@@ -222,6 +250,15 @@ describe("the rate-limit claim in the two metered import actions", () => {
         expect(await site.run()).toEqual({
           ok: false,
           error: "That league is not linked to your Sleeper account.",
+        });
+        expect(kit.events).toEqual(BEFORE_CLAIM);
+      });
+
+      it("refuses, without saying the league is not theirs, when Sleeper did not answer", async () => {
+        fn("getSleeperLeagues").mockResolvedValue(null);
+        expect(await site.run()).toEqual({
+          ok: false,
+          error: "Sleeper did not answer, so we could not check that league. Try again in a moment.",
         });
         expect(kit.events).toEqual(BEFORE_CLAIM);
       });

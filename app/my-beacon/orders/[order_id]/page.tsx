@@ -10,7 +10,8 @@ import { OrderSheet } from "@/components/commerce/order-sheet";
 import { SuspendedOrderNote } from "@/components/commerce/suspended-order-note";
 
 export const metadata: Metadata = {
-  title: "Order",
+  // Absolute: open to a suspended account, see app/my-beacon/layout.tsx.
+  title: { absolute: "Order | My Beacon" },
   robots: { index: false, follow: false },
 };
 

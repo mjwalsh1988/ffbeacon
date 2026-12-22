@@ -41,6 +41,14 @@ vi.mock("@/lib/live-week", async (importOriginal) => ({
   resolveLiveWeek: async () => liveWeek.value,
 }));
 
+const projections = vi.hoisted(() => ({ source: "sleeper" }));
+vi.mock("@/lib/power-pulse/settings", () => ({
+  loadPowerPulseSettings: async () => ({ beaconProjections: { enabled: true } }),
+}));
+vi.mock("@/lib/projections/source", () => ({
+  resolveProjectionSourceForWindow: async () => projections.source,
+}));
+
 type FakeAdminOptions = {
   rpcResult: boolean | null;
   league: { id: string } | null;
@@ -86,6 +94,7 @@ const OK_REPORT = {
 beforeEach(() => {
   cacheState.keys = [];
   liveWeek.value = 16;
+  projections.source = "sleeper";
   activeAdmin = makeFakeAdmin({ rpcResult: true, league: { id: "league-row-1" } });
   vi.mocked(calculateLeagueImpact).mockReset();
   vi.mocked(calculateLeagueImpact).mockResolvedValue({ ok: true, report: OK_REPORT as never });
@@ -216,7 +225,7 @@ describe("loadLeagueMode: the happy path scales the cache key to N", () => {
       sleeperRosterId: 7,
       candidateSleeperIds: ["c1", "c2", "c3"],
     });
-    expect(cacheState.keys[0]![1]).toBe("league-row-1:7:w16:c1:c2:c3");
+    expect(cacheState.keys[0]![1]).toBe("league-row-1:7:w16:sleeper:c1:c2:c3");
   });
 
   it("starts a new entry once the week rolls over", async () => {
@@ -225,8 +234,19 @@ describe("loadLeagueMode: the happy path scales the cache key to N", () => {
     liveWeek.value = 17;
     await loadLeagueMode(request);
     expect(cacheState.keys.map((k) => k[1])).toEqual([
-      "league-row-1:7:w16:c1:c2",
-      "league-row-1:7:w17:c1:c2",
+      "league-row-1:7:w16:sleeper:c1:c2",
+      "league-row-1:7:w17:sleeper:c1:c2",
+    ]);
+  });
+
+  it("starts a new entry once the projection source changes", async () => {
+    const request = { sleeperLeagueId: "sleeper-1", rosterId: 7, sleeperIds: ["c1", "c2"] };
+    await loadLeagueMode(request);
+    projections.source = "ffbeacon";
+    await loadLeagueMode(request);
+    expect(cacheState.keys.map((k) => k[1])).toEqual([
+      "league-row-1:7:w16:sleeper:c1:c2",
+      "league-row-1:7:w16:ffbeacon:c1:c2",
     ]);
   });
 
@@ -248,7 +268,7 @@ describe("loadLeagueMode: the happy path scales the cache key to N", () => {
       rosterId: 1,
       sleeperIds: eight,
     });
-    expect(cacheState.keys[0]![1]).toBe("league-row-1:1:w16:c1:c2:c3:c4:c5:c6:c7:-");
+    expect(cacheState.keys[0]![1]).toBe("league-row-1:1:w16:sleeper:c1:c2:c3:c4:c5:c6:c7:-");
   });
 
   it("returns the outcome's error as a notice without throwing when the computation itself refuses", async () => {

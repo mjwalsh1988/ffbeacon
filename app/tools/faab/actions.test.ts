@@ -11,7 +11,19 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("next/headers", async () => (await import("@/test/tool-action-kit")).mocks.nextHeaders);
 vi.mock("@/lib/supabase/server", async () => (await import("@/test/tool-action-kit")).mocks.supabaseServer);
 vi.mock("@/lib/rate-limit-actor", async () => (await import("@/test/tool-action-kit")).mocks.rateLimitActor);
-vi.mock("@/lib/sleeper", async () => (await import("@/test/tool-action-kit")).mocks.sleeper);
+// The league list asks through getSleeperLeaguesOrNull. It shares the step name,
+// so null stands for a request Sleeper did not answer.
+vi.mock("@/lib/sleeper", async () => {
+  const { mocks, step } = await import("@/test/tool-action-kit");
+  // The typed lookup asks through lookupSleeperUser. It shares the step name:
+  // null is "no such user" and "no-answer" is a request Sleeper did not answer.
+  const lookupSleeperUser = async (name: string) => {
+    const user = await step("getSleeperUser")(name);
+    if (user === "no-answer") return { status: "failed" };
+    return user ? { status: "found", user } : { status: "not_found" };
+  };
+  return { ...mocks.sleeper, lookupSleeperUser, getSleeperLeaguesOrNull: step("getSleeperLeagues") };
+});
 vi.mock("@/lib/sleeper-handle/resolve", async () => (await import("@/test/tool-action-kit")).mocks.handleResolve);
 vi.mock("@/lib/league-on-demand-sync", async () => (await import("@/test/tool-action-kit")).mocks.onDemandSync);
 vi.mock("@/lib/league-category", async () => (await import("@/test/tool-action-kit")).mocks.leagueCategory);
@@ -202,6 +214,15 @@ describe("connectSleeperLeagues, identity and Sleeper", () => {
     expect(kit.events).toEqual(["rpc:faab_connect", "getSleeperUser"]);
   });
 
+  it("does not say the user is missing when Sleeper did not answer", async () => {
+    fn("getSleeperUser").mockResolvedValue("no-answer");
+    expect(await connectSleeperLeagues({ season: "2026", username: "alice" })).toEqual({
+      ok: false,
+      error: 'Sleeper did not answer, so we could not look up "alice". Try again in a moment.',
+      reason: "lookup-failed",
+    });
+  });
+
   it("falls back to a username lookup when the saved id cannot be filled", async () => {
     fn("loadSavedSleeperHandle").mockResolvedValue({ ...SAVED, sleeperUserId: null });
     fn("ensureSleeperUserId").mockResolvedValue({ ...SAVED, sleeperUserId: null });
@@ -232,6 +253,17 @@ describe("connectSleeperLeagues, identity and Sleeper", () => {
       "rpc:faab_connect",
       "getSleeperLeagues",
     ]);
+  });
+
+  it("does not call a request Sleeper did not answer an empty account", async () => {
+    fn("getSleeperUser").mockResolvedValue({ user_id: "sid-1" });
+    fn("getSleeperLeagues").mockResolvedValue(null);
+    expect(await connectSleeperLeagues({ season: "2026", username: "alice" })).toEqual({
+      ok: false,
+      error: "Sleeper did not answer, so we could not load those leagues. Try again in a moment.",
+      reason: "lookup-failed",
+    });
+    expect(kit.queries).toEqual([]);
   });
 
   it("answers no-leagues without a stored read", async () => {

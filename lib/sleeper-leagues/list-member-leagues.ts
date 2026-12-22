@@ -1,7 +1,7 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/server";
 import { fetchAllRowsInChunks } from "@/lib/supabase/fetch-all";
-import { getSleeperLeagues, type SleeperLeague } from "@/lib/sleeper";
+import { getSleeperLeaguesOrNull, type SleeperLeague } from "@/lib/sleeper";
 import { pickOwnRoster } from "@/lib/league-viewer";
 
 /**
@@ -28,6 +28,10 @@ import { pickOwnRoster } from "@/lib/league-viewer";
  *   pickOwnRoster (lib/league-viewer.ts): a roster the account owns before one
  *   it co-owns, the lowest roster id breaking a tie. The one-league readers use
  *   the same rule.
+ *
+ * A FAILED REQUEST IS NOT AN EMPTY LIST
+ *   When Sleeper does not answer, `failed` is true and no read is made. Each
+ *   caller words that itself, and never as "no leagues".
  *
  * A FAILED READ IS NOTHING SYNCED
  *   A failed stored read is logged with the caller's own line and reported as
@@ -76,6 +80,11 @@ export type StoredLeagueView = {
 export type MemberLeagues = {
   /** Sleeper's list, in Sleeper's order. */
   leagues: SleeperLeague[];
+  /**
+   * True when Sleeper did not answer. `leagues` is then [] only because there
+   * is nothing to list, so do not tell the reader they have no leagues.
+   */
+  failed: boolean;
   /** Null when we hold no row for the league, or the join was not asked for. */
   storedFor: (sleeperLeagueId: string) => StoredLeagueView | null;
 };
@@ -88,9 +97,11 @@ export async function listMemberLeagues(params: {
   stored?: StoredJoinOptions;
 }): Promise<MemberLeagues> {
   const { sleeperUserId, season, stored } = params;
-  const leagues = await getSleeperLeagues(sleeperUserId, season);
+  const answer = await getSleeperLeaguesOrNull(sleeperUserId, season);
+  const failed = answer === null;
+  const leagues = answer ?? [];
   if (!stored || leagues.length === 0) {
-    return { leagues, storedFor: () => null };
+    return { leagues, failed, storedFor: () => null };
   }
 
   const admin = createAdminClient();
@@ -148,6 +159,7 @@ export async function listMemberLeagues(params: {
 
   return {
     leagues,
+    failed,
     storedFor(sleeperLeagueId) {
       const row = rowBySleeperId.get(sleeperLeagueId);
       if (!row) return null;

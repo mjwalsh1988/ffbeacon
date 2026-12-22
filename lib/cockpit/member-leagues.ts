@@ -122,11 +122,19 @@ export async function loadMemberLeagues(
 ): Promise<MemberLeagues> {
   const includeExposure = options.includeExposure ?? false;
 
-  const { data: prefs } = await supabase
-    .from("user_preferences")
-    .select("sleeper_league_settings")
-    .eq("user_id", userId)
-    .maybeSingle();
+  // None of these needs another's answer, so they go together.
+  const [{ data: prefs }, saved, resolvedSource, bulkSync] = await Promise.all([
+    supabase
+      .from("user_preferences")
+      .select("sleeper_league_settings")
+      .eq("user_id", userId)
+      .maybeSingle(),
+    loadSavedSleeperHandle(supabase),
+    resolveSourceSlug(supabase, undefined),
+    // The reader's newest Sync all batch, read through their own session client
+    // (the owner-select policies on both queue tables are what scope it).
+    loadBulkSyncState(supabase, userId),
+  ]);
 
   // The LEAGUE keys of the jsonb only. The reader's identity comes from the
   // resolver below.
@@ -135,7 +143,6 @@ export async function loadMemberLeagues(
   const shownLeagueIds = settings.shown_league_ids ?? [];
   const season = currentNflSeason();
 
-  const saved = await loadSavedSleeperHandle(supabase);
   // A row written before migration 0268 has no id yet. One lookup fills it in
   // and stores it; a failed lookup returns the handle unchanged, which is the
   // "no longer resolves" state, never a reason to clear anything.
@@ -153,11 +160,6 @@ export async function loadMemberLeagues(
   let teamStatuses: Record<string, LeagueTeamStatusSummary> = {};
   let teamStatusesFailed = false;
   let exposure: PlayerExposure = EMPTY_PLAYER_EXPOSURE;
-  const resolvedSource = await resolveSourceSlug(supabase, undefined);
-
-  // The reader's newest Sync all batch, read through their own session client
-  // (the owner-select policies on both queue tables are what scope it).
-  const bulkSync = await loadBulkSyncState(supabase, userId);
 
   if (sleeperUserId) {
     // The one Sleeper request. Null is a failed request, [] is an answer.
@@ -205,6 +207,14 @@ export async function loadMemberLeagues(
     shownLeagueIds,
     exposure,
   };
+}
+
+/**
+ * What a reader is told when their saved handle could not be confirmed. The
+ * lookup may only have timed out, so it never says the account is gone.
+ */
+export function handleUnconfirmedMessage(username: string): string {
+  return `We could not confirm "${username}" with Sleeper just now. If you have changed your Sleeper username, save the new one here. If not, Sleeper may be slow, so reload the page in a minute.`;
 }
 
 /**

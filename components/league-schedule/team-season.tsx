@@ -190,7 +190,9 @@ function remainingScheduleTile(
     return { value: "No opponents", sub: "A chopped league has no head to head schedule." };
   }
   const { remainingSosRank, remainingSosPoints } = summary;
-  if (remainingSosPoints !== null) {
+  // Asked before the figure: a row from an older model still holds points here.
+  // The other empty states only arise when no team has a figure.
+  if (sosState !== "season-over" && remainingSosPoints !== null) {
     return {
       value: remainingSosRank === null ? "Not available" : ordinal(remainingSosRank),
       sub: `Opponents project ${fmtPoints(remainingSosPoints)} points a week. Rank 1 is the hardest schedule left.`,
@@ -265,13 +267,18 @@ export function TeamSeason({
   const repeats = summary.h2h.filter((entry) => entry.meetings.length > 1);
   const remaining = remainingScheduleTile(sosState, chopped, summary);
   const outWeek = team.eliminatedWeek ?? null;
-  // A team that is out has no run of opponents still to come.
-  const hardest = outWeek === null ? summary.hardest : null;
-  const easiest = outWeek === null ? summary.easiest : null;
+  // A team that is out has no run of opponents still to come, and a chopped
+  // league's pairings decide nothing.
+  const hasStretches = outWeek === null && !chopped;
+  const hardest = hasStretches ? summary.hardest : null;
+  const easiest = hasStretches ? summary.easiest : null;
+  const noStretchValue = chopped && outWeek === null ? "No opponents" : "Not available";
   const noStretch =
-    outWeek === null
-      ? "Not enough projected opponents to pick a run out."
-      : "This team is out of the league.";
+    outWeek !== null
+      ? "This team is out of the league."
+      : chopped
+        ? "A chopped league has no head to head schedule."
+        : "Not enough projected opponents to pick a run out.";
 
   const panel = (
     <Panel
@@ -308,7 +315,7 @@ export function TeamSeason({
         <StatTile
           Icon={Flame}
           label="Hardest stretch"
-          value={hardest === null ? "Not available" : stretchLabel(hardest)}
+          value={hardest === null ? noStretchValue : stretchLabel(hardest)}
           sub={
             hardest === null
               ? noStretch
@@ -318,7 +325,7 @@ export function TeamSeason({
         <StatTile
           Icon={Leaf}
           label="Easiest stretch"
-          value={easiest === null ? "Not available" : stretchLabel(easiest)}
+          value={easiest === null ? noStretchValue : stretchLabel(easiest)}
           sub={
             easiest === null
               ? noStretch
@@ -327,16 +334,18 @@ export function TeamSeason({
         />
       </dl>
 
-      <p className="mt-3 text-xs leading-relaxed text-ink-muted">
-        {repeats.length === 0
-          ? "This team plays every opponent once."
-          : `Plays twice or more: ${repeats
-              .map(
-                (entry) =>
-                  `${entry.opponentName} in ${listWords(entry.meetings.map((w) => `week ${w}`))}`,
-              )
-              .join("; ")}.`}
-      </p>
+      {!chopped && (
+        <p className="mt-3 text-xs leading-relaxed text-ink-muted">
+          {repeats.length === 0
+            ? "This team plays every opponent once."
+            : `Plays twice or more: ${repeats
+                .map(
+                  (entry) =>
+                    `${entry.opponentName} in ${listWords(entry.meetings.map((w) => `week ${w}`))}`,
+                )
+                .join("; ")}.`}
+        </p>
+      )}
 
       {/* The table can never push the page sideways, whatever a team name does
           to the opponent column. */}

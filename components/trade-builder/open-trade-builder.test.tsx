@@ -90,6 +90,75 @@ describe("the shared builder, open mode: focus and repeats", () => {
     expect(liveTexts()).toContain("2027 1st added to Side A. Side A now has 2 of this pick.");
   });
 
+  it("says No market value on an unpriced row after a check, never 0", async () => {
+    await add("A");
+    await add("B");
+    const side = (id: "a" | "b", noValue: boolean) => ({
+      side: id,
+      teamLabel: null,
+      assets: [
+        { name: "2027 1st", detail: null, value: noValue ? 0 : 500, noValue, unpriced: false },
+      ],
+      total: noValue ? 0 : 500,
+      adjustment: null,
+      adjustmentPct: null,
+    });
+    const view = {
+      featureLabel: "Signal Check",
+      resultLabel: "Beacon Verdict",
+      verdictLabel: "Even.",
+      winnerSide: null,
+      marginPct: 0,
+      isNeutral: true,
+      isBlowout: false,
+      formatDisplay: "Dynasty",
+      tradeShapeLabel: null,
+      confidenceLabel: null,
+      confidenceLevel: null,
+      explanation: "Because.",
+      sides: [side("a", true), side("b", false)],
+      hasMissingValues: true,
+      hasBlendedPicks: false,
+      hasEstimatedPicks: false,
+      partial: false,
+      unpricedCount: 0,
+      graded: true,
+      showRawValues: true,
+      adjustmentLabel: null,
+    };
+    vi.mocked(runSignalCheck).mockResolvedValueOnce({
+      ok: true,
+      view,
+      shareId: null,
+      shareUrl: null,
+    } as never);
+    await click(byRole("button", "Run Signal Check"));
+    await tick();
+    const row = (letter: "A" | "B") =>
+      spoken(
+        byRole("button", `Remove 2027 1st from Side ${letter}`).parentNode as unknown as ReturnType<typeof active>,
+      );
+    expect(row("A")).toContain("No market value");
+    expect(row("A")).not.toContain("0Remove");
+    expect(row("B")).toContain("500");
+    expect(liveTexts()).not.toContain("not counted");
+    expect(spoken(document.body as never)).toContain("Side A totalNo market value");
+    expect(spoken(document.body as never)).toContain("Side B total500");
+  });
+
+  it("says a repeated removal again", async () => {
+    await add("A");
+    await add("A");
+    await add("A");
+    await click(removers()[0]!);
+    const message = "2027 1st removed from Side A.";
+    expect(liveTexts()).toContain(message);
+    await click(removers()[0]!);
+    expect(liveTexts()).not.toContain(message);
+    await tick(100);
+    expect(liveTexts()).toContain(message);
+  });
+
   it("moves focus to the next row, the previous one, then the heading", async () => {
     await add("A");
     await add("A");

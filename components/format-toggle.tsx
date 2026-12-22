@@ -64,9 +64,14 @@ export function FormatToggle({
     return () => clearTimeout(t);
   }, [announcement]);
 
+  // The effect below keys on this number, not on the option list: the list is a
+  // new array on every render, and re-running on it pulled focus back to the
+  // selected option (after an arrow key, and after a choice was made).
+  const selectedIndex = Math.max(0, visibleOptions.findIndex((o) => o.slug === effectiveSlug));
+
   useEffect(() => {
     if (!open) return;
-    const idx = Math.max(0, visibleOptions.findIndex((o) => o.slug === effectiveSlug));
+    const idx = selectedIndex;
     setActiveIndex(idx);
     const raf = requestAnimationFrame(() => {
       itemRefs.current[idx]?.focus();
@@ -89,7 +94,7 @@ export function FormatToggle({
       cancelAnimationFrame(raf);
       document.removeEventListener("mousedown", onDocClick);
     };
-  }, [open, visibleOptions, effectiveSlug, placement]);
+  }, [open, selectedIndex, placement]);
 
   const selectFormat = (slug: string) => {
     if (typeof window !== "undefined") {
@@ -101,10 +106,12 @@ export function FormatToggle({
     const label = visibleOptions.find((o) => o.slug === slug)?.display_name ?? slug;
     setAnnouncement(`Scoring format set to ${label}`);
     void saveFormatPreference(slug).catch(() => {});
+    // Close and refocus now, not inside the transition: held there, the menu
+    // stayed open while the page loaded, and focus left with it when it closed.
+    setOpen(false);
+    triggerRef.current?.focus();
     startTransition(() => {
       router.push(next);
-      setOpen(false);
-      triggerRef.current?.focus();
     });
   };
 

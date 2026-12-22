@@ -1,6 +1,7 @@
 import { Panel } from "@/components/dashboard-panel";
 import type { ScheduleWeekView } from "@/lib/league-schedule/types";
 import { MatchupRow } from "./matchup-row";
+import { listWords } from "./format";
 
 /**
  * One week of the schedule, as cards.
@@ -26,8 +27,29 @@ import { MatchupRow } from "./matchup-row";
  *   once, in the panel helper sentence ("Live week.").
  */
 
+/**
+ * A chopped league has no games, playoffs or bracket, so its week is said in
+ * teams: how many were still in, whether the scores are in, and who went out.
+ */
+function describeChoppedWeek(week: ScheduleWeekView, past: boolean, chopped: string[]): string {
+  const sides = week.matchups.flatMap((m) => (m.away ? [m.home, m.away] : [m.home]));
+  const alive = sides.filter((s) => s.outWeek == null).length;
+  const teams = `${alive} ${alive === 1 ? "team" : "teams"} still in.`;
+  const state = week.awaitingFinal
+    ? "Final pending."
+    : week.isFinal
+      ? "Scores are final."
+      : past
+        ? "No scores are stored for this week."
+        : week.isCurrent
+          ? "Live week."
+          : "Not played yet.";
+  const out = chopped.length > 0 ? ` Chopped this week: ${listWords(chopped)}.` : "";
+  return `${teams} ${state}${out}`;
+}
+
 /** "All 6 games are final". The state of the week, condensed to one line. */
-function describeWeek(week: ScheduleWeekView): string {
+function describeWeek(week: ScheduleWeekView, past: boolean): string {
   const total = week.matchups.length;
   // Says what a card does before the reader has to guess. Every card carries
   // its own "View both starting lineups" line, and the helper is where somebody
@@ -45,6 +67,8 @@ function describeWeek(week: ScheduleWeekView): string {
 
   if (week.awaitingFinal) return `${games}, final pending.${tail}`;
   if (finals === total) return `All ${games} final.${tail}`;
+  // A week behind us with nothing stored was not necessarily unplayed.
+  if (finals === 0 && past) return `${games}. No scores are stored for this week.${playoffs}`;
   if (finals === 0) return `${games}, none played yet.${tail}`;
   return `${finals} of ${games} final.${tail}`;
 }
@@ -54,23 +78,31 @@ export function WeekBoard({
   sleeperLeagueId,
   linkUsername,
   chopped = false,
+  past = false,
+  choppedThisWeek = [],
 }: {
   week: ScheduleWeekView;
   sleeperLeagueId: string;
   linkUsername: string | null;
   /** A chopped league: no head-to-head, so no card says who won. */
   chopped?: boolean;
+  /** The week is behind the live one. */
+  past?: boolean;
+  /** Names of the teams chopped in this week. */
+  choppedThisWeek?: string[];
 }) {
   return (
     <Panel
       id={`schedule-week-${week.week}`}
       eyebrow="The week"
       title={`Week ${week.week}`}
-      helper={describeWeek(week)}
+      helper={
+        chopped ? describeChoppedWeek(week, past, choppedThisWeek) : describeWeek(week, past)
+      }
     >
       {week.matchups.length === 0 ? (
         <p className="text-sm leading-relaxed text-ink-muted">
-          Sleeper has published no games for week {week.week} in this league. Every other
+          Sleeper has published no {chopped ? "scores" : "games"} for week {week.week} in this league. Every other
           week on this schedule is unaffected, so this is a gap in the slate rather than a
           problem with the board.
         </p>
@@ -92,6 +124,7 @@ export function WeekBoard({
                 headingLevel={3}
                 isPlayoffWeek={week.isPlayoffWeek}
                 chopped={chopped}
+                past={past}
               />
             </li>
           ))}

@@ -1,5 +1,8 @@
 import { Trophy } from "lucide-react";
-import type { MemberLeagues } from "@/lib/cockpit/member-leagues";
+import {
+  handleUnconfirmedMessage,
+  type MemberLeagues,
+} from "@/lib/cockpit/member-leagues";
 import {
   COCKPIT_SIGN_IN_HREF,
   memberHomeState,
@@ -170,7 +173,7 @@ export async function CockpitLeagues({
         status="failed"
         // The lookup may only have timed out, so this never says the account
         // is gone. The same words the Free Agent Finder uses for this state.
-        statusMessage={`We could not confirm "${result.handle.username}" with Sleeper just now. If you have changed your Sleeper username, save the new one here. If not, Sleeper may be slow, so reload the page in a minute.`}
+        statusMessage={handleUnconfirmedMessage(result.handle.username)}
       >
         <SaveHandleForm
           defaultUsername={result.handle.username}

@@ -112,6 +112,10 @@ export function SectionSubnav({
 
   const trail = findActiveTrail(groups, pathname);
 
+  // A link to this same path that changes only the query has to be a plain
+  // anchor: a next/link for that fetched the new page and did not show it.
+  const samePath = (href: string) => href.split(/[?#]/)[0] === pathname;
+
   // When the route names its current row, that is the only current item. The
   // pathname match is used only when it does not, so two groups can never both
   // carry aria-current.
@@ -149,20 +153,34 @@ export function SectionSubnav({
             </li>
             {section.href && (
               <li>
-                <Link
-                  href={section.href as Route}
-                  aria-current={indexCurrent(section)}
-                  className="ss-subnav-link"
-                >
-                  {section.indexLabel ?? `All ${section.label}`}
-                </Link>
+                {samePath(section.href) ? (
+                  <a
+                    href={section.href}
+                    aria-current={indexCurrent(section)}
+                    className="ss-subnav-link"
+                  >
+                    {section.indexLabel ?? `All ${section.label}`}
+                  </a>
+                ) : (
+                  <Link
+                    href={section.href as Route}
+                    aria-current={indexCurrent(section)}
+                    className="ss-subnav-link"
+                  >
+                    {section.indexLabel ?? `All ${section.label}`}
+                  </Link>
+                )}
               </li>
             )}
             {(section.children ?? []).map((child) => {
               const current = childCurrent(section, child);
               return (
                 <li key={child.id}>
-                  {child.href ? (
+                  {child.href && samePath(child.href) ? (
+                    <a href={child.href} aria-current={current} className="ss-subnav-link">
+                      {child.label}
+                    </a>
+                  ) : child.href ? (
                     <Link
                       href={child.href as Route}
                       aria-current={current}

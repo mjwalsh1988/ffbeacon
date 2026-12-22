@@ -1,0 +1,74 @@
+import { describe, expect, it } from "vitest";
+import type { SleeperLeague } from "@/lib/sleeper";
+import { leagueTradeGate } from "@/lib/trade-finder/league-gate";
+import { carriesOver, isOwnTeam, showsPostSeasonNotice } from "./season-view";
+
+const league = (type: number) =>
+  ({ settings: { type } }) as unknown as SleeperLeague;
+
+// What the page knows before the sync: stored settings only.
+describe("carriesOver", () => {
+  it.each([
+    ["redraft", { type: 0 }, false],
+    ["keeper", { type: 1 }, true],
+    ["dynasty", { type: 2 }, true],
+    ["best ball dynasty", { type: 2, best_ball: 1 }, true],
+    ["chopped", { type: 3 }, false],
+    ["no settings stored", null, false],
+  ])("%s", (_label, settings, expected) => {
+    expect(carriesOver({ settings } as unknown as SleeperLeague)).toBe(expected);
+  });
+
+  it("resyncs exactly the finished leagues that get past the notice", () => {
+    for (const type of [0, 1, 2, 3]) {
+      expect(carriesOver(league(type))).toBe(
+        !showsPostSeasonNotice({ complete: true, sleeperLeague: league(type), isDynasty: type === 2 }),
+      );
+    }
+  });
+});
+
+describe("showsPostSeasonNotice", () => {
+  it.each([
+    ["a finished redraft league", true, 0, false, true],
+    ["a finished dynasty league", true, 2, true, false],
+    ["a finished keeper league", true, 1, false, false],
+    ["a finished chopped league", true, 3, false, true],
+    ["a redraft league still playing", false, 0, false, false],
+  ])("%s", (_label, complete, type, isDynasty, expected) => {
+    expect(
+      showsPostSeasonNotice({ complete, sleeperLeague: league(type), isDynasty }),
+    ).toBe(expected);
+  });
+
+  it("agrees with the trade gate about which leagues carry over", () => {
+    for (const type of [0, 1, 2, 3]) {
+      for (const isDynasty of [true, false]) {
+        // Past the last week, only a league that carries over is still open.
+        const { gate } = leagueTradeGate({
+          sleeperLeague: league(type),
+          status: "complete",
+          isDynasty,
+          rosters: [],
+          myRosterId: null,
+          week: 99,
+        });
+        expect(
+          showsPostSeasonNotice({ complete: true, sleeperLeague: league(type), isDynasty }),
+        ).toBe(gate.state !== "open");
+      }
+    }
+  });
+});
+
+describe("isOwnTeam", () => {
+  it.each([
+    ["no ?roster=", 3, null, 3, true],
+    ["?roster= naming their own team", 3, 3, 3, true],
+    ["?roster= naming another manager's team", 5, 5, 3, false],
+    ["?roster= and no identity", 5, 5, null, false],
+    ["?roster= naming no team", 3, 99, 3, true],
+  ])("%s", (_label, viewedRosterId, rosterParam, identityRosterId, expected) => {
+    expect(isOwnTeam({ viewedRosterId, rosterParam, identityRosterId })).toBe(expected);
+  });
+});

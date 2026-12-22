@@ -17,4 +17,5 @@ vi.mock("@/components/side-panel", async () =>
 describeLeagueBuilder("the shared builder, league mode", LeagueTradeBuilder, {
   fullSideAddStaysFocusable: true,
   onlyDrawerAnnouncesWhileOpen: true,
+  namesUnpricedInTotals: true,
 });

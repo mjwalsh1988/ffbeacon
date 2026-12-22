@@ -104,6 +104,11 @@ export function SleeperImportPanel({
   const [leaguesLoaded, setLeaguesLoaded] = useState(false);
   const [leaguesError, setLeaguesError] = useState<string | null>(null);
   const [loadingLeagues, startLeagues] = useTransition();
+  /** True while a pressed "Try again" is out, so the button stays mounted. */
+  const [retrying, setRetrying] = useState(false);
+  /** The league picker, and whether a retry still owes it the focus. */
+  const pickerRef = useRef<HTMLDivElement>(null);
+  const focusPickerRef = useRef(false);
 
   const [leagueId, setLeagueId] = useState("");
   /**
@@ -170,6 +175,7 @@ export function SleeperImportPanel({
     setLeaguesError(null);
     startLeagues(async () => {
       const res = await listImportLeagues();
+      setRetrying(false);
       if (res.ok) {
         // The server resolved the identity to make this call, so take the full
         // handle back rather than showing a card with no face on it.
@@ -183,12 +189,36 @@ export function SleeperImportPanel({
           loadLeagueTrades(res.leagues[0].sleeperLeagueId);
         }
       } else {
+        focusPickerRef.current = false;
         if (res.needsUsername) setHandle(null);
         setLeaguesError(res.error);
         setLeaguesLoaded(true);
       }
     });
   }
+
+  /**
+   * The same load again. The alert is cleared on the way, so a second failure
+   * with the same sentence is announced again.
+   */
+  function retryLeagues() {
+    if (retrying || loadingLeagues) return;
+    setRetrying(true);
+    focusPickerRef.current = true;
+    loadLeagues();
+  }
+
+  // A retry that worked removes the button the reader was on, so focus goes to
+  // what it loaded: the first league, or the heading when there are none.
+  useEffect(() => {
+    if (!focusPickerRef.current || retrying || loadingLeagues) return;
+    focusPickerRef.current = false;
+    const picker = pickerRef.current;
+    (
+      picker?.querySelector<HTMLElement>("input") ??
+      picker?.querySelector<HTMLElement>("p")
+    )?.focus();
+  }, [retrying, loadingLeagues]);
 
   // The panel only mounts once the reader asks for it, so load the league list
   // as soon as we have a handle to load it with.
@@ -207,6 +237,8 @@ export function SleeperImportPanel({
     setLeagues([]);
     setLeaguesError(null);
     setLeaguesLoaded(false);
+    setRetrying(false);
+    focusPickerRef.current = false;
     setLeagueId("");
     setTrades([]);
     setTradesError(null);
@@ -402,8 +434,10 @@ export function SleeperImportPanel({
 
         {/* League picker. A list rather than a select, because a select cannot
             show a league its own logo. */}
-        <div>
-          <p className="ss-label text-ink">Your Sleeper league</p>
+        <div ref={pickerRef}>
+          <p tabIndex={-1} className="ss-label text-ink">
+            Your Sleeper league
+          </p>
 
           {loadingLeagues ? (
             <div
@@ -451,6 +485,17 @@ export function SleeperImportPanel({
             <p role="alert" className="mt-2 text-sm text-signal-danger">
               {leaguesError}
             </p>
+          )}
+          {(leaguesError || retrying) && (
+            <button
+              type="button"
+              onClick={retryLeagues}
+              // aria-disabled, not disabled: a disabled button drops focus.
+              aria-disabled={retrying || undefined}
+              className="ss-btn ss-btn-outline ss-btn-sm mt-2"
+            >
+              Try again
+            </button>
           )}
           {!loadingLeagues &&
             leaguesLoaded &&

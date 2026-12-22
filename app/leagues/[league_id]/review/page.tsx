@@ -28,16 +28,26 @@ import { Sheet } from "@/components/league-blueprint/sheet";
 import { CheckoutForm } from "@/components/commerce/checkout-form";
 import { TierCardStatic } from "@/components/commerce/tier-card";
 import { refuseLeagueView } from "@/components/league-view-refused";
+import { missingLeagueMetadata } from "@/lib/league-reader";
 import { isChoppedLeague } from "@/lib/chopped/league";
 import { blueprintBlock } from "@/lib/commerce/team-eligibility";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Personal Team Review",
-  description: "We read one team in your league and write you the plan.",
-  robots: { index: false, follow: true },
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ league_id: string }>;
+}): Promise<Metadata> {
+  const { league_id } = await params;
+  const missing = await missingLeagueMetadata(league_id);
+  if (missing) return missing;
+  return {
+    title: "Personal Team Review",
+    description: "We read one team in your league and write you the plan.",
+    robots: { index: false, follow: true },
+  };
+}
 
 const FAMILY = "team-review";
 const TITLE_ID = "checkout-title";

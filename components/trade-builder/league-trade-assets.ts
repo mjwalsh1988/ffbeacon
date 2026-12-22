@@ -61,26 +61,80 @@ export function resolveAsset(
   return team?.players.find((p) => p.playerId === asset.playerId) ?? null;
 }
 
-/** Assets the team no longer holds are left out. */
-export function sideTotal(team: BuilderTeam | null, assets: BuildAsset[]): number {
-  let total = 0;
+/** One side added up, with how many of its assets had a price to add. */
+export type SideSum = { total: number; priced: number; unpriced: number };
+
+/**
+ * Assets the team no longer holds are left out. An unpriced asset carries a
+ * placeholder value of 0, so it is counted apart and never added.
+ */
+export function sideSum(team: BuilderTeam | null, assets: BuildAsset[]): SideSum {
+  const sum: SideSum = { total: 0, priced: 0, unpriced: 0 };
   for (const asset of assets) {
     const found = resolveAsset(team, asset);
-    if (found) total += found.value;
+    if (!found) continue;
+    if (found.noValue) {
+      sum.unpriced += 1;
+    } else {
+      sum.priced += 1;
+      sum.total += found.value;
+    }
   }
-  return total;
+  return sum;
+}
+
+export function sideTotal(team: BuilderTeam | null, assets: BuildAsset[]): number {
+  return sideSum(team, assets).total;
+}
+
+/** A plain number is a side with nothing unpriced to report. */
+export function asSideSum(side: number | SideSum): SideSum {
+  return typeof side === "number" ? { total: side, priced: 0, unpriced: 0 } : side;
+}
+
+/** True when a side holds assets and none has a price, so it has no total. */
+export function hasNoPrice(sum: SideSum): boolean {
+  return sum.priced === 0 && sum.unpriced > 0;
+}
+
+/** Null when nothing was left out of a total that is shown. */
+export function notCountedNote(...sums: SideSum[]): string | null {
+  // A side with no total at all already says so in place of the figure.
+  const count = sums.reduce((n, sum) => n + (hasNoPrice(sum) ? 0 : sum.unpriced), 0);
+  if (count === 0) return null;
+  return count === 1
+    ? "1 asset with no market value is not counted."
+    : `${count} assets with no market value are not counted.`;
+}
+
+/** A side with no total, in words that match how many assets it holds. */
+function unpricedSide(sum: SideSum): string {
+  return sum.unpriced === 1 ? "an asset with no market value" : "assets with no market value";
 }
 
 /** The sentence announced after every add, remove or team change. */
-export function totalsSentence(inValue: number, outValue: number): string {
-  const diff = inValue - outValue;
+export function totalsSentence(inSide: number | SideSum, outSide: number | SideSum): string {
+  const incoming = asSideSum(inSide);
+  const outgoing = asSideSum(outSide);
+  const noIn = hasNoPrice(incoming);
+  const noOut = hasNoPrice(outgoing);
+  const received = noIn ? unpricedSide(incoming) : `${fmtValue(incoming.total)} in value`;
+  const sent = noOut
+    ? unpricedSide(outgoing)
+    : `${fmtValue(outgoing.total)}${noIn ? " in value" : ""}`;
+  // A difference against a side with no price is not a fact, so none is given.
+  const diff = incoming.total - outgoing.total;
   const direction =
-    Math.abs(diff) < 1
-      ? "The two sides are level."
-      : diff > 0
-        ? `You are up ${fmtValue(Math.abs(diff))}.`
-        : `You are down ${fmtValue(Math.abs(diff))}.`;
-  return `You receive ${fmtValue(inValue)} in value and send ${fmtValue(outValue)}. ${direction}`;
+    noIn || noOut
+      ? null
+      : Math.abs(diff) < 1
+        ? "The two sides are level."
+        : diff > 0
+          ? `You are up ${fmtValue(Math.abs(diff))}.`
+          : `You are down ${fmtValue(Math.abs(diff))}.`;
+  return [`You receive ${received} and send ${sent}.`, direction, notCountedNote(incoming, outgoing)]
+    .filter(Boolean)
+    .join(" ");
 }
 
 /**

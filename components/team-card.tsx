@@ -561,8 +561,12 @@ function PositionColumn({
 }) {
   const rankLabel = rank != null ? ordinal(rank) : "-";
   const denominator = teamCount > 0 ? ` of ${teamCount}` : "";
-  const headerAria =
-    rank != null
+  // With nobody at the position there is no rank or total to read: the words
+  // below say it once.
+  const empty = players.length === 0;
+  const headerAria = empty
+    ? POSITION_LABEL[position]
+    : rank != null
       ? `${POSITION_LABEL[position]}: ranked ${rankLabel}${denominator}, total value ${formatValue(totalValue)}`
       : `${POSITION_LABEL[position]}: total value ${formatValue(totalValue)}`;
   return (
@@ -573,18 +577,22 @@ function PositionColumn({
       <header className="flex items-baseline justify-between gap-2 border-b border-line-soft py-2">
         <h3 className="flex items-baseline gap-2 text-xs font-semibold uppercase tracking-wider">
           <span className={`ss-tag ${POSITION_TAG[position]}`}>{position}</span>
-          <span className="font-mono text-xs text-ink-subtle">
-            {rankLabel}
-            {denominator}
-          </span>
+          {empty ? null : (
+            <span className="font-mono text-xs text-ink-subtle">
+              {rankLabel}
+              {denominator}
+            </span>
+          )}
         </h3>
-        <p className="font-mono text-xs font-semibold tabular-nums text-ink">
-          <BeaconValue show={valueIsBeacon}>
-            {formatValue(totalValue)}
-          </BeaconValue>
-        </p>
+        {empty ? null : (
+          <p className="font-mono text-xs font-semibold tabular-nums text-ink">
+            <BeaconValue show={valueIsBeacon}>
+              {formatValue(totalValue)}
+            </BeaconValue>
+          </p>
+        )}
       </header>
-      {players.length === 0 ? (
+      {empty ? (
         <p className="py-3 text-sm italic text-ink-muted">
           No {position}s
         </p>

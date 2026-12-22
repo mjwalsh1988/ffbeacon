@@ -180,6 +180,8 @@ export function TradeFinder(props: {
    * toggle is a real choice.
    */
   isDynasty?: boolean;
+  /** League mode: the season is over, so no projection is ever coming. */
+  seasonComplete?: boolean;
   /**
    * Which side of the toggle to open on, in a dynasty league.
    *
@@ -1283,6 +1285,7 @@ export function TradeFinder(props: {
         <EmptyState
           mode={props.mode}
           meta={meta}
+          seasonComplete={props.seasonComplete === true}
           strategy={strategy}
           leaguesLeft={leaguesLeft}
           declinedAll={sessionExcluded.length > 0}
@@ -1375,6 +1378,7 @@ function TabButton({
 function EmptyState({
   mode,
   meta,
+  seasonComplete,
   strategy,
   leaguesLeft,
   declinedAll,
@@ -1383,6 +1387,7 @@ function EmptyState({
 }: {
   mode: "league" | "portfolio";
   meta: TradeFinderMeta | null;
+  seasonComplete: boolean;
   /**
    * What the ranking was chasing.
    *
@@ -1462,7 +1467,9 @@ function EmptyState({
       )}
       {meta?.lineupUnavailable && (
         <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-          No projections loaded yet, so trades here are measured on value alone.
+          {seasonComplete
+            ? "The season is over, so there is no projection. Trades here are measured on value alone."
+            : "No projections loaded yet, so trades here are measured on value alone."}
         </p>
       )}
     </div>

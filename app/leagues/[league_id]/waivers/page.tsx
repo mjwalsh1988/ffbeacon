@@ -79,7 +79,9 @@ export async function generateMetadata({
   const { league_id } = await params;
   // Switch off: the page answers notFound for everyone, so it gets the
   // not-found title, no preview card and no league sync for its title.
-  if (!(await loadSiteLayout()).cockpit.leagueJobs) return { title: "League not found" };
+  if (!(await loadSiteLayout()).cockpit.leagueJobs) {
+    return { title: "League not found", robots: { index: false, follow: true } };
+  }
   // Signed out: the preview card only, from the stored row, with no sync
   // (lib/league-locked-pages.ts).
   const lockedMetadata = await lockedLeagueMetadata(
@@ -180,7 +182,9 @@ export default async function LeagueWaiversPage({
   const usesFaab = leagueUsesFaab(league.metadata);
   // A chopped team has no bid to place (app/actions/waivers.ts refuses too).
   const choppedOut =
-    ownRosterId === null ? null : await loadChoppedOutTeam(adminClient, league.id, ownRosterId);
+    ownRosterId === null
+      ? null
+      : await loadChoppedOutTeam(adminClient, league.id, ownRosterId, league.metadata);
   // The calculator's header format stands in only for a league with no board.
   const formatSlug = context.formatSlug ?? headerFormat.slug;
   const formatName = context.coverage !== "none" ? context.formatDisplay : "this league's format";

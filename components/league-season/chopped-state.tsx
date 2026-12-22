@@ -17,6 +17,7 @@ export function ChoppedState({
   teamName,
   own,
   headingLevel = 2,
+  lineupPage = false,
   children,
 }: {
   week: number;
@@ -24,6 +25,8 @@ export function ChoppedState({
   /** True when the team is the reader's own. */
   own: boolean;
   headingLevel?: 2 | 3;
+  /** True on Lineups only: elsewhere a lineup is off topic. */
+  lineupPage?: boolean;
   children?: ReactNode;
 }) {
   const title = own
@@ -46,9 +49,11 @@ export function ChoppedState({
         </span>
         <div className="min-w-0 flex-1">
           <p className="max-w-[65ch] text-sm leading-relaxed text-ink-muted">
-            {own
-              ? "Your season in this league is over, so there is no lineup to set and no projection for your team."
-              : "This team is out of the league, so it has no projection."}
+            {!own
+              ? "This team is out of the league, so it has no projection."
+              : lineupPage
+                ? "Your season in this league is over, so there is no lineup to set and no projection for your team."
+                : "Your season in this league is over."}
           </p>
           {children}
         </div>

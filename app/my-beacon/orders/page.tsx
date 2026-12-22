@@ -11,7 +11,9 @@ import { OrderList } from "@/components/commerce/order-list";
 import { SuspendedOrderNote } from "@/components/commerce/suspended-order-note";
 
 export const metadata: Metadata = {
-  title: "Orders",
+  // Absolute: this page stays open to a suspended account, whose layout
+  // otherwise renames every tab (app/my-beacon/layout.tsx).
+  title: { absolute: "Orders | My Beacon" },
   description: "Every review you have bought, its receipt, and where it is right now.",
   robots: { index: false, follow: false },
 };

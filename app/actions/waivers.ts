@@ -138,7 +138,13 @@ async function deriveReaderRoster(
         error: `We could not find a team owned by ${viewer.username} in this league.`,
       };
     }
-    const out = await loadChoppedOutTeam(createAdminClient(), league.id, rosterId);
+    // The metadata in hand answers a league that cannot chop with no read.
+    const out = await loadChoppedOutTeam(
+      createAdminClient(),
+      league.id,
+      rosterId,
+      league.metadata,
+    );
     if (out) {
       return {
         ok: false,

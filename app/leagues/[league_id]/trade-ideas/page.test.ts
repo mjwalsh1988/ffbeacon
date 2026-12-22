@@ -9,6 +9,13 @@ import { describe, expect, it } from "vitest";
  */
 const page = readFileSync(join(__dirname, "page.tsx"), "utf8");
 
+describe("Trade Ideas page resync", () => {
+  it("syncs a finished league only when it carries over", () => {
+    expect(page).toMatch(/resyncSettled:\s*stored !== null && carriesOver\(/);
+    expect(page).not.toMatch(/resyncSettled: true/);
+  });
+});
+
 describe("Trade Ideas page value source", () => {
   it("defines the decision source as the FF Beacon slug", () => {
     expect(page).toMatch(/const decisionSource = FFBEACON_SOURCE_SLUG;/);

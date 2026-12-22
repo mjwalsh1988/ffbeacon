@@ -114,6 +114,25 @@ vi.mock("./load-calculator-league", async (importOriginal) => {
   };
 });
 
+const home = vi.hoisted(() => ({
+  memberHome: true,
+  /** The Sleeper user ids holding a roster in the stored league. */
+  owners: ["55"] as string[],
+  coOwners: [] as string[],
+}));
+vi.mock("@/lib/site-layout/settings", () => ({
+  loadSiteLayout: async () => ({ cockpit: { memberHome: home.memberHome } }),
+}));
+vi.mock("@/lib/league-positional-war-data", () => ({
+  loadViewerCandidates: async () =>
+    home.owners.map((id, index) => ({
+      sleeperRosterId: index + 1,
+      ownerSleeperUsername: null,
+      ownerSleeperUserId: id,
+      coOwnerIds: home.coOwners,
+    })),
+}));
+
 import { resolveCalculatorLeague } from "./resolve-calculator-league";
 
 /** Each claim, and how many league reads had happened when it was made. */
@@ -124,7 +143,19 @@ const allowLeague = async (id: string) => {
   return !refuse;
 };
 const GUEST = { userId: null, allowLeague };
-const MEMBER = { userId: "u1", savedUsername: "saved_name", allowLeague };
+const HANDLE = {
+  username: "saved_name",
+  sleeperUserId: "55",
+  displayName: "Saved",
+  avatar: null,
+  verifiedAt: null,
+};
+const MEMBER = {
+  userId: "u1",
+  savedUsername: "saved_name",
+  savedHandle: HANDLE,
+  allowLeague,
+};
 const NOT_STORED =
   "That league is not loaded yet. Enter a Sleeper username and choose it to load it.";
 
@@ -142,6 +173,9 @@ beforeEach(() => {
   pulse.result = "ok";
   claims.length = 0;
   refuse = false;
+  home.memberHome = true;
+  home.owners = ["55"];
+  home.coOwners = [];
 });
 
 describe("resolveCalculatorLeague", () => {
@@ -170,21 +204,6 @@ describe("resolveCalculatorLeague", () => {
     ]);
   });
 
-  // The stored row decides. A sync that failed leaves it stale; the address
-  // parameter alone never forces the notice onto a fresh league.
-  it.each([
-    ["failed", false],
-    [undefined, false],
-    ["FAILED", false],
-    ["ok", false],
-    [["failed"], false],
-  ])("reads sync=%s on a fresh league as stale rosters %s", async (sync, staleRosters) => {
-    expect(await resolveCalculatorLeague({ league: "900", sync }, GUEST)).toMatchObject({
-      mode: "league",
-      staleRosters,
-    });
-  });
-
   it("opens a member's current league, known by the saved handle", async () => {
     db.current = "901";
     const view = await resolveCalculatorLeague({}, MEMBER);
@@ -195,7 +214,54 @@ describe("resolveCalculatorLeague", () => {
       league: { sleeperLeagueId: "901" },
     });
     // The saved handle is left to the loader, which matches it by id.
-    expect(loader.asked).toEqual([["901", { username: null, sleeperUserId: null, userId: "u1" }]]);
+    expect(loader.asked).toEqual([
+      ["901", { username: null, sleeperUserId: null, userId: "u1", savedHandle: HANDLE }],
+    ]);
+  });
+
+  it("opens the current league for a co-owner", async () => {
+    db.current = "901";
+    home.owners = ["1"];
+    home.coOwners = ["55"];
+    expect(await resolveCalculatorLeague({}, MEMBER)).toMatchObject({ mode: "league" });
+  });
+
+  it.each([
+    ["the member home switch is off", () => (home.memberHome = false), MEMBER],
+    ["the member holds no roster there", () => (home.owners = ["1"]), MEMBER],
+    [
+      "the saved handle has no Sleeper user id",
+      () => {},
+      { ...MEMBER, savedHandle: { ...HANDLE, sleeperUserId: null } },
+    ],
+    ["there is no saved handle", () => {}, { ...MEMBER, savedHandle: null }],
+  ])("ignores the current league when %s", async (_name, arrange, reader) => {
+    db.current = "901";
+    arrange();
+    expect(await resolveCalculatorLeague({}, reader)).toMatchObject({
+      mode: "open",
+      picker: { notice: null },
+    });
+    expect(loader.asked).toEqual([]);
+    expect(claims).toEqual([]);
+  });
+
+  it.each([undefined, "saved_name", "Saved_NAME"])(
+    "carries no name in league links for a member on their own handle (%s)",
+    async (name) => {
+      expect(
+        await resolveCalculatorLeague({ league: "900", username: name }, MEMBER),
+      ).toMatchObject({ mode: "league", linkUsername: null });
+    },
+  );
+
+  it.each([
+    ["a member viewing somebody else", MEMBER],
+    ["a guest", GUEST],
+  ])("carries the named user in league links for %s", async (_name, reader) => {
+    expect(
+      await resolveCalculatorLeague({ league: "900", username: "a_fan" }, reader),
+    ).toMatchObject({ mode: "league", linkUsername: "a_fan" });
   });
 
   it("lets the address win over the current league", async () => {

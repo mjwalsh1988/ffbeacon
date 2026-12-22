@@ -87,9 +87,14 @@ export function SourceToggle({
     return () => clearTimeout(t);
   }, [announcement]);
 
+  // The effect below keys on this number, not on the option list: a refreshed
+  // page hands down a new array, and re-running on it would pull focus back to
+  // the selected option.
+  const selectedIndex = Math.max(0, visibleOptions.findIndex((o) => o.slug === effectiveSlug));
+
   useEffect(() => {
     if (!open) return;
-    const idx = Math.max(0, visibleOptions.findIndex((o) => o.slug === effectiveSlug));
+    const idx = selectedIndex;
     setActiveIndex(idx);
     const raf = requestAnimationFrame(() => {
       itemRefs.current[idx]?.focus();
@@ -112,7 +117,7 @@ export function SourceToggle({
       cancelAnimationFrame(raf);
       document.removeEventListener("mousedown", onDocClick);
     };
-  }, [open, visibleOptions, effectiveSlug, placement]);
+  }, [open, selectedIndex, placement]);
 
   const selectSource = (slug: string) => {
     if (typeof window !== "undefined") {
@@ -159,10 +164,12 @@ export function SourceToggle({
     if (fallbackFormatSlug) {
       void saveFormatPreference(fallbackFormatSlug).catch(() => {});
     }
+    // Close and refocus now, not inside the transition: held there, the menu
+    // stayed open while the page loaded, and focus left with it when it closed.
+    setOpen(false);
+    triggerRef.current?.focus();
     startTransition(() => {
       router.push(next);
-      setOpen(false);
-      triggerRef.current?.focus();
     });
   };
 

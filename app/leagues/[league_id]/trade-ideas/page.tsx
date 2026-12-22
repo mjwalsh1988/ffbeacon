@@ -86,6 +86,10 @@ import {
 import { refuseLeagueView } from "@/components/league-view-refused";
 import { lockedLeaguePage } from "@/lib/league-locked-pages";
 import { lockedLeagueMetadata, storedLeagueForMetadata } from "@/lib/league-reader";
+import { loadViewerCandidates } from "@/lib/league-positional-war-data";
+import { matchViewerRoster } from "@/lib/league-viewer";
+import { carriesOver, isOwnTeam, showsPostSeasonNotice } from "./season-view";
+import type { SleeperLeague } from "@/lib/sleeper";
 
 /**
  * Suggestions handed to the client on first paint.
@@ -108,9 +112,19 @@ export const dynamic = "force-dynamic";
  * again: every column this page asks for is already in LEAGUE_CORE_COLUMNS.
  * The fallback select only runs on the null branch the core's own contract
  * allows.
+ *
+ * `resyncSettled` because a trade builder never opens on old rosters: a
+ * finished dynasty or keeper league keeps trading all offseason. The 60 minute
+ * cache still applies. A finished one-year league only shows the season-over
+ * notice, so it stays on the stored copy: a resync drops the stored brackets,
+ * and the notice path never runs the derived pass that puts them back.
  */
 const getSyncedLeague = cache(async (sleeperLeagueId: string) => {
-  const pulse = await pulseLeagueCore(createAdminClient(), sleeperLeagueId);
+  const stored = await storedLeagueForMetadata(sleeperLeagueId);
+  const pulse = await pulseLeagueCore(createAdminClient(), sleeperLeagueId, {
+    resyncSettled:
+      stored !== null && carriesOver({ settings: stored.settings } as unknown as SleeperLeague),
+  });
   if (!pulse.ok) return null;
 
   const league =
@@ -311,7 +325,6 @@ export default async function LeagueTradeFinderPage({
       ? describeSource(registry, resolvedSource.slug)
       : null;
   const user = userResult.data.user;
-  const postSeason = seasonView?.phase === "complete";
 
   // No handle on the crumbs for a saved reader: /tools/league-pulse resolves
   // the same identity itself, and the deep view matches on the Sleeper user id.
@@ -329,6 +342,15 @@ export default async function LeagueTradeFinderPage({
   );
 
   const mastheadProps = leagueMastheadProps(league, context, pulseCached);
+
+  // A dynasty or keeper league keeps trading after its season, so only a
+  // one-year league is closed by the notice.
+  const seasonComplete = seasonView?.phase === "complete";
+  const postSeason = showsPostSeasonNotice({
+    complete: seasonComplete,
+    sleeperLeague,
+    isDynasty: context.derived.league_type === "dynasty",
+  });
 
   return (
     <LeagueShell
@@ -461,6 +483,7 @@ export default async function LeagueTradeFinderPage({
                     linkUsername={linkUsername}
                     rosterParam={rosterParam}
                     isSignedIn={Boolean(user)}
+                    seasonComplete={seasonComplete}
                   />
                 </Suspense>
               </>
@@ -488,6 +511,7 @@ export default async function LeagueTradeFinderPage({
                   searchedUsername={searchedUsername}
                   viewerSleeperUserId={viewer?.sleeperUserId ?? null}
                   rosterParam={rosterParam}
+                  seasonComplete={seasonComplete}
                 />
               </Suspense>
             )}
@@ -615,6 +639,7 @@ async function TradeFinderSection({
   linkUsername,
   rosterParam,
   isSignedIn,
+  seasonComplete,
 }: {
   sleeperLeagueId: string;
   leagueRowId: string;
@@ -633,6 +658,7 @@ async function TradeFinderSection({
   linkUsername: string | null;
   rosterParam: number | null;
   isSignedIn: boolean;
+  seasonComplete: boolean;
 }) {
   // THE SUGGESTION ENGINE RUNS ON A PLAIN GET, so it needs a meter of its own.
   //
@@ -702,7 +728,17 @@ async function TradeFinderSection({
   // No search for a league whose season a trade can no longer help.
   const gate = finderLeague.seasonGate ?? { state: "open" };
   if (gate.state === "chopped-out") {
-    return <ChoppedState week={gate.outWeek} teamName="" own />;
+    return (
+      <ChoppedTeam
+        week={gate.outWeek}
+        teams={finderLeague.teams}
+        leagueRowId={leagueRowId}
+        viewedRosterId={myRosterId}
+        rosterParam={rosterParam}
+        searchedUsername={searchedUsername}
+        viewerSleeperUserId={viewerSleeperUserId}
+      />
+    );
   }
   const closed = tradeGateCopy(gate);
   if (closed) {
@@ -876,6 +912,7 @@ async function TradeFinderSection({
       myPlayers={myPlayers}
       theirPlayers={theirPlayers}
       isDynasty={finderLeague.isDynasty}
+      seasonComplete={seasonComplete}
       defaultStrategy={defaultStrategy}
       strategyReason={inferred.reason}
       availablePositions={availablePositions}
@@ -1047,7 +1084,17 @@ async function BuildSection({
   // A chopped-out team has no players to trade. Every other closed gate keeps
   // the builder.
   if (finderLeague.seasonGate?.state === "chopped-out") {
-    return <ChoppedState week={finderLeague.seasonGate.outWeek} teamName="" own />;
+    return (
+      <ChoppedTeam
+        week={finderLeague.seasonGate.outWeek}
+        teams={finderLeague.teams}
+        leagueRowId={leagueRowId}
+        viewedRosterId={myRosterId}
+        rosterParam={rosterParam}
+        searchedUsername={searchedUsername}
+        viewerSleeperUserId={viewerSleeperUserId}
+      />
+    );
   }
 
   // Gate 1. Shape only, and `myRosterId` comes from the identity we just
@@ -1271,6 +1318,48 @@ async function BuildSection({
 }
 
 /**
+ * The chopped state for the team being viewed, which `?roster=` can make
+ * somebody else's. Only then is the reader's own team looked up again.
+ */
+async function ChoppedTeam({
+  week,
+  teams,
+  leagueRowId,
+  viewedRosterId,
+  rosterParam,
+  searchedUsername,
+  viewerSleeperUserId,
+}: {
+  week: number;
+  teams: { rosterId: number; teamName: string }[];
+  leagueRowId: string;
+  viewedRosterId: number;
+  rosterParam: number | null;
+  searchedUsername: string | null;
+  viewerSleeperUserId: string | null;
+}) {
+  let identityRosterId: number | null = null;
+  if (rosterParam === viewedRosterId) {
+    const candidates = [
+      ...(await loadViewerCandidates(await createClient(), leagueRowId)),
+    ].sort((a, b) => a.sleeperRosterId - b.sleeperRosterId);
+    identityRosterId = matchViewerRoster(
+      candidates,
+      searchedUsername,
+      null,
+      viewerSleeperUserId,
+    );
+  }
+  return (
+    <ChoppedState
+      week={week}
+      teamName={teams.find((t) => t.rosterId === viewedRosterId)?.teamName ?? "This team"}
+      own={isOwnTeam({ viewedRosterId, rosterParam, identityRosterId })}
+    />
+  );
+}
+
+/**
  * Gates two and three, then the answer.
  *
  * Every failure is a state rendered in this slot, never a thrown response. A 429
@@ -1443,11 +1532,13 @@ async function YourTeamRail({
   searchedUsername,
   viewerSleeperUserId,
   rosterParam,
+  seasonComplete,
 }: {
   sleeperLeagueId: string;
   leagueRowId: string;
   resynced: boolean;
   sourceSlug: string | null;
+  seasonComplete: boolean;
   formatConfigId: string | null;
   season: number | null;
   searchedUsername: string | null;
@@ -1468,6 +1559,8 @@ async function YourTeamRail({
   if (finderLeague === "failed" || !finderLeague || finderLeague.myRosterId === null) {
     return null;
   }
+  // A chopped-out team has no standing left to read a trade against.
+  if (finderLeague.seasonGate?.state === "chopped-out") return null;
 
   const me = finderLeague.teams.find(
     (t) => t.rosterId === finderLeague.myRosterId,
@@ -1518,6 +1611,7 @@ async function YourTeamRail({
       projectedWins={pulse?.projectedWins ?? null}
       projectedLosses={pulse?.projectedLosses ?? null}
       playoffOdds={pulse?.playoffOdds ?? null}
+      seasonComplete={seasonComplete}
       valueRank={me.valueRank}
       weakestSlot={weakest}
     />

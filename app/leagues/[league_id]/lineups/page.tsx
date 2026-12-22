@@ -502,20 +502,24 @@ async function LineupBody({
           week={view.eliminatedWeek}
           teamName={view.teamName}
           own={resolvedRoster?.own === true}
+          lineupPage
         />
       </div>
     );
   }
 
-  // /tools/faab takes no league param, so the link is the bare tool. Passing
-  // one that the route does not read would look like a deep link and behave
-  // like a plain one.
-  const faabHref = "/tools/faab";
-
   const decisionsHref = buildLeagueHref(sleeperLeagueId, "/decisions", linkUsername);
 
   // CK-T240: the Who Should I Start action, behind the league jobs switch.
   const leagueJobs = (await loadSiteLayout()).cockpit.leagueJobs;
+
+  // The league's own Waivers page prices bids for the reader's own team on
+  // their saved handle, so it is linked only while that is the team shown, and
+  // it exists only while the switch is on. Otherwise the bare FAAB tool.
+  const faabHref =
+    leagueJobs && resolvedRoster?.own === true && linkUsername === null
+      ? buildLeagueHref(sleeperLeagueId, "/waivers", null)
+      : "/tools/faab";
 
   return (
     <div className="mt-6 space-y-6">

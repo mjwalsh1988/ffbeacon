@@ -35,6 +35,7 @@
 
 import Link from "next/link";
 import type { Route } from "next";
+import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ChevronRight, ChevronLeft } from "lucide-react";
 import type { NavNode } from "@/lib/nav-types";
@@ -380,6 +381,7 @@ function NavRow({
   current: "page" | "true" | undefined;
   onNavigate?: () => void;
 }) {
+  const pathname = usePathname();
   const inner = (
     <>
       <RowIcon icon={node.icon} active={active} />
@@ -401,6 +403,24 @@ function NavRow({
       >
         {inner}
       </button>
+    );
+  }
+
+  // A link to this same path that changes only the query has to be a plain
+  // anchor: a next/link for that fetched the new page and did not show it.
+  // onNavigate waits a tick, because closing the drawer removes the anchor
+  // and a removed anchor does not navigate.
+  if (node.href.split(/[?#]/)[0] === pathname) {
+    return (
+      <a
+        href={node.href}
+        aria-current={current}
+        title={node.label}
+        onClick={onNavigate ? () => setTimeout(onNavigate, 0) : undefined}
+        className={`${rowBase} ${className}`}
+      >
+        {inner}
+      </a>
     );
   }
 

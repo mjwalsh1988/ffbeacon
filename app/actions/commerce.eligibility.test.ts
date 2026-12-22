@@ -188,6 +188,15 @@ describe("paying an order placed before the chop", () => {
     expect(spies.startStripe).not.toHaveBeenCalled();
   });
 
+  it.each(paths)("reads no league or roster on %s over the limit", async (_label, act) => {
+    spies.claim.mockResolvedValue(false);
+    expect(await act()).toEqual({
+      ok: false,
+      message: "That is a lot of tries in one minute. Give it a moment.",
+    });
+    expect(spies.loadRosters).not.toHaveBeenCalled();
+  });
+
   it.each(paths)("asks the payment provider nothing on %s over the limit", async (_label, act) => {
     spies.claim.mockResolvedValue(false);
     expect(await act()).toMatchObject({ ok: false });

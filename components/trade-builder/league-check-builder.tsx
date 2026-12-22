@@ -48,7 +48,8 @@ export function LeagueCheckBuilder({
 }: {
   league: CalculatorLeague;
   signedIn: boolean;
-  /** The Sleeper name the reader is known by, kept in links to the league. */
+  /** The Sleeper name to keep in links to the league. Null for a reader on
+   *  their own saved handle. */
   username: string | null;
   /** Returns to the calculator with no league. */
   noLeagueHref: string;

@@ -25,6 +25,7 @@ import { AssetRow } from "./asset-row";
 import { BuilderLiveRegion } from "./builder-live-region";
 import { OpenResultEmpty } from "./open-result-empty";
 import { OpenResultLoading } from "./open-result-loading";
+import { hasNoPrice, notCountedNote } from "./league-trade-assets";
 import { fromResult, toAssetMeta, toInput, type SelectedAsset } from "./open-trade-assets";
 import { ResultFrame } from "./result-frame";
 import { resultSentence } from "./result-sentence";
@@ -95,6 +96,17 @@ export function OpenTradeBuilder({
   const assetCount = sides.a.length + sides.b.length;
   const canRun = hasFormat && sides.a.length > 0 && sides.b.length > 0;
 
+  // A live region stays silent when its text does not change, so a repeat is
+  // cleared first and written back. A newer message in between wins.
+  function announce(message: string) {
+    if (message !== notice) {
+      setNotice(message);
+      return;
+    }
+    setNotice("");
+    setTimeout(() => setNotice((current) => current || message), 100);
+  }
+
   // Leaves the error alert alone: only Clear all or a new run clears it.
   function resetResult() {
     setResult(null);
@@ -138,7 +150,7 @@ export function OpenTradeBuilder({
       // Players can appear only once across the entire trade. Draft picks have
       // no cap: the same pick may be added to either side any number of times.
       if (base.kind === "player" && [...prev.a, ...prev.b].some((a) => a.key === base.key)) {
-        setNotice(`${base.name} is already in this trade.`);
+        announce(`${base.name} is already in this trade.`);
         return prev;
       }
       // A repeated pick would otherwise repeat the message, which is silent.
@@ -159,7 +171,7 @@ export function OpenTradeBuilder({
     resetResult();
     setSides((prev) => {
       const removed = prev[side].find((a) => a.id === id);
-      if (removed) setNotice(`${removed.name} removed from Side ${side.toUpperCase()}.`);
+      if (removed) announce(`${removed.name} removed from Side ${side.toUpperCase()}.`);
       return { ...prev, [side]: prev[side].filter((a) => a.id !== id) };
     });
   }
@@ -294,6 +306,15 @@ export function OpenTradeBuilder({
             const assets = sides[side];
             const sideView = result?.sides.find((x) => x.side === side);
             const total = sideView?.total ?? null;
+            // Counted from the result, which says which assets had no price.
+            const unpriced = sideView?.assets.filter((a) => a.noValue).length ?? 0;
+            const sum = {
+              total: total ?? 0,
+              priced: (sideView?.assets.length ?? 0) - unpriced,
+              unpriced,
+            };
+            const noPrice = hasNoPrice(sum);
+            const note = total === null ? null : notCountedNote(sum);
             return (
               <SideGroup
                 key={side}
@@ -320,8 +341,15 @@ export function OpenTradeBuilder({
                 }
                 isEmpty={assets.length === 0}
                 total={
-                  total === null ? null : { label: `${name} total`, value: total.toLocaleString() }
+                  total === null
+                    ? null
+                    : {
+                        label: `${name} total`,
+                        value: noPrice ? "No market value" : total.toLocaleString(),
+                        words: noPrice,
+                      }
                 }
+                footer={note ? <p className="text-xs text-ink-muted">{note}</p> : undefined}
               >
                 {assets.map((a, i) => (
                   <AssetRow
@@ -335,7 +363,16 @@ export function OpenTradeBuilder({
                     }
                     label={a.name}
                     detail={a.detail}
-                    value={sideView?.assets[i]?.value?.toLocaleString() ?? null}
+                    // An unpriced asset comes back with a placeholder 0, so it
+                    // is named in words and no figure is printed.
+                    value={
+                      sideView?.assets[i]?.noValue
+                        ? null
+                        : (sideView?.assets[i]?.value?.toLocaleString() ?? null)
+                    }
+                    notes={
+                      sideView?.assets[i]?.noValue ? [{ text: "No market value" }] : undefined
+                    }
                     removeLabel={`Remove ${a.name} from ${name}`}
                     onRemove={() => removeAsset(side, a.id)}
                     removeGroup={`side-${side}-heading`}

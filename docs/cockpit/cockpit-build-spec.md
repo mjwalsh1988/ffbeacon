@@ -2464,6 +2464,30 @@ what was done, and whether the owner has seen it.
 - For the owner: co-owned leagues (attention list and also free in); whether a suspension should block the Waivers, trade and Positional WAR actions; two same-named leagues read alike in also free in; the Lineups swap gain (7.4) and the Who Should I Start margin (8.5) differ for the same two players; the switch label and note wording; plus the Stage 3 list of zeros standing in for no games left in no-touch model code.
 - The 2026-12-22 note that an over-budget account or an outside prefetch can still start a sync from locked page metadata stays open with the owner; turning prefetch off on league row links and attention list links removes the member home as a source of it.
 
+### 2026-12-22, commit 4db2600: no-touch files it changed, recorded by the Stage 5 review
+
+- League sync (FIX-R2-08): lib/league-pulse.ts, lib/league-on-demand-sync.ts, lib/league-bulk-sync.ts. A locked or finished league does not sync on view; a complete league is settled only when its played weeks are final and its last kickoff is three days old.
+- Power Pulse (FIX-R2-01, 02; model version pp-13): lib/power-pulse default-settings.ts, engine.ts, load.ts, settings.ts, sos.ts, lib/league-power-pulse.ts, lib/league-power-pulse-data.ts. Strength of schedule is null, never 0, when no regular season games are left; a chopped team gets no projection.
+- FAAB, defenders and Breakdown (FIX-R2-04, 10, 11, 12, 13): lib/faab free-agents.ts, idp-free-agents.ts, league-faab.ts, manual-defenders.ts, multi-league.ts, outlook.ts, player-list.ts, lib/idp/free-agents.ts, lib/breakdown league-impact.ts, league-mode.ts, load-extras.ts. One week for the reader, co-owners count as owners, injured reserve players hidden unless projected to play, league scoring matched to Lineups.
+- Blueprint (FIX-R2-02, 03, 15; model version 7): lib/league-blueprint build.ts, cache.ts, data.ts, share.ts, types.ts. Chopped state, no paid offer without a Blueprint, and the season gate.
+- Trade code (FIX-R2-01, 02, 15): lib/trade-finder explain.ts, league-gate.ts, points-label.ts, season-gate.ts, types.ts, lib/trade-impact asset-notes.ts, evaluate.ts, load.ts, reasons.ts, types.ts, lib/positional-war/upgrade.ts. Labels in words when no games are left, the season gate, and season odds from a fresh current Power Pulse cache only.
+- Other loaders: lib/projections/read.ts, lib/manager-pulse/load.ts, lib/league-positional-war-data.ts, lib/on-the-clock draft-derive.ts, my-pick.ts, transaction-walk.ts, for the week, co-owner and draft transaction walk fixes.
+- Correction: the Stage 4 record says the no-touch diff from f614e7b is empty. That was true only before 4db2600.
+- For the owner to approve or revert: lib/power-pulse/engine.ts about line 846 leaves opponents with a weekly mean of 0 out of strength of schedule during the regular season.
+- For the owner to approve: the guard edit in lib/league-view-gate.test.ts about line 231, getSyncedLeague( replaced by storedLeagueForMetadata(. app/leagues/metadata-no-sync.test.ts forbids a sync in metadata, so nothing was loosened in effect.
+- lib/faab/multi-league.test.ts line 60: the assertion was reversed, owner before co-owner (FIX-R2-10).
+- Type-only files missing from the 2026-12-20 JsonColumn entry: lib/league-blueprint/settings.ts, lib/manager-pulse/settings.ts, lib/market-signals/settings.ts, lib/power-pulse/settings.ts, lib/on-the-clock draft-snapshot.ts, pick-observations.ts, projection-board.ts, pulse-service.ts, sleeper-sync.ts.
+- On The Clock files that earlier entries changed without naming: lib/on-the-clock client.ts, use-draft-sync.ts, settings.ts, sleeper-sync.ts, lookup-failure.ts.
+- app/tools/league-pulse/written-sections.tsx about line 50: one FAQ answer gained two sentences, so its FAQ JSON-LD differs from the baseline.
+
+### 2026-12-22, Stage 5 full review: fixes, not pushed, no production switch changed
+
+- Fixed: the week pickers on Matchups and Lineups (full page load with a Show button), Trade Ideas season and chopped states, Sleeper timeouts reported as empty answers, chopped team and past week wording, League not found titles, the calculator's current league and unpriced totals, accessibility, noindex and speed findings.
+- No-touch files changed by these fixes: lib/league-blueprint/cache.ts (the fingerprint takes its week from resolveLiveWeek and an unknown week is a failed read, not week 0) and lib/breakdown/league-mode.ts (the projection source is in the cache key). Their tests lib/league-blueprint/cache.gate.test.ts and lib/breakdown/league-mode.test.ts changed with them. No other no-touch file and no guard test was changed.
+- Test expectations changed on purpose: lib/league-reader.test.ts now expects noindex on League not found; components/trade-ideas/league-builder-characterization.tsx has a new flag, namesUnpricedInTotals.
+- Not fixed: the copied grading format rule and pick pricing (no-touch files and the owner's choice of board), the defender players query (not measured), the masthead strip ignoring ?source= (already open with the owner).
+- Left for the owner: the items above marked for approval, and the list in docs/cockpit/reviews/full-review.md, which has every finding.
+
 ## Part 17. The prompt that starts each stage
 
 One fresh session per prompt. Paste the prompt as the first message. Every

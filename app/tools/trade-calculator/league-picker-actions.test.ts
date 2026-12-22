@@ -1,15 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { findCalculatorLeagues, syncCalculatorLeague } from "./league-picker-actions";
 import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
-import { getSleeperLeaguesOrNull, getSleeperUser } from "@/lib/sleeper";
+import { getSleeperUser } from "@/lib/sleeper";
 import { listMemberLeagues } from "@/lib/sleeper-leagues/list-member-leagues";
 import { syncMemberLeague } from "@/lib/sleeper-leagues/sync-member-league";
 
 vi.mock("@/lib/rate-limit-claim", () => ({ claimRateLimitSlot: vi.fn() }));
-vi.mock("@/lib/sleeper", () => ({
-  getSleeperUser: vi.fn(),
-  getSleeperLeaguesOrNull: vi.fn(),
-}));
+vi.mock("@/lib/sleeper", () => ({ getSleeperUser: vi.fn() }));
 vi.mock("@/lib/sleeper-leagues/list-member-leagues", () => ({ listMemberLeagues: vi.fn() }));
 vi.mock("@/lib/sleeper-leagues/sync-member-league", () => ({ syncMemberLeague: vi.fn() }));
 vi.mock("@/lib/league-category", () => ({ categorizeLeague: () => "redraft" }));
@@ -21,7 +18,8 @@ const league = (id: string, name: string) => ({
   avatar: null,
   total_rosters: 12,
 });
-const list = (leagues: unknown[]) => ({ leagues, storedFor: () => null }) as never;
+const list = (leagues: unknown[], failed = false) =>
+  ({ leagues, failed, storedFor: () => null }) as never;
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -62,7 +60,6 @@ describe("findCalculatorLeagues", () => {
     );
     expect(result).toMatchObject({ ok: true, sleeperUserId: "9", username: "fan" });
     expect(result.ok && result.leagues.map((l) => l.name)).toEqual(["Alpha", "Zed"]);
-    expect(getSleeperLeaguesOrNull).not.toHaveBeenCalled();
   });
 
   // Sleeper's 2026 season is still the current one in January 2027.
@@ -86,19 +83,15 @@ describe("findCalculatorLeagues", () => {
     });
   });
 
-  it("uses the leagues the confirming request returns", async () => {
-    vi.mocked(listMemberLeagues).mockResolvedValue(list([]));
-    vi.mocked(getSleeperLeaguesOrNull).mockResolvedValue([league("1", "Alpha")] as never);
-    const result = await findCalculatorLeagues({ username: "fan" });
-    expect(result.ok && result.leagues.map((l) => l.name)).toEqual(["Alpha"]);
-  });
-
   it("keeps an empty list apart from a failed request", async () => {
     vi.mocked(listMemberLeagues).mockResolvedValue(list([]));
-    vi.mocked(getSleeperLeaguesOrNull).mockResolvedValue([]);
-    expect(await findCalculatorLeagues({ username: "fan" })).toMatchObject({ reason: "no-leagues" });
-    vi.mocked(getSleeperLeaguesOrNull).mockResolvedValue(null);
     expect(await findCalculatorLeagues({ username: "fan" })).toMatchObject({
+      error: expect.stringMatching(/^No \d{4} leagues found for fan\.$/),
+      reason: "no-leagues",
+    });
+    vi.mocked(listMemberLeagues).mockResolvedValue(list([], true));
+    expect(await findCalculatorLeagues({ username: "fan" })).toMatchObject({
+      error: "Sleeper did not answer, so we could not load those leagues. Try again in a moment.",
       reason: "lookup-failed",
     });
   });

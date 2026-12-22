@@ -33,7 +33,11 @@ export interface SideGroupProps {
   /** AssetRow elements. Each renders its own list item. */
   children?: ReactNode;
   /** Left out or null when there is no total to show. */
-  total?: { label: string; value: string } | null;
+  total?: {
+    label: string;
+    value: string;
+    /** Not a figure, so set smaller. */ words?: boolean;
+  } | null;
   /** Anything below the total, such as add buttons or a note on a full side. */
   footer?: ReactNode;
 }
@@ -90,13 +94,19 @@ export function SideGroup({
       {controls && <div className="mt-3">{controls}</div>}
 
       <ul role="list" aria-label={listLabel} className="mt-3">
-        {isEmpty ? <li className="py-4 text-sm text-ink-muted">{emptyText}</li> : children}
+        {isEmpty ? (
+          <li className="py-4 text-sm text-ink-muted">{emptyText}</li>
+        ) : (
+          children
+        )}
       </ul>
 
       {total && (
         <div className="mt-4 flex items-end justify-between gap-3">
           <span className="ss-label text-ink-muted">{total.label}</span>
-          <span className={`ss-display text-[56px] sm:text-[88px] ${TONE_CLASS[tone]}`}>
+          <span
+            className={`ss-display ${total.words ? "text-[24px] sm:text-[32px]" : "text-[56px] sm:text-[88px]"} ${TONE_CLASS[tone]}`}
+          >
             {total.value}
           </span>
         </div>

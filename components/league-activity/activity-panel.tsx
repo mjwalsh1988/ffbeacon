@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { ArrowRight, Radio } from "lucide-react";
 import { Panel } from "@/components/dashboard-panel";
 import { ActivityCard } from "./activity-card";
@@ -193,13 +192,13 @@ export function LeagueActivityPanel({
           // widening the window returns the same rows and "load more" would be
           // a lie, so the offer is to NARROW instead, which genuinely reveals
           // different entries.
-          <Link
+          <a
             href={loadMoreHref(filters, narrower)}
             className="inline-flex min-h-[44px] items-center gap-1.5 text-[12px] font-semibold text-ink transition-colors hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:min-h-[32px]"
           >
             {`Narrow to the last ${narrower} days`}
             <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
-          </Link>
+          </a>
         ) : truncated ? (
           // Truncated with nowhere narrower to go. The count in the footer
           // already says how many are shown; this says why there are no more
@@ -208,13 +207,13 @@ export function LeagueActivityPanel({
             Use the filters above to see different entries.
           </p>
         ) : hasOlder && nextDays !== null ? (
-          <Link
+          <a
             href={loadMoreHref(filters, nextDays)}
             className="inline-flex min-h-[44px] items-center gap-1.5 text-[12px] font-semibold text-ink transition-colors hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:min-h-[32px]"
           >
             {nextDays === 0 ? "Load everything on record" : `Load the last ${nextDays} days`}
             <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
-          </Link>
+          </a>
         ) : (
           cards.length > 0 && (
             <p className="text-[11px] text-ink-subtle">

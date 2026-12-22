@@ -507,7 +507,10 @@ export function LeaguePanel({
         setCommittedLeagueId("");
         if (announce) {
           const throttled = result.reason === "rate-limited";
-          setCardStatus(throttled ? "throttled" : "failed");
+          // Neither says anything about the saved handle, so both keep the
+          // card closed and offer Retry instead of the username form.
+          const retryable = throttled || result.reason === "lookup-failed";
+          setCardStatus(retryable ? "throttled" : "failed");
           setCardMessage(throttled ? LOOKUP_THROTTLED_MESSAGE : result.error);
         } else {
           setCardStatus("idle");

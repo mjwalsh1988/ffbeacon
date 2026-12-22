@@ -5,7 +5,7 @@ import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 import { SITE } from "@/lib/site";
 import type { Database } from "@/lib/database.types";
 import {
-  getSleeperLeagues,
+  getSleeperLeaguesOrNull,
   currentNflSeason,
   type SleeperLeague,
 } from "@/lib/sleeper";
@@ -142,15 +142,27 @@ async function savedIdentity(): Promise<ImportIdentity | null> {
  * case (D3). A handle saved before migration 0268 carries no id, so it is
  * resolved once and written back; every visit after that costs nothing.
  *
- * Null means Sleeper could not resolve the saved handle right now, which is a
- * different answer from "that league is not yours" and is reported as one.
+ * With no id, `error` says which of two things happened: Sleeper has no such
+ * user, or it did not answer. Both refuse, and neither is "that league is not
+ * yours".
  */
 async function sleeperUserIdFor(
   identity: ImportIdentity,
-): Promise<string | null> {
-  if (identity.handle.sleeperUserId) return identity.handle.sleeperUserId;
-  const filled = await ensureSleeperUserId(identity.supabase, identity.handle);
-  return filled.sleeperUserId;
+): Promise<{ id: string; error?: never } | { id?: never; error: string }> {
+  if (identity.handle.sleeperUserId) return { id: identity.handle.sleeperUserId };
+  let unanswered = false;
+  const filled = await ensureSleeperUserId(identity.supabase, identity.handle, {
+    onLookupFailed: () => {
+      unanswered = true;
+    },
+  });
+  if (filled.sleeperUserId) return { id: filled.sleeperUserId };
+  const { username } = identity.handle;
+  return {
+    error: unanswered
+      ? `Sleeper did not answer, so we could not look up "${username}". Try again in a moment.`
+      : `No Sleeper user found for "${username}".`,
+  };
 }
 
 /**
@@ -174,17 +186,19 @@ export async function listImportLeagues(): Promise<ListLeaguesResult> {
       error: "Save your Sleeper username first to import a trade.",
     };
   }
-  const sleeperUserId = await sleeperUserIdFor(id);
-  if (!sleeperUserId) {
-    return {
-      ok: false,
-      error: `No Sleeper user found for "${id.handle.username}".`,
-    };
-  }
+  const { id: sleeperUserId, error: identityError } = await sleeperUserIdFor(id);
+  if (!sleeperUserId) return { ok: false, error: identityError! };
   const season = currentNflSeason();
   // The shared list core with no stored join: one Sleeper call, no database
-  // read, no claim, and Sleeper's own order. An empty list is a success here.
-  const { leagues } = await listMemberLeagues({ sleeperUserId, season });
+  // read, no claim, and Sleeper's own order. An empty list is a success here;
+  // a request Sleeper did not answer is not one.
+  const { leagues, failed } = await listMemberLeagues({ sleeperUserId, season });
+  if (failed) {
+    return {
+      ok: false,
+      error: "Sleeper did not answer, so we could not load those leagues. Try again in a moment.",
+    };
+  }
   return {
     ok: true,
     // The whole identity, so the panel's card can show the reader's Sleeper
@@ -200,13 +214,18 @@ export async function listImportLeagues(): Promise<ListLeaguesResult> {
   };
 }
 
+/** Null when Sleeper did not answer, which is neither owned nor "not yours". */
 async function userOwnsLeague(
   sleeperUserId: string,
   sleeperLeagueId: string,
-): Promise<boolean> {
-  const leagues = await getSleeperLeagues(sleeperUserId, currentNflSeason());
+): Promise<boolean | null> {
+  const leagues = await getSleeperLeaguesOrNull(sleeperUserId, currentNflSeason());
+  if (!leagues) return null;
   return leagues.some((l) => l.league_id === sleeperLeagueId);
 }
+
+const OWNERSHIP_UNANSWERED =
+  "Sleeper did not answer, so we could not check that league. Try again in a moment.";
 
 function rosterLabelMap(
   rosters: { sleeper_roster_id: number; owner_user_id: string | null }[],
@@ -291,14 +310,11 @@ export async function listLeagueTrades(
       ok: false,
       error: "Sign in and save your Sleeper username first.",
     };
-  const sleeperUserId = await sleeperUserIdFor(id);
-  if (!sleeperUserId) {
-    return {
-      ok: false,
-      error: `No Sleeper user found for "${id.handle.username}".`,
-    };
-  }
-  if (!(await userOwnsLeague(sleeperUserId, sleeperLeagueId))) {
+  const { id: sleeperUserId, error: identityError } = await sleeperUserIdFor(id);
+  if (!sleeperUserId) return { ok: false, error: identityError! };
+  const owns = await userOwnsLeague(sleeperUserId, sleeperLeagueId);
+  if (owns === null) return { ok: false, error: OWNERSHIP_UNANSWERED };
+  if (!owns) {
     return {
       ok: false,
       error: "That league is not linked to your Sleeper account.",
@@ -438,14 +454,11 @@ export async function importAndAnalyze(args: {
       ok: false,
       error: "Sign in and save your Sleeper username first.",
     };
-  const sleeperUserId = await sleeperUserIdFor(id);
-  if (!sleeperUserId) {
-    return {
-      ok: false,
-      error: `No Sleeper user found for "${id.handle.username}".`,
-    };
-  }
-  if (!(await userOwnsLeague(sleeperUserId, sleeperLeagueId))) {
+  const { id: sleeperUserId, error: identityError } = await sleeperUserIdFor(id);
+  if (!sleeperUserId) return { ok: false, error: identityError! };
+  const owns = await userOwnsLeague(sleeperUserId, sleeperLeagueId);
+  if (owns === null) return { ok: false, error: OWNERSHIP_UNANSWERED };
+  if (!owns) {
     return {
       ok: false,
       error: "That league is not linked to your Sleeper account.",

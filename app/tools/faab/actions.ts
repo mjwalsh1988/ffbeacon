@@ -36,7 +36,7 @@ import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
 import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
-import { getSleeperUser } from "@/lib/sleeper";
+import { lookupSleeperUser } from "@/lib/sleeper";
 import { isLookupUsername } from "@/lib/lookup-username";
 import { listMemberLeagues } from "@/lib/sleeper-leagues/list-member-leagues";
 import {
@@ -455,6 +455,7 @@ export type ConnectFailure =
   | "rate-limited"
   | "unknown-user"
   | "no-leagues"
+  | "lookup-failed"
   | "suspended";
 
 export type ConnectResult =
@@ -501,7 +502,7 @@ export async function connectSleeperLeagues(
 
   let username = "";
   // Filled from the saved identity when we already hold it, which is what lets
-  // the auto-run skip getSleeperUser entirely.
+  // the auto-run skip the user lookup entirely.
   let cachedUserId: string | null = null;
   // Held over the rate-limit claim so the pre-0268 upgrade happens after it.
   let pendingHandle: Awaited<ReturnType<typeof loadSavedSleeperHandle>> = null;
@@ -555,8 +556,18 @@ export async function connectSleeperLeagues(
       .sleeperUserId;
   }
 
-  const sleeperUserId =
-    cachedUserId ?? (await getSleeperUser(username))?.user_id ?? null;
+  let sleeperUserId = cachedUserId;
+  if (!sleeperUserId) {
+    const lookup = await lookupSleeperUser(username);
+    if (lookup.status === "failed") {
+      return {
+        ok: false,
+        error: `Sleeper did not answer, so we could not look up "${username}". Try again in a moment.`,
+        reason: "lookup-failed",
+      };
+    }
+    if (lookup.status === "found") sleeperUserId = lookup.user.user_id;
+  }
   if (!sleeperUserId) {
     return {
       ok: false,
@@ -569,7 +580,7 @@ export async function connectSleeperLeagues(
   // Sleeper's list, joined to the rows we hold. The shared core does the reads
   // (chunked and paged) and picks the reader's roster in each league; a failed
   // read comes back as nothing synced, never as a partial list.
-  const { leagues, storedFor } = await listMemberLeagues({
+  const { leagues, failed, storedFor } = await listMemberLeagues({
     sleeperUserId: user.user_id,
     season,
     stored: {
@@ -579,6 +590,13 @@ export async function connectSleeperLeagues(
       readFailedLog: "[faab] connect leagues read failed:",
     },
   });
+  if (failed) {
+    return {
+      ok: false,
+      error: "Sleeper did not answer, so we could not load those leagues. Try again in a moment.",
+      reason: "lookup-failed",
+    };
+  }
   if (leagues.length === 0) {
     return {
       ok: false,

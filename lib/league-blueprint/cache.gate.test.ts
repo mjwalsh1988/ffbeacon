@@ -7,11 +7,12 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/market-signals/read", () => ({ latestSignalComputedAt: async () => null }));
-const week = vi.hoisted(() => ({ now: 10 }));
+const week = vi.hoisted(() => ({ now: 10 as number | null }));
 vi.mock("@/lib/nfl-week", () => ({
   loadLastKickoffByWeek: async () => new Map(),
   liveWeekFromKickoffs: () => week.now,
 }));
+vi.mock("@/lib/sleeper", () => ({ getNflState: async () => null }));
 
 const { buildFingerprint, loadFingerprintInput } = await import("./cache");
 
@@ -49,5 +50,10 @@ describe("the season gate in the blueprint fingerprint", () => {
     expect(before.tradeGate).toBe("open");
     expect(after.tradeGate).toContain("Trades closed after week 11");
     expect(buildFingerprint(after)).not.toBe(buildFingerprint(before));
+  });
+
+  it("fails the read when neither source can name the week", async () => {
+    week.now = null;
+    await expect(load()).rejects.toThrow("could not work out the current week");
   });
 });

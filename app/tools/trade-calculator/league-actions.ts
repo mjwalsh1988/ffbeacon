@@ -1,7 +1,9 @@
 "use server";
 
+import { headers } from "next/headers";
 import { z } from "zod";
 import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
+import { resolveRateLimitActorKey } from "@/lib/rate-limit-actor";
 import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
 import {
   claimSignalCheckRunSlot,
@@ -106,6 +108,23 @@ function claimLeagueLoadSlot(sleeperLeagueId: string): Promise<boolean> {
   });
 }
 
+/**
+ * A signed-in caller goes on when the league's budget is spent, so two
+ * addresses cannot lock a league's members out of it. Their own entry slot,
+ * already claimed, still holds them to 60 a minute, so the worst case for one
+ * league is 120 loads a minute plus 60 for each signed-in account. Guests stay
+ * under the shared cap, however many addresses they use.
+ *
+ * Asked of the actor key, not the session cookie: a token that no longer names
+ * a user is counted by address, and must not pass here as signed in.
+ */
+async function countedAsUser(): Promise<boolean> {
+  const key = await resolveRateLimitActorKey(
+    new Request("https://ffbeacon.internal/signal-check-league-load", { headers: await headers() }),
+  );
+  return key.startsWith("user:");
+}
+
 type ResolvedSide = { assets: AnalysisInput["sides"]["a"]; meta: ResultAssetMeta[] };
 
 /** Null when the team does not hold every asset, or one is named twice. */
@@ -159,7 +178,7 @@ export async function runLeagueSignalCheck(
 
   try {
     if (!(await claimLeagueEntrySlot())) return { ok: false, error: SLOW_DOWN_MESSAGE };
-    if (!(await claimLeagueLoadSlot(input.sleeperLeagueId))) {
+    if (!(await claimLeagueLoadSlot(input.sleeperLeagueId)) && !(await countedAsUser())) {
       return { ok: false, error: SLOW_DOWN_MESSAGE };
     }
 

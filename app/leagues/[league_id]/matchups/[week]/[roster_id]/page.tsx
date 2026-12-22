@@ -232,7 +232,7 @@ export async function generateMetadata({
     rosterId < 1 ||
     rosterId > MAX_ROSTER_ID
   ) {
-    return { title: "Matchup not found" };
+    return { title: "Matchup not found", robots: { index: false, follow: true } };
   }
 
   // Signed out: the preview card only, from the stored row, with no sync

@@ -436,11 +436,13 @@ export async function startStripeCheckoutAction(orderId: unknown): Promise<Actio
   if (!settings.payments.stripe || !stripeConfigured()) {
     return { ok: false, message: "That payment method is switched off at the moment. Pick another." };
   }
-  const refusal =
-    (await reopenRefusal(order, owned.userId)) ?? (await unpaidTeamRefusal(order));
+  // Claimed before the refusal checks: they read the store, the league and its
+  // rosters, which a caller over the limit must not be able to force.
   if (!(await claimStripeRetry())) {
     return { ok: false, message: "That is a lot of tries in one minute. Give it a moment." };
   }
+  const refusal =
+    (await reopenRefusal(order, owned.userId)) ?? (await unpaidTeamRefusal(order));
   // A refused order may still have a session that is open or already paid.
   if (refusal) return (await answerFromSession(order)) ?? { ok: false, message: refusal };
 
@@ -481,11 +483,13 @@ export async function switchPaymentMethodAction(
   if (!settings.payments[method]) {
     return { ok: false, message: "That payment method is switched off at the moment. Pick another." };
   }
-  const refusal =
-    (await reopenRefusal(order, owned.userId)) ?? (await unpaidTeamRefusal(order));
+  // Claimed before the refusal checks: they read the store, the league and its
+  // rosters, which a caller over the limit must not be able to force.
   if (!(await claimStripeRetry())) {
     return { ok: false, message: "That is a lot of tries in one minute. Give it a moment." };
   }
+  const refusal =
+    (await reopenRefusal(order, owned.userId)) ?? (await unpaidTeamRefusal(order));
 
   const answer = await answerFromSession(order);
   if (answer) return answer;

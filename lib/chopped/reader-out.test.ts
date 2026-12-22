@@ -13,6 +13,7 @@ vi.mock("@/lib/power-pulse/load", () => ({
 const load = () => loadChoppedOutTeam({} as never, "row-1", 3);
 
 beforeEach(() => {
+  m.loadLeague.mockClear();
   m.loadLeague.mockResolvedValue({ chopped: true, season: 2026, playoffWeekStart: 15 });
   m.loadRosters.mockResolvedValue([{ sleeperRosterId: 3, teamName: "Axed", eliminatedWeek: 12 }]);
   m.week.mockResolvedValue(13);
@@ -31,6 +32,20 @@ describe("loadChoppedOutTeam", () => {
   it("takes a recorded elimination as out when the week is unknown", async () => {
     m.week.mockResolvedValue(null);
     await expect(load()).resolves.toEqual({ week: 12, teamName: "Axed" });
+  });
+
+  it("reads nothing when the held metadata is not a chopped type league", async () => {
+    for (const metadata of [{ settings: { type: 2 } }, {}, null]) {
+      await expect(loadChoppedOutTeam({} as never, "row-1", 3, metadata)).resolves.toBeNull();
+    }
+    expect(m.loadLeague).not.toHaveBeenCalled();
+  });
+
+  it("still reads a chopped type league when its metadata is held", async () => {
+    await expect(
+      loadChoppedOutTeam({} as never, "row-1", 3, { settings: { type: 3 } }),
+    ).resolves.toEqual({ week: 12, teamName: "Axed" });
+    expect(m.loadLeague).toHaveBeenCalledTimes(1);
   });
 
   it("is null in a league that does not chop", async () => {

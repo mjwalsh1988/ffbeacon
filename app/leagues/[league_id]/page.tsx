@@ -82,7 +82,10 @@ import { WeekLeadersCard } from "@/components/league-leaderboards/week-leaders-c
 import { leaderboardsHref } from "@/components/league-leaderboards/range-nav";
 import { refuseLeagueView } from "@/components/league-view-refused";
 import { ShareStrip } from "@/components/share-strip";
-import { leagueReaderSignedIn } from "@/lib/league-reader";
+import {
+  leagueReaderSignedIn,
+  missingLeagueMetadata,
+} from "@/lib/league-reader";
 import { PublicStandings } from "@/components/league-overview/public-standings";
 import { LeagueSignInPanel } from "@/components/league-sign-in-panel";
 
@@ -101,6 +104,8 @@ export async function generateMetadata({
   searchParams: Promise<{ name?: string }>;
 }): Promise<Metadata> {
   const { league_id } = await params;
+  const missing = await missingLeagueMetadata(league_id);
+  if (missing) return missing;
   const { name: nameParam } = await searchParams;
   const supabase = await createClient();
   const { data: league } = await supabase
@@ -112,8 +117,8 @@ export async function generateMetadata({
   // On a league's first open the row doesn't exist yet (the sync runs in the
   // page body, under the loader). Fall back to the name passed from the
   // previous page via ?name= so the title is correct on first load; the DB
-  // name takes over once the row exists. Never surface "League not found";
-  // the page renders a branded retry state if the sync truly fails.
+  // name takes over once the row exists. "League not found" is said above only
+  // when Sleeper says so; a failed sync is the page's branded retry state.
   const fallbackName =
     typeof nameParam === "string" && nameParam.trim() ? nameParam.trim() : null;
   const displayName = league?.name ?? fallbackName;

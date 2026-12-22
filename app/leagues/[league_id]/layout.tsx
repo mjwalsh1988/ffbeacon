@@ -1,9 +1,6 @@
 import type { ReactNode } from "react";
-import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { createCachedReadClient } from "@/lib/supabase/server";
-import { lookupSleeperLeague } from "@/lib/sleeper";
-import { readerAccess } from "@/lib/account-tracking/reader-access";
+import { leagueKnownMissing } from "@/lib/league-reader";
 
 /**
  * Decides whether a league exists BEFORE ./loading.tsx.
@@ -15,7 +12,8 @@ import { readerAccess } from "@/lib/account-tracking/reader-access";
  * be a real 404, so the loader moved into this segment and the question moved
  * here.
  *
- * Three answers, cheapest first:
+ * Three answers, cheapest first (leagueKnownMissing, lib/league-reader.ts,
+ * which the page titles ask too):
  *
  * 1. Not a Sleeper league id at all (they are digit strings, 19 digits today):
  *    404 with no read.
@@ -33,9 +31,6 @@ import { readerAccess } from "@/lib/account-tracking/reader-access";
  * The pages under this segment keep their own checks (a missing team, a week
  * out of range); those still run under the loader.
  */
-const SLEEPER_LEAGUE_ID = /^\d{1,32}$/;
-const LAYOUT_LOOKUP_TIMEOUT_MS = 3_000;
-
 export default async function LeagueLayout({
   children,
   params,
@@ -44,29 +39,6 @@ export default async function LeagueLayout({
   params: Promise<{ league_id: string }>;
 }) {
   const { league_id: sleeperLeagueId } = await params;
-  if (!SLEEPER_LEAGUE_ID.test(sleeperLeagueId)) notFound();
-
-  const { data: stored, error: storedError } = await createCachedReadClient()
-    .from("leagues")
-    .select("id")
-    .eq("sleeper_league_id", sleeperLeagueId)
-    .limit(1)
-    .maybeSingle();
-  if (stored) return children;
-  // A failed read is not "never stored". Asking Sleeper about every league
-  // while the database is down would spend the call budget on an answer the
-  // page cannot use; the page renders its own retry state.
-  if (storedError) return children;
-
-  const requestHeaders = await headers();
-  if (requestHeaders.get("next-router-prefetch")) return children;
-  // No Sleeper request for a suspended account. The page shows its notice.
-  if ((await readerAccess()).state === "suspended") return children;
-
-  // A short deadline: this runs BEFORE the branded loader can paint, so a slow
-  // Sleeper must not hold a blank screen. A timeout is "failed", which falls
-  // through to the page and its own retry state, never to a 404.
-  const lookup = await lookupSleeperLeague(sleeperLeagueId, LAYOUT_LOOKUP_TIMEOUT_MS);
-  if (lookup.status === "not_found") notFound();
+  if (await leagueKnownMissing(sleeperLeagueId)) notFound();
   return children;
 }

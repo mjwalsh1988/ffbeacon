@@ -1,7 +1,8 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useTransition } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { LeagueViewStatus } from "@/components/league-shell/league-view-status";
+import { useLeagueViewLoad } from "@/components/league-shell/load-league-view";
 import { useRadioGroup } from "@/lib/use-radio-group";
 
 /**
@@ -16,7 +17,8 @@ import { useRadioGroup } from "@/lib/use-radio-group";
  *
  * State lives in the URL (`?rank=value`; absent means Power Pulse) so it is
  * shareable and survives a reload, matching how the league view already carries
- * `?source=` and `?picks=`.
+ * `?source=` and `?picks=`. A change loads the page again
+ * (components/league-shell/load-league-view.ts).
  *
  * Real radio semantics rather than two buttons, so a screen reader announces
  * "Rank by, Power Pulse, selected, 1 of 2".
@@ -36,23 +38,29 @@ export function RankModeToggle({
   /** When Power Pulse has not been computed, the control explains why. */
   pulseAvailable: boolean;
 }) {
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [pending, startTransition] = useTransition();
+  const { working, pending, load } = useLeagueViewLoad<RankMode>({
+    "rank-mode-pulse": null,
+    "rank-mode-value": null,
+  });
+  const shown = pending?.value ?? mode;
 
   const select = (next: RankMode) => {
-    // A second activation while the first is still navigating is ignored
-    // rather than disabling the buttons, which would drop keyboard focus.
-    if (next === mode || pending) return;
+    // A second activation while loading is ignored rather than disabling
+    // the buttons, which would drop keyboard focus.
+    if (next === mode || working) return;
     if (next === "pulse" && !pulseAvailable) return;
     const params = new URLSearchParams(searchParams.toString());
     if (next === "value") params.set("rank", "value");
     else params.delete("rank");
     const qs = params.toString();
-    startTransition(() => {
-      router.push(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
-    });
+    load(
+      qs ? `${pathname}?${qs}` : pathname,
+      `rank-mode-${next}`,
+      next,
+      next === "value" ? "Loading the team value rankings." : "Loading the Power Pulse rankings.",
+    );
   };
 
   const options: Array<{ id: RankMode; label: string; hint: string }> = [
@@ -70,45 +78,49 @@ export function RankModeToggle({
 
   const radios = useRadioGroup({
     count: options.length,
-    checkedIndex: options.findIndex((o) => o.id === mode),
+    checkedIndex: options.findIndex((o) => o.id === shown),
     onSelect: (i) => select(options[i].id),
     isUnavailable: (i) => options[i].id === "pulse" && !pulseAvailable,
   });
 
   return (
-    <div
-      role="radiogroup"
-      aria-label="Rank teams by"
-      aria-busy={pending || undefined}
-      // Fills its share of the row on a phone, where it sits beside the draft
-      // picks switch (or alone, at full width, when Power Pulse is selected and
-      // that switch is not on screen). Back to its own width from sm up.
-      className="flex w-full items-center sm:inline-flex sm:w-auto"
-    >
-      {options.map((option, index) => {
-        const active = option.id === mode;
-        const disabled = option.id === "pulse" && !pulseAvailable;
-        return (
-          <button
-            key={option.id}
-            ref={radios.refFor(index)}
-            type="button"
-            role="radio"
-            aria-checked={active}
-            aria-label={`Rank by ${option.label}. ${option.hint}${disabled ? " Not available yet for this league." : ""}`}
-            // aria-disabled, never disabled: see lib/use-radio-group.ts.
-            aria-disabled={disabled || undefined}
-            tabIndex={radios.tabIndexFor(index)}
-            onKeyDown={(event) => radios.onKeyDown(event, index)}
-            onClick={() => select(option.id)}
-            className={`ss-seg flex-1 truncate focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:cursor-not-allowed aria-disabled:border-dashed aria-disabled:opacity-60 sm:flex-none ${
-              index > 0 ? "-ml-0.5" : ""
-            }`}
-          >
-            {option.label}
-          </button>
-        );
-      })}
+    // Fills its share of the row on a phone, where it sits beside the draft
+    // picks switch (or alone, at full width, when Power Pulse is selected and
+    // that switch is not on screen). Back to its own width from sm up.
+    <div className="w-full sm:w-auto">
+      <div
+        role="radiogroup"
+        aria-label="Rank teams by"
+        aria-busy={working || undefined}
+        className="flex w-full items-center sm:inline-flex sm:w-auto"
+      >
+        {options.map((option, index) => {
+          const active = option.id === shown;
+          const disabled = option.id === "pulse" && !pulseAvailable;
+          return (
+            <button
+              key={option.id}
+              id={`rank-mode-${option.id}`}
+              ref={radios.refFor(index)}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              aria-label={`Rank by ${option.label}. ${option.hint}${disabled ? " Not available yet for this league." : ""}`}
+              // aria-disabled, never disabled: see lib/use-radio-group.ts.
+              aria-disabled={disabled || working || undefined}
+              tabIndex={radios.tabIndexFor(index)}
+              onKeyDown={(event) => radios.onKeyDown(event, index)}
+              onClick={() => select(option.id)}
+              className={`ss-seg flex-1 truncate focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:cursor-not-allowed aria-disabled:border-dashed aria-disabled:opacity-60 sm:flex-none ${
+                index > 0 ? "-ml-0.5" : ""
+              }`}
+            >
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
+      <LeagueViewStatus sentence={pending?.sentence ?? null} />
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { MAX_BUILD_ASSETS_PER_SIDE } from "@/lib/trade-impact/proposal-url";
 import type { BuildAsset, TradeProposal } from "@/lib/trade-impact/types";
 import {
   assetKey,
-  sideTotal,
+  sideSum,
   totalsSentence,
   type LeagueSide as Side,
   type PickerKind,
@@ -48,13 +48,13 @@ export function useLeagueTrade({
   const teamOf = (side: Side) => (side === "in" ? theirTeam : myTeam);
   const assetsOf = (side: Side) => (side === "in" ? incoming : outgoing);
 
-  const valueIn = sideTotal(theirTeam, incoming);
-  const valueOut = sideTotal(myTeam, outgoing);
+  const valueIn = sideSum(theirTeam, incoming);
+  const valueOut = sideSum(myTeam, outgoing);
 
   function setSide(side: Side, next: BuildAsset[], prefix: string) {
     if (side === "in") setIncoming(next);
     else setOutgoing(next);
-    const nextValue = sideTotal(teamOf(side), next);
+    const nextValue = sideSum(teamOf(side), next);
     setAnnouncement(
       `${prefix} ${
         side === "in" ? totalsSentence(nextValue, valueOut) : totalsSentence(valueIn, nextValue)

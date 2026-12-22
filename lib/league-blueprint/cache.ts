@@ -22,8 +22,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/database.types";
 import type { JsonColumn } from "@/lib/json-column";
 import { latestSignalComputedAt } from "@/lib/market-signals/read";
-import { liveWeekFromKickoffs, loadLastKickoffByWeek } from "@/lib/nfl-week";
-import { getNflState, type SleeperLeague } from "@/lib/sleeper";
+import { resolveLiveWeek, WeekUnknownError } from "@/lib/live-week";
+import type { SleeperLeague } from "@/lib/sleeper";
 import { leagueTradeGate } from "@/lib/trade-finder/league-gate";
 import { tradeGateCopy } from "@/lib/trade-finder/season-gate";
 import { BLUEPRINT_MODEL_VERSION, type BlueprintView } from "./types";
@@ -144,7 +144,7 @@ function must<T extends { error: { message: string } | null }>(res: T, what: str
 /**
  * The small reads behind the fingerprint. No engine, and no Sleeper call unless
  * the stored game calendar cannot say which week it is. A read
- * error throws: a fingerprint built on a failed read could match a stored view
+ * error, or a week neither source can name, throws: a fingerprint built on a failed read could match a stored view
  * that no longer describes the league.
  */
 export async function loadFingerprintInput(
@@ -163,7 +163,8 @@ export async function loadFingerprintInput(
   },
 ): Promise<FingerprintInput> {
   const seasonNum = Number(args.season);
-  const [rosters, rankings, pulse, war, ledger, signalsAt, kickoffs] = await Promise.all([
+  const sleeperLeague = (args.league.metadata ?? {}) as SleeperLeague;
+  const [rosters, rankings, pulse, war, ledger, signalsAt, week] = await Promise.all([
     admin
       .from("rosters")
       .select("sleeper_roster_id, player_ids, reserve_ids, taxi_ids, draft_pick_assets, starters:metadata->starters, eliminated:metadata->settings->eliminated")
@@ -199,7 +200,8 @@ export async function loadFingerprintInput(
       .order("generated_at", { ascending: false })
       .limit(1),
     latestSignalComputedAt(admin, args.formatConfigId, args.source),
-    loadLastKickoffByWeek(admin, seasonNum),
+    // The same week the trade finder gates on: the stored calendar, then Sleeper.
+    resolveLiveWeek(admin, seasonNum, Number(sleeperLeague.settings?.playoff_week_start) || 15),
   ]);
   must(rosters, "rosters");
   must(rankings, "league_power_rankings_cache");
@@ -209,10 +211,8 @@ export async function loadFingerprintInput(
   const rosterRows = (rosters.data ?? []) as unknown as RosterShapeRow[];
   const mine = rosterRows.find((r) => r.sleeper_roster_id === args.rosterId) ?? null;
   const p = first(pulse.data);
-  const sleeperLeague = (args.league.metadata ?? {}) as SleeperLeague;
-  // The same week the trade finder gates on: the stored calendar, then Sleeper.
-  const week =
-    liveWeekFromKickoffs(kickoffs, args.now.getTime()) ?? Number((await getNflState())?.week ?? 0);
+  // An unknown week is not week 0, which would read every deadline as open.
+  if (week === null) throw new WeekUnknownError();
   const { gate } = leagueTradeGate({
     sleeperLeague,
     status: args.league.status,

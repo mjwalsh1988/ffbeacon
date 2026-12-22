@@ -15,7 +15,7 @@ import { categorizeLeague, type LeagueCategoryKey } from "@/lib/league-category"
 import { isLookupUsername } from "@/lib/lookup-username";
 import { currentNflSeason } from "@/lib/nfl-season";
 import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
-import { getSleeperLeaguesOrNull, getSleeperUser } from "@/lib/sleeper";
+import { getSleeperUser } from "@/lib/sleeper";
 import { listMemberLeagues } from "@/lib/sleeper-leagues/list-member-leagues";
 import { syncMemberLeague } from "@/lib/sleeper-leagues/sync-member-league";
 
@@ -92,26 +92,20 @@ export async function findCalculatorLeagues(input: {
 
   // Not the calendar year: from January it is still last year's season.
   const season = currentNflSeason();
-  let { leagues } = await listMemberLeagues({ sleeperUserId, season });
+  const { leagues, failed } = await listMemberLeagues({ sleeperUserId, season });
+  if (failed) {
+    return {
+      ok: false,
+      error: "Sleeper did not answer, so we could not load those leagues. Try again in a moment.",
+      reason: "lookup-failed",
+    };
+  }
   if (leagues.length === 0) {
-    // The shared list reads a failed request as no leagues. Ask once more, only
-    // on this path, so a failure is never reported as an empty account.
-    const retry = await getSleeperLeaguesOrNull(sleeperUserId, season);
-    if (retry === null) {
-      return {
-        ok: false,
-        error: "Sleeper did not answer, so we could not load those leagues. Try again in a moment.",
-        reason: "lookup-failed",
-      };
-    }
-    if (retry.length === 0) {
-      return {
-        ok: false,
-        error: `No ${season} leagues found for ${username}.`,
-        reason: "no-leagues",
-      };
-    }
-    leagues = retry;
+    return {
+      ok: false,
+      error: `No ${season} leagues found for ${username}.`,
+      reason: "no-leagues",
+    };
   }
 
   return {

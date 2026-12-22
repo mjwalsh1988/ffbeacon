@@ -11,12 +11,13 @@ export default function LeagueNotFound() {
         </p>
         <h1 className="text-3xl font-semibold tracking-tight">League not found</h1>
         <p className="mt-4 max-w-md text-sm text-ink-muted">
-          We could not load this Sleeper league. The league id may be wrong, the league
-          may be private, or Sleeper may be temporarily unreachable.
+          We could not load this Sleeper league, or the page you asked for in it. The
+          address may be wrong, the league may be private, or Sleeper may be
+          temporarily unreachable.
         </p>
         <Link
           href="/tools/league-pulse"
-          className="mt-6 inline-block min-h-11 bg-violet px-5 py-3 text-sm font-semibold text-on-violet hover:bg-wash"
+          className="ss-btn ss-btn-violet mt-6"
         >
           Back to League Pulse
         </Link>

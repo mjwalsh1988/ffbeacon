@@ -49,7 +49,11 @@ import { Panel } from "@/components/dashboard-panel";
 import { leagueMastheadProps } from "@/lib/league-masthead";
 import { LayoutDashboard, Users, ArrowRight, type LucideIcon } from "lucide-react";
 import { refuseLeagueView } from "@/components/league-view-refused";
-import { leagueReaderSignedIn, storedLeagueForMetadata } from "@/lib/league-reader";
+import {
+  leagueReaderSignedIn,
+  storedLeagueForMetadata,
+  missingLeagueMetadata,
+} from "@/lib/league-reader";
 import { LeagueSignInPanel } from "@/components/league-sign-in-panel";
 
 export const dynamic = "force-dynamic";
@@ -59,8 +63,8 @@ export const dynamic = "force-dynamic";
  * request (React's `cache()`, not the Next data cache).
  *
  * generateMetadata reads the stored row (storedLeagueForMetadata) and never
- * syncs. A league we hold no row for is titled "Transactions", not "League not
- * found", because the body may be writing that row at the same moment.
+ * syncs. A league we hold no row for is titled "Transactions" unless Sleeper says
+ * it does not exist, because the body may be writing that row at the same moment.
  */
 const getSyncedLeague = cache(async (sleeperLeagueId: string) => {
   const pulse = await pulseLeagueCore(createAdminClient(), sleeperLeagueId);
@@ -86,6 +90,8 @@ export async function generateMetadata({
   params: Promise<{ league_id: string }>;
 }): Promise<Metadata> {
   const { league_id } = await params;
+  const missing = await missingLeagueMetadata(league_id);
+  if (missing) return missing;
   const league = await storedLeagueForMetadata(league_id);
   if (!league) return { title: "Transactions", robots: { index: false, follow: true } };
 

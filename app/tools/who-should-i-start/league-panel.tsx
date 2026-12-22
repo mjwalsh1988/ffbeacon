@@ -120,14 +120,15 @@ export function LeaguePanel({
   /** The lookup failed. In saved mode this is what opens the form. */
   const [connectError, setConnectError] = useState<string | null>(null);
   /**
-   * True when the last failure was the rate limit and nothing else.
+   * True when the last failure is one that trying again can fix: the rate
+   * limit, or a saved-handle lookup Sleeper did not answer.
    *
    * D7: a 429 on an AUTO-RUN is a Retry on the card, never a reason to drop
    * the reader into a username form and ask them to retype a handle that is
    * perfectly good. Without a reason to branch on, every failure looked the
    * same and the card force-opened the form for all of them.
    */
-  const [connectThrottled, setConnectThrottled] = useState(false);
+  const [connectRetryable, setConnectRetryable] = useState(false);
   /** Applying a league failed. Never a reason to reopen the username form. */
   const [pickError, setPickError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -159,7 +160,7 @@ export function LeaguePanel({
       forSeason: string,
     ) => {
       setConnectError(null);
-      setConnectThrottled(false);
+      setConnectRetryable(false);
       setPickError(null);
       setLeagues(null);
       setPicked("");
@@ -172,7 +173,12 @@ export function LeaguePanel({
         );
         if (!result.ok) {
           setConnectError(result.error);
-          setConnectThrottled(result.reason === "rate-limited");
+          // Retry re-runs the SAVED lookup, so an unanswered lookup of a
+          // typed handle stays on the form it was typed into.
+          setConnectRetryable(
+            result.reason === "rate-limited" ||
+              (result.reason === "lookup-failed" && "saved" in input),
+          );
           return;
         }
         setSleeperUserId(result.sleeperUserId);
@@ -212,6 +218,7 @@ export function LeaguePanel({
     if (saveHandle && handleGate.kind !== "guest") {
       const saved = await saveSleeperHandle({ username: typed });
       if (!saved.ok) {
+        setConnectRetryable(false);
         setConnectError(saved.error);
         return;
       }
@@ -517,9 +524,9 @@ export function LeaguePanel({
     } else if (connecting) {
       status = "loading";
       statusMessage = "Loading your leagues.";
-    } else if (connectError && connectThrottled) {
-      // The one failure that is not about the reader's handle. The card stays,
-      // the form stays closed, and Retry re-runs the same lookup.
+    } else if (connectError && connectRetryable) {
+      // A failure that is not about the reader's handle. The card stays, the
+      // form stays closed, and Retry re-runs the same lookup.
       status = "throttled";
       statusMessage = connectError;
     } else if (connectError) {

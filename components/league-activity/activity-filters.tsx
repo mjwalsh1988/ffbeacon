@@ -1,4 +1,3 @@
-import Link from "next/link";
 import {
   ACTIVITY_CATEGORIES,
   ACTIVITY_CATEGORY_CHIP,
@@ -14,6 +13,10 @@ import {
  * URL: making it a link means it is shareable, it survives a back button, it
  * works before hydration, and a keyboard user gets the browser's own behavior
  * for free.
+ *
+ * PLAIN ANCHORS, NOT next/link. Every chip stays on this page and changes only
+ * the query, and a client navigation for that fetched the new page and did not
+ * show it.
  *
  * WHICH IS WHY THE ACTIVE ONE IS `aria-current` AND NOT `aria-pressed`.
  * `aria-pressed` describes a toggle button that changes state in place; these
@@ -217,7 +220,7 @@ function Chip({
   }
 
   return (
-    <Link
+    <a
       href={href}
       aria-label={ariaLabel}
       aria-current={active ? "page" : undefined}
@@ -226,6 +229,6 @@ function Chip({
       className={`ss-seg focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${size}`}
     >
       {label}
-    </Link>
+    </a>
   );
 }

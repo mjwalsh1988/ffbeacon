@@ -12,6 +12,7 @@ import {
 import type { SideKey } from "@/lib/signal-check/types";
 import { AssetAvatar } from "./asset-avatar";
 import { TradeMarginGraph } from "./trade-margin-graph";
+import { hasNoPrice, notCountedNote } from "@/components/trade-builder/league-trade-assets";
 import { ValueAdjustmentRow } from "@/components/value-adjustment-row";
 
 /** Per-asset headshot metadata, aligned by index to view.sides[side].assets. */
@@ -139,6 +140,9 @@ export function TradeResult({
         {view.sides.map((s) => {
           const meta = assetMeta?.[s.side];
           const isWinner = view.winnerSide === s.side;
+          const unpriced = s.assets.filter((a) => a.noValue).length;
+          const sum = { total: s.total ?? 0, priced: s.assets.length - unpriced, unpriced };
+          const note = s.total === null ? null : notCountedNote(sum);
           return (
             <div key={s.side}>
               <div className="flex items-baseline justify-between gap-3">
@@ -146,9 +150,12 @@ export function TradeResult({
                   {sideLabel(view, s.side)}
                   {isWinner && <span className="ss-tag ml-3 align-middle">Winner</span>}
                 </h3>
-                {s.total !== null && (
-                  <span className="ss-fig text-[17px] font-semibold">{s.total.toLocaleString()}</span>
-                )}
+                {s.total !== null &&
+                  (hasNoPrice(sum) ? (
+                    <span className="text-sm text-ink-muted">No market value</span>
+                  ) : (
+                    <span className="ss-fig text-[17px] font-semibold">{s.total.toLocaleString()}</span>
+                  ))}
               </div>
 
               <ul role="list" className="mt-4">
@@ -194,6 +201,7 @@ export function TradeResult({
                   />
                 )}
               </ul>
+              {note && <p className="mt-2 text-xs text-ink-muted">{note}</p>}
             </div>
           );
         })}

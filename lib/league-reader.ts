@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import { cache } from "react";
 import { after } from "next/server";
+import { headers } from "next/headers";
 import type { DraftJobLeague } from "@/components/league-shell/draft-job";
 import { isAccountSuspended } from "@/lib/account-tracking/suspension";
-import { createClient } from "@/lib/supabase/server";
+import { readerAccess } from "@/lib/account-tracking/reader-access";
+import { lookupSleeperLeague } from "@/lib/sleeper";
+import { createCachedReadClient, createClient } from "@/lib/supabase/server";
 import type { LockedLeaguePage } from "@/lib/league-locked-pages";
 import { allowLeagueReadCache } from "@/lib/league-read-cache";
 
@@ -119,6 +122,59 @@ export const storedLeagueForMetadata = cache(async (
   }
 });
 
+const LOOKUP_TIMEOUT_MS = 3_000;
+
+/**
+ * True only when the league is known not to exist: the id is not an id, or we
+ * hold no row and Sleeper answers that there is no such league. A failed read,
+ * a failed request, a prefetch and a suspended account are all false, because
+ * none of them is evidence about the league (and the last two send nothing to
+ * Sleeper). Once per request, so the layout's 404 and every page title are one
+ * answer from one request. It never syncs.
+ */
+export const leagueKnownMissing = cache(async (sleeperLeagueId: string): Promise<boolean> => {
+  if (!/^\d{1,32}$/.test(sleeperLeagueId)) return true;
+  try {
+    const { data: stored, error } = await createCachedReadClient()
+      .from("leagues")
+      .select("id")
+      .eq("sleeper_league_id", sleeperLeagueId)
+      .limit(1)
+      .maybeSingle();
+    // A failed read is not "never stored". Asking Sleeper about every league
+    // while the database is down would spend the call budget on an answer the
+    // page cannot use; the page renders its own retry state.
+    if (stored || error) return false;
+    if ((await headers()).get("next-router-prefetch")) return false;
+    if ((await readerAccess()).state === "suspended") return false;
+    // A short deadline: the layout waits on this before the loader can paint.
+    const lookup = await lookupSleeperLeague(sleeperLeagueId, LOOKUP_TIMEOUT_MS);
+    return lookup.status === "not_found";
+  } catch {
+    return false;
+  }
+});
+
+/**
+ * The title of a league page that will not show its league: the league does
+ * not exist, or an admin suspended the reader's account. Null otherwise. The
+ * layout's notFound() and the suspended notice both leave the page's own
+ * metadata in place, and the tab title is the first thing a screen reader
+ * speaks. Every league page's generateMetadata comes through here.
+ */
+export async function missingLeagueMetadata(sleeperLeagueId: string): Promise<Metadata | null> {
+  if (await leagueKnownMissing(sleeperLeagueId)) {
+    return { title: "League not found", robots: { index: false, follow: true } };
+  }
+  try {
+    if ((await readerAccess()).state !== "suspended") return null;
+  } catch {
+    // A failed check is not a suspension: the page keeps its own title.
+    return null;
+  }
+  return { title: "Account suspended", robots: { index: false, follow: true } };
+}
+
 /**
  * Whether a locked page's metadata must come from stored values only: the
  * reader is signed out, or signed in on an account an admin suspended
@@ -137,7 +193,8 @@ async function storedMetadataOnly(): Promise<boolean> {
 
 /**
  * Metadata for a locked page when the reader is signed out or suspended, or
- * null when the page should build its own.
+ * when the league does not exist; null when the page should build its own.
+ * storedMetadataOnly still covers suspension, for a failed title check above.
  *
  * A link preview crawler is a signed-out reader, and the preview is the part of
  * a locked page that still has to work for everyone: the title names the league
@@ -148,6 +205,8 @@ export async function lockedLeagueMetadata(
   page: LockedLeaguePage,
   ogPath: string | null,
 ): Promise<Metadata | null> {
+  const missing = await missingLeagueMetadata(sleeperLeagueId);
+  if (missing) return missing;
   if (!(await storedMetadataOnly())) return null;
   const name = (await storedLeagueFacts(sleeperLeagueId))?.name ?? null;
   const subject = page.id === "matchup" ? "Matchup" : page.label;

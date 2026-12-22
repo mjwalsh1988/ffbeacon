@@ -19252,3 +19252,66 @@ FIX-R2 gate and review (2026-12-22) | completed | Gate on the finished tree
      | typecheck clean, lint clean, 10776 tests pass, build passes, verify:idp-invariant identical. Opus reviews: sign-out, co-owners, schedule strength, week, standing states, draft walk, chopped, Who Should I Start, waivers and same-name, trade labels and offer gate, sync rules, suspension, and the migration twice.
      | Not verified: nothing in this round was checked in a browser or with a real screen reader. To check by ear: the "League not found" tab title, the Try again button on the manual FAAB result, the suspended notice pages.
      | For the owner: a suspended customer can open existing orders but not place or pay for new ones, and a card page opened before suspension stays payable until Stripe expires it; the Terms sentence on rate limits was reworded; the injured reserve rule also refuses a bid on a dynasty stash; a finished league refreshes only on Refresh, Sync or Sync all.
+
+CK Stage 5 full review (2026-12-22) | in progress | Nine lenses over 00a2b93 to 4db2600, fixes checked by Opus reviewers; report in docs/cockpit/reviews/full-review.md
+
+S5-01 | completed | Trade Ideas season view and chopped state
+     | app/leagues/[league_id]/trade-ideas/page.tsx, season-view.ts. A finished dynasty or keeper league reaches its deals and resyncs; a chopped team is named correctly and its rail shows no standing figures.
+
+S5-02 | completed | A failed Sleeper league list is not an empty one
+     | lib/sleeper-leagues/list-member-leagues.ts, FAAB, Who Should I Start, import panel and calculator picker actions, My Beacon Sleeper leagues, cockpit-leagues.tsx. A timeout says Sleeper did not answer, with a retry.
+
+S5-03 | completed | Schedule page, lineup bid link and noindex
+     | team-season.tsx, lineups/page.tsx, matchup, waivers, draft and team pages. No games left wins over a stale figure; the bid link opens the league's Waivers; not found and switched off pages are noindex.
+
+S5-04 | completed | Calculator league mode
+     | resolve-calculator-league.ts, league-check-builder.tsx, calculator-league-picker.tsx, calculator-slot.tsx. Picking a league updates the current league; the stored league is checked again; no own name in links.
+
+S5-05 | completed | Unpriced assets in trade totals
+     | components/trade-builder, trade-result.tsx, v/[shareId]/page.tsx. Says No market value and Not compared, never 0; a repeated message is announced again.
+
+S5-06 | completed | Speed and cost
+     | lib/live-week.ts (60 second memo), app/page.tsx, lib/chopped/reader-out.ts, lib/cockpit/member-leagues.ts.
+
+S5-07 | completed | Rate limit order, shared load budget, cache key
+     | app/actions/commerce.ts, league-actions.ts, lib/breakdown/league-mode.ts. Claim before reads; signed-in readers fall back to their own budget; projection source in the key.
+
+S5-08 | completed | Blueprint week, share image and settings note
+     | lib/league-blueprint/cache.ts, the matchup OG route, lib/site-layout/default-settings.ts. An unknown week is a failed read; No projection in words.
+
+S5-09 | completed | Announcements, focus and suspended pages
+     | waivers-free-agent-field.tsx, manual-result.tsx, league-view-refused.tsx, app/my-beacon layout and pages, identity-card.tsx, league panels. The list load and copy result are announced; suspended pages are titled and use the suspended notice.
+
+S5-10 | completed | League not found and team not found
+     | lib/league-reader.ts, app/leagues/not-found.tsx, components/team-not-found.tsx, league-not-found-title.tsx, league page metadata. A missing league is titled so; a missing team is not called a missing league.
+
+S5-11 | completed | Chopped team and past week wording
+     | teams/[roster_id]/page.tsx, matchups page, week-board.tsx, matchup-row.tsx, week-summary.tsx, chopped-state.tsx, team-card.tsx. Past weeks with nothing stored say No scores are stored.
+
+S5-12 | completed | Same-path navigation and week pickers
+     | schedule, lineup, Blueprint and WAR controls, range-nav.tsx, activity filters, section-subnav.tsx, nav-levels.tsx, components/league-shell load-league-view.ts, league-view-status.tsx, league-view-submit.tsx. Full page load, a Show week or Show team button, focus returned.
+
+S5-13 | open | Not verified and left for the owner
+     | Not verified: a real screen reader; a chopped league where the owner's team is alive; Final pending in an owner league; a live draft; the same-page controls not changed; browser passes on the rebuilt copy unless the report says otherwise.
+     | For the owner: the strength of schedule change (engine.ts) and the guard edit (league-view-gate.test.ts); one grading format rule and pick price loader; finished season figures on Trade Ideas; the chopped schedule table; the missing past week scores; the auth settings the shared budget fix assumes.
+
+S5-14 | completed | Show buttons on the week and team selects, focus from the address
+     | components/league-shell/league-view-submit.tsx and the league view controls. A select no longer loads on change: a Show week or Show team button in a form loads it. Focus is set on mount from the address fragment, which is then removed. Opus check: no blocker. Not browser checked.
+
+S5-15 | completed | Rank mode, picks switch, header menu focus and suspended league title
+     | components/power-pulse/rank-mode-toggle.tsx, picks-toggle.tsx, format-toggle.tsx, source-toggle.tsx, lib/league-reader.ts. Both toggles load the full page, the format and source menus return focus to the trigger, and a suspended league page is titled Account suspended. Not browser checked.
+
+S5-16 | completed | Five review points on the week and team controls
+     | lineup-controls.tsx, components/league-shell/load-league-view.ts, components/use-full-page-load.ts. Both Lineups buttons load the chosen team and week; a restored select value becomes the pick; league view addresses keep ?source=; focus moves only from the body; the working state clears after 10 seconds. R3-4 (the fragment can return on a later router refresh) left as a nit. Not browser checked.
+
+S5-17 | completed | Browser passes two and three
+     | Passed: the week picker on Matchups and Lineups (before the later changes to those controls), suspended My Beacon pages, orders title, FAAB Try again, the parity sheet with the switches off and the tool matrix with the switches on.
+     | Not checked: the fixes made after the second build, copy announcement masking, a No market value player, the attention list, a live or not started draft, signed-out states, widths, editions, share images, Sleeper call counts, the keyboard pass. Test lookups may have left rate limit and sync rows in production.
+
+S5-18 | open | Focus on a member home league link starts a sync (owner's decision)
+     | lib/use-league-warmup.ts, app/api/leagues/[league_id]/warm/route.ts. Focusing each link fired a warm request (21 in the test, focus set by script), and warm runs a league sync. The route comment says hover or focus warming is intended. Not changed.
+S5-19 | completed | Stage 5 gate on the finished tree (2026-12-22)
+     | typecheck clean; lint zero errors and zero warnings; test 846 files and
+     | 10899 tests passed; build passed; verify:idp-invariant: every sampled
+     | ordinary league is identical. Committed, not pushed. No production
+     | switch changed. CK-T501 and CK-T502 not started.

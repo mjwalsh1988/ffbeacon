@@ -8,7 +8,11 @@ import { LeagueAssetRow } from "./league-asset-row";
 import {
   assetKey,
   fmtValue,
+  hasNoPrice,
+  notCountedNote,
   resolveAsset,
+  sideSum,
+  type SideSum,
   type LeagueSide as Side,
   type PickerKind,
 } from "./league-trade-assets";
@@ -22,7 +26,6 @@ export function LeagueSide({
   headingId,
   team,
   assets,
-  total,
   canAddPicks,
   controls,
   onAdd,
@@ -33,7 +36,9 @@ export function LeagueSide({
   /** The team that owns this side's assets. */
   team: BuilderTeam | null;
   assets: BuildAsset[];
-  total: number;
+  /** Not read here: the total is added up from the assets, which also says how
+   * many had no price. */
+  total: number | SideSum;
   canAddPicks: boolean;
   /** The team name, or the select that chooses the team. */
   controls: ReactNode;
@@ -45,6 +50,8 @@ export function LeagueSide({
   const atCap = assets.length >= MAX_BUILD_ASSETS_PER_SIDE;
   const capId = `${headingId}-cap`;
   const reasonId = atCap ? capId : null;
+  const sum = sideSum(team, assets);
+  const note = notCountedNote(sum);
 
   return (
     <SideGroup
@@ -60,8 +67,9 @@ export function LeagueSide({
       footer={
         <>
           <p className="border-t border-line-soft pt-3 text-xs font-semibold text-ink-muted">
-            Total value {fmtValue(total)}
+            {hasNoPrice(sum) ? "Total value: No market value" : `Total value ${fmtValue(sum.total)}`}
           </p>
+          {note && <p className="mt-1 text-xs text-ink-muted">{note}</p>}
           <div className="mt-3 flex flex-wrap gap-2">
             <LeagueAddButton label="Add player" reasonId={reasonId} onClick={() => onAdd("player")} />
             {canAddPicks && (

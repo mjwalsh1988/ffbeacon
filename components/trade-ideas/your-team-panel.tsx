@@ -88,6 +88,7 @@ export function YourTeamPanel({
   projectedWins,
   projectedLosses,
   playoffOdds,
+  seasonComplete = false,
   valueRank,
   weakestSlot,
 }: {
@@ -99,6 +100,8 @@ export function YourTeamPanel({
   projectedWins: number | null;
   projectedLosses: number | null;
   playoffOdds: number | null;
+  /** A finished season has no odds left, so the tile is left out. */
+  seasonComplete?: boolean;
   valueRank: number | null;
   weakestSlot: { label: string; points: number } | null;
 }) {
@@ -131,12 +134,14 @@ export function YourTeamPanel({
           accent="violet"
         />
         <Tile label="Projected record" value={record} sub="Wins and losses" />
-        <Tile
-          label="Playoff odds"
-          value={playoffOdds === null ? UNAVAILABLE : `${Math.round(playoffOdds * 100)}%`}
-          sub="From here on"
-          accent="accent"
-        />
+        {!seasonComplete && (
+          <Tile
+            label="Playoff odds"
+            value={playoffOdds === null ? UNAVAILABLE : `${Math.round(playoffOdds * 100)}%`}
+            sub="From here on"
+            accent="accent"
+          />
+        )}
         <div className="col-span-2 border-t border-line-soft py-3">
           <dt className="ss-label text-ink-subtle">
             Weakest starting slot

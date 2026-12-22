@@ -29,9 +29,8 @@ import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
  *   league page, so it is shape-checked and nothing more.
  *
  * WHICH ROSTER WINS
- *   The FIRST matching row, in the order the read returns them. The league
- *   lists (lib/sleeper-leagues/list-member-leagues.ts) take the last. Both are
- *   as found.
+ *   pickOwnRoster (lib/league-viewer.ts), the same rule the league lists
+ *   (lib/sleeper-leagues/list-member-leagues.ts) use.
  */
 
 /**

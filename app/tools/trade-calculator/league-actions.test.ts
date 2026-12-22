@@ -7,6 +7,10 @@ let refused: string | null = null;
 let league: unknown = null;
 let loadFails = false;
 const analyzed = vi.fn();
+let actorKey = "ip:hash";
+
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/rate-limit-actor", () => ({ resolveRateLimitActorKey: async () => actorKey }));
 
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({}) }));
 vi.mock("@/lib/trade-builder/load-calculator-league", () => ({
@@ -64,6 +68,7 @@ beforeEach(() => {
   log.length = 0;
   refused = null;
   loadFails = false;
+  actorKey = "ip:hash";
   analyzed.mockReset();
   analyzed.mockResolvedValue({
     ok: true,
@@ -219,7 +224,14 @@ describe("runLeagueSignalCheck", () => {
     expect(log).toEqual([ENTRY]);
   });
 
-  it("reads nothing when the league's own budget is spent", async () => {
+  it("lets a signed-in caller on when the league's own budget is spent", async () => {
+    refused = "signal-check-league-load";
+    actorKey = "user:abc";
+    expect((await runLeagueSignalCheck(TRADE)).ok).toBe(true);
+    expect(log).toEqual([ENTRY, LEAGUE, "load 900", CLAIM, "analyze"]);
+  });
+
+  it("reads nothing for a guest when the league's own budget is spent", async () => {
     refused = "signal-check-league-load";
     expect(await runLeagueSignalCheck(TRADE)).toEqual({
       ok: false,

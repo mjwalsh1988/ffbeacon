@@ -8,6 +8,7 @@ import { SITE } from "@/lib/site";
 import type { PublicSharePayload, SideKey } from "@/lib/signal-check/types";
 import { TradeMarginGraph } from "../../trade-margin-graph";
 import { AssetAvatar } from "../../asset-avatar";
+import { hasNoPrice, notCountedNote } from "@/components/trade-builder/league-trade-assets";
 import { ValueAdjustmentRow } from "@/components/value-adjustment-row";
 import { PageBody } from "@/components/app-shell/page-body";
 import { SetBreadcrumbLabel } from "@/components/app-shell/breadcrumb-label";
@@ -139,6 +140,10 @@ export default async function SignalCheckSharePage({
             <div className="mt-8 grid grid-cols-1 gap-x-12 gap-y-12 sm:grid-cols-2">
               {payload.sides.map((s) => {
                 const isWinner = payload.winnerSide === s.side;
+                // Rows frozen before the flag was stored count as priced.
+                const unpriced = s.assets.filter((a) => a.noValue).length;
+                const sum = { total: s.total ?? 0, priced: s.assets.length - unpriced, unpriced };
+                const note = s.total === null ? null : notCountedNote(sum);
                 return (
                   <div key={s.side}>
                     <div className="flex items-baseline justify-between gap-3">
@@ -151,11 +156,14 @@ export default async function SignalCheckSharePage({
                           </span>
                         )}
                       </h3>
-                      {s.total !== null && (
-                        <span className="ss-fig text-base font-semibold text-ink">
-                          {s.total.toLocaleString()}
-                        </span>
-                      )}
+                      {s.total !== null &&
+                        (hasNoPrice(sum) ? (
+                          <span className="text-sm text-ink-subtle">No market value</span>
+                        ) : (
+                          <span className="ss-fig text-base font-semibold text-ink">
+                            {s.total.toLocaleString()}
+                          </span>
+                        ))}
                     </div>
 
                     <ul role="list" className="mt-4">
@@ -181,8 +189,8 @@ export default async function SignalCheckSharePage({
                                 <span className="block truncate text-xs text-ink-subtle">{a.detail}</span>
                               )}
                             </span>
-                            {a.unpriced && (
-                              // A defender (plan R-19): words, never a number.
+                            {(a.noValue || a.unpriced) && (
+                              // No price (plan R-19): words, never a number.
                               <span className="shrink-0 text-xs text-ink-subtle">No market value</span>
                             )}
                           </li>
@@ -196,6 +204,7 @@ export default async function SignalCheckSharePage({
                         />
                       )}
                     </ul>
+                    {note && <p className="mt-2 text-xs text-ink-subtle">{note}</p>}
                   </div>
                 );
               })}

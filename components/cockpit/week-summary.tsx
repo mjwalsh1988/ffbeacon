@@ -71,16 +71,23 @@ export function WeekSummary({
   return (
     <section aria-labelledby="week-summary-heading" className="border-b border-line pb-4">
       <h2 id="week-summary-heading" className="ss-display text-[24px] text-ink sm:text-[28px]">
-        {over ? "Your matchup" : `Your week ${board.currentWeek} matchup`}
+        {board.chopped
+          ? over
+            ? "Your season"
+            : `Your week ${board.currentWeek}`
+          : over
+            ? "Your matchup"
+            : `Your week ${board.currentWeek} matchup`}
       </h2>
 
       {over ? (
         <p className="mt-3 text-sm leading-relaxed text-ink-muted">
-          The games for this season are over.
+          {board.chopped ? "This season is over." : "The games for this season are over."}
         </p>
       ) : board.chopped ? (
         <p className="mt-3 text-sm leading-relaxed text-ink-muted">
-          This is a chopped league, so there is no head-to-head matchup.
+          This is a chopped league, so there is no head-to-head matchup. The lowest score each
+          week is chopped.
         </p>
       ) : week === null ? (
         // A week we never stored (board.missingWeeks), not a week off.

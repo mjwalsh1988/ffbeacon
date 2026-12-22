@@ -22,8 +22,16 @@ import { leagueMastheadProps } from "@/lib/league-masthead";
 import { leagueHref as buildLeagueHref, leaguePath } from "@/lib/league-links";
 import { whoShouldIStartHref } from "@/lib/who-should-i-start-href";
 import { refuseLeagueView } from "@/components/league-view-refused";
+import { ChoppedState } from "@/components/league-season/chopped-state";
+import { loadChoppedOutTeam } from "@/lib/chopped/reader-out";
+import { matchViewerRoster } from "@/lib/league-viewer";
 import { ShareStrip } from "@/components/share-strip";
-import { leagueReaderSignedIn, storedLeagueForMetadata } from "@/lib/league-reader";
+import {
+  leagueReaderSignedIn,
+  missingLeagueMetadata,
+  storedLeagueForMetadata,
+} from "@/lib/league-reader";
+import { TeamNotFound } from "@/components/team-not-found";
 import { LeagueSignInPanel } from "@/components/league-sign-in-panel";
 
 export const dynamic = "force-dynamic";
@@ -68,6 +76,8 @@ export async function generateMetadata({
   searchParams: Search;
 }): Promise<Metadata> {
   const { league_id, roster_id } = await params;
+  const missing = await missingLeagueMetadata(league_id);
+  if (missing) return missing;
   const { source: sourceParam, picks: picksParam } = await searchParams;
   const supabase = await createClient();
   // Stored rows only: the body is the one thing that syncs.
@@ -79,7 +89,7 @@ export async function generateMetadata({
     .eq("league_id", league.id)
     .eq("sleeper_roster_id", Number(roster_id))
     .maybeSingle();
-  if (!roster) return { title: "Team not found" };
+  if (!roster) return { title: "Team not found", robots: { index: false, follow: true } };
   const { data: user } = roster.owner_user_id
     ? await supabase
         .from("league_users")
@@ -210,7 +220,8 @@ export default async function TeamDetailPage({
     includePicks,
   );
   const team = allTeams.find((t) => t.sleeperRosterId === sleeperRosterId);
-  if (!team) notFound();
+  // The league is real, so say which half of the address is wrong.
+  if (!team) return <TeamNotFound leagueId={sleeperLeagueId} />;
 
   // Contender / Loaded / Bubble / Rebuilder, the same tag this team wears
   // on the league list, the rankings table, and the Power Pulse tab. Skipped
@@ -233,6 +244,30 @@ export default async function TeamDetailPage({
         );
   const teamStatus =
     pulseView?.teams.find((t) => t.rosterRowId === team.rosterRowId)?.status ?? null;
+
+  // A chopped team keeps its roster and points, which are history. Its rank,
+  // status and the links that plan a next game are left out.
+  const choppedOut = await loadChoppedOutTeam(
+    adminClient,
+    league.id,
+    sleeperRosterId,
+    league.metadata,
+  );
+  const ownTeam =
+    choppedOut !== null &&
+    matchViewerRoster(
+      allTeams.map((t) => ({
+        sleeperRosterId: t.sleeperRosterId,
+        ownerSleeperUsername: t.ownerSleeperUsername,
+        ownerSleeperUserId: t.ownerSleeperUserId,
+        coOwnerIds: t.coOwnerIds,
+        coOwnerUsernames: t.coOwnerUsernames,
+      })),
+      viewer?.username ?? null,
+      null,
+      viewer?.sleeperUserId ?? null,
+    ) === sleeperRosterId;
+  const emptied = choppedOut !== null && team.players.length === 0;
 
   // Shared header action data (in-view switcher + admin refresh gate).
   const { otherLeagues } = await loadLeagueHeaderActions(
@@ -281,7 +316,17 @@ export default async function TeamDetailPage({
       masthead={mastheadProps}
     >
       <div className="space-y-6">
-        {showPicksToggle && (
+        {choppedOut && (
+          <ChoppedState week={choppedOut.week} teamName={team.teamName} own={ownTeam}>
+            {emptied ? (
+              <p className="mt-2 max-w-[65ch] text-sm leading-relaxed text-ink-muted">
+                No players are left on this roster. The record and points below are from before
+                the chop.
+              </p>
+            ) : null}
+          </ChoppedState>
+        )}
+        {showPicksToggle && !emptied && (
           <div className="flex justify-start">
             <PicksToggle includePicks={includePicks} />
           </div>
@@ -295,12 +340,14 @@ export default async function TeamDetailPage({
           />
         )}
         <TeamCard
-          data={team}
+          data={choppedOut ? { ...team, displayOverallRank: null, cacheRow: null } : team}
+          // Nothing but empty position columns to show once the players are gone.
+          expanded={emptied ? false : undefined}
           sleeperLeagueId={sleeperLeagueId}
           showViewTeamPageLink={false}
           headingLevel="h2"
           valueIsBeacon={effectiveSourceSlug === "ffbeacon"}
-          teamStatus={teamStatus}
+          teamStatus={choppedOut ? null : teamStatus}
           sourceSlug={effectiveSourceSlug}
           isDynasty={isDynasty}
         />
@@ -320,6 +367,7 @@ export default async function TeamDetailPage({
             the league and roster straight off the URL, so the comparison it runs
             is scored under this league's own rules and measured against this
             roster's remaining weeks rather than a generic format. */}
+        {!choppedOut && (
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6">
           <Link
             href={whoShouldIStartHref({ sleeperLeagueId, sleeperRosterId })}
@@ -338,6 +386,7 @@ export default async function TeamDetailPage({
             against this roster.
           </p>
         </div>
+        )}
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
