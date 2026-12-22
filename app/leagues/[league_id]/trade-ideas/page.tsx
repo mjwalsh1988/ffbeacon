@@ -38,6 +38,7 @@ import { TradeVerdict } from "@/components/trade-ideas/trade-verdict";
 import { YourTeamPanel } from "@/components/trade-ideas/your-team-panel";
 import type { BuilderTeam } from "@/components/trade-ideas/trade-builder";
 import { leagueBuilderFor } from "@/components/trade-builder/choose-trade-builder";
+import { LeagueSignalReport } from "@/components/trade-builder/league-signal-report";
 import { loadTradeFinderLeague } from "@/lib/trade-finder-data";
 import { loadDeclinedKeys } from "@/lib/trade-finder-declines";
 import { findTrades } from "@/lib/trade-finder/engine";
@@ -1379,7 +1380,7 @@ async function ProposalEvaluation({
     season,
   );
 
-  return (
+  const verdict = (
     <TradeVerdict
       emphasis={emphasis}
       impact={result.impact}
@@ -1388,6 +1389,15 @@ async function ProposalEvaluation({
       sleeperLeagueId={sleeperLeagueId}
       positionalWarByPlayer={positionalWarByPlayer}
     />
+  );
+
+  const report = result.impact.gradeReport;
+  if (!report || !(await loadSiteLayout()).cockpit.oneBuilder) return verdict;
+  return (
+    <>
+      {verdict}
+      <LeagueSignalReport report={report} theirTeamLabel={theirTeamLabel} />
+    </>
   );
 }
 
