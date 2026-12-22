@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { leagueReaderSignedIn } from "@/lib/league-reader";
 import { createAdminClient } from "@/lib/supabase/server";
 import { loadOnTheClockSettings } from "@/lib/on-the-clock/settings";
 import { loadPlayerBriefs, MAX_BRIEF_PLAYERS } from "@/lib/on-the-clock/player-brief";
@@ -15,6 +16,8 @@ export const dynamic = "force-dynamic";
  * renders for anyone, and it depends only on scoring, never on who is asking.
  * The route is header-guarded and feature-gated like every other On The Clock
  * route, and the id list is capped so the URL cannot be used to sweep the table.
+ *
+ * A signed-in reader only: On The Clock needs an account.
  *
  * No Sleeper call. One indexed SELECT over at most four player ids.
  */
@@ -66,6 +69,11 @@ export async function GET(req: Request) {
   const ids = raw.filter((id) => UUID_RE.test(id));
   if (ids.length === 0) {
     return json({ error: "No valid players requested." }, 400);
+  }
+
+  // Refused before any settings read, rate limit claim or work.
+  if (!(await leagueReaderSignedIn())) {
+    return json({ error: "Sign in to use On The Clock." }, 401);
   }
 
   const admin = createAdminClient();

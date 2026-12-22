@@ -6,6 +6,7 @@ import { getOrCreateDraftSnapshot } from "@/lib/on-the-clock/draft-snapshot";
 import { changedInjuryIds, loadInjuryBySleeperId } from "@/lib/on-the-clock/injury-since-draft";
 import { isValidDraftId } from "@/lib/on-the-clock/validation";
 import { getTrustedClientIp } from "@/lib/client-ip";
+import { leagueReaderSignedIn } from "@/lib/league-reader";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -21,6 +22,9 @@ export const maxDuration = 60;
  * `format` is the client's detected LeagueCard.formatSlug hint (validated
  * against the slug shape; the finalizer validates existence). `league_name` is
  * a display-only hint (sanitized, public Sleeper data).
+ *
+ * Signed in readers only: a signed-out caller is a 401 after input validation,
+ * before the feature switch, the database, any claim or Sleeper.
  *
  * Throttling: serving an existing snapshot is unthrottled (cheap DB read). The
  * CREATE path fans out to Sleeper (transactions walk), so it sits behind the
@@ -60,6 +64,9 @@ export async function GET(req: Request) {
   const draftId = url.searchParams.get("draft_id") ?? "";
   if (!isValidDraftId(draftId)) {
     return json({ error: "Invalid draft id." }, 400);
+  }
+  if (!(await leagueReaderSignedIn())) {
+    return json({ error: "Sign in to use On The Clock." }, 401);
   }
   const formatRaw = url.searchParams.get("format") ?? "";
   const formatSlug = FORMAT_SLUG_RE.test(formatRaw) ? formatRaw : null;

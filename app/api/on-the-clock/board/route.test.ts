@@ -1,12 +1,18 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
+const { signedInMock, createAdminClientMock } = vi.hoisted(() => ({
+  signedInMock: vi.fn(),
+  createAdminClientMock: vi.fn(() => ({})),
+}));
+
 const { loadSettingsMock, loadBoardMock, resolveAdpMock } = vi.hoisted(() => ({
   loadSettingsMock: vi.fn(),
   loadBoardMock: vi.fn(),
   resolveAdpMock: vi.fn(),
 }));
 
-vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({}) }));
+vi.mock("@/lib/supabase/server", () => ({ createAdminClient: createAdminClientMock }));
+vi.mock("@/lib/league-reader", () => ({ leagueReaderSignedIn: signedInMock }));
 vi.mock("@/lib/on-the-clock/settings", () => ({ loadOnTheClockSettings: loadSettingsMock }));
 vi.mock("@/lib/on-the-clock/board-loader", () => ({ loadRankedBoard: loadBoardMock }));
 // history-lookup imports "server-only", so it must be mocked in the node test env.
@@ -21,6 +27,7 @@ function req(qs: string, headers: Record<string, string> = { "x-requested-with":
 
 beforeEach(() => {
   vi.clearAllMocks();
+  signedInMock.mockResolvedValue(true);
   loadSettingsMock.mockResolvedValue({ feature: { enabled: true } });
   loadBoardMock.mockResolvedValue({ status: "ok", players: [], sourceSlug: "ffbeacon", sourceActive: true });
   resolveAdpMock.mockResolvedValue({
@@ -62,5 +69,36 @@ describe("GET /api/on-the-clock/board", () => {
       formatSlug: "dynasty-ppr-sflex",
       rookieSeason: "2026",
     });
+  });
+});
+
+describe("GET /api/on-the-clock/board sign in", () => {
+  beforeEach(() => {
+    signedInMock.mockResolvedValue(false);
+  });
+
+  it("answers 401 signed out and does nothing after it", async () => {
+    const res = await GET(req("?format=dynasty-ppr-sflex"));
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ error: "Sign in to use On The Clock." });
+    expect(res.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(createAdminClientMock).not.toHaveBeenCalled();
+    expect(loadSettingsMock).not.toHaveBeenCalled();
+    expect(loadBoardMock).not.toHaveBeenCalled();
+    expect(resolveAdpMock).not.toHaveBeenCalled();
+  });
+
+  it("still answers the validation error for a bad format signed out", async () => {
+    const res = await GET(req("?format=Not_A_Slug"));
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "Invalid format." });
+    expect(signedInMock).not.toHaveBeenCalled();
+  });
+
+  it("serves a signed-in reader", async () => {
+    signedInMock.mockResolvedValue(true);
+    const res = await GET(req("?format=dynasty-ppr-sflex"));
+    expect(res.status).toBe(200);
+    expect((await res.json()).ok).toBe(true);
   });
 });

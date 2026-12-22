@@ -5,6 +5,7 @@ import { loadOnTheClockSettings } from "@/lib/on-the-clock/settings";
 import { loadRankedBoard } from "@/lib/on-the-clock/board-loader";
 import { adpFormatKeyCandidates, attachAdpToPlayers } from "@/lib/on-the-clock/adp";
 import { resolveAdpSnapshot } from "@/lib/on-the-clock/history-lookup";
+import { leagueReaderSignedIn } from "@/lib/league-reader";
 import type { PlayerPool } from "@/lib/on-the-clock/types";
 
 export const dynamic = "force-dynamic";
@@ -23,7 +24,8 @@ export const dynamic = "force-dynamic";
  * ADP market leads the candidate list (rookie drafts prefer Sleeper's rookie ADP
  * when it has data); it does not filter the returned players.
  *
- * Header-guarded + feature-gated like the other On The Clock routes.
+ * Header-guarded, signed in readers only (401) and feature-gated, like the other
+ * On The Clock routes.
  */
 
 const PRIVATE_HEADERS = {
@@ -47,6 +49,9 @@ export async function GET(req: Request) {
   const format = url.searchParams.get("format") ?? "";
   if (!FORMAT_SLUG_RE.test(format)) {
     return json({ error: "Invalid format." }, 400);
+  }
+  if (!(await leagueReaderSignedIn())) {
+    return json({ error: "Sign in to use On The Clock." }, 401);
   }
 
   const admin = createAdminClient();

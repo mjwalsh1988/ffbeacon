@@ -1,5 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
+const { signedInMock, createAdminClientMock } = vi.hoisted(() => ({
+  signedInMock: vi.fn(),
+  createAdminClientMock: vi.fn(() => ({})),
+}));
+
 // Hoisted mocks so tests can control return values and assert call counts.
 const {
   getSleeperUserMock,
@@ -15,7 +20,8 @@ const {
   loadSettingsMock: vi.fn(),
 }));
 
-vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({}) }));
+vi.mock("@/lib/supabase/server", () => ({ createAdminClient: createAdminClientMock }));
+vi.mock("@/lib/league-reader", () => ({ leagueReaderSignedIn: signedInMock }));
 vi.mock("@/lib/on-the-clock/settings", () => ({ loadOnTheClockSettings: loadSettingsMock }));
 vi.mock("@/lib/on-the-clock/cache", () => ({
   claimLookup: claimLookupMock,
@@ -52,6 +58,7 @@ beforeEach(() => {
   loadSettingsMock.mockResolvedValue(ENABLED);
   claimLookupMock.mockResolvedValue(true);
   claimIpBudgetMock.mockResolvedValue(true);
+  signedInMock.mockResolvedValue(true);
 });
 
 describe("GET /api/on-the-clock/leagues", () => {
@@ -148,5 +155,47 @@ describe("GET /api/on-the-clock/leagues", () => {
     // One drafting league (capped) + the completed league (its own stage cap).
     expect(body.leagues.map((l: { leagueId: string }) => l.leagueId)).toEqual(["L1", "L3"]);
     expect(body.truncated).toBe(true);
+  });
+});
+
+describe("GET /api/on-the-clock/leagues sign in", () => {
+  beforeEach(() => {
+    signedInMock.mockResolvedValue(false);
+  });
+
+  it("answers 401 signed out and does nothing after it", async () => {
+    const res = await GET(req("?username=Mike&season=2026"));
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ error: "Sign in to use On The Clock." });
+    expect(res.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(createAdminClientMock).not.toHaveBeenCalled();
+    expect(loadSettingsMock).not.toHaveBeenCalled();
+    expect(claimIpBudgetMock).not.toHaveBeenCalled();
+    expect(claimLookupMock).not.toHaveBeenCalled();
+    expect(getSleeperUserMock).not.toHaveBeenCalled();
+    expect(getSleeperLeaguesMock).not.toHaveBeenCalled();
+  });
+
+  it("still answers the validation error for a bad username signed out", async () => {
+    const res = await GET(req("?username=bad%20name&season=2026"));
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "Enter a valid Sleeper username." });
+    expect(signedInMock).not.toHaveBeenCalled();
+  });
+
+  it("still answers the validation error for a bad season signed out", async () => {
+    const res = await GET(req("?username=Mike&season=20"));
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "Invalid season." });
+    expect(signedInMock).not.toHaveBeenCalled();
+  });
+
+  it("serves a signed-in reader", async () => {
+    signedInMock.mockResolvedValue(true);
+    getSleeperUserMock.mockResolvedValue({ user_id: "u1", username: "mike" });
+    getSleeperLeaguesMock.mockResolvedValue([]);
+    const res = await GET(req("?username=Mike&season=2026"));
+    expect(res.status).toBe(200);
+    expect((await res.json()).ok).toBe(true);
   });
 });

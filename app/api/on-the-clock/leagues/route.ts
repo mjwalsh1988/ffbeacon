@@ -18,6 +18,7 @@ import {
   normalizeUsername,
 } from "@/lib/on-the-clock/validation";
 import { getTrustedClientIp } from "@/lib/client-ip";
+import { leagueReaderSignedIn } from "@/lib/league-reader";
 import { ffbeaconFormatCandidates } from "@/lib/on-the-clock/format-detect";
 import { buildLeagueCard, stageOf } from "@/lib/on-the-clock/league-card";
 import type { LeagueCard } from "@/lib/on-the-clock/types";
@@ -54,6 +55,9 @@ export const dynamic = "force-dynamic";
  * the picker: actively drafting first, then pre-draft, then completed/in-season
  * drafts (openable for after-the-fact review; those load in snapshot mode).
  * Each stage is capped independently at the maxActiveLeagues limit.
+ *
+ * Signed in readers only: a signed-out caller is a 401 after input validation,
+ * before the feature switch, any claim, Sleeper or the database.
  *
  * Response: private, no-store, Referrer-Policy: no-referrer (usernames are sensitive
  * even though Sleeper is public). Returns trimmed league cards only.
@@ -106,6 +110,9 @@ export async function GET(req: Request) {
   }
   if (!isValidSeason(seasonRaw)) {
     return json({ error: "Invalid season." }, 400);
+  }
+  if (!(await leagueReaderSignedIn())) {
+    return json({ error: "Sign in to use On The Clock." }, 401);
   }
 
   const admin = createAdminClient();

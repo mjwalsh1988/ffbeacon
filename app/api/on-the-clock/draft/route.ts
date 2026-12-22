@@ -6,6 +6,7 @@ import { performDraftSync } from "@/lib/on-the-clock/sleeper-sync";
 import { isValidDraftId } from "@/lib/on-the-clock/validation";
 import { syncWindows } from "@/lib/on-the-clock/sync-windows";
 import { getTrustedClientIp } from "@/lib/client-ip";
+import { leagueReaderSignedIn } from "@/lib/league-reader";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +32,9 @@ export const dynamic = "force-dynamic";
  * the draft's own last_synced_at on the load that opens it, rather than starting
  * a fresh minute for whoever arrived last.
  *
+ * Signed in readers only: a signed-out caller is a 401 after input validation,
+ * before the feature switch, the cache read or Sleeper.
+ *
  * Response: private, no-store.
  */
 
@@ -51,6 +55,9 @@ export async function GET(req: Request) {
   const draftId = url.searchParams.get("draft_id") ?? "";
   if (!isValidDraftId(draftId)) {
     return json({ error: "Invalid draft id." }, 400);
+  }
+  if (!(await leagueReaderSignedIn())) {
+    return json({ error: "Sign in to use On The Clock." }, 401);
   }
 
   const admin = createAdminClient();

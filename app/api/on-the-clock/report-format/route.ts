@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { NextResponse, after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
+import { leagueReaderSignedIn } from "@/lib/league-reader";
 import { getTrustedClientIp } from "@/lib/client-ip";
 import { sendEmail } from "@/lib/email/send";
 import { buildFormatReportEmail } from "@/lib/email/report-emails";
@@ -14,7 +15,8 @@ import { validateFormatReportInput } from "@/lib/on-the-clock/report-validate";
  *   1. Same-origin check (cheap CSRF/forgery guard for this state-changing POST).
  *   2. Honeypot: a non-empty hidden `company` field means a bot; reject generically.
  *   3. Shared server-side validation (same rules as the client dialog).
- *   4. DURABLE per-IP rate limit (FFB-SEC-011): a DB-backed fixed window keyed by a
+ *   4. A signed-in reader: On The Clock needs an account.
+ *   5. DURABLE per-IP rate limit (FFB-SEC-011): a DB-backed fixed window keyed by a
  *      hashed, trusted client IP, so the cap holds across serverless instances instead
  *      of the old per-instance in-memory window that multiplied across cold starts.
  * The email is sent inside after() so a slow provider never adds request latency.
@@ -95,6 +97,14 @@ export async function POST(req: Request) {
   });
   if (!v.ok) {
     return NextResponse.json({ ok: false, error: v.error }, { status: 400 });
+  }
+
+  // Refused before any settings read, rate limit claim or work.
+  if (!(await leagueReaderSignedIn())) {
+    return NextResponse.json(
+      { ok: false, error: "Sign in to use On The Clock." },
+      { status: 401 },
+    );
   }
 
   // Durable per-IP limit. Fail closed: if the check cannot be evaluated, do not email.

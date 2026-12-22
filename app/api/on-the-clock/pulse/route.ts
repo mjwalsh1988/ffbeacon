@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { leagueReaderSignedIn } from "@/lib/league-reader";
 import { createAdminClient } from "@/lib/supabase/server";
 import { getTrustedClientIp } from "@/lib/client-ip";
 import { claimPulseBudget, PULSE_BUDGET_WINDOW_SECONDS } from "@/lib/on-the-clock/cache";
@@ -88,6 +89,11 @@ export async function POST(req: Request) {
   const draftId = typeof body.draftId === "string" ? body.draftId : "";
   if (!DRAFT_ID_RE.test(draftId)) {
     return json({ error: "Invalid draft." }, 400);
+  }
+
+  // Refused before any settings read, rate limit claim or work.
+  if (!(await leagueReaderSignedIn())) {
+    return json({ error: "Sign in to use On The Clock." }, 401);
   }
 
   const admin = createAdminClient();

@@ -51,7 +51,7 @@ export const ON_THE_CLOCK_FAQ: FaqAccordionItem[] = [
   {
     question: "Is it free?",
     answer:
-      "Yes. No account is needed to connect a draft. Signing in only saves your Sleeper username so next draft night is one click.",
+      "Yes. You need a free account to connect a draft. Signing in also saves your Sleeper username so next draft night is one click.",
   },
 ];
 

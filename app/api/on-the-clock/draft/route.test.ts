@@ -1,12 +1,18 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
+const { signedInMock, createAdminClientMock } = vi.hoisted(() => ({
+  signedInMock: vi.fn(),
+  createAdminClientMock: vi.fn(() => ({})),
+}));
+
 const { readDraftCacheMock, performDraftSyncMock, loadSettingsMock } = vi.hoisted(() => ({
   readDraftCacheMock: vi.fn(),
   performDraftSyncMock: vi.fn(),
   loadSettingsMock: vi.fn(),
 }));
 
-vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({}) }));
+vi.mock("@/lib/supabase/server", () => ({ createAdminClient: createAdminClientMock }));
+vi.mock("@/lib/league-reader", () => ({ leagueReaderSignedIn: signedInMock }));
 vi.mock("@/lib/on-the-clock/settings", () => ({ loadOnTheClockSettings: loadSettingsMock }));
 vi.mock("@/lib/on-the-clock/cache", () => ({ readDraftCache: readDraftCacheMock }));
 vi.mock("@/lib/on-the-clock/sleeper-sync", () => ({ performDraftSync: performDraftSyncMock }));
@@ -28,6 +34,7 @@ function req(qs: string, headers: Record<string, string> = { "x-requested-with":
 beforeEach(() => {
   vi.clearAllMocks();
   loadSettingsMock.mockResolvedValue(ENABLED);
+  signedInMock.mockResolvedValue(true);
 });
 
 describe("GET /api/on-the-clock/draft", () => {
@@ -119,5 +126,38 @@ describe("GET /api/on-the-clock/draft", () => {
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.cache).toEqual(CACHE);
+  });
+});
+
+describe("GET /api/on-the-clock/draft sign in", () => {
+  beforeEach(() => {
+    signedInMock.mockResolvedValue(false);
+  });
+
+  it("answers 401 signed out and does nothing after it", async () => {
+    const res = await GET(req("?draft_id=123"));
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ error: "Sign in to use On The Clock." });
+    expect(res.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(createAdminClientMock).not.toHaveBeenCalled();
+    expect(loadSettingsMock).not.toHaveBeenCalled();
+    expect(readDraftCacheMock).not.toHaveBeenCalled();
+    expect(performDraftSyncMock).not.toHaveBeenCalled();
+  });
+
+  it("still answers the validation error for a bad draft id signed out", async () => {
+    const res = await GET(req("?draft_id=nope"));
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "Invalid draft id." });
+    expect(signedInMock).not.toHaveBeenCalled();
+  });
+
+  it("serves a signed-in reader", async () => {
+    signedInMock.mockResolvedValue(true);
+    readDraftCacheMock.mockResolvedValue(CACHE);
+    performDraftSyncMock.mockResolvedValue({ status: "cooldown", cache: CACHE, cooldownRemainingSeconds: 1, lastSyncedAt: null });
+    const res = await GET(req("?draft_id=123"));
+    expect(res.status).toBe(200);
+    expect((await res.json()).ok).toBe(true);
   });
 });

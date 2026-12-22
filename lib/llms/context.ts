@@ -28,7 +28,7 @@ export const SITE_SUMMARY =
 
 /** The paragraphs that follow the blockquote. Short, and each says one thing. */
 export const SITE_CONTEXT: string[] = [
-  "Everything on the site is free and nothing is paywalled. An account is optional and only exists to save things: a Sleeper username, bookmarks, a public profile, and a vote in the trade game. Reading rankings, grading a trade, syncing a league, and every article need no account at all.",
+  "Everything on the site is free and nothing is paywalled. The On The Clock draft helper needs a free account. An account also saves things: a Sleeper username, bookmarks, a public profile, and a vote in the trade game. Reading rankings, grading a trade, syncing a league, and every article need no account at all.",
   "Player values are always scoped to two things: a value source and a league format. A value quoted without both is incomplete. The reader picks both in the site header and the whole site follows that choice. Inside a synced league the format is instead derived from that league's own Sleeper scoring settings, because a trade only ever meant anything in the league it happened in.",
   "All times shown anywhere on the site are US Eastern with the zone label attached.",
 ];

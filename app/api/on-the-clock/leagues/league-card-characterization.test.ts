@@ -48,6 +48,8 @@ vi.mock("@/lib/sleeper-budget", () => ({
   isSleeperJobContext: () => false,
 }));
 
+vi.mock("@/lib/league-reader", () => ({ leagueReaderSignedIn: async () => true }));
+
 import { GET } from "./route";
 
 function row(

@@ -20,6 +20,7 @@ import { loadOnTheClockSettings } from "@/lib/on-the-clock/settings";
 import { OnTheClockClient } from "./on-the-clock-client";
 import { FeatureOffNotice } from "./feature-off-notice";
 import { loadRoomProps } from "./load-room-props";
+import { SignInNotice } from "./sign-in-notice";
 import { StartDraftingButton } from "./start-drafting-button";
 import { WrittenSections } from "./written-sections";
 import { DiscordCtaSection } from "@/components/discord-cta-section";
@@ -47,7 +48,9 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 /**
- * On The Clock - public live-draft helper (PHASE 5: live data wiring).
+ * On The Clock - live-draft helper (PHASE 5: live data wiring). The page is
+ * public; the draft room needs an account, so a signed-out reader gets the
+ * sign-in notice in its place and the client is never mounted for them.
  *
  * Server shell: resolves the dynamic NFL season, the reader's Sleeper handle
  * gate, and the admin On The Clock settings (feature flag + Realtime toggle +
@@ -120,7 +123,7 @@ export default async function OnTheClockPage({
               connect flow stays narrow and centered and only the room spreads
               out. */}
           <div>
-            {settings.feature.enabled ? (
+            {settings.feature.enabled && handleGate.kind !== "guest" ? (
               <OnTheClockClient
                 masthead={<Masthead isMember={isMember} season={season} />}
                 defaultSeason={season}
@@ -138,7 +141,11 @@ export default async function OnTheClockPage({
               <>
                 <Masthead isMember={isMember} season={season} />
                 <div className="mt-8">
-                  <FeatureOffNotice />
+                  {settings.feature.enabled ? (
+                    <SignInNotice username={params.username} />
+                  ) : (
+                    <FeatureOffNotice />
+                  )}
                 </div>
               </>
             )}

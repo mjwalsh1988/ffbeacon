@@ -20,6 +20,7 @@
  */
 
 import { createAdminClient } from "@/lib/supabase/admin";
+import { leagueReaderSignedIn } from "@/lib/league-reader";
 import {
   analyzeManualTrade,
   claimSignalCheckRunSlot,
@@ -142,6 +143,11 @@ export async function analyzeDraftTrade(raw: unknown): Promise<RunSignalCheckRes
   const b = sanitizeSide(sidesRaw.b);
   if (a.length === 0 && b.length === 0) {
     return { ok: false, error: "Add at least one asset to analyze a trade." };
+  }
+
+  // Refused before any settings read, rate limit claim or work.
+  if (!(await leagueReaderSignedIn())) {
+    return { ok: false, error: "Sign in to use On The Clock." };
   }
 
   // Metered after the free checks and before any database read. Same bucket

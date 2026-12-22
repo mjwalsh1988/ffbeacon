@@ -9,6 +9,7 @@ import {
   SYNC_REQUEST_BUDGET_WINDOW_SECONDS,
 } from "@/lib/on-the-clock/cache";
 import { getTrustedClientIp } from "@/lib/client-ip";
+import { leagueReaderSignedIn } from "@/lib/league-reader";
 
 export const dynamic = "force-dynamic";
 
@@ -41,8 +42,11 @@ export const dynamic = "force-dynamic";
  * last_synced_at, so every viewer counts down to the same instant regardless of
  * which trigger they sent or when they opened the room.
  *
+ * Signed in readers only: a signed-out caller is a 401 after input validation,
+ * before the request ceiling, the feature switch or any sync work.
+ *
  * Always 200 with a status union in the body so the client renders regardless;
- * 400 on bad input, 403 on a missing header, 429 when a single network is asking
+ * 400 on bad input, 401 signed out, 403 on a missing header, 429 when a single network is asking
  * far past what any real number of draft rooms produces, 500 only on an
  * unexpected throw.
  */
@@ -80,6 +84,9 @@ export async function POST(req: Request) {
   const season = typeof b.season === "string" ? b.season : undefined;
   if (season !== undefined && !isValidSeason(season)) {
     return json({ error: "Invalid season." }, 400);
+  }
+  if (!(await leagueReaderSignedIn())) {
+    return json({ error: "Sign in to use On The Clock." }, 401);
   }
   // Anything that is not exactly "auto" is treated as a manual press. An unknown
   // trigger must not silently buy the longer window.
