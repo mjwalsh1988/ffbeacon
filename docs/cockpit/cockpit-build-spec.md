@@ -421,6 +421,13 @@ open the pages below within the same five minutes and record the figures.
 | League analysis and Signal Check grade for one fixed two-for-one trade between two fixed teams | `/leagues/[id]/trade-ideas?mode=build` | The same address with `cockpit.oneBuilder` on, league mode (Stage 2B) |
 | Trade Ideas first proposal | `/leagues/[id]/trade-ideas` | The same route under Trades |
 | Team status tag on the league list | `/my-beacon/sleeper-leagues` | The cockpit home league list |
+| Stage 4: both set-lineup totals and the win chance in the week summary | The reader's row on the `/leagues/[id]/matchups` board, same page load | The summary at the top of that page |
+| Stage 4: the two players in each "Compare in Who Should I Start" link | The swap row it sits in, `/leagues/[id]/lineups` | The players the tool opens with, and the swap figures unchanged with the switch off and on |
+| Stage 4: the bid sentence in a Waivers table row | The bid panel on `/leagues/[id]/waivers` for the same player, and `/tools/faab` with the league connected | Identical words and figures |
+| Stage 4: "Also free in" for one fixed player | `/tools/free-agent-finder` for the same player | The same leagues, apart from a league the finder refreshed first (record which) |
+| Stage 4: attention item, draft live or not started | The phase tag on the same league's row of the cockpit home | The same state |
+| Stage 4: attention item, trade deadline | The deadline notice on `/leagues/[id]` | The same week and the same day count |
+| Stage 4: attention item, "Not checked yet" | "Not yet synced" on the same league's row | The same leagues, for in-season and playoff leagues |
 
 Rules:
 
@@ -1069,11 +1076,13 @@ found, completed), the standalone tool has been run through its full flow, and
 Target: before the 2027 season opens. The three deliverables are described
 first, then the tasks.
 
-Why these tasks are a first pass. Stage 4 builds on files that Stages 2 and 3
-create (the Waivers route, the job layer, the cockpit home), so the tasks
-below cannot cite those files by line yet. The Stage 4 session checks every
-task against the code as it then is, corrects the list in this document, and
-shows the owner the corrected list before it builds anything.
+Checked and corrected 2026-12-22 against `main` at `f614e7b`. The first
+pass of these tasks was written before the Waivers route, the job layer and
+the cockpit home existed. Every task below was checked against that code and
+the list was corrected. Each correction is logged in Part 16 (entry
+"2026-12-22, Stage 4 task check") with what the task said, what it says now
+and why. By the owner's instruction of 2026-12-22 the build follows this list
+without a second approval, unless a correction goes against Part 1.
 
 - **This week, lineup calls.** A summary at the top of the `week` job: the
   viewer's matchup projection, and the swaps that raise their optimal lineup.
@@ -1094,43 +1103,99 @@ shows the owner the corrected list before it builds anything.
 
 Tasks:
 
-- **CK-T401** Read first, and record in Part 16: which loaders the matchups
-  and lineups pages use for the viewer's projected total, win probability and
-  optimal lineup; what the FAAB league actions return per free agent; what
-  `findFreeAgentLeagues` needs; and exactly which per-league figures are
-  stored and readable WITHOUT a sync (`loadSearchedTeamStatuses`, the stored
-  trade deadline in `lib/league-season/trade-deadline.ts`, any cached lineup
-  result). The attention list may use only what this task finds stored.
-- **CK-T402** Add a fourth switch, `cockpit.attentionList`, default off, the
-  same way as CK-T002.
-- **CK-T403** Add the parity rows for this stage to Part 4.5: the week summary
-  totals against the matchups page, each lineup swap against the lineups page,
-  each waiver bid against the Waivers table as Stage 2 left it.
+- **CK-T401** Read first, recorded in Part 16 (entry "2026-12-22, Stage 4,
+  CK-T401"). Done by the task check. What it found decides the tasks below:
+  the Matchups page already holds the reader's matchup (both set-lineup
+  projections and the win chance) in the board it loads; the swaps exist only
+  in the lineup model that the Lineups page runs; the FAAB free agent action
+  returns a ranked list with no bid and no fit figure; a bid is one full
+  evaluation per player; no lineup result is stored anywhere; the trade
+  deadline is a pure function of the league settings and stored kickoffs.
+- **CK-T402** Add a FIFTH switch, `cockpit.attentionList`, default off, the
+  way CK-T251 added `oneBuilder`: `lib/site-layout/default-settings.ts`
+  (key, label and note, default false), `lib/site-layout/parse.ts` (merge,
+  strict validation, error label), and the cache key shape version in
+  `lib/site-layout/settings.ts` raised from `shape-3` to `shape-4` (the
+  outage rule). The admin form needs no edit: it maps over the key list.
+  `lib/site-layout/parse.test.ts`: new cases for the switch (G3), and, in its
+  own commit, the same edit CK-T251 needed: the existing cases that assert the
+  whole cockpit object gain the new key, and the case that uses
+  `attentionList` as its example of a key the form never sends uses another
+  unknown name. No assertion is removed or loosened. That second edit is
+  outside G3 as written, so it is named in the stage report for the owner to
+  accept or revert.
+- **CK-T403** Parity rows for this stage are in Part 4.5 (added 2026-12-22):
+  the week summary against the Matchups board row, the swap links against the
+  Lineups optimizer, the bid in a Waivers table row against the bid panel and
+  `/tools/faab`, "Also free in" against the Free Agent Finder, and the
+  attention items against the pages that own each fact.
 - **CK-T410** `components/cockpit/week-summary.tsx`, shown at the top of the
-  `week` job for a reader with a matched roster: both projected totals and the
-  win chance, read through the same loader the matchups page uses, and the
-  swaps that raise the optimal lineup, read through the same loader the
-  lineups page uses. No figure is computed in this component. No matched
-  roster, or no projection: say so in words or render nothing, never a zero.
-- **CK-T411** Each swap has one action that opens Who Should I Start with the
-  two players, the league and the roster, through the existing link.
-- **CK-T420** Waivers table: order the free agents the FAAB actions already
-  return by fit for the viewer's roster, bid beside each.
-- **CK-T421** "Also free in": for each listed player, the reader's other
-  leagues where he is unowned, from stored rosters only. Rendering must not
-  call `refreshStaleLeagues`. A league with no stored rosters is reported as
-  not checked, never as a yes.
+  Matchups page (the landing page of the `week` job) for a reader whose own
+  roster is matched, behind `cockpit.leagueJobs`. It shows the reader's
+  matchup for the current week from the board the page has ALREADY loaded
+  (`loadScheduleBoard`): both sides' set-lineup totals and the win chance,
+  drawn with the same component and words the board row uses
+  (`components/league-schedule/matchup-row.tsx`), so no figure is formatted
+  or computed a second way. Under it: a link to the full matchup, a link to
+  the Lineups page for the swaps, and the existing Who Should I Start action
+  (moved into the summary, not shown twice). No new loader runs and no
+  Sleeper request is added. The swaps are NOT listed on the Matchups page:
+  they exist only in the lineup model, and running that model here would add
+  its reads and its Sleeper schedule request to a page that does not make
+  them today (Part 4.7). No matched roster: render nothing more than today.
+  No matchup this week, a chopped league, or no projection: say so in words,
+  never a zero.
+- **CK-T411** On the Lineups page each swap the optimizer already lists gains
+  one link, "Compare in Who Should I Start", built by the existing
+  `whoShouldIStartHref` with the two players, the league and the roster.
+  Only for a swap that replaces a player (not an empty slot), only where both
+  positions are ones the tool compares, only while the page is giving advice
+  (not on a settled week), and only with `cockpit.leagueJobs` on. The
+  optimizer's own figures and words do not change.
+- **CK-T420** Waivers table. Under the existing picker and bid panel, a table
+  of the first ten free agents the FAAB action already returns, in the order
+  it returns them (the league board's rank). Columns: player, position and
+  team, rank, bid, also free in. The bid cell holds one button, "Price a bid
+  for {name}", which runs the existing `priceWaiverBid` action for that
+  player; the cell then shows the report's own headline sentence, unchanged,
+  and the full result opens in the existing result area. Not done, and why:
+  ordering "by fit" (no fit figure exists in what the actions return, and
+  inventing one would be a second calculation); a bid in every row on load
+  (each bid is a full evaluation and the calculator allows 12 a minute per
+  reader). Both are named in the stage report as an OWNER CHECK.
+- **CK-T421** "Also free in", for the player a bid is priced for (the picker
+  or a table row), not for every listed player. A new action in
+  `app/actions/waivers.ts`, same order as its siblings (validate, signed in
+  and switch on, one `waivers_reader` slot, then work): the reader's other
+  leagues are the leagues of this season in which a STORED roster is owned by
+  the reader's saved Sleeper id, never a Sleeper request; then
+  `findFreeAgentLeagues` (`lib/free-agent-finder.ts`) over those leagues.
+  It never calls `refreshStaleLeagues`. The answer names the leagues where he
+  is unowned, or says he is not free in any other league we hold, and always
+  says that only leagues FF Beacon has synced are checked. A league with no
+  stored rosters is never reported as a yes.
 - **CK-T430** `lib/cockpit/attention.ts`: a pure function from data the home
-  page has already loaded to a sorted list of items. First item kinds: a draft
-  that is live or not started (from the league status in the one Sleeper
-  lookup the page already makes), a trade deadline within seven days (stored
-  kickoffs), a league with nothing synced ("Not checked yet"), and a lineup
-  improvement only where a cached lineup result exists. Unit tests per kind,
-  for ordering, and for the empty case.
+  page has already loaded (`MemberLeagues`: the league objects from the one
+  Sleeper request, and the stored team statuses), the stored kickoffs
+  (`nfl_game_odds` through the cached season schedule, no Sleeper request)
+  and the Draft job league ids, to a sorted list of items. Kinds, most urgent
+  first: a draft that is live; a trade deadline within seven days
+  (`resolveTradeDeadline`, soonest first); a draft not started; an in-season
+  or playoff league with no stored standing ("Not checked yet"). One item per
+  league, its most urgent. The lineup improvement kind is DROPPED: no lineup
+  result is stored (CK-T401), and the only stored bench figure belongs to
+  Power Pulse and is as old as the last visit. Unit tests per kind, for
+  ordering, for one item per league, and for the empty case.
 - **CK-T431** `components/cockpit/attention-list.tsx`: an ordered list under
-  the heading "Needs your attention", each item a league tag, one sentence,
-  one supporting line and one link. At most six items, then a "Show all"
-  disclosure. No items: the section is not rendered.
+  the h2 "Needs your attention", above the league list on the cockpit home,
+  each item a league tag, one sentence, one supporting line and one action.
+  The action is a link that opens the right route with the league set (the
+  draft room when the Draft job shows for that league, else the league; the
+  Trade Builder job for a deadline), and for "Not checked yet" the existing
+  Sync button. At most six items, then a "Show all" disclosure with
+  `aria-expanded` and `aria-controls`. No items: the section is not
+  rendered. Rendered only with `cockpit.attentionList` on, and only where the
+  member home itself renders.
 - **CK-T432** Prove the rule: opening `/` with the list on makes at most one
   Sleeper call and starts zero syncs. Record the counts.
 
@@ -2305,8 +2370,87 @@ what was done, and whether the owner has seen it.
   counting prefetches against the page budget or never syncing from locked
   page metadata, which needs `lib/league-view-gate.test.ts` changed. Put to
   the owner.
+- 2026-12-22, Stage 4, CK-T401 read-first note (no code edit). Matchups:
+  `loadScheduleBoard` (`lib/league-schedule/data.ts`) gives each matchup both
+  sides' `projectedSet` and `homeWinProb` (from `liveWinChance`), with no
+  Sleeper request of its own; the page gets the week from
+  `resolveScheduleWeek` (NFL state, 60 second memory). Lineups:
+  `loadLineupView` (`lib/league-lineups/data.ts`) returns
+  `optimization.setTotal`, `optimalTotal`, `pointsLeftOnBench` and `moves`
+  (in player, out player or null, slot, points gained, biggest first, 0.5
+  point floor); its opponent carries a projection but no win chance; it makes
+  one Sleeper schedule request (one hour memory) and can claim a rate limit
+  slot for its waiver panel. FAAB: `fetchLeagueFreeAgents` returns the ranked
+  free agents with no bid; `runLeagueBid` prices one player per call, 12 a
+  minute. `findFreeAgentLeagues` needs a player id, league ids and the
+  reader's Sleeper id, reads stored rosters only, and reports unsynced leagues
+  as unanswered. Stored and readable without a sync: the team statuses
+  (`loadSearchedTeamStatuses`, no entry for a league never synced, matched on
+  the owner id only, so a co-owned team has none); the trade deadline
+  (`resolveTradeDeadline`, pure, kickoffs from `nfl_game_odds`); nothing for
+  lineups (no stored swaps; the Power Pulse cache holds a best-lineup weekly
+  mean and its own win chance, which is not the figure the board shows; the
+  Manager Ledger cache holds points left for settled weeks only). The league
+  switcher's other leagues come from a live Sleeper request, not stored rows.
+- 2026-12-22, Stage 4 task check, every correction to Part 10.
+  - CK-T401. Said: read and record. Now: marked done by the check, with the
+    findings that shape the other tasks. Why: the read had to happen to
+    correct the list.
+  - CK-T402. Said: "a fourth switch, the same way as CK-T002". Now: the fifth
+    switch, the way CK-T251 did it, with the cache key shape raised and the
+    test edit spelled out. Why: `oneBuilder` became the fourth in Stage 2B;
+    the outage of 2026-12-21 added the shape rule; and
+    `lib/site-layout/parse.test.ts` both asserts the whole cockpit object in
+    existing cases and uses the name `attentionList` as its example of an
+    unknown key, so the switch cannot be added without the kind of edit the
+    owner approved for CK-T251. G3 does not cover it. It gets its own commit
+    and goes to the owner in the stage report.
+  - CK-T403. Said: three parity rows. Now: seven rows, added to Part 4.5. Why:
+    the corrected tasks show more figures in new places (the win chance, also
+    free in, three attention kinds).
+  - CK-T410. Said: totals, win chance and the swaps in one component at the
+    top of the week job, read through both pages' loaders. Now: totals and
+    win chance on the Matchups page from the board it already loads, drawn by
+    the board's own row component, with links to the full matchup and to the
+    swaps. Why: the swaps live only in the lineup model; running it on the
+    Matchups page adds reads, a Sleeper request and a possible rate limit
+    claim to a page that has none of them today (Part 4.7), and the Lineups
+    page already lists every swap.
+  - CK-T411. Said: each swap opens Who Should I Start. Now: the same, placed
+    on the swap rows of the Lineups optimizer, with the conditions under which
+    a link makes sense. Why: that is where the swaps are (CK-T410).
+  - CK-T420. Said: order the free agents by fit, bid beside each. Now: the
+    first ten in the board order the action returns, with a bid priced on
+    request per row. Why: the page built in Stage 2 is a picker with one bid
+    at a time; the actions return no fit figure, and a bid is one full
+    evaluation limited to 12 a minute, so neither can be had without a second
+    calculation or a new cost per page view. OWNER CHECK.
+  - CK-T421. Said: for each listed player, the other leagues where he is
+    unowned. Now: for the player being priced, from leagues found in stored
+    rosters. Why: one search per listed player is hundreds of queries, and
+    the reader's league list is otherwise a Sleeper request.
+  - CK-T430. Said: four item kinds, the lineup kind "only where a cached
+    lineup result exists". Now: four kinds without the lineup kind, and one
+    item per league. Why: CK-T401 found no stored lineup result. "Not checked
+    yet" is limited to in-season and playoff leagues, because a league
+    waiting to draft never has a standing.
+  - CK-T431. Said: each item has one link. Now: a link, or for "Not checked
+    yet" the existing Sync button, placed above the league list. Why: the
+    deliverable text in Part 10 already asks for the Sync button.
+  - CK-T432. Unchanged.
+  No correction goes against a decision in Part 1.
 
 ---
+
+### 2026-12-22, Stage 3 browser testing owed from the review pass, and its fix commit
+
+- Job A browser passes, 2026-12-22, local production build of f614e7b, three servers (all switches on, all off, draftTab off), nine Sonnet passes run one at a time. Detail per pass is in the stage report.
+- Passed: the Draft page in a league for a not-started and a completed draft; the standalone tool signed in, including the 502 message when Sleeper cannot be reached and focus carried to the room; the guest view and its return path; a session ending inside an open room and its recovery; cockpit.draftTab on and off; the 2026-12-22 names; the reworded account lines; the parity sheet (three leagues, every figure identical with switches off and on; FAAB, trade calculator, league trade builder and Who Should I Start by link); the tool matrix; Sleeper call counts (home guest 0, home signed in 1).
+- Fixed in the Stage 3 fix commit: Realtime joined with no session token, so since 0391 the pick subscription was refused while the room claimed to be live (setAuth awaited before subscribe; a refused listen now shows live updates as unavailable); raw draft status codes in the room header and status panel now read as words (draft-status-label.ts); a refused lookup no longer shows 0 leagues found; the heading names the list on screen after a lookup by hand (optional showing prop in components/sleeper-handle); Retry keeps focus on the step panel; one h2 per room view; the room and step panel are named regions; the copy-link and copy-image fallback text exists only after a copy fails; the Leaderboards week picker no longer widens the page; Waivers and Draft not-found pages are titled League not found; activity card links carry the card title for a screen reader; league breadcrumb targets are 44 px.
+- Not fixed, with reasons: Realtime does not rejoin after signing back in inside an open room (needs a new channel name per recovery; the timed refresh still runs). Who Should I Start and the League Pulse Change form hung on submit in a hidden test tab; no fault found in the submit code, both are same-path query navigations of the kind already recorded as not proven on this Next version; owed one press in a visible tab. The phone Change view button keeps aria-haspopup=dialog alone, deliberate. Walking the draft room views made 6 transactions requests on first opening Draft trades; not examined.
+- For the owner (no-touch model code, present with switches off): 0.0 standing in for no games left on Power Pulse, Matchups strength of schedule and Trade Ideas in a playoff league; a projected total for a chopped team; the paid game plan offer above an empty Blueprint; Not yet synced on the league list after a sync; the member home says Week 15 where Lineups and Matchups say 16; League Pulse opens the overview, not the draft room, for a looked-up pre-draft league; signed-out My Beacon sub-pages return to My Beacon.
+- Not verified: a live draft (none exists), a pick arriving over Realtime after the fix, signed in with no saved username, a real screen reader. The fixes were verified by tests and the gate only, not in a browser.
+- Production rows removed after the passes: 3 on_the_clock_ip_budget, 10 on_the_clock_lookup_attempts, 18 rate_limit_hits under the owner's account, 1 manager_pulse_runs. No production switch was changed. Gate on the fix: typecheck clean, lint clean, 767 files and 10240 tests pass, build passes.
 
 ## Part 17. The prompt that starts each stage
 
