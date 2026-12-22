@@ -11,6 +11,7 @@ import { Clock } from "lucide-react";
 import type { ShapedDraftCache } from "@/lib/on-the-clock/types";
 import type { DraftPosition, RankedPlayer } from "./fixtures";
 import { POSITION_BADGE } from "@/lib/on-the-clock/position-colors";
+import { draftStatusLabel } from "./draft-status-label";
 import { Panel, StatReadout } from "./panel";
 
 function pad(n: number): string {
@@ -59,7 +60,7 @@ export function DraftRoomStatus({
   headingLevel?: 2 | 3;
 }) {
   const StatusHeading = headingLevel === 3 ? "h3" : "h2";
-  const statusWord = draft.draftStatus === "drafting" ? "Drafting" : draft.draftStatus ?? "Unknown";
+  const statusWord = draftStatusLabel(draft.draftStatus);
   const onClock = onTheClockOverallPickNo > 0;
   const pickLabel = onClock ? `${pad(onTheClockRound)}.${pad(onTheClockPickInRound)}` : null;
 

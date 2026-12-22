@@ -246,7 +246,8 @@ export function DraftPulseBoard({
         {`Draft Pulse is ready. ${rows.length} ${rows.length === 1 ? "team" : "teams"} ranked, led by ${leader.team.ownerName}.`}
       </p>
       <div className="min-w-0">
-        <h2 className="ss-display text-[clamp(32px,5vw,44px)] text-ink" id="otc-pulse-title">
+        {/* The room's region for this view is labeled by this heading. */}
+        <h2 className="ss-display text-[clamp(32px,5vw,44px)] text-ink" id="otc-view-pulse-title">
           Draft Pulse
         </h2>
         <p className="mt-2 max-w-3xl text-base text-ink-muted">

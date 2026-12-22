@@ -5,6 +5,7 @@ import { SaveHandleNotice } from "@/components/sleeper-handle/save-handle-notice
 import {
   SleeperIdentityCard,
   type IdentityCardStatus,
+  type ShownIdentity,
 } from "@/components/sleeper-handle/identity-card";
 import type {
   HandleGateState,
@@ -85,6 +86,7 @@ export function SleeperHandleGate({
   renderForm,
   manageHref,
   clearHref,
+  showing,
   actions,
   changeLabel,
   hideNotice = false,
@@ -108,6 +110,8 @@ export function SleeperHandleGate({
   }) => ReactNode;
   manageHref?: string;
   clearHref?: string;
+  /** Straight through to the card: the list is somebody else's. */
+  showing?: ShownIdentity | null;
   actions?: ReactNode;
   /** The card's disclosure button. Straight through; the card's default is "Change". */
   changeLabel?: string;
@@ -144,6 +148,7 @@ export function SleeperHandleGate({
         onRetry={onRetry}
         manageHref={manageHref}
         clearHref={clearHref}
+        showing={showing}
         actions={actions}
         changeLabel={changeLabel}
         compact={compact}

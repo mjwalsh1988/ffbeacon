@@ -147,7 +147,12 @@ export function ActivityCard({
               href={card.href}
               className="inline-flex min-h-[44px] items-center gap-1.5 text-[12px] font-semibold text-ink transition-colors hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:min-h-0 sm:py-2"
             >
-              {card.hrefLabel ?? "Open"}
+              {/* The same words end many cards, so the card's title, which
+                  names the teams, finishes the accessible name. */}
+              <span>
+                {card.hrefLabel ?? "Open"}
+                <span className="sr-only">: {card.title}</span>
+              </span>
               <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
             </Link>
           )}

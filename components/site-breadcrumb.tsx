@@ -31,13 +31,17 @@ export function SiteBreadcrumb({
 }) {
   return (
     <nav aria-label="Breadcrumb" className={`min-w-0 ${className ?? ""}`}>
-      <ol className="flex items-center gap-1.5 text-sm">
+      {/* The links are 44 px targets; the negative margin keeps the row close
+          to the height of its text. */}
+      <ol className="-my-2 flex items-center gap-1.5 text-sm">
         <li className="flex items-center">
           <Link
             href={homeHref}
             title={`Back to ${homeLabel}`}
             aria-label={`Back to ${homeLabel} home`}
-            className="inline-flex items-center p-0.5 transition-opacity hover:opacity-80"
+            // Pulled left by its own padding so the 20 px mark, not the
+            // target, sits on the page's left edge.
+            className="-ml-3 inline-flex h-11 w-11 items-center justify-center transition-opacity hover:opacity-80"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -57,13 +61,13 @@ export function SiteBreadcrumb({
               <li aria-hidden="true" className="flex items-center text-ink-subtle">
                 <ChevronRight className="h-4 w-4" />
               </li>
-              <li className="min-w-0">
+              <li className={crumb.href && !isLast ? "min-w-11" : "min-w-0"}>
                 {crumb.href && !isLast ? (
                   <Link
                     href={crumb.href}
-                    className="block truncate text-ink-muted transition-colors hover:text-ink"
+                    className="inline-flex min-h-11 min-w-11 max-w-full items-center text-ink-muted transition-colors hover:text-ink"
                   >
-                    {crumb.label}
+                    <span className="truncate">{crumb.label}</span>
                   </Link>
                 ) : (
                   <span

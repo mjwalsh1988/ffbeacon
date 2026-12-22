@@ -10,6 +10,7 @@ const m = vi.hoisted(() => ({
   userId: null as string | null,
   suspended: false,
   sync: vi.fn(),
+  leagueJobs: true,
 }));
 
 vi.mock("server-only", () => ({}));
@@ -41,7 +42,7 @@ vi.mock("@/lib/league-pulse", async (original) => ({
   pulseLeagueCore: m.sync,
 }));
 vi.mock("@/lib/site-layout/settings", () => ({
-  loadSiteLayout: async () => ({ cockpit: { leagueJobs: true } }),
+  loadSiteLayout: async () => ({ cockpit: { leagueJobs: m.leagueJobs } }),
 }));
 
 import { generateMetadata } from "@/app/leagues/[league_id]/waivers/page";
@@ -53,10 +54,19 @@ m.sync.mockResolvedValue({ ok: true, cached: true, league: { name: "Synced Leagu
 afterEach(() => {
   m.userId = null;
   m.suspended = false;
+  m.leagueJobs = true;
   m.sync.mockClear();
 });
 
 describe("locked league page metadata", () => {
+  it("titles the switched-off page like the not-found page, with no sync", async () => {
+    m.leagueJobs = false;
+    m.userId = "user-1";
+
+    expect(await metadata()).toEqual({ title: "League not found" });
+    expect(m.sync).not.toHaveBeenCalled();
+  });
+
   it("answers a signed-out reader from the stored row with no sync", async () => {
     const result = await metadata();
 

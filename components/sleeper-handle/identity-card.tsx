@@ -18,6 +18,13 @@ import type {
 
 export type IdentityCardStatus = "idle" | "loading" | "throttled" | "failed";
 
+/** Whose list is on screen after a lookup by hand, and what it is a list of. */
+export type ShownIdentity = {
+  username: string;
+  /** Plural noun: "drafts". */
+  what: string;
+};
+
 /**
  * "You are using this tool as @handle", and the way back out of it.
  *
@@ -43,6 +50,7 @@ export function SleeperIdentityCard({
   children,
   manageHref = "/my-beacon/sleeper-leagues",
   clearHref,
+  showing = null,
   actions,
   changeLabel = "Change",
   compact = false,
@@ -67,6 +75,12 @@ export function SleeperIdentityCard({
   manageHref?: string | null;
   /** Where "Switch to your saved handle" goes, when the URL won. */
   clearHref?: string;
+  /**
+   * Set when the list under the card belongs to neither the saved handle nor
+   * the link's. The heading then names that person, and the saved handle is
+   * named only as the reader's own.
+   */
+  showing?: ShownIdentity | null;
   /** Extra controls beside Change (Manager Pulse's "Open my own report"). */
   actions?: ReactNode;
   changeLabel?: string;
@@ -159,7 +173,7 @@ export function SleeperIdentityCard({
 
   const Heading = `h${headingLevel}` as "h1" | "h2" | "h3";
   const displayName = handle.displayName;
-  const avatarId = acting ? acting.avatar : handle.avatar;
+  const avatarId = showing ? null : acting ? acting.avatar : handle.avatar;
 
   return (
     <section
@@ -180,7 +194,12 @@ export function SleeperIdentityCard({
               compact ? "text-sm" : "text-base"
             }`}
           >
-            {acting ? (
+            {showing ? (
+              <>
+                Showing {showing.what} for{" "}
+                <span className="text-accent">@{showing.username}</span>
+              </>
+            ) : acting ? (
               <>
                 Viewing as{" "}
                 <span className="text-accent">@{acting.username}</span> from
@@ -194,7 +213,13 @@ export function SleeperIdentityCard({
             )}
           </Heading>
 
-          {!acting && displayName && displayName !== handle.username && (
+          {showing && !acting && (
+            <p className="mt-1 text-sm text-ink-muted">
+              Your saved username is @{handle.username}.
+            </p>
+          )}
+
+          {!showing && !acting && displayName && displayName !== handle.username && (
             <p className="mt-1 text-sm text-ink-muted">
               Sleeper shows you as {displayName}.
             </p>

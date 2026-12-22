@@ -50,13 +50,15 @@ type CopyLinkButtonProps = {
  * prompting the user to copy manually. The screen reader announcement reflects
  * this with "Press Ctrl+C to copy".
  *
- * THE FALLBACK INPUT IS HIDDEN UNTIL IT IS REAL, AND THEN IT IS ACTUALLY
- * VISIBLE. Three things were wrong with the first version of it, and each one
+ * THE FALLBACK INPUT DOES NOT EXIST UNTIL A COPY HAS FAILED, AND THEN IT IS
+ * ACTUALLY VISIBLE. Its label and the refusal sentence are not in the document
+ * before that, not even as screen reader only text, which would be read as if
+ * something had already gone wrong. Three things were wrong with the first version of it, and each one
  * only bites in the state nobody tests:
  *
  *   It had no accessible name, so focus landed on "edit, read only,
  *   https://..." with nothing saying why the reader was suddenly there. It
- *   carries a label now, and `aria-describedby` points at the instruction.
+ *   carries a label now, and the live region says what to press.
  *
  *   It kept `sr-only` and `opacity: 0` while focused, so a SIGHTED keyboard
  *   user had focus parked on a one-pixel clipped box with no ring anywhere on
@@ -64,8 +66,8 @@ type CopyLinkButtonProps = {
  *   Revealing it is now part of entering the state.
  *
  *   `aria-hidden` came off through `removeAttribute`, which React never
- *   reconciles because its own vdom still says the attribute is unchanged. It
- *   is driven by state instead, so it goes back when the state does.
+ *   reconciles because its own vdom still says the attribute is unchanged. The
+ *   field is rendered from state instead.
  */
 export function CopyLinkButton({
   href,
@@ -96,6 +98,14 @@ export function CopyLinkButton({
     };
   }, []);
 
+  // The fallback field only exists in the manual state, so focus moves into it
+  // once React has rendered it.
+  useEffect(() => {
+    if (status !== "manual") return;
+    fallbackInputRef.current?.focus({ preventScroll: true });
+    fallbackInputRef.current?.select();
+  }, [status]);
+
   // Rendering the share image is the slow half of sharing it, and it only has
   // to happen once per (team, source): the route caches for an hour at the
   // edge. Kicking it off the moment someone reaches for the button means the
@@ -124,16 +134,7 @@ export function CopyLinkButton({
       if (timerRef.current) clearTimeout(timerRef.current);
       timerRef.current = setTimeout(() => setStatus("idle"), 2500);
     } catch {
-      // The state drives the markup; this only moves focus into it. Selecting
-      // has to happen after React has rendered the visible input, so it waits a
-      // frame rather than racing the commit.
       setStatus("manual");
-      requestAnimationFrame(() => {
-        const node = fallbackInputRef.current;
-        if (!node) return;
-        node.focus({ preventScroll: true });
-        node.select();
-      });
     }
   };
 
@@ -210,45 +211,32 @@ export function CopyLinkButton({
         {announcement}
       </span>
 
-      {/* Present in the DOM either way so the ref is stable, and out of the
-          accessibility tree AND out of the tab order until the clipboard has
-          actually failed. In the manual state it becomes a real, visible,
-          labeled field, because that is the state where a reader has to see
-          and operate it. */}
+      {/* Rendered only after the clipboard has actually failed. */}
       {/* NO useId, AND NO id/htmlFor PAIR. The label WRAPS the input, which is
           the implicit association and needs no generated id at all. The explicit
           form cost a hydration mismatch: adding a `useId` to a component that
           renders inside the league shell shifted the generated id of the
           bookmark bar beside it, and React reported the tree as hydrated with
           mismatched attributes. The hint sits outside the label so it does not
-          land in the accessible name, and it is said in the live region above
-          either way, so nothing is lost by ear. */}
-      <span className={manual ? "flex w-full flex-col gap-1" : "sr-only"}>
-        <label className={manual ? "flex flex-col gap-1" : "sr-only"}>
-          <span
-            className={manual ? "text-xs font-semibold text-ink-muted" : "sr-only"}
-          >
-            {noun} to copy
+          land in the accessible name. */}
+      {manual && (
+        <span className="flex w-full flex-col gap-1">
+          <label className="flex flex-col gap-1">
+            <span className="text-xs font-semibold text-ink-muted">{noun} to copy</span>
+            <input
+              ref={fallbackInputRef}
+              type="text"
+              readOnly
+              value={resolvedUrl}
+              className="w-full border border-accent/60 bg-ground px-2 py-2 text-xs text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            />
+          </label>
+          <span className="text-xs text-ink-muted">
+            Clipboard access was refused. Press Control C, or Command C, to copy
+            the selected text.
           </span>
-          <input
-            ref={fallbackInputRef}
-            type="text"
-            readOnly
-            value={manual ? resolvedUrl : ""}
-            aria-hidden={manual ? undefined : "true"}
-            tabIndex={manual ? 0 : -1}
-            className={
-              manual
-                ? "w-full border border-accent/60 bg-ground px-2 py-2 text-xs text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                : "sr-only"
-            }
-          />
-        </label>
-        <span className={manual ? "text-xs text-ink-muted" : "sr-only"}>
-          Clipboard access was refused. Press Control C, or Command C, to copy
-          the selected text.
         </span>
-      </span>
+      )}
     </>
   );
 }

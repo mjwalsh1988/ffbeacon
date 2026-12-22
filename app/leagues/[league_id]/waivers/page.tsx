@@ -75,9 +75,9 @@ export async function generateMetadata({
   params: Promise<{ league_id: string }>;
 }): Promise<Metadata> {
   const { league_id } = await params;
-  // Switch off: the page answers notFound for everyone, so it gets no preview
-  // card and no league sync for its title.
-  if (!(await loadSiteLayout()).cockpit.leagueJobs) return {};
+  // Switch off: the page answers notFound for everyone, so it gets the
+  // not-found title, no preview card and no league sync for its title.
+  if (!(await loadSiteLayout()).cockpit.leagueJobs) return { title: "League not found" };
   // Signed out: the preview card only, from the stored row, with no sync
   // (lib/league-locked-pages.ts).
   const lockedMetadata = await lockedLeagueMetadata(

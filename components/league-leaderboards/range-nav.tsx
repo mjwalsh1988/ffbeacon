@@ -55,7 +55,10 @@ export function RangeNav({
         {items.map((item) => {
           const active = item.week === current;
           return (
-            <li key={item.week ?? "season"} className="[&:not(:first-child)]:-ml-0.5">
+            // relative: the screen reader only "playoffs" text is absolutely
+            // positioned, and without a positioned ancestor inside the scroller
+            // it escapes the clip and widens the whole page.
+            <li key={item.week ?? "season"} className="relative [&:not(:first-child)]:-ml-0.5">
               <Link
                 href={leaderboardsHref(sleeperLeagueId, item.week, linkUsername) as Route}
                 aria-current={active ? "page" : undefined}

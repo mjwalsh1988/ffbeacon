@@ -29,6 +29,7 @@ import { MASTHEAD_TITLE_SIZE } from "@/components/app-shell/masthead-card";
 import type { ShapedDraftCache, PlayerPool } from "@/lib/on-the-clock/types";
 import { DecisionValuesNotice } from "@/components/decision-values-notice";
 import { SyncPanel } from "./sync-panel";
+import { draftStatusLabel } from "./draft-status-label";
 import { BackToOverviewLink } from "./back-to-overview-link";
 
 function Chip({ label, value, accent = false }: { label: string; value: string; accent?: boolean }) {
@@ -154,9 +155,7 @@ export function CommandHeader({
   }, [slot]);
   const statusWord = snapshotMode
     ? "Draft complete"
-    : draft.draftStatus === "drafting"
-      ? "Drafting"
-      : draft.draftStatus ?? "Unknown";
+    : draftStatusLabel(draft.draftStatus);
   const PoolIcon = pool === "rookies" ? Baby : Users;
 
   return (
@@ -202,7 +201,7 @@ export function CommandHeader({
             )}
             <p className="mt-2 text-sm text-ink-muted">
               <span className="font-semibold text-ink">{statusWord}</span>
-              <span className="mr-1.5 text-ink-subtle">,</span>
+              <span className="text-ink-subtle">, </span>
               <span>{yourSeatLabel}</span>
             </p>
             <p className="ss-tag ss-tag-ink mt-2 inline-flex items-center gap-1.5">

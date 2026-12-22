@@ -8,11 +8,13 @@ import {
   byId,
   byRole,
   click,
+  fire,
   liveTexts,
   mount,
   pageText,
   queryRole,
   tick,
+  type,
   unmount,
 } from "@/app/tools/trade-calculator/characterization-harness";
 import { trackEvent } from "@/lib/analytics";
@@ -22,6 +24,7 @@ import { MOCK_DRAFT_CACHE, MOCK_LEAGUES } from "./fixtures";
 import { OnTheClockClient } from "./on-the-clock-client";
 import { markPoolNoticeSeen } from "./pool-notice";
 import type { ViewId } from "./room-views";
+import { TradeHistory } from "./trade-history";
 
 /** What the site rail was handed, one entry per render of the room's rail. */
 const rail = vi.hoisted(() => ({
@@ -32,6 +35,34 @@ const rail = vi.hoisted(() => ({
     leagueName: string | null;
   }[],
 }));
+
+/** The live channel, with the callbacks the room gave it. */
+const live = vi.hoisted(() => ({
+  setAuth: vi.fn(async () => {}),
+  subscribe: vi.fn(),
+  onStatus: null as ((status: string) => void) | null,
+  onSystem: null as ((payload: Record<string, string>) => void) | null,
+}));
+vi.mock("@/lib/supabase/client", () => {
+  const channel = {
+    on(type: string, _filter: unknown, callback: (payload: Record<string, string>) => void) {
+      if (type === "system") live.onSystem = callback;
+      return channel;
+    },
+    subscribe(callback: (status: string) => void) {
+      live.subscribe();
+      live.onStatus = callback;
+      return channel;
+    },
+  };
+  return {
+    createClient: () => ({
+      realtime: { setAuth: live.setAuth },
+      channel: () => channel,
+      removeChannel: async () => "ok",
+    }),
+  };
+});
 
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("./draft-room-rail", () => ({
@@ -237,6 +268,117 @@ describe("the standalone tool", () => {
     expect(active().id).toBe("otc-view-grades");
     // One identity for the life of the room, or the rail re-registers per pick.
     expect(rail.renders.at(-1)!.onSelect).toBe(onSelect);
+  });
+
+  it("names the three view panels once each, with no hidden heading", async () => {
+    await openStandaloneRoom();
+    for (const [id, label] of [
+      ["pulse", "Draft Pulse"],
+      ["history", "Trades"],
+      ["trade", "Trade Builder"],
+    ]) {
+      const region = byId(`otc-view-${id}`)!;
+      expect(region.getAttribute("aria-labelledby")).toBe(`otc-view-${id}-title`);
+      expect(region.getAttribute("aria-label")).toBe(label);
+      // The panels are not rendered here, and they hold the only heading.
+      expect(byId(`otc-view-${id}-title`)).toBeNull();
+    }
+  });
+
+  it("names the places focus lands on", async () => {
+    await mount(element());
+    const panel = byId("otc-step-panel")!;
+    expect(panel.getAttribute("role")).toBe("region");
+    expect(byId(panel.getAttribute("aria-labelledby")!)!.textContent).toBe(
+      "Connect your draft to begin",
+    );
+    await unmount();
+    await openStandaloneRoom();
+    expect(active().getAttribute("role")).toBe("region");
+    expect(active().getAttribute("aria-label")).toBe(`${LEAGUE.name} draft room`);
+  });
+
+  describe("a saved handle's lookup that was refused", () => {
+    const THROTTLED = { ok: false, status: 429, code: "throttled", message: "Slow down." };
+    const refuseOnce = () =>
+      vi
+        .mocked(fetchLeagues)
+        .mockResolvedValueOnce(
+          THROTTLED as unknown as Awaited<ReturnType<typeof fetchLeagues>>,
+        );
+
+    it("shows the message and Retry, with no count and no empty list", async () => {
+      refuseOnce();
+      await mount(element({ handleGate: SAVED }));
+      await tick(50);
+      expect(pageText()).toContain("That was a moment too soon.");
+      expect(queryRole("button", "Retry")).not.toBeNull();
+      expect(pageText()).not.toContain("found");
+      expect(queryRole("button", "Refresh")).toBeNull();
+    });
+
+    it("keeps focus on the panel through Retry, and takes none on arrival", async () => {
+      refuseOnce();
+      await mount(element({ handleGate: SAVED }));
+      await tick(50);
+      expect(active() === fakeDocument.body).toBe(true);
+      await act(async () => byRole("button", "Retry").focus());
+      await click(byRole("button", "Retry"));
+      await tick(50);
+      expect(pageText()).toContain(LEAGUE.name);
+      expect(active()).toBe(byId("otc-step-panel"));
+      expect(active().getAttribute("aria-label")).toBe("Your drafts");
+    });
+
+    it("still says so when a lookup that worked found nothing", async () => {
+      vi.mocked(fetchLeagues).mockResolvedValueOnce({
+        ok: true,
+        data: { season: "2026", userId: "u1", leagues: [], truncated: false },
+      });
+      await mount(element({ handleGate: SAVED }));
+      await tick(50);
+      expect(pageText()).toContain("0 leagues found");
+    });
+  });
+
+  describe("a saved handle, then a lookup by hand", () => {
+    const lookUp = async (username: string) => {
+      await click(byRole("button", "Change"));
+      await tick(50);
+      await type(byId("otc-username")!, username);
+      await fire(all().find((el) => el.nodeName === "FORM")!, "submit");
+      await tick(50);
+    };
+
+    it("names whose list is on screen and drops the old count", async () => {
+      await mount(element({ handleGate: SAVED }));
+      await tick(50);
+      expect(pageText()).toContain("Using On The Clock as @reader");
+      expect(pageText()).toContain("Loaded 1 league.");
+      await lookUp("abnav21");
+      expect(pageText()).toContain("Showing drafts for @abnav21");
+      expect(pageText()).toContain("Your saved username is @reader.");
+      expect(pageText()).not.toContain("Using On The Clock as");
+      expect(pageText()).not.toContain("Loaded 1 league.");
+      expect(byId("otc-step-panel")!.getAttribute("aria-label")).toBe("Drafts for @abnav21");
+    });
+
+    it("keeps the saved wording when it is the saved handle again", async () => {
+      await mount(element({ handleGate: SAVED }));
+      await tick(50);
+      await lookUp("Reader");
+      expect(pageText()).toContain("Using On The Clock as @reader");
+      expect(pageText()).not.toContain("Showing drafts for");
+    });
+
+    it("leaves the card alone when the lookup fails and the old list stays", async () => {
+      await mount(element({ handleGate: SAVED }));
+      await tick(50);
+      vi.mocked(fetchLeagues).mockResolvedValueOnce(FAILED);
+      await lookUp("abnav21");
+      expect(pageText()).toContain("Using On The Clock as @reader");
+      expect(pageText()).toContain("Loaded 1 league.");
+    });
   });
 
   it("keeps focus through Try again and into the room", async () => {
@@ -742,13 +884,103 @@ describe("a room opened straight into one league", () => {
     Object.assign(fakeWindow, { matchMedia: media(false) });
     await mount(element({ ...EMBEDDED, controlledView: "trade", onSelectView: noop }));
     await tick(50);
-    expect(byId("otc-view-trade-title")!.textContent).toBe("Draft trade builder");
-    expect(byId("otc-view-history-title")!.textContent).toBe("Draft trades");
+    expect(byId("otc-view-trade")!.getAttribute("aria-label")).toBe("Draft trade builder");
+    expect(byId("otc-view-history")!.getAttribute("aria-label")).toBe("Draft trades");
     expect(pageText()).toContain("Showing view: Draft trade builder");
     const labels = await switcherLabels();
     expect(labels).toContain("Draft trade builder");
     expect(labels).toContain("Draft trades");
     Object.assign(fakeWindow, { matchMedia: media(true) });
+  });
+
+  it("has one heading for the Draft trades view, which names its region", async () => {
+    await mount(element({ ...EMBEDDED, controlledView: "history", onSelectView: noop }));
+    await tick(50);
+    // The panel loads on its own and is not rendered here, so the room itself
+    // must hold no heading of that name; the panel supplies the only one.
+    expect(headings().filter((el) => el.textContent === "Draft trades")).toEqual([]);
+    const region = byId("otc-view-history")!;
+    expect(region.getAttribute("aria-labelledby")).toBe("otc-view-history-title");
+    const html = renderToStaticMarkup(
+      createElement(TradeHistory, {
+        title: "Draft trades",
+        transactions: [],
+        context: null,
+        loading: false,
+        error: null,
+        boardReady: false,
+        formatLabel: "Dynasty",
+        onRefresh: noop,
+      }),
+    );
+    expect(html.match(/Draft trades<\/h2>/g)).toHaveLength(1);
+    expect(html).toContain('<h2 id="otc-view-history-title"');
+    expect(html).not.toContain("aria-labelledby");
+  });
+
+  it("says where the draft is in words, with a space before the seat", async () => {
+    vi.mocked(fetchDraft).mockResolvedValue({
+      ok: true,
+      data: {
+        ...(draftAnswer as unknown as { data: object }).data,
+        cache: {
+          ...MOCK_DRAFT_CACHE,
+          draft: { ...MOCK_DRAFT_CACHE.draft, draftStatus: "pre_draft" },
+        },
+      },
+    } as unknown as Awaited<ReturnType<typeof fetchDraft>>);
+    await mount(element(EMBEDDED));
+    await tick(50);
+    expect(pageText()).toContain("Draft not started, You, Seat ");
+    expect(pageText()).not.toContain("pre_draft");
+  });
+
+  describe("live updates", () => {
+    const LIVE = { ...EMBEDDED, realtimeEnabled: true };
+    const status = async (value: string) => {
+      await act(async () => live.onStatus!(value));
+    };
+    const system = async (payload: Record<string, string>) => {
+      await act(async () => live.onSystem!(payload));
+    };
+    const UNAVAILABLE = "Live updates between viewers are unavailable.";
+
+    it("joins only after the reader's session is on the socket", async () => {
+      let ready!: () => void;
+      live.setAuth.mockReturnValueOnce(new Promise<void>((done) => (ready = done)));
+      await mount(element(LIVE));
+      await vi.waitFor(() => expect(live.setAuth).toHaveBeenCalledTimes(1));
+      expect(live.setAuth).toHaveBeenCalledWith();
+      expect(live.subscribe).not.toHaveBeenCalled();
+      await act(async () => ready());
+      expect(live.subscribe).toHaveBeenCalledTimes(1);
+    });
+
+    it("opens no channel when the room closes while the session is read", async () => {
+      let ready!: () => void;
+      live.setAuth.mockReturnValueOnce(new Promise<void>((done) => (ready = done)));
+      await mount(element(LIVE));
+      await vi.waitFor(() => expect(live.setAuth).toHaveBeenCalledTimes(1));
+      await unmount();
+      await act(async () => ready());
+      expect(live.subscribe).not.toHaveBeenCalled();
+    });
+
+    it("is not live when the table is refused on a channel that joined", async () => {
+      await mount(element(LIVE));
+      await tick(50);
+      await vi.waitFor(() => expect(live.subscribe).toHaveBeenCalledTimes(1));
+      expect(pageText()).toContain("Connecting live updates...");
+      await status("SUBSCRIBED");
+      expect(pageText()).not.toContain("Connecting live updates...");
+      expect(pageText()).not.toContain(UNAVAILABLE);
+      await system({ extension: "presence", status: "error" });
+      expect(pageText()).not.toContain(UNAVAILABLE);
+      await system({ extension: "postgres_changes", status: "error" });
+      expect(pageText()).toContain(UNAVAILABLE);
+      await system({ extension: "postgres_changes", status: "ok" });
+      expect(pageText()).not.toContain(UNAVAILABLE);
+    });
   });
 
   it("does not take focus from the page around it", async () => {

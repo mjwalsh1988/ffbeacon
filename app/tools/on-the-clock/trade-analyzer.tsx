@@ -369,14 +369,15 @@ export function TradeAnalyzer({
         : "";
 
   return (
-    <section aria-labelledby="otc-trade-title" className="space-y-6">
+    <section className="space-y-6">
       <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
         {reportAnnouncement}
       </p>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h2
-            id="otc-trade-title"
+            // The room's region for this view is labeled by this heading.
+            id="otc-view-trade-title"
             className="ss-display flex items-center gap-2 text-[clamp(32px,5vw,44px)] text-ink"
           >
             <ArrowLeftRight aria-hidden="true" className="h-6 w-6 text-accent" />

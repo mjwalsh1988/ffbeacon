@@ -358,6 +358,8 @@ type HeavyEngines = typeof import("@/lib/on-the-clock/heavy-engines");
  * it. Only one of the two is ever mounted, so the id stays unique.
  */
 const STEP_PANEL_ID = "otc-step-panel";
+/** The heading that names that panel, on the two steps that have one. */
+const STEP_HEADING_ID = "otc-step-title";
 
 /**
  * The draft room shell. The room opens at the top of the page, but focus has to
@@ -1650,6 +1652,11 @@ export function OnTheClockClient({
               ? "Loaded 1 league."
               : `Loaded ${result.data.leagues.length} leagues.`,
           );
+        } else if (mode === "connect") {
+          // Whatever the card last said was about the list this one replaced.
+          autoUnreachableRef.current = false;
+          setAutoStatus("idle");
+          setAutoMessage(null);
         }
       } else if (mode === "auto") {
         const failure = classifyLookupFailure(result.status);
@@ -2238,7 +2245,12 @@ export function OnTheClockClient({
   // (GoTrue, WebSocket code) whether or not a draft ever goes live
   // (PERF-T031). `canceled` guards the case where the league or realtime
   // flag changes again before the import resolves, so a stale response never
-  // opens a channel for a league this effect has already moved on from. -----
+  // opens a channel for a league this effect has already moved on from.
+  //
+  // Only a signed-in reader may select from the table, and the channel sends
+  // whatever token the socket holds at the moment it joins. So the session's
+  // token is put on the socket first; without the wait the join goes out as
+  // anon and is refused. -----
   useEffect(() => {
     if (!league || !realtimeEnabled || snapshot) {
       setLiveStatus(realtimeEnabled && !snapshot ? "connecting" : "off");
@@ -2248,9 +2260,11 @@ export function OnTheClockClient({
     setLiveStatus("connecting");
     let canceled = false;
     let cleanupChannel: (() => void) | null = null;
-    void import("@/lib/supabase/client").then(({ createClient }) => {
+    void import("@/lib/supabase/client").then(async ({ createClient }) => {
       if (canceled) return;
       const supabase = createClient();
+      await supabase.realtime.setAuth();
+      if (canceled) return;
       const channel = supabase
         .channel(`otc-draft-${draftId}`)
         .on(
@@ -2283,6 +2297,14 @@ export function OnTheClockClient({
             });
           },
         )
+        // Joining the channel and listening to the table are answered
+        // separately. A refused listen still reports SUBSCRIBED below, and
+        // says so only here, so this has the last word on "live".
+        .on("system", {}, (payload) => {
+          if (canceled || payload?.extension !== "postgres_changes") return;
+          if (payload.status === "error") setLiveStatus("unavailable");
+          else if (payload.status === "ok") setLiveStatus("live");
+        })
         .subscribe((status) => {
           if (status === "SUBSCRIBED") setLiveStatus("live");
           else if (
@@ -2467,7 +2489,12 @@ export function OnTheClockClient({
   if (step === "connect") {
     return beforeRoom(
       <div className="max-w-3xl">
-        <div id={STEP_PANEL_ID} className="scroll-mt-24">
+        <div
+          id={STEP_PANEL_ID}
+          role="region"
+          aria-labelledby={STEP_HEADING_ID}
+          className="scroll-mt-24"
+        >
           {/* The step rail sits under the intro; the setup control follows. */}
           <div className="flex items-center gap-3">
             <div className="min-w-0">
@@ -2479,7 +2506,10 @@ export function OnTheClockClient({
                   first is what a heading-navigation reader hears otherwise.
                   It also closes a pre-existing h1-to-h3 skip under the page
                   masthead. */}
-              <h2 className="ss-display mt-2 text-[28px] text-ink sm:text-[32px]">
+              <h2
+                id={STEP_HEADING_ID}
+                className="ss-display mt-2 text-[28px] text-ink sm:text-[32px]"
+              >
                 {savedIdentity ? "Your drafts" : "Connect your draft to begin"}
               </h2>
             </div>
@@ -2536,10 +2566,14 @@ export function OnTheClockClient({
     // The saved states open on this step with the lookup still in flight, so
     // the first thing here is honest about that rather than an empty picker
     // claiming there are no drafts.
+    //
+    // A lookup that was refused found out nothing, so there is no list to count
+    // or to call empty. The card's message and its Retry are the whole answer.
+    const lookupRefused = autoStatus === "throttled" || autoStatus === "failed";
     const draftPicker =
       connecting && leagues.length === 0 ? (
         <LoadingCard label="Loading your leagues..." />
-      ) : (
+      ) : lookupRefused && leagues.length === 0 ? null : (
         <LeaguePicker
           leagues={leagues}
           onSelect={selectLeague}
@@ -2557,8 +2591,19 @@ export function OnTheClockClient({
     // directly under it. Everyone who typed a handle keeps the guided panel
     // below, back button and all.
     if (savedIdentity) {
+      // A list looked up by hand for somebody else is named as theirs.
+      const otherUsername =
+        namedUsername &&
+        namedUsername.toLowerCase() !== actingUsername.toLowerCase()
+          ? namedUsername
+          : null;
       return beforeRoom(
-        <div id={STEP_PANEL_ID} className="max-w-4xl scroll-mt-24">
+        <div
+          id={STEP_PANEL_ID}
+          role="region"
+          aria-label={otherUsername ? `Drafts for @${otherUsername}` : "Your drafts"}
+          className="max-w-4xl scroll-mt-24"
+        >
           <SleeperHandleGate
             state={handleGate}
             toolName="On The Clock"
@@ -2569,9 +2614,19 @@ export function OnTheClockClient({
             // child of nothing.
             headingLevel={2}
             compact
+            showing={
+              otherUsername
+                ? { username: otherUsername, what: "drafts" }
+                : null
+            }
             status={autoStatus}
             statusMessage={autoMessage}
-            onRetry={runAutoLookup}
+            // The press removes the button, so focus waits on the panel, where
+            // the list arrives.
+            onRetry={() => {
+              focusContainer(STEP_PANEL_ID);
+              void runAutoLookup();
+            }}
             clearHref="/tools/on-the-clock"
             renderForm={({ saveByDefault }) => (
               <UsernameGate
@@ -2585,14 +2640,19 @@ export function OnTheClockClient({
               />
             )}
           />
-          <div className="mt-4">{draftPicker}</div>
+          {draftPicker && <div className="mt-4">{draftPicker}</div>}
         </div>,
       );
     }
 
     return beforeRoom(
       <div className="max-w-4xl">
-        <div id={STEP_PANEL_ID} className="scroll-mt-24">
+        <div
+          id={STEP_PANEL_ID}
+          role="region"
+          aria-labelledby={STEP_HEADING_ID}
+          className="scroll-mt-24"
+        >
           {/* This reader typed a username to get here, so they can go back to
               the screen they typed it on. */}
           <button
@@ -2608,7 +2668,10 @@ export function OnTheClockClient({
               <p className="ss-kicker">
                 Draft cockpit
               </p>
-              <h3 className="ss-display mt-2 text-[22px] text-ink sm:text-[24px]">
+              <h3
+                id={STEP_HEADING_ID}
+                className="ss-display mt-2 text-[22px] text-ink sm:text-[24px]"
+              >
                 Choose your draft
               </h3>
             </div>
@@ -2629,13 +2692,21 @@ export function OnTheClockClient({
   }
 
   // ----- Step 3/4: Draft room (dashboard) -----
+  /** Said when focus lands on the room, in each of its three branches. */
+  const roomLabel = league ? `${league.name} draft room` : "Draft room";
   // Loading / error gates before the room renders.
   if (draftLoading && !cache) {
     return beforeRoom(
       // Carries the room's id so the step change lands focus here while the
       // draft loads, rather than finding nothing and leaving focus adrift.
       // Only one of the three room branches renders, so the id stays unique.
-      <div id={ROOM_ID} ref={setWaitingCard} className="max-w-3xl scroll-mt-24">
+      <div
+        id={ROOM_ID}
+        role="region"
+        aria-label={roomLabel}
+        ref={setWaitingCard}
+        className="max-w-3xl scroll-mt-24"
+      >
         {roomExitControl}
         <div className="mt-4">
           <LoadingCard label="Loading the draft room..." />
@@ -2647,7 +2718,13 @@ export function OnTheClockClient({
   // guard narrows all three for the room below.
   if (!cache || !derivedState || !rec) {
     return beforeRoom(
-      <div id={ROOM_ID} ref={setWaitingCard} className="max-w-3xl scroll-mt-24">
+      <div
+        id={ROOM_ID}
+        role="region"
+        aria-label={roomLabel}
+        ref={setWaitingCard}
+        className="max-w-3xl scroll-mt-24"
+      >
         {roomExitControl}
         <div className="mt-4 space-y-4">
           <ErrorCard message={draftError ?? "We could not load that draft."} />
@@ -3087,6 +3164,8 @@ export function OnTheClockClient({
   return (
     <div
       id={ROOM_ID}
+      role="region"
+      aria-label={roomLabel}
       className={`scroll-mt-24 ${
         boardFull ? "" : "overflow-hidden"
       }`}
@@ -3660,14 +3739,14 @@ export function OnTheClockClient({
             <div
               role="region"
               id="otc-view-pulse"
+              // The panel's own heading names it. The label stands in while the
+              // panel loads, or has nothing to show and so no such heading.
               aria-labelledby="otc-view-pulse-title"
+              aria-label={viewLabels.pulse}
               tabIndex={0}
               hidden={view !== "pulse"}
               className="xl:scroll-mt-24 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
-              <h2 id="otc-view-pulse-title" className="sr-only">
-                {viewLabels.pulse}
-              </h2>
               <DraftPulseBoard
                 teams={teamRollups}
                 pulseTeams={pulseTeams}
@@ -3700,13 +3779,11 @@ export function OnTheClockClient({
               role="region"
               id="otc-view-history"
               aria-labelledby="otc-view-history-title"
+              aria-label={viewLabels.history}
               tabIndex={0}
               hidden={view !== "history"}
               className="xl:scroll-mt-24 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
-              <h2 id="otc-view-history-title" className="sr-only">
-                {viewLabels.history}
-              </h2>
               <TradeHistory
                 title={embedded ? viewLabels.history : undefined}
                 transactions={tradeHistory ?? []}
@@ -3729,13 +3806,11 @@ export function OnTheClockClient({
               role="region"
               id="otc-view-trade"
               aria-labelledby="otc-view-trade-title"
+              aria-label={viewLabels.trade}
               tabIndex={0}
               hidden={view !== "trade"}
               className="xl:scroll-mt-24 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
-              <h2 id="otc-view-trade-title" className="sr-only">
-                {viewLabels.trade}
-              </h2>
               {/* Keyed on draft + pool so switching leagues OR Everyone <-> Rookies
                   remounts the builder and clears both sides (no carryover).
                   Deliberately NOT gated on the active tab: unmounting it would
