@@ -19028,4 +19028,4 @@ CK Stage 2B session 2 owner fixes (2026-12-21, three concerns from the stage rep
      | fix 2, return-address cap: lib/safe-redirect.ts caps at 2048 (MAX_REDIRECT_PATH_LENGTH), tests in lib/safe-redirect.test.ts and components/trade-builder/league-check-builder.test.tsx, comment in league-analysis-notice.tsx.
      | fix 3, double period: lib/trade-impact/reasons.ts strips the verdict label's own period before adding one, tests in reasons.test.ts and evaluate-grade.test.ts.
      | verified: vitest 20 files and 332 tests passed, typecheck clean, lint clean with zero warnings.
-     | not verified: the 360 px layout of Trade Ideas has not been measured again in a browser.
+     | measured in Chrome (local prod build): Trade Ideas scrollWidth/clientWidth 345/345 at 360 px and 375/375 at 390 px, no page overflow (also 753/753 at 768 and 1265/1265 at 1280); call heading 44px on a phone and 64px at 1280; the Signal Check note ends "of total trade value." with a single period.
