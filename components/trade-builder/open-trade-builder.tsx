@@ -21,13 +21,13 @@ import { PositionChip } from "@/components/position-chip";
 import { currentSection, trackEvent } from "@/lib/analytics";
 import type { BuilderView } from "@/lib/signal-check/builder-view";
 import type { AnalysisInput, SideKey } from "@/lib/signal-check/types";
-import { NO_VERDICT_REASON } from "@/lib/trade-grading/partial";
 import { AssetRow } from "./asset-row";
 import { BuilderLiveRegion } from "./builder-live-region";
 import { OpenResultEmpty } from "./open-result-empty";
 import { OpenResultLoading } from "./open-result-loading";
 import { fromResult, toAssetMeta, toInput, type SelectedAsset } from "./open-trade-assets";
 import { ResultFrame } from "./result-frame";
+import { resultSentence } from "./result-sentence";
 import { RunBar } from "./run-bar";
 import { SideGroup } from "./side-group";
 
@@ -364,15 +364,7 @@ export function OpenTradeBuilder({
 
       {/* A short summary of the result, since focus moves to the full one. */}
       <BuilderLiveRegion
-        message={
-          isPending
-            ? "Checking the trade."
-            : result
-              ? result.graded === false
-                ? `Result ready. ${result.verdictLabel}. ${NO_VERDICT_REASON}`
-                : `Result ready. ${result.verdictLabel} Value ${result.isNeutral ? "spread" : "margin"} ${result.marginPct} percent.`
-              : ""
-        }
+        message={isPending ? "Checking the trade." : result ? resultSentence(result) : ""}
       />
 
       <ResultFrame label="Signal Check result" ref={resultRef}>

@@ -3,7 +3,8 @@ import type {
   BuilderPlayer,
   BuilderTeam,
 } from "@/components/trade-ideas/trade-builder";
-import type { BuildAsset } from "@/lib/trade-impact/types";
+import { proposalHref } from "@/lib/trade-impact/proposal-url";
+import type { BuildAsset, TradeProposal } from "@/lib/trade-impact/types";
 
 /**
  * The league builder's asset identity, lookups and running totals. The same
@@ -80,6 +81,19 @@ export function totalsSentence(inValue: number, outValue: number): string {
         ? `You are up ${fmtValue(Math.abs(diff))}.`
         : `You are down ${fmtValue(Math.abs(diff))}.`;
   return `You receive ${fmtValue(inValue)} in value and send ${fmtValue(outValue)}. ${direction}`;
+}
+
+/**
+ * Where one trade is graded: the Trade Ideas build mode, at its evaluation. The
+ * fragment is a real element outside the evaluation's Suspense boundary, so it
+ * exists at first paint and the jump lands.
+ */
+export function tradeEvaluationHref(
+  sleeperLeagueId: string,
+  proposal: TradeProposal,
+  context: Parameters<typeof proposalHref>[2],
+): string {
+  return `${proposalHref(sleeperLeagueId, proposal, context)}#trade-evaluation`;
 }
 
 /**

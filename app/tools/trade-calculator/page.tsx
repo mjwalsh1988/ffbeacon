@@ -9,7 +9,10 @@ import { loadSignalCheckSettings } from "@/lib/signal-check/settings";
 import { FFBEACON_SOURCE_SLUG, supportedFormats } from "@/lib/signal-check/format";
 import { resolveFormatSlug, resolveSourceSlug } from "@/lib/preferences";
 import { describeSource, getAvailableSources } from "@/lib/source";
-import { isSignedIn, loadSavedSleeperHandle } from "@/lib/sleeper-handle/resolve";
+import { isSignedIn, loadSavedSleeperHandle, signedInUserId } from "@/lib/sleeper-handle/resolve";
+import { resolveCalculatorLeague } from "@/lib/trade-builder/resolve-calculator-league";
+import { CalculatorLeaguePicker } from "@/components/trade-builder/calculator-league-picker";
+import { LeagueCheckBuilder } from "@/components/trade-builder/league-check-builder";
 import { loadOfferState, publicOffer } from "@/lib/commerce/offer";
 import { serializeJsonLd, webApplicationJsonLd } from "@/lib/json-ld";
 import type { FormatOption } from "./signal-check-builder";
@@ -68,7 +71,13 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function SignalCheckPage({
   searchParams,
 }: {
-  searchParams: Promise<{ format?: string; source?: string }>;
+  searchParams: Promise<{
+    format?: string;
+    source?: string;
+    league?: string | string[];
+    username?: string | string[];
+    user?: string | string[];
+  }>;
 }) {
   const params = await searchParams;
   const admin = createAdminClient();
@@ -137,7 +146,15 @@ export default async function SignalCheckPage({
   // Confirmed Discord members skip the invite: the hero button scrolls to the
   // builder and the bottom CTA points them at the rest of the toolkit.
   const isMember = await isDiscordMember();
-  const Workspace = openWorkspaceFor((await loadSiteLayout()).cockpit.oneBuilder);
+  const { oneBuilder } = (await loadSiteLayout()).cockpit;
+  const Workspace = openWorkspaceFor(oneBuilder);
+  // Null with the switch off: the league address parameters are then ignored.
+  const calculator = oneBuilder
+    ? await resolveCalculatorLeague(params, {
+        userId: await signedInUserId(cookieClient),
+        savedUsername,
+      })
+    : null;
 
   // The FAQPage block mirrors the written FAQ verbatim, built from the same
   // buildTradeCalculatorFaq(settings) the visible section renders, so the
@@ -222,16 +239,31 @@ export default async function SignalCheckPage({
                 readerSourceName={readerSourceName}
                 className="mb-6"
               />
-              <Workspace
-                formats={formats}
-                minLength={settings.autocompleteMinLength}
-                initialFormatSlug={initialFormatSlug}
-                initialFormatFromHeader={initialFormatFromHeader}
-                showImport={showImport}
-                signedIn={signedIn}
-                initialUsername={savedUsername}
-                reviewOffer={reviewOffer}
-              />
+              {calculator?.mode === "league" ? (
+                <LeagueCheckBuilder
+                  key={calculator.league.sleeperLeagueId}
+                  league={calculator.league}
+                  signedIn={calculator.signedIn}
+                  username={calculator.username}
+                  noLeagueHref={calculator.noLeagueHref}
+                />
+              ) : (
+                <Workspace
+                  formats={formats}
+                  minLength={settings.autocompleteMinLength}
+                  initialFormatSlug={initialFormatSlug}
+                  initialFormatFromHeader={initialFormatFromHeader}
+                  showImport={showImport}
+                  signedIn={signedIn}
+                  initialUsername={savedUsername}
+                  reviewOffer={reviewOffer}
+                />
+              )}
+              {calculator?.mode === "open" && (
+                <div className="mt-10 border-t border-line pt-6">
+                  <CalculatorLeaguePicker {...calculator.picker} headingLevel={3} />
+                </div>
+              )}
               </>
             )}
           </div>

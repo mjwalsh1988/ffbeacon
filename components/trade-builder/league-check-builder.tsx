@@ -1,0 +1,236 @@
+"use client";
+
+import { useId, useRef, useState } from "react";
+import type { Route } from "next";
+import Link from "next/link";
+import { Scale } from "lucide-react";
+import {
+  runLeagueSignalCheck,
+  type LeagueSignalCheckInput,
+  type LeagueSignalCheckResult,
+} from "@/app/tools/trade-calculator/league-actions";
+import { TradeResult } from "@/app/tools/trade-calculator/trade-result";
+import { Panel } from "@/components/dashboard-panel";
+import { ClosestMatchNote } from "@/components/faab/closest-match-note";
+import { trackEvent } from "@/lib/analytics";
+import type { CalculatorLeague } from "@/lib/trade-builder/load-calculator-league";
+import { BuilderLiveRegion } from "./builder-live-region";
+import { LeagueAnalysisNotice } from "./league-analysis-notice";
+import { LeagueTeamSelect } from "./league-team-select";
+import { LeagueTotals } from "./league-totals";
+import { tradeEvaluationHref } from "./league-trade-assets";
+import { LeagueTradeSides } from "./league-trade-sides";
+import { OpenResultLoading } from "./open-result-loading";
+import { ResultFrame } from "./result-frame";
+import { resultSentence } from "./result-sentence";
+import { RunBar } from "./run-bar";
+import { useLeagueTrade } from "./use-league-trade";
+
+const FAILED_MESSAGE = "Something went wrong analyzing that trade. Please try again.";
+
+type Checked = Extract<LeagueSignalCheckResult, { ok: true }>;
+
+/**
+ * The trade calculator with a league behind it: the league's two rosters, and
+ * the Signal Check report in the league's own format. The full league analysis
+ * stays in Trade Ideas, one link away.
+ *
+ * Render it with the league id as its key. Switching leagues must start over.
+ */
+export function LeagueCheckBuilder({
+  league,
+  signedIn,
+  username,
+  noLeagueHref,
+}: {
+  league: CalculatorLeague;
+  signedIn: boolean;
+  /** The Sleeper name the reader is known by, kept in links to the league. */
+  username: string | null;
+  /** Returns to the calculator with no league. */
+  noLeagueHref: string;
+}) {
+  const baseId = useId();
+  const [result, setResult] = useState<Checked | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
+  const resultRef = useRef<HTMLDivElement>(null);
+  // Bumped by every run and every change, so an answer that arrives after the
+  // trade moved on is dropped.
+  const latestRun = useRef(0);
+
+  const teamKnown = league.teams.some((t) => t.rosterId === league.myRosterId);
+  const trade = useLeagueTrade({
+    teams: league.teams,
+    myRosterId: teamKnown ? league.myRosterId : null,
+    onTradeChange: () => {
+      latestRun.current += 1;
+      setResult(null);
+      setChecking(false);
+    },
+  });
+  const { myTeam, proposal } = trade;
+  const canRun = proposal !== null && trade.incoming.length > 0 && trade.outgoing.length > 0;
+
+  async function runCheck() {
+    if (!proposal || !canRun || checking) return;
+    const run = ++latestRun.current;
+    setError(null);
+    setResult(null);
+    setChecking(true);
+    let res: LeagueSignalCheckResult;
+    try {
+      res = await runLeagueSignalCheck({
+        sleeperLeagueId: league.sleeperLeagueId,
+        myRosterId: proposal.myRosterId,
+        theirRosterId: proposal.theirRosterId,
+        // Every pick here came from the drawer, so it names its original owner.
+        outgoing: proposal.outgoing as LeagueSignalCheckInput["outgoing"],
+        incoming: proposal.incoming as LeagueSignalCheckInput["incoming"],
+      });
+    } catch {
+      res = { ok: false, error: FAILED_MESSAGE };
+    }
+    if (res.ok) trackEvent("tool_use", { tool: "signal_check" });
+    if (run !== latestRun.current) return;
+    setChecking(false);
+    if (!res.ok) {
+      setError(res.error);
+      return;
+    }
+    setResult(res);
+    // Move focus to the result for screen-reader users.
+    requestAnimationFrame(() => resultRef.current?.focus());
+  }
+
+  const { format } = league;
+  const noLeagueLink = (
+    <Link href={noLeagueHref as Route} className="ss-btn ss-btn-outline min-h-11">
+      No league<span className="sr-only">, build without a league</span>
+    </Link>
+  );
+
+  if (!format || league.teams.length < 2) {
+    return (
+      <Panel id="league-check" eyebrow="League" title={league.leagueName} action={noLeagueLink}>
+        <p role="status" className="text-base leading-relaxed text-ink">
+          {format
+            ? "We could not read the rosters in this league, so there is nothing to put on either side of a trade."
+            : "FF Beacon does not publish values for this league's format yet."}
+        </p>
+      </Panel>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <BuilderLiveRegion message={trade.announcement} />
+
+      <Panel
+        id="league-check"
+        eyebrow="League"
+        title={league.leagueName}
+        helper={`League scoring: ${format.closestMatch?.leagueFormatDisplay ?? format.display}. Player values from ${format.sourceDisplay}.`}
+        action={noLeagueLink}
+      >
+        <ClosestMatchNote
+          className="mb-6 text-base leading-normal text-ink-muted"
+          board={{
+            sourceDisplay: format.sourceDisplay,
+            formatDisplay: format.display,
+            closestMatch: format.closestMatch !== null,
+          }}
+        />
+
+        {!teamKnown && (
+          <div className="max-w-[420px]">
+            <LeagueTeamSelect
+              id={`${baseId}-my-team`}
+              label="Your team"
+              teams={league.teams}
+              value={myTeam?.rosterId ?? null}
+              placeholder="Choose your team"
+              onChange={trade.changeMyTeam}
+            />
+          </div>
+        )}
+
+        {myTeam === null ? (
+          <p className="mt-3 text-sm text-ink-muted">Choose your team to start the trade.</p>
+        ) : (
+          <>
+            <LeagueTradeSides trade={trade} canAddPicks={league.isDynasty && league.allowPicks} />
+
+            <div className="space-y-6">
+              <LeagueTotals valueIn={trade.valueIn} valueOut={trade.valueOut} />
+
+              <RunBar
+                hintId={`${baseId}-run-hint`}
+                hint={
+                  canRun
+                    ? "Ready to check. We weigh both sides with FF Beacon Values for this league's format."
+                    : "Add at least one asset to each side to run the check."
+                }
+                action={{
+                  kind: "button",
+                  label: checking ? "Checking..." : "Run Signal Check",
+                  icon: <Scale aria-hidden="true" className="h-4 w-4" />,
+                  onClick: runCheck,
+                  disabled: checking || !canRun,
+                  busy: checking,
+                }}
+              />
+            </div>
+          </>
+        )}
+      </Panel>
+
+      {error && (
+        <p role="alert" className="border border-flare-ink p-4 text-sm font-bold text-flare-ink">
+          {error}
+        </p>
+      )}
+
+      {/* A short summary of the result, since focus moves to the full one. */}
+      <BuilderLiveRegion
+        message={checking ? "Checking the trade." : result ? resultSentence(result.view) : ""}
+      />
+
+      <ResultFrame label="Signal Check result" ref={resultRef}>
+        {checking ? (
+          <OpenResultLoading />
+        ) : result ? (
+          <TradeResult
+            view={result.view}
+            shareUrl={null}
+            copied={false}
+            onCopy={() => {}}
+            assetMeta={result.assetMeta}
+          />
+        ) : null}
+      </ResultFrame>
+
+      {result &&
+        proposal &&
+        (signedIn ? (
+          <Link
+            href={
+              tradeEvaluationHref(league.sleeperLeagueId, proposal, {
+                searchedUsername: username,
+              }) as Route
+            }
+            className="ss-btn ss-btn-outline min-h-11"
+          >
+            See the full league analysis
+          </Link>
+        ) : (
+          <LeagueAnalysisNotice
+            sleeperLeagueId={league.sleeperLeagueId}
+            leagueName={league.leagueName}
+            proposal={proposal}
+            username={username}
+          />
+        ))}
+    </div>
+  );
+}

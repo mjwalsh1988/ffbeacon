@@ -36,6 +36,7 @@ import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
 import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
 import { getSleeperUser } from "@/lib/sleeper";
+import { isLookupUsername } from "@/lib/lookup-username";
 import { listMemberLeagues } from "@/lib/sleeper-leagues/list-member-leagues";
 import {
   SLEEPER_ID_PATTERN,
@@ -74,7 +75,6 @@ import type {
 } from "@/lib/faab/types";
 
 const PLAYER_ID_PATTERN = /^[A-Za-z0-9_-]{1,32}$/;
-const USERNAME_PATTERN = /^[A-Za-z0-9_.-]{1,64}$/;
 const NEEDS: NeedLevel[] = ["low", "medium", "high"];
 
 const UUID_PATTERN =
@@ -504,9 +504,7 @@ export async function connectSleeperLeagues(
     username = String(input.username ?? "").trim();
   }
 
-  // The dot is allowed because Sleeper handles may contain one, but a run of
-  // them would become a path segment in the Sleeper URL this is about to build.
-  if (!USERNAME_PATTERN.test(username) || username.includes("..")) {
+  if (!isLookupUsername(username)) {
     return {
       ok: false,
       error: "That does not look like a Sleeper username.",

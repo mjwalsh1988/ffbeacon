@@ -1,0 +1,173 @@
+"use server";
+
+import { z } from "zod";
+import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
+import {
+  analyzeManualTrade,
+  claimSignalCheckRunSlot,
+  SLOW_DOWN_MESSAGE,
+  UNREADABLE_TRADE_MESSAGE,
+} from "@/lib/signal-check/run-manual";
+import type { BuilderView } from "@/lib/signal-check/builder-view";
+import { pickAssetSchema, playerAssetSchema } from "@/lib/signal-check/rules/schema";
+import type { AnalysisInput, SideKey } from "@/lib/signal-check/types";
+import { loadCalculatorLeague, type CalculatorTeam } from "@/lib/trade-builder/load-calculator-league";
+import { MAX_BUILD_ASSETS_PER_SIDE } from "@/lib/trade-impact/proposal-url";
+import type { ResultAssetMeta, ResultAssetMetaBySide } from "./trade-result";
+
+/**
+ * Signal Check on a trade between two stored rosters.
+ *
+ * Open to everyone, so the order matters: read the shape, claim the loose entry
+ * slot, check every asset against the stored rosters, and only then spend a
+ * slot in the bucket runSignalCheck uses. A stale screen costs the reader
+ * nothing from the budget that matters. Values, names, format and pick slots
+ * all come from the stored league, never the request.
+ */
+
+const STALE_ROSTERS_MESSAGE =
+  "That trade no longer matches the league's rosters. Reload the page and rebuild it.";
+const NO_FORMAT_MESSAGE = "FF Beacon does not publish values for this league's format yet.";
+const FAILED_MESSAGE = "Something went wrong analyzing that trade. Please try again.";
+
+const rosterIdSchema = z.number().int().min(0).max(100_000);
+
+const assetSchema = z.discriminatedUnion("kind", [
+  playerAssetSchema,
+  pickAssetSchema
+    .pick({ kind: true, season: true, round: true })
+    .extend({
+      originalRosterId: rosterIdSchema,
+      // Accepted so the shared builder's assets can be sent as they are, and
+      // ignored: the slot is re-derived from the stored league.
+      pickPosition: z.enum(["early", "mid", "late", "unknown"]).optional(),
+    })
+    .strict(),
+]);
+
+const sideSchema = z.array(assetSchema).min(1).max(MAX_BUILD_ASSETS_PER_SIDE);
+
+const inputSchema = z
+  .object({
+    sleeperLeagueId: z.string().regex(/^[0-9]{1,32}$/),
+    myRosterId: rosterIdSchema,
+    theirRosterId: rosterIdSchema,
+    outgoing: sideSchema,
+    incoming: sideSchema,
+  })
+  .strict()
+  .refine((v) => v.myRosterId !== v.theirRosterId);
+
+export type LeagueSignalCheckInput = z.input<typeof inputSchema>;
+
+export type LeagueSignalCheckResult =
+  | {
+      ok: true;
+      /** Side A is what my team sends, side B what it receives. */
+      view: BuilderView;
+      /** This action never saves, so both are always null. */
+      shareId: string | null;
+      shareUrl: string | null;
+      /** One entry per asset, in the order of the view's assets. */
+      assetMeta: ResultAssetMetaBySide;
+      /** Side A is my team, side B the other one. */
+      teamNames: Record<SideKey, string>;
+    }
+  | { ok: false; error: string };
+
+/**
+ * Claimed before the league is read, so a well-formed request that names the
+ * wrong rosters cannot force unlimited reads. The same shape as
+ * claimTradeEntrySlot in lib/trade-impact/rate-limit.ts.
+ */
+function claimLeagueEntrySlot(): Promise<boolean> {
+  return claimRateLimitSlot({
+    bucket: "signal-check-league-entry",
+    max: 60,
+    windowSeconds: 60,
+  });
+}
+
+type ResolvedSide = { assets: AnalysisInput["sides"]["a"]; meta: ResultAssetMeta[] };
+
+/** Null when the team does not hold every asset, or one is named twice. */
+function resolveSide(
+  assets: z.output<typeof sideSchema>,
+  team: CalculatorTeam,
+): ResolvedSide | null {
+  const side: ResolvedSide = { assets: [], meta: [] };
+  const seen = new Set<unknown>();
+  for (const asset of assets) {
+    if (asset.kind === "player") {
+      const id = asset.playerId.toLowerCase();
+      const player = team.players.find((p) => p.playerId === id);
+      if (!player || seen.has(player)) return null;
+      seen.add(player);
+      side.assets.push({ kind: "player", playerId: player.playerId });
+      side.meta.push({ kind: "player", sleeperId: player.sleeperId, round: null });
+      continue;
+    }
+    const pick = team.picks.find(
+      (p) =>
+        p.season === asset.season &&
+        p.round === asset.round &&
+        p.originalRosterId === asset.originalRosterId,
+    );
+    if (!pick || seen.has(pick)) return null;
+    seen.add(pick);
+    side.assets.push({
+      kind: "pick",
+      season: pick.season,
+      round: pick.round,
+      ...(pick.pickPosition === "unknown"
+        ? {}
+        : { pickPosition: pick.pickPosition, slotEstimated: pick.positionEstimated }),
+    });
+    side.meta.push({ kind: "pick", sleeperId: null, round: pick.round });
+  }
+  return side;
+}
+
+export async function runLeagueSignalCheck(
+  raw: LeagueSignalCheckInput,
+): Promise<LeagueSignalCheckResult> {
+  const parsed = inputSchema.safeParse(raw);
+  if (!parsed.success) return { ok: false, error: UNREADABLE_TRADE_MESSAGE };
+  const input = parsed.data;
+
+  try {
+    if (!(await claimLeagueEntrySlot())) return { ok: false, error: SLOW_DOWN_MESSAGE };
+
+    const league = await loadCalculatorLeague(input.sleeperLeagueId);
+    if (!league) return { ok: false, error: STALE_ROSTERS_MESSAGE };
+    if (!league.format) return { ok: false, error: NO_FORMAT_MESSAGE };
+
+    const mine = league.teams.find((t) => t.rosterId === input.myRosterId);
+    const theirs = league.teams.find((t) => t.rosterId === input.theirRosterId);
+    const a = mine ? resolveSide(input.outgoing, mine) : null;
+    const b = theirs ? resolveSide(input.incoming, theirs) : null;
+    if (!mine || !theirs || !a || !b) return { ok: false, error: STALE_ROSTERS_MESSAGE };
+
+    if (!(await claimSignalCheckRunSlot())) return { ok: false, error: SLOW_DOWN_MESSAGE };
+
+    const result = await analyzeManualTrade(
+      { formatSlug: league.format.slug, sides: { a: a.assets, b: b.assets } },
+      null,
+    );
+    if (!result.ok) return result;
+
+    const teamNames = { a: mine.teamName, b: theirs.teamName };
+    return {
+      ...result,
+      view: {
+        ...result.view,
+        sides: result.view.sides.map((s) => ({ ...s, teamLabel: teamNames[s.side] })),
+      },
+      assetMeta: { a: a.meta, b: b.meta },
+      teamNames,
+    };
+  } catch (err) {
+    console.error("[signal-check league] analysis failed", err);
+    return { ok: false, error: FAILED_MESSAGE };
+  }
+}
