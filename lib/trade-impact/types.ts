@@ -22,7 +22,7 @@
 
 import type { PulsePosition } from "@/lib/power-pulse/types";
 import type { TeamStatusKey } from "@/lib/league-team-status";
-import type { SuggestionGrade } from "@/lib/trade-finder-grade";
+import type { GradeReport, SuggestionGrade } from "@/lib/trade-finder-grade";
 import type { TradeLeagueKind, TradeStrategy } from "@/lib/trade-finder/types";
 
 /** Where a pick sits in its round, as draft_pick_values buckets them. */
@@ -253,6 +253,8 @@ export type TradeImpact = {
   caveats: string[];
   /** Signal Check's second opinion on FF Beacon values. Null when unavailable. */
   grade: SuggestionGrade | null;
+  /** The full report `grade` was read from, passed through from the same grading run. */
+  gradeReport?: GradeReport | null;
   gaps: ImpactGaps;
   /** Remaining regular-season weeks the lineup figures cover. */
   weeksConsidered: number;
