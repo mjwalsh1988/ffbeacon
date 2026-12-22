@@ -36,10 +36,8 @@ import {
 import { EvaluationState } from "@/components/trade-ideas/evaluation-states";
 import { TradeVerdict } from "@/components/trade-ideas/trade-verdict";
 import { YourTeamPanel } from "@/components/trade-ideas/your-team-panel";
-import {
-  TradeBuilder,
-  type BuilderTeam,
-} from "@/components/trade-ideas/trade-builder";
+import type { BuilderTeam } from "@/components/trade-ideas/trade-builder";
+import { leagueBuilderFor } from "@/components/trade-builder/choose-trade-builder";
 import { loadTradeFinderLeague } from "@/lib/trade-finder-data";
 import { loadDeclinedKeys } from "@/lib/trade-finder-declines";
 import { findTrades } from "@/lib/trade-finder/engine";
@@ -1139,6 +1137,9 @@ async function BuildSection({
           },
         )}${strategyQuery(strategy)}#trade-evaluation`;
 
+  // Read here, after the rate limit gate, so the switch moves nothing ahead of it.
+  const Builder = leagueBuilderFor((await loadSiteLayout()).cockpit.oneBuilder);
+
   return (
     <div className="space-y-6">
       {/* THE BUILDER SITS ABOVE THE ANSWER.
@@ -1155,7 +1156,7 @@ async function BuildSection({
           state it had before the URL moved. The key makes the address the
           authority; the state it rebuilds is identical, because the address was
           written from it. */}
-      <TradeBuilder
+      <Builder
         key={`${decoded.proposal?.theirRosterId ?? "none"}|${proposalParams.in ?? ""}|${proposalParams.out ?? ""}`}
         sleeperLeagueId={sleeperLeagueId}
         linkUsername={linkUsername}
