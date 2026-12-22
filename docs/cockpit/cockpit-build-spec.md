@@ -2015,6 +2015,27 @@ what was done, and whether the owner has seen it.
   `lib/site-layout/settings.ts` is now `shape-3`, and the cached value still
   passes through `mergeSiteLayout` before any page reads it, so an object
   cached by older code reads `oneBuilder` as false; a new parse case pins that.
+- 2026-12-21, Stage 2B, session 2, CK-T252: where the code differs from the
+  CK-T250 inventory. The tests pin the code as it behaves.
+  - Open builder. (1) "Removed {n} draft pick(s) not valid in a redraft
+    format." is never announced: the count is read before React runs the
+    updater, so the picks are dropped and only "Format set to {display}." is
+    said. This looks like a defect. It is preserved in the shared builder and
+    reported to the owner, not fixed quietly. (2) A refused duplicate add also
+    clears the result. (3) Add, remove and a format change keep the error
+    alert; only Clear all or a new run clears it. (4) An outside press keeps
+    the highlighted option in the combobox.
+  - League builder. (1) The "Judge this trade as" nav is in the page's
+    BuildSection, not in `TradeBuilder`. (2) The builder takes
+    `initialProposal`, not with, in and out. (3) The Evaluate link never
+    carries `strategy`. (4) A stale row's remove button is named "Remove this
+    asset from what you send|receive". (5) Changing the team also announces
+    the totals sentence. (6) A stored pick with no original owner resolves to
+    the first pick of the same season and round. (7) `evaluateProposedTrade`
+    has no `decodeProposal` step: schema parse, sign-in check, same-team and
+    empty checks, the entry claim, `validateProposal` (which does the read),
+    the evaluation claim, then the evaluation. Its header comment says PUBLIC
+    although it requires sign in.
 
 ---
 
