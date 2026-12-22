@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { Route } from "next";
 import Link from "next/link";
 import { Scale } from "lucide-react";
@@ -15,6 +15,7 @@ import { ClosestMatchNote } from "@/components/faab/closest-match-note";
 import { trackEvent } from "@/lib/analytics";
 import type { CalculatorLeague } from "@/lib/trade-builder/load-calculator-league";
 import { BuilderLiveRegion } from "./builder-live-region";
+import { requestFocusHandoff, takeFocusHandoff } from "./focus-handoff";
 import { LeagueAnalysisNotice } from "./league-analysis-notice";
 import { LeagueTeamSelect } from "./league-team-select";
 import { LeagueTotals } from "./league-totals";
@@ -76,6 +77,17 @@ export function LeagueCheckBuilder({
   const { myTeam, proposal } = trade;
   const canRun = proposal !== null && trade.incoming.length > 0 && trade.outgoing.length > 0;
 
+  const staleId = `${baseId}-stale`;
+  // The panel heading takes focus when the picker brought the reader here, and
+  // carries the stale-rosters line so it is read with the league's name.
+  useEffect(() => {
+    const heading = document.getElementById("league-check-title");
+    if (!heading) return;
+    if (staleRosters) heading.setAttribute("aria-describedby", staleId);
+    else heading.removeAttribute("aria-describedby");
+    if (takeFocusHandoff("league")) heading.focus();
+  }, [staleRosters, staleId]);
+
   async function runCheck() {
     if (!proposal || !canRun || checking) return;
     const run = ++latestRun.current;
@@ -109,14 +121,27 @@ export function LeagueCheckBuilder({
 
   const { format } = league;
   const noLeagueLink = (
-    <Link href={noLeagueHref as Route} className="ss-btn ss-btn-outline min-h-11">
+    <Link
+      href={noLeagueHref as Route}
+      onClick={(e) => {
+        // A new tab leaves this page as it is, so there is nothing to focus.
+        if (!e.ctrlKey && !e.metaKey && !e.shiftKey) requestFocusHandoff("picker");
+      }}
+      className="ss-btn ss-btn-outline min-h-11"
+    >
       No league<span className="sr-only">, build without a league</span>
     </Link>
   );
 
   if (!format || league.teams.length < 2) {
     return (
-      <Panel id="league-check" eyebrow="League" title={league.leagueName} action={noLeagueLink}>
+      <Panel
+        id="league-check"
+        eyebrow="League"
+        title={league.leagueName}
+        action={noLeagueLink}
+        headingFocusable
+      >
         <p role="status" className="text-base leading-relaxed text-ink">
           {format
             ? "We could not read the rosters in this league, so there is nothing to put on either side of a trade."
@@ -128,12 +153,13 @@ export function LeagueCheckBuilder({
 
   return (
     <div className="space-y-6">
-      <BuilderLiveRegion message={trade.announcement} />
+      {/* Quiet while the drawer is open, which announces each change itself. */}
+      <BuilderLiveRegion message={trade.picker ? "" : trade.announcement} />
 
       {staleRosters && (
-        <p role="status" className="text-sm leading-relaxed text-ink-muted">
-          Sleeper could not be reached just now. These are the rosters we last stored for this
-          league, and they may be out of date.
+        <p id={staleId} className="text-sm leading-relaxed text-ink-muted">
+          The rosters could not be refreshed just now. These are the rosters we last stored for
+          this league, and they may be out of date.
         </p>
       )}
 
@@ -143,6 +169,7 @@ export function LeagueCheckBuilder({
         title={league.leagueName}
         helper={`League scoring: ${format.closestMatch?.leagueFormatDisplay ?? format.display}. Player values from ${format.sourceDisplay}.`}
         action={noLeagueLink}
+        headingFocusable
       >
         <ClosestMatchNote
           className="mb-6 text-base leading-normal text-ink-muted"
@@ -187,7 +214,7 @@ export function LeagueCheckBuilder({
                   label: checking ? "Checking..." : "Run Signal Check",
                   icon: <Scale aria-hidden="true" className="h-4 w-4" />,
                   onClick: runCheck,
-                  disabled: checking || !canRun,
+                  disabled: !checking && !canRun,
                   busy: checking,
                 }}
               />

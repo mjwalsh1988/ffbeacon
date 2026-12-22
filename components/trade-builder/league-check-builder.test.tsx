@@ -1,4 +1,8 @@
-import { FakeElement, FakeEvent } from "@/app/tools/trade-calculator/characterization-dom";
+import {
+  FakeElement,
+  FakeEvent,
+  fakeWindow,
+} from "@/app/tools/trade-calculator/characterization-dom";
 import { act, createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { runLeagueSignalCheck } from "@/app/tools/trade-calculator/league-actions";
@@ -20,6 +24,7 @@ import {
 import { trackEvent } from "@/lib/analytics";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 import type { CalculatorLeague } from "@/lib/trade-builder/load-calculator-league";
+import { requestFocusHandoff, takeFocusHandoff } from "./focus-handoff";
 import { LeagueCheckBuilder } from "./league-check-builder";
 
 vi.mock("@/app/tools/trade-calculator/league-actions", () => ({ runLeagueSignalCheck: vi.fn() }));
@@ -311,7 +316,12 @@ describe("LeagueCheckBuilder", () => {
     run.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)) as never);
     await click(runButton());
     expect(liveTexts()).toContain("Checking the trade.");
-    expect(byRole("button", "Checking...").disabled).toBe(true);
+    // Still focusable while busy, and a second press does nothing.
+    const busy = byRole("button", "Checking...");
+    expect(busy.disabled).toBe(false);
+    expect(busy.getAttribute("aria-disabled")).toBe("true");
+    await click(busy);
+    expect(run).toHaveBeenCalledTimes(1);
 
     await act(async () => answer(OK));
     await tick();
@@ -333,12 +343,13 @@ describe("LeagueCheckBuilder", () => {
 
   it("says when the stored rosters may be out of date, and only then", async () => {
     const line =
-      "Sleeper could not be reached just now. These are the rosters we last stored for this league, and they may be out of date.";
+      "The rosters could not be refreshed just now. These are the rosters we last stored for this league, and they may be out of date.";
     await render();
     expect(pageText()).not.toContain("could not be reached");
     await unmount();
     await render({ staleRosters: true });
-    expect(allByRole("status").map((el) => el.textContent)).toContain(line);
+    expect(description(tagged("H2")[0]!)).toBe(line);
+    expect(allByRole("status").map((el) => el.textContent)).not.toContain(line);
   });
 
   it("shows an error as an alert, a dropped connection included", async () => {
@@ -426,6 +437,79 @@ describe("LeagueCheckBuilder", () => {
     expect(next).toBe("/leagues/900/trade-ideas?mode=build&with=2&roster=1&username=beacon+mike");
     expect(safeRedirectPath(next, "/my-beacon")).toBe(next);
     expect(pageText()).toContain("This trade has too many pieces to carry through sign in");
+  });
+});
+
+describe("LeagueCheckBuilder focus and announcements", () => {
+  const store = new Map<string, string>();
+  beforeEach(() => {
+    vi.useFakeTimers();
+    store.clear();
+    Object.assign(fakeWindow, {
+      sessionStorage: {
+        getItem: (key: string) => store.get(key) ?? null,
+        setItem: (key: string, value: string) => void store.set(key, value),
+        removeItem: (key: string) => void store.delete(key),
+      },
+    });
+  });
+  afterEach(async () => {
+    await unmount();
+    vi.useRealTimers();
+    delete (fakeWindow as { sessionStorage?: unknown }).sessionStorage;
+  });
+
+  const remove = (name: string) => byRole("button", `Remove ${name} from what you send`);
+
+  it("moves focus to the next row, then the previous one, then the side heading", async () => {
+    await render();
+    await add("send", ["Alpha One", "Alpha 11", "Alpha 12"]);
+    await click(remove("Alpha 11"));
+    expect(active()).toBe(remove("Alpha 12"));
+    await click(remove("Alpha 12"));
+    expect(active()).toBe(remove("Alpha One"));
+    await click(remove("Alpha One"));
+    expect(active().textContent).toBe("You send");
+    expect(active().getAttribute("tabindex")).toBe("-1");
+  });
+
+  it("focuses the side heading when the drawer closes on a full side", async () => {
+    await render();
+    await add("send", ["Alpha One", ...[11, 12, 13, 14, 15].map((n) => `Alpha ${n}`)]);
+    expect(active().textContent).toBe("You send");
+  });
+
+  it("leaves the announcing to the drawer while it is open", async () => {
+    await render();
+    await click(allByRole("button").find((b) => accessibleName(b) === "Add player")!);
+    await click(byRole("button", "Add Alpha One to what you send"));
+    expect(liveTexts()).toEqual(["Alpha One added to what you send."]);
+    await click(byRole("button", "Close panel"));
+    expect(liveTexts()).toEqual([expect.stringMatching(/^Alpha One added to what you send\. You/)]);
+  });
+
+  it("says that changing the team clears what you receive", async () => {
+    await render();
+    expect(description(select("Trading with")!)).toBe(
+      "Changing the team clears what you receive.",
+    );
+  });
+
+  it("takes focus only when the picker asked for it", async () => {
+    await render();
+    expect(active()).not.toBe(tagged("H2")[0]);
+    await unmount();
+    requestFocusHandoff("league");
+    await render();
+    expect(active()).toBe(tagged("H2")[0]);
+    expect(store.size).toBe(0);
+  });
+
+  it("asks the picker to take focus from the No league link", async () => {
+    await render();
+    await click(link("No league, build without a league")!);
+    expect(takeFocusHandoff("league")).toBe(false);
+    expect(takeFocusHandoff("picker")).toBe(true);
   });
 });
 

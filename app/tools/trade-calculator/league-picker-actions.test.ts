@@ -65,11 +65,32 @@ describe("findCalculatorLeagues", () => {
     expect(getSleeperLeaguesOrNull).not.toHaveBeenCalled();
   });
 
+  // Sleeper's 2026 season is still the current one in January 2027.
+  it("asks for last year's season in January", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2027, 0, 15, 12));
+    try {
+      vi.mocked(listMemberLeagues).mockResolvedValue(list([league("1", "Alpha")]));
+      await findCalculatorLeagues({ username: "fan" });
+      expect(listMemberLeagues).toHaveBeenCalledWith({ sleeperUserId: "9", season: "2026" });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("names an unknown user", async () => {
     vi.mocked(getSleeperUser).mockResolvedValue(null);
     expect(await findCalculatorLeagues({ username: "fan" })).toMatchObject({
-      error: 'Sleeper has no user called "fan".',
+      error:
+        "We could not find a Sleeper user called fan. Check the spelling, or try again in a moment if Sleeper is slow.",
     });
+  });
+
+  it("uses the leagues the confirming request returns", async () => {
+    vi.mocked(listMemberLeagues).mockResolvedValue(list([]));
+    vi.mocked(getSleeperLeaguesOrNull).mockResolvedValue([league("1", "Alpha")] as never);
+    const result = await findCalculatorLeagues({ username: "fan" });
+    expect(result.ok && result.leagues.map((l) => l.name)).toEqual(["Alpha"]);
   });
 
   it("keeps an empty list apart from a failed request", async () => {

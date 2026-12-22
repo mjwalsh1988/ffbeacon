@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState, useTransition, type ComponentProps } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition, type ComponentProps } from "react";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { RotateCcw, Scale } from "lucide-react";
@@ -30,6 +30,7 @@ import { ResultFrame } from "./result-frame";
 import { resultSentence } from "./result-sentence";
 import { RunBar } from "./run-bar";
 import { SideGroup } from "./side-group";
+import { useFocusAfterRemove } from "./use-focus-after-remove";
 
 /**
  * The trade builder with no league behind it: any player, any pick, priced for
@@ -72,6 +73,17 @@ export function OpenTradeBuilder({
   const resultRef = useRef<HTMLDivElement>(null);
   // Monotonic counter for unique per-instance asset ids (React keys + removal).
   const instanceCounter = useRef(0);
+  const focusAfterRemove = useFocusAfterRemove(sides.a, sides.b);
+  // The run button is disabled while a check runs, which drops its focus.
+  // A check that fails has no result to move to, so focus goes back to it.
+  const checkFailed = useRef(false);
+  useEffect(() => {
+    if (isPending || !checkFailed.current) return;
+    checkFailed.current = false;
+    const current = document.activeElement;
+    if (current && current !== document.body) return;
+    document.querySelectorAll<HTMLElement>('[aria-describedby="run-bar-hint"]')[0]?.focus();
+  }, [isPending, error]);
 
   const activeFormat = useMemo(
     () => formats.find((f) => f.slug === formatSlug),
@@ -132,12 +144,21 @@ export function OpenTradeBuilder({
         setNotice(`${base.name} is already in this trade.`);
         return prev;
       }
-      setNotice(`${base.name} added to Side ${side.toUpperCase()}.`);
+      // A repeated pick would otherwise repeat the message, which is silent.
+      const letter = side.toUpperCase();
+      const copies = prev[side].filter((a) => a.key === base.key).length + 1;
+      setNotice(
+        `${base.name} added to Side ${letter}.${copies > 1 ? ` Side ${letter} now has ${copies} of this pick.` : ""}`,
+      );
       return { ...prev, [side]: [...prev[side], { ...base, id }] };
     });
   }
 
   function removeAsset(side: SideKey, id: string) {
+    focusAfterRemove(
+      `side-${side}-heading`,
+      sides[side].findIndex((a) => a.id === id),
+    );
     resetResult();
     setSides((prev) => {
       const removed = prev[side].find((a) => a.id === id);
@@ -151,6 +172,7 @@ export function OpenTradeBuilder({
     setSides({ a: [], b: [] });
     setError(null);
     setNotice("Trade cleared.");
+    focusAfterRemove("side-a-heading", 0);
   }
 
   function buildInput(): AnalysisInput {
@@ -187,6 +209,7 @@ export function OpenTradeBuilder({
           requestAnimationFrame(() => resultRef.current?.focus());
         }
       } else {
+        checkFailed.current = true;
         setError(res.error);
         resetResult();
       }
@@ -318,6 +341,7 @@ export function OpenTradeBuilder({
                     value={sideView?.assets[i]?.value?.toLocaleString() ?? null}
                     removeLabel={`Remove ${a.name} from ${name}`}
                     onRemove={() => removeAsset(side, a.id)}
+                    removeGroup={`side-${side}-heading`}
                   />
                 ))}
               </SideGroup>
@@ -347,8 +371,10 @@ export function OpenTradeBuilder({
         {result && !shareUrl && (
           <button
             type="button"
-            onClick={() => analyze(true)}
-            disabled={isPending}
+            onClick={() => {
+              if (!isPending) analyze(true);
+            }}
+            aria-disabled={isPending || undefined}
             className="ss-btn ss-btn-outline w-full sm:w-auto"
           >
             Create share link

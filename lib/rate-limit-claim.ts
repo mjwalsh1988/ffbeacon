@@ -40,17 +40,23 @@ export async function claimRateLimitSlot(params: {
   max: number;
   /** Window length in seconds. */
   windowSeconds: number;
+  /**
+   * Counts every caller together under this key in place of the actor, for a
+   * budget on the thing asked for. Built by the server from validated input.
+   */
+  sharedKey?: string;
 }): Promise<boolean> {
-  const { bucket, max, windowSeconds } = params;
+  const { bucket, max, windowSeconds, sharedKey } = params;
   try {
-    const requestHeaders = await headers();
-    const actorKey = await resolveRateLimitActorKey(
-      new Request(`https://ffbeacon.internal/${bucket}`, { headers: requestHeaders }),
-    );
+    const key =
+      sharedKey ??
+      (await resolveRateLimitActorKey(
+        new Request(`https://ffbeacon.internal/${bucket}`, { headers: await headers() }),
+      ));
     const admin = createAdminClient();
     const { data, error } = await admin.rpc("try_claim_rate_limit" as never, {
       p_bucket: bucket,
-      p_key: actorKey,
+      p_key: key,
       p_max_requests: max,
       p_window_seconds: windowSeconds,
     } as never);

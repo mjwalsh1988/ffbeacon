@@ -10,6 +10,7 @@ import {
 import { LeagueChoiceList } from "@/components/league-choice-list";
 import { SleeperUsernameForm } from "@/components/sleeper-handle/sleeper-username-form";
 import { useStepScroll } from "@/lib/use-step-scroll";
+import { requestFocusHandoff, takeFocusHandoff } from "./focus-handoff";
 
 type Found = {
   /** Counts successful lookups, so each new list takes focus again. */
@@ -52,12 +53,16 @@ export function CalculatorLeaguePicker({
 
   useStepScroll(found ? found.lookup : null, { id: listHeadingId });
 
+  // The alert reads the error. Focus goes to the input it describes, so it is
+  // not read a second time as the focused element.
   useEffect(() => {
-    const alert = lookupError ? document.getElementById(`${ids}-connect-error`) : null;
-    if (!alert) return;
-    alert.setAttribute("tabindex", "-1");
-    alert.focus();
+    if (lookupError) document.getElementById(`${ids}-username`)?.focus();
   }, [ids, lookupError]);
+
+  // "No league" brought the reader back here.
+  useEffect(() => {
+    if (takeFocusHandoff("picker")) document.getElementById(headingId)?.focus();
+  }, [headingId]);
 
   function find() {
     const typed = username.trim();
@@ -93,6 +98,7 @@ export function CalculatorLeaguePicker({
       } catch {
         // The same as a refused sync.
       }
+      requestFocusHandoff("league");
       router.push(
         `/tools/trade-calculator?league=${encodeURIComponent(selected.sleeperLeagueId)}&username=${encodeURIComponent(found.username)}&user=${encodeURIComponent(found.sleeperUserId)}${synced ? "" : "&sync=failed"}`,
       );
@@ -102,7 +108,7 @@ export function CalculatorLeaguePicker({
   return (
     <section aria-labelledby={headingId} className="space-y-4">
       <div>
-        <Heading id={headingId} className="ss-display text-[34px] text-ink">
+        <Heading id={headingId} tabIndex={-1} className="ss-display text-[34px] text-ink">
           Trade inside your league
         </Heading>
         <p className="mt-2 text-base leading-normal text-ink-muted">

@@ -11,7 +11,8 @@ export type RunBarAction =
       icon?: ReactNode;
       onClick?: () => void;
       disabled?: boolean;
-      /** Swaps the icon for a spinner. The caller also changes the label. */
+      /** Swaps the icon for a spinner and ignores presses, keeping focus on the
+       * button. The caller also changes the label. */
       busy?: boolean;
     }
   | { kind: "link"; label: string; icon?: ReactNode; href: string };
@@ -51,8 +52,9 @@ export function RunBar({ action, hintId, hint, children }: RunBarProps) {
         ) : (
           <button
             type="button"
-            onClick={action.onClick}
+            onClick={action.busy ? undefined : action.onClick}
             disabled={action.disabled}
+            aria-disabled={action.busy || undefined}
             aria-describedby={hintId}
             className="ss-btn w-full sm:w-auto"
           >

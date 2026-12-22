@@ -3,7 +3,6 @@
 import { z } from "zod";
 import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
 import {
-  analyzeManualTrade,
   claimSignalCheckRunSlot,
   SLOW_DOWN_MESSAGE,
   UNREADABLE_TRADE_MESSAGE,
@@ -11,6 +10,7 @@ import {
 import type { BuilderView } from "@/lib/signal-check/builder-view";
 import { pickAssetSchema, playerAssetSchema } from "@/lib/signal-check/rules/schema";
 import type { AnalysisInput, SideKey } from "@/lib/signal-check/types";
+import { analyzeLeagueTrade } from "@/lib/trade-builder/analyze-league-trade";
 import { loadCalculatorLeague, type CalculatorTeam } from "@/lib/trade-builder/load-calculator-league";
 import { MAX_BUILD_ASSETS_PER_SIDE } from "@/lib/trade-impact/proposal-url";
 import type { ResultAssetMeta, ResultAssetMetaBySide } from "./trade-result";
@@ -92,6 +92,19 @@ function claimLeagueEntrySlot(): Promise<boolean> {
   });
 }
 
+/**
+ * One league's loads, all callers together: the actor meter alone lets many
+ * addresses each force 60 loads of it a minute.
+ */
+function claimLeagueLoadSlot(sleeperLeagueId: string): Promise<boolean> {
+  return claimRateLimitSlot({
+    bucket: "signal-check-league-load",
+    max: 120,
+    windowSeconds: 60,
+    sharedKey: `league:${sleeperLeagueId}`,
+  });
+}
+
 type ResolvedSide = { assets: AnalysisInput["sides"]["a"]; meta: ResultAssetMeta[] };
 
 /** Null when the team does not hold every asset, or one is named twice. */
@@ -141,6 +154,9 @@ export async function runLeagueSignalCheck(
 
   try {
     if (!(await claimLeagueEntrySlot())) return { ok: false, error: SLOW_DOWN_MESSAGE };
+    if (!(await claimLeagueLoadSlot(input.sleeperLeagueId))) {
+      return { ok: false, error: SLOW_DOWN_MESSAGE };
+    }
 
     const league = await loadCalculatorLeague(input.sleeperLeagueId);
     if (!league) return { ok: false, error: STALE_ROSTERS_MESSAGE };
@@ -155,21 +171,18 @@ export async function runLeagueSignalCheck(
 
     if (!(await claimSignalCheckRunSlot())) return { ok: false, error: SLOW_DOWN_MESSAGE };
 
-    const result = await analyzeManualTrade(
-      { formatSlug: league.format.slug, sides: { a: a.assets, b: b.assets } },
-      null,
-    );
+    const result = await analyzeLeagueTrade({
+      formatSlug: league.format.slug,
+      sides: { a: a.assets, b: b.assets },
+    });
     if (!result.ok) return result;
 
-    const teamNames = { a: mine.teamName, b: theirs.teamName };
+    // The view's sides keep no team label: the verdict is written as Side A and
+    // Side B, and teamNames says which is which, as on Trade Ideas.
     return {
       ...result,
-      view: {
-        ...result.view,
-        sides: result.view.sides.map((s) => ({ ...s, teamLabel: teamNames[s.side] })),
-      },
       assetMeta: { a: a.meta, b: b.meta },
-      teamNames,
+      teamNames: { a: mine.teamName, b: theirs.teamName },
     };
   } catch (err) {
     console.error("[signal-check league] analysis failed", err);

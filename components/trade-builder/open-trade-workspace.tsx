@@ -113,7 +113,7 @@ export function OpenTradeWorkspace({
           ref={importRegionRef}
           tabIndex={-1}
           hidden={mode !== "import"}
-          className="scroll-mt-24 outline-none"
+          className="scroll-mt-24"
         >
           <SleeperImportPanel
             signedIn={signedIn}

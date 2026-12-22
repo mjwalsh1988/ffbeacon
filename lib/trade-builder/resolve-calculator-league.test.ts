@@ -75,8 +75,15 @@ vi.mock("./load-calculator-league", async (importOriginal) => {
 
 import { resolveCalculatorLeague } from "./resolve-calculator-league";
 
-const GUEST = { userId: null };
-const MEMBER = { userId: "u1", savedUsername: "saved_name" };
+/** Each claim, and how many league reads had happened when it was made. */
+const claims: Array<{ id: string; readsBefore: number }> = [];
+let refuse = false;
+const allowLeague = async (id: string) => {
+  claims.push({ id, readsBefore: loader.asked.length });
+  return !refuse;
+};
+const GUEST = { userId: null, allowLeague };
+const MEMBER = { userId: "u1", savedUsername: "saved_name", allowLeague };
 const NOT_STORED =
   "That league is not loaded yet. Enter a Sleeper username and choose it to load it.";
 
@@ -87,6 +94,8 @@ beforeEach(() => {
   db.stored = ["900", "901"];
   db.failing = false;
   db.reads.length = 0;
+  claims.length = 0;
+  refuse = false;
 });
 
 describe("resolveCalculatorLeague", () => {
@@ -201,6 +210,34 @@ describe("resolveCalculatorLeague", () => {
     expect(loader.asked).toEqual([
       ["900", { username: null, sleeperUserId: null, userId: null }],
     ]);
+  });
+
+  it.each([
+    ["named in the address", { league: "900" }, GUEST],
+    ["the member's current league", {}, MEMBER],
+  ])("reads no league %s when the gate refuses", async (_name, params, reader) => {
+    db.current = "901";
+    refuse = true;
+    expect(await resolveCalculatorLeague(params, reader)).toMatchObject({
+      mode: "open",
+      picker: { notice: "League mode is busy right now. Try again in a minute." },
+    });
+    expect(claims).toHaveLength(1);
+    expect(loader.asked).toEqual([]);
+  });
+
+  it("claims once, before the league is read", async () => {
+    await resolveCalculatorLeague({ league: "900" }, GUEST);
+    expect(claims).toEqual([{ id: "900", readsBefore: 0 }]);
+    expect(loader.asked).toHaveLength(1);
+  });
+
+  it("claims nothing when no league is about to load", async () => {
+    await resolveCalculatorLeague({}, GUEST);
+    await resolveCalculatorLeague({ league: "none" }, MEMBER);
+    await resolveCalculatorLeague({ league: "9,0" }, GUEST);
+    await resolveCalculatorLeague({}, MEMBER);
+    expect(claims).toEqual([]);
   });
 
   it("makes no Sleeper request on any path", async () => {

@@ -15,10 +15,23 @@ import { loadLeagueTeamCards, type TeamCardData } from "@/lib/league-view-data";
 import { idpEnabledFrom } from "@/lib/power-pulse/default-settings";
 import { idpReadsFor } from "@/lib/power-pulse/idp-reads";
 import { loadPowerPulseSettings } from "@/lib/power-pulse/settings";
-import { FFBEACON_SOURCE_SLUG, PICK_FALLBACK_SOURCE_SLUG } from "@/lib/signal-check/format";
+import {
+  FFBEACON_SOURCE_SLUG,
+  PICK_FALLBACK_SOURCE_SLUG,
+  resolveFormat,
+  supportedFormatCandidates,
+} from "@/lib/signal-check/format";
+import { loadSignalCheckSettings } from "@/lib/signal-check/settings";
+import type { ResolvedFormat } from "@/lib/signal-check/types";
 import { isDefender } from "@/lib/site";
 import type { SleeperLeague } from "@/lib/sleeper";
 import { loadSleeperHandleForUser } from "@/lib/sleeper-handle/resolve";
+import type { SavedSleeperHandle } from "@/lib/sleeper-handle/types";
+import {
+  deriveLeagueFormat,
+  mapToFormatSlug,
+  pickClosestSupportedFormat,
+} from "@/lib/sleeper-to-format";
 import { createAdminClient, createCachedReadClient, createClient } from "@/lib/supabase/server";
 import { formatTeamLabel } from "@/lib/team-label";
 import { formatPickLabel } from "@/lib/trade-ideas/pick-label";
@@ -32,6 +45,10 @@ import { formatPickLabel } from "@/lib/trade-ideas/pick-label";
  *
  * The board is the league's own format on FF Beacon values, the source Signal
  * Check prices on, so the running totals and the verdict agree.
+ *
+ * It offers the same players and picks as the Trade Ideas builder
+ * (app/leagues/[league_id]/trade-ideas/page.tsx), so a trade built here still
+ * reads there.
  *
  * Throws on a failed read. Null means only "this league is not stored".
  */
@@ -77,6 +94,8 @@ export type CalculatorReader = {
   sleeperUserId?: string | null;
   /** The signed-in reader's own account id, from the session and never the request. */
   userId?: string | null;
+  /** That account's saved handle if the caller has read it. Left out, it is read here. */
+  savedHandle?: SavedSleeperHandle | null;
 };
 
 const PICK_POSITIONS = ["early", "mid", "late"] as const;
@@ -117,7 +136,10 @@ async function findMyRosterId(
     return matchViewerRoster(cards, reader.username, null, reader.sleeperUserId);
   }
   if (!reader.userId) return null;
-  const saved = await loadSleeperHandleForUser(admin, reader.userId);
+  const saved =
+    reader.savedHandle === undefined
+      ? await loadSleeperHandleForUser(admin, reader.userId)
+      : reader.savedHandle;
   if (!saved) return null;
   // Stored members carry a display name and a saved handle is a username, so
   // both are tried when no id settles it.
@@ -125,6 +147,24 @@ async function findMyRosterId(
     matchViewerRoster(cards, saved.username, null, saved.sleeperUserId) ??
     matchViewerRoster(cards, saved.displayName, null)
   );
+}
+
+/**
+ * The board lib/trade-finder-grade.ts grades this league on: its exact format
+ * when FF Beacon prices it, else the closest one an admin has not disabled.
+ */
+async function resolveGradeFormat(
+  admin: ReturnType<typeof createAdminClient>,
+  sleeperLeague: SleeperLeague,
+): Promise<ResolvedFormat | null> {
+  const derived = deriveLeagueFormat(sleeperLeague);
+  const exactSlug = mapToFormatSlug(derived);
+  const exact = exactSlug ? await resolveFormat(admin, exactSlug) : null;
+  if (exact) return exact;
+  const settings = await loadSignalCheckSettings(admin);
+  const candidates = await supportedFormatCandidates(admin, settings);
+  const closest = pickClosestSupportedFormat(derived, candidates);
+  return closest ? resolveFormat(admin, closest.slug) : null;
 }
 
 export async function loadCalculatorLeague(
@@ -140,11 +180,8 @@ export async function loadCalculatorLeague(
   if (error) throw new Error(`calculator league: league read failed: ${error.message}`);
   if (!league) return null;
 
-  const context = await resolveLeagueContext(
-    supabase,
-    (league.metadata ?? {}) as unknown as SleeperLeague,
-    FFBEACON_SOURCE_SLUG,
-  );
+  const sleeperLeague = (league.metadata ?? {}) as unknown as SleeperLeague;
+  const context = await resolveLeagueContext(supabase, sleeperLeague, FFBEACON_SOURCE_SLUG);
   const isDynasty = context.derived.league_type === "dynasty";
   const base = {
     sleeperLeagueId: league.sleeper_league_id,
@@ -152,29 +189,26 @@ export async function loadCalculatorLeague(
     isDynasty,
     allowPicks: isDynasty,
   };
+  const noBoard = { ...base, format: null, acceptsDefenders: false, teams: [], myRosterId: null };
   // The resolver falls to another source when FF Beacon is switched off. Signal
   // Check does not, so that board would disagree with the verdict.
-  if (
-    context.coverage === "none" ||
-    !context.formatConfigId ||
-    context.sourceSlug !== FFBEACON_SOURCE_SLUG
-  ) {
-    return { ...base, format: null, acceptsDefenders: false, teams: [], myRosterId: null };
-  }
+  if (context.coverage === "none" || context.sourceSlug !== FFBEACON_SOURCE_SLUG) return noBoard;
 
   const admin = createAdminClient();
+  const format = await resolveGradeFormat(admin, sleeperLeague);
+  if (!format) return noBoard;
   const [cards, pickValues, pickPositions, pulseSettings] = await Promise.all([
     loadLeagueTeamCards(
       supabase,
       league.id,
-      context.formatConfigId,
+      format.configId,
       context.sourceSlug,
       league.season != null ? String(league.season) : null,
       league.status ?? null,
       isDynasty,
     ),
     isDynasty
-      ? loadBoardPickValues(context.formatConfigId)
+      ? loadBoardPickValues(format.configId)
       : Promise.resolve<Record<string, number>>({}),
     isDynasty ? buildPickPositionResolver(supabase, league.id) : NO_PICK_POSITIONS,
     loadPowerPulseSettings(admin),
@@ -205,11 +239,11 @@ export async function loadCalculatorLeague(
           projPoints: null,
         };
       })
-      .filter((p) => !p.noValue || acceptsDefenders || !isDefender(p.position));
+      .filter((p) => !p.noValue || (acceptsDefenders && isDefender(p.position)));
 
     // The same placing and pricing rule as lib/trade-finder-data.ts: a stored
     // position, then the league's draft order or projected finish, then "mid".
-    const picks = (isDynasty ? card.draftPicks : []).map((pick): BuilderPick => {
+    const allPicks = (isDynasty ? card.draftPicks : []).map((pick): BuilderPick => {
       const season = Number(pick.season);
       const round = Number(pick.round);
       const originalRosterId = Number(pick.original_roster_id);
@@ -239,6 +273,8 @@ export async function loadCalculatorLeague(
         ...(priced ? {} : { noValue: true }),
       };
     });
+    // No source prices round 5 or later, so those stay with no value.
+    const picks = allPicks.filter((p) => !p.noValue || p.round >= 5);
 
     return {
       rosterId: card.sleeperRosterId,
@@ -256,8 +292,8 @@ export async function loadCalculatorLeague(
   return {
     ...base,
     format: {
-      slug: context.formatSlug,
-      display: context.formatDisplay,
+      slug: format.slug,
+      display: format.display,
       sourceDisplay: context.sourceDisplay,
       closestMatch: context.fallback
         ? { leagueFormatDisplay: context.fallback.derivedDisplay }

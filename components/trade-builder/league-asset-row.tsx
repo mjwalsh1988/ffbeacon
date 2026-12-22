@@ -13,11 +13,13 @@ export function LeagueAssetRow({
   asset,
   found,
   onRemove,
+  removeGroup,
 }: {
   side: LeagueSide;
   asset: BuildAsset;
   found: BuilderPlayer | BuilderPick | null;
   onRemove: () => void;
+  removeGroup: string;
 }) {
   const sideWords = side === "in" ? "what you receive" : "what you send";
 
@@ -37,6 +39,7 @@ export function LeagueAssetRow({
         ]}
         removeLabel={`Remove this asset from ${sideWords}`}
         onRemove={onRemove}
+        removeGroup={removeGroup}
       />
     );
   }
@@ -54,6 +57,7 @@ export function LeagueAssetRow({
         }
         removeLabel={`Remove ${found.label} from ${sideWords}`}
         onRemove={onRemove}
+        removeGroup={removeGroup}
       />
     );
   }
@@ -72,6 +76,7 @@ export function LeagueAssetRow({
       detail={`${identity ? `${identity}. ` : ""}${figures}`}
       removeLabel={`Remove ${found.name} from ${sideWords}`}
       onRemove={onRemove}
+      removeGroup={removeGroup}
     />
   );
 }

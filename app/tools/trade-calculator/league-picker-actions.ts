@@ -10,9 +10,9 @@
  * budget.
  */
 
-import { seasonOptions } from "@/app/tools/faab/season-options";
 import { categorizeLeague, type LeagueCategoryKey } from "@/lib/league-category";
 import { isLookupUsername } from "@/lib/lookup-username";
+import { currentNflSeason } from "@/lib/nfl-season";
 import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
 import { getSleeperLeaguesOrNull, getSleeperUser } from "@/lib/sleeper";
 import { listMemberLeagues } from "@/lib/sleeper-leagues/list-member-leagues";
@@ -78,28 +78,35 @@ export async function findCalculatorLeagues(input: {
   if (!sleeperUserId) {
     return {
       ok: false,
-      error: `Sleeper has no user called "${username}".`,
+      // Sleeper's lookup answers null for a failure too, so this must be true
+      // of both.
+      error: `We could not find a Sleeper user called ${username}. Check the spelling, or try again in a moment if Sleeper is slow.`,
       reason: "unknown-user",
     };
   }
 
-  const season = seasonOptions()[0]!;
-  const { leagues } = await listMemberLeagues({ sleeperUserId, season });
+  // Not the calendar year: from January it is still last year's season.
+  const season = currentNflSeason();
+  let { leagues } = await listMemberLeagues({ sleeperUserId, season });
   if (leagues.length === 0) {
     // The shared list reads a failed request as no leagues. Ask once more, only
     // on this path, so a failure is never reported as an empty account.
-    if ((await getSleeperLeaguesOrNull(sleeperUserId, season)) === null) {
+    const retry = await getSleeperLeaguesOrNull(sleeperUserId, season);
+    if (retry === null) {
       return {
         ok: false,
         error: "Sleeper did not answer, so we could not load those leagues. Try again in a moment.",
         reason: "lookup-failed",
       };
     }
-    return {
-      ok: false,
-      error: `No ${season} leagues found for ${username}.`,
-      reason: "no-leagues",
-    };
+    if (retry.length === 0) {
+      return {
+        ok: false,
+        error: `No ${season} leagues found for ${username}.`,
+        reason: "no-leagues",
+      };
+    }
+    leagues = retry;
   }
 
   return {

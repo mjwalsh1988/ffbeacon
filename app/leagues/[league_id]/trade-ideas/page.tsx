@@ -37,7 +37,7 @@ import { EvaluationState } from "@/components/trade-ideas/evaluation-states";
 import { TradeVerdict } from "@/components/trade-ideas/trade-verdict";
 import { YourTeamPanel } from "@/components/trade-ideas/your-team-panel";
 import type { BuilderTeam } from "@/components/trade-ideas/trade-builder";
-import { leagueBuilderFor } from "@/components/trade-builder/choose-trade-builder";
+import { leagueBuilderFor } from "@/components/trade-builder/choose-league-builder";
 import { LeagueSignalReport } from "@/components/trade-builder/league-signal-report";
 import { loadTradeFinderLeague } from "@/lib/trade-finder-data";
 import { loadDeclinedKeys } from "@/lib/trade-finder-declines";

@@ -7,6 +7,7 @@ export function LeagueTeamSelect({
   teams,
   value,
   placeholder,
+  hint,
   onChange,
 }: {
   id: string;
@@ -15,6 +16,8 @@ export function LeagueTeamSelect({
   /** Null shows the placeholder. */
   value: number | null;
   placeholder?: string;
+  /** A line under the select, tied to it as its description. */
+  hint?: string;
   onChange: (rosterId: number) => void;
 }) {
   return (
@@ -27,6 +30,7 @@ export function LeagueTeamSelect({
         value={value ?? ""}
         onChange={(e) => onChange(Number.parseInt(e.target.value, 10))}
         className="ss-field"
+        aria-describedby={hint ? `${id}-hint` : undefined}
       >
         {value === null && (
           <option value="" disabled>
@@ -40,6 +44,11 @@ export function LeagueTeamSelect({
           </option>
         ))}
       </select>
+      {hint && (
+        <p id={`${id}-hint`} className="mt-1 text-xs text-ink-muted">
+          {hint}
+        </p>
+      )}
     </>
   );
 }

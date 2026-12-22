@@ -22,6 +22,8 @@ export interface AssetRowProps {
    * be told apart in a list. Starts with the visible word, "Remove". */
   removeLabel: string;
   onRemove: () => void;
+  /** The side's heading id, so focus can find the next row after a removal. */
+  removeGroup?: string;
 }
 
 /** One asset on one side of a trade. Renders a list item, for SideGroup. */
@@ -33,6 +35,7 @@ export function AssetRow({
   notes,
   removeLabel,
   onRemove,
+  removeGroup,
 }: AssetRowProps) {
   return (
     <li className="flex min-h-14 items-center gap-3 border-b border-line-soft py-2 last:border-b-0">
@@ -59,6 +62,7 @@ export function AssetRow({
         type="button"
         onClick={onRemove}
         aria-label={removeLabel}
+        data-remove-group={removeGroup}
         className="ss-btn ss-btn-outline ss-btn-sm shrink-0"
       >
         Remove

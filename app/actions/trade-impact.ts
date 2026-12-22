@@ -153,6 +153,9 @@ export async function evaluateProposedTrade(raw: unknown): Promise<EvaluateTrade
       strategy: input.strategy ?? null,
     });
     if (!result.ok) return { ok: false, error: result.error };
+    // The full report is for the server-rendered Trade Ideas page only.
+    // Nothing that calls this action reads it.
+    delete result.impact.gradeReport;
     return { ok: true, impact: result.impact };
   } catch (err) {
     console.error("[trade-impact] evaluation failed", err);

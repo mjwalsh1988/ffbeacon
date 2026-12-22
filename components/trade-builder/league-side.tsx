@@ -88,6 +88,7 @@ export function LeagueSide({
             side={side}
             asset={asset}
             found={found}
+            removeGroup={headingId}
             onRemove={() => onRemove(key, label)}
           />
         );

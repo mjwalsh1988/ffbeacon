@@ -71,6 +71,7 @@ export function SideGroup({
       <div className="flex items-baseline justify-between gap-2">
         <h3
           id={headingId}
+          tabIndex={-1}
           className={`ss-display flex items-center gap-2 text-[22px] sm:text-[24px] ${TONE_CLASS[tone]}`}
         >
           {marker && (

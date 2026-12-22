@@ -23,7 +23,7 @@ export function ResultFrame({ label, ref, id, children }: ResultFrameProps) {
       tabIndex={-1}
       role="region"
       aria-label={label}
-      className="scroll-mt-24 outline-none"
+      className="scroll-mt-24"
     >
       {children}
     </div>

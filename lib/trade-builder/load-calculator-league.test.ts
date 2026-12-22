@@ -82,6 +82,11 @@ vi.mock("@/lib/power-pulse/settings", () => ({
   loadPowerPulseSettings: async () => ({ idp: { enabled: idp.enabled } }),
 }));
 
+const signal = vi.hoisted(() => ({ disabled: [] as string[] }));
+vi.mock("@/lib/signal-check/settings", () => ({
+  loadSignalCheckSettings: async () => ({ disabledFormatSlugs: signal.disabled }),
+}));
+
 import type { BuilderTeam } from "@/components/trade-ideas/trade-builder";
 import { loadCalculatorLeague } from "./load-calculator-league";
 
@@ -95,6 +100,20 @@ function player(id: string, position: string) {
     team: "BUF",
     birthDate: null,
     yearsExperience: null,
+  };
+}
+
+function formatRow(id: string, slug: string, display: string, superflex: boolean, order: number) {
+  return {
+    id,
+    slug,
+    display_name: display,
+    league_type: "dynasty",
+    scoring_type: "ppr",
+    is_superflex: superflex,
+    te_premium_bonus: 0,
+    is_active: true,
+    display_order: order,
   };
 }
 
@@ -115,6 +134,7 @@ beforeEach(() => {
   sleeperCalls.length = 0;
   db.failing = "";
   idp.enabled = false;
+  signal.disabled = [];
   format.context = {
     formatSlug: "dynasty-ppr-sflex",
     formatDisplay: "Dynasty PPR Superflex",
@@ -141,9 +161,18 @@ beforeEach(() => {
         season: 2026,
         status: "in_season",
         roster_positions: ["QB", "LB"],
-        metadata: {},
+        metadata: {
+          settings: { type: 2 },
+          scoring_settings: { rec: 1 },
+          roster_positions: ["QB", "SUPER_FLEX"],
+        },
       },
     ],
+    format_configs: [
+      formatRow("fc1", "dynasty-ppr-sflex", "Dynasty PPR Superflex", true, 1),
+      formatRow("fc2", "dynasty-ppr-std", "Dynasty PPR", false, 2),
+    ],
+    source_registry: [{ slug: "ffbeacon", supported_format_slugs: null }],
     rosters: [
       {
         id: "r1",
@@ -217,10 +246,13 @@ describe("loadCalculatorLeague", () => {
     await expect(loadCalculatorLeague("900")).rejects.toThrow("timed out");
   });
 
-  it("marks an unpriced player and an unpriced pick as having no value", async () => {
+  // The same assets the Trade Ideas builder offers.
+  it("leaves out an unpriced player and an unpriced pick before round 5", async () => {
+    db.tables.draft_pick_values = [];
     const [team] = (await loadCalculatorLeague("900"))!.teams;
-    expect(team.players.find((p) => p.playerId === "p2")).toMatchObject({ noValue: true });
-    expect(team.picks.find((p) => p.round === 5)).toMatchObject({ noValue: true });
+    expect(team.players.map((p) => p.playerId)).toEqual(["p1"]);
+    expect(team.picks.map((p) => p.round)).toEqual([5]);
+    expect(team.picks[0]).toMatchObject({ noValue: true });
   });
 
   it("keeps two same-round picks apart by original owner", async () => {
@@ -241,9 +273,9 @@ describe("loadCalculatorLeague", () => {
 
   it("offers an unpriced defender only when the league accepts defenders", async () => {
     const ids = async () => (await loadCalculatorLeague("900"))!.teams[0].players.map((p) => p.playerId);
-    expect(await ids()).toEqual(["p1", "p2"]);
+    expect(await ids()).toEqual(["p1"]);
     idp.enabled = true;
-    expect(await ids()).toEqual(["p1", "p2", "p3"]);
+    expect(await ids()).toEqual(["p1", "p3"]);
     expect((await loadCalculatorLeague("900"))!.acceptsDefenders).toBe(true);
   });
 
@@ -259,6 +291,20 @@ describe("loadCalculatorLeague", () => {
     expect((await loadCalculatorLeague("900"))!.format!.closestMatch).toEqual({
       leagueFormatDisplay: "Dynasty Half PPR",
     });
+  });
+
+  // lib/trade-finder-grade.ts: the exact board, else the closest one not disabled.
+  it("skips a disabled board when the league's own is not priced", async () => {
+    (db.tables.format_configs as Row[])[0].is_active = false;
+    (db.tables.format_configs as Row[]).push(
+      formatRow("fc3", "dynasty-ppr-tep-sflex", "Dynasty TEP Superflex", true, 3),
+    );
+    const slug = async () => (await loadCalculatorLeague("900"))!.format?.slug;
+    expect(await slug()).toBe("dynasty-ppr-tep-sflex");
+    signal.disabled = ["dynasty-ppr-tep-sflex"];
+    expect(await slug()).toBe("dynasty-ppr-std");
+    signal.disabled.push("dynasty-ppr-std");
+    expect(await loadCalculatorLeague("900")).toMatchObject({ format: null, teams: [] });
   });
 
   it.each([{ coverage: "none", formatConfigId: null }, { sourceSlug: "ktc" }])(
@@ -301,6 +347,20 @@ describe("myRosterId", () => {
     save({ username: "ann_login", sleeper_user_id: "1001" });
     expect(await mine({ username: "Bo", userId: "u1" })).toBe(2);
     expect(await mine({ username: "stranger", userId: "u1" })).toBeNull();
+  });
+
+  it("uses a handle the caller already read, and does not read it again", async () => {
+    db.failing = "user_preferences";
+    const savedHandle = {
+      username: "ann_login",
+      sleeperUserId: "1001",
+      displayName: null,
+      avatar: null,
+      verifiedAt: null,
+    };
+    save({ username: "Bo" });
+    expect(await mine({ userId: "u1", savedHandle })).toBe(1);
+    expect(await mine({ userId: "u1", savedHandle: null })).toBeNull();
   });
 
   it("is null when nobody is known", async () => {

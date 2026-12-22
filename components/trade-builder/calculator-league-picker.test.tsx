@@ -20,6 +20,7 @@ import {
   syncCalculatorLeague,
 } from "@/app/tools/trade-calculator/league-picker-actions";
 import { CalculatorLeaguePicker } from "./calculator-league-picker";
+import { requestFocusHandoff, takeFocusHandoff } from "./focus-handoff";
 
 vi.mock("@/app/tools/trade-calculator/league-picker-actions", () => ({
   findCalculatorLeagues: vi.fn(),
@@ -31,7 +32,15 @@ vi.mock("next/navigation", () => {
 });
 
 Object.assign(FakeElement.prototype, { scrollIntoView() {} });
-Object.assign(fakeWindow, { matchMedia: () => ({ matches: true }) });
+const store = new Map<string, string>();
+Object.assign(fakeWindow, {
+  matchMedia: () => ({ matches: true }),
+  sessionStorage: {
+    getItem: (key: string) => store.get(key) ?? null,
+    setItem: (key: string, value: string) => void store.set(key, value),
+    removeItem: (key: string) => void store.delete(key),
+  },
+});
 
 const FOUND = {
   ok: true as const,
@@ -90,10 +99,20 @@ describe("CalculatorLeaguePicker", () => {
     expect(syncCalculatorLeague).not.toHaveBeenCalled();
     await click(byRole("button", "Use this league"));
     await tick();
+    expect(takeFocusHandoff("league")).toBe(true);
     expect(syncCalculatorLeague).toHaveBeenCalledWith({ sleeperLeagueId: "2", sleeperUserId: "9" });
     expect(useRouter().push).toHaveBeenCalledWith(
       "/tools/trade-calculator?league=2&username=a%20fan&user=9",
     );
+  });
+
+  it("takes focus on its heading after No league, and not on a first load", async () => {
+    const heading = () => all().find((el) => el.localName === "h2")!;
+    expect(active()).not.toBe(heading());
+    await unmount();
+    requestFocusHandoff("picker");
+    await mount(createElement(CalculatorLeaguePicker, { initialUsername: null, notice: null }));
+    expect(active()).toBe(heading());
   });
 
   it("says what it is loading", async () => {
@@ -106,15 +125,16 @@ describe("CalculatorLeaguePicker", () => {
     expect(byRole("button", "Use this league").getAttribute("aria-disabled")).toBe("true");
   });
 
-  it("moves focus to a lookup error", async () => {
+  it("moves focus to the username input on a lookup error", async () => {
     vi.mocked(findCalculatorLeagues).mockResolvedValue({
       ok: false,
       error: "Nope.",
       reason: "unknown-user",
     });
     await look("fan");
-    expect(active()).toBe(byRole("alert"));
-    expect(active().textContent).toBe("Nope.");
+    expect(active()).toBe(input());
+    expect(input().getAttribute("aria-describedby")).toContain("-connect-error");
+    expect(byRole("alert").textContent).toBe("Nope.");
     expect(queryRole("button", "Use this league")).toBeNull();
   });
 

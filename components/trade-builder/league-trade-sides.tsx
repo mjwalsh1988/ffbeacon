@@ -1,11 +1,12 @@
 "use client";
 
-import { useId } from "react";
+import { useEffect, useId, useRef } from "react";
 import { MAX_BUILD_ASSETS_PER_SIDE } from "@/lib/trade-impact/proposal-url";
 import { LeagueAssetPicker } from "./league-asset-picker";
 import { LeagueSide } from "./league-side";
 import { LeagueTeamSelect } from "./league-team-select";
-import { addedKeys } from "./league-trade-assets";
+import { addedKeys, assetKey, type LeagueSide as Side } from "./league-trade-assets";
+import { useFocusAfterRemove } from "./use-focus-after-remove";
 import type { LeagueTrade } from "./use-league-trade";
 
 /** Both halves of a league trade, and the drawer that fills them. */
@@ -19,6 +20,33 @@ export function LeagueTradeSides({
 }) {
   const baseId = useId();
   const { myTeam, theirTeam, picker, assetsOf, teamOf } = trade;
+  const focusAfterRemove = useFocusAfterRemove(trade.incoming, trade.outgoing);
+
+  // Only the rows move focus. A removal inside the drawer leaves it there.
+  function removeFromRow(side: Side, key: string, label: string) {
+    focusAfterRemove(
+      `${baseId}-${side}-heading`,
+      assetsOf(side).findIndex((a) => assetKey(a) === key),
+    );
+    trade.removeAsset(side, key, label);
+  }
+
+  // A full side's add buttons are disabled, so the closing drawer cannot give
+  // focus back to the one that opened it. The side's heading takes it.
+  const drawerSide = useRef<Side | null>(null);
+  const inFull = trade.incoming.length >= MAX_BUILD_ASSETS_PER_SIDE;
+  const outFull = trade.outgoing.length >= MAX_BUILD_ASSETS_PER_SIDE;
+  useEffect(() => {
+    if (picker) {
+      drawerSide.current = picker.side;
+      return;
+    }
+    const closed = drawerSide.current;
+    drawerSide.current = null;
+    if (closed === null || !(closed === "in" ? inFull : outFull)) return;
+    if (typeof document === "undefined") return;
+    document.getElementById(`${baseId}-${closed}-heading`)?.focus();
+  }, [picker, inFull, outFull, baseId]);
 
   return (
     <>
@@ -32,7 +60,7 @@ export function LeagueTradeSides({
           canAddPicks={canAddPicks && (myTeam?.picks.length ?? 0) > 0}
           controls={<p className="text-sm text-ink-muted">{myTeam?.teamName}</p>}
           onAdd={(kind) => trade.openPicker("out", kind)}
-          onRemove={(key, label) => trade.removeAsset("out", key, label)}
+          onRemove={(key, label) => removeFromRow("out", key, label)}
         />
 
         <LeagueSide
@@ -46,13 +74,14 @@ export function LeagueTradeSides({
             <LeagueTeamSelect
               id={`${baseId}-team`}
               label="Trading with"
+              hint="Changing the team clears what you receive."
               teams={trade.otherTeams}
               value={trade.theirRosterId}
               onChange={trade.changeTheirTeam}
             />
           }
           onAdd={(kind) => trade.openPicker("in", kind)}
-          onRemove={(key, label) => trade.removeAsset("in", key, label)}
+          onRemove={(key, label) => removeFromRow("in", key, label)}
         />
       </div>
 

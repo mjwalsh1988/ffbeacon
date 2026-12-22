@@ -105,6 +105,9 @@ export default function robots(): MetadataRoute.Robots {
           // result is lost. See the header: a crawler loading these took the
           // database down on 2026-11-27.
           "/leagues/",
+          // The trade calculator with a league loaded: the same league reads as
+          // a league page. The plain calculator stays crawlable.
+          "/tools/trade-calculator?*league=",
         ],
       },
       {

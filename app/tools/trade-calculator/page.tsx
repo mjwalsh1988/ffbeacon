@@ -9,14 +9,12 @@ import { loadSignalCheckSettings } from "@/lib/signal-check/settings";
 import { FFBEACON_SOURCE_SLUG, supportedFormats } from "@/lib/signal-check/format";
 import { resolveFormatSlug, resolveSourceSlug } from "@/lib/preferences";
 import { describeSource, getAvailableSources } from "@/lib/source";
-import { isSignedIn, loadSavedSleeperHandle, signedInUserId } from "@/lib/sleeper-handle/resolve";
-import { resolveCalculatorLeague } from "@/lib/trade-builder/resolve-calculator-league";
-import { CalculatorLeaguePicker } from "@/components/trade-builder/calculator-league-picker";
-import { LeagueCheckBuilder } from "@/components/trade-builder/league-check-builder";
+import { isSignedIn, loadSavedSleeperHandle } from "@/lib/sleeper-handle/resolve";
+import { CalculatorSlot } from "./calculator-slot";
 import { loadOfferState, publicOffer } from "@/lib/commerce/offer";
 import { serializeJsonLd, webApplicationJsonLd } from "@/lib/json-ld";
 import type { FormatOption } from "./signal-check-builder";
-import { openWorkspaceFor } from "@/components/trade-builder/choose-trade-builder";
+import { openWorkspaceFor } from "@/components/trade-builder/choose-open-workspace";
 import { loadSiteLayout } from "@/lib/site-layout/settings";
 import { WrittenSections, buildTradeCalculatorFaq } from "./written-sections";
 import { DiscordCtaSection } from "@/components/discord-cta-section";
@@ -149,13 +147,16 @@ export default async function SignalCheckPage({
   const isMember = await isDiscordMember();
   const { oneBuilder } = (await loadSiteLayout()).cockpit;
   const Workspace = openWorkspaceFor(oneBuilder);
-  // Null with the switch off: the league address parameters are then ignored.
-  const calculator = oneBuilder
-    ? await resolveCalculatorLeague(params, {
-        userId: await signedInUserId(cookieClient),
-        savedUsername,
-      })
-    : null;
+  const workspaceProps = {
+    formats,
+    minLength: settings.autocompleteMinLength,
+    initialFormatSlug,
+    initialFormatFromHeader,
+    showImport,
+    signedIn,
+    initialUsername: savedUsername,
+    reviewOffer,
+  };
 
   // The FAQPage block mirrors the written FAQ verbatim, built from the same
   // buildTradeCalculatorFaq(settings) the visible section renders, so the
@@ -240,31 +241,24 @@ export default async function SignalCheckPage({
                 readerSourceName={readerSourceName}
                 className="mb-6"
               />
-              {calculator?.mode === "league" ? (
-                <LeagueCheckBuilder
-                  key={calculator.league.sleeperLeagueId}
-                  league={calculator.league}
-                  signedIn={calculator.signedIn}
-                  username={calculator.username}
-                  noLeagueHref={calculator.noLeagueHref}
-                  staleRosters={calculator.staleRosters}
-                />
+              {/* With the switch off the league address parameters are ignored. */}
+              {oneBuilder === true ? (
+                <Suspense
+                  fallback={
+                    <p role="status" className="py-6 text-sm text-ink-muted">
+                      Loading the trade builder.
+                    </p>
+                  }
+                >
+                  <CalculatorSlot
+                    params={params}
+                    savedHandle={savedHandle}
+                    Workspace={Workspace}
+                    workspaceProps={workspaceProps}
+                  />
+                </Suspense>
               ) : (
-                <Workspace
-                  formats={formats}
-                  minLength={settings.autocompleteMinLength}
-                  initialFormatSlug={initialFormatSlug}
-                  initialFormatFromHeader={initialFormatFromHeader}
-                  showImport={showImport}
-                  signedIn={signedIn}
-                  initialUsername={savedUsername}
-                  reviewOffer={reviewOffer}
-                />
-              )}
-              {calculator?.mode === "open" && (
-                <div className="mt-10 border-t border-line pt-6">
-                  <CalculatorLeaguePicker {...calculator.picker} headingLevel={3} />
-                </div>
+                <Workspace {...workspaceProps} />
               )}
               </>
             )}

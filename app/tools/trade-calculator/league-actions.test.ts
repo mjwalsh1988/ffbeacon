@@ -17,14 +17,13 @@ vi.mock("@/lib/trade-builder/load-calculator-league", () => ({
   },
 }));
 vi.mock("@/lib/rate-limit-claim", () => ({
-  claimRateLimitSlot: async ({ bucket, max, windowSeconds }: Record<string, unknown>) => {
-    log.push(`claim ${bucket} ${max}/${windowSeconds}`);
+  claimRateLimitSlot: async ({ bucket, max, windowSeconds, sharedKey }: Record<string, unknown>) => {
+    log.push(`claim ${bucket} ${max}/${windowSeconds}${sharedKey ? ` ${sharedKey}` : ""}`);
     return bucket !== refused;
   },
 }));
-vi.mock("@/lib/signal-check/run-manual", async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  analyzeManualTrade: async (...args: unknown[]) => {
+vi.mock("@/lib/trade-builder/analyze-league-trade", () => ({
+  analyzeLeagueTrade: async (...args: unknown[]) => {
     log.push("analyze");
     return analyzed(...args);
   },
@@ -59,6 +58,7 @@ const UNREADABLE = {
 };
 const ENTRY = "claim signal-check-league-entry 60/60";
 const CLAIM = "claim signal-check-run 30/60";
+const LEAGUE = "claim signal-check-league-load 120/60 league:900";
 
 beforeEach(() => {
   log.length = 0;
@@ -90,25 +90,22 @@ beforeEach(() => {
 });
 
 describe("runLeagueSignalCheck", () => {
-  it("claims entry, loads, claims the run, then analyzes the stored trade in the league's format", async () => {
+  it("claims entry and league, loads, claims the run, then analyzes the stored trade in the league's format", async () => {
     const result = await runLeagueSignalCheck(TRADE);
-    expect(log).toEqual([ENTRY, "load 900", CLAIM, "analyze"]);
-    expect(analyzed).toHaveBeenCalledWith(
-      {
-        formatSlug: "dynasty-ppr-sflex",
-        sides: {
-          a: [{ kind: "player", playerId: id(2) }],
-          b: [
-            { kind: "player", playerId: id(1) },
-            { kind: "pick", season: 2027, round: 1, pickPosition: "late", slotEstimated: false },
-          ],
-        },
+    expect(log).toEqual([ENTRY, LEAGUE, "load 900", CLAIM, "analyze"]);
+    expect(analyzed).toHaveBeenCalledWith({
+      formatSlug: "dynasty-ppr-sflex",
+      sides: {
+        a: [{ kind: "player", playerId: id(2) }],
+        b: [
+          { kind: "player", playerId: id(1) },
+          { kind: "pick", season: 2027, round: 1, pickPosition: "late", slotEstimated: false },
+        ],
       },
-      null,
-    );
+    });
     expect(result).toEqual({
       ok: true,
-      view: { sides: [{ side: "a", teamLabel: "Alphas" }, { side: "b", teamLabel: "Betas" }] },
+      view: { sides: [{ side: "a", teamLabel: null }, { side: "b", teamLabel: null }] },
       shareId: null,
       shareUrl: null,
       assetMeta: {
@@ -190,7 +187,7 @@ describe("runLeagueSignalCheck", () => {
     ["a roster that is not in the league", { theirRosterId: 9 }],
   ])("spends no run slot for %s", async (_name, change) => {
     expect(await runLeagueSignalCheck({ ...TRADE, ...change })).toEqual(STALE);
-    expect(log).toEqual([ENTRY, "load 900"]);
+    expect(log).toEqual([ENTRY, LEAGUE, "load 900"]);
   });
 
   it("spends no run slot for a league that is not stored or has no format", async () => {
@@ -201,7 +198,7 @@ describe("runLeagueSignalCheck", () => {
     });
     league = null;
     expect(await runLeagueSignalCheck(TRADE)).toEqual(STALE);
-    expect(log).toEqual([ENTRY, "load 900", ENTRY, "load 900"]);
+    expect(log).toEqual([ENTRY, LEAGUE, "load 900", ENTRY, LEAGUE, "load 900"]);
   });
 
   it("does not analyze when the run slot is refused", async () => {
@@ -210,7 +207,7 @@ describe("runLeagueSignalCheck", () => {
       ok: false,
       error: "Slow down a moment and try that again.",
     });
-    expect(log).toEqual([ENTRY, "load 900", CLAIM]);
+    expect(log).toEqual([ENTRY, LEAGUE, "load 900", CLAIM]);
   });
 
   it("reads nothing when the entry slot is refused", async () => {
@@ -222,6 +219,15 @@ describe("runLeagueSignalCheck", () => {
     expect(log).toEqual([ENTRY]);
   });
 
+  it("reads nothing when the league's own budget is spent", async () => {
+    refused = "signal-check-league-load";
+    expect(await runLeagueSignalCheck(TRADE)).toEqual({
+      ok: false,
+      error: "Slow down a moment and try that again.",
+    });
+    expect(log).toEqual([ENTRY, LEAGUE]);
+  });
+
   it("says so in words when the stored league cannot be read", async () => {
     vi.spyOn(console, "error").mockImplementationOnce(() => {});
     loadFails = true;
@@ -229,7 +235,7 @@ describe("runLeagueSignalCheck", () => {
       ok: false,
       error: "Something went wrong analyzing that trade. Please try again.",
     });
-    expect(log).toEqual([ENTRY, "load 900"]);
+    expect(log).toEqual([ENTRY, LEAGUE, "load 900"]);
   });
 
   it("passes the pipeline's own refusal through", async () => {
