@@ -119,7 +119,16 @@ const HINT_ASSETS = "Add at least one asset to each side to run the check.";
  * "trade-calculator"), "next/navigation" (useRouter returning one stable
  * { push: vi.fn() }) and "@/components/commerce/offer-view" (OfferView).
  */
-export function describeOpenBuilder(label: string, Component: ComponentType<OpenBuilderProps>) {
+export function describeOpenBuilder(
+  label: string,
+  Component: ComponentType<OpenBuilderProps>,
+  {
+    announcesDroppedPicks = false,
+  }: {
+    /** Approved difference: a move to redraft says how many picks were removed. */
+    announcesDroppedPicks?: boolean;
+  } = {},
+) {
   const run = vi.mocked(runSignalCheck);
   const push = () => vi.mocked(mockedRouterHook().push);
   let results: readonly unknown[] = PLAYERS;
@@ -286,10 +295,17 @@ export function describeOpenBuilder(label: string, Component: ComponentType<Open
         expect(queryRole("button", "Remove 2027 1st from Side A")).toBeNull();
         expect(queryRole("button", "Remove 2027 1st from Side B")).toBeNull();
         expect(queryRole("button", "Remove Alpha One from Side A")).not.toBeNull();
-        // Today the removed count is read before React has run the updater that
-        // counts, so the "Removed n draft picks" sentence is never announced.
-        expect(liveTexts()).toContain(`Format set to ${REDRAFT.display}.`);
-        expect(pageText()).not.toContain("not valid in a redraft format");
+        if (announcesDroppedPicks) {
+          expect(liveTexts()).toContain(
+            `Format set to ${REDRAFT.display}. Removed 2 draft picks not valid in a redraft format.`,
+          );
+        } else {
+          // The old builder reads the removed count before React has run the
+          // updater that counts, so its "Removed n draft picks" sentence is
+          // never announced.
+          expect(liveTexts()).toContain(`Format set to ${REDRAFT.display}.`);
+          expect(pageText()).not.toContain("not valid in a redraft format");
+        }
       });
     });
 

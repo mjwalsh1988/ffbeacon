@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-/** Any call into lib/sleeper is recorded and throws: the resolver makes none. */
+/** Any call into lib/sleeper is recorded and throws. */
 const sleeperCalls = vi.hoisted(() => [] as string[]);
 vi.mock("@/lib/sleeper", async (importOriginal) => {
   const real = await importOriginal<Record<string, unknown>>();
@@ -22,9 +22,46 @@ const db = vi.hoisted(() => ({
   stored: [] as string[],
   failing: false,
   reads: [] as string[],
+  /** The stored league's last sync. */
+  minutesOld: 5,
+  status: "complete",
+}));
+
+/** The real refresh over a stand-in pulse, which records each sync it runs. */
+const pulse = vi.hoisted(() => ({
+  synced: [] as Array<{ id: string; readsBefore: number }>,
+  derived: 0,
+  result: "ok" as "ok" | "partial" | "failed" | "throws",
+}));
+vi.mock("@/lib/league-pulse", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/league-pulse")>()),
+  pulseLeagueCore: async (_db: unknown, id: string) => {
+    pulse.synced.push({ id, readsBefore: loader.asked.length });
+    if (pulse.result === "throws") throw new Error("lost the database");
+    if (pulse.result !== "ok") db.status = "error";
+    if (pulse.result === "failed") return { ok: false, reason: "sleeper_failed" };
+    if (pulse.result === "partial") {
+      return { ok: true, leagueRowId: "row", cached: true, syncFailed: "rosters" };
+    }
+    db.minutesOld = 0;
+    db.status = "complete";
+    return { ok: true, leagueRowId: "row", cached: false };
+  },
+  pulseLeagueDerived: async () => {
+    pulse.derived += 1;
+    return { transactions: 0 };
+  },
 }));
 
 vi.mock("@/lib/supabase/server", () => {
+  const row = (id: unknown) => ({
+    id: `row-${id}`,
+    sleeper_league_id: id,
+    name: "Home",
+    last_pulsed_at: new Date(Date.now() - db.minutesOld * 60_000).toISOString(),
+    pulse_status: db.status,
+    frozen_at: null,
+  });
   const client = () => ({
     from(table: string) {
       db.reads.push(table);
@@ -35,6 +72,10 @@ vi.mock("@/lib/supabase/server", () => {
           id = value;
           return query;
         },
+        async in(_column: string, ids: string[]) {
+          if (db.failing) return { data: null, error: { message: "timed out" } };
+          return { data: ids.filter((i) => db.stored.includes(i)).map(row), error: null };
+        },
         async maybeSingle() {
           if (table === "user_preferences") {
             return { data: { current_sleeper_league_id: db.current }, error: null };
@@ -42,7 +83,7 @@ vi.mock("@/lib/supabase/server", () => {
           if (db.failing) return { data: null, error: { message: "timed out" } };
           const found = db.stored.includes(String(id));
           return {
-            data: found ? { id: `row-${id}`, sleeper_league_id: id, name: "Home" } : null,
+            data: found ? row(id) : null,
             error: null,
           };
         },
@@ -94,6 +135,11 @@ beforeEach(() => {
   db.stored = ["900", "901"];
   db.failing = false;
   db.reads.length = 0;
+  db.minutesOld = 5;
+  db.status = "complete";
+  pulse.synced.length = 0;
+  pulse.derived = 0;
+  pulse.result = "ok";
   claims.length = 0;
   refuse = false;
 });
@@ -124,13 +170,15 @@ describe("resolveCalculatorLeague", () => {
     ]);
   });
 
+  // The stored row decides. A sync that failed leaves it stale; the address
+  // parameter alone never forces the notice onto a fresh league.
   it.each([
-    ["failed", true],
+    ["failed", false],
     [undefined, false],
     ["FAILED", false],
     ["ok", false],
     [["failed"], false],
-  ])("reads sync=%s as stale rosters %s", async (sync, staleRosters) => {
+  ])("reads sync=%s on a fresh league as stale rosters %s", async (sync, staleRosters) => {
     expect(await resolveCalculatorLeague({ league: "900", sync }, GUEST)).toMatchObject({
       mode: "league",
       staleRosters,
@@ -218,12 +266,14 @@ describe("resolveCalculatorLeague", () => {
   ])("reads no league %s when the gate refuses", async (_name, params, reader) => {
     db.current = "901";
     refuse = true;
+    db.minutesOld = 90;
     expect(await resolveCalculatorLeague(params, reader)).toMatchObject({
       mode: "open",
       picker: { notice: "League mode is busy right now. Try again in a minute." },
     });
     expect(claims).toHaveLength(1);
     expect(loader.asked).toEqual([]);
+    expect(pulse.synced).toEqual([]);
   });
 
   it("claims once, before the league is read", async () => {
@@ -240,7 +290,59 @@ describe("resolveCalculatorLeague", () => {
     expect(claims).toEqual([]);
   });
 
-  it("makes no Sleeper request on any path", async () => {
+  it("does not sync a fresh league for a member", async () => {
+    expect(await resolveCalculatorLeague({ league: "900" }, MEMBER)).toMatchObject({
+      mode: "league",
+      staleRosters: false,
+    });
+    expect(pulse.synced).toEqual([]);
+  });
+
+  it("syncs a stale league once for a member, then loads it", async () => {
+    db.minutesOld = 61;
+    // No saved handle: the sync is of the league, so it needs none.
+    const view = await resolveCalculatorLeague({ league: "900" }, { userId: "u1", allowLeague });
+    expect(view).toMatchObject({ mode: "league", staleRosters: false });
+    expect(view).not.toHaveProperty("league.rostersFresh");
+    expect(pulse.synced).toEqual([{ id: "900", readsBefore: 0 }]);
+    expect(pulse.derived).toBe(1);
+    expect(loader.asked).toHaveLength(1);
+  });
+
+  it.each(["failed", "partial", "throws"] as const)(
+    "shows the stored rosters as stale when the sync is %s",
+    async (result) => {
+      db.minutesOld = 61;
+      pulse.result = result;
+      const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+      expect(await resolveCalculatorLeague({ league: "900" }, MEMBER)).toMatchObject({
+        mode: "league",
+        staleRosters: true,
+        league: { sleeperLeagueId: "900" },
+      });
+      expect(pulse.synced).toHaveLength(1);
+      quiet.mockRestore();
+    },
+  );
+
+  it("never syncs for a guest, and says when the rosters are old", async () => {
+    db.minutesOld = 61;
+    expect(await resolveCalculatorLeague({ league: "900" }, GUEST)).toMatchObject({
+      mode: "league",
+      staleRosters: true,
+    });
+    expect(pulse.synced).toEqual([]);
+  });
+
+  it("syncs nothing with no league, or one that is not stored", async () => {
+    db.minutesOld = 61;
+    await resolveCalculatorLeague({}, MEMBER);
+    await resolveCalculatorLeague({ league: "none" }, MEMBER);
+    await resolveCalculatorLeague({ league: "5" }, MEMBER);
+    expect(pulse.synced).toEqual([]);
+  });
+
+  it("makes no Sleeper request when the league is fresh", async () => {
     db.current = "901";
     await resolveCalculatorLeague({}, MEMBER);
     await resolveCalculatorLeague({ league: "900", username: "a_fan", user: "77" }, GUEST);

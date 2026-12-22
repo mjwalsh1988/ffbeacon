@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useId } from "react";
 import { MAX_BUILD_ASSETS_PER_SIDE } from "@/lib/trade-impact/proposal-url";
 import { LeagueAssetPicker } from "./league-asset-picker";
 import { LeagueSide } from "./league-side";
@@ -30,23 +30,6 @@ export function LeagueTradeSides({
     );
     trade.removeAsset(side, key, label);
   }
-
-  // A full side's add buttons are disabled, so the closing drawer cannot give
-  // focus back to the one that opened it. The side's heading takes it.
-  const drawerSide = useRef<Side | null>(null);
-  const inFull = trade.incoming.length >= MAX_BUILD_ASSETS_PER_SIDE;
-  const outFull = trade.outgoing.length >= MAX_BUILD_ASSETS_PER_SIDE;
-  useEffect(() => {
-    if (picker) {
-      drawerSide.current = picker.side;
-      return;
-    }
-    const closed = drawerSide.current;
-    drawerSide.current = null;
-    if (closed === null || !(closed === "in" ? inFull : outFull)) return;
-    if (typeof document === "undefined") return;
-    document.getElementById(`${baseId}-${closed}-heading`)?.focus();
-  }, [picker, inFull, outFull, baseId]);
 
   return (
     <>

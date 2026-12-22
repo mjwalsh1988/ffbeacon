@@ -120,9 +120,11 @@ export function LeagueCheckBuilder({
   }
 
   const { format } = league;
+  // A plain anchor: a next/link transition to this same pathname fetched the
+  // new page and never showed it.
   const noLeagueLink = (
-    <Link
-      href={noLeagueHref as Route}
+    <a
+      href={noLeagueHref}
       onClick={(e) => {
         // A new tab leaves this page as it is, so there is nothing to focus.
         if (!e.ctrlKey && !e.metaKey && !e.shiftKey) requestFocusHandoff("picker");
@@ -130,7 +132,7 @@ export function LeagueCheckBuilder({
       className="ss-btn ss-btn-outline min-h-11"
     >
       No league<span className="sr-only">, build without a league</span>
-    </Link>
+    </a>
   );
 
   if (!format || league.teams.length < 2) {

@@ -14,4 +14,7 @@ vi.mock("@/components/side-panel", async () =>
   (await import("@/components/trade-ideas/league-builder-harness")).sidePanelMock(),
 );
 
-describeLeagueBuilder("the shared builder, league mode", LeagueTradeBuilder);
+describeLeagueBuilder("the shared builder, league mode", LeagueTradeBuilder, {
+  fullSideAddStaysFocusable: true,
+  onlyDrawerAnnouncesWhileOpen: true,
+});

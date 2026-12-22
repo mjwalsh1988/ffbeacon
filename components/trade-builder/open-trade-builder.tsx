@@ -34,8 +34,9 @@ import { useFocusAfterRemove } from "./use-focus-after-remove";
 
 /**
  * The trade builder with no league behind it: any player, any pick, priced for
- * a format the reader chooses. It behaves exactly as SignalCheckBuilder does,
- * held to that by describeOpenBuilder in app/tools/trade-calculator.
+ * a format the reader chooses. It behaves as SignalCheckBuilder does, held to
+ * that by describeOpenBuilder in app/tools/trade-calculator, which names each
+ * approved accessibility difference.
  */
 export function OpenTradeBuilder({
   formats,
@@ -107,29 +108,25 @@ export function OpenTradeBuilder({
     setFormatSlug(next);
     setPreselected(false);
     resetResult();
+    if (!nextFormat) return;
+    // Picks are dynasty-only: drop any picks when moving to a redraft format.
+    // Counted before the update, which React runs later.
+    const removed = nextFormat.allowsPicks
+      ? 0
+      : [...sides.a, ...sides.b].filter((a) => a.kind === "pick").length;
+    if (removed > 0) {
+      setSides((prev) => ({
+        a: prev.a.filter((a) => a.kind !== "pick"),
+        b: prev.b.filter((a) => a.kind !== "pick"),
+      }));
+    }
     // The list collapses back behind the chip on selection, so say what the
     // chip now reads.
-    if (nextFormat) setNotice(`Format set to ${nextFormat.display}.`);
-    // Picks are dynasty-only: drop any picks when moving to a redraft format.
-    if (nextFormat && !nextFormat.allowsPicks) {
-      // Kept for parity with SignalCheckBuilder and reported to the owner:
-      // `removed` is read below before React runs the updater that counts, so
-      // the "Removed n draft picks" sentence is never announced.
-      let removed = 0;
-      setSides((prev) => {
-        const filter = (list: SelectedAsset[]) => {
-          const kept = list.filter((a) => a.kind !== "pick");
-          removed += list.length - kept.length;
-          return kept;
-        };
-        return { a: filter(prev.a), b: filter(prev.b) };
-      });
-      if (removed > 0) {
-        setNotice(
-          `Format set to ${nextFormat.display}. Removed ${removed} draft pick${removed === 1 ? "" : "s"} not valid in a redraft format.`,
-        );
-      }
-    }
+    setNotice(
+      removed > 0
+        ? `Format set to ${nextFormat.display}. Removed ${removed} draft pick${removed === 1 ? "" : "s"} not valid in a redraft format.`
+        : `Format set to ${nextFormat.display}.`,
+    );
   }
 
   function addAsset(side: SideKey, r: SearchResult) {

@@ -13,8 +13,9 @@ import { useLeagueTrade } from "./use-league-trade";
 
 /**
  * The trade builder inside a league: two real rosters, priced by the values the
- * page hands down. It behaves exactly as TradeBuilder does, held to that by
- * describeLeagueBuilder in components/trade-ideas.
+ * page hands down. It behaves as TradeBuilder does, held to that by
+ * describeLeagueBuilder in components/trade-ideas, which names each approved
+ * accessibility difference.
  *
  * Evaluate is a link, not a fetch. The deal is encoded in the address and the
  * page grades it on the server, so a trade can be shared, bookmarked and reached
@@ -58,7 +59,8 @@ export function LeagueTradeBuilder({
       title="Build a trade"
       helper="Put anything on either side. Graded the same as a suggestion."
     >
-      <BuilderLiveRegion message={trade.announcement} />
+      {/* Quiet while the drawer is open, which announces each change itself. */}
+      <BuilderLiveRegion message={trade.picker ? "" : trade.announcement} />
 
       <LeagueTradeSides trade={trade} canAddPicks={isDynasty && allowPicks} />
 

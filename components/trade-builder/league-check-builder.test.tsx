@@ -29,9 +29,10 @@ import { LeagueCheckBuilder } from "./league-check-builder";
 
 vi.mock("@/app/tools/trade-calculator/league-actions", () => ({ runLeagueSignalCheck: vi.fn() }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn(), currentSection: () => "trade-calculator" }));
-vi.mock("next/link", async () =>
-  (await import("@/components/trade-ideas/league-builder-harness")).linkMock(),
-);
+// Marked, so a test can tell a router link from a plain anchor.
+vi.mock("next/link", () => ({
+  default: (props: Record<string, unknown>) => createElement("a", { ...props, "data-router": "" }),
+}));
 vi.mock("@/components/side-panel", async () =>
   (await import("@/components/trade-ideas/league-builder-harness")).sidePanelMock(),
 );
@@ -232,6 +233,11 @@ describe("LeagueCheckBuilder", () => {
     expect(select("Trading with")).not.toBeNull();
   });
 
+  it("leaves the league by a full page load, not a router transition", async () => {
+    await render();
+    expect(link("No league, build without a league")!.getAttribute("data-router")).toBeNull();
+  });
+
   it("uses the site's closest-match sentence beside the league's true scoring", async () => {
     await render({
       league: {
@@ -426,7 +432,6 @@ describe("LeagueCheckBuilder", () => {
 
   it("returns a trade too long for sign in to the empty league builder, and says so", async () => {
     await render({ signedIn: false });
-    // The receive side first: a full side renames its add button.
     await add("receive", ["Bravo Two", "Bravo Backer", ...[21, 22, 23, 24].map((n) => `Bravo ${n}`)]);
     await add("send", ["Alpha One", ...[11, 12, 13, 14, 15].map((n) => `Alpha ${n}`)]);
     await check();
@@ -473,10 +478,17 @@ describe("LeagueCheckBuilder focus and announcements", () => {
     expect(active().getAttribute("tabindex")).toBe("-1");
   });
 
-  it("focuses the side heading when the drawer closes on a full side", async () => {
+  it("keeps a full side's Add button focusable, inert and described", async () => {
     await render();
     await add("send", ["Alpha One", ...[11, 12, 13, 14, 15].map((n) => `Alpha ${n}`)]);
-    expect(active().textContent).toBe("You send");
+    const full = allByRole("button").find((b) => accessibleName(b) === "Add player")!;
+    expect(full.disabled).toBe(false);
+    expect(full.getAttribute("aria-disabled")).toBe("true");
+    expect(description(full)).toBe(
+      "6 assets is the most one side can hold. Remove one to add another.",
+    );
+    await click(full);
+    expect(queryRole("button", "Close panel")).toBeNull();
   });
 
   it("leaves the announcing to the drawer while it is open", async () => {

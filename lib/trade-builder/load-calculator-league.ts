@@ -10,6 +10,7 @@ import { CACHE_TAGS, CACHE_TTL } from "@/lib/cache-tags";
 import { loadLatestPickSnapshot } from "@/lib/draft-pick-snapshot";
 import { resolveLeagueContext } from "@/lib/league-format-resolution";
 import { buildPickPositionResolver, NO_PICK_POSITIONS } from "@/lib/league-pick-position";
+import { isLeaguePulseFresh } from "@/lib/league-pulse";
 import { matchViewerRoster } from "@/lib/league-viewer";
 import { loadLeagueTeamCards, type TeamCardData } from "@/lib/league-view-data";
 import { idpEnabledFrom } from "@/lib/power-pulse/default-settings";
@@ -39,9 +40,11 @@ import { formatPickLabel } from "@/lib/trade-ideas/pick-label";
 /**
  * One league for the trade calculator, from stored rows only.
  *
- * ZERO SLEEPER REQUESTS, by owner rule. loadTradeFinderLeague asks Sleeper for
- * the NFL week so it can load projections; this screen shows none, so it lists
- * the rosters here instead and every `projPoints` is null.
+ * ZERO SLEEPER REQUESTS here. A page load brings the league up to date first
+ * (resolve-calculator-league.ts), and `rostersFresh` says whether what was read
+ * is inside the cache window. loadTradeFinderLeague asks Sleeper for the NFL week
+ * so it can load projections; this screen shows none, so it lists the rosters
+ * here instead and every `projPoints` is null.
  *
  * The board is the league's own format on FF Beacon values, the source Signal
  * Check prices on, so the running totals and the verdict agree.
@@ -85,6 +88,11 @@ export type CalculatorLeague = {
   teams: CalculatorTeam[];
   /** The reader's own roster, or null when it is not known. */
   myRosterId: number | null;
+};
+
+export type StoredCalculatorLeague = CalculatorLeague & {
+  /** The last sync finished inside the league cache window, or the season is frozen. */
+  rostersFresh: boolean;
 };
 
 export type CalculatorReader = {
@@ -170,11 +178,13 @@ async function resolveGradeFormat(
 export async function loadCalculatorLeague(
   sleeperLeagueId: string,
   reader: CalculatorReader = {},
-): Promise<CalculatorLeague | null> {
+): Promise<StoredCalculatorLeague | null> {
   const supabase = await createClient();
   const { data: league, error } = await supabase
     .from("leagues")
-    .select("id, sleeper_league_id, name, season, status, roster_positions, metadata")
+    .select(
+      "id, sleeper_league_id, name, season, status, roster_positions, metadata, last_pulsed_at, pulse_status, frozen_at",
+    )
     .eq("sleeper_league_id", sleeperLeagueId)
     .maybeSingle();
   if (error) throw new Error(`calculator league: league read failed: ${error.message}`);
@@ -188,6 +198,8 @@ export async function loadCalculatorLeague(
     leagueName: league.name,
     isDynasty,
     allowPicks: isDynasty,
+    // A frozen past season is final, so it is never out of date.
+    rostersFresh: Boolean(league.frozen_at) || isLeaguePulseFresh(league),
   };
   const noBoard = { ...base, format: null, acceptsDefenders: false, teams: [], myRosterId: null };
   // The resolver falls to another source when FF Beacon is switched off. Signal

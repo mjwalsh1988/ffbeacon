@@ -234,6 +234,24 @@ describe("loadCalculatorLeague", () => {
     expect(teams[0].players[0].noValue).toBeUndefined();
   });
 
+  it.each([
+    ["synced 59 minutes ago", 59, "complete", null, true],
+    ["synced 61 minutes ago", 61, "complete", null, false],
+    ["whose last sync failed", 5, "error", null, false],
+    ["never synced", null, "pending", null, false],
+    ["frozen after its season", 9999, "complete", "2026-03-01T00:00:00Z", true],
+  ])("says whether the rosters are fresh for a league %s", async (_name, minutes, status, frozen, fresh) => {
+    Object.assign(db.tables.leagues[0] as Row, {
+      last_pulsed_at: minutes === null ? null : new Date(Date.now() - minutes * 60_000).toISOString(),
+      pulse_status: status,
+      frozen_at: frozen,
+    });
+    expect((await loadCalculatorLeague("900"))!.rostersFresh).toBe(fresh);
+    format.context.coverage = "none";
+    expect((await loadCalculatorLeague("900"))!.rostersFresh).toBe(fresh);
+    expect(sleeperCalls).toEqual([]);
+  });
+
   it("returns null for a league that is not stored", async () => {
     expect(await loadCalculatorLeague("901")).toBeNull();
     expect(sleeperCalls).toEqual([]);

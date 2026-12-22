@@ -30,7 +30,9 @@ vi.mock("next/navigation", () => {
 });
 vi.mock("@/components/commerce/offer-view", () => ({ OfferView: () => null }));
 
-describeOpenBuilder("the shared builder, open mode", OpenTradeBuilder);
+describeOpenBuilder("the shared builder, open mode", OpenTradeBuilder, {
+  announcesDroppedPicks: true,
+});
 
 describe("the shared builder, open mode: focus and repeats", () => {
   const PICK = { kind: "pick", season: 2027, round: 1, pickPosition: null, label: "2027 1st" };
@@ -60,6 +62,26 @@ describe("the shared builder, open mode: focus and repeats", () => {
   }
   const removers = () =>
     allByRole("button").filter((b) => accessibleName(b) === "Remove 2027 1st from Side A");
+
+  it("says one dropped draft pick in the singular", async () => {
+    await unmount();
+    await mount(
+      createElement(OpenTradeBuilder, {
+        formats: [
+          { slug: "dyn", display: "Dynasty", leagueType: "dynasty", allowsPicks: true },
+          { slug: "red", display: "Redraft", leagueType: "redraft", allowsPicks: false },
+        ],
+        minLength: 3,
+        initialFormatSlug: "dyn",
+      }),
+    );
+    await add("A");
+    await click(byRole("button", "League format: Dynasty. Change format."));
+    await click(allByRole("radio")[1]!);
+    expect(liveTexts()).toContain(
+      "Format set to Redraft. Removed 1 draft pick not valid in a redraft format.",
+    );
+  });
 
   it("gives a repeated pick its own message", async () => {
     await add("A");

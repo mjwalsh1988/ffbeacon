@@ -1,22 +1,27 @@
 import { Plus } from "lucide-react";
 
-/** Opens the drawer for one kind of asset. `reason` says why it is disabled. */
+/**
+ * Opens the drawer for one kind of asset. On a full side it stays focusable and
+ * does nothing, and is described by the visible sentence that says why.
+ */
 export function LeagueAddButton({
   label,
-  reason,
+  reasonId,
   onClick,
 }: {
   label: string;
-  /** Null when the side has room. */
-  reason: string | null;
+  /** The id of the sentence saying why, or null when the side has room. */
+  reasonId: string | null;
   onClick: () => void;
 }) {
   return (
     <button
       type="button"
-      disabled={reason !== null}
-      onClick={onClick}
-      aria-label={reason ? `${label}. ${reason}` : undefined}
+      onClick={() => {
+        if (reasonId === null) onClick();
+      }}
+      aria-disabled={reasonId !== null || undefined}
+      aria-describedby={reasonId ?? undefined}
       className="ss-btn ss-btn-outline ss-btn-sm gap-1.5"
     >
       <Plus aria-hidden="true" className="h-4 w-4" />

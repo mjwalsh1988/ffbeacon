@@ -43,7 +43,8 @@ export function LeagueSide({
   const incoming = side === "in";
   const Icon = incoming ? ArrowDownLeft : ArrowUpRight;
   const atCap = assets.length >= MAX_BUILD_ASSETS_PER_SIDE;
-  const reason = atCap ? CAP_REASON : null;
+  const capId = `${headingId}-cap`;
+  const reasonId = atCap ? capId : null;
 
   return (
     <SideGroup
@@ -62,18 +63,20 @@ export function LeagueSide({
             Total value {fmtValue(total)}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
-            <LeagueAddButton label="Add player" reason={reason} onClick={() => onAdd("player")} />
+            <LeagueAddButton label="Add player" reasonId={reasonId} onClick={() => onAdd("player")} />
             {canAddPicks && (
               <LeagueAddButton
                 label="Add draft pick"
-                reason={reason}
+                reasonId={reasonId}
                 onClick={() => onAdd("pick")}
               />
             )}
           </div>
-          {/* A real sentence as well as the button's name: a disabled button
-              leaves the tab order, so its name may never be read. */}
-          {atCap && <p className="mt-2 text-xs text-ink-muted">{CAP_REASON}</p>}
+          {atCap && (
+            <p id={capId} className="mt-2 text-xs text-ink-muted">
+              {CAP_REASON}
+            </p>
+          )}
         </>
       }
     >

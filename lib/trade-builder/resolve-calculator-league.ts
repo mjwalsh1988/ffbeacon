@@ -1,14 +1,25 @@
 import "server-only";
 
 import { isSleeperLeagueId, loadCurrentLeague } from "@/lib/cockpit/current-league";
+import { refreshStaleLeagues } from "@/lib/league-on-demand-sync";
 import { isLookupUsername } from "@/lib/lookup-username";
 import type { SavedSleeperHandle } from "@/lib/sleeper-handle/types";
-import { createClient } from "@/lib/supabase/server";
-import { loadCalculatorLeague, type CalculatorLeague } from "./load-calculator-league";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
+import {
+  loadCalculatorLeague,
+  type CalculatorLeague,
+  type StoredCalculatorLeague,
+} from "./load-calculator-league";
 
 /**
  * Which face the trade calculator shows: a stored league, or open mode with the
- * league picker. Stored rows only, so ZERO Sleeper requests.
+ * league picker.
+ *
+ * THE ROSTERS ARE CURRENT FOR A MEMBER, by owner rule: a league last synced
+ * outside the league cache window is synced again before it is read. A guest never
+ * causes a sync, so a crawler cannot spend the shared Sleeper budget. Either way
+ * the stored row decides afterwards: not fresh means the stale rosters notice.
+ * With no league there is no Sleeper request.
  *
  * The address is a stranger's input. `league` and `user` must be digits and
  * `username` must look like a Sleeper name, or each is ignored. `user` only
@@ -79,10 +90,20 @@ export async function resolveCalculatorLeague(
   }
   if (!leagueId) return open(null);
 
-  let league: CalculatorLeague | null;
+  let stored: StoredCalculatorLeague | null;
   try {
     if (!(await reader.allowLeague(leagueId))) return open(BUSY_NOTICE);
-    league = await loadCalculatorLeague(leagueId, {
+    if (reader.userId) {
+      // The derived half runs too, as on Trade Ideas: the core half alone drops
+      // the stored playoff brackets and leaves transactions an hour behind.
+      // Never throws, and a failure leaves the stored row not fresh.
+      await refreshStaleLeagues(createAdminClient(), [leagueId], {
+        derived: true,
+        max: 1,
+        concurrency: 1,
+      });
+    }
+    stored = await loadCalculatorLeague(leagueId, {
       username: named,
       sleeperUserId: digits(params.user),
       userId: reader.userId,
@@ -92,7 +113,8 @@ export async function resolveCalculatorLeague(
     console.error("[trade-calculator] league read failed", err);
     return open(FAILED_NOTICE);
   }
-  if (!league) return open(NOT_STORED_NOTICE);
+  if (!stored) return open(NOT_STORED_NOTICE);
+  const { rostersFresh, ...league } = stored;
 
   return {
     mode: "league",
@@ -100,6 +122,8 @@ export async function resolveCalculatorLeague(
     username,
     signedIn: reader.userId !== null,
     noLeagueHref: NO_LEAGUE_HREF,
-    staleRosters: params.sync === "failed",
+    // The stored row is the authority: a sync that failed a moment ago leaves
+    // it stale, and one that this load then completed leaves it fresh.
+    staleRosters: !rostersFresh,
   };
 }
