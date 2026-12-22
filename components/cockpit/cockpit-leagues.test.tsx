@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
 vi.mock("@/app/tools/league-pulse/league-results", () => ({
@@ -27,7 +27,27 @@ vi.mock("@/components/sleeper-handle/save-handle-form", () => ({
   ),
 }));
 
+const layout = vi.hoisted(() => ({
+  cockpit: {} as Record<string, boolean>,
+}));
+
+vi.mock("@/lib/site-layout/settings", () => ({
+  loadSiteLayout: async () => ({ cockpit: layout.cockpit }),
+}));
+
+vi.mock("@/lib/season-schedule", () => ({
+  loadSeasonScheduleCached: vi.fn(async () => ({
+    kickoffs: {},
+    weeksCovered: [],
+  })),
+}));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
+}));
+
 import type { MemberLeagues } from "@/lib/cockpit/member-leagues";
+import { loadSeasonScheduleCached } from "@/lib/season-schedule";
 import { CockpitLeagues } from "./cockpit-leagues";
 import { CockpitLeagueCount } from "./cockpit-league-count";
 import { CockpitLeagueArea } from "./cockpit-league-area";
@@ -226,6 +246,55 @@ describe("CockpitLeagues", () => {
     expect(html).toMatch(/<a href="\/"[^>]*>.*Try again<\/a>/);
     expect(html).not.toContain("No active leagues found");
     expect(html).not.toContain("league-results");
+  });
+});
+
+describe("the attention list above the league table", () => {
+  /** The table alone: the whole area as it was before CK-T431. */
+  const TABLE_ONLY = /^<div data-stub="league-results">[^<]*<\/div>$/;
+  const nothingToSay = result({
+    teamStatuses: {
+      "900": { status: { label: "Contender" } },
+    } as unknown as MemberLeagues["teamStatuses"],
+  });
+
+  afterEach(() => {
+    layout.cockpit = {};
+    vi.mocked(loadSeasonScheduleCached).mockClear();
+  });
+
+  it("is absent with the switch off, and reads no schedule", async () => {
+    // This league has no stored standing, so it would be listed with it on.
+    const html = await leaguesHtml(result());
+    expect(html).toMatch(TABLE_ONLY);
+    expect(loadSeasonScheduleCached).not.toHaveBeenCalled();
+  });
+
+  it("leaves the area exactly as before when on with nothing to say", async () => {
+    const off = await leaguesHtml(nothingToSay);
+    layout.cockpit = { attentionList: true };
+    const on = await leaguesHtml(nothingToSay);
+    expect(on).toBe(off);
+    expect(on).toMatch(TABLE_ONLY);
+  });
+
+  it("sits above the table when a league needs the reader", async () => {
+    const off = await leaguesHtml(result());
+    layout.cockpit = { attentionList: true };
+    const on = await leaguesHtml(result());
+    expect(on).toContain("Needs your attention");
+    expect(on).toContain("Not checked yet.");
+    expect(on.indexOf("Needs your attention")).toBeLessThan(
+      on.indexOf('data-stub="league-results"'),
+    );
+    expect(on).toContain(off);
+    expect(loadSeasonScheduleCached).toHaveBeenCalledWith(2026);
+  });
+
+  it("is left out, not an error, when the schedule read fails", async () => {
+    layout.cockpit = { attentionList: true };
+    vi.mocked(loadSeasonScheduleCached).mockRejectedValueOnce(new Error("no"));
+    expect(await leaguesHtml(result())).toMatch(TABLE_ONLY);
   });
 });
 

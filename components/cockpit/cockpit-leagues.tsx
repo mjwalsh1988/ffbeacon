@@ -12,6 +12,13 @@ import { SleeperUnavailable } from "@/components/sleeper-unavailable";
 import { CockpitSaveHandle } from "@/components/cockpit/cockpit-save-handle";
 import { loadSiteLayout } from "@/lib/site-layout/settings";
 import { readDraftJobLeagueIds } from "@/components/league-shell/read-draft-job";
+import { AttentionList } from "@/components/cockpit/attention-list";
+import {
+  buildAttentionItems,
+  type AttentionItem,
+} from "@/lib/cockpit/attention";
+import { lastKickoffByWeek } from "@/lib/league-season/trade-deadline";
+import { loadSeasonScheduleCached } from "@/lib/season-schedule";
 
 /**
  * The league area of the cockpit home (CK-T132), for a member with a saved
@@ -36,12 +43,49 @@ import { readDraftJobLeagueIds } from "@/components/league-shell/read-draft-job"
  *
  * LeagueResults owns an sr-only h2 with the id "leagues-heading". Nothing here
  * reuses that id.
+ *
+ * NEEDS YOUR ATTENTION (CK-T431)
+ *   With cockpit.attentionList on, AttentionList sits above the league table.
+ *   With the switch off, or with no item, the area is the table alone.
  */
 async function leagueJobsOn(): Promise<boolean> {
   try {
     return (await loadSiteLayout()).cockpit.leagueJobs === true;
   } catch {
     return false;
+  }
+}
+
+async function attentionListOn(): Promise<boolean> {
+  try {
+    return (await loadSiteLayout()).cockpit.attentionList === true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The "Needs your attention" items (CK-T431), from what the loader already has
+ * and the cached season schedule. No Sleeper request and no sync. A failure is
+ * no list, never a broken home.
+ */
+async function attentionItems(
+  result: MemberLeagues,
+  draftJobLeagueIds: string[],
+  phaseLinks: boolean,
+): Promise<AttentionItem[]> {
+  try {
+    const schedule = await loadSeasonScheduleCached(Number(result.season));
+    return buildAttentionItems({
+      leagues: result.leagues,
+      teamStatuses: result.teamStatuses,
+      draftJobLeagueIds,
+      kickoffs: lastKickoffByWeek(schedule.kickoffs),
+      phaseLinks,
+      nowMs: Date.now(),
+    });
+  } catch {
+    return [];
   }
 }
 
@@ -131,26 +175,43 @@ export async function CockpitLeagues({
     );
   }
 
+  // Open goes to the section for the time of year (CK-T207), with the league
+  // jobs switch on. A failed layout read keeps the overview link.
+  const phaseLinks = await leagueJobsOn();
+  // A league waiting to draft or drafting opens on its Draft page.
+  const draftLeagueIds = await draftJobIds(result.leagues);
+  const attention = (await attentionListOn())
+    ? await attentionItems(result, draftLeagueIds, phaseLinks)
+    : null;
+
   return (
-    <LeagueResults
-      variant="dashboard"
-      leagues={result.leagues}
-      season={result.season}
-      sleeperUsername={null}
-      featuredLeagueId={result.featuredLeagueId}
-      shownLeagueIds={result.shownLeagueIds}
-      teamStatuses={result.teamStatuses}
-      sourceSlug={result.sourceSlug}
-      bulkSync={result.bulkSync}
-      // The phase tag (CK-T133): "Week 7", "Drafting now". Only this page
-      // passes it, read off the league objects the loader already has.
-      phaseLabels={leaguePhaseLabels(result.leagues)}
-      playoffFlags={leaguePlayoffFlags(result.leagues)}
-      // Open goes to the section for the time of year (CK-T207), with the
-      // league jobs switch on. A failed layout read keeps the overview link.
-      phaseLinks={await leagueJobsOn()}
-      // A league waiting to draft or drafting opens on its Draft page.
-      draftJobLeagueIds={await draftJobIds(result.leagues)}
-    />
+    <>
+      {/* Renders nothing with no item, so the home is then as it was. */}
+      {attention && (
+        <AttentionList
+          items={attention}
+          jobStatuses={result.bulkSync?.jobStatuses}
+        />
+      )}
+      <LeagueResults
+        variant="dashboard"
+        leagues={result.leagues}
+        season={result.season}
+        sleeperUsername={null}
+        featuredLeagueId={result.featuredLeagueId}
+        shownLeagueIds={result.shownLeagueIds}
+        teamStatuses={result.teamStatuses}
+        sourceSlug={result.sourceSlug}
+        bulkSync={result.bulkSync}
+        // The phase tag (CK-T133): "Week 7", "Drafting now". Only this page
+        // passes it, read off the league objects the loader already has.
+        phaseLabels={leaguePhaseLabels(result.leagues)}
+        playoffFlags={leaguePlayoffFlags(result.leagues)}
+        // The same cached read as above. lib/league-links-phase.test.ts pins
+        // this exact expression, so the switch is read here by name.
+        phaseLinks={await leagueJobsOn()}
+        draftJobLeagueIds={draftLeagueIds}
+      />
+    </>
   );
 }
