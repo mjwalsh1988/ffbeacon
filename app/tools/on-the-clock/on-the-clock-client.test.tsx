@@ -1,0 +1,306 @@
+import { fakeDocument, FakeElement, fakeWindow } from "@/app/tools/trade-calculator/characterization-dom";
+import { act, createElement, useState, type ComponentProps } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  active,
+  all,
+  byId,
+  byRole,
+  click,
+  mount,
+  pageText,
+  queryRole,
+  tick,
+  unmount,
+} from "@/app/tools/trade-calculator/characterization-harness";
+import { trackEvent } from "@/lib/analytics";
+import { fetchDraft, fetchLeagues } from "@/lib/on-the-clock/client";
+import { DEFAULT_ON_THE_CLOCK_SETTINGS } from "@/lib/on-the-clock/default-settings";
+import { MOCK_DRAFT_CACHE, MOCK_LEAGUES } from "./fixtures";
+import { OnTheClockClient } from "./on-the-clock-client";
+import type { ViewId } from "./room-views";
+
+/** What the site rail was handed, one entry per render of the room's rail. */
+const rail = vi.hoisted(() => ({
+  renders: [] as {
+    views: { id: string; label: string }[];
+    activeView: string;
+    onSelect: (id: string) => void;
+    leagueName: string | null;
+  }[],
+}));
+
+vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("./draft-room-rail", () => ({
+  DraftRoomRail: (props: (typeof rail.renders)[number]) => {
+    rail.renders.push(props);
+    return null;
+  },
+}));
+vi.mock("next/dynamic", () => ({ default: () => () => null }));
+vi.mock("next/link", async () => {
+  const { createElement: h } = await import("react");
+  return { default: (props: Record<string, unknown>) => h("a", props) };
+});
+vi.mock("@/lib/on-the-clock/client", () => {
+  const failed = async () => ({ ok: false, status: 0, code: "network", message: "Offline." });
+  return {
+    fetchLeagues: vi.fn(),
+    fetchDraft: vi.fn(),
+    syncDraft: vi.fn(failed),
+    fetchBoard: vi.fn(failed),
+    fetchSnapshot: vi.fn(failed),
+    fetchTransactions: vi.fn(failed),
+    fetchPulse: vi.fn(failed),
+    fetchPlayerBrief: vi.fn(failed),
+  };
+});
+
+/** Wide enough for the side panels to have their own column, or not. */
+const media = (matches: boolean) => () => ({
+  matches,
+  addEventListener() {},
+  removeEventListener() {},
+});
+const noop = () => {};
+
+const store = new Map<string, string>();
+Object.assign(fakeWindow, {
+  matchMedia: media(true),
+  scrollTo() {},
+  setTimeout: (fn: () => void, ms: number) => setTimeout(fn, ms),
+  clearTimeout: (id: ReturnType<typeof setTimeout>) => clearTimeout(id),
+  requestAnimationFrame: (fn: () => void) => setTimeout(fn, 0),
+  cancelAnimationFrame: (id: ReturnType<typeof setTimeout>) => clearTimeout(id),
+  localStorage: {
+    getItem: (key: string) => store.get(key) ?? null,
+    setItem: (key: string, value: string) => void store.set(key, value),
+    removeItem: (key: string) => void store.delete(key),
+  },
+});
+Object.assign(globalThis, {
+  cancelAnimationFrame: (id: ReturnType<typeof setTimeout>) => clearTimeout(id),
+});
+Object.assign(FakeElement.prototype, { scrollIntoView() {} });
+
+const LEAGUE = MOCK_LEAGUES[0]!;
+const SAVED = {
+  kind: "member-saved",
+  handle: { username: "reader", sleeperUserId: "u1", displayName: null, avatar: null },
+} as unknown as ComponentProps<typeof OnTheClockClient>["handleGate"];
+
+type Props = ComponentProps<typeof OnTheClockClient>;
+const BASE: Props = {
+  masthead: "MASTHEAD",
+  defaultSeason: "2026",
+  handleGate: { kind: "guest" },
+  urlViewer: null,
+  realtimeEnabled: false,
+  settings: DEFAULT_ON_THE_CLOCK_SETTINGS,
+};
+
+const element = (over: Partial<Props> = {}) =>
+  createElement(OnTheClockClient, { ...BASE, ...over });
+
+const headings = () => all().filter((el) => /^H[1-6]$/.test(el.nodeName));
+const shownViews = () =>
+  all()
+    .filter((el) => el.id.startsWith("otc-view-") && el.getAttribute("role") === "region")
+    .filter((el) => !el.hasAttribute("hidden"))
+    .map((el) => el.id);
+
+const draftAnswer = {
+  ok: true,
+  data: {
+    cache: MOCK_DRAFT_CACHE,
+    cooldownRemainingSeconds: 0,
+    autoRemainingSeconds: 600,
+    autoRefreshEnabled: true,
+    autoRefreshSeconds: 600,
+  },
+} as unknown as Awaited<ReturnType<typeof fetchDraft>>;
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-12-21T12:00:00.000Z"));
+  vi.clearAllMocks();
+  store.clear();
+  rail.renders = [];
+  vi.mocked(fetchDraft).mockResolvedValue(draftAnswer);
+  vi.mocked(fetchLeagues).mockResolvedValue({
+    ok: true,
+    data: { season: "2026", userId: "u1", leagues: [LEAGUE], truncated: false },
+  });
+});
+afterEach(async () => {
+  await unmount();
+  vi.useRealTimers();
+});
+
+function leagueButton() {
+  const open = all().find(
+    (el) => el.nodeName === "BUTTON" && el.textContent.includes(LEAGUE.name),
+  );
+  if (!open) throw new Error("No league button");
+  return open;
+}
+
+/** The standalone route in: saved handle, league list, then a press on one. */
+async function openStandaloneRoom(over: Partial<Props> = {}) {
+  await mount(element({ handleGate: SAVED, ...over }));
+  await click(leagueButton());
+  await tick(50);
+}
+
+describe("the standalone tool", () => {
+  it("opens on the connect step for a guest and looks nothing up", async () => {
+    await mount(element());
+    expect(pageText()).toContain("MASTHEAD");
+    expect(pageText()).toContain("Connect your draft to begin");
+    expect(fetchLeagues).not.toHaveBeenCalled();
+    expect(fetchDraft).not.toHaveBeenCalled();
+    expect(trackEvent).not.toHaveBeenCalled();
+  });
+
+  it("looks a saved handle up once and opens on the league list", async () => {
+    await mount(element({ handleGate: SAVED }));
+    expect(fetchLeagues).toHaveBeenCalledTimes(1);
+    expect(fetchLeagues).toHaveBeenCalledWith({ saved: true }, "2026");
+    expect(pageText()).toContain(LEAGUE.name);
+    expect(fetchDraft).not.toHaveBeenCalled();
+  });
+
+  it("opens a room with its own h1, rail, back button and focus", async () => {
+    await openStandaloneRoom();
+    expect(trackEvent).toHaveBeenCalledTimes(1);
+    expect(trackEvent).toHaveBeenCalledWith("tool_use", { tool: "on_the_clock" });
+    expect(fetchDraft).toHaveBeenCalledTimes(1);
+    expect(fetchDraft).toHaveBeenCalledWith(LEAGUE.draftId);
+    expect(pageText()).not.toContain("MASTHEAD");
+    const h1 = headings().filter((el) => el.nodeName === "H1");
+    expect(h1.map((el) => el.textContent)).toEqual([LEAGUE.name]);
+    expect(active().id).toBe("otc-draft-room");
+    expect(shownViews()).toEqual(["otc-view-pick"]);
+    const last = rail.renders.at(-1)!;
+    expect(last.activeView).toBe("pick");
+    expect(last.leagueName).toBe(LEAGUE.name);
+    expect(last.views.map((v) => [v.id, v.label])).toEqual([
+      ["pick", "Who to pick"],
+      ["drafted", "Board"],
+      ["rosters", "Rosters"],
+      ["pulse", "Draft Pulse"],
+      ["history", "Trades"],
+      ["trade", "Trade Builder"],
+      ["rankings", "Awards"],
+      ["grades", "Grades"],
+    ]);
+  });
+
+  it("goes back to the league list from the room", async () => {
+    await openStandaloneRoom();
+    await click(byRole("button", "Back to leagues"));
+    expect(byId("otc-draft-room")).toBeNull();
+    expect(byId("otc-step-panel")).not.toBeNull();
+    expect(pageText()).toContain("MASTHEAD");
+  });
+
+  it("switches view from the rail and moves focus to the view", async () => {
+    await openStandaloneRoom();
+    const { onSelect } = rail.renders.at(-1)!;
+    await act(async () => onSelect("grades"));
+    await tick();
+    expect(shownViews()).toEqual(["otc-view-grades"]);
+    expect(active().id).toBe("otc-view-grades");
+    // One identity for the life of the room, or the rail re-registers per pick.
+    expect(rail.renders.at(-1)!.onSelect).toBe(onSelect);
+  });
+
+  it("shows the error card with a retry and a back button when the draft fails", async () => {
+    vi.mocked(fetchDraft).mockResolvedValue({
+      ok: false,
+      status: 500,
+      code: "server",
+      message: "It broke.",
+    });
+    await openStandaloneRoom();
+    expect(byRole("alert").textContent).toBe("It broke.");
+    expect(queryRole("button", "Try again")).not.toBeNull();
+    expect(queryRole("button", "Back to leagues")).not.toBeNull();
+    expect(pageText()).toContain("MASTHEAD");
+  });
+});
+
+describe("a room without its own rail, driven by a parent", () => {
+  /** The phone switcher in the room, which has to work with no rail behind it. */
+  async function pressInSwitcher(label: string) {
+    const open = all().find((el) =>
+      el.getAttribute("aria-label")?.startsWith("Draft view: "),
+    );
+    await click(open!);
+    const row = fakeDocument
+      .querySelectorAll("button")
+      .find((el) => el.textContent.startsWith(label) && el.parentNode?.nodeName === "LI");
+    await click(row!);
+  }
+
+  beforeEach(() => {
+    Object.assign(fakeWindow, { matchMedia: media(false) });
+  });
+  afterEach(() => {
+    Object.assign(fakeWindow, { matchMedia: media(true) });
+  });
+
+  it("never renders the rail when rail is none, and the room switcher still works", async () => {
+    await openStandaloneRoom({ rail: "none" });
+    expect(rail.renders).toEqual([]);
+    await pressInSwitcher("Grades");
+    expect(shownViews()).toEqual(["otc-view-grades"]);
+    expect(active().id).toBe("otc-view-grades");
+  });
+
+  it("shows the controlled view, asks the parent, and focuses once it answers", async () => {
+    const onSelectView = vi.fn();
+    let setView!: (view: ViewId) => void;
+    const Parent = () => {
+      const [view, set] = useState<ViewId>("rosters");
+      setView = set;
+      return element({ handleGate: SAVED, rail: "none", controlledView: view, onSelectView });
+    };
+    await mount(createElement(Parent));
+    await click(leagueButton());
+    await tick(50);
+    // Opening a league from the picker resets the view, so the parent is asked.
+    expect(onSelectView.mock.calls).toEqual([["pick"]]);
+    expect(shownViews()).toEqual(["otc-view-rosters"]);
+
+    onSelectView.mockClear();
+    await pressInSwitcher("Grades");
+    expect(onSelectView.mock.calls).toEqual([["grades"]]);
+    expect(shownViews()).toEqual(["otc-view-rosters"]);
+    await act(async () => setView("grades"));
+    await tick();
+    expect(shownViews()).toEqual(["otc-view-grades"]);
+    expect(active().id).toBe("otc-view-grades");
+  });
+
+  it("leaves focus alone when the parent changes the view by itself", async () => {
+    let setView!: (view: ViewId) => void;
+    const Parent = () => {
+      const [view, set] = useState<ViewId>("pick");
+      setView = set;
+      return element({ handleGate: SAVED, controlledView: view, onSelectView: noop });
+    };
+    await mount(createElement(Parent));
+    await click(leagueButton());
+    await tick(50);
+    // A press the parent never answers, then two changes of its own.
+    await pressInSwitcher("Grades");
+    const before = active();
+    await act(async () => setView("history"));
+    await tick();
+    await act(async () => setView("grades"));
+    await tick();
+    expect(shownViews()).toEqual(["otc-view-grades"]);
+    expect(active()).toBe(before);
+  });
+});

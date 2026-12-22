@@ -155,6 +155,7 @@ import {
 } from "@/lib/on-the-clock/pick-ownership";
 import { useStepScroll } from "@/lib/use-step-scroll";
 import { DraftRoomRail, type DraftRailView } from "./draft-room-rail";
+import { DEFAULT_ROOM_VIEW, ROOM_VIEWS, type ViewId } from "./room-views";
 import { DraftViewSheet } from "./draft-view-sheet";
 import { UsernameGate } from "./username-gate";
 import { LeaguePicker } from "./league-picker";
@@ -343,15 +344,7 @@ const STEP_PANEL_ID = "otc-step-panel";
  * left there hears nothing about the draft that just opened.
  */
 const ROOM_ID = "otc-draft-room";
-type View =
-  | "pick"
-  | "drafted"
-  | "rosters"
-  | "pulse"
-  | "history"
-  | "trade"
-  | "rankings"
-  | "grades";
+type View = ViewId;
 type DraftedMode = "board" | "list";
 type LiveStatus = "off" | "connecting" | "live" | "unavailable";
 
@@ -364,56 +357,21 @@ type LiveStatus = "off" | "connecting" | "live" | "unavailable";
  * rail row carries in its accessible name, so each one says what the view
  * answers rather than restating its title.
  */
-const VIEWS: ReadonlyArray<DraftRailView<View>> = [
-  {
-    id: "pick",
-    label: "Who to pick",
-    hint: "Your next pick, and why",
-    icon: "target",
-  },
-  {
-    id: "drafted",
-    label: "Board",
-    hint: "Every pick so far",
-    icon: "listChecks",
-  },
-  {
-    id: "rosters",
-    label: "Rosters",
-    hint: "What each team has taken",
-    icon: "users",
-  },
-  {
-    id: "pulse",
-    label: "Draft Pulse",
-    hint: "How each roster is shaping up",
-    icon: "gauge",
-  },
-  {
-    id: "history",
-    label: "Trades",
-    hint: "Picks and players that changed hands",
-    icon: "history",
-  },
-  {
-    id: "trade",
-    label: "Trade Builder",
-    hint: "Price a deal before you offer it",
-    icon: "swap",
-  },
-  {
-    id: "rankings",
-    label: "Awards",
-    hint: "Standouts of the draft so far",
-    icon: "trophy",
-  },
-  {
-    id: "grades",
-    label: "Grades",
-    hint: "How every team drafted",
-    icon: "graduationCap",
-  },
-];
+const VIEW_DETAILS: Record<View, Pick<DraftRailView<View>, "hint" | "icon">> = {
+  pick: { hint: "Your next pick, and why", icon: "target" },
+  drafted: { hint: "Every pick so far", icon: "listChecks" },
+  rosters: { hint: "What each team has taken", icon: "users" },
+  pulse: { hint: "How each roster is shaping up", icon: "gauge" },
+  history: { hint: "Picks and players that changed hands", icon: "history" },
+  trade: { hint: "Price a deal before you offer it", icon: "swap" },
+  rankings: { hint: "Standouts of the draft so far", icon: "trophy" },
+  grades: { hint: "How every team drafted", icon: "graduationCap" },
+};
+
+/** Ids, labels and order come from room-views.ts, which a server page can read. */
+const VIEWS: ReadonlyArray<DraftRailView<View>> = ROOM_VIEWS.map(
+  ({ id, label }) => ({ id, label, ...VIEW_DETAILS[id] }),
+);
 
 /** Label for one view, for the heading that names the region it renders into. */
 const VIEW_LABELS = Object.fromEntries(
@@ -515,7 +473,23 @@ export function OnTheClockClient({
   reviewOffer = null,
   readerSourceName = null,
   decisionSourceName,
+  rail = "own",
+  controlledView,
+  onSelectView,
 }: {
+  /**
+   * "own" (the default) puts the room's views in the site rail. "none" leaves
+   * the rail alone, for a page that already fills it with its own sections.
+   */
+  rail?: "own" | "none";
+  /**
+   * The view to show, when a parent owns it. Every control in the room that
+   * changes the view then calls `onSelectView` and the room waits for the new
+   * value, so pass the two together. Absent, the room keeps its own view.
+   */
+  controlledView?: ViewId;
+  /** Called with the view the reader asked for. Keep its identity stable. */
+  onSelectView?: (view: ViewId) => void;
   /** The registry display name of the decision source (FF Beacon). */
   decisionSourceName?: string;
   /**
@@ -746,7 +720,16 @@ export function OnTheClockClient({
 
   // ----- view -----
   // (the player pool is DERIVED, not state: see inferPlayerPool below)
-  const [view, setView] = useState<View>("pick");
+  const [localView, setLocalView] = useState<View>(DEFAULT_ROOM_VIEW);
+  const viewIsControlled = controlledView !== undefined;
+  const view = controlledView ?? localView;
+  const changeView = useCallback(
+    (id: View) => {
+      if (viewIsControlled) onSelectView?.(id);
+      else setLocalView(id);
+    },
+    [viewIsControlled, onSelectView],
+  );
 
   /**
    * Switch view from the navigation rail.
@@ -760,7 +743,7 @@ export function OnTheClockClient({
    * announcement.
    *
    * The move runs in an effect keyed on the view rather than in a frame
-   * scheduled beside `setView`, so it cannot run against a DOM where the target
+   * scheduled beside `changeView`, so it cannot run against a DOM where the target
    * region is still `hidden`. A `hidden` element cannot take focus and cannot
    * be scrolled to, and both calls would fail silently.
    *
@@ -770,13 +753,21 @@ export function OnTheClockClient({
    */
   const pendingViewFocus = useRef<View | null>(null);
 
-  const selectView = useCallback((id: View) => {
-    pendingViewFocus.current = id;
-    setView(id);
-  }, []);
+  const selectView = useCallback(
+    (id: View) => {
+      pendingViewFocus.current = id;
+      changeView(id);
+    },
+    [changeView],
+  );
 
   useEffect(() => {
-    if (pendingViewFocus.current !== view) return;
+    if (pendingViewFocus.current !== view) {
+      // A parent can move the view without a press here (browser Back, say), so
+      // a press it never answered must not take focus on some later change.
+      if (viewIsControlled) pendingViewFocus.current = null;
+      return;
+    }
     pendingViewFocus.current = null;
     const region = document.getElementById(`otc-view-${view}`);
     if (!region) return;
@@ -787,7 +778,7 @@ export function OnTheClockClient({
         ? "auto"
         : "smooth",
     });
-  }, [view]);
+  }, [view, viewIsControlled]);
   const [draftedMode, setDraftedMode] = useState<DraftedMode>("board");
 
   // ---------------------------------------------------------------------------
@@ -1733,7 +1724,7 @@ export function OnTheClockClient({
     trackEvent("tool_use", { tool: "on_the_clock" });
     activeDraftIdRef.current = l.draftId;
     setLeague(l);
-    setView("pick");
+    changeView(DEFAULT_ROOM_VIEW);
     setCache(null);
     setDraftError(null);
     setBoard(null);
@@ -2729,12 +2720,14 @@ export function OnTheClockClient({
           strip across the top of the room. Registered here rather than higher
           up so it only exists once a draft is actually open: the connect and
           league-picker steps return before this and have no views. */}
-      <DraftRoomRail
-        views={VIEWS}
-        activeView={view}
-        onSelect={selectView}
-        leagueName={league?.name ?? null}
-      />
+      {rail === "own" && (
+        <DraftRoomRail
+          views={VIEWS}
+          activeView={view}
+          onSelect={selectView}
+          leagueName={league?.name ?? null}
+        />
+      )}
       <CommandHeader
         leagueName={league?.name ?? "League"}
         viewLabel={VIEW_LABELS[view]}
