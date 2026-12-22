@@ -34,6 +34,7 @@ import { rememberCurrentLeague } from "@/app/actions/current-league";
 import { announceCurrentLeague } from "@/lib/cockpit/current-league-event";
 import { SleeperHandleGate } from "@/components/sleeper-handle/handle-gate";
 import { noticeNextPath } from "@/components/sleeper-handle/notice-next-path";
+import { SleeperUsernameForm } from "@/components/sleeper-handle/sleeper-username-form";
 import type { IdentityCardStatus } from "@/components/sleeper-handle/identity-card";
 import {
   LeagueChoiceList,
@@ -751,98 +752,21 @@ export function LeaguePanel({
           compact={savedIdentity}
           className="max-w-3xl"
           renderForm={() => (
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                submitForm();
-              }}
-              className="grid gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end"
-            >
-              <div>
-                <label htmlFor={`${ids}-username`} className="ss-field-label">
-                  Sleeper username
-                </label>
-                <input
-                  id={`${ids}-username`}
-                  type="text"
-                  autoComplete="username"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  aria-describedby={
-                    connectError ? `${ids}-connect-error` : undefined
-                  }
-                  aria-invalid={connectError ? true : undefined}
-                  className="ss-field"
-                />
-              </div>
-              {/* The season lives with the form wherever the form is: inline
-                  for a reader who is typing a handle, and inside the card's
-                  disclosure for one who is not, because the auto-run has
-                  already answered for the current season. */}
-              <div>
-                <label htmlFor={`${ids}-season`} className="ss-field-label">
-                  Season
-                </label>
-                <select
-                  id={`${ids}-season`}
-                  value={season}
-                  onChange={(e) => setSeason(e.target.value)}
-                  className="ss-field sm:w-28"
-                >
-                  {seasons.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <button
-                type="submit"
-                disabled={busy || username.trim().length === 0}
-                className="ss-btn ss-btn-violet"
-              >
-                {connecting && (
-                  <Loader2
-                    aria-hidden="true"
-                    className="h-4 w-4 animate-spin motion-reduce:animate-none"
-                  />
-                )}
-                {connecting ? "Finding" : "Find my leagues"}
-              </button>
-
-              {/* Signed-in readers only: there is nowhere to save it otherwise,
-                  and the guest notice under this form asks them to make an
-                  account instead. */}
-              {gate.kind !== "guest" && (
-                <div className="flex min-h-11 items-center gap-2 sm:col-span-3">
-                  <input
-                    id={`${ids}-save-handle`}
-                    type="checkbox"
-                    checked={saveHandle}
-                    onChange={(e) => setSaveHandle(e.target.checked)}
-                    className="h-5 w-5 accent-violet"
-                  />
-                  <label
-                    htmlFor={`${ids}-save-handle`}
-                    className="flex min-h-11 cursor-pointer items-center text-base text-ink-muted"
-                  >
-                    Save this as my Sleeper username
-                  </label>
-                </div>
-              )}
-
-              {connectError && (
-                <p
-                  id={`${ids}-connect-error`}
-                  role="alert"
-                  className="text-sm text-signal-danger sm:col-span-3"
-                >
-                  {connectError}
-                </p>
-              )}
-            </form>
+            <SleeperUsernameForm
+              idPrefix={ids}
+              value={username}
+              onChange={setUsername}
+              onSubmit={submitForm}
+              pending={connecting}
+              busy={busy}
+              error={connectError}
+              season={{ value: season, options: seasons, onChange: setSeason }}
+              saveHandle={
+                gate.kind === "guest"
+                  ? null
+                  : { checked: saveHandle, onChange: setSaveHandle }
+              }
+            />
           )}
         />
 
