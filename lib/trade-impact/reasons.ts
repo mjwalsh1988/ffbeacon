@@ -584,7 +584,8 @@ function gradeReason(grade: SuggestionGrade | null): TradeReason | null {
   return {
     kind: "grade",
     label: "Signal Check second opinion",
-    detail: `On ${grade.formatDisplay} values, Signal Check returns ${grade.verdictLabel}.`,
+    // The verdict label is admin templated and usually ends its own sentence.
+    detail: `On ${grade.formatDisplay} values, Signal Check returns ${grade.verdictLabel.replace(/\.+$/, "")}.`,
     tone: grade.favours === "you" ? "good" : grade.favours === "them" ? "bad" : "neutral",
   };
 }

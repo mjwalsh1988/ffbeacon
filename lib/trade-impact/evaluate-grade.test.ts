@@ -248,7 +248,7 @@ describe("evaluateValidatedTrade, pinned", () => {
             "tone": "good",
           },
           {
-            "detail": "On Dynasty PPR SF values, Signal Check returns Side A wins by 26.8% of total trade value..",
+            "detail": "On Dynasty PPR SF values, Signal Check returns Side A wins by 26.8% of total trade value.",
             "kind": "grade",
             "label": "Signal Check second opinion",
             "tone": "good",

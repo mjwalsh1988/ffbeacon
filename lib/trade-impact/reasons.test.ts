@@ -546,6 +546,24 @@ describe("buildTradeReasons: depth, holes, direction, grade", () => {
     expect(find(reasons, "grade")?.tone).toBe("neutral");
   });
 
+  it("ends the second opinion in one period when the label has its own", () => {
+    const reasons = buildTradeReasons(
+      baseInput({
+        grade: {
+          verdictLabel: "Side A wins by 12.4% of total trade value.",
+          favours: "you",
+          confidenceLabel: "High",
+          tradeShapeLabel: null,
+          explanation: "",
+          formatDisplay: "Dynasty Superflex",
+        },
+      }),
+    );
+    const detail = find(reasons, "grade")?.detail;
+    expect(detail).not.toContain("..");
+    expect(detail?.endsWith("trade value.")).toBe(true);
+  });
+
   it("stays silent on grade when Signal Check returned nothing", () => {
     expect(kinds(buildTradeReasons(baseInput()))).not.toContain("grade");
   });
