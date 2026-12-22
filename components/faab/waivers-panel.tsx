@@ -13,6 +13,7 @@ import type { GoalKey, LeagueFaabReport } from "@/lib/faab/types";
 import { AlsoFreeAnswer, alsoFreeSentence, type AlsoFreeState } from "./also-free-answer";
 import { BidResult, viewFromLeagueReport } from "./bid-result";
 import { analyticsBid, liveMessage } from "./bid-view";
+import type { LeagueBidResult } from "@/app/tools/faab/actions";
 import type { FaabPlayer } from "./player-combobox";
 import {
   WaiversFreeAgentField,
@@ -28,8 +29,8 @@ import { waiverBidRequest, waiverFreeAgentRequest } from "@/lib/league-waivers/r
  * step taken away: the league is the page's, and the roster is derived on the
  * server from the reader's saved handle (app/actions/waivers.ts). The list,
  * the bid and the result card are the calculator's own pieces, with the same
- * words, and the answer is announced through one polite live region the way
- * the calculator's league panel does it.
+ * words, and the answer is announced through a polite live region the way the
+ * calculator's league panel does it. "Also free in" has a region of its own.
  *
  * Under them, the first ten free agents with a bid priced on request, and for
  * whichever player is priced, the reader's other leagues where they are free.
@@ -51,7 +52,9 @@ export function WaiversPanel({
 }) {
   const ids = useId();
   const [loadingAgents, startLoadingAgents] = useTransition();
-  const [pricing, startPricing] = useTransition();
+  // Own state, not a transition's pending flag: React holds that flag until the
+  // also-free lookup finishes too, so the bid was never the region's text.
+  const [pricing, setPricing] = useState(false);
   const [list, setList] = useState<WaiversFreeAgentList | null>(null);
   const [listError, setListError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -60,6 +63,7 @@ export function WaiversPanel({
   const [bidError, setBidError] = useState<string | null>(null);
   const [goal, setGoal] = useState<GoalKey | null>(null);
   const [announcement, setAnnouncement] = useState<string | null>(null);
+  const [alsoFreeSpoken, setAlsoFreeSpoken] = useState("");
   // All three are keyed by Sleeper id.
   const [headlines, setHeadlines] = useState<Record<string, string>>({});
   const [alsoFree, setAlsoFree] = useState<Record<string, AlsoFreeState>>({});
@@ -101,7 +105,10 @@ export function WaiversPanel({
   const lookUpAlsoFree = useCallback(
     async (playerId: string, playerName: string) => {
       const known = alsoFree[playerId];
-      if (known?.status === "done" && known.result.ok) return;
+      if (known?.status === "done" && known.result.ok) {
+        setAlsoFreeSpoken(alsoFreeSentence(known.result, playerName));
+        return;
+      }
       if (lookingUpRef.current.has(playerId)) return;
       lookingUpRef.current.add(playerId);
       setAlsoFree((all) => ({ ...all, [playerId]: { status: "loading" } }));
@@ -114,7 +121,9 @@ export function WaiversPanel({
       lookingUpRef.current.delete(playerId);
       setAlsoFree((all) => ({ ...all, [playerId]: { status: "done", result } }));
       // A late answer for an earlier player must not talk over the current bid.
-      if (currentIdRef.current === playerId) setAnnouncement(alsoFreeSentence(result, playerName));
+      if (currentIdRef.current === playerId) {
+        setAlsoFreeSpoken(alsoFreeSentence(result, playerName));
+      }
     },
     [alsoFree, sleeperLeagueId],
   );
@@ -125,10 +134,18 @@ export function WaiversPanel({
       setBidError(null);
       setFailedId(null);
       setAnnouncement(null);
-      startPricing(async () => {
-        const result = await priceWaiverBid(
-          waiverBidRequest({ sleeperLeagueId, formatSlug, sourceSlug }, playerId),
-        );
+      setAlsoFreeSpoken("");
+      setPricing(true);
+      void (async () => {
+        let result: LeagueBidResult;
+        try {
+          result = await priceWaiverBid(
+            waiverBidRequest({ sleeperLeagueId, formatSlug, sourceSlug }, playerId),
+          );
+        } catch {
+          result = { ok: false, error: "Something went wrong pricing that bid. Try again." };
+        }
+        setPricing(false);
         // So the region reads this bid, not whatever was announced while it priced.
         setAnnouncement(null);
         if (!result.ok) {
@@ -149,7 +166,7 @@ export function WaiversPanel({
         setPricedId(playerId);
         setHeadlines((all) => ({ ...all, [playerId]: result.report.headline }));
         void lookUpAlsoFree(playerId, playerName);
-      });
+      })();
     },
     [sleeperLeagueId, formatSlug, sourceSlug, lookUpAlsoFree],
   );
@@ -167,6 +184,7 @@ export function WaiversPanel({
     setBidError(null);
     setFailedId(null);
     setAnnouncement(null);
+    setAlsoFreeSpoken("");
   }, []);
 
   // A table row prices the same way the picker does, and fills the picker.
@@ -239,7 +257,8 @@ export function WaiversPanel({
         )}
       </form>
 
-      {/* The one polite region for this panel, as in the calculator. */}
+      {/* Two polite regions. A status region is read whole, so adding the
+          also-free sentence to the bid's region would read the bid twice. */}
       <p className="sr-only" role="status" aria-live="polite">
         {announcement ??
           (pricing
@@ -247,6 +266,9 @@ export function WaiversPanel({
             : report && view && activeGoal
               ? `${report.player.name}: ${liveMessage(view, activeGoal)}`
               : "")}
+      </p>
+      <p className="sr-only" role="status" aria-live="polite">
+        {pricing ? "" : alsoFreeSpoken}
       </p>
 
       {bidError && (

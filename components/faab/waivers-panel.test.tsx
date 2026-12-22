@@ -60,7 +60,7 @@ function field(props: Partial<Parameters<typeof WaiversFreeAgentField>[0]>) {
 }
 
 describe("WaiversPanel", () => {
-  it("opens on the loading line, with one polite region and no result", () => {
+  it("opens on the loading line, with two polite regions and no result", () => {
     const html = renderToStaticMarkup(
       createElement(WaiversPanel, {
         sleeperLeagueId: "123",
@@ -71,7 +71,7 @@ describe("WaiversPanel", () => {
       }),
     );
     expect(html).toContain("Checking who is available.");
-    expect(html.match(/aria-live="polite"/g)).toHaveLength(1);
+    expect(html.match(/aria-live="polite"/g)).toHaveLength(2);
     expect(html).not.toContain("Price this bid");
   });
 });
@@ -98,7 +98,28 @@ describe("the panel's live region", () => {
   it("announces a lookup only for the player last picked or priced", () => {
     expect(source).toContain("currentIdRef.current = playerId;");
     expect(source).toContain("currentIdRef.current = p?.sleeper_id ?? null;");
-    expect(source).toContain("if (currentIdRef.current === playerId) setAnnouncement(");
+    expect(source).toMatch(
+      /if \(currentIdRef\.current === playerId\) \{\s*setAlsoFreeSpoken\(alsoFreeSentence\(result, playerName\)\);/,
+    );
+  });
+
+  // A transition's pending flag stays true until the lookup's server action
+  // ends, which kept "Working on it." up until the bid had been passed over.
+  it("ends the working line when the bid lands, not when the lookup does", () => {
+    expect(source).not.toContain("startPricing");
+    expect(source).toMatch(/await priceWaiverBid\([\s\S]*?setPricing\(false\);[\s\S]*?void lookUpAlsoFree\(/);
+  });
+
+  it("speaks the also-free sentence in its own region, after the bid's", () => {
+    const bid = source.indexOf("`${report.player.name}: ${liveMessage(view, activeGoal)}`");
+    const other = source.indexOf('{pricing ? "" : alsoFreeSpoken}');
+    expect(bid).toBeGreaterThan(-1);
+    expect(other).toBeGreaterThan(bid);
+    expect(source).not.toContain("setAnnouncement(alsoFreeSentence");
+  });
+
+  it("clears the last also-free sentence on a new price or pick", () => {
+    expect(source.match(/setAlsoFreeSpoken\(""\);/g)).toHaveLength(2);
   });
 
   it("clears the announcement when a bid result lands", () => {

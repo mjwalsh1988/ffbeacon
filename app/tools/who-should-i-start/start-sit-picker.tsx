@@ -22,9 +22,10 @@
  * and anything else the page is holding) ride along as hidden inputs either
  * way.
  *
- * The run button pushes the URL client side and does not submit the form
- * natively; the actual GET submission is the no-JS path's job, handled by
- * the noscript submit button.
+ * The run button loads the built URL as a full page and does not submit the
+ * form natively; the actual GET submission is the no-JS path's job, handled by
+ * the noscript submit button. It is not a client navigation: a same-path one
+ * that only changes search params was fetched and never shown.
  */
 
 import {
@@ -33,11 +34,11 @@ import {
   useId,
   useRef,
   useState,
-  useTransition,
 } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { ArrowRight, Loader2, Minus, Plus, Search, X } from "lucide-react";
 import { PlayerHeadshot } from "@/components/player-headshot";
+import { useFullPageLoad } from "@/components/use-full-page-load";
 import { positionNoun } from "@/lib/site";
 import {
   MAX_START_SIT_PLAYERS,
@@ -45,6 +46,7 @@ import {
 } from "@/lib/start-sit/types";
 import { clampStartCount } from "@/lib/start-sit/rank";
 import { buildStartSitHref } from "./picker-url";
+import { START_SIT_BOARD_HEADING_ID } from "./page-helpers";
 import { trackEvent } from "@/lib/analytics";
 import { NO_ACTIVE_OPTION, nextComboboxIndex } from "@/lib/keyboard-navigation";
 
@@ -69,7 +71,7 @@ export function StartSitPicker({
   sourceDisplay,
 }: {
   /**
-   * The route the run button pushes to: "/tools/who-should-i-start" since
+   * The route the run button loads: "/tools/who-should-i-start" since
    * the folder move (section 2.9). A prop rather than a hardcoded literal so
    * a future move changes one string rather than every call site.
    */
@@ -81,9 +83,8 @@ export function StartSitPicker({
   formatDisplay: string;
   sourceDisplay: string | null;
 }) {
-  const router = useRouter();
   const searchParams = useSearchParams();
-  const [isPending, startTransition] = useTransition();
+  const [working, setWorking] = useFullPageLoad();
 
   const [players, setPlayers] = useState<StartSitPickedPlayer[]>(initialPlayers);
   const [start, setStart] = useState(() =>
@@ -138,18 +139,28 @@ export function StartSitPicker({
   }, []);
 
   const run = useCallback(() => {
-    if (!canRun) return;
-    const href = buildStartSitHref({
+    if (!canRun || working) return;
+    // The fragment is the board heading, so focus lands on the results.
+    const href = `${buildStartSitHref({
       basePath,
       slugs: players.map((p) => p.slug),
       start,
       preserve: searchParams,
-    });
+    })}#${START_SIT_BOARD_HEADING_ID}`;
     trackEvent("tool_use", { tool: "who_should_i_start" });
-    startTransition(() => {
-      router.push(href);
-    });
-  }, [basePath, canRun, players, start, searchParams, router]);
+    setWorking(true);
+    const target = new URL(href, window.location.href);
+    if (
+      target.pathname === window.location.pathname &&
+      target.search === window.location.search
+    ) {
+      // assign() would only scroll to the fragment here and load nothing.
+      window.history.replaceState(window.history.state, "", href);
+      window.location.reload();
+      return;
+    }
+    window.location.assign(href);
+  }, [basePath, canRun, working, setWorking, players, start, searchParams]);
 
   // Every current query parameter except the ones this picker owns (p,
   // start, and the retired a/b aliases), carried as hidden inputs so the
@@ -248,16 +259,17 @@ export function StartSitPicker({
         <button
           type="button"
           onClick={run}
-          disabled={!canRun || isPending}
+          disabled={!canRun && !working}
+          aria-disabled={working || undefined}
           className="ss-btn"
         >
-          {isPending ? (
+          {working ? (
             <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none" />
           ) : (
             <Search aria-hidden="true" className="h-4 w-4" />
           )}
           Who should I start?
-          {!isPending && <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />}
+          {!working && <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />}
         </button>
         {!canRun && (
           <p className="text-sm text-ink-subtle">

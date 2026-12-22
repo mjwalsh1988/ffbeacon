@@ -571,7 +571,7 @@ export default async function WhoShouldIStartPage({
           />
         </Suspense>
 
-        <BoardHeadingFocus league={firstParamValue(params.league) ?? null} />
+        <BoardHeadingFocus />
 
         {leagueForced && leagueContext ? (
           <div className="mt-6 space-y-3">

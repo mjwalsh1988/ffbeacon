@@ -66,12 +66,9 @@ export function startSitLeagueBarAction(input: {
 
 /**
  * Whether the page moves focus to the board heading when it loads: only when
- * the address names a league and ends in the heading's fragment, which is the
- * address the league bar's "Use {league name}" link loads.
+ * the address ends in the heading's fragment, which the league bar's
+ * "Use {league name}" link and the picker's run button both load.
  */
-export function focusBoardHeadingOnLoad(
-  league: string | null | undefined,
-  hash: string,
-): boolean {
-  return Boolean(league) && hash === `#${START_SIT_BOARD_HEADING_ID}`;
+export function focusBoardHeadingOnLoad(hash: string): boolean {
+  return hash === `#${START_SIT_BOARD_HEADING_ID}`;
 }

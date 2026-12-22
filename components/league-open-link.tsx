@@ -29,6 +29,10 @@ export function LeagueOpenLink({
   return (
     <Link
       href={href}
+      // No prefetch: a prefetch runs the league page's metadata, which syncs a
+      // stale league. A list of leagues would then sync every one of them just
+      // by scrolling into view. The warmup below still runs on hover and focus.
+      prefetch={false}
       aria-label={ariaLabel}
       className={className}
       onPointerEnter={warm.onPointerEnter}

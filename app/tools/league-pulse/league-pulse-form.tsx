@@ -1,7 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useId, useState, useTransition } from "react";
+import { useEffect, useId, useState } from "react";
 import { Search } from "lucide-react";
 import { currentNflSeason } from "@/lib/nfl-season";
 import { saveSleeperHandle } from "@/app/actions/sleeper-handle";
@@ -10,13 +9,18 @@ import {
   normalizeSleeperHandle,
 } from "@/lib/sleeper-handle/validate";
 import { trackEvent } from "@/lib/analytics";
+import { useFullPageLoad } from "@/components/use-full-page-load";
+
+/** Carries the failed-save alert across the page load that follows it. */
+export const SAVE_ERROR_STORAGE_KEY = "ffb-league-pulse-save-error";
 
 /**
  * The League Pulse lookup form.
  *
  * It still owns its own submit semantics: a search is a navigation to
  * `?username=`, so the result is a real page a reader can share, bookmark and
- * come back to. What the saved-handle work adds is the D5 checkbox, and one
+ * come back to. It is a full page load: a client navigation to this same path
+ * with other search params was fetched and never shown. What the saved-handle work adds is the D5 checkbox, and one
  * ordering rule that matters.
  *
  * THE SAVE RUNS BEFORE THE NAVIGATION. If the URL changed first, the page
@@ -28,7 +32,8 @@ import { trackEvent } from "@/lib/analytics";
  * refusing to show a reader their leagues because a rate limit fired would be
  * punishing them for a decision the checkbox made. The alert says the search
  * ran and the handle was not saved, rather than leaving them to guess which
- * half happened.
+ * half happened. The page load would drop that alert, so it is held in
+ * sessionStorage and shown once by the form on the page that loads.
  */
 
 export function LeaguePulseForm({
@@ -44,7 +49,6 @@ export function LeaguePulseForm({
   /** False for a signed-out reader: there is no account to save into. */
   showSaveOption?: boolean;
 }) {
-  const router = useRouter();
   const errorId = useId();
   const checkboxId = useId();
   const [username, setUsername] = useState(defaultUsername);
@@ -52,10 +56,22 @@ export function LeaguePulseForm({
   const [save, setSave] = useState(saveByDefault);
   const [error, setError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [working, setWorking] = useFullPageLoad();
 
-  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+  useEffect(() => {
+    try {
+      const held = window.sessionStorage.getItem(SAVE_ERROR_STORAGE_KEY);
+      if (!held) return;
+      window.sessionStorage.removeItem(SAVE_ERROR_STORAGE_KEY);
+      setSaveError(held);
+    } catch {
+      // Storage can be blocked. There is then no held alert to show.
+    }
+  }, []);
+
+  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (working) return;
 
     // The same gate the server action runs, so a typo costs no round trip and
     // no rate-limit slot. Normalizing also means the URL and the saved handle
@@ -70,22 +86,25 @@ export function LeaguePulseForm({
     trackEvent("tool_use", { tool: "league_pulse" });
 
     const params = new URLSearchParams({ username: normalized, season });
-    // scroll: false stops the App Router from snapping back to the top after the
-    // navigation. ScrollToResults then owns the scroll so the user is taken to
-    // their leagues on every search, not just on a hard refresh.
-    startTransition(async () => {
-      if (showSaveOption && save) {
-        const result = await saveSleeperHandle({ username: normalized });
-        if (!result.ok) {
-          setSaveError(
-            `${result.error} We loaded the leagues for ${normalized} anyway, but the handle was not saved.`,
-          );
+    setWorking(true);
+    if (showSaveOption && save) {
+      // A save that throws must not leave the button working with no search.
+      const result = await saveSleeperHandle({ username: normalized }).catch(() => ({
+        ok: false as const,
+        error: "Your username could not be saved.",
+      }));
+      if (!result.ok) {
+        const message = `${result.error} We loaded the leagues for ${normalized} anyway, but the handle was not saved.`;
+        setSaveError(message);
+        try {
+          window.sessionStorage.setItem(SAVE_ERROR_STORAGE_KEY, message);
+        } catch {
+          // Storage can be blocked. The search still runs.
         }
       }
-      router.push(`/tools/league-pulse?${params.toString()}`, {
-        scroll: false,
-      });
-    });
+    }
+    // ScrollToResults on the loaded page takes the reader to their leagues.
+    window.location.assign(`/tools/league-pulse?${params.toString()}`);
   };
 
   return (
@@ -131,11 +150,12 @@ export function LeaguePulseForm({
         <div className="md:self-end">
           <button
             type="submit"
-            disabled={pending || !username.trim()}
+            disabled={!working && !username.trim()}
+            aria-disabled={working || undefined}
             className="ss-btn ss-btn-violet w-full md:w-auto"
           >
             <Search aria-hidden="true" className="h-3.5 w-3.5" />
-            {pending ? "Searching..." : "Find leagues"}
+            {working ? "Searching..." : "Find leagues"}
           </button>
         </div>
       </div>

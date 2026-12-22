@@ -19,11 +19,10 @@ describe("startSitLeagueBarAction", () => {
     });
   });
 
-  it("moves focus to the heading on load only for a league address ending in its fragment", () => {
-    expect(focusBoardHeadingOnLoad("118", `#${START_SIT_BOARD_HEADING_ID}`)).toBe(true);
-    expect(focusBoardHeadingOnLoad(null, `#${START_SIT_BOARD_HEADING_ID}`)).toBe(false);
-    expect(focusBoardHeadingOnLoad("118", "")).toBe(false);
-    expect(focusBoardHeadingOnLoad("118", "#other")).toBe(false);
+  it("moves focus to the heading on load only for an address ending in its fragment", () => {
+    expect(focusBoardHeadingOnLoad(`#${START_SIT_BOARD_HEADING_ID}`)).toBe(true);
+    expect(focusBoardHeadingOnLoad("")).toBe(false);
+    expect(focusBoardHeadingOnLoad("#other")).toBe(false);
   });
 
   it("ends the link on the board heading, so focus has a target", () => {
