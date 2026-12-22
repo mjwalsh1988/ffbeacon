@@ -1981,6 +1981,27 @@ what was done, and whether the owner has seen it.
     `lib/trade-finder/**`, but D14 names it with the engines, so it is
     treated as read-only.
   The owner has seen the two findings in chat and has not decided either.
+- 2026-12-21, Stage 2B, session 2: the owner's decisions on the three open
+  points of the CK-T250 note, given before any code was built.
+  - CK-T257. Approved: the ONE existing grading run hands the full Signal Check
+    report through to the page. No second grading call and no duplicate grading
+    code. This permits pass-through and type edits to
+    `lib/trade-finder-grade.ts`, `lib/trade-impact/types.ts` and
+    `lib/trade-impact/evaluate.ts`. No number may change. Each no-touch file
+    gets its own commit and its own Part 16 entry, as Part 4.1 says.
+  - CK-T256, Sleeper requests on the trade calculator. With no league chosen
+    the page makes zero Sleeper requests, signed in or not. With a league
+    chosen, loading the page and the rosters also makes zero Sleeper requests:
+    the league is already known, so only stored rows are read. The one NFL
+    state read is allowed only when the reader presses the button to get the
+    trade reviewed. If the existing league loader cannot be used without that
+    read on load, the rosters are listed from stored rows at the call site and
+    the stage report says what was done. The counts are proved in the browser
+    pass.
+  - CK-T256, signed-out league choice. Approved: the trade calculator gets a
+    username box and a league list for a signed-out reader. It reuses the
+    existing username form, the shared league list core and the on-demand sync
+    core the FAAB tool uses. No second copy of any of them is written.
 
 ---
 
