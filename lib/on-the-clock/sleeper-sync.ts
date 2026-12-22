@@ -54,8 +54,10 @@ export interface PerformSyncParams {
   cooldownSeconds: number;
   lockSeconds: number;
   /** Trusted client IP for the identifier-independent Sleeper fan-out budget
-   * (FFB-SEC-002). Checked only after the per-draft claim is won, so cache hits and
-   * cooldown denials never consume budget. Omit to skip (e.g. server-internal syncs). */
+   * (FFB-SEC-002). Checked after the per-draft claim is won, so cache hits and
+   * cooldown denials never consume budget, or before the unhinted Sleeper lookup
+   * of a cold draft, whichever comes first, and only once per call. Omit to skip
+   * (e.g. server-internal syncs). */
   ipKey?: string;
   /**
    * The last_synced_at of the snapshot the caller already holds, if any.
@@ -138,8 +140,35 @@ export async function performDraftSync(admin: Client, params: PerformSyncParams)
   let leagueId = params.leagueId;
   let season = params.season;
   let draftObj: SleeperDraft | null = null;
+  // True once this call has paid the per-IP budget, so the won-claim check in
+  // step 3 does not charge the same request twice.
+  let ipBudgetClaimed = false;
 
   if (!leagueId || !season) {
+    // The unhinted lookup is a Sleeper request made BEFORE the per-draft claim,
+    // so the claim cannot limit it: a caller walking made-up draft ids has no
+    // cached row, gets no hint, and would spend one Sleeper request per id with
+    // nothing counted. The per-IP budget is charged here first. Only a cold
+    // draft reaches this branch (a cached draft supplies its own hint), so a
+    // room refreshing itself never pays it.
+    if (params.ipKey) {
+      let withinBudget: boolean;
+      try {
+        withinBudget = await claimIpBudget(admin, params.ipKey);
+      } catch {
+        withinBudget = false;
+      }
+      if (!withinBudget) {
+        return cacheOutcome(
+          admin,
+          draftId,
+          "rate-limited",
+          IP_BUDGET_WINDOW_SECONDS,
+          "Too many draft lookups from your network. Try again in a minute.",
+        );
+      }
+      ipBudgetClaimed = true;
+    }
     draftObj = await getSleeperDraft(draftId);
     if (draftObj) {
       leagueId = leagueId ?? draftObj.league_id ?? undefined;
@@ -197,7 +226,7 @@ export async function performDraftSync(admin: Client, params: PerformSyncParams)
     // per attempt: a script walking made-up draft ids won every claim (no row
     // exists yet), spent the lookup, and only then was refused. The budget has to
     // come before the first Sleeper call of the won claim, not before the rest.
-    if (params.ipKey) {
+    if (params.ipKey && !ipBudgetClaimed) {
       let withinBudget: boolean;
       try {
         withinBudget = await claimIpBudget(admin, params.ipKey);

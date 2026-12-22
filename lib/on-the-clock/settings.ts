@@ -711,12 +711,11 @@ const SETTINGS_TTL_MS = 60_000;
  * row is merged onto defaults via the schema's per-field defaults, and any failure
  * falls back to DEFAULT_ON_THE_CLOCK_SETTINGS.
  *
- * A query error or an unparseable row resolves to the defaults rather than
- * throwing, so memoTtl treats that outcome as a normal cache hit (only a
- * REJECTED promise gets evicted early). A bad row therefore pins the tool to
- * defaults for up to SETTINGS_TTL_MS, same as it did under the old bespoke
- * cache; a fixed row on the next admin save clears it immediately via
- * bustMemo.
+ * A query error rejects inside the memo, which evicts it, and resolves to the
+ * defaults outside it: a failed read is never cached, so the next call reads
+ * again. An unparseable or missing row is a successful read and resolves to the
+ * defaults inside the memo, so it is cached for up to SETTINGS_TTL_MS; a fixed
+ * row on the next admin save clears it immediately via bustMemo.
  */
 export async function loadOnTheClockSettings(
   supabase: Client,
@@ -728,7 +727,8 @@ export async function loadOnTheClockSettings(
       .eq("id", ON_THE_CLOCK_SETTINGS_ID)
       .maybeSingle();
 
-    if (error || !data?.settings) return { ...DEFAULT_ON_THE_CLOCK_SETTINGS };
+    if (error) throw error;
+    if (!data?.settings) return { ...DEFAULT_ON_THE_CLOCK_SETTINGS };
 
     const parsed = onTheClockSettingsSchema.safeParse(data.settings);
     if (!parsed.success) {
@@ -739,5 +739,8 @@ export async function loadOnTheClockSettings(
       return { ...DEFAULT_ON_THE_CLOCK_SETTINGS };
     }
     return parsed.data as OnTheClockSettings;
+  }).catch((error: unknown) => {
+    console.error("[on-the-clock] settings read failed, using defaults", error);
+    return { ...DEFAULT_ON_THE_CLOCK_SETTINGS };
   });
 }

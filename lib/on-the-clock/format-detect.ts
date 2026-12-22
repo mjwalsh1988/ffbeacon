@@ -40,19 +40,56 @@ export interface DetectedFormat {
  * Check's admin-disabled list, which is its own concern).
  */
 export async function ffbeaconFormatCandidates(supabase: Client): Promise<FormatCandidate[]> {
-  const { data: src } = await supabase
+  return (await readFormatCandidates(supabase)).candidates;
+}
+
+/**
+ * The same candidates, with a failed read kept apart from an empty answer:
+ * null when either read failed, so a caller that shows the result to a reader
+ * can say the formats could not be loaded instead of "no format matches".
+ * ffbeaconFormatCandidates above keeps its older behavior for its callers.
+ */
+export async function ffbeaconFormatCandidatesOrNull(
+  supabase: Client,
+): Promise<FormatCandidate[] | null> {
+  const { candidates, failed } = await readFormatCandidates(supabase);
+  return failed ? null : candidates;
+}
+
+async function readFormatCandidates(
+  supabase: Client,
+): Promise<{ candidates: FormatCandidate[]; failed: boolean }> {
+  const { data: src, error: srcError } = await supabase
     .from("source_registry")
     .select("supported_format_slugs")
     .eq("slug", FFBEACON_SOURCE_SLUG)
     .maybeSingle();
   const supported = (src?.supported_format_slugs as string[] | null) ?? null;
 
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("format_configs")
     .select("slug, display_name, league_type, scoring_type, is_superflex, te_premium_bonus, display_order")
     .eq("is_active", true)
     .order("display_order", { ascending: true });
 
+  return { candidates: shapeCandidates(data, supported), failed: Boolean(srcError || error) };
+}
+
+type FormatConfigRow = Pick<
+  Database["public"]["Tables"]["format_configs"]["Row"],
+  | "slug"
+  | "display_name"
+  | "league_type"
+  | "scoring_type"
+  | "is_superflex"
+  | "te_premium_bonus"
+  | "display_order"
+>;
+
+function shapeCandidates(
+  data: FormatConfigRow[] | null,
+  supported: string[] | null,
+): FormatCandidate[] {
   return (data ?? [])
     .filter((fc) => (supported ? supported.includes(fc.slug) : true))
     .map((fc) => ({
