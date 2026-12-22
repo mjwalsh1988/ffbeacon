@@ -2036,6 +2036,53 @@ what was done, and whether the owner has seen it.
     empty checks, the entry claim, `validateProposal` (which does the read),
     the evaluation claim, then the evaluation. Its header comment says PUBLIC
     although it requires sign in.
+- 2026-12-21, Stage 2B, session 2, CK-T257: no-touch edit to
+  `lib/trade-finder-grade.ts`, approved by the owner. Reason: the one grading
+  run built the full `BuilderView` and kept six fields of it. Change: the body
+  of `gradeAssetPairs` became `gradeAssetPairsWithReport`, which returns the
+  same `SuggestionGrade` and the full view with its aligned assets;
+  `gradeAssetPairs` maps over it and returns what it always did.
+  `SuggestionGrade` gained no field, because saved suggestions store it through
+  a strict schema. Six tests written before the edit pin the output and pass
+  unedited. Own commit.
+- 2026-12-21, Stage 2B, session 2, CK-T257: no-touch edit to
+  `lib/trade-impact/types.ts`, approved by the owner. `TradeImpact` gained an
+  optional `gradeReport`. Type only. Own commit.
+- 2026-12-21, Stage 2B, session 2, CK-T257: no-touch edit to
+  `lib/trade-impact/evaluate.ts`, approved by the owner. The one grading call
+  now calls the new function and the result carries `gradeReport`. `grade` and
+  every calculation read the same value as before.
+  `npm run verify:idp-invariant` passed after it. Own commit.
+- 2026-12-21, Stage 2B, session 2, CK-T256: found and decided while building.
+  - Stored-rows loader. `loadTradeFinderLeague` asks Sleeper for the NFL state
+    (only to load projections) and has no way to skip it, so by the owner's
+    decision the trade calculator lists rosters from stored rows in
+    `lib/trade-builder/load-calculator-league.ts`. Restated there, because they
+    are private to files this build may not edit: the pick value read and the
+    pick and player mapping from `lib/trade-finder-data.ts`, and the defender
+    check from the Trade Ideas page. They must be kept in step.
+    `validateProposal` was not reused, because it needs projections and Power
+    Pulse data; ownership is checked against the loader's own lists.
+  - Unlike Trade Ideas, unpriced players and picks are listed in the
+    calculator's league mode and read "No market value".
+  - An entry rate limit (`signal-check-league-entry`, 60 per 60 seconds) was
+    added ahead of the league read, because the spec's order (ownership before
+    the run claim) left the read unlimited for a signed-out reader. The run
+    claim still comes after the ownership check.
+  - The address carries an optional `user` (the Sleeper user id from the
+    lookup) beside `username`, so the reader's own team is found from stored
+    rows with no Sleeper request. It only preselects a team.
+  - FOR THE OWNER: `lib/safe-redirect.ts` refuses a return address over 512
+    characters and was not loosened. A trade of about 11 or 12 assets passes
+    that length. In that case the sign-in buttons return the reader to the
+    league's build mode with both teams chosen and no assets, and the notice
+    says so. Raising the limit is the owner's decision.
+  - Both notice buttons open the login page in sign-in mode, because it has no
+    create-account parameter.
+  - The FAAB username form was inline markup, so it was lifted into
+    `components/sleeper-handle/sleeper-username-form.tsx` and FAAB now renders
+    that. A test of the whole FAAB panel written before the move passes
+    unedited after it.
 
 ---
 
