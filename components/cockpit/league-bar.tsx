@@ -51,7 +51,7 @@ export async function LeagueBar({
   resolveAction?: LeagueBarActionResolver;
   /**
    * Add the trade calculator line (CK-T224). It shows only while the league
-   * jobs switch is also on, and uses the same current league and ownership
+   * jobs switch is also on and the one trade builder switch is off, and uses the same current league and ownership
    * check as the strip, so it costs no read of its own.
    */
   tradeLine?: boolean;
@@ -94,7 +94,10 @@ export async function LeagueBar({
       hasSavedHandle: true,
       currentLeague,
       action,
-      tradeLineOn: tradeLine && layout.cockpit.leagueJobs === true,
+      // CK-T259: with the one trade builder on, the trade calculator opens in
+      // league mode in place, so the line that sent the member elsewhere goes.
+      tradeLineOn:
+        tradeLine && layout.cockpit.leagueJobs === true && layout.cockpit.oneBuilder !== true,
     });
     if (!view) return null;
     return <LeagueBarStrip view={view} />;

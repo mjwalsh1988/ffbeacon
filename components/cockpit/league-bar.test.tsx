@@ -33,7 +33,11 @@ const state = vi.hoisted(() => ({
 
 vi.mock("@/lib/site-layout/settings", () => ({
   loadSiteLayout: async () => ({
-    cockpit: { memberHome: state.switchOn, leagueJobs: state.jobsOn },
+    cockpit: {
+      memberHome: state.switchOn,
+      leagueJobs: state.jobsOn,
+      oneBuilder: (state as { builderOn?: boolean }).builderOn === true,
+    },
   }),
 }));
 vi.mock("@/lib/supabase/server", () => ({
@@ -172,6 +176,18 @@ describe("LeagueBar", () => {
     const off = await html({ tradeLine: true });
     expect(off).toContain('data-stub="strip"');
     expect(off).not.toContain("tradeLine");
+  });
+
+  it("drops the trade line when the one trade builder is on", async () => {
+    state.jobsOn = true;
+    (state as { builderOn?: boolean }).builderOn = true;
+    try {
+      const out = await html({ tradeLine: true });
+      expect(out).toContain('data-stub="strip"');
+      expect(out).not.toContain("tradeLine");
+    } finally {
+      (state as { builderOn?: boolean }).builderOn = false;
+    }
   });
 
   it("shows no trade line for a guest, even with league jobs on", async () => {
