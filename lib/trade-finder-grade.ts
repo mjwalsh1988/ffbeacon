@@ -41,9 +41,14 @@ import {
   loadSignalCheckSettings,
 } from "@/lib/signal-check/settings";
 import { runPipeline } from "@/lib/signal-check/pipeline";
-import { toBuilderView } from "@/lib/signal-check/builder-view";
+import { toBuilderView, type BuilderView } from "@/lib/signal-check/builder-view";
 import { SignalCheckError } from "@/lib/signal-check/errors";
-import type { AnalysisInput, AssetInput } from "@/lib/signal-check/types";
+import type {
+  AnalysisInput,
+  AssetInput,
+  PricedAsset,
+  SideKey,
+} from "@/lib/signal-check/types";
 import type { SuggestionAsset, TradeSuggestion } from "@/lib/trade-finder/types";
 
 type Client = SupabaseClient<Database>;
@@ -58,6 +63,29 @@ export type SuggestionGrade = {
   explanation: string;
   formatDisplay: string;
 };
+
+/** What an asset row needs beyond the view: a headshot id or a pick's round. */
+export type GradeReportAsset = {
+  kind: "player" | "pick";
+  sleeperId: string | null;
+  round: number | null;
+};
+
+/** The full Signal Check view a SuggestionGrade is a six-field summary of. */
+export type GradeReport = {
+  /** Side a is what the reader receives, side b what they send. */
+  view: BuilderView;
+  /** Aligned by index with the assets of the same side in `view`. */
+  assetMeta: Record<SideKey, GradeReportAsset[]>;
+};
+
+export type GradeWithReport = { grade: SuggestionGrade; report: GradeReport };
+
+function toReportAsset({ asset }: { asset: PricedAsset }): GradeReportAsset {
+  return asset.kind === "player"
+    ? { kind: "player", sleeperId: asset.sleeperId, round: null }
+    : { kind: "pick", sleeperId: null, round: asset.round };
+}
 
 /** Suggestion assets in the shape the Signal Check pipeline consumes. */
 function toAssetInputs(assets: SuggestionAsset[], allowPicks: boolean): AssetInput[] {
@@ -180,6 +208,20 @@ export async function gradeAssetPairs(
   sleeperLeague: SleeperLeague,
   trades: GradeableTrade[],
 ): Promise<(SuggestionGrade | null)[]> {
+  const graded = await gradeAssetPairsWithReport(admin, sleeperLeague, trades);
+  return graded.map((g) => g?.grade ?? null);
+}
+
+/**
+ * gradeAssetPairs, with the full report each grade was read from. One grading
+ * run serves both. Kept off SuggestionGrade, which saved suggestions store
+ * through a strict schema.
+ */
+export async function gradeAssetPairsWithReport(
+  admin: Client,
+  sleeperLeague: SleeperLeague,
+  trades: GradeableTrade[],
+): Promise<(GradeWithReport | null)[]> {
   const empty = trades.map(() => null);
   if (trades.length === 0) return [];
 
@@ -245,7 +287,7 @@ export async function gradeAssetPairs(
           b: trade.counterpartyLabel,
         });
 
-        return {
+        const grade = {
           verdictLabel: view.verdictLabel,
           favours: view.isNeutral ? "neither" : view.winnerSide === "a" ? "you" : "them",
           confidenceLabel: view.confidenceLabel,
@@ -253,6 +295,11 @@ export async function gradeAssetPairs(
           explanation: view.explanation,
           formatDisplay: view.formatDisplay,
         } satisfies SuggestionGrade;
+        const assetMeta = {
+          a: analysis.sides.a.assets.map(toReportAsset),
+          b: analysis.sides.b.assets.map(toReportAsset),
+        };
+        return { grade, report: { view, assetMeta } };
       } catch (err) {
         // Caught per suggestion, not per batch: one deal carrying an asset with
         // no value row must not cost the other eleven their grades.
