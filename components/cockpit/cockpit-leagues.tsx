@@ -11,6 +11,7 @@ import { SaveHandleForm } from "@/components/sleeper-handle/save-handle-form";
 import { SleeperUnavailable } from "@/components/sleeper-unavailable";
 import { CockpitSaveHandle } from "@/components/cockpit/cockpit-save-handle";
 import { loadSiteLayout } from "@/lib/site-layout/settings";
+import { readDraftJobLeagueIds } from "@/components/league-shell/read-draft-job";
 
 /**
  * The league area of the cockpit home (CK-T132), for a member with a saved
@@ -41,6 +42,15 @@ async function leagueJobsOn(): Promise<boolean> {
     return (await loadSiteLayout()).cockpit.leagueJobs === true;
   } catch {
     return false;
+  }
+}
+
+/** The leagues whose Open link goes to Draft. A failed layout read is none. */
+async function draftJobIds(leagues: MemberLeagues["leagues"]): Promise<string[]> {
+  try {
+    return await readDraftJobLeagueIds((await loadSiteLayout()).cockpit, leagues);
+  } catch {
+    return [];
   }
 }
 
@@ -139,6 +149,8 @@ export async function CockpitLeagues({
       // Open goes to the section for the time of year (CK-T207), with the
       // league jobs switch on. A failed layout read keeps the overview link.
       phaseLinks={await leagueJobsOn()}
+      // A league waiting to draft or drafting opens on its Draft page.
+      draftJobLeagueIds={await draftJobIds(result.leagues)}
     />
   );
 }

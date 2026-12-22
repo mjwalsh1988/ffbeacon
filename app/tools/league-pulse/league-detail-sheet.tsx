@@ -4,7 +4,8 @@ import { IdpLeagueTag } from "@/components/idp-league-tag";
 import { leagueHasIdp } from "@/lib/league-format-tags";
 import { X, Users, CalendarDays, Trophy, ArrowRight } from "lucide-react";
 import { LeagueOpenLink } from "@/components/league-open-link";
-import { leagueOpenHref, leagueRowHref } from "@/lib/league-links";
+import { leagueOpenHref } from "@/lib/league-links";
+import { draftRowHref } from "./draft-row-href";
 import { LeagueLogo } from "@/components/league-logo";
 import type { SleeperLeague } from "@/lib/sleeper";
 import type { LeagueTeamStatusSummary } from "@/lib/league-team-status-data";
@@ -42,6 +43,7 @@ export function LeagueDetailSheet({
   onClose,
   sleeperUsername,
   phaseLinks = false,
+  draftJob = false,
   statusDisplay,
   statusTone,
   summary,
@@ -57,6 +59,8 @@ export function LeagueDetailSheet({
   /** Cockpit home with the league jobs switch on: Open goes to the section
    * for the time of year. Absent or false leaves the link unchanged. */
   phaseLinks?: boolean;
+  /** This league's Open link goes to Draft (cockpit home only). */
+  draftJob?: boolean;
   /** Human-readable status string (e.g. "In season"). */
   statusDisplay: string;
   /** Tailwind classes for the status badge background + text. */
@@ -78,7 +82,7 @@ export function LeagueDetailSheet({
   // Always the Overview, whether or not the league has been pulsed before:
   // the front door, not a sub-page of a league nobody has opened yet.
   const href = phaseLinks
-    ? leagueRowHref(league, sleeperUsername, true)
+    ? draftRowHref(league, sleeperUsername, true, draftJob)
     : leagueOpenHref(league.league_id, league.name, sleeperUsername);
 
   return (

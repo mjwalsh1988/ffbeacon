@@ -150,7 +150,9 @@ export type JobLeagueInput = {
  * The job a member lands on for a league, by time of year (D4). Used only to
  * pick the target of an Open link. It is never a redirect.
  *
- *   pre_draft, drafting   League, whose overview carries the pre-draft notice
+ *   pre_draft, drafting   Draft when the Draft job is showing (`draft` is
+ *                         "job"), otherwise League, whose overview carries
+ *                         the pre-draft notice
  *   in_season, no week    My team: the draft is done and nothing has been played
  *   in_season with a week This week
  *   post_season           This week: the playoffs are still games to set
@@ -161,10 +163,16 @@ export type JobLeagueInput = {
  * the same reading lib/cockpit/league-phase.ts uses for its week label.
  * Dynasty is Sleeper's `settings.type` of 2.
  */
-export function defaultJobFor(league: JobLeagueInput): LeagueJobId {
+export function defaultJobFor(
+  league: JobLeagueInput,
+  draft: DraftJobState = "none",
+): LeagueJobId {
   const week = league.settings?.leg;
   const hasWeek = typeof week === "number" && Number.isInteger(week) && week >= 1;
   switch (league.status) {
+    case "pre_draft":
+    case "drafting":
+      return draft === "job" ? "draft" : "league";
     case "in_season":
       return hasWeek ? "week" : "team";
     case "post_season":

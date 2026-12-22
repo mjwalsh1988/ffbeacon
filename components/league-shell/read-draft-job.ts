@@ -30,3 +30,22 @@ export async function readDraftJobState(
     return "none";
   }
 }
+
+/**
+ * The leagues of a list that are waiting to draft or drafting and have the Draft
+ * job (spec D4). The settings are read once for the whole list, and not at all
+ * with a cockpit switch off or with no such league.
+ */
+export async function readDraftJobLeagueIds(
+  cockpit: { leagueJobs?: boolean; draftTab?: boolean },
+  leagues: readonly (DraftJobLeague & { league_id: string })[],
+): Promise<string[]> {
+  const waiting = leagues.filter(
+    (league) =>
+      (league.status === "pre_draft" || league.status === "drafting") &&
+      hasUsableDraftId(league),
+  );
+  if (waiting.length === 0) return [];
+  if ((await readDraftJobState(cockpit, waiting[0])) !== "job") return [];
+  return waiting.map((league) => league.league_id);
+}

@@ -87,7 +87,7 @@ export async function generateMetadata({
   const league = synced.league;
 
   const title = `${league.name} Draft`;
-  const description = `Live draft help for ${league.name}: who to pick, the board and every roster.`;
+  const description = `Live draft help for ${league.name}: with pick suggestions and the full board.`;
   const ogPath = `/api/og/league/${league_id}`;
   return {
     title,
