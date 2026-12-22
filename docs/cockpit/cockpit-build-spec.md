@@ -2083,6 +2083,75 @@ what was done, and whether the owner has seen it.
     `components/sleeper-handle/sleeper-username-form.tsx` and FAAB now renders
     that. A test of the whole FAAB panel written before the move passes
     unedited after it.
+- 2026-12-21, Stage 2B, session 2: the review agents (implementation,
+  accessibility, security and performance, all on Opus) and what was fixed.
+  All findings were in code that runs only with `cockpit.oneBuilder` on.
+  - Security. The trade calculator's league mode loaded a league from the
+    address with no claim, past the league view gate that protects the league
+    pages. Fixed: the same suspension check and `claimLeagueView` run before
+    any league read, a refusal gives open mode with a notice, and
+    `app/robots.ts` disallows the calculator address when it carries a league.
+    The run action gained a per-league limit (`signal-check-league-load`, 120
+    per 60 seconds) through a new optional shared key on
+    `lib/rate-limit-claim.ts`. A failed Sleeper lookup no longer reads as "no
+    leagues" or "no such user". `evaluateProposedTrade` strips `gradeReport`
+    from its response, which no client reads.
+  - Implementation. A wrong-winner defect found before the reviews: league
+    mode put what the reader's team sends on that team's side, and a Signal
+    Check side holds what it receives. Side A is now what the reader receives,
+    as on Trade Ideas. Also fixed: the league lookup uses `currentNflSeason()`
+    and not the calendar year; the calculator's league mode lists exactly the
+    assets the Trade Ideas builder lists; it sends `formatAutoDetected` as the
+    grade does, through a new `lib/trade-builder/analyze-league-trade.ts` that
+    restates about 30 lines of `analyzeManualTrade` because the engine may not
+    be edited; its format fallback skips boards an admin disabled.
+  - Performance. `choose-trade-builder.ts` was split in two so each page ships
+    only its own builders. With the switch on, the league load sits in
+    `app/tools/trade-calculator/calculator-slot.tsx` under Suspense.
+  - Accessibility. Fixed: focus after Remove, Clear all, a mode swap and a
+    failed check; the focus ring on the result region; the username error read
+    twice; a visible hint that changing the team clears what you receive.
+  - Not fixed, for the owner: the Trade Ideas page with an evaluated trade
+    scrolls sideways at 360 and 390 px (172 and 142 px). It was measured in
+    the baseline before any Stage 2B edit, in
+    `components/trade-ideas/trade-outcome.tsx`, which this stage did not
+    change. The row for an asset a team no longer holds still reads "Remove
+    this asset from ...". `PickTag` puts an aria-label on a span with no role.
+    League mode prints point values whatever `signal_check_show_raw_values`
+    says, as Trade Ideas does. `lib/league-view-data.ts` reads trend and rank
+    chunks one after another.
+- 2026-12-21, Stage 2B, session 2: owner decisions given in chat during the
+  evening.
+  - Three accessibility differences from the old builders are approved in the
+    shared builder only: the Add button of a full side stays reachable with
+    `aria-disabled` and its reason; while the drawer is open only the drawer
+    announces; draft picks dropped on a move to a redraft format are
+    announced. The characterization suites gained one opt-in flag per
+    difference (`fullSideAddStaysFocusable`, `onlyDrawerAnnouncesWhileOpen`,
+    `announcesDroppedPicks`). The old builders are still tested for the old
+    behavior.
+  - Fresh rosters. This REPLACES decision 2 of the same day (zero Sleeper
+    requests when league mode loads). The owner's rule: a trade builder never
+    opens on old rosters. For a signed-in reader the trade calculator's league
+    mode refreshes the league through the existing rule before it shows
+    rosters: `refreshStaleLeagues` in `lib/league-on-demand-sync.ts` with the
+    60 minute window of `LEAGUE_PULSE_TTL_MS` in `lib/league-pulse.ts`,
+    including the derived pass, as Trade Ideas does. A fresh league costs no
+    Sleeper request. A stale one costs a sync on that load, estimated from the
+    code at 12 to 20 requests, behind the Suspense fallback. A signed-out
+    reader triggers no sync on load and is told when the stored rosters are
+    older than the window. Open mode with no league still makes no Sleeper
+    request. Part 4.7 as written ("no more Sleeper calls than before" for a
+    standalone tool) no longer holds for this one page in league mode, by this
+    decision.
+  - The "No league" link did nothing in the first browser pass. The cause was
+    not found. It is now a plain link with a full page load.
+- 2026-12-21, Stage 2B, session 2, CK-T258: how the switch was tested on. The
+  switch was never written to the database. For the browser passes
+  `loadSiteLayout` was forced on by one temporary local edit to
+  `lib/site-layout/settings.ts`, followed by a local build, and the edit was
+  reverted with `git checkout` and confirmed by `git status` before anything
+  was committed.
 
 ---
 
