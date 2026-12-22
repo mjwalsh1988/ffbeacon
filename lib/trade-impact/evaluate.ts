@@ -10,7 +10,7 @@ import {
   simulateWithReplacements,
   type WeeklyDistribution,
 } from "@/lib/power-pulse/what-if";
-import { gradeAssetPairs } from "@/lib/trade-finder-grade";
+import { gradeAssetPairsWithReport } from "@/lib/trade-finder-grade";
 import {
   inferStrategy,
   readTradeStrategy,
@@ -943,8 +943,8 @@ export async function evaluateValidatedTrade(
   // not cost the reader the rest of the evaluation. The settings read rides
   // alongside it: the call's value margin uses the same consolidation curve
   // Signal Check grades with, and the suggestion engine ranks with.
-  const [[grade], signalCheckSettings] = await Promise.all([
-    gradeAssetPairs(admin, world.finder.sleeperLeague, [
+  const [[graded], signalCheckSettings] = await Promise.all([
+    gradeAssetPairsWithReport(admin, world.finder.sleeperLeague, [
       {
         incoming: toSuggestionAssets(incoming),
         outgoing: toSuggestionAssets(outgoing),
@@ -953,6 +953,7 @@ export async function evaluateValidatedTrade(
     ]).catch(() => [null]),
     loadSignalCheckSettings(admin).catch(() => null),
   ]);
+  const grade = graded?.grade;
 
   // Priced assets only: a defender or an unpriced pick is left out of the
   // margin entirely rather than counted as a zero-value package piece.
@@ -1022,6 +1023,7 @@ export async function evaluateValidatedTrade(
         pickSourceDisplay: world.finder.pickSourceDisplay,
       }),
       grade: grade ?? null,
+      gradeReport: graded?.report ?? null,
       gaps,
       weeksConsidered: weeks.length,
       isDynasty: world.finder.isDynasty,
