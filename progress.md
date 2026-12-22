@@ -19126,3 +19126,8 @@ CK Stage 3 review pass (2026-12-21, main at 502aabb plus the fixes below)
      | known, left: standalone, picking a league by hand can still lose focus when loading becomes the room; embedded, the trades region heading and command header still say "Trades"; a member with no saved handle does not get their league reopened after sign-in; the League Pulse table caption still says "deep view".
      | verified: typecheck, lint with zero warnings, npm test 761 files and 10,179 tests, build. Policies and grants read back from production.
      | not verified: a browser or a screen reader for any fix in this pass, Realtime after a token is lost, the full sign-in round trip, a live draft. Part 4 after the build (parity sheet, tool matrix, Sleeper call counts) and the browser passes of the Done when list are still owed.
+
+CK Stage 3 pushed (2026-12-21, main at be93eb6)
+     | database, migration 0391 applied to production and verified: on_the_clock_pick_cache loses its public SELECT policy and the anon grant; policy on_the_clock_pick_cache_select_authenticated gives signed-in readers SELECT on all rows for the room Realtime subscription; service role unchanged.
+     | pushed on the owner instruction: 01bb87a..be93eb6 to origin main, Stage 3 and its review pass. No cockpit switch was changed.
+     | not verified: the live deploy, which the owner is checking; Realtime picks for a signed-in reader after 0391.
