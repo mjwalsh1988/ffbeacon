@@ -36,6 +36,7 @@ import {
 } from "@/lib/sleeper";
 import { deriveLeagueFormat, mapToFormatSlug } from "@/lib/sleeper-to-format";
 import { classifyDraftPool } from "@/lib/startup-draft";
+import { pickOwnRoster } from "@/lib/league-viewer";
 import {
   analyzeLeagueTrades,
   type LeagueTradeInput,
@@ -281,12 +282,7 @@ async function fetchRosters(admin: Client, leagueRowIds: string[]): Promise<Map<
 }
 
 function findManagerRoster(rosters: RosterRow[], sleeperUserId: string): RosterRow | null {
-  for (const r of rosters) {
-    if (r.owner_user_id === sleeperUserId) return r;
-    const coOwners = asStringArray(r.co_owners);
-    if (coOwners.includes(sleeperUserId)) return r;
-  }
-  return null;
+  return pickOwnRoster(rosters, sleeperUserId);
 }
 
 /* -------------------------------------------------------------------------- */

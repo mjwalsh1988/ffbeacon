@@ -15,6 +15,13 @@ import {
   TeamStatusPending,
 } from "@/components/team-status-badge";
 import { TeamStandingFigure } from "@/components/team-standing-figure";
+import { TeamStandingState } from "@/components/team-standing-state";
+import {
+  shownStandingState,
+  standingStateLabel,
+  standingStateOffersSync,
+  standingStateReason,
+} from "@/lib/league-standing-state";
 import { LeagueSyncButton } from "@/components/league-sync-button";
 import { LeagueProfileToggles } from "@/components/league-profile-toggles";
 import { BookmarkLeagueButton } from "@/components/bookmarks/bookmark-league-button";
@@ -47,6 +54,7 @@ export function LeagueDetailSheet({
   statusDisplay,
   statusTone,
   summary,
+  standingsFailed = false,
   sourceSlug,
   profile,
 }: {
@@ -66,8 +74,10 @@ export function LeagueDetailSheet({
   /** Tailwind classes for the status badge background + text. */
   statusTone: string;
   /** This user's own standing in the league, tag plus the numbers behind it.
-   * Null when the league has never been pulsed. */
+   * Null when the league has never been pulsed, or the read failed. */
   summary: LeagueTeamStatusSummary | null;
+  /** The standings read failed, so a missing summary is not "never synced". */
+  standingsFailed?: boolean;
   /** Active value source, so the FF Beacon mark only appears next to FF
    * Beacon's own values. */
   sourceSlug: string | null;
@@ -75,6 +85,12 @@ export function LeagueDetailSheet({
   profile?: LeagueProfileControls;
 }) {
   const teamStatus = summary?.status ?? null;
+  // Set for a league with no tag that is not simply unsynced.
+  const standingState = shownStandingState(summary, standingsFailed, league.status);
+  // Whether the link below is a first calculation.
+  const calculated =
+    teamStatus !== null ||
+    (standingState !== null && standingState.kind !== "not-calculated");
   // Plain link to the deep view so the branded loading boundary shows
   // instantly on click; the deep-view page runs the sync under the loader.
   // ?name= gives the deep view a correct <title> on first open, before the
@@ -184,7 +200,18 @@ export function LeagueDetailSheet({
               Your team
             </h3>
             <div className="mt-3 flex flex-wrap items-center gap-1.5">
-              {teamStatus && summary ? (
+              {standingState ? (
+                // The sentence is printed under it, so the badge carries no reason.
+                <>
+                  <TeamStandingState label={standingStateLabel(standingState)} />
+                  {standingStateOffersSync(standingState) && (
+                    <LeagueSyncButton
+                      sleeperLeagueId={league.league_id}
+                      leagueName={league.name}
+                    />
+                  )}
+                </>
+              ) : teamStatus && summary ? (
                 <>
                   <TeamStatusBadge status={teamStatus} />
                   <TeamStandingFigure
@@ -211,7 +238,9 @@ export function LeagueDetailSheet({
               )}
             </div>
             <p className="mt-3 text-sm leading-relaxed text-ink-muted">
-              {teamStatus
+              {standingState
+                ? standingStateReason(standingState)
+                : teamStatus
                 ? teamStatus.reason
                 : "We have never loaded this league, so there is nothing to compare your roster against yet. Sync it here, or open it, and Power Pulse calculates."}
             </p>
@@ -227,7 +256,7 @@ export function LeagueDetailSheet({
           <p className="text-xs text-ink-muted">
             {draftRoom
               ? "Opens this league's draft room."
-              : teamStatus
+              : calculated
               ? "Opens the deep view, including rosters, transactions, and power rankings."
               : "Opens the deep view and calculates this league for the first time."}
           </p>
@@ -237,7 +266,7 @@ export function LeagueDetailSheet({
             ariaLabel={
               draftRoom
                 ? `Open ${league.name} draft room`
-                : teamStatus
+                : calculated
                 ? `Open ${league.name} deep view`
                 : `Open ${league.name} deep view, which calculates this league for the first time`
             }

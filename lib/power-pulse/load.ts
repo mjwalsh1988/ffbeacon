@@ -162,6 +162,11 @@ export type RosterRow = {
    * Optional so hand-built rows keep compiling; loadRosters always fills it.
    */
   division?: number | null;
+  /**
+   * The week this roster was chopped, or null. Sleeper only fills it in a
+   * chopped league. Optional for the same reason as `division`.
+   */
+  eliminatedWeek?: number | null;
 };
 
 export type PlayerRow = {
@@ -417,7 +422,7 @@ export async function loadRosters(
     supabase
       .from("rosters")
       .select(
-        "id, sleeper_roster_id, owner_user_id, player_ids, starter_ids, reserve_ids, taxi_ids, wins, losses, ties, points_for, division:metadata->settings->division",
+        "id, sleeper_roster_id, owner_user_id, player_ids, starter_ids, reserve_ids, taxi_ids, wins, losses, ties, points_for, division:metadata->settings->division, eliminated:metadata->settings->eliminated",
       )
       .eq("league_id", leagueRowId)
       .order("sleeper_roster_id", { ascending: true }),
@@ -454,6 +459,9 @@ export async function loadRosters(
       ownerHandle: user?.display_name ?? null,
       ownerAvatarId: user?.avatar ?? null,
       division: positiveIntOrNull((r as { division?: unknown }).division),
+      eliminatedWeek: eliminatedWeek({
+        eliminated: (r as { eliminated?: unknown }).eliminated,
+      }),
     };
   });
 }

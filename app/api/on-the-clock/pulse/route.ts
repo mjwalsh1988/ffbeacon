@@ -8,6 +8,7 @@ import {
   getPulsePayload,
   MAX_MARGINAL_CANDIDATES_CEILING,
 } from "@/lib/on-the-clock/pulse-service";
+import { suspendedJson } from "@/lib/account-tracking/reader-access";
 
 export const dynamic = "force-dynamic";
 
@@ -95,6 +96,8 @@ export async function POST(req: Request) {
   if (!(await leagueReaderSignedIn())) {
     return json({ error: "Sign in to use On The Clock." }, 401);
   }
+  const blocked = await suspendedJson();
+  if (blocked) return blocked;
 
   const admin = createAdminClient();
   const settings = await loadOnTheClockSettings(admin);

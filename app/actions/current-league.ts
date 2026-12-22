@@ -1,6 +1,7 @@
 "use server";
 
 import { createAdminClient, createClient } from "@/lib/supabase/server";
+import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 import { isSleeperLeagueId, loadCurrentLeagueId } from "@/lib/cockpit/current-league";
 import { rosterOwnedBy } from "@/lib/league-viewer";
 import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
@@ -47,6 +48,7 @@ export async function rememberCurrentLeague(sleeperLeagueId: string): Promise<vo
       data: { user },
     } = await supabase.auth.getUser();
     if (!user) return;
+    if (await suspendedRefusal()) return;
 
     // 3. Unchanged: nothing to do, and nothing spent.
     if ((await loadCurrentLeagueId(supabase)) === sleeperLeagueId) return;

@@ -20,9 +20,12 @@
 
 import "server-only";
 import { headers } from "next/headers";
+import { SLEEPER_ID_PATTERN } from "@/lib/sleeper-id-pattern";
 import { unstable_cache } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
 import { resolveRateLimitActorKey } from "@/lib/rate-limit-actor";
+import { resolveLiveWeek, WeekUnknownError } from "@/lib/live-week";
+import { DEFAULT_PLAYOFF_WEEK_START } from "@/lib/power-pulse/playoff-defaults";
 import { MIN_START_SIT_PLAYERS, MAX_START_SIT_PLAYERS } from "@/lib/start-sit/types";
 import {
   calculateLeagueImpact,
@@ -56,7 +59,7 @@ const RATE_MAX = 20;
  */
 const CACHE_TTL_SECONDS = 300;
 
-export const SLEEPER_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+export { SLEEPER_ID_PATTERN };
 export const SLEEPER_PLAYER_ID_PATTERN = /^[A-Za-z0-9]{1,32}$/;
 
 export type LeagueModeResult = {
@@ -158,7 +161,7 @@ export async function loadLeagueMode(
   const admin = createAdminClient();
   const { data: league } = await admin
     .from("leagues")
-    .select("id")
+    .select("id, season")
     .eq("sleeper_league_id", request.sleeperLeagueId)
     .maybeSingle();
 
@@ -179,7 +182,10 @@ export async function loadLeagueMode(
   }
 
   try {
-    const key = `${league.id}:${request.rosterId}:${sleeperIds.map((id) => id ?? "-").join(":")}`;
+    // The report is for the live week, so an entry never outlives a rollover.
+    const week = await resolveLiveWeek(admin, Number(league.season), DEFAULT_PLAYOFF_WEEK_START);
+    if (week === null) return { report: null, notice: new WeekUnknownError().message };
+    const key = `${league.id}:${request.rosterId}:w${week}:${sleeperIds.map((id) => id ?? "-").join(":")}`;
     const outcome = await cachedImpact(key)(league.id, request.rosterId, sleeperIds);
     if (!outcome.ok) return { report: null, notice: outcome.error };
     return { report: outcome.report, notice: null };

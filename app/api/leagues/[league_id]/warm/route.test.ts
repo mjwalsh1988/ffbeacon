@@ -20,8 +20,9 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
-vi.mock("@/lib/league-pulse", () => ({
-  LEAGUE_PULSE_TTL_MS: 60 * 60 * 1000,
+vi.mock("@/lib/league-pulse", async (importOriginal) => ({
+  // isLeagueSettled and the cache window stay real.
+  ...(await importOriginal<typeof import("@/lib/league-pulse")>()),
   pulseLeagueCore: (...args: unknown[]) => pulseLeagueCore(...args),
   pulseLeagueDerived: (...args: unknown[]) => pulseLeagueDerived(...args),
 }));
@@ -31,6 +32,7 @@ vi.mock("@/lib/rate-limit-claim", () => ({
 }));
 
 import { POST } from "./route";
+import { currentNflSeason } from "@/lib/nfl-season";
 
 function call(id: string, headers: Record<string, string> = { "x-requested-with": "ff-beacon" }) {
   return POST(new Request(`https://ffbeacon.test/api/leagues/${id}/warm`, { method: "POST", headers }), {
@@ -85,6 +87,25 @@ describe("POST /api/leagues/[id]/warm", () => {
     const res = await call("123");
     expect(res.status).toBe(202);
     expect(claimRateLimitSlot).not.toHaveBeenCalled();
+  });
+
+  it("claims nothing for a finished league two days old", async () => {
+    const pulsedAt = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString();
+    leagueLookup.mockResolvedValue({
+      data: {
+        last_pulsed_at: pulsedAt,
+        pulse_status: "complete",
+        status: "complete",
+        season: Number(currentNflSeason()),
+        capture_completed_at: pulsedAt,
+      },
+      error: null,
+    });
+    const res = await call("123");
+    expect(res.status).toBe(202);
+    expect(claimRateLimitSlot).not.toHaveBeenCalled();
+    // No resyncSettled: the core sync answers it from storage.
+    expect(pulseLeagueCore).toHaveBeenCalledWith(expect.anything(), "123");
   });
 
   it("claims the stale budget for a stored league past the cache window", async () => {

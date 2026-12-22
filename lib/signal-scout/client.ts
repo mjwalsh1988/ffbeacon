@@ -51,6 +51,7 @@ export type ApiErrorCode =
   | "forbidden"
   | "leaderboards_disabled"
   | "login_required"
+  | "suspended"
   | "server_error"
   | "network";
 
@@ -79,6 +80,8 @@ const ERROR_MESSAGES: Record<ApiErrorCode, string> = {
   forbidden: "This request was blocked. Reload the page and try again.",
   leaderboards_disabled: "Leaderboards are offline right now. Check back soon.",
   login_required: "Sign in to see the leaderboards.",
+  suspended:
+    "This account is suspended, so that is not available. Contact support if you think this is a mistake.",
   server_error: "Something went wrong. Try again shortly.",
   network: "Network error. Check your connection and try again.",
 };

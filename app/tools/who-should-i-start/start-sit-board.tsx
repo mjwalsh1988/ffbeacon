@@ -54,7 +54,9 @@
  * verdict their own site-header format happens to compute, so both the copy
  * link and the OG image URL pin format and source the way the plan's own OG
  * URL does (section 2.10): ?p=&start=&week=&format=&source=, source being
- * the VALUE source only (board.sourceSlug), never the projection source.
+ * the VALUE source only (board.sourceSlug), never the projection source. In
+ * league mode both also carry league= and roster=, because the league's own
+ * scoring is what produced the figures.
  */
 
 import { positionNoun } from "@/lib/site";
@@ -89,6 +91,7 @@ export function StartSitBoard({
   verdict,
   market,
   recentForm,
+  league,
   basePath = DEFAULT_BASE_PATH,
 }: {
   board: StartSitBoardData;
@@ -97,6 +100,8 @@ export function StartSitBoard({
   market?: StartSitBoardMarketMap;
   /** Recent graded weeks per player, from the same group load. */
   recentForm?: StartSitBoardFormMap;
+  /** The connected league and roster, in league mode only. */
+  league?: { leagueId: string; rosterId: number | null } | null;
   basePath?: string;
 }) {
   const candidateById = new Map<string, StartSitCandidate>(board.candidates.map((c) => [c.playerId, c]));
@@ -106,7 +111,7 @@ export function StartSitBoard({
   const noProjectionsYet = board.updatedAt === null;
   const liveWeek = board.week === board.currentWeek && anyGameKickedOff(board.projections);
 
-  const shareParams = buildShareParams(board, verdict);
+  const shareParams = buildShareParams(board, verdict, league);
   const copyLinkHref = `${basePath}?${shareParams.toString()}`;
   const copyImageHref = `/api/og/start-sit?${shareParams.toString()}`;
 
@@ -449,7 +454,7 @@ function anyGameKickedOff(projections: StartSitProjection[]): boolean {
 }
 
 /**
- * ?p=&start=&week=&format=&source= for both the copy-link URL and the OG
+ * ?p=&start=&week=&format=&source= (plus &league=&roster= in league mode) for both the copy-link URL and the OG
  * image URL (section 2.10), so a shared link and its preview image always
  * agree with each other and with the board that produced them. week is
  * included even at the live week: the plan's OG URL always carries it, and a
@@ -458,12 +463,20 @@ function anyGameKickedOff(projections: StartSitProjection[]): boolean {
  * the value source only (board.sourceSlug), never the projection source,
  * which is not a reader choice.
  */
-function buildShareParams(board: StartSitBoardData, verdict: StartSitVerdict): URLSearchParams {
+export function buildShareParams(
+  board: StartSitBoardData,
+  verdict: StartSitVerdict,
+  league?: { leagueId: string; rosterId: number | null } | null,
+): URLSearchParams {
   const params = new URLSearchParams();
   params.set("p", board.candidates.map((c) => c.slug).join(","));
   params.set("start", String(verdict.startCount));
   params.set("week", String(board.week));
   params.set("format", board.format.slug);
   if (board.sourceSlug) params.set("source", board.sourceSlug);
+  if (league) {
+    params.set("league", league.leagueId);
+    if (league.rosterId !== null) params.set("roster", String(league.rosterId));
+  }
   return params;
 }

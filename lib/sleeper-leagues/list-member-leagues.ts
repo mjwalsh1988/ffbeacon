@@ -2,7 +2,7 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/server";
 import { fetchAllRowsInChunks } from "@/lib/supabase/fetch-all";
 import { getSleeperLeagues, type SleeperLeague } from "@/lib/sleeper";
-import { rosterOwnedBy } from "@/lib/league-viewer";
+import { pickOwnRoster } from "@/lib/league-viewer";
 
 /**
  * The leagues one Sleeper account is in for a season, and (when asked) how
@@ -25,11 +25,9 @@ import { rosterOwnedBy } from "@/lib/league-viewer";
  *   "no leagues" before they would have opened a client.
  *
  * WHICH ROSTER WINS
- *   When one account both owns a roster and co-owns another in the same league,
- *   the LAST matching row in rosters.id order is the one reported. Both callers
- *   did this before the merge and their tests pin it. The one-league readers
- *   (lib/sleeper-leagues/sync-member-league.ts, lib/faab/multi-league.ts) take
- *   the first. That difference is as found and is not this module's to settle.
+ *   pickOwnRoster (lib/league-viewer.ts): a roster the account owns before one
+ *   it co-owns, the lowest roster id breaking a tie. The one-league readers use
+ *   the same rule.
  *
  * A FAILED READ IS NOTHING SYNCED
  *   A failed stored read is logged with the caller's own line and reported as
@@ -141,15 +139,11 @@ export async function listMemberLeagues(params: {
     leagueRows.map((l) => [l.sleeper_league_id, l]),
   );
 
-  const mineByLeagueRow = new Map<string, StoredRosterRow>();
-  const rosterCountByLeagueRow = new Map<string, number>();
+  const rostersByLeagueRow = new Map<string, StoredRosterRow[]>();
   for (const r of rosterRows) {
-    rosterCountByLeagueRow.set(
-      r.league_id,
-      (rosterCountByLeagueRow.get(r.league_id) ?? 0) + 1,
-    );
-    // No break: a later matching row replaces an earlier one.
-    if (rosterOwnedBy(r, sleeperUserId)) mineByLeagueRow.set(r.league_id, r);
+    const held = rostersByLeagueRow.get(r.league_id);
+    if (held) held.push(r);
+    else rostersByLeagueRow.set(r.league_id, [r]);
   }
 
   return {
@@ -157,10 +151,11 @@ export async function listMemberLeagues(params: {
     storedFor(sleeperLeagueId) {
       const row = rowBySleeperId.get(sleeperLeagueId);
       if (!row) return null;
+      const held = rostersByLeagueRow.get(row.id) ?? [];
       return {
         row,
-        rosterCount: rosterCountByLeagueRow.get(row.id) ?? 0,
-        mine: mineByLeagueRow.get(row.id) ?? null,
+        rosterCount: held.length,
+        mine: pickOwnRoster(held, sleeperUserId),
       };
     },
   };

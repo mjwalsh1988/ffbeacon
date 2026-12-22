@@ -51,6 +51,11 @@ export type BookmarkSnapshot = {
   barEnabled: boolean;
   /** False on a handheld before the sheet has been opened for the first time. */
   loaded: boolean;
+  /**
+   * Why the lazy load failed, in the server's words (a suspended account) or
+   * ours. Absent until a load fails, and dropped by the next published list.
+   */
+  loadError?: string;
 };
 
 /**
@@ -77,6 +82,13 @@ let loadFailed = false;
 
 function emit() {
   for (const listener of listeners) listener();
+}
+
+function failLoad(message: string): void {
+  loadFailed = true;
+  if (!snapshot) return;
+  snapshot = { ...snapshot, loadError: message };
+  emit();
 }
 
 function subscribe(listener: () => void): () => void {
@@ -178,10 +190,10 @@ export function useBookmarks(initial: BookmarkInitial): BookmarkSnapshot & {
             loaded: true,
           });
         } else {
-          loadFailed = true;
+          failLoad(result.error);
         }
       } catch {
-        loadFailed = true;
+        failLoad("Could not reach the server. Please try again.");
       } finally {
         pendingLoad = null;
       }

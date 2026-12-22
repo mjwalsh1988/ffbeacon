@@ -2,6 +2,7 @@
 
 import { revalidatePath, revalidateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 import { boardTag, signalTag, revalidateProfileCaches } from "@/lib/signal-profile";
 import type { JsonColumn } from "@/lib/json-column";
 import {
@@ -145,6 +146,8 @@ export async function createBoard(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "You need to be signed in." };
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
 
   const name = typeof rawName === "string" ? rawName.trim() : "";
   if (name.length === 0 || name.length > MAX_BOARD_NAME_LENGTH) {
@@ -183,6 +186,8 @@ export async function deleteBoard(boardId: string): Promise<ActionResult> {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "You need to be signed in." };
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
 
   const owned = await requireOwnedBoard(supabase, user.id, boardId);
   if (!owned.ok) return owned;
@@ -206,6 +211,8 @@ export async function featureBoard(boardId: string): Promise<BoardsResult> {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "You need to be signed in." };
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
 
   const owned = await requireOwnedBoard(supabase, user.id, boardId);
   if (!owned.ok) return owned;
@@ -242,6 +249,8 @@ export async function unfeatureBoard(boardId: string): Promise<BoardsResult> {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "You need to be signed in." };
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
 
   const owned = await requireOwnedBoard(supabase, user.id, boardId);
   if (!owned.ok) return owned;
@@ -291,6 +300,8 @@ export async function makeBoardPrimary(boardId: string): Promise<BoardsResult> {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "You need to be signed in." };
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
 
   const owned = await requireOwnedBoard(supabase, user.id, boardId);
   if (!owned.ok) return owned;
@@ -337,6 +348,8 @@ export async function moveBoardOrder(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "You need to be signed in." };
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
   if (direction !== "up" && direction !== "down") {
     return { ok: false, error: "Invalid move direction." };
   }
@@ -382,6 +395,8 @@ export async function setBoardProfileTopN(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "You need to be signed in." };
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
   if (value !== null && !(PROFILE_TOP_N_CHOICES as readonly number[]).includes(value)) {
     return { ok: false, error: "That is not a valid count." };
   }
@@ -428,6 +443,7 @@ export async function revalidateBoardCache(boardId: string): Promise<void> {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return;
+  if (await suspendedRefusal()) return;
 
   // Only the owner may trigger a revalidation for their board.
   const { data: board } = await supabase
@@ -467,6 +483,8 @@ export async function saveBoardPlayers(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "You need to be signed in." };
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
 
   const owned = await verifyBoardOwner(supabase, user.id, boardId);
   if (!owned.ok) return owned;
@@ -544,6 +562,8 @@ export async function saveBoardMeta(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "You need to be signed in." };
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
 
   const owned = await verifyBoardOwner(supabase, user.id, boardId);
   if (!owned.ok) return owned;
@@ -644,6 +664,8 @@ export async function replaceBoardFromImport(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "You need to be signed in." };
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
 
   const owned = await verifyBoardOwner(supabase, user.id, boardId);
   if (!owned.ok) return owned;
@@ -729,6 +751,7 @@ export async function revalidateMySignal(): Promise<void> {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return;
+  if (await suspendedRefusal()) return;
   // Bust the bundle AND every board cache: featuring a previously-unfeatured
   // board must invalidate that board's (cached-null) public view, and
   // unfeaturing must invalidate the now-private board view.

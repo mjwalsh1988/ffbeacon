@@ -245,6 +245,20 @@ describe("deriveDraftState", () => {
     expect(d.mySlot).toBe(0);
   });
 
+  it("takes an owned roster over an earlier one the user only co-owns", () => {
+    const cache = cacheWith(11);
+    cache.rosters[0] = { ...cache.rosters[0], coOwners: ["u5"] };
+    expect(deriveDraftState(cache, "u5").myRosterId).toBe(5);
+  });
+
+  it("takes the lowest roster id among co-owned rosters, whatever the row order", () => {
+    const cache = cacheWith(11);
+    cache.rosters[1] = { ...cache.rosters[1], coOwners: ["co"] };
+    cache.rosters[6] = { ...cache.rosters[6], coOwners: ["co"] };
+    cache.rosters.reverse();
+    expect(deriveDraftState(cache, "co").myRosterId).toBe(2);
+  });
+
   it("marks the draft complete when every seat in every round is filled", () => {
     const d = deriveDraftState(cacheWith(40), "u1"); // 8 * 5 = 40
     expect(d.complete).toBe(true);

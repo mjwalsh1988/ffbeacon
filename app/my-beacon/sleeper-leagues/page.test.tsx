@@ -379,6 +379,7 @@ describe("/my-beacon/sleeper-leagues, a handle with leagues", () => {
         featuredLeagueId: "L2",
         shownLeagueIds: ["L1", "L2"],
         teamStatuses: { L1: STATUS_L1 },
+        teamStatusesFailed: false,
         sourceSlug: "beacon-source",
         bulkSync: BULK_SYNC,
       },

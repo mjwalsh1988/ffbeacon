@@ -22,6 +22,7 @@ import {
 import type { SearchablePlayer } from "@/lib/ranking-boards";
 import { freeAgentLeagueHref } from "@/lib/free-agent-league-href";
 import { NO_ACTIVE_OPTION, nextComboboxIndex } from "@/lib/keyboard-navigation";
+import { suspendedSentence } from "@/lib/account-tracking/suspended-sentence";
 
 /**
  * Is this player available in any of my leagues?
@@ -103,6 +104,7 @@ export function FreeAgentFinder({
 }: FinderProps & { placement?: FinderPlacement }) {
   const [player, setPlayer] = useState<SearchablePlayer | null>(null);
   const [report, setReport] = useState<FreeAgentReport | null>(null);
+  const [reserveNotice, setReserveNotice] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -111,6 +113,7 @@ export function FreeAgentFinder({
   async function runSearch(next: SearchablePlayer) {
     setPlayer(next);
     setReport(null);
+    setReserveNotice(null);
     setError(null);
 
     // Without a Sleeper id there is nothing to match against a roster, and
@@ -129,8 +132,10 @@ export function FreeAgentFinder({
         sleeperLeagueIds,
         sleeperUserId,
       });
-      if (result.ok) setReport(result.report);
-      else setError(result.error);
+      if (result.ok) {
+        setReport(result.report);
+        setReserveNotice(result.reserveNotice);
+      } else setError(result.error);
     } catch {
       setError("The search did not go through. Try that again.");
     } finally {
@@ -141,6 +146,7 @@ export function FreeAgentFinder({
   function clearPlayer() {
     setPlayer(null);
     setReport(null);
+    setReserveNotice(null);
     setError(null);
   }
 
@@ -179,7 +185,11 @@ export function FreeAgentFinder({
                 {error}
               </p>
             ) : report && player ? (
-              <ReportSummary report={report} playerName={player.name} />
+              <SearchAnswer
+                report={report}
+                playerName={player.name}
+                reserveNotice={reserveNotice}
+              />
             ) : null}
           </div>
 
@@ -311,6 +321,8 @@ function PlayerCombobox({
   const [open, setOpen] = useState(false);
   const [results, setResults] = useState<SearchablePlayer[]>([]);
   const [loading, setLoading] = useState(false);
+  // The server's sentence when the search itself is refused.
+  const [refusal, setRefusal] = useState<string | null>(null);
   // No option is active until the reader presses Down (lib/keyboard-navigation).
   const [activeIdx, setActiveIdx] = useState(NO_ACTIVE_OPTION);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -353,8 +365,12 @@ function PlayerCombobox({
         const res = await fetch(`/api/players/search?${params.toString()}`, {
           headers: FETCH_HEADERS,
         });
-        const data = (await res.json()) as { players?: SearchablePlayer[] };
+        const refused = await suspendedSentence(res);
+        const data = refused
+          ? {}
+          : ((await res.json()) as { players?: SearchablePlayer[] });
         if (!canceled) {
+          setRefusal(refused);
           setResults(data.players ?? []);
           setActiveIdx(NO_ACTIVE_OPTION);
         }
@@ -421,8 +437,10 @@ function PlayerCombobox({
     ? ""
     : loading
       ? "Searching"
-      : results.length === 0
-        ? `No matches for ${trimmed}`
+      : refusal
+        ? refusal
+        : results.length === 0
+          ? `No matches for ${trimmed}`
         : `${results.length} ${results.length === 1 ? "player" : "players"}`;
 
   return (
@@ -473,7 +491,7 @@ function PlayerCombobox({
       {showPanel && !showList && (
         // Sighted twin of the live status line above; plain text, no listbox.
         <div className="absolute left-0 right-0 z-30 mt-1 border-t border-line px-3 py-3 text-sm text-ink-subtle">
-          {loading ? "Searching..." : <>No matches for &quot;{trimmed}&quot;.</>}
+          {loading ? "Searching..." : (refusal ?? <>No matches for &quot;{trimmed}&quot;.</>)}
         </div>
       )}
 
@@ -561,7 +579,32 @@ function SelectedPlayer({
 
 /* ---------- report ---------- */
 
-/** The answer in one sentence. This is what the live region announces. */
+/**
+ * What the live region announces: the reserve sentence, when there is one, and
+ * then the answer.
+ */
+export function SearchAnswer({
+  report,
+  playerName,
+  reserveNotice,
+}: {
+  report: FreeAgentReport;
+  playerName: string;
+  reserveNotice: string | null;
+}) {
+  return (
+    <>
+      {reserveNotice && (
+        <p className="border-t border-line px-4 py-3 text-sm font-semibold text-ink">
+          {reserveNotice}
+        </p>
+      )}
+      <ReportSummary report={report} playerName={playerName} />
+    </>
+  );
+}
+
+/** The answer in one sentence. */
 function ReportSummary({
   report,
   playerName,

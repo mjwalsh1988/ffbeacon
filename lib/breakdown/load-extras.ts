@@ -45,7 +45,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import type { Database } from "@/lib/database.types";
 import type { ScoringKey } from "@/lib/player-profile";
-import { scoringSettingsForFormat, type ScoringSettings } from "@/lib/league-scoring";
+import {
+  closestScoringBase,
+  isUsableScoring,
+  scoringSettingsForFormat,
+  type ScoringSettings,
+} from "@/lib/league-scoring";
 import { loadDefenseSplits, type DefenseRow, type ProjectionRow } from "@/lib/power-pulse/load";
 import { projectPlayerWeek, reliabilityMultiplier } from "@/lib/power-pulse/project";
 import { DEFAULT_POWER_PULSE_SETTINGS, type PowerPulseSettings } from "@/lib/power-pulse/default-settings";
@@ -92,6 +97,12 @@ export type ExtrasContext = {
   isSuperflex: boolean;
   /** Points added per projected reception in a TE-premium format. */
   tePremiumPerReception: number;
+  /**
+   * A connected league's scoring_settings. When usable it scores the weekly
+   * projections and picks the base for accuracy and defense splits. ADP and the
+   * reliability weeks stay on `scoringKey`, which reads stored columns.
+   */
+  leagueScoring?: ScoringSettings | null;
 };
 
 /**
@@ -132,6 +143,7 @@ function scoringTypeForKey(key: ScoringKey): string {
  * dot-product path: this page has no league scoring_settings, only a format.
  */
 export function scoringSettingsForContext(context: ExtrasContext): ScoringSettings {
+  if (context.leagueScoring && isUsableScoring(context.leagueScoring)) return context.leagueScoring;
   return scoringSettingsForFormat({
     scoring_type: scoringTypeForKey(context.scoringKey),
     te_premium_bonus: context.tePremiumPerReception,
@@ -486,7 +498,10 @@ export async function loadBreakdownExtras(
 ): Promise<Map<string, BreakdownExtras>> {
   const db = supabase as SupabaseClient<Database>;
   const playerIds = subjects.map((s) => s.id);
-  const scoringBase = scoringBaseFor(context.scoringKey);
+  const scoringBase =
+    context.leagueScoring && isUsableScoring(context.leagueScoring)
+      ? closestScoringBase(context.leagueScoring)
+      : scoringBaseFor(context.scoringKey);
 
   const clock = await resolveSeasonClock(db);
 
@@ -535,8 +550,8 @@ export async function loadBreakdownExtras(
 
   const out = new Map<string, BreakdownExtras>();
 
-  // Same for both subjects: neither has a league, so this is the format's own
-  // { rec, bonus_rec_te } map rather than a roster's scoring_settings.
+  // Same for every subject: the connected league's scoring, or with no league
+  // the format's own { rec, bonus_rec_te } map.
   const scoringSettings = scoringSettingsForContext(context);
 
   for (const subject of subjects) {
@@ -573,10 +588,9 @@ export async function loadBreakdownExtras(
           },
           accuracy: accForEngine,
           reliability,
-          // No league here, so scoringSettingsForContext hands scoreWithFallback
-          // a map too thin for the exact dot product, and the engine reads the
-          // stored pts_ppr / pts_half_ppr / pts_std column for the active
-          // format instead of a league's own dot product.
+          // With no league, scoringSettingsForContext hands scoreWithFallback a
+          // map too thin for the exact dot product, and the engine reads the
+          // stored pts_ppr / pts_half_ppr / pts_std column for the format.
           scoringSettings,
           defense,
           defenseSeasons,

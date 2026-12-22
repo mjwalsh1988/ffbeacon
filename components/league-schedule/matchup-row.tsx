@@ -81,19 +81,26 @@ export function MatchupRow({
   // projection, or the best lineup's. The chip says which, in words.
   const basis: FigureBasis = isFinal
     ? "final"
-    : (home.liveScore ?? null) !== null || (away?.liveScore ?? null) !== null
+    : matchup.awaitingFinal
+      ? "pending"
+      : (home.liveScore ?? null) !== null || (away?.liveScore ?? null) !== null
       ? "live"
-      : (home.projectedSet ?? null) !== null
+      : (home.projectedSet ?? away?.projectedSet ?? null) !== null
         ? "set"
         : "best";
-  const chip =
-    basis === "final"
+  // Nobody left on the card to have a figure, so the chip names no basis.
+  const allOut = home.outWeek != null && (away === null || away.outWeek != null);
+  const chip = allOut
+    ? "Chopped"
+    : basis === "final"
       ? matchup.leg === 1
         ? "Final, leg 1 of 2"
         : matchup.leg === 2
           ? "Final, both legs"
           : "Final"
-      : basis === "live"
+      : basis === "pending"
+        ? "Final pending"
+        : basis === "live"
         ? "In progress"
         : basis === "set"
           ? "Projected"
@@ -190,7 +197,7 @@ export function MatchupRow({
  * flex line with the figure pinned right, so the compaction happens in the
  * middle column by wrapping rather than by dropping anything.
  */
-type FigureBasis = "final" | "live" | "set" | "best";
+type FigureBasis = "final" | "pending" | "live" | "set" | "best";
 
 function SideRow({
   side,
@@ -263,8 +270,12 @@ function SideRow({
  * place of a missing number.
  */
 function ScoreFigure({ side, basis }: { side: ScheduleMatchupSide; basis: FigureBasis }) {
+  if (side.outWeek != null) {
+    return <p className="text-xs font-semibold text-ink">Chopped in week {side.outWeek}</p>;
+  }
+  const scored = basis === "final" || basis === "pending";
   const value =
-    basis === "final"
+    scored
       ? side.actual
       : basis === "live"
         ? (side.liveScore ?? null)
@@ -272,7 +283,7 @@ function ScoreFigure({ side, basis }: { side: ScheduleMatchupSide; basis: Figure
           ? (side.projectedSet ?? null)
           : side.projectedOptimal;
   const lead =
-    basis === "final"
+    scored
       ? "Scored "
       : basis === "live"
         ? "Scored so far "
@@ -282,7 +293,7 @@ function ScoreFigure({ side, basis }: { side: ScheduleMatchupSide; basis: Figure
   if (value === null) {
     return (
       <p className="text-xs text-ink-subtle">
-        {basis === "final" ? "Score not available" : basis === "live" ? "No points yet" : "No projection"}
+        {scored ? "Score not available" : basis === "live" ? "No points yet" : "No projection"}
       </p>
     );
   }

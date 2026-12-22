@@ -22,6 +22,7 @@ import { leagueReaderSignedIn } from "@/lib/league-reader";
 import { ffbeaconFormatCandidates } from "@/lib/on-the-clock/format-detect";
 import { buildLeagueCard, stageOf } from "@/lib/on-the-clock/league-card";
 import type { LeagueCard } from "@/lib/on-the-clock/types";
+import { suspendedJson } from "@/lib/account-tracking/reader-access";
 
 export const dynamic = "force-dynamic";
 
@@ -111,6 +112,8 @@ export async function GET(req: Request) {
   if (!(await leagueReaderSignedIn())) {
     return json({ error: "Sign in to use On The Clock." }, 401);
   }
+  const blocked = await suspendedJson();
+  if (blocked) return blocked;
 
   // In saved mode the identity comes from the session and the `username` param
   // is ignored entirely, so a caller cannot smuggle one in beside `saved=1`.

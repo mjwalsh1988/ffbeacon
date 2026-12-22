@@ -15,6 +15,7 @@
 
 import { revalidatePath, revalidateTag } from "next/cache";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
+import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
 import { boardTag } from "@/lib/signal-profile";
 import { getActiveFormats } from "@/lib/source";
@@ -117,6 +118,9 @@ export async function startRunAction(input: StartRunInput): Promise<{ ok: true; 
   if (input.mode === "board" && (typeof input.boardId !== "string" || !UUID_RE.test(input.boardId))) {
     return { ok: false, error: "Could not find that board." };
   }
+
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
 
   const supabase = await createClient();
   const admin = createAdminClient();
@@ -368,6 +372,9 @@ async function loadRunFor(ref: RunRef): Promise<
   | Fail
 > {
   if (!ref || typeof ref !== "object") return { ok: false, error: "Could not read that." };
+  // Refused for a guest ref too: a suspended account never plays on as a guest.
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
   const supabase = await createClient();
   const {
     data: { user },
@@ -624,6 +631,8 @@ export async function claimGuestBoardAction(): Promise<
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Sign in first." };
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
   const guestId = await readGuestId();
   if (!guestId) return { ok: true, boardId: null };
 

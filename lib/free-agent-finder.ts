@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { formatTeamLabelOrNull } from "@/lib/team-label";
 import type { Database } from "@/lib/database.types";
+import { rosterOwnedBy } from "@/lib/league-viewer";
 import { fetchAllRowsInChunks } from "@/lib/supabase/fetch-all";
 
 /**
@@ -89,6 +90,7 @@ export const MAX_SEARCHED_LEAGUES = 200;
 type RosterHit = {
   league_id: string;
   owner_user_id: string | null;
+  co_owners: unknown;
   starter_ids: unknown;
   reserve_ids: unknown;
   taxi_ids: unknown;
@@ -216,7 +218,7 @@ export async function findFreeAgentLeagues(
     const hitRows = await fetchAllRowsInChunks("free agent holders", [...syncedRowIds], (chunk, from, to) =>
       supabase
         .from("rosters")
-        .select("league_id, owner_user_id, starter_ids, reserve_ids, taxi_ids")
+        .select("league_id, owner_user_id, co_owners, starter_ids, reserve_ids, taxi_ids")
         .in("league_id", chunk)
         .contains("player_ids", JSON.stringify([sleeperPlayerId]))
         .order("id", { ascending: true })
@@ -247,9 +249,7 @@ export async function findFreeAgentLeagues(
         avatar: league.avatar,
         isFreeAgent: !hit,
         rosteredBy: hit ? (ownerNames.get(rowId) ?? null) : null,
-        isYours: Boolean(
-          hit && sleeperUserId && hit.owner_user_id === sleeperUserId,
-        ),
+        isYours: Boolean(hit && sleeperUserId && rosterOwnedBy(hit, sleeperUserId)),
         slot: hit ? resolveSlot(sleeperPlayerId, hit) : null,
       });
     }

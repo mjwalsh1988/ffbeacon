@@ -25,6 +25,12 @@ describe("whoShouldIStartHref", () => {
     );
   });
 
+  it("carries the viewed week, after the league and roster", () => {
+    expect(whoShouldIStartHref({ sleeperLeagueId: "9", sleeperRosterId: 1, week: 17 })).toBe(
+      "/tools/who-should-i-start?league=9&roster=1&week=17",
+    );
+  });
+
   it("carries no player ids and no ?p= when given no players", () => {
     const href = whoShouldIStartHref({ sleeperLeagueId: "9", sleeperRosterId: 1, players: [] });
     expect(href).toBe("/tools/who-should-i-start?league=9&roster=1");

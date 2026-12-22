@@ -27,6 +27,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
+import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 import { getSleeperUser } from "@/lib/sleeper";
 import { listMemberLeagues } from "@/lib/sleeper-leagues/list-member-leagues";
 import { syncMemberLeague } from "@/lib/sleeper-leagues/sync-member-league";
@@ -81,7 +82,12 @@ export type BreakdownLeague = {
  * opens the form.
  */
 export type ConnectBreakdownFailure =
-  "invalid-input" | "no-saved-handle" | "rate-limited" | "not-found" | "empty";
+  | "invalid-input"
+  | "no-saved-handle"
+  | "rate-limited"
+  | "not-found"
+  | "empty"
+  | "suspended";
 
 export type ConnectBreakdownResult =
   | { ok: true; sleeperUserId: string; leagues: BreakdownLeague[] }
@@ -115,6 +121,9 @@ async function resolveConnectIdentity(
   | { ok: false; error: string; reason: ConnectBreakdownFailure }
 > {
   if (input.saved === true) {
+    // Guests may connect. A suspended account may not.
+    const suspended = await suspendedRefusal();
+    if (suspended) return { ok: false, reason: "suspended", error: suspended };
     const supabase = await createClient();
     const saved = await loadSavedSleeperHandle(supabase);
     if (!saved) {
@@ -163,6 +172,9 @@ async function resolveConnectIdentity(
       error: "That does not look like a Sleeper username.",
     };
   }
+
+  const suspended = await suspendedRefusal();
+  if (suspended) return { ok: false, reason: "suspended", error: suspended };
 
   if (!(await claimSlot("breakdown_connect", CONNECT_RATE_MAX))) {
     return {

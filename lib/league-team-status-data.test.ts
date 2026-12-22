@@ -21,7 +21,7 @@ function fakeSupabase(tables: Tables) {
     from(table: string) {
       const rows = tables[table] ?? [];
       const builder: Record<string, unknown> = {};
-      for (const m of ["select", "in", "eq", "order", "range"]) builder[m] = () => builder;
+      for (const m of ["select", "in", "eq", "contains", "order", "range"]) builder[m] = () => builder;
       builder.then = (resolve: (v: unknown) => unknown) => resolve({ data: rows, error: null });
       return builder;
     },
@@ -71,7 +71,9 @@ const LEAGUE_ROW = {
 function tablesFor(leagueOverride: Record<string, unknown>, valueRows: unknown[]): Tables {
   return {
     leagues: [{ ...LEAGUE_ROW, ...leagueOverride }],
-    rosters: [{ id: "R-row", league_id: "L-row", sleeper_roster_id: 3 }],
+    rosters: [
+      { id: "R-row", league_id: "L-row", sleeper_roster_id: 3, owner_user_id: "u1", co_owners: [] },
+    ],
     league_power_pulse_cache: [],
     league_power_rankings_cache: valueRows,
   };
@@ -145,6 +147,18 @@ describe("loadSearchedTeamStatuses format choice", () => {
   });
 });
 
+describe("loadSearchedTeamStatuses ownership", () => {
+  it("gives a co-owned team its standing", async () => {
+    const tables = tablesFor({}, [row("f-ppr", "ktc", 4)]);
+    tables.rosters = [
+      { id: "R-row", league_id: "L-row", sleeper_roster_id: 3, owner_user_id: "them", co_owners: ["u1"] },
+    ];
+    const out = await loadSearchedTeamStatuses(fakeSupabase(tables), ["L1"], "u1", 2026, "ktc");
+    expect(out.get("L1")?.sleeperRosterId).toBe(3);
+    expect(out.get("L1")?.valueRank).toBe(4);
+  });
+});
+
 describe("loadSearchedTeamStatuses failure signal", () => {
   it("is not set when the reads answer with nothing", async () => {
     const out = await loadSearchedTeamStatuses(fakeSupabase({}), ["L1"], "u1", 2026, "ktc");
@@ -155,7 +169,7 @@ describe("loadSearchedTeamStatuses failure signal", () => {
   it("is set, with an empty map, when a read fails", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const builder: Record<string, unknown> = {};
-    for (const m of ["select", "in", "eq", "order", "range"]) builder[m] = () => builder;
+    for (const m of ["select", "in", "eq", "contains", "order", "range"]) builder[m] = () => builder;
     builder.then = (resolve: (v: unknown) => unknown) =>
       resolve({ data: null, error: { message: "down" } });
     const supabase = { from: () => builder } as never;
@@ -163,5 +177,135 @@ describe("loadSearchedTeamStatuses failure signal", () => {
     expect(out.size).toBe(0);
     expect(out.readFailed).toBe(true);
     vi.restoreAllMocks();
+  });
+});
+
+/** A stand-in that applies eq, in, contains and range, and caps a page at 1000. */
+function filteringSupabase(tables: Tables) {
+  return {
+    from(table: string) {
+      let rows = (tables[table] ?? []) as Record<string, unknown>[];
+      let from = 0;
+      let to = 999;
+      const builder: Record<string, unknown> = {
+        select: () => builder,
+        order: () => builder,
+        eq: (column: string, value: unknown) => {
+          if (column !== "season") rows = rows.filter((r) => r[column] === value);
+          return builder;
+        },
+        in: (column: string, values: unknown[]) => {
+          const wanted = new Set(values);
+          if (column !== "sleeper_league_id") rows = rows.filter((r) => wanted.has(r[column]));
+          return builder;
+        },
+        contains: (column: string, json: string) => {
+          const wanted = (JSON.parse(json) as string[])[0];
+          rows = rows.filter((r) => Array.isArray(r[column]) && (r[column] as string[]).includes(wanted));
+          return builder;
+        },
+        range: (a: number, b: number) => {
+          from = a;
+          to = Math.min(b, a + 999);
+          return builder;
+        },
+        then: (resolve: (v: unknown) => unknown) =>
+          resolve({ data: rows.slice(from, to + 1), error: null }),
+      };
+      return builder;
+    },
+  } as never;
+}
+
+describe("loadSearchedTeamStatuses standing state", () => {
+  const league = (over: Record<string, unknown> = {}) => ({
+    ...LEAGUE_ROW,
+    status: "complete",
+    last_pulsed_at: "2026-12-22T07:28:00Z",
+    settings_disable_elimination: null,
+    ...over,
+  });
+  const roster = (n: number, eliminated: string | null, owner = `other-${n}`, leagueId = "L-row") => ({
+    id: `${leagueId}-r${n}`,
+    league_id: leagueId,
+    sleeper_roster_id: n,
+    owner_user_id: owner,
+    co_owners: null,
+    eliminated,
+  });
+  const load = async (leagueRow: unknown, rosters: unknown[], extra: Tables = {}) =>
+    loadSearchedTeamStatuses(
+      filteringSupabase({ leagues: [leagueRow], rosters, ...extra }),
+      ["L1"],
+      "u1",
+      2026,
+      "ktc",
+    );
+
+  it("says when a chopped team went out, over any cached tag", async () => {
+    const out = await load(
+      league({ settings_type: "3", status: "in_season" }),
+      [roster(1, "12", "u1"), roster(2, "0")],
+      {
+        league_power_pulse_cache: [
+          { league_id: "L-row", roster_id: "L-row-r1", pulse_rank: 1, projected_wins: 1, expected_points_per_week: 1 },
+        ],
+      },
+    );
+    expect(out.get("L1")).toMatchObject({
+      status: null,
+      projectedSeed: null,
+      state: { kind: "chopped", week: 12 },
+    });
+  });
+
+  it("names the one team left in a finished chopped league", async () => {
+    const out = await load(league({ settings_type: "3" }), [roster(1, "0", "u1"), roster(2, "4")]);
+    expect(out.get("L1")?.state).toEqual({ kind: "last-standing" });
+    const two = await load(league({ settings_type: "3" }), [roster(1, "0", "u1"), roster(2, null)]);
+    expect(two.get("L1")?.state).toEqual({ kind: "season-over" });
+  });
+
+  it("says Season over for a finished ordinary league", async () => {
+    const out = await load(league(), [roster(1, null, "u1")]);
+    expect(out.get("L1")?.state).toEqual({ kind: "season-over" });
+  });
+
+  it("has an entry for a synced league with no roster of the reader's", async () => {
+    const out = await load(league({ status: "in_season" }), [roster(2, null)]);
+    expect(out.get("L1")).toMatchObject({
+      sleeperRosterId: null,
+      status: null,
+      state: { kind: "no-team" },
+    });
+  });
+
+  it("leaves a never-synced league out", async () => {
+    const out = await load(league({ last_pulsed_at: null }), [roster(2, null)]);
+    expect(out.has("L1")).toBe(false);
+    expect(out.readFailed).toBeUndefined();
+  });
+
+  it("reads every roster past the 1,000 row cap", async () => {
+    const ids = Array.from({ length: 100 }, (_, i) => i);
+    const leagues = ids.map((i) =>
+      league({ id: `row-${i}`, sleeper_league_id: `S${i}`, settings_type: "3" }),
+    );
+    // The reader's roster and one other alive team in each, then ten chopped.
+    const rosters = ids.flatMap((i) =>
+      Array.from({ length: 12 }, (_, n) =>
+        roster(n + 1, n === 0 || n === 11 ? "0" : "3", n === 0 ? "u1" : `other-${n}`, `row-${i}`),
+      ),
+    );
+    const out = await loadSearchedTeamStatuses(
+      filteringSupabase({ leagues, rosters }),
+      ids.map((i) => `S${i}`),
+      "u1",
+      2026,
+      "ktc",
+    );
+    expect(rosters.length).toBeGreaterThan(1000);
+    // Cut off at 1,000 rows, the later leagues would read "Last team standing".
+    expect(ids.map((i) => out.get(`S${i}`)?.state?.kind)).toEqual(ids.map(() => "season-over"));
   });
 });

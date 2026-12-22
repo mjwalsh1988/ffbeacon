@@ -2,6 +2,14 @@ import { Panel } from "@/components/dashboard-panel";
 // Shared, so there is one ordinal in the codebase rather than a copy per
 // feature quietly disagreeing about 3 and 13.
 import { ordinal } from "@/components/league-schedule/format";
+import { roundsToZero } from "@/lib/trade-finder/points-label";
+
+/** A starting slot with nothing projected says so in words, never "0.0". */
+function slotPointsLabel(points: number): string {
+  if (points === 0) return "no points projected";
+  if (roundsToZero(points)) return "under 0.1 pts per week";
+  return `${points.toFixed(1)} pts per week`;
+}
 
 /**
  * Where your team stands right now, in the rail beside the evaluation.
@@ -140,7 +148,7 @@ export function YourTeamPanel({
               <>
                 {weakestSlot.label}{" "}
                 <span className="ss-fig text-xs font-normal text-ink-muted">
-                  {weakestSlot.points.toFixed(1)} pts per week
+                  {slotPointsLabel(weakestSlot.points)}
                 </span>
               </>
             )}

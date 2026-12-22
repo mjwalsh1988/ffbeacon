@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { signalMediaUrl } from "@/lib/signal-profile";
 
@@ -73,6 +74,8 @@ export async function followProfile(
   if (!user) {
     return { ok: false, needsAuth: true, error: "Sign in to follow." };
   }
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
   if (user.id === followeeUserId) {
     return { ok: false, error: "You cannot follow yourself." };
   }
@@ -121,6 +124,8 @@ export async function unfollowProfile(
   if (!user) {
     return { ok: false, needsAuth: true, error: "Sign in to manage follows." };
   }
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
   if (rateLimited(user.id)) {
     return { ok: false, error: "You are doing that too fast. Please wait a moment." };
   }
@@ -176,6 +181,8 @@ export async function loadFollowList(
   if (!user) {
     return { ok: false, needsAuth: true, error: "Sign in to see this list." };
   }
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
 
   const supabase = createAdminClient();
 

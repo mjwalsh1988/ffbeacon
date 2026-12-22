@@ -31,6 +31,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/database.types";
 import { getNflState, type SleeperLeague } from "@/lib/sleeper";
 import { resolveCurrentWeek } from "@/lib/league-matchups";
+import { liveWeekFromKickoffs, loadLastKickoffByWeek } from "@/lib/nfl-week";
+import type { TradeSeasonGate } from "@/lib/trade-finder/season-gate";
+import { leagueTradeGate } from "@/lib/trade-finder/league-gate";
 import { resolveLeagueContext } from "@/lib/league-format-resolution";
 import { buildPickPositionResolver, NO_PICK_POSITIONS } from "@/lib/league-pick-position";
 import { formatPickLabel } from "@/lib/trade-ideas/pick-label";
@@ -78,6 +81,10 @@ export type TradeFinderLeague = {
   isDynasty: boolean;
   /** Redraft, dynasty or chopped: what the ranking and the call answer for. */
   leagueKind: TradeLeagueKind;
+  /** Whether suggestions still make sense. Absent reads as open. */
+  seasonGate?: TradeSeasonGate;
+  /** The reader's team has no games left this season. See inferStrategy. */
+  seasonDone?: boolean;
   /**
    * The weeks every lineup figure for a deal is averaged over, on the card and
    * in the evaluation alike.
@@ -266,6 +273,8 @@ function resolveMyRosterId(
       // The first entry is rosters.owner_user_id, the rest are co_owners.
       ownerSleeperUserId: owners[0] ?? null,
       coOwnerIds: owners.slice(1),
+      // Matched as names only, so they need not line up with the ids above.
+      coOwnerUsernames: t.coOwnerUsernames,
     };
   });
   return matchViewerRoster(
@@ -283,12 +292,17 @@ function resolveMyRosterId(
  * format, or when there are fewer than two rosters to trade between. Each of
  * those is a real state the surfaces render differently, so none of them throws.
  */
+/** Each season's kickoff calendar, shared by the leagues one request loads. */
+export type KickoffCache = Map<number, ReturnType<typeof loadLastKickoffByWeek>>;
+
 export async function loadTradeFinderLeague(
   supabase: AnySupabase,
   params: {
     sleeperLeagueId: string;
     sourceSlug: string | null;
     identity: RosterIdentity;
+    /** Pass one map to every load in a request that reads several leagues. */
+    kickoffs?: KickoffCache;
   },
 ): Promise<TradeFinderLeague | null> {
   const { data: league, error: leagueError } = await supabase
@@ -336,7 +350,9 @@ export async function loadTradeFinderLeague(
     ),
     supabase
       .from("rosters")
-      .select("sleeper_roster_id, owner_user_id, co_owners, reserve_ids, taxi_ids")
+      .select(
+        "sleeper_roster_id, owner_user_id, co_owners, reserve_ids, taxi_ids, eliminated:metadata->settings->eliminated",
+      )
       .eq("league_id", league.id),
     isDynasty
       ? loadPickValues(context.formatConfigId, context.pickSource?.slug ?? context.sourceSlug)
@@ -407,6 +423,34 @@ export async function loadTradeFinderLeague(
   // Unknown week (Sleeper's NFL state did not answer): a failure, not week 1.
   if (currentWeek === null) throw new Error("trade finder: NFL week unknown, Sleeper state did not answer");
   const ages = facts.ages;
+
+  // The season gate. The stored calendar decides the week, Sleeper's answer
+  // above is the fallback, and neither is clamped to the regular season.
+  let kickoffs = params.kickoffs?.get(season);
+  if (!kickoffs) {
+    kickoffs = loadLastKickoffByWeek(supabase as SupabaseClient<Database>, season);
+    params.kickoffs?.set(season, kickoffs);
+  }
+  const gateWeek = liveWeekFromKickoffs(await kickoffs, Date.now()) ?? currentWeek;
+  const leagueKind = tradeLeagueKindOf(categorizeLeague(sleeperLeague), isDynasty);
+  const { gate: seasonGate, seasonComplete } = leagueTradeGate({
+    sleeperLeague,
+    status: league.status,
+    isDynasty,
+    rosters: (rosterRows.data ?? []).map((row) => ({
+      sleeperRosterId: Number(row.sleeper_roster_id),
+      eliminated: (row as { eliminated?: unknown }).eliminated,
+    })),
+    myRosterId,
+    week: gateWeek,
+  });
+  const myPlayoff = (pulseView?.teams ?? []).find((t) => t.sleeperRosterId === myRosterId)?.playoff
+    ?.status;
+  const seasonDone =
+    seasonComplete ||
+    myPlayoff === "eliminated" ||
+    myPlayoff === "missed" ||
+    myPlayoff === "champion";
 
   const projected = await loadProjectedPoints(
     supabase,
@@ -552,7 +596,9 @@ export async function loadTradeFinderLeague(
     teams,
     startingSlots: startingSlots(asStringArray(league.roster_positions)),
     isDynasty,
-    leagueKind: tradeLeagueKindOf(categorizeLeague(sleeperLeague), isDynasty),
+    leagueKind,
+    seasonGate,
+    seasonDone,
     lineupWindow: { fromWeek, toWeek: fromWeek + WEEK_HORIZON - 1 },
     allowPicks: isDynasty,
     formatDisplay: context.formatDisplay,

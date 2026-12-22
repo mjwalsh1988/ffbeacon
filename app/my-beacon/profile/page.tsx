@@ -1,3 +1,4 @@
+import { suspendedPage } from "@/lib/account-tracking/reader-access";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { loadSavedSleeperHandle } from "@/lib/sleeper-handle/resolve";
@@ -13,6 +14,9 @@ export const metadata: Metadata = {
 const AVATAR_SIGNED_URL_TTL = 60 * 60; // 1 hour
 
 export default async function ProfilePage() {
+  const blocked = await suspendedPage();
+  if (blocked) return blocked;
+
   const supabase = await createClient();
   const {
     data: { user },

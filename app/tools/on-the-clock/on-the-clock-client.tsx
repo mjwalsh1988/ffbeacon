@@ -67,6 +67,7 @@ import type { CurrentDraftPick } from "@/lib/on-the-clock/pick-ownership";
 import type { DraftSnapshotPayload } from "@/lib/on-the-clock/snapshot-types";
 import { countChangedForRoster } from "@/lib/on-the-clock/injury-since-draft";
 import { recommend } from "@/lib/on-the-clock/recommend";
+import { countsTowardMyNeeds } from "@/lib/on-the-clock/my-pick";
 import {
   buildCaveat,
   buildRationale,
@@ -1317,10 +1318,8 @@ export function OnTheClockClient({
 
     // My in-draft picks -> positions.
     const myDraftedPositions = cache.picks
-      .filter(
-        (p) =>
-          (myUserId !== null && p.pickedBy === myUserId) ||
-          (derivedState.mySlot > 0 && p.draftSlot === derivedState.mySlot),
+      .filter((p) =>
+        countsTowardMyNeeds(p, derivedState.myRosterId, myUserId, derivedState.mySlot),
       )
       .map((p) => coercePosition(p.position))
       .filter((p): p is DraftPosition => p !== null);
@@ -3711,6 +3710,8 @@ export function OnTheClockClient({
                         draft={draftCache.draft}
                         teamNameByRosterId={teamNameByRosterId}
                         connectedUserId={myUserId ?? ""}
+                        connectedUserRosterId={derived.myRosterId}
+                        connectedUserSlot={derived.mySlot}
                         adpBySleeperId={adpBySleeperId}
                         adpThreshold={adpThreshold}
                       />

@@ -15,7 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/sleeper", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/sleeper")>();
-  return { ...actual, getNflState: vi.fn() };
+  return { ...actual, getNflState: vi.fn(), getSleeperMatchups: vi.fn() };
 });
 
 vi.mock("@/lib/league-matchups", async (importOriginal) => {
@@ -55,7 +55,7 @@ import {
   POWER_PULSE_RETRY_MS,
   type PowerPulseResult,
 } from "./league-power-pulse";
-import { getNflState } from "@/lib/sleeper";
+import { getNflState, getSleeperMatchups } from "@/lib/sleeper";
 import { syncLeagueMatchups } from "@/lib/league-matchups";
 import {
   loadLeague,
@@ -151,9 +151,43 @@ function makeFakeClient(
   opts: {
     leaguesRow?: Record<string, unknown> | null;
     cacheRow?: Record<string, unknown> | null;
+    matchupRows?: Array<Record<string, unknown>>;
   } = {},
 ) {
   const calls: string[] = [];
+  const matchups = (opts.matchupRows ?? []).map((row) => ({ ...row }));
+
+  // Applies eq and lte to the stored rows, and an upsert replaces a week's row.
+  const matchupBuilder = () => {
+    const filters: Array<(row: Record<string, unknown>) => boolean> = [];
+    const builder = {
+      select: () => builder,
+      eq: (column: string, value: unknown) => {
+        if (column === "is_final") filters.push((row) => row.is_final === value);
+        return builder;
+      },
+      lte: (column: string, value: number) => {
+        filters.push((row) => Number(row[column]) <= value);
+        return builder;
+      },
+      upsert: async (rows: Array<Record<string, unknown>>) => {
+        for (const next of rows) {
+          const at = matchups.findIndex(
+            (row) => row.week === next.week && row.sleeper_roster_id === next.sleeper_roster_id,
+          );
+          if (at >= 0) matchups[at] = next;
+          else matchups.push(next);
+        }
+        return { error: null };
+      },
+      then: (resolve: (value: { data: unknown; error: null }) => unknown) =>
+        Promise.resolve({
+          data: matchups.filter((row) => filters.every((keep) => keep(row))),
+          error: null,
+        }).then(resolve),
+    };
+    return builder;
+  };
   const leagueUpdates: Array<Record<string, unknown>> = [];
 
   const leaguesBuilder = () => {
@@ -211,11 +245,12 @@ function makeFakeClient(
     from: (table: string) => {
       if (table === "leagues") return leaguesBuilder();
       if (table === "league_power_pulse_cache") return cacheBuilder();
+      if (table === "league_matchups") return matchupBuilder();
       throw new Error(`unexpected table in test stub: ${table}`);
     },
   };
 
-  return { client: client as never, calls, leagueUpdates };
+  return { client: client as never, calls, leagueUpdates, matchups };
 }
 
 /** Configure the mocked pipeline to reach a clean 'ok' result. */
@@ -467,6 +502,132 @@ describe("powerPulseIsStale backoff early return", () => {
       2026,
       15,
       getCurrentWeek,
+      async () => "v1",
+    );
+    expect(stale).toBe(true);
+  });
+});
+
+describe("powerPulseIsStale for a finished league", () => {
+  const settledInWeek17 = (status: string) => ({
+    status,
+    last_pulsed_at: null,
+    power_pulse_status: "settled",
+    power_pulse_detail: "no remaining games [settled season=2026 week=17 playoffStart=15]",
+    power_pulse_attempted_at: null,
+    last_scored_leg: 17,
+  });
+
+  const week = (n: number, points: number, isFinal: boolean) => ({
+    week: n,
+    sleeper_roster_id: 1,
+    points,
+    is_final: isFinal,
+  });
+  // Weeks 1 to 16 final, week 17 caught mid-play, week 18 past the league's end.
+  const unfinishedWeek17 = [
+    ...Array.from({ length: 16 }, (_, i) => week(i + 1, 100, true)),
+    week(17, 50, false),
+    week(18, 0, false),
+  ];
+
+  it.each([
+    ["every played week is final", [week(16, 100, true), week(17, 100, true), week(18, 12, false)]],
+    ["only an old week that never scored is open", [week(9, 0, false), week(17, 100, true)]],
+  ])("keeps a settled verdict when %s, without asking for the week", async (_label, rows) => {
+    const { client } = makeFakeClient({
+      leaguesRow: settledInWeek17("complete"),
+      matchupRows: rows,
+    });
+    const getCurrentWeek = vi.fn().mockResolvedValue(18);
+
+    const stale = await powerPulseIsStale(
+      client,
+      LEAGUE_ROW_ID,
+      2026,
+      15,
+      getCurrentWeek,
+      async () => "v1",
+    );
+    expect(stale).toBe(false);
+    expect(getCurrentWeek).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["was caught mid-play", unfinishedWeek17],
+    ["was stored before its games began", [week(17, 0, false)]],
+  ])("rechecks when the last played week %s and the NFL week moves on", async (_label, rows) => {
+    const { client } = makeFakeClient({
+      leaguesRow: settledInWeek17("complete"),
+      matchupRows: rows,
+    });
+
+    const stale = await powerPulseIsStale(
+      client,
+      LEAGUE_ROW_ID,
+      2026,
+      15,
+      vi.fn().mockResolvedValue(18),
+      async () => "v1",
+    );
+    expect(stale).toBe(true);
+  });
+
+  it("stores week 17 as final once the NFL week reaches 18, then keeps the verdict", async () => {
+    const actual = await vi.importActual<typeof import("@/lib/league-matchups")>(
+      "@/lib/league-matchups",
+    );
+    wireOkPipeline();
+    vi.mocked(syncLeagueMatchups).mockImplementation(actual.syncLeagueMatchups);
+    vi.mocked(getNflState).mockResolvedValue({
+      week: 18,
+      season_type: "regular",
+      season: "2026",
+    } as never);
+    vi.mocked(getSleeperMatchups).mockImplementation(async (_id, n) => [
+      { roster_id: 1, matchup_id: 1, points: n === 17 ? 120 : 0 } as never,
+    ]);
+    const { client, matchups } = makeFakeClient({
+      leaguesRow: settledInWeek17("complete"),
+      matchupRows: unfinishedWeek17,
+    });
+
+    await refreshPowerPulse(client, LEAGUE_ROW_ID);
+
+    expect(matchups.find((row) => row.week === 17)).toMatchObject({
+      points: 120,
+      is_final: true,
+    });
+    const getCurrentWeek = vi.fn();
+    expect(
+      await powerPulseIsStale(client, LEAGUE_ROW_ID, 2026, 15, getCurrentWeek, async () => "v1"),
+    ).toBe(false);
+    expect(getCurrentWeek).not.toHaveBeenCalled();
+  });
+
+  it("still rechecks a league that is in season", async () => {
+    const { client } = makeFakeClient({ leaguesRow: settledInWeek17("in_season") });
+
+    const stale = await powerPulseIsStale(
+      client,
+      LEAGUE_ROW_ID,
+      2026,
+      15,
+      vi.fn().mockResolvedValue(18),
+      async () => "v1",
+    );
+    expect(stale).toBe(true);
+  });
+
+  it("rechecks a finished league whose verdict was reached for another season", async () => {
+    const { client } = makeFakeClient({ leaguesRow: settledInWeek17("complete") });
+
+    const stale = await powerPulseIsStale(
+      client,
+      LEAGUE_ROW_ID,
+      2027,
+      15,
+      vi.fn().mockResolvedValue(1),
       async () => "v1",
     );
     expect(stale).toBe(true);

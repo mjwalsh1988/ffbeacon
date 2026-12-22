@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 
 /**
  * Reaction server actions for the Signal Wall (Phase 4f COMMIT 2). Like comments,
@@ -57,6 +58,8 @@ export async function addReaction(
   if (!user) {
     return { ok: false, needsAuth: true, error: "Sign in to react." };
   }
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
 
   const { error } = await supabase.from("signal_reactions").insert({
     target_type: targetType,
@@ -99,6 +102,8 @@ export async function removeReaction(
   if (!user) {
     return { ok: false, needsAuth: true, error: "Sign in to manage reactions." };
   }
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
 
   // RLS delete-own scopes this to the caller; match user_id too so a guessed id
   // on someone else's reaction affects zero rows. A missing row is a no-op.

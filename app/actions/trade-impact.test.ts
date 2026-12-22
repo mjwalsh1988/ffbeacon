@@ -7,6 +7,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const validateProposal = vi.fn();
 
+vi.mock("@/lib/account-tracking/reader-access", () => ({
+  suspendedRefusal: async () => null,
+}));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({}),
   createAdminClient: () => ({}),

@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
+import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 import { leagueReaderId } from "@/lib/league-reader";
 import { resolveSleeperViewer } from "@/lib/sleeper-handle/resolve";
 import { loadPositionalWarView } from "@/lib/league-positional-war-data";
@@ -75,6 +76,9 @@ export async function requestUpgradeWhatIf(raw: unknown): Promise<UpgradeWhatIfO
   // reader, so this only ever answers a direct post.
   if (!(await leagueReaderId())) {
     return { ok: false, reason: "invalid" };
+  }
+  if (await suspendedRefusal()) {
+    return { ok: false, reason: "suspended" };
   }
 
   // Gate 1b: the cheap outer meter, claimed before ANY read.

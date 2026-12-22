@@ -45,6 +45,7 @@ function board(matchups: ScheduleMatchup[], over: Partial<ScheduleBoard> = {}): 
   return {
     currentWeek: 5,
     chopped: false,
+    teams: [],
     weeks: [{ week: 5, isFinal: false, isCurrent: true, isPlayoffWeek: false, matchups }],
     ...over,
   } as ScheduleBoard;
@@ -114,6 +115,28 @@ describe("WeekSummary", () => {
     expect(html).toContain("This is a chopped league");
     expect(html).not.toContain("Team 1");
     expect(html).not.toContain("Open the full matchup");
+  });
+
+  it("says the reader was chopped, with no matchup, lineup link or action", () => {
+    const teams = [{ sleeperRosterId: 2, teamName: "Team 2", eliminatedWeek: 4 }];
+    for (const currentWeek of [5, 19]) {
+      const html = render(
+        board([matchup()], { chopped: true, currentWeek, teams: teams as ScheduleBoard["teams"] }),
+      );
+      expect(html).toContain("Your season</h2>");
+      expect(html).toContain("You were chopped in week 4");
+      expect(html).toContain("</h3>");
+      expect(html).not.toContain("<a ");
+      expect(html).not.toContain('data-stub="action"');
+    }
+  });
+
+  it("keeps the chopped league summary for a reader who is still in", () => {
+    const teams = [{ sleeperRosterId: 2, teamName: "Team 2", eliminatedWeek: null }];
+    const html = render(board([], { chopped: true, teams: teams as ScheduleBoard["teams"] }));
+    expect(html).toContain("This is a chopped league");
+    expect(html).toContain("Check your lineup for swaps");
+    expect(html).toContain('data-stub="action"');
   });
 
   it("says a missing projection and win chance in words", () => {

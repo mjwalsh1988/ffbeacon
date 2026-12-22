@@ -25,6 +25,7 @@ import "server-only";
  */
 
 import { cache } from "react";
+import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 import { createClient } from "@/lib/supabase/server";
 import { getNavViewer } from "@/lib/nav-viewer";
 import { isHandheldRequest } from "@/lib/device";
@@ -82,6 +83,7 @@ export async function readBookmarks(): Promise<Bookmark[]> {
       data: { user },
     } = await supabase.auth.getUser();
     if (!user) return [];
+    if (await suspendedRefusal()) return [];
     const { data, error } = await supabase
       .from("user_bookmarks")
       .select("id, path, label, sort_order")

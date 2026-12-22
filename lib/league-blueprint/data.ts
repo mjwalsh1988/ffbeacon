@@ -79,6 +79,8 @@ import {
 import { claimBlueprintBuildSlot } from "./rate-limit";
 import { loadLeagueBlueprintSettings, type LeagueBlueprintSettings } from "./settings";
 import { buildStrategy, type StrategyBuild } from "./strategy";
+import { tradeGateCopy } from "@/lib/trade-finder/season-gate";
+import { inferStrategy } from "@/lib/trade-finder/types";
 import { frozenSeasonNote, isFrozenSeason, leagueKindOf } from "./league-kind";
 import { BLUEPRINT_MODEL_VERSION, type BlueprintView, type MarketSignalState } from "./types";
 
@@ -142,6 +144,9 @@ export async function loadBlueprint(args: LoadBlueprintArgs): Promise<BlueprintL
       ...keyArgs,
       formatConfigId: ctx.formatConfigId,
       settingsVersion: settings.version,
+      league,
+      isDynasty: ctx.derived.league_type === "dynasty",
+      now,
     });
   } catch (err) {
     // A failed read is not a match and not a reason to rebuild on top of it.
@@ -158,9 +163,15 @@ export async function loadBlueprint(args: LoadBlueprintArgs): Promise<BlueprintL
     return { kind: "fresh", view: cached.view, context: ctx };
   }
 
+  // A stored view shown in place of a rebuild still obeys the gate as it is now.
+  const shown =
+    cached && fpInput.tradeGate !== "open"
+      ? { ...cached, view: { ...cached.view, tradesClosed: fpInput.tradeGate } }
+      : cached;
+
   if (!(await claimBlueprintBuildSlot())) {
-    return cached
-      ? { kind: "stale", view: cached.view, context: ctx, reason: "rate-limited" }
+    return shown
+      ? { kind: "stale", view: shown.view, context: ctx, reason: "rate-limited" }
       : { kind: "rate-limited", context: ctx };
   }
 
@@ -175,7 +186,7 @@ export async function loadBlueprint(args: LoadBlueprintArgs): Promise<BlueprintL
     }
     const message = err instanceof Error ? err.message : String(err);
     console.error("[league-blueprint] rebuild failed", league.id, rosterId, message);
-    return staleOrFailed(cached, ctx, message);
+    return staleOrFailed(shown, ctx, message);
   }
 }
 
@@ -272,7 +283,13 @@ async function rebuildBlueprint(
   // The trade strategy board: the same strategy Trade Ideas opens on, run for
   // the viewed roster with no per-viewer inputs.
   const myStatus = pulseView?.teams.find((t) => t.sleeperRosterId === rosterId)?.status?.key ?? null;
-  const strategyMode = finder.isDynasty && myStatus === "rebuilder" ? "value" : "contender";
+  const strategyMode = inferStrategy(
+    finder.isDynasty ? "dynasty" : "redraft",
+    myStatus,
+    finder.seasonDone,
+  ).strategy;
+  // The same season gate Trade Ideas reads: closed means no suggested deal.
+  const tradesClosed = finder.seasonGate ? (tradeGateCopy(finder.seasonGate)?.body ?? null) : null;
   const quality =
     signalCheck && signalCheck.qualityEnabled ? signalCheck.quality : DEFAULT_TRADE_QUALITY_CONFIG;
   const pickByKey = new Map(finder.teams.flatMap((t) => t.picks.map((p) => [p.key, p] as const)));
@@ -344,6 +361,7 @@ async function rebuildBlueprint(
     taxiSleeperIds: asIds(rosterRow.data?.taxi_ids),
     spotlightWeek,
     strategy,
+    tradesClosed,
     settings,
   });
 
@@ -358,7 +376,8 @@ async function rebuildBlueprint(
       .filter(([, c]) => c.call === "build")
       .map(([id]) => id),
   );
-  const strategy = await buildStrategy({
+  const noDeals: StrategyBuild = { entries: [], playerIds: [], runs: 0 };
+  const strategy = tradesClosed ? noDeals : await buildStrategy({
     run: (goal?: TradeGoal) =>
       findTrades({
         myRosterId: rosterId,
@@ -390,6 +409,9 @@ async function rebuildBlueprint(
     formatConfigId: context.formatConfigId,
     source: context.sourceSlug,
     settingsVersion: settings.version,
+    league,
+    isDynasty,
+    now,
   });
   await writeCachedBlueprint(admin, {
     leagueRowId: league.id,

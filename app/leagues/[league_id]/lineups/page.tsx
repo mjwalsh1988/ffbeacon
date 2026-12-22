@@ -46,7 +46,9 @@ import { lockedLeaguePage } from "@/lib/league-locked-pages";
 import { loadSiteLayout } from "@/lib/site-layout/settings";
 import { whoShouldIStartHref } from "@/lib/who-should-i-start-href";
 import { WhoShouldIStartAction } from "@/components/league-who-should-i-start-action";
-import { lockedLeagueMetadata } from "@/lib/league-reader";
+import { lockedLeagueMetadata, storedLeagueForMetadata } from "@/lib/league-reader";
+import { ChoppedState } from "@/components/league-season/chopped-state";
+import { isOutForWeek } from "@/lib/chopped/team-state";
 
 /**
  * `/leagues/[id]/lineups`: one team, one week, in depth.
@@ -99,10 +101,10 @@ export const dynamic = "force-dynamic";
 /**
  * The core sync and the league row, once per request.
  *
- * generateMetadata and the page body both need this league. Cached (React's
+ * The page body only, behind its refusals: generateMetadata reads the stored
+ * row (storedLeagueForMetadata) and never syncs. Cached with React's
  * per-request `cache()`, not the Next data cache, so there is no legality
- * question about what lives inside it), they share one `pulseLeagueCore`. The
- * sync is INSIDE the cache rather than beside it: a league nobody has opened
+ * question about what lives inside it. The sync is INSIDE the cache rather than beside it: a league nobody has opened
  * before does not exist in our tables until that call writes it, and a cached
  * read that ran ahead of the sync would return null, cache the null, and 404 a
  * league created two lines later.
@@ -145,9 +147,8 @@ export async function generateMetadata({
     `/api/og/league/${league_id}`,
   );
   if (lockedMetadata) return lockedMetadata;
-  const synced = await getSyncedLeague(league_id);
-  if (!synced) return { title: "League not found" };
-  const league = synced.league;
+  const league = await storedLeagueForMetadata(league_id);
+  if (!league) return { title: "Lineups", robots: { index: false, follow: true } };
 
   const title = `${league.name} Lineups`;
   const description = `Every starter and bench player in ${league.name}, with projections, matchups, game totals and the changes that raise your score.`;
@@ -471,6 +472,41 @@ async function LineupBody({
 
   const { view, dropNote, dropUnjudged, teams } = result;
 
+  const controls = (
+    <>
+      <LineupControls
+        sleeperLeagueId={sleeperLeagueId}
+        linkUsername={linkUsername}
+        week={week}
+        weeks={weekOptions}
+        rosterId={rosterId}
+        teams={teams}
+      />
+      {rosterByDefault && (
+        <p className="text-sm leading-relaxed text-ink-muted">
+          {requestedRoster !== null
+            ? "The team in the link is not in this league, so this is the first team in the league. Pick yours above."
+            : "No team was chosen, so this is the first team in the league. Pick yours above."}
+        </p>
+      )}
+    </>
+  );
+
+  // Chopped before this week: no projection, no advice and no moves. The
+  // controls stay, so the weeks the team did play are still reachable.
+  if (view.eliminatedWeek !== null && isOutForWeek(view.eliminatedWeek, view.week)) {
+    return (
+      <div className="mt-6 space-y-6">
+        {controls}
+        <ChoppedState
+          week={view.eliminatedWeek}
+          teamName={view.teamName}
+          own={resolvedRoster?.own === true}
+        />
+      </div>
+    );
+  }
+
   // /tools/faab takes no league param, so the link is the bare tool. Passing
   // one that the route does not read would look like a deep link and behave
   // like a plain one.
@@ -489,21 +525,7 @@ async function LineupBody({
           sleeperRosterId={view.sleeperRosterId}
         />
       )}
-      <LineupControls
-        sleeperLeagueId={sleeperLeagueId}
-        linkUsername={linkUsername}
-        week={week}
-        weeks={weekOptions}
-        rosterId={rosterId}
-        teams={teams}
-      />
-      {rosterByDefault && (
-        <p className="text-sm leading-relaxed text-ink-muted">
-          {requestedRoster !== null
-            ? "The team in the link is not in this league, so this is the first team in the league. Pick yours above."
-            : "No team was chosen, so this is the first team in the league. Pick yours above."}
-        </p>
-      )}
+      {controls}
 
       {/* WHAT THE READER IS LOOKING AT, before any number. A forecast and a
           result are different kinds of thing and the page has to say which
@@ -579,6 +601,7 @@ async function LineupBody({
               bench={view.bench}
               sleeperLeagueId={sleeperLeagueId}
               sleeperRosterId={view.sleeperRosterId}
+              week={view.week}
             />
           )}
 
@@ -895,7 +918,7 @@ async function resolveRosterId(
   requested: number | null,
   searchedUsername: string | null,
   viewerSleeperUserId: string | null,
-): Promise<{ rosterId: number; byDefault: boolean } | null> {
+): Promise<{ rosterId: number; byDefault: boolean; own: boolean } | null> {
   // The shared candidate list (two plain reads, memoized per request, so the
   // masthead strip and this page share them) and the shared matching rule.
   // This used to be one read of rosters joined to league_users, but no foreign
@@ -906,14 +929,14 @@ async function resolveRosterId(
   );
   if (candidates.length === 0) return null;
 
+  const own = matchViewerRoster(candidates, searchedUsername, null, viewerSleeperUserId);
   if (requested !== null && candidates.some((c) => c.sleeperRosterId === requested)) {
-    return { rosterId: requested, byDefault: false };
+    return { rosterId: requested, byDefault: false, own: requested === own };
   }
 
-  const own = matchViewerRoster(candidates, searchedUsername, null, viewerSleeperUserId);
-  if (own !== null) return { rosterId: own, byDefault: false };
+  if (own !== null) return { rosterId: own, byDefault: false, own: true };
 
-  return { rosterId: candidates[0].sleeperRosterId, byDefault: true };
+  return { rosterId: candidates[0].sleeperRosterId, byDefault: true, own: false };
 }
 
 /**
@@ -930,10 +953,12 @@ function StartSitBenchLink({
   bench,
   sleeperLeagueId,
   sleeperRosterId,
+  week,
 }: {
   bench: LineupPlayer[];
   sleeperLeagueId: string;
   sleeperRosterId: number;
+  week: number;
 }) {
   const names = bench
     .filter((p) => START_SIT_POSITIONS.has(p.position))
@@ -941,7 +966,7 @@ function StartSitBenchLink({
     .filter((n) => n.length > 0)
     .slice(0, 8);
   if (names.length < 2) return null;
-  const href = whoShouldIStartHref({ sleeperLeagueId, sleeperRosterId, players: names });
+  const href = whoShouldIStartHref({ sleeperLeagueId, sleeperRosterId, players: names, week });
   return (
     <p className="text-sm text-ink-muted">
       For a single call between bench players,{" "}

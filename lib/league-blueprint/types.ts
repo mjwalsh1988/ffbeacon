@@ -49,7 +49,7 @@ import type { BlueprintPosition } from "./default-settings";
 export type { BlueprintPosition };
 
 /** Bumped on any formula change; a stale version rebuilds on next view. */
-export const BLUEPRINT_MODEL_VERSION = 6;
+export const BLUEPRINT_MODEL_VERSION = 7;
 
 /**
  * The kind of league, as the Blueprint reads it (Sleeper settings.type: 0
@@ -386,6 +386,11 @@ export type BlueprintView = {
   capital: BlueprintCapital | null;
   priorities: Priority[];
   strategy: StrategyEntry[];
+  /**
+   * The trade season gate's sentence when trades can no longer help this
+   * roster. No deal is suggested then: `strategy` and `buys` are empty.
+   */
+  tradesClosed?: string | null;
   partners: TradePartner[];
   spotlight: BlueprintSpotlight | null;
   hasDefenders: boolean;

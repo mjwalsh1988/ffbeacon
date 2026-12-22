@@ -1,3 +1,4 @@
+import { suspendedPage } from "@/lib/account-tracking/reader-access";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -24,6 +25,9 @@ export const metadata: Metadata = {
  * collide with /my-beacon/draft-tracker/[trackerId].
  */
 export default async function NewDraftPage() {
+  const blocked = await suspendedPage();
+  if (blocked) return blocked;
+
   const supabase = await createClient();
   const {
     data: { user },

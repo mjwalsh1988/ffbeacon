@@ -9,25 +9,44 @@ vi.mock("next/link", async () => {
 });
 
 describe("RangeNav", () => {
-  const markup = renderToStaticMarkup(
-    createElement(RangeNav, {
-      sleeperLeagueId: "123",
-      weeks: [14, 15],
-      current: null,
-      playoffWeekStart: 15,
-      linkUsername: null,
-    }),
-  );
+  const render = (weeks: number[]) =>
+    renderToStaticMarkup(
+      createElement(RangeNav, {
+        sleeperLeagueId: "123",
+        weeks,
+        current: null,
+        playoffWeekStart: 15,
+        linkUsername: null,
+      }),
+    );
+  const markup = render([14, 15]);
+  /** Each link's text, as its accessible name reads. */
+  const linkNames = (html: string) =>
+    [...html.matchAll(/<a [^>]*>(.*?)<\/a>/g)].map((m) =>
+      m[1].replace(/<[^>]*>/g, ""),
+    );
 
-  it("positions every item, so the hidden playoff text stays inside the scroller", () => {
+  it("positions every item, so nothing inside one escapes the scroller", () => {
     const items = markup.match(/<li [^>]*>/g) ?? [];
     expect(items).toHaveLength(3);
     for (const item of items) expect(item).toMatch(/class="relative /);
   });
 
-  it("still lists every week and says which one is a playoff week", () => {
-    expect(markup).toContain("Week 14");
-    expect(markup).toContain("Week 15");
-    expect(markup.match(/, playoffs/g)).toHaveLength(1);
+  it("lists every week and says which one is a playoff week, in one text", () => {
+    expect(linkNames(markup)).toEqual(["Season", "Week 14", "Week 15 Playoffs"]);
+    expect(markup.match(/Playoffs/g)).toHaveLength(1);
+    expect(markup).not.toContain("aria-hidden");
+    expect(markup).not.toContain("sr-only");
+    expect(markup).not.toContain("marks a playoff week");
+  });
+
+  it("says the weeks are finished ones and names the latest", () => {
+    expect(markup).toContain('aria-label="Season or a finished week"');
+    expect(markup).toContain("Finished weeks only. Week 15 is the latest.");
+    expect(render([3, 1, 2])).toContain("Week 3 is the latest.");
+  });
+
+  it("has no line with no finished week", () => {
+    expect(render([])).not.toContain("Finished weeks only");
   });
 });

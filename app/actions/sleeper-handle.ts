@@ -25,6 +25,7 @@
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { resolveRateLimitActorKey } from "@/lib/rate-limit-actor";
 import { getSleeperUser } from "@/lib/sleeper";
@@ -47,7 +48,12 @@ const IDENTITY_SURFACES = [
 ] as const;
 
 export type SaveHandleFailure =
-  "invalid" | "not-found" | "rate-limited" | "signed-out" | "failed";
+  | "invalid"
+  | "not-found"
+  | "rate-limited"
+  | "signed-out"
+  | "suspended"
+  | "failed";
 
 export type SaveHandleResult =
   | { ok: true; handle: SavedSleeperHandle }
@@ -128,6 +134,8 @@ export async function saveSleeperHandle(input: {
       error: "Sign in first, then save your Sleeper username.",
     };
   }
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, reason: "suspended", error: blocked };
 
   if (!(await claimSlot())) {
     return {
@@ -195,6 +203,8 @@ export async function clearSleeperHandle(): Promise<{
   if (!authUser) {
     return { ok: false, error: "Sign in first." };
   }
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
 
   if (!(await claimSlot())) {
     return { ok: false, error: "Slow down a moment and try that again." };

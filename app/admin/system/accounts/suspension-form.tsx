@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Suspend one account from league pages, or lift the suspension.
+ * Suspend one account, or lift the suspension.
  *
  * One small form per account row. The reason input has a real label that
  * names the account, so a screen reader moving between forms hears which
@@ -56,8 +56,8 @@ export function SuspensionForm({
         buttonRef.current?.focus();
         setStatus(
           suspended
-            ? `Suspension lifted for ${accountName}. League pages open again within a minute.`
-            : `${accountName} is suspended from league pages. It takes effect within a minute.`,
+            ? `Suspension lifted for ${accountName}. Everything opens again within five minutes.`
+            : `${accountName} is suspended. They are blocked from league pages, My Beacon and account tools within five minutes.`,
         );
       } catch {
         setStatus("Could not save. Try again.");
@@ -105,7 +105,7 @@ export function SuspensionForm({
           </>
         ) : (
           <>
-            Suspend<span className="sr-only"> {accountName} from league pages</span>
+            Suspend<span className="sr-only"> {accountName}</span>
           </>
         )}
       </button>

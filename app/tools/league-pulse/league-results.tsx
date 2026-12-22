@@ -53,6 +53,14 @@ import {
   TeamStatusPending,
 } from "@/components/team-status-badge";
 import { LeagueKey } from "@/components/league-key";
+import { TeamStandingState } from "@/components/team-standing-state";
+import {
+  shownStandingState,
+  standingStateLabel,
+  standingStateOffersSync,
+  standingStateReason,
+  type LeagueStandingState,
+} from "@/lib/league-standing-state";
 import { TeamStandingFigure } from "@/components/team-standing-figure";
 import { describeStandingFigure } from "@/lib/team-standing-figure";
 import {
@@ -80,7 +88,8 @@ import { LeagueDetailSheet } from "./league-detail-sheet";
  */
 type BulkStatusMap = Record<string, LeagueSyncJobStatus>;
 
-/** Keyed by Sleeper league id. Absent means we have never pulsed that league. */
+/** Keyed by Sleeper league id. Absent means we have never pulsed that league,
+ *  unless the standings read failed. */
 export type TeamStatusMap = Record<string, LeagueTeamStatusSummary>;
 
 /**
@@ -111,6 +120,7 @@ function leagueFilterText(
   teamStatuses: TeamStatusMap,
   phaseLabels?: LeaguePhaseLabels,
   playoffFlags?: LeaguePlayoffFlags,
+  standingsFailed = false,
 ): string {
   const parts = [
     league.name,
@@ -118,7 +128,9 @@ function leagueFilterText(
     spokenStatus(rowStatus(league, phaseLabels, playoffFlags)),
     `${league.total_rosters} teams`,
   ];
-  const standing = teamStatuses[league.league_id]?.status?.label;
+  const summary = teamStatuses[league.league_id];
+  const state = shownStandingState(summary, standingsFailed, league.status);
+  const standing = state ? standingStateLabel(state) : summary?.status?.label;
   if (standing) parts.push(standing);
   return parts.join(" ");
 }
@@ -134,7 +146,7 @@ function leagueFilterText(
  * jumped to directly.
  */
 const STANDING_ORDER_NOTE =
-  "Within each type, your Contenders come first, then Loaded teams, then Bubble teams, then Rebuilders and Longshots. Leagues we have not synced yet come last.";
+  "Within each type, your Contenders come first, then Loaded teams, then Bubble teams, then Rebuilders and Longshots. Leagues with no tag come last.";
 
 /**
  * Where a row should land: always the league's Overview.
@@ -243,6 +255,7 @@ export function LeagueResults({
   featuredLeagueId = null,
   shownLeagueIds = [],
   teamStatuses = {},
+  teamStatusesFailed = false,
   sourceSlug = null,
   bulkSync,
   phaseLabels,
@@ -266,6 +279,9 @@ export function LeagueResults({
   /** Contender / Rebuilder standing for this user's own team, for the
    * leagues we have already pulsed. Missing entries render as pending. */
   teamStatuses?: TeamStatusMap;
+  /** The standings read failed: a league with no entry then says so instead of
+   *  claiming it was never synced. */
+  teamStatusesFailed?: boolean;
   /** Active value source, so the FF Beacon mark on a rebuilder's roster value
    * appears only when the value really is FF Beacon's. */
   sourceSlug?: string | null;
@@ -389,7 +405,7 @@ export function LeagueResults({
       matchesLeagueType(categorizeLeague(league), typeFilter),
     );
     return filterByLeagueQuery(byType, query, (league) =>
-      leagueFilterText(league, teamStatuses, phaseLabels, playoffFlags),
+      leagueFilterText(league, teamStatuses, phaseLabels, playoffFlags, teamStatusesFailed),
     );
   }, [
     showFilter,
@@ -397,6 +413,7 @@ export function LeagueResults({
     query,
     typeFilter,
     teamStatuses,
+    teamStatusesFailed,
     phaseLabels,
     playoffFlags,
   ]);
@@ -454,14 +471,24 @@ export function LeagueResults({
     return set.size;
   }, [featuredId, shownIds]);
 
+  // Why a pin or a profile switch was not saved.
+  const [saveError, setSaveError] = useState<string | null>(null);
+
   const handleSetFeatured = (leagueId: string | null) => {
+    const previous = featuredId;
     setFeaturedId(leagueId);
+    setSaveError(null);
     startTransition(async () => {
-      await setFeaturedLeague(leagueId);
+      const result = await setFeaturedLeague(leagueId);
+      if (!result.ok) {
+        setFeaturedId(previous);
+        setSaveError(result.error);
+      }
     });
   };
 
   const handleToggleShown = (leagueId: string, next: boolean) => {
+    setSaveError(null);
     setShownIds((prev) => {
       const copy = new Set(prev);
       if (next) copy.add(leagueId);
@@ -469,7 +496,16 @@ export function LeagueResults({
       return copy;
     });
     startTransition(async () => {
-      await setLeagueShownOnProfile(leagueId, next);
+      const result = await setLeagueShownOnProfile(leagueId, next);
+      if (!result.ok) {
+        setShownIds((prev) => {
+          const copy = new Set(prev);
+          if (next) copy.delete(leagueId);
+          else copy.add(leagueId);
+          return copy;
+        });
+        setSaveError(result.error);
+      }
     });
   };
 
@@ -484,6 +520,7 @@ export function LeagueResults({
         phaseLinks={phaseLinks}
         draftJobLeagueIds={draftJobLeagueIds}
         teamStatuses={teamStatuses}
+        standingsFailed={teamStatusesFailed}
         phaseLabels={phaseLabels}
         playoffFlags={playoffFlags}
         bulkStatuses={bulkStatuses}
@@ -496,6 +533,7 @@ export function LeagueResults({
       <MobileDashboardCards
         leagues={group.leagues}
         teamStatuses={teamStatuses}
+        standingsFailed={teamStatusesFailed}
         phaseLabels={phaseLabels}
         playoffFlags={playoffFlags}
         bulkStatuses={bulkStatuses}
@@ -516,6 +554,12 @@ export function LeagueResults({
         <h2 id="leagues-heading" className="sr-only">
           Your Sleeper leagues
         </h2>
+
+        {saveError && (
+          <p role="alert" className="mb-3 text-sm text-signal-danger">
+            {saveError}
+          </p>
+        )}
 
         {/* Above the lists at EVERY width. A phone is where a long league list
             is hardest to scan, so it is the last place to drop the bar. The
@@ -620,6 +664,7 @@ export function LeagueResults({
                     sleeperUsername={sleeperUsername}
                     phaseLinks={phaseLinks}
                     teamStatuses={teamStatuses}
+                    standingsFailed={teamStatusesFailed}
                     phaseLabels={phaseLabels}
                     playoffFlags={playoffFlags}
                     sourceSlug={sourceSlug}
@@ -627,6 +672,7 @@ export function LeagueResults({
                   <MobilePublicList
                     leagues={group.leagues}
                     teamStatuses={teamStatuses}
+                    standingsFailed={teamStatusesFailed}
                     phaseLabels={phaseLabels}
                     playoffFlags={playoffFlags}
                     sourceSlug={sourceSlug}
@@ -659,6 +705,7 @@ export function LeagueResults({
             )}
             statusTone={rowStatus(openLeague, phaseLabels, playoffFlags).tone}
             summary={teamStatuses[openLeague.league_id] ?? null}
+            standingsFailed={teamStatusesFailed}
             sourceSlug={sourceSlug}
             profile={
               variant === "dashboard"
@@ -752,6 +799,7 @@ function LeagueCategorySection({
  */
 function TeamStandingCell({
   summary,
+  state,
   leagueName,
   sleeperLeagueId,
   leagueTeamCount,
@@ -760,6 +808,9 @@ function TeamStandingCell({
   size = "md",
 }: {
   summary: LeagueTeamStatusSummary | null;
+  /** Shown in place of the tag (shownStandingState). The Sync button goes with
+   * it only where a sync can help (standingStateOffersSync). */
+  state: LeagueStandingState | null;
   leagueName: string;
   sleeperLeagueId: string;
   /** Teams in the league, per Sleeper. The denominator for a value rank, which
@@ -772,6 +823,39 @@ function TeamStandingCell({
 }) {
   const sync = useLeagueSync(sleeperLeagueId);
   const queued = bulkStatus === "pending" || bulkStatus === "processing";
+
+  if (state) {
+    return (
+      <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+        <TeamStandingState
+          label={standingStateLabel(state)}
+          reason={standingStateReason(state)}
+          size={size}
+        />
+        {queued ? (
+          <LeagueQueuedBadge
+            leagueName={leagueName}
+            phase={bulkStatus === "processing" ? "processing" : "pending"}
+            size={size}
+          />
+        ) : !standingStateOffersSync(state) ? null : sync.didSucceed ? (
+          // The sync answered and the state did not move, so say that in place
+          // of a button that would reach the same answer.
+          <span className="block max-w-[14rem] text-xs leading-snug text-ink-subtle">
+            {state.kind === "no-team"
+              ? "Synced. We still see no team of yours in this league."
+              : "Synced. If there is still no projection, open the league to calculate it."}
+          </span>
+        ) : (
+          <LeagueSyncButton
+            sleeperLeagueId={sleeperLeagueId}
+            leagueName={leagueName}
+            size={size}
+          />
+        )}
+      </span>
+    );
+  }
 
   if (!summary?.status) {
     return (
@@ -844,6 +928,7 @@ function TeamStandingCell({
  *  schedule separates them. Unlabeled, the pair reads as a contradiction. */
 function describeTeamStanding(
   summary: LeagueTeamStatusSummary | null,
+  state: LeagueStandingState | null,
   leagueTeamCount: number,
   bulkStatus: LeagueSyncJobStatus | null = null,
 ): string {
@@ -855,6 +940,11 @@ function describeTeamStanding(
       : bulkStatus === "pending"
         ? "Queued for syncing."
         : null;
+
+  if (state) {
+    const words = `${standingStateLabel(state)}. ${standingStateReason(state)}`;
+    return queueNote ? `${queueNote} ${words}` : words;
+  }
 
   if (!summary?.status) {
     return queueNote
@@ -906,6 +996,7 @@ function DesktopPublicList({
   sleeperUsername,
   phaseLinks,
   teamStatuses,
+  standingsFailed,
   phaseLabels,
   playoffFlags,
   sourceSlug,
@@ -914,6 +1005,7 @@ function DesktopPublicList({
   sleeperUsername: string | null;
   phaseLinks: boolean;
   teamStatuses: TeamStatusMap;
+  standingsFailed: boolean;
   phaseLabels?: LeaguePhaseLabels;
   playoffFlags?: LeaguePlayoffFlags;
   sourceSlug: string | null;
@@ -960,7 +1052,7 @@ function DesktopPublicList({
               <LeagueOpenLink
                 sleeperLeagueId={league.league_id}
                 href={leagueHref(league, sleeperUsername, phaseLinks)}
-                ariaLabel={`Open ${league.name}, ${label}, ${league.total_rosters} teams${idpLabelPart(league)}. ${describeTeamStanding(summary, league.total_rosters)}`}
+                ariaLabel={`Open ${league.name}, ${label}, ${league.total_rosters} teams${idpLabelPart(league)}. ${describeTeamStanding(summary, shownStandingState(summary, standingsFailed, league.status), league.total_rosters)}`}
                 className="col-span-4 grid grid-cols-subgrid items-center py-4 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-[-2px] focus-visible:outline-focus"
               >
                 {/* Decorative, and the name is right beside it, so it adds
@@ -998,6 +1090,7 @@ function DesktopPublicList({
               <span className="flex min-w-0 justify-start py-4">
                 <TeamStandingCell
                   summary={summary}
+                  state={shownStandingState(summary, standingsFailed, league.status)}
                   leagueName={league.name}
                   sleeperLeagueId={league.league_id}
                   leagueTeamCount={league.total_rosters}
@@ -1051,6 +1144,7 @@ function DesktopPublicList({
 function MobilePublicList({
   leagues,
   teamStatuses,
+  standingsFailed,
   phaseLabels,
   playoffFlags,
   sourceSlug,
@@ -1058,6 +1152,7 @@ function MobilePublicList({
 }: {
   leagues: SleeperLeague[];
   teamStatuses: TeamStatusMap;
+  standingsFailed: boolean;
   phaseLabels?: LeaguePhaseLabels;
   playoffFlags?: LeaguePlayoffFlags;
   sourceSlug: string | null;
@@ -1108,7 +1203,7 @@ function MobilePublicList({
                 type="button"
                 onClick={() => onOpen(league.league_id)}
                 aria-haspopup="dialog"
-                aria-label={`Open details for ${league.name}, ${label}, ${league.total_rosters} teams${idpLabelPart(league)}. ${describeTeamStanding(summary, league.total_rosters)}`}
+                aria-label={`Open details for ${league.name}, ${label}, ${league.total_rosters} teams${idpLabelPart(league)}. ${describeTeamStanding(summary, shownStandingState(summary, standingsFailed, league.status), league.total_rosters)}`}
                 className={`grid w-full items-center gap-3 pt-4 text-left focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-[-2px] focus-visible:outline-focus ${MOBILE_GRID}`}
               >
                 <span className="min-w-0">
@@ -1133,6 +1228,7 @@ function MobilePublicList({
               <div className="pb-3 pt-2">
                 <TeamStandingCell
                   summary={summary}
+                  state={shownStandingState(summary, standingsFailed, league.status)}
                   leagueName={league.name}
                   sleeperLeagueId={league.league_id}
                   leagueTeamCount={league.total_rosters}
@@ -1156,6 +1252,7 @@ function DesktopDashboardTable({
   phaseLinks,
   draftJobLeagueIds,
   teamStatuses,
+  standingsFailed,
   phaseLabels,
   playoffFlags,
   bulkStatuses,
@@ -1170,6 +1267,7 @@ function DesktopDashboardTable({
   phaseLinks: boolean;
   draftJobLeagueIds?: string[];
   teamStatuses: TeamStatusMap;
+  standingsFailed: boolean;
   phaseLabels?: LeaguePhaseLabels;
   playoffFlags?: LeaguePlayoffFlags;
   bulkStatuses: BulkStatusMap;
@@ -1302,6 +1400,7 @@ function DesktopDashboardTable({
                 <td className="py-3.5 pr-5">
                   <TeamStandingCell
                     summary={summary}
+                    state={shownStandingState(summary, standingsFailed, league.status)}
                     leagueName={league.name}
                     sleeperLeagueId={league.league_id}
                     leagueTeamCount={league.total_rosters}
@@ -1350,6 +1449,7 @@ function DesktopDashboardTable({
 function MobileDashboardCards({
   leagues,
   teamStatuses,
+  standingsFailed,
   phaseLabels,
   playoffFlags,
   bulkStatuses,
@@ -1360,6 +1460,7 @@ function MobileDashboardCards({
 }: {
   leagues: SleeperLeague[];
   teamStatuses: TeamStatusMap;
+  standingsFailed: boolean;
   phaseLabels?: LeaguePhaseLabels;
   playoffFlags?: LeaguePlayoffFlags;
   bulkStatuses: BulkStatusMap;
@@ -1402,7 +1503,7 @@ function MobileDashboardCards({
               type="button"
               onClick={() => onOpen(league.league_id)}
               aria-haspopup="dialog"
-              aria-label={`Open details for ${league.name}, ${label}, ${league.total_rosters} teams${idpLabelPart(league)}. ${isFeatured ? "Featured." : "Not featured."} ${isShown ? "Shown on profile." : "Hidden from profile."} ${describeTeamStanding(summary, league.total_rosters, bulkStatus)}`}
+              aria-label={`Open details for ${league.name}, ${label}, ${league.total_rosters} teams${idpLabelPart(league)}. ${isFeatured ? "Featured." : "Not featured."} ${isShown ? "Shown on profile." : "Hidden from profile."} ${describeTeamStanding(summary, shownStandingState(summary, standingsFailed, league.status), league.total_rosters, bulkStatus)}`}
               className="block w-full pt-4 text-left focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-[-4px] focus-visible:outline-focus"
             >
               <span className="flex flex-wrap items-start justify-between gap-2">
@@ -1425,6 +1526,7 @@ function MobileDashboardCards({
             <div className="pb-4 pt-3">
               <TeamStandingCell
                 summary={summary}
+                state={shownStandingState(summary, standingsFailed, league.status)}
                 leagueName={league.name}
                 sleeperLeagueId={league.league_id}
                 leagueTeamCount={league.total_rosters}

@@ -47,7 +47,9 @@ export function LeaderboardPanel({
           ? "Boards are paused."
           : res.code === "rate_limited"
             ? "Too many requests. Try again in a moment."
-            : "The boards could not load. Try again.",
+            : res.code === "suspended"
+              ? "This account is suspended, so that is not available. Contact support if you think this is a mistake."
+              : "The boards could not load. Try again.",
       );
       return;
     }

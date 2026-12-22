@@ -21,6 +21,7 @@ const base: FingerprintInput = {
   throughWeek: 8,
   settingsVersion: 1,
   modelVersion: BLUEPRINT_MODEL_VERSION,
+  tradeGate: "open",
 };
 
 describe("buildFingerprint", () => {
@@ -39,6 +40,7 @@ describe("buildFingerprint", () => {
     ["throughWeek", 9],
     ["settingsVersion", 2],
     ["modelVersion", BLUEPRINT_MODEL_VERSION + 1],
+    ["tradeGate", "Trades closed after week 11."],
   ] as const)("changes when %s changes", (key, value) => {
     expect(buildFingerprint({ ...base, [key]: value })).not.toBe(buildFingerprint(base));
   });

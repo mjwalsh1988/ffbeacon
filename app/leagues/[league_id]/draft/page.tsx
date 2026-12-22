@@ -15,7 +15,7 @@ import { leagueHref as buildLeagueHref, leaguePath } from "@/lib/league-links";
 import { refuseLeagueView } from "@/components/league-view-refused";
 import { lockedLeaguePage } from "@/lib/league-locked-pages";
 import { loadSiteLayout } from "@/lib/site-layout/settings";
-import { lockedLeagueMetadata } from "@/lib/league-reader";
+import { lockedLeagueMetadata, storedLeagueForMetadata } from "@/lib/league-reader";
 import { loadOnTheClockSettings } from "@/lib/on-the-clock/settings";
 import { ffbeaconFormatCandidatesOrNull } from "@/lib/on-the-clock/format-detect";
 import { loadViewerCandidates } from "@/lib/league-positional-war-data";
@@ -80,9 +80,8 @@ export async function generateMetadata({
     `/api/og/league/${league_id}`,
   );
   if (lockedMetadata) return lockedMetadata;
-  const synced = await getSyncedLeague(league_id);
-  if (!synced) return { title: "League not found" };
-  const league = synced.league;
+  const league = await storedLeagueForMetadata(league_id);
+  if (!league) return { title: "Draft", robots: { index: false, follow: true } };
 
   const title = `${league.name} Draft`;
   const description = `Live draft help for ${league.name}: with pick suggestions and the full board.`;

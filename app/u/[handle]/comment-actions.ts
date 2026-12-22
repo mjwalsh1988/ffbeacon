@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient, createAdminClient } from "@/lib/supabase/server";
+import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 import { getIsAdmin } from "@/lib/admin-auth";
 import {
   COMMENT_BODY_MAX,
@@ -107,6 +108,8 @@ export async function createComment(
   if (!user) {
     return { ok: false, needsAuth: true, error: "Sign in to comment." };
   }
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
 
   // RLS insert-own enforces author = uid AND parent post publicly commentable.
   const { error } = await supabase.from("signal_comments").insert({
@@ -142,6 +145,8 @@ export async function updateComment(
   if (!user) {
     return { ok: false, needsAuth: true, error: "Sign in to edit your comment." };
   }
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
 
   const nowIso = new Date().toISOString();
   // RLS update-own scopes this to the caller's own comments; match
@@ -174,6 +179,8 @@ export async function deleteComment(
   if (!user) {
     return { ok: false, needsAuth: true, error: "Sign in to delete your comment." };
   }
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
 
   const { data, error } = await supabase
     .from("signal_comments")
@@ -211,6 +218,8 @@ export async function moderateComment(
   if (!user) {
     return { ok: false, needsAuth: true, error: "Sign in to moderate comments." };
   }
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
 
   const admin = createAdminClient();
   const { data: comment } = await admin

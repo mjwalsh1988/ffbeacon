@@ -436,14 +436,18 @@ export const loadViewerCandidates = cache(async function loadViewerCandidates(
     (usersRes.data ?? []).map((u) => [u.sleeper_user_id, u.display_name as string | null]),
   );
 
-  return (rostersRes.data ?? []).map((r) => ({
-    sleeperRosterId: r.sleeper_roster_id,
-    ownerSleeperUsername: r.owner_user_id ? (usernameByUserId.get(r.owner_user_id) ?? null) : null,
-    // The Sleeper user id verbatim, which is what matchViewerRoster prefers:
-    // a saved handle is a username and the name above is a display name.
-    ownerSleeperUserId: r.owner_user_id ?? null,
-    coOwnerIds: asStringArray(r.co_owners),
-  }));
+  return (rostersRes.data ?? []).map((r) => {
+    const coOwnerIds = asStringArray(r.co_owners);
+    return {
+      sleeperRosterId: r.sleeper_roster_id,
+      ownerSleeperUsername: r.owner_user_id ? (usernameByUserId.get(r.owner_user_id) ?? null) : null,
+      // The Sleeper user id verbatim, which is what matchViewerRoster prefers:
+      // a saved handle is a username and the name above is a display name.
+      ownerSleeperUserId: r.owner_user_id ?? null,
+      coOwnerIds,
+      coOwnerUsernames: coOwnerIds.map((id) => usernameByUserId.get(id) ?? null),
+    };
+  });
 });
 
 export type UnmatchedOwnerInfo = { name: string; position: string | null };

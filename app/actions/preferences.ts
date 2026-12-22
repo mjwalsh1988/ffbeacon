@@ -1,6 +1,7 @@
 "use server";
 
 import { cookies } from "next/headers";
+import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 import { createClient } from "@/lib/supabase/server";
 import {
   SOURCE_COOKIE,
@@ -35,6 +36,8 @@ export async function saveSourcePreference(slug: string | null): Promise<void> {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return;
+  // The cookie above is what any guest has. Nothing is saved to the account.
+  if (await suspendedRefusal()) return;
 
   await supabase
     .from("user_preferences")
@@ -76,6 +79,8 @@ export async function saveFormatPreference(slug: string | null): Promise<void> {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return;
+  // The cookie above is what any guest has. Nothing is saved to the account.
+  if (await suspendedRefusal()) return;
 
   await supabase
     .from("user_preferences")

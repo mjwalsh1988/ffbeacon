@@ -202,7 +202,7 @@ export function OptimizerPanel({
 
                       {compare && players && (
                         <Link
-                          href={whoShouldIStartHref({ ...compare, players })}
+                          href={whoShouldIStartHref({ ...compare, players, week })}
                           className="inline-flex min-h-11 items-center text-sm font-medium text-ink underline underline-offset-2 hover:text-ink/80 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                         >
                           Compare in Who Should I Start

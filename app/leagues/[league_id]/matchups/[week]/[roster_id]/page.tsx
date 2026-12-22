@@ -34,6 +34,8 @@ import {
 } from "@/lib/league-schedule/share-card";
 import { WinProbBar } from "@/components/league-schedule/win-prob-bar";
 import { BenchUpgrades } from "@/components/league-schedule/bench-upgrades";
+import { ChoppedState } from "@/components/league-season/chopped-state";
+import { matchViewerRoster } from "@/lib/league-viewer";
 import { ScheduleEmpty } from "@/components/league-schedule/schedule-empty";
 import {
   CHIP,
@@ -44,7 +46,10 @@ import { leagueHref as buildLeagueHref, leaguePath } from "@/lib/league-links";
 import { resolvePlayoffWeekStart } from "@/lib/power-pulse/playoff-defaults";
 import { refuseLeagueView } from "@/components/league-view-refused";
 import { lockedMatchupPage } from "@/lib/league-locked-pages";
-import { lockedLeagueMetadata } from "@/lib/league-reader";
+import { lockedLeagueMetadata, storedLeagueForMetadata } from "@/lib/league-reader";
+import { eliminatedWeek, isChoppedLeague } from "@/lib/chopped/league";
+import { choppedOutWeek, isOutForWeek } from "@/lib/chopped/team-state";
+import { matchupDescription } from "@/lib/league-schedule/matchup-description";
 
 export const dynamic = "force-dynamic";
 
@@ -63,9 +68,8 @@ const MAX_ROSTER_ID = 64;
 /**
  * The core sync and the league row, once per request.
  *
- * generateMetadata and the page body are two separate calls into this module
- * for the same request, and both need this league. Cached, they share one
- * `pulseLeagueCore` and one select instead of racing to do both twice.
+ * The page body only, behind its refusals. generateMetadata reads the stored
+ * row (storedLeagueForMetadata) and never syncs.
  *
  * THE SYNC HAS TO BE INSIDE THE CACHE, not beside it. The page reads the league
  * AFTER the core pulse deliberately: a league nobody has opened before does not
@@ -99,11 +103,13 @@ const getSyncedLeague = cache(async (sleeperLeagueId: string) => {
 /**
  * Both team names for the tab title and the share card.
  *
- * Narrow reads rather than the full detail loader, because a title needs two
+ * Narrow reads rather than the full detail loader, because a title needs a few
  * strings and the loader projects sixty players. Every step is allowed to come
  * back empty: this route is the one people paste into a group chat, so a link
  * to a week that does not exist still has to produce a page rather than a crash
  * inside generateMetadata.
+ *
+ * Stored rows only, never a sync. Null when we hold no league row.
  *
  * Cached on its three primitives. generateMetadata is the only caller today,
  * but Next.js is free to invoke it more than once per request while it streams
@@ -118,11 +124,13 @@ const loadMatchupTitle = cache(
     leagueName: string;
     home: string;
     away: string | null;
+    /** The week each side was chopped, when that is before this week. */
+    homeOutWeek: number | null;
+    awayOutWeek: number | null;
   } | null> => {
     const supabase = await createClient();
-    const synced = await getSyncedLeague(sleeperLeagueId);
-    if (!synced) return null;
-    const league = synced.league;
+    const league = await storedLeagueForMetadata(sleeperLeagueId);
+    if (!league) return null;
 
     const { data: rows } = await supabase
       .from("league_matchups")
@@ -139,6 +147,8 @@ const loadMatchupTitle = cache(
         leagueName: league.name,
         home: `Roster ${sleeperRosterId}`,
         away: null,
+        homeOutWeek: null,
+        awayOutWeek: null,
       };
 
     const awayRow =
@@ -153,7 +163,7 @@ const loadMatchupTitle = cache(
     const [rostersRes, usersRes] = await Promise.all([
       supabase
         .from("rosters")
-        .select("sleeper_roster_id, owner_user_id")
+        .select("sleeper_roster_id, owner_user_id, eliminated:metadata->settings->eliminated")
         .eq("league_id", league.id),
       supabase
         .from("league_users")
@@ -178,10 +188,28 @@ const loadMatchupTitle = cache(
       });
     };
 
+    const eliminatedByRoster = new Map(
+      (rostersRes.data ?? []).map((r) => [
+        Number(r.sleeper_roster_id),
+        eliminatedWeek({ eliminated: (r as { eliminated?: unknown }).eliminated }),
+      ]),
+    );
+    const chopped = isChoppedLeague(
+      league.settings ?? undefined,
+      [...eliminatedByRoster.values()],
+    );
+    const outWeekOf = (rosterId: number): number | null => {
+      const out = choppedOutWeek(chopped, eliminatedByRoster.get(rosterId));
+      return isOutForWeek(out, week) ? out : null;
+    };
+    const awayId = awayRow ? Number(awayRow.sleeper_roster_id) : null;
+
     return {
       leagueName: league.name,
       home: nameOf(sleeperRosterId),
-      away: awayRow ? nameOf(Number(awayRow.sleeper_roster_id)) : null,
+      away: awayId === null ? null : nameOf(awayId),
+      homeOutWeek: outWeekOf(sleeperRosterId),
+      awayOutWeek: awayId === null ? null : outWeekOf(awayId),
     };
   },
 );
@@ -217,14 +245,17 @@ export async function generateMetadata({
   if (lockedMetadata) return lockedMetadata;
 
   const names = await loadMatchupTitle(league_id, week, rosterId);
-  if (!names) return { title: "League not found" };
+  if (!names) return { title: "Matchup", robots: { index: false, follow: true } };
 
   const title = names.away
     ? `${names.home} vs ${names.away}, week ${week}`
     : `${names.home}, week ${week}`;
-  const description = names.away
-    ? `Both starting lineups for week ${week} of ${names.leagueName}, with projections, reliability, and the points sitting on each bench.`
-    : `Week ${week} of ${names.leagueName}. ${names.home} has no opponent this week, so this is the lineup as set.`;
+  const description = matchupDescription({
+    week,
+    leagueName: names.leagueName,
+    home: { name: names.home, outWeek: names.homeOutWeek },
+    away: names.away === null ? null : { name: names.away, outWeek: names.awayOutWeek },
+  });
   const ogPath = `/api/og/matchup/${league_id}/${week}/${rosterId}`;
   return {
     title,
@@ -354,6 +385,8 @@ export default async function LeagueMatchupPage({
           sleeperRosterId={sleeperRosterId}
           resynced={!pulseCached}
           linkUsername={linkUsername}
+          searchedUsername={viewer?.username ?? null}
+          viewerSleeperUserId={viewer?.sleeperUserId ?? null}
           scheduleHref={scheduleHref}
           leagueName={league.name}
         />
@@ -379,6 +412,8 @@ async function MatchupBody({
   sleeperRosterId,
   resynced,
   linkUsername,
+  searchedUsername,
+  viewerSleeperUserId,
   scheduleHref,
   leagueName,
 }: {
@@ -390,6 +425,8 @@ async function MatchupBody({
   sleeperRosterId: number;
   resynced: boolean;
   linkUsername: string | null;
+  searchedUsername: string | null;
+  viewerSleeperUserId: string | null;
   scheduleHref: string;
   /** Named on the share card, which travels without the page around it. */
   leagueName: string;
@@ -464,6 +501,27 @@ async function MatchupBody({
   }
 
   const view = result.view;
+  const sides = view.away === null ? [view.home] : [view.home, view.away];
+  // A side chopped before this week has no lineup to show, only why.
+  const aliveSides = sides.filter((side) => side.outWeek == null);
+  const ownRosterId = matchViewerRoster(
+    board.teams.map((t) => ({
+      sleeperRosterId: t.sleeperRosterId,
+      ownerSleeperUsername: t.ownerHandle,
+      ownerSleeperUserId: t.ownerUserId,
+      coOwnerIds: t.coOwnerIds,
+      coOwnerUsernames: t.coOwnerUsernames,
+    })),
+    searchedUsername,
+    null,
+    viewerSleeperUserId,
+  );
+  const tableView: MatchupView | null =
+    aliveSides.length === sides.length
+      ? view
+      : aliveSides.length === 0
+        ? null
+        : { ...view, home: aliveSides[0], away: null, homeWinProb: null };
 
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
@@ -524,23 +582,36 @@ async function MatchupBody({
           linkUsername={linkUsername}
         />
 
-        <Panel
-          eyebrow="The lineups"
-          title="Slot by slot"
-          helper={
-            view.resultsVisible
-              ? "What each slot scored. Tap any player for the full numbers."
-              : "Projected points in this league's scoring. Tap any player for the full numbers."
-          }
-         
-        >
-          {/* The display order lives inside MatchupTable, which groups the
-              paired rows by position block and sorts on the league's own slot
-              order within each block. orderSlotsForDisplay is NOT applied here
-              as well: sorting a list that is about to be regrouped changes
-              nothing except the chance the two disagree. */}
-          <MatchupTable view={view} />
-        </Panel>
+        {sides.map((side) =>
+          side.outWeek == null ? null : (
+            <ChoppedState
+              key={side.sleeperRosterId}
+              week={side.outWeek}
+              teamName={side.teamName}
+              own={side.sleeperRosterId === ownRosterId}
+            />
+          ),
+        )}
+
+        {tableView !== null && (
+          <Panel
+            eyebrow="The lineups"
+            title="Slot by slot"
+            helper={
+              view.resultsVisible
+                ? "What each slot scored. Tap any player for the full numbers."
+                : "Projected points in this league's scoring. Tap any player for the full numbers."
+            }
+           
+          >
+            {/* The display order lives inside MatchupTable, which groups the
+                paired rows by position block and sorts on the league's own slot
+                order within each block. orderSlotsForDisplay is NOT applied here
+                as well: sorting a list that is about to be regrouped changes
+                nothing except the chance the two disagree. */}
+            <MatchupTable view={tableView} opponentChopped={aliveSides.length < sides.length} />
+          </Panel>
+        )}
 
         {/* NOT WHILE THE GAMES ARE ON. Every figure in these two panels is
             graded by `gradePoints`, which waits for `isFinal`, so during a live
@@ -549,22 +620,15 @@ async function MatchupBody({
             finished and for players who have not started. The table above says
             in a sentence why they are absent, which is the same call CLAUDE.md
             makes for the Lineups optimizer panel. */}
-        {!(view.resultsVisible && !view.isFinal) && (
-          <>
+        {!(view.resultsVisible && !view.isFinal) &&
+          aliveSides.map((side) => (
             <BenchUpgrades
-              side={view.home}
+              key={side.sleeperRosterId}
+              side={side}
               isFinal={view.isFinal}
               week={view.week}
             />
-            {view.away && (
-              <BenchUpgrades
-                side={view.away}
-                isFinal={view.isFinal}
-                week={view.week}
-              />
-            )}
-          </>
-        )}
+          ))}
       </div>
 
       <aside
@@ -673,9 +737,12 @@ function MatchupHeader({
     : null;
   const homeProb = view.homeWinProb;
 
+  const awaiting = view.awaitingFinal === true;
   const state = isFinal
     ? "Final"
-    : showsResults
+    : awaiting
+      ? "Final pending"
+      : showsResults
       ? "In progress"
       : isCurrent
         ? "This week"
@@ -761,13 +828,20 @@ function MatchupHeader({
         </p>
       )}
 
+      {away && awaiting && (
+        <p className="mt-3 text-sm text-ink-muted">
+          Sleeper has not closed week {week} yet. These are the latest scores we
+          have, and the final can still change.
+        </p>
+      )}
+
       {away && homeProb !== null && !isFinal && (
         <p className="mt-3 text-sm text-ink-muted">
           Your set lineup against theirs, with points already scored locked in.
         </p>
       )}
 
-      {away && chopped && !isFinal && (
+      {away && chopped && !isFinal && !awaiting && (
         <p className="mt-3 text-sm text-ink-muted">
           A chopped league has no head-to-head: the lowest score in the league goes out.
         </p>
@@ -778,7 +852,7 @@ function MatchupHeader({
           at all, so there is no probability to compute. Without this branch that
           reader gets a missing panel and no sentence, which is the exact outcome
           the other two exist to prevent. */}
-      {away && !chopped && !isFinal && homeProb === null && (
+      {away && !chopped && !isFinal && !awaiting && homeProb === null && (
         <p className="mt-3 text-sm text-ink-muted">
           There is no win chance to report for this matchup. One of the two
           lineups has no projected total, which happens when a roster is empty or
@@ -882,10 +956,14 @@ function SideSummary({
       </p>
 
       <div className="mt-auto pt-3">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-subtle">
-          {showsResults ? "Scored" : "Projected"}
-        </p>
-        {total === null ? (
+        {side.outWeek == null && (
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-subtle">
+            {showsResults ? "Scored" : "Projected"}
+          </p>
+        )}
+        {side.outWeek != null ? (
+          <p className="mt-0.5 text-sm font-semibold text-ink">Chopped in week {side.outWeek}</p>
+        ) : total === null ? (
           <p className="mt-0.5 text-sm text-ink-subtle">
             {showsResults ? "Not available" : "No projection"}
           </p>
@@ -1011,14 +1089,20 @@ function SeasonSeriesPanel({
                     </Link>
                   </p>
                   <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
-                    {m.isFinal
+                    {selfSide?.outWeek != null || otherSide?.outWeek != null
+                      ? "No game, a team was chopped before this week."
+                      : m.isFinal
                       ? selfSide?.actual === null ||
                         selfSide?.actual === undefined ||
                         otherSide?.actual === null ||
                         otherSide?.actual === undefined
                         ? "Final, scores not stored."
                         : `Final: ${view.home.teamName} ${fmtPoints(selfSide.actual)}, ${away.teamName} ${fmtPoints(otherSide.actual)}.`
-                      : "Not played yet."}
+                      : m.awaitingFinal &&
+                          typeof selfSide?.actual === "number" &&
+                          typeof otherSide?.actual === "number"
+                        ? `Final pending: ${view.home.teamName} ${fmtPoints(selfSide.actual)}, ${away.teamName} ${fmtPoints(otherSide.actual)}.`
+                        : "Not played yet."}
                   </p>
                 </li>
               );
@@ -1051,7 +1135,7 @@ function RecentFormPanel({
     >
       {!anyFinal ? (
         <p className="text-sm leading-relaxed text-ink-muted">
-          No week on this slate has been played, so neither team has form to
+          No week on this slate has a final score, so neither team has form to
           report yet.
         </p>
       ) : (
@@ -1118,7 +1202,8 @@ function recentResults(
       if (!isHome && !isAway) continue;
       const self = isHome ? matchup.home : matchup.away;
       const other = isHome ? matchup.away : matchup.home;
-      if (!self) continue;
+      // A week after this team was chopped is not form.
+      if (!self || self.outWeek != null) continue;
       if (!other) {
         out.push({
           week: week.week,
@@ -1129,7 +1214,9 @@ function recentResults(
         break;
       }
       const outcome =
-        self.actual === null || other.actual === null
+        other.outWeek != null
+          ? "opponent already chopped"
+          : self.actual === null || other.actual === null
           ? "result not stored"
           : self.actual > other.actual
             ? "won"

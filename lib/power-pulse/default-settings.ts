@@ -374,7 +374,10 @@ export const DEFAULT_POWER_PULSE_SETTINGS: PowerPulseSettings = {
   // (playoff_seed_type); playoff rounds are played on the playoff weeks' own
   // lineups; points already scored in the live week count; and a league in its
   // playoffs is simulated from its stored bracket instead of being cleared.
-  modelVersion: "pp-12",
+  //
+  // pp-13 (2026-12-22): a team with no opponent left has no strength of
+  // schedule (null) instead of 0.0 points and a shared 1st place rank.
+  modelVersion: "pp-13",
 
   weights: {
     points: 0.55,

@@ -7,6 +7,9 @@ import { claimLookup, claimIpBudget } from "@/lib/on-the-clock/cache";
 import { isValidLeagueId } from "@/lib/on-the-clock/validation";
 import { shapeLeagueTrades } from "@/lib/on-the-clock/transactions-shape";
 import { getTrustedClientIp } from "@/lib/client-ip";
+import { liveWeekFromKickoffs, loadLastKickoffByWeek } from "@/lib/nfl-week";
+import { transactionWalkArgs } from "@/lib/on-the-clock/transaction-walk";
+import { suspendedJson } from "@/lib/account-tracking/reader-access";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +25,8 @@ export const dynamic = "force-dynamic";
  * strict league-id validation, a signed-in reader, and the feature-enabled gate. Sleeper's transaction
  * feed is per-week, so we walk weeks 0..N once (getAllSleeperTransactions) and the
  * client caches the result for the session, lazy-loading only when the tab opens.
+ * Early in a season a stored league's walk stops at the last week that can hold
+ * a trade (lib/on-the-clock/transaction-walk.ts).
  *
  * Response: private, no-store.
  */
@@ -41,6 +46,34 @@ function json(body: unknown, status = 200) {
   return NextResponse.json(body, { status, headers: PRIVATE_HEADERS });
 }
 
+/**
+ * The walk bound for a stored league, from its row and the kickoff calendar.
+ * Null (the default walk) for a league we have not stored or on any failure.
+ * No Sleeper request.
+ */
+async function walkArgs(
+  admin: ReturnType<typeof createAdminClient>,
+  leagueId: string,
+): Promise<ReturnType<typeof transactionWalkArgs>> {
+  try {
+    const { data } = await admin
+      .from("leagues")
+      .select("season, leg:metadata->settings->leg")
+      .eq("sleeper_league_id", leagueId)
+      .maybeSingle();
+    if (!data?.season) return null;
+    const season = Number(data.season);
+    const liveWeek = liveWeekFromKickoffs(
+      await loadLastKickoffByWeek(admin, season),
+      Date.now(),
+    );
+    return transactionWalkArgs({ season, liveWeek, storedLeg: data.leg });
+  } catch (err) {
+    console.error("[on-the-clock/transactions] walk bound failed", err);
+    return null;
+  }
+}
+
 export async function GET(req: Request) {
   if (req.headers.get("x-requested-with") !== "ff-beacon") {
     return json({ error: "Invalid request" }, 403);
@@ -56,6 +89,8 @@ export async function GET(req: Request) {
   if (!(await leagueReaderSignedIn())) {
     return json({ error: "Sign in to use On The Clock." }, 401);
   }
+  const blocked = await suspendedJson();
+  if (blocked) return blocked;
 
   const admin = createAdminClient();
   const settings = await loadOnTheClockSettings(admin);
@@ -85,7 +120,10 @@ export async function GET(req: Request) {
     return json({ error: "Too many lookups. Try again in a few seconds." }, 429);
   }
 
-  const all = await getAllSleeperTransactions(leagueId);
+  const bound = await walkArgs(admin, leagueId);
+  const all = bound
+    ? await getAllSleeperTransactions(leagueId, ...bound)
+    : await getAllSleeperTransactions(leagueId);
   // Shared shaping (lib/on-the-clock/transactions-shape.ts): completed trades
   // only, newest first. The snapshot finalizer freezes trades through the same
   // path so live and snapshot renders can never diverge.

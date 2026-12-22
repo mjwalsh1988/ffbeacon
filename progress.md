@@ -19201,3 +19201,54 @@ CK Stage 4 review pass and browser pass (2026-12-22) | completed | Four Opus rev
      | Gate on the clean tree: typecheck clean, lint clean, 774 files and 10324 tests pass, build passes. No-touch diff from f614e7b is empty for lib/on-the-clock, lib/sleeper.ts, lib/sleeper-budget.ts, lib/league-pulse.ts, lib/power-pulse, lib/breakdown, lib/idp, lib/positional-war, lib/blueprint and lib/projections.
      | Not verified: a live draft and a pick arriving over Realtime (no live draft exists); the draft and trade deadline attention items and Show all (the owner's leagues have none now); Open the full matchup (no opponent this week); signed in with no saved username; a real screen reader; the attention list at 360 px with more than one item.
      | For the owner: co-owned leagues (attention list and also free in); whether a suspension should block the Waivers, trade and Positional WAR actions; two same-named leagues read alike in also free in; the Lineups swap gain (7.4) and the Who Should I Start margin (8.5) differ for the same two players; the switch label and note wording; plus the Stage 3 list of zeros standing in for no games left in no-touch model code.
+
+FIX-R2 round (2026-12-22) | completed | Owner's eight faults and research items, each built by a Sonnet builder, read by the lead and reviewed by an Opus reviewer, findings fixed
+
+FIX-R2-01 | completed | Schedule strength and trade labels say it in words when there are no games left
+     | Power Pulse pp-13: strength of schedule is null, never 0, and null once the regular season is over (lib/power-pulse/sos.ts). Trade surfaces use lib/trade-finder/points-label.ts; no bare 0.0 points or 0.0 lineup change, relay post included.
+
+FIX-R2-02 | completed | Chopped team state
+     | lib/chopped/team-state.ts and components/league-season/chopped-state.tsx. An eliminated team gets "You were chopped in week N" and no projection, lineup, waiver or trade advice on Matchups, Lineups, Waivers, Trade Ideas, Blueprint, the overview, the member home and both matchup images. Server actions refuse too.
+
+FIX-R2-03 | completed | No paid game plan offer for a team with no Blueprint
+     | lib/commerce/team-eligibility.ts and teamReviewRefusal. Blueprint page, overview, order page, createOrderAction, the card retry and the method switch. A retry settles an already paid session before it refuses.
+
+FIX-R2-04 | completed | One week for the reader: the stored kickoff calendar
+     | lib/live-week.ts resolveLiveWeek, used by league pages, the member home, FAAB, the manual calculator, the defender list and the Who Should I Start league tab. Writers stay on Sleeper's week. A finished week Sleeper has not closed shows its stored scores as "Final pending".
+
+FIX-R2-05 | completed | League standing states
+     | lib/league-standing-state.ts and components/team-standing-state.tsx name each state in words (chopped, not synced, no team, season over, waiting on the draft, no projection, not calculated). A Sync press on a stored league with no result now runs the calculation.
+
+FIX-R2-06 | completed | About and Contact list Manager Pulse under what needs a free account
+
+FIX-R2-07 | completed | Draft room transactions walk
+     | lib/on-the-clock/transaction-walk.ts; reviewed, no further change needed.
+
+FIX-R2-08 | completed | A locked or finished league does not sync on view, and a page title never syncs
+     | storedLeagueForMetadata in lib/league-reader.ts for all 13 league pages, guarded by app/leagues/metadata-no-sync.test.ts. isLeagueSettled in lib/league-pulse.ts: a complete league is settled only when its played weeks are final and its last kickoff is 3 days old. Refresh, Sync and Sync all still refresh it.
+
+FIX-R2-09 | completed | Sign-out lands on the same page when it is public, else home
+     | lib/auth/sign-out-landing.ts and app/auth/signout/route.ts.
+
+FIX-R2-10 | completed | A co-owner is an owner everywhere
+     | rosterOwnedBy and pickOwnRoster in lib/league-viewer.ts, lib/owned-rosters.ts, and every own-team lookup. Migration 0392 adds a GIN index on rosters.co_owners (applied).
+
+FIX-R2-11 | completed | A suspended account is blocked from everything but reading, its existing orders, contact and sign-out
+     | lib/account-tracking/reader-access.ts in every server action, route handler and game, checked by suspension-coverage.test.ts. Suspended notice, strip, My Beacon, tool and game pages. Admins cannot be suspended. Migration 0393 adds account_is_active() and 57 restrictive write policies on 18 tables and storage.objects (applied after two Opus reviews and a rolled-back test).
+
+FIX-R2-12 | completed | Who Should I Start matches Lineups
+     | Both use the league's own scoring (lib/start-sit/load.ts resolveBoardScoring); lib/start-sit/lineups-parity.test.ts runs both loaders. Power Pulse settings are read with the admin client on the board, the image and the public waiver board.
+
+FIX-R2-13 | completed | Injured reserve players are hidden from waiver surfaces unless projected to play
+     | lib/injury-reserve.ts: IR, PUP, NA and DNR are hidden unless this week's row is "projected" with points above 0. Live week only; nobody is hidden after week 18. A typed name gets the reason.
+
+FIX-R2-14 | completed | Same-named leagues carry a small detail
+     | lib/same-name-leagues.ts adds the team count and the reader's record when two of their leagues share a name.
+
+FIX-R2-15 | completed | Trade Ideas season gate
+     | lib/trade-finder/season-gate.ts and league-gate.ts: a one-year league past its deadline or season suggests no deals, on Trade Ideas and Blueprint alike. A finished dynasty team opens on value-ranked deals. Season odds on a trade use the Power Pulse cache only when fresh and on the current version.
+
+FIX-R2 gate and review (2026-12-22) | completed | Gate on the finished tree
+     | typecheck clean, lint clean, 10776 tests pass, build passes, verify:idp-invariant identical. Opus reviews: sign-out, co-owners, schedule strength, week, standing states, draft walk, chopped, Who Should I Start, waivers and same-name, trade labels and offer gate, sync rules, suspension, and the migration twice.
+     | Not verified: nothing in this round was checked in a browser or with a real screen reader. To check by ear: the "League not found" tab title, the Try again button on the manual FAAB result, the suspended notice pages.
+     | For the owner: a suspended customer can open existing orders but not place or pay for new ones, and a card page opened before suspension stays payable until Stripe expires it; the Terms sentence on rate limits was reworded; the injured reserve rule also refuses a bid on a dynasty stash; a finished league refreshes only on Refresh, Sync or Sync all.

@@ -97,7 +97,7 @@ function seedLeagues() {
     { id: "row4", sleeper_league_id: "L4", metadata: null },
   ];
   kit.tables.rosters = [
-    // Owner of roster 3 AND co-owner of roster 7 in one league: the later row wins.
+    // Owner of roster 3 AND co-owner of roster 7 in one league: the owned roster wins.
     { league_id: "row1", sleeper_roster_id: 3, owner_user_id: "sid-1", co_owners: null, waiver_budget: 40 },
     { league_id: "row1", sleeper_roster_id: 5, owner_user_id: "other", co_owners: ["x"], waiver_budget: 1 },
     { league_id: "row1", sleeper_roster_id: 7, owner_user_id: "other-2", co_owners: ["sid-1", 9], waiver_budget: 25 },
@@ -258,7 +258,7 @@ describe("connectSleeperLeagues, the stored join", () => {
       username: "alice",
       leagues: [
         { ...base, sleeperLeagueId: "L3", name: "alpha", avatar: null, totalRosters: 12, rosterId: null, synced: true, remainingBudget: null, categoryKey: "category-of-L3" },
-        { ...base, sleeperLeagueId: "L1", name: "beta", avatar: null, totalRosters: 12, rosterId: 7, synced: true, remainingBudget: 75, categoryKey: "category-of-L1" },
+        { ...base, sleeperLeagueId: "L1", name: "beta", avatar: null, totalRosters: 12, rosterId: 3, synced: true, remainingBudget: 60, categoryKey: "category-of-L1" },
         { ...base, sleeperLeagueId: "L2", name: "Alpha", avatar: "av2", totalRosters: null, rosterId: null, synced: false, remainingBudget: null, categoryKey: "category-of-L2" },
         { ...base, sleeperLeagueId: "L4", name: "Zeta", avatar: null, totalRosters: 12, rosterId: null, synced: false, remainingBudget: null, categoryKey: "category-of-L4" },
       ],
@@ -327,7 +327,7 @@ describe("syncConnectedLeague, which roster is the reader's", () => {
     kit.tables.rosters = rosters.map((r) => ({ league_id: "row1", ...r }));
   }
 
-  it("takes the FIRST matching row when the reader owns one roster and co-owns another", async () => {
+  it("takes the owned roster when the reader also co-owns another", async () => {
     seed([
       { sleeper_roster_id: 5, owner_user_id: "other", co_owners: ["x"], waiver_budget: 1 },
       { sleeper_roster_id: 3, owner_user_id: "sid-1", co_owners: null, waiver_budget: 40 },
@@ -339,14 +339,14 @@ describe("syncConnectedLeague, which roster is the reader's", () => {
     });
   });
 
-  it("goes by row order, not by owner before co-owner", async () => {
+  it("takes the owned roster before a co-owned one, whatever the row order", async () => {
     seed([
       { sleeper_roster_id: 7, owner_user_id: "other-2", co_owners: [9, "sid-1"], waiver_budget: 25 },
       { sleeper_roster_id: 3, owner_user_id: "sid-1", co_owners: null, waiver_budget: 40 },
     ]);
     expect(await syncConnectedLeague(input)).toEqual({
       ok: true,
-      patch: { rosterId: 7, synced: true, remainingBudget: 75 },
+      patch: { rosterId: 3, synced: true, remainingBudget: 60 },
     });
   });
 

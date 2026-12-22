@@ -6,6 +6,7 @@ import { PlayerHeadshot } from "@/components/player-headshot";
 import type { SearchablePlayer } from "@/lib/ranking-boards";
 import { positionNoun } from "@/lib/site";
 import { NO_ACTIVE_OPTION, nextComboboxIndex } from "@/lib/keyboard-navigation";
+import { suspendedSentence } from "@/lib/account-tracking/suspended-sentence";
 
 const SEARCH_DEBOUNCE_MS = 250;
 const FETCH_HEADERS = { "x-requested-with": "ff-beacon" } as const;
@@ -37,6 +38,8 @@ export function AddPlayerCombobox({
   const [results, setResults] = useState<SearchablePlayer[]>([]);
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(false);
+  // The server's sentence when the search itself is refused.
+  const [refusal, setRefusal] = useState<string | null>(null);
   // No option is active until the reader presses Down (lib/keyboard-navigation).
   const [activeIdx, setActiveIdx] = useState(NO_ACTIVE_OPTION);
   const statusId = useId();
@@ -63,7 +66,9 @@ export function AddPlayerCombobox({
         });
         if (!res.ok) {
           setResults([]);
+          setRefusal(await suspendedSentence(res));
         } else {
+          setRefusal(null);
           const json = (await res.json()) as { players: SearchablePlayer[] };
           setResults(json.players ?? []);
         }
@@ -147,7 +152,9 @@ export function AddPlayerCombobox({
       ? ""
       : loading
         ? "Searching"
-        : matches.length === 0
+        : refusal
+          ? refusal
+          : matches.length === 0
           ? `No active players match ${trimmedQuery}`
           : `${matches.length} ${matches.length === 1 ? "player" : "players"} found`;
 
@@ -192,7 +199,11 @@ export function AddPlayerCombobox({
       {showPanel && !showList && (
         // Sighted twin of the live status line; plain text, no listbox.
         <div className="absolute left-0 right-0 z-30 mt-1 border border-line bg-ground px-3 py-3 text-base text-ink-muted">
-          {loading ? "Searching..." : <>No active players match &quot;{trimmedQuery}&quot;.</>}
+          {loading ? (
+            "Searching..."
+          ) : (
+            (refusal ?? <>No active players match &quot;{trimmedQuery}&quot;.</>)
+          )}
         </div>
       )}
 

@@ -26,6 +26,7 @@ import type {
   BoardRow,
   ClaimMarket,
 } from "@/lib/waiver-wire/types";
+import { injuryWords } from "@/lib/injury-reserve";
 import { cardHighlights, type HighlightKind } from "@/lib/waiver-wire/highlights";
 import { claimWeeksText } from "@/lib/waiver-wire/weeks";
 import { BidInDollars } from "./budget-context";
@@ -193,10 +194,13 @@ function StatTile({
 export function WaiverPlayerCard({
   row,
   index,
+  week,
   isPast,
   claimWeeks,
 }: {
   row: BoardRow;
+  /** The board's week, for the injury words. */
+  week: number;
   /** 1-based position within its group, for the rank numeral. */
   index: number;
   /** True when the board's week has been played, which changes every tense. */
@@ -208,6 +212,8 @@ export function WaiverPlayerCard({
   const touches = TOUCH_POSITIONS.includes(row.position);
   const weeksText = claimWeeks ? claimWeeksText(claimWeeks) : null;
   const highlights = cardHighlights(row);
+  // A reserve player is only on the board when he has a projection.
+  const injury = injuryWords(row.injuryStatus, week, true);
 
   return (
     <li className="min-w-0 border-b border-line-soft">
@@ -246,6 +252,7 @@ export function WaiverPlayerCard({
                     <span>{row.team}</span>
                   </span>
                 )}
+                {injury && <span className="font-semibold text-ink">{injury}</span>}
               </p>
             </div>
           </div>

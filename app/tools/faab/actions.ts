@@ -34,6 +34,7 @@
 
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
+import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
 import { getSleeperUser } from "@/lib/sleeper";
 import { isLookupUsername } from "@/lib/lookup-username";
@@ -59,12 +60,14 @@ import {
 } from "@/lib/faab/multi-league";
 import { refreshStaleLeagues } from "@/lib/league-on-demand-sync";
 import { loadPlayerOutlook, type PlayerOutlook } from "@/lib/faab/outlook";
+import { WeekUnknownError } from "@/lib/live-week";
 import { loadPriorCellsCached } from "@/lib/faab/priors-read";
 import { pickCell, type PriorCell } from "@/lib/faab/priors-math";
 import type { PriorBidders, PriorLeagueKind } from "@/lib/faab/priors-build";
 import {
   loadLeagueFreeAgents,
   type FreeAgentOption,
+  type ReservedFreeAgent,
 } from "@/lib/faab/free-agents";
 import { resolveSourceForFormatId } from "@/lib/faab/value-source";
 import { loadLeagueValueContext } from "@/lib/faab/league-load";
@@ -135,6 +138,10 @@ export async function fetchPlayerOutlook(input: {
     return { ok: false, error: "Invalid format" };
   }
 
+  // Guests may use this tool. A suspended account may not.
+  const suspended = await suspendedRefusal();
+  if (suspended) return { ok: false, error: suspended };
+
   if (!(await claimSlot("faab_outlook", OUTLOOK_RATE_MAX))) {
     return { ok: false, error: "Slow down a moment and try that again." };
   }
@@ -153,6 +160,7 @@ export async function fetchPlayerOutlook(input: {
     return { ok: true, outlook };
   } catch (err) {
     console.error("[faab] outlook failed", err);
+    if (err instanceof WeekUnknownError) return { ok: false, error: err.message };
     return { ok: false, error: "Something went wrong reading that player." };
   }
 }
@@ -214,6 +222,10 @@ export async function fetchMarketCell(input: {
       ? null
       : Boolean(input.superflex);
 
+  // Guests may use this tool. A suspended account may not.
+  const suspended = await suspendedRefusal();
+  if (suspended) return { ok: false, error: suspended };
+
   if (!(await claimSlot("faab_market_cell", MARKET_CELL_RATE_MAX))) {
     return { ok: false, error: "Slow down a moment and try that again." };
   }
@@ -258,6 +270,10 @@ export type FreeAgentsResult =
        * source does not publish values for this league's own scoring.
        */
       valueBoard: FreeAgentsValueBoard | null;
+      /** Unrostered players left out for being on a reserve list. */
+      onReserve: ReservedFreeAgent[];
+      /** The week they were judged on. Null when it is not known. */
+      week: number | null;
     }
   | { ok: false; error: string };
 
@@ -297,6 +313,10 @@ export async function fetchLeagueFreeAgents(input: {
   if (!FORMAT_PATTERN.test(formatSlug) || sourceSlug === false) {
     return { ok: false, error: "Invalid format or source" };
   }
+
+  // Guests may use this tool. A suspended account may not.
+  const suspended = await suspendedRefusal();
+  if (suspended) return { ok: false, error: suspended };
 
   if (!(await claimSlot("faab_free_agents", OUTLOOK_RATE_MAX))) {
     return { ok: false, error: "Slow down a moment and try that again." };
@@ -371,12 +391,15 @@ export async function fetchLeagueFreeAgents(input: {
     // top fifteen per position, marked unranked and listed after everyone else.
     const defenders = await loadFaabDefenders(admin, league.id);
     const positions = [...result.positions];
-    for (const d of defenders) if (!positions.includes(d.position)) positions.push(d.position);
+    for (const d of defenders.players)
+      if (!positions.includes(d.position)) positions.push(d.position);
     return {
       ok: true,
-      players: [...result.players, ...defenders],
+      players: [...result.players, ...defenders.players],
       positions,
       rostered: result.rostered,
+      onReserve: [...result.onReserve, ...defenders.onReserve],
+      week: result.week,
       valueBoard:
         valueContext.formatConfigId &&
         valueContext.formatDisplay &&
@@ -431,7 +454,8 @@ export type ConnectFailure =
   | "no-saved-handle"
   | "rate-limited"
   | "unknown-user"
-  | "no-leagues";
+  | "no-leagues"
+  | "suspended";
 
 export type ConnectResult =
   | {
@@ -467,6 +491,11 @@ export async function connectSleeperLeagues(
   if (!/^\d{4}$/.test(season)) {
     return { ok: false, error: "Pick a season.", reason: "invalid-input" };
   }
+
+  // Before the saved handle is read: a suspended account gets this answer, not
+  // "no saved username".
+  const suspended = await suspendedRefusal();
+  if (suspended) return { ok: false, error: suspended, reason: "suspended" };
 
   const useSaved = input.saved === true;
 
@@ -692,6 +721,10 @@ export async function runLeagueBid(input: {
     return { ok: false, error: "Invalid roster" };
   }
 
+  // Guests may use this tool. A suspended account may not.
+  const suspended = await suspendedRefusal();
+  if (suspended) return { ok: false, error: suspended };
+
   if (!(await claimSlot("faab_league_bid", SINGLE_RATE_MAX))) {
     return {
       ok: false,
@@ -781,6 +814,10 @@ export async function runAllLeagueBids(input: {
   if (sleeperLeagueIds.length === 0) {
     return { ok: false, error: "No leagues to check" };
   }
+
+  // Guests may use this tool. A suspended account may not.
+  const suspended = await suspendedRefusal();
+  if (suspended) return { ok: false, error: suspended };
 
   if (!(await claimSlot("faab_all_leagues", ALL_LEAGUES_RATE_MAX))) {
     return {

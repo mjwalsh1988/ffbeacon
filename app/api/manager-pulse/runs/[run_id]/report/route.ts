@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { loadManagerPulseSettings } from "@/lib/manager-pulse/settings";
 import { claimManagerPulseRunPollSlot } from "@/lib/manager-pulse/run-poll-rate-limit";
+import { suspendedJson } from "@/lib/account-tracking/reader-access";
 
 export const dynamic = "force-dynamic";
 
@@ -72,6 +73,8 @@ export async function GET(
       { status: 401, headers: NO_STORE_HEADERS },
     );
   }
+  const blocked = await suspendedJson();
+  if (blocked) return blocked;
 
   const admin = createAdminClient();
 

@@ -27,6 +27,8 @@ export const CLIENT_ERROR_COPY: Partial<Record<ClientErrorCode, string>> = {
     "Film Room has no past puzzle yet. Play today's Hurry-Up first; Film Room opens on today's puzzle when it is done.",
   puzzle_unavailable: "Today's puzzle could not be built. Try again in a few minutes.",
   game_disabled: "Long Shot is paused. Check back soon.",
+  suspended:
+    "This account is suspended, so that is not available. Contact support if you think this is a mistake.",
 };
 
 export const GENERIC_ERROR_COPY = "Something went wrong. Reload the page to continue; your attempt is saved.";
@@ -37,6 +39,7 @@ const KNOWN = new Set<string>([
   "login_required",
   "forbidden",
   "film_room_disabled",
+  "suspended",
   "not_found",
   "attempt_active",
   "attempt_closed",

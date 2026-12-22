@@ -10,7 +10,8 @@
  *   2. The viewer's Sleeper USER ID, matched against the roster's owner and
  *      then against its co-owners.
  *   3. A case-insensitive, whitespace-trimmed match of the viewer's handle
- *      against the owner's display name.
+ *      against the owner's display name, and only when no owner has that name,
+ *      against the co-owners' display names.
  *   4. Null.
  *
  * Step 2 exists because a Sleeper USERNAME and a Sleeper DISPLAY NAME are
@@ -33,6 +34,9 @@ export type ViewerCandidate = {
   ownerSleeperUserId: string | null;
   /** rosters.co_owners: the Sleeper user ids sharing this roster. */
   coOwnerIds: string[];
+  /** league_users.display_name for each co-owner, in the order of coOwnerIds
+   * (null where the league holds no name). */
+  coOwnerUsernames?: (string | null)[];
 };
 
 /**
@@ -46,8 +50,8 @@ export type ViewerCandidate = {
  * it is checked to be an array of strings before it is searched. An empty id
  * owns nothing.
  *
- * Which roster wins when one account holds two in a league (first or last in
- * row order) is the caller's loop, and each caller keeps the order it had.
+ * Which roster wins when one account holds two in a league is pickOwnRoster's
+ * rule, below.
  */
 export function rosterOwnedBy(
   roster: { owner_user_id: string | null; co_owners: unknown },
@@ -57,6 +61,24 @@ export function rosterOwnedBy(
   if (roster.owner_user_id === sleeperUserId) return true;
   const co = Array.isArray(roster.co_owners) ? roster.co_owners : [];
   return co.some((c) => typeof c === "string" && c === sleeperUserId);
+}
+
+/**
+ * The one roster of a league that is this account's, out of the rows given: a
+ * roster they own first, then one they co-own, the lowest roster id breaking a
+ * tie. Null when none of them is theirs.
+ */
+export function pickOwnRoster<
+  T extends { owner_user_id: string | null; co_owners: unknown; sleeper_roster_id: number },
+>(rows: readonly T[], sleeperUserId: string): T | null {
+  const theirs = rows
+    .filter((r) => rosterOwnedBy(r, sleeperUserId))
+    .sort(
+      (a, b) =>
+        Number(b.owner_user_id === sleeperUserId) - Number(a.owner_user_id === sleeperUserId) ||
+        a.sleeper_roster_id - b.sleeper_roster_id,
+    );
+  return theirs[0] ?? null;
 }
 
 export function matchViewerRoster(
@@ -84,8 +106,10 @@ export function matchViewerRoster(
 
   if (!searchedUsername || !searchedUsername.trim()) return null;
   const needle = searchedUsername.trim().toLowerCase();
-  const match = teams.find(
-    (t) => (t.ownerSleeperUsername ?? "").trim().toLowerCase() === needle,
-  );
+  const named = (name: string | null) => (name ?? "").trim().toLowerCase() === needle;
+  // Every owner name is tried before any co-owner name, so an owner always wins.
+  const match =
+    teams.find((t) => named(t.ownerSleeperUsername)) ??
+    teams.find((t) => (t.coOwnerUsernames ?? []).some(named));
   return match ? match.sleeperRosterId : null;
 }

@@ -6,6 +6,8 @@ const state = vi.hoisted(() => ({
   fail: false,
   statuses: new Map<string, unknown>(),
   tables: [] as string[],
+  coOwned: false,
+  statusAskedFor: null as string | null,
   owner: { team_name: "Show Me The Money", display_name: "Beacon" } as {
     team_name: string | null;
     display_name: string | null;
@@ -23,11 +25,16 @@ vi.mock("@/lib/preferences", () => ({
 }));
 vi.mock("@/lib/league-positional-war-data", () => ({
   loadViewerCandidates: async () => [
-    { sleeperRosterId: 4, ownerSleeperUsername: "Beacon", ownerSleeperUserId: "111", coOwnerIds: [] },
+    state.coOwned
+      ? { sleeperRosterId: 4, ownerSleeperUsername: "Main", ownerSleeperUserId: "999", coOwnerIds: ["111"] }
+      : { sleeperRosterId: 4, ownerSleeperUsername: "Beacon", ownerSleeperUserId: "111", coOwnerIds: [] },
   ],
 }));
 vi.mock("@/lib/league-team-status-data", () => ({
-  loadSearchedTeamStatuses: async () => state.statuses,
+  loadSearchedTeamStatuses: async (_client: unknown, _ids: unknown, userId: string) => {
+    state.statusAskedFor = userId;
+    return state.statuses;
+  },
 }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
@@ -38,8 +45,12 @@ vi.mock("@/lib/supabase/server", () => ({
       chain.eq = () => chain;
       chain.maybeSingle = async () => {
         if (table === "leagues") return { data: { id: "row-1", season: 2026, league_type: "0" } };
-        if (table === "rosters")
-          return { data: { owner_user_id: "111", wins: 2, losses: 12, ties: 0 } };
+        if (table === "rosters") {
+          const who = state.coOwned
+            ? { owner_user_id: null, co_owners: ["999", "111"] }
+            : { owner_user_id: "111", co_owners: [] };
+          return { data: { ...who, wins: 2, losses: 12, ties: 0 } };
+        }
         return { data: state.owner };
       };
       return chain;
@@ -74,9 +85,19 @@ beforeEach(() => {
   state.switchOn = true;
   state.fail = false;
   state.statuses = new Map();
+  state.coOwned = false;
+  state.statusAskedFor = null;
 });
 
 describe("MastheadTeamSlot", () => {
+  it("shows a co-owner their status, asked for with their own id", async () => {
+    state.coOwned = true;
+    state.statuses = new Map([["1048", { sleeperRosterId: 4, status: { label: "Contender" } }]]);
+    const out = await html();
+    expect(out).toContain("Contender");
+    expect(state.statusAskedFor).toBe("111");
+  });
+
   it("shows the team, record and status", async () => {
     state.statuses = new Map([
       ["1048", { sleeperRosterId: 4, status: { label: "Longshot" } }],

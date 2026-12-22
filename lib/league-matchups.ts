@@ -160,6 +160,37 @@ export function weeksToFetch(
   return [...wanted].sort((a, b) => a - b);
 }
 
+/**
+ * Whether the stored slate of a league that has stopped playing holds no week
+ * still waiting for its final score. A week up to `lastScoredLeg` is waiting
+ * when a row is not final and the week has points (a score caught mid-play) or
+ * is one of the last few, which covers a week stored before its games began.
+ * Weeks after the league's last scored week never settle and are ignored. A
+ * failed read answers false, so the caller keeps checking.
+ */
+export async function matchupSlateIsSettled(
+  supabase: ServiceClient,
+  leagueRowId: string,
+  season: number,
+  lastScoredLeg: number | null,
+): Promise<boolean> {
+  const leg = Number(lastScoredLeg);
+  const bounded = Number.isInteger(leg) && leg > 0;
+  // At most 18 weeks of one league's rosters, well under the row cap.
+  const { data, error } = await supabase
+    .from("league_matchups")
+    .select("week, points")
+    .eq("league_id", leagueRowId)
+    .eq("season", season)
+    .eq("is_final", false)
+    .lte("week", bounded ? leg : MAX_MATCHUP_WEEK);
+  if (error || !data) return false;
+  return !data.some(
+    (row) =>
+      Number(row.points ?? 0) > 0 || (bounded && Number(row.week) > leg - SETTLE_LOOKBACK_WEEKS),
+  );
+}
+
 export async function syncLeagueMatchups(
   supabase: ServiceClient,
   leagueRowId: string,

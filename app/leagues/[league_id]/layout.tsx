@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { createCachedReadClient } from "@/lib/supabase/server";
 import { lookupSleeperLeague } from "@/lib/sleeper";
+import { readerAccess } from "@/lib/account-tracking/reader-access";
 
 /**
  * Decides whether a league exists BEFORE ./loading.tsx.
@@ -59,6 +60,8 @@ export default async function LeagueLayout({
 
   const requestHeaders = await headers();
   if (requestHeaders.get("next-router-prefetch")) return children;
+  // No Sleeper request for a suspended account. The page shows its notice.
+  if ((await readerAccess()).state === "suspended") return children;
 
   // A short deadline: this runs BEFORE the branded loader can paint, so a slow
   // Sleeper must not hold a blank screen. A timeout is "failed", which falls

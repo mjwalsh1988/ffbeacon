@@ -19,6 +19,7 @@ import { ordinal } from "@/components/league-schedule/format";
 import { leagueHrefWithParams } from "@/lib/league-links";
 import { managerPulseHref } from "@/lib/manager-pulse-href";
 import { valueMarginOf } from "@/lib/trade-finder/value-margin";
+import { lineupChangeLabel, projPointsLabel } from "@/lib/trade-finder/points-label";
 import type { SimulatedFigures } from "@/lib/trade-impact/simulated";
 import { PositionChip } from "@/components/position-chip";
 import {
@@ -138,10 +139,11 @@ function heroOf(
     };
   }
   const lineup = simulated?.lineupDelta ?? mine.lineupDelta;
+  const figure = lineupChangeLabel(lineup);
   return {
     kind: "lineup",
-    figure: lineup === null ? "No projection" : fmtSigned(lineup, 1),
-    caption: "lineup points a week",
+    figure,
+    caption: figure === "No change" ? "to your starting lineup" : "lineup points a week",
   };
 }
 
@@ -358,7 +360,12 @@ export function TradeFinderCard({
         return (
           <>
             <div className="mt-2 border-t border-line-soft pt-3">
-              <p className="ss-display text-5xl text-accent sm:text-6xl">
+              {/* A figure takes the hero size; words are set smaller. */}
+              <p
+                className={`ss-display text-accent ${
+                  /^[+\-0-9]/.test(hero.figure) ? "text-5xl sm:text-6xl" : "text-3xl sm:text-4xl"
+                }`}
+              >
                 {hero.figure}
               </p>
               <p className="mt-2 text-xs text-ink-muted">{hero.caption}</p>
@@ -367,8 +374,8 @@ export function TradeFinderCard({
               {hero.kind !== "lineup" && (
                 <Readout
                   label="Your lineup, points a week"
-                  value={lineupDelta === null ? "No projection" : fmtSigned(lineupDelta, 1)}
-                  positive={(lineupDelta ?? 0) > 0}
+                  value={lineupChangeLabel(lineupDelta)}
+                  positive={lineupChangeLabel(lineupDelta).startsWith("+")}
                 />
               )}
               {hero.kind !== "value" && (
@@ -393,12 +400,8 @@ export function TradeFinderCard({
               )}
               <Readout
                 label="Their lineup, points a week"
-                value={
-                  suggestion.theirs.lineupDelta === null
-                    ? "No projection"
-                    : fmtSigned(suggestion.theirs.lineupDelta, 1)
-                }
-                positive={(suggestion.theirs.lineupDelta ?? 0) > 0}
+                value={lineupChangeLabel(suggestion.theirs.lineupDelta)}
+                positive={lineupChangeLabel(suggestion.theirs.lineupDelta).startsWith("+")}
               />
             </dl>
           </>
@@ -566,7 +569,7 @@ function AssetRow({ asset }: { asset: SuggestionAsset }) {
   const spokenPosition = position ? TRADE_POSITION_LABEL[position] : asset.position;
   const figures = [
     `value ${fmtValue(asset.value)}`,
-    asset.projPoints !== null ? `${asset.projPoints.toFixed(1)} pts/wk` : null,
+    asset.projPoints !== null ? projPointsLabel(asset.projPoints) : null,
     asset.age !== null ? `age ${asset.age.toFixed(1)}` : null,
   ].filter(Boolean) as string[];
 

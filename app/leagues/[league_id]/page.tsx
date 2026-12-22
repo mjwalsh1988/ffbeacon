@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import { Suspense, cache, type ReactNode } from "react";
 import { notFound, redirect } from "next/navigation";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import {
@@ -33,6 +33,8 @@ import { PreDraftNotice } from "@/components/power-pulse/pre-draft-notice";
 import { readDraftRoomHref } from "@/components/league-shell/draft-room-href";
 import type { DraftJobLeague } from "@/components/league-shell/draft-job";
 import { type SleeperLeague } from "@/lib/sleeper";
+import { isChoppedLeague as isChoppedSettings } from "@/lib/chopped/league";
+import { blueprintBlock } from "@/lib/commerce/team-eligibility";
 import { loadLeagueHeaderActions } from "@/lib/league-header-data";
 import { TeamFilter } from "@/components/team-filter";
 import { LeagueLoadError } from "@/components/league-load-error";
@@ -43,6 +45,7 @@ import { oddsSummary } from "@/components/power-pulse/odds-format";
 import { ChampionCard } from "@/components/league-season/champion-card";
 import { FrozenValuesNote } from "@/components/league-season/frozen-values-note";
 import { ChopCard } from "@/components/league-season/chop-card";
+import { ChoppedState } from "@/components/league-season/chopped-state";
 import { loadLeagueSeasonView } from "@/lib/league-season/load";
 import { lastKickoffByWeek, resolveTradeDeadline } from "@/lib/league-season/trade-deadline";
 import { TradeDeadlineNotice } from "@/components/league-season/trade-deadline-notice";
@@ -84,6 +87,11 @@ import { PublicStandings } from "@/components/league-overview/public-standings";
 import { LeagueSignInPanel } from "@/components/league-sign-in-panel";
 
 export const dynamic = "force-dynamic";
+
+/** One roster read per request, shared by the sections that need it. */
+const loadRostersOnce = cache((leagueRowId: string) =>
+  loadRosters(createAdminClient(), leagueRowId),
+);
 
 export async function generateMetadata({
   params,
@@ -444,6 +452,8 @@ export default async function LeagueDeepViewPage({
               <SeasonResultSection
                 leagueRowId={league.id}
                 season={league.season != null ? Number(league.season) : null}
+                searchedUsername={searchedUsername}
+                viewerSleeperUserId={viewer?.sleeperUserId ?? null}
               />
             </Suspense>
 
@@ -461,6 +471,7 @@ export default async function LeagueDeepViewPage({
                 searchedUsername={searchedUsername}
                 focusedRosterId={focusedRosterId}
                 viewerSleeperUserId={viewer?.sleeperUserId ?? null}
+                settings={sleeperLeague.settings ?? null}
               />
             </Suspense>
             ) : null}
@@ -468,6 +479,7 @@ export default async function LeagueDeepViewPage({
             <Suspense fallback={null}>
               <ReviewStripSection
                 leagueRowId={league.id}
+                settings={sleeperLeague.settings ?? null}
                 sleeperLeagueId={sleeperLeagueId}
                 linkUsername={linkUsername}
                 searchedUsername={searchedUsername}
@@ -784,14 +796,51 @@ async function TradeDeadlineSection({
 async function SeasonResultSection({
   leagueRowId,
   season,
+  searchedUsername,
+  viewerSleeperUserId,
 }: {
   leagueRowId: string;
   season: number | null;
+  searchedUsername: string | null;
+  viewerSleeperUserId: string | null;
 }) {
   const supabase = await createClient();
   const view = await loadLeagueSeasonView(supabase, leagueRowId);
   if (!view) return null;
 
+  // The reader's own chop leads, above the league's result. Only a chopped
+  // league pays for the two reads.
+  let ownChop: ReactNode = null;
+  if (view.chopped) {
+    try {
+      const [candidates, rosters] = await Promise.all([
+        loadViewerCandidates(supabase, leagueRowId),
+        loadRostersOnce(leagueRowId),
+      ]);
+      // No focused roster: ?roster= may name somebody else's team.
+      const ownId = matchViewerRoster(candidates, searchedUsername, null, viewerSleeperUserId);
+      const own = rosters.find((r) => r.sleeperRosterId === ownId);
+      if (own?.eliminatedWeek != null) {
+        ownChop = <ChoppedState week={own.eliminatedWeek} teamName={own.teamName} own />;
+      }
+    } catch (error) {
+      // The league's result still shows without the reader's own notice.
+      console.error("[league] season result roster read failed", error);
+    }
+  }
+  const result = seasonResultCard(view, season);
+  return (
+    <>
+      {ownChop}
+      {result}
+    </>
+  );
+}
+
+function seasonResultCard(
+  view: NonNullable<Awaited<ReturnType<typeof loadLeagueSeasonView>>>,
+  season: number | null,
+) {
   if (view.champion) {
     return (
       <ChampionCard
@@ -1767,9 +1816,25 @@ async function PreDraftRoster({
 }
 
 /**
- * The Team Blueprint call to action on the overview (plan 20.1). Reads one
- * stored blueprint row for the viewer's roster; never builds one.
+ * True when either roster has no Blueprint: the one the panel is about
+ * (`?roster=` included) or the reader's own. Nothing is then offered.
  */
+function noBlueprintFor(
+  settings: SleeperLeague["settings"] | null,
+  rosters: Awaited<ReturnType<typeof loadRostersOnce>>,
+  rosterIds: Array<number | null>,
+): boolean {
+  const chopped = isChoppedSettings(settings, rosters.map((r) => r.eliminatedWeek ?? null));
+  return rosters.some(
+    (r) =>
+      rosterIds.includes(r.sleeperRosterId) &&
+      blueprintBlock(chopped, {
+        eliminatedWeek: r.eliminatedWeek,
+        playerCount: r.playerSleeperIds.length,
+      }) !== null,
+  );
+}
+
 /** The Personal Team Review strip, under the Blueprint call to action. */
 async function ReviewStripSection({
   leagueRowId,
@@ -1778,6 +1843,7 @@ async function ReviewStripSection({
   searchedUsername,
   focusedRosterId,
   viewerSleeperUserId,
+  settings,
 }: {
   leagueRowId: string;
   sleeperLeagueId: string;
@@ -1785,11 +1851,19 @@ async function ReviewStripSection({
   searchedUsername: string | null;
   focusedRosterId: number | null;
   viewerSleeperUserId: string | null;
+  settings: SleeperLeague["settings"] | null;
 }) {
   const offer = await loadOfferState(createAdminClient());
   if (!offer.settings.placements.overviewStrip) return null;
-  const candidates = await loadViewerCandidates(await createClient(), leagueRowId);
+  const [candidates, rosters] = await Promise.all([
+    loadViewerCandidates(await createClient(), leagueRowId),
+    // A failed read offers nothing.
+    loadRostersOnce(leagueRowId).catch(() => null),
+  ]);
+  if (!rosters) return null;
   const rosterId = matchViewerRoster(candidates, searchedUsername, focusedRosterId, viewerSleeperUserId);
+  const ownId = matchViewerRoster(candidates, searchedUsername, null, viewerSleeperUserId);
+  if (noBlueprintFor(settings, rosters, [rosterId, ownId])) return null;
   return (
     <ReviewStrip
       offer={offer}
@@ -1811,6 +1885,7 @@ async function BlueprintCtaSection({
   searchedUsername,
   focusedRosterId,
   viewerSleeperUserId,
+  settings,
 }: {
   leagueRowId: string;
   sleeperLeagueId: string;
@@ -1820,14 +1895,22 @@ async function BlueprintCtaSection({
   searchedUsername: string | null;
   focusedRosterId: number | null;
   viewerSleeperUserId: string | null;
+  settings: SleeperLeague["settings"] | null;
 }) {
   const supabase = await createClient();
   const admin = createAdminClient();
   const [candidates, rosters] = await Promise.all([
     loadViewerCandidates(supabase, leagueRowId),
-    loadRosters(admin, leagueRowId),
+    // A failed read offers nothing.
+    loadRostersOnce(leagueRowId).catch((error: unknown) => {
+      console.error("[league] blueprint roster read failed", error);
+      return null;
+    }),
   ]);
+  if (!rosters) return null;
   const viewerRosterId = matchViewerRoster(candidates, searchedUsername, focusedRosterId, viewerSleeperUserId);
+  const ownId = matchViewerRoster(candidates, searchedUsername, null, viewerSleeperUserId);
+  if (noBlueprintFor(settings, rosters, [viewerRosterId, ownId])) return null;
   const viewerTeamName =
     viewerRosterId != null ? (rosters.find((r) => r.sleeperRosterId === viewerRosterId)?.teamName ?? null) : null;
   const figure =

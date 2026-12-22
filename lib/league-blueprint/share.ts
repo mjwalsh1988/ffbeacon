@@ -53,6 +53,8 @@ export type BlueprintShareCard = {
   priorities: string[];
   strategy: Array<{ label: string; out: string; in: string; verdict: string | null; empty: string | null }>;
   partners: Array<{ teamName: string; handle: string | null }>;
+  /** Trades are closed, so the card names no partner and says why. */
+  partnersClosed: boolean;
   formatDisplay: string;
   sourceDisplay: string;
   generatedAt: string;
@@ -141,14 +143,26 @@ export function buildBlueprintShareCard(
         }))
       : null,
     priorities: view.priorities.map((x) => x.text),
-    strategy: view.strategy.map((s) => ({
-      label: s.label.split(":")[0],
-      out: s.card ? names(s.card.outgoing) : "",
-      in: s.card ? names(s.card.incoming) : "",
-      verdict: s.card?.verdictLabel ?? null,
-      empty: s.card ? null : s.emptyText,
-    })),
-    partners: view.partners.map((x) => ({ teamName: x.teamName, handle: x.ownerHandle })),
+    // Closed trades: one line, the gate's first sentence, which fits the card.
+    strategy: view.tradesClosed
+      ? [
+          {
+            label: "No suggested deals",
+            out: "",
+            in: "",
+            verdict: null,
+            empty: `${view.tradesClosed.split(". ")[0].replace(/\.$/, "")}.`,
+          },
+        ]
+      : view.strategy.map((s) => ({
+          label: s.label.split(":")[0],
+          out: s.card ? names(s.card.outgoing) : "",
+          in: s.card ? names(s.card.incoming) : "",
+          verdict: s.card?.verdictLabel ?? null,
+          empty: s.card ? null : s.emptyText,
+        })),
+    partners: view.tradesClosed ? [] : view.partners.map((x) => ({ teamName: x.teamName, handle: x.ownerHandle })),
+    partnersClosed: Boolean(view.tradesClosed),
     formatDisplay: view.header.formatDisplay,
     sourceDisplay: view.header.sourceDisplay,
     generatedAt: view.generatedAt,

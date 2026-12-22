@@ -295,11 +295,11 @@ export async function listRecentLogins(admin: Admin, page: number): Promise<Logi
 }
 
 /**
- * Suspend an account from league pages, or lift the suspension.
+ * Suspend an account, or lift the suspension.
  *
- * League pages only: nothing here signs the account out or touches anything
- * else it can do. Each server instance picks the change up within a minute
- * (lib/account-tracking/suspension.ts).
+ * Nothing here signs the account out. What a suspended account is refused is
+ * in lib/account-tracking/reader-access.ts. Each server instance picks the
+ * change up within five minutes (lib/account-tracking/suspension.ts).
  */
 export async function setLeagueAccessSuspension(
   admin: Admin,

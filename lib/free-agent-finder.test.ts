@@ -138,6 +138,22 @@ describe("findFreeAgentLeagues", () => {
     expect(report.freeCount).toBe(1);
   });
 
+  it("reads a player on a co-owned team as the reader's", async () => {
+    const hit = {
+      league_id: "row-1",
+      owner_user_id: null,
+      co_owners: ["me"],
+      starter_ids: [],
+      reserve_ids: [],
+      taxi_ids: [],
+    };
+    const report = await findFreeAgentLeagues(client({ data: [hit], error: null }), {
+      ...ASK,
+      sleeperUserId: "me",
+    });
+    expect(report.leagues[0]).toMatchObject({ isFreeAgent: false, isYours: true });
+  });
+
   it("reports nothing when only the who-holds-him read fails", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const report = await findFreeAgentLeagues(client({ data: null, error: { message: "timeout" } }), ASK);

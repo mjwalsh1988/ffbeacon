@@ -1,3 +1,4 @@
+import { readerAccess } from "@/lib/account-tracking/reader-access";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -49,6 +50,16 @@ export default async function MyBeaconLayout({
 
   if (!user) {
     redirect("/login?next=/my-beacon");
+  }
+
+  // A suspended account: no account data is read here. Each page renders the
+  // suspended notice itself, except the orders pages, which stay open.
+  if ((await readerAccess()).state === "suspended") {
+    return (
+      <main id="main">
+        <div className="ss-page ss-page-y">{children}</div>
+      </main>
+    );
   }
 
   // Everything the masthead and the rail need, in one pass. The registry reads

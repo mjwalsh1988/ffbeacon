@@ -10,6 +10,7 @@ import {
   claimAction,
   engineErrorStatus,
 } from "@/lib/signal-scout/route-helpers";
+import { readerAccess } from "@/lib/account-tracking/reader-access";
 
 export const dynamic = "force-dynamic";
 
@@ -63,6 +64,11 @@ export async function GET(req: Request) {
   if (query.length < MIN_QUERY_LENGTH) {
     // Cheap no-op: no identity resolution, no claim spent on a sub-2-char query.
     return privateJson({ results: [] satisfies SearchResult[] });
+  }
+
+  // Before the identity: a suspended account never plays as a guest either.
+  if ((await readerAccess()).state === "suspended") {
+    return privateJson({ error: "suspended" }, 403);
   }
 
   try {

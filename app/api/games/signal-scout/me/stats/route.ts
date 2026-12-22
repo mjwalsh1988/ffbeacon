@@ -1,5 +1,6 @@
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { requireFfBeaconHeader, privateJson } from "@/lib/signal-scout/route-helpers";
+import { readerAccess } from "@/lib/account-tracking/reader-access";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +24,9 @@ export async function GET(req: Request) {
     } = await supabase.auth.getUser();
     if (!user) {
       return privateJson({ error: "login_required" }, 401);
+    }
+    if ((await readerAccess()).state === "suspended") {
+      return privateJson({ error: "suspended" }, 403);
     }
 
     const admin = createAdminClient();

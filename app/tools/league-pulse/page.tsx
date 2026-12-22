@@ -35,6 +35,7 @@ import { MemberHeroCta } from "@/components/member-hero-cta";
 import { PageBody } from "@/components/app-shell/page-body";
 import { PageMasthead } from "@/components/app-shell/page-masthead";
 import { isDiscordMember } from "@/lib/discord-membership";
+import { suspendedPage } from "@/lib/account-tracking/reader-access";
 
 const META_TITLE = "Sleeper League Pulse: All Your Leagues, One Page";
 const META_DESCRIPTION =
@@ -62,6 +63,17 @@ export default async function LeaguePulsePage({
   const params = await searchParams;
   const usernameInput = params.username?.trim();
   const season = params.season?.trim() || currentNflSeason();
+
+  // Before any lookup: a suspended account reads as a guest to the resolver
+  // below, which would let a `?username=` link spend Sleeper requests for it.
+  const blocked = await suspendedPage();
+  if (blocked) {
+    return (
+      <main id="main">
+        <PageBody>{blocked}</PageBody>
+      </main>
+    );
+  }
 
   const supabase = await createClient();
 
@@ -117,6 +129,7 @@ export default async function LeaguePulsePage({
   // nobody has opened stay unsynced and say so, with a Sync button on the row
   // for a reader who wants the number without leaving the list.
   let teamStatuses: Record<string, LeagueTeamStatusSummary> = {};
+  let teamStatusesFailed = false;
   const resolvedSource = await resolveSourceSlug(supabase, undefined);
 
   if (lookupUsername) {
@@ -151,6 +164,7 @@ export default async function LeaguePulsePage({
           ),
         );
         teamStatuses = Object.fromEntries(statusMap);
+        teamStatusesFailed = statusMap.readFailed === true;
       }
     }
   }
@@ -380,6 +394,7 @@ export default async function LeaguePulsePage({
                     season={season}
                     sleeperUsername={viewerLinkUsername(viewer)}
                     teamStatuses={teamStatuses}
+                    teamStatusesFailed={teamStatusesFailed}
                     sourceSlug={resolvedSource.slug}
                   />
                 </>

@@ -1,3 +1,4 @@
+import { suspendedPage } from "@/lib/account-tracking/reader-access";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Layers, Star } from "lucide-react";
@@ -36,6 +37,9 @@ type BoardSummary = {
 };
 
 export default async function MyRankingsPage() {
+  const blocked = await suspendedPage();
+  if (blocked) return blocked;
+
   const supabase = await createClient();
   const {
     data: { user },

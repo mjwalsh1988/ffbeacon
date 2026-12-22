@@ -43,6 +43,7 @@ function describeWeek(week: ScheduleWeekView): string {
   const finals = week.matchups.filter((m) => m.isFinal).length;
   const games = `${total} ${total === 1 ? "game" : "games"}`;
 
+  if (week.awaitingFinal) return `${games}, final pending.${tail}`;
   if (finals === total) return `All ${games} final.${tail}`;
   if (finals === 0) return `${games}, none played yet.${tail}`;
   return `${finals} of ${games} final.${tail}`;

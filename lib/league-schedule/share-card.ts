@@ -87,6 +87,8 @@ export type ShareCardSide = {
   record: string;
   /** The headline total. Null when there is nothing honest to print. */
   total: number | null;
+  /** The week this team was chopped, when it is out for this week. */
+  outWeek: number | null;
   /** The projection under a live or final score. Null before the week starts. */
   projected: number | null;
   /** 0 to 100. Null once the games have started, and on an unpaired roster. */
@@ -175,6 +177,7 @@ function buildSide(
     avatarId: side.ownerAvatarId,
     record: recordLabel(side.record),
     total: showsResults ? side.scoredTotal : side.projectedTotal,
+    outWeek: side.outWeek ?? null,
     projected: showsResults ? side.projectedTotal : null,
     winPct,
     leading,
@@ -207,7 +210,9 @@ export function buildShareCard(
     showsResults || view.homeWinProb === null ? null : Math.round(view.homeWinProb * 100);
   const awayPct = homePct === null ? null : 100 - homePct;
 
-  const orderedHome = orderSlotsForDisplay(home.slots);
+  // With nobody left on either side there are no rows worth drawing.
+  const allOut = home.outWeek != null && (away === null || away.outWeek != null);
+  const orderedHome = allOut ? [] : orderSlotsForDisplay(home.slots);
   const rows: ShareCardRow[] = orderedHome.map((entry, index) => {
     // Both sides come from the same roster_positions, so the ALIGNMENT index is
     // what pairs them. `slot.order` is that index, and it survives the display
@@ -234,7 +239,9 @@ export function buildShareCard(
     season: view.season,
     stateLabel: view.isFinal
       ? "Final"
-      : showsResults
+      : view.awaitingFinal
+        ? "Final pending"
+        : showsResults
         ? "In progress"
         : view.isCurrent
           ? "This week"
@@ -281,7 +288,9 @@ function buildFootnote(view: MatchupView): string {
   // player who has finished and scored nothing.
   const base = view.isFinal
     ? "Final scores from Sleeper"
-    : view.resultsVisible
+    : view.awaitingFinal
+      ? "Scores from Sleeper, final not confirmed yet"
+      : view.resultsVisible
       ? "Live scores from Sleeper, with each projection beside it. A player yet to kick off reads 0.0"
       : "Projected in this league's own scoring";
 
@@ -310,22 +319,28 @@ export function describeShareCard(card: ShareCard): string {
   // A missing total becomes a CLAUSE, not a word dropped into the slot where a
   // number goes. "Team A no total, Team B 91.4, scored" is not a sentence, and
   // this string is heard rather than skimmed.
-  const scoreOf = (name: string, n: number | null) =>
-    n === null ? `no total available for ${name}` : `${name} ${n.toFixed(1)}`;
+  const scoreOf = (side: ShareCardSide) =>
+    side.outWeek !== null
+      ? `${side.teamName} chopped in week ${side.outWeek}`
+      : side.total === null
+        ? `no total available for ${side.teamName}`
+        : `${side.teamName} ${side.total.toFixed(1)}`;
   const basis = card.basisLabel.toLowerCase();
   const state = card.stateLabel.toLowerCase();
 
   if (!card.away) {
     const solo =
-      card.home.total === null
-        ? `no total available for ${card.home.teamName}`
-        : `${basis} ${card.home.total.toFixed(1)}`;
+      card.home.outWeek !== null
+        ? `chopped in week ${card.home.outWeek}`
+        : card.home.total === null
+          ? `no total available for ${card.home.teamName}`
+          : `${basis} ${card.home.total.toFixed(1)}`;
     // The state is named here too. The paired branch always said it and this one
     // did not, so an unpaired roster never said whether the week was over.
     return `Week ${card.week} of ${card.leagueName}, ${state}. ${card.home.teamName} has no opponent this week, ${solo}.`;
   }
 
-  const head = `Week ${card.week} of ${card.leagueName}, ${state}. ${scoreOf(card.home.teamName, card.home.total)}, ${scoreOf(card.away.teamName, card.away.total)}, ${basis}.`;
+  const head = `Week ${card.week} of ${card.leagueName}, ${state}. ${scoreOf(card.home)}, ${scoreOf(card.away)}, ${basis}.`;
 
   if (card.margin) {
     return `${head} ${card.margin.teamName} ahead by ${card.margin.points.toFixed(1)}.`;

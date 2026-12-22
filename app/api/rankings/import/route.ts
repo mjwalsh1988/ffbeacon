@@ -11,6 +11,7 @@ import {
   readSleeperId,
   type ImportedRankingPlayer,
 } from "@/lib/ranking-boards";
+import { suspendedJson } from "@/lib/account-tracking/reader-access";
 
 // Mirror the public rankings board (/rankings) so an import matches exactly
 // what the user sees there: current season, season-long (week null) rankings.
@@ -45,6 +46,8 @@ export async function GET(req: Request) {
       { status: 401 },
     );
   }
+  const blocked = await suspendedJson();
+  if (blocked) return blocked;
 
   const url = new URL(req.url);
   const formatSlug = url.searchParams.get("format") ?? "";

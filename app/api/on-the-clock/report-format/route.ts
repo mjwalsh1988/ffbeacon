@@ -6,6 +6,7 @@ import { getTrustedClientIp } from "@/lib/client-ip";
 import { sendEmail } from "@/lib/email/send";
 import { buildFormatReportEmail } from "@/lib/email/report-emails";
 import { validateFormatReportInput } from "@/lib/on-the-clock/report-validate";
+import { suspendedJson } from "@/lib/account-tracking/reader-access";
 
 /**
  * POST /api/on-the-clock/report-format
@@ -106,6 +107,8 @@ export async function POST(req: Request) {
       { status: 401 },
     );
   }
+  const blocked = await suspendedJson();
+  if (blocked) return blocked;
 
   // Durable per-IP limit. Fail closed: if the check cannot be evaluated, do not email.
   const admin = createAdminClient();

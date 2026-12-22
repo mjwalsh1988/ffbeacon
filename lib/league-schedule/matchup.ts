@@ -113,6 +113,11 @@ export type MatchupSideInput = {
   officialPoints?: number | null;
   /** Actual per-player points, from readRosteredPlayerPoints. */
   actualByPlayer: Map<string, number>;
+  /**
+   * The week this team was chopped, when it is out for this week. The caller
+   * passes no players with it, so every total below comes out null.
+   */
+  outWeek?: number | null;
 };
 
 export type BuildMatchupInput = {
@@ -120,6 +125,8 @@ export type BuildMatchupInput = {
   season: number;
   currentWeek: number;
   isFinal: boolean;
+  /** The week is behind the one in play, has points, and is not stamped final. */
+  awaitingFinal?: boolean;
   slots: ScheduleSlot[];
   home: MatchupSideInput;
   away: MatchupSideInput | null;
@@ -579,6 +586,7 @@ function buildSide(
     pulseRank: side.pulseRank,
     slots: slotEntries,
     projectedTotal,
+    ...(side.outWeek != null ? { outWeek: side.outWeek } : {}),
     sigma,
     actualTotal: input.isFinal ? side.actualTotal : null,
     scoredTotal: resultsVisible ? (side.officialPoints ?? side.actualTotal) : null,
@@ -616,8 +624,10 @@ export function buildMatchupView(input: BuildMatchupInput): MatchupView {
   // as a Sunday afternoon rather than as a table of forecasts nobody needs any
   // more. Both sides are consulted: a team whose whole lineup plays Monday night
   // has still had their opponent's Sunday happen to them.
+  const awaitingFinal = !input.isFinal && input.awaitingFinal === true;
   const resultsVisible =
     input.isFinal ||
+    awaitingFinal ||
     hasLivePoints(input.home.actualByPlayer) ||
     (input.away ? hasLivePoints(input.away.actualByPlayer) : false);
 
@@ -633,7 +643,7 @@ export function buildMatchupView(input: BuildMatchupInput): MatchupView {
   // scored banked, so it moves as games finish. The board and the Lineups
   // what-if use the same function.
   let homeWinProb: number | null = null;
-  if (!input.chopped && !input.isFinal && away !== null) {
+  if (!input.chopped && !input.isFinal && !awaitingFinal && away !== null) {
     homeWinProb = liveWinChance(liveSideState(input, home), liveSideState(input, away));
   }
 
@@ -641,6 +651,7 @@ export function buildMatchupView(input: BuildMatchupInput): MatchupView {
     week: input.week,
     season: input.season,
     isFinal: input.isFinal,
+    ...(awaitingFinal ? { awaitingFinal } : {}),
     isCurrent: input.week === input.currentWeek && !input.isFinal,
     home,
     away,

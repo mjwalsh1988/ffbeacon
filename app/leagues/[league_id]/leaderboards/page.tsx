@@ -35,13 +35,13 @@ import {
 import type { SleeperLeague } from "@/lib/sleeper";
 import { refuseLeagueView } from "@/components/league-view-refused";
 import { lockedLeaguePage } from "@/lib/league-locked-pages";
-import { lockedLeagueMetadata } from "@/lib/league-reader";
+import { lockedLeagueMetadata, storedLeagueForMetadata } from "@/lib/league-reader";
 
 export const dynamic = "force-dynamic";
 
 /**
- * The core sync and the league row, once per request, shared by
- * generateMetadata and the page. The sync is inside the cache for the reason
+ * The core sync and the league row, once per request, for the page body only:
+ * generateMetadata never syncs. The sync is inside the cache for the reason
  * app/leagues/[league_id]/matchups/page.tsx gives: a league nobody has opened
  * does not exist in our tables until that call writes it.
  */
@@ -105,9 +105,8 @@ export async function generateMetadata({
     `/api/og/leaderboards/${league_id}`,
   );
   if (lockedMetadata) return lockedMetadata;
-  const synced = await getSyncedLeague(league_id);
-  if (!synced) return { title: "League not found" };
-  const league = synced.league;
+  const league = await storedLeagueForMetadata(league_id);
+  if (!league) return { title: "Leaderboards", robots: { index: false, follow: true } };
   const title = `${league.name} Leaderboards`;
   const description = `Top scorers at every position in ${league.name}, rostered or not, the best single games, the highest team scores and the closest games of the season.`;
   const ogPath = `/api/og/leaderboards/${league_id}`;

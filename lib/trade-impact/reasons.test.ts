@@ -171,6 +171,39 @@ describe("buildTradeReasons: lineup", () => {
   });
 });
 
+describe("buildTradeReasons: nothing left and nothing moved", () => {
+  it("never prints 0 remaining weeks", () => {
+    for (const lineupDelta of [4.3, -4.3, 0]) {
+      const reasons = buildTradeReasons(
+        baseInput({ weeksConsidered: 0, mine: team({ lineupDelta, weeks: [] }) }),
+      );
+      for (const reason of reasons) expect(reason.detail).not.toContain("0 remaining");
+    }
+    const gain = buildTradeReasons(
+      baseInput({ weeksConsidered: 0, mine: team({ lineupDelta: 4.3, weeks: [] }) }),
+    );
+    expect(find(gain, "lineup-gain")?.detail).toBe(
+      "Your starting lineup gains 4.3 points a week.",
+    );
+  });
+
+  it("says in words that neither lineup changes", () => {
+    const reasons = buildTradeReasons(baseInput());
+    expect(find(reasons, "lineup-flat")?.detail).toBe("Your starting lineup does not change.");
+    expect(find(reasons, "their-side")?.detail).toContain("no change to their lineup");
+    for (const reason of reasons) expect(reason.detail).not.toContain("0.0 points");
+  });
+
+  it("does not print a starting slot as 0.0", () => {
+    const reasons = buildTradeReasons(
+      baseInput({ weakestSlot: { label: "FLEX", before: 0, after: 9.4 } }),
+    );
+    expect(find(reasons, "fills-hole")?.detail).toBe(
+      "It fixes your weakest starting slot. Your FLEX has no projected points now and goes to 9.4 points a week.",
+    );
+  });
+});
+
 describe("buildTradeReasons: starts", () => {
   it("fires starts-often for a player who plays most weeks", () => {
     const reasons = buildTradeReasons(
@@ -933,6 +966,7 @@ describe("simulationGapSentence", () => {
     const { simulationGapSentence } = await import("./reasons");
     expect(simulationGapSentence("engine-switch")).not.toMatch(/no remaining games/);
     expect(simulationGapSentence("not-built")).not.toMatch(/no remaining games/);
+    expect(simulationGapSentence("out-of-date")).toMatch(/out of date/);
     expect(simulationGapSentence("season-over")).toMatch(/no remaining games/);
     expect(simulationGapSentence(undefined)).toMatch(/no remaining games/);
   });

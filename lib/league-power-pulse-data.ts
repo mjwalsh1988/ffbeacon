@@ -22,6 +22,7 @@ import { deriveStatusVariant } from "@/lib/sleeper-to-format";
 import type { SleeperLeague } from "@/lib/sleeper";
 import type { PlayoffPhase, TeamPlayoffState } from "@/lib/power-pulse/playoffs";
 import { isLegacyBracketRowForChoppedLeague } from "@/lib/power-pulse/legacy-rows";
+import { readSos, regularSeasonOver, withoutEmptySosDrivers } from "@/lib/power-pulse/sos";
 
 type AnySupabase =
   | SupabaseClient<Database>
@@ -279,6 +280,8 @@ export async function loadPowerPulseView(
 
     const pulseRank = row.pulse_rank === null ? null : Number(row.pulse_rank);
     const valueRank = valueRankByRoster.get(row.roster_id) ?? null;
+    const seasonOver = regularSeasonOver(components.playoff);
+    const sos = readSos(row.sos_points, row.sos_rank, seasonOver);
 
     return {
       rosterRowId: row.roster_id,
@@ -320,8 +323,8 @@ export async function loadPowerPulseView(
       titleOdds: num(row.title_odds),
       lastPlaceOdds: num(row.last_place_odds),
 
-      sosPoints: num(row.sos_points),
-      sosRank: num(row.sos_rank),
+      sosPoints: sos.points,
+      sosRank: sos.rank,
       lineupEfficiency: num(row.lineup_efficiency),
       lineupEfficiencyRank: num(row.lineup_efficiency_rank),
       lineupPointsLost: num(row.lineup_points_lost),
@@ -341,7 +344,10 @@ export async function loadPowerPulseView(
       playoff: components.playoff ?? null,
 
       weekly: ((row.weekly ?? []) as unknown as PulseWeek[]) ?? [],
-      drivers: ((row.drivers ?? []) as unknown as PulseDriver[]) ?? [],
+      drivers: withoutEmptySosDrivers(
+        (row.drivers ?? []) as unknown as PulseDriver[],
+        seasonOver,
+      ),
 
       totalValue: valueByRoster.get(row.roster_id) ?? null,
       valueRank,

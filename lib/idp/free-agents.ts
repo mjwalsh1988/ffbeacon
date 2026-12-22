@@ -43,6 +43,8 @@ export type IdpFreeAgent = {
   projectedPoints: number;
   /** 1 = the best available defender in the group he would play in this week. */
   positionRank: number;
+  /** Sleeper injury_status, verbatim. Absent when healthy. */
+  injuryStatus?: string;
 };
 
 /** One projection row joined to its player, as the read below returns it. */
@@ -58,6 +60,7 @@ export type IdpProjectionRow = {
     eligible_positions?: string[] | null;
     team: string | null;
     external_ids: unknown;
+    injury_status?: string | null;
   } | null;
 };
 
@@ -116,6 +119,7 @@ export function rankIdpFreeAgents(
       team: player.team,
       projectedPoints: scored.points,
       positionRank: 0,
+      ...(player.injury_status ? { injuryStatus: player.injury_status } : {}),
     });
     byPosition.set(playsAt, list);
   }
@@ -177,7 +181,7 @@ export async function loadIdpFreeAgents(
     fetchAllRows("idp free agents: projections", (from, to) =>
       supabase
         .from("player_weekly_projections")
-        .select("id, player_id, stat_line, availability, players!inner(slug, full_name, position, eligible_positions, team, external_ids)")
+        .select("id, player_id, stat_line, availability, players!inner(slug, full_name, position, eligible_positions, team, external_ids, injury_status:metadata->sleeper->>injury_status)")
         .eq("season", params.season)
         .eq("season_type", "regular")
         .eq("week", params.week)

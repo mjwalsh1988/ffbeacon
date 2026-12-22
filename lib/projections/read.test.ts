@@ -12,6 +12,7 @@
  */
 
 import { beforeEach, describe, it, expect } from "vitest";
+import { DEFAULT_POWER_PULSE_SETTINGS } from "@/lib/power-pulse/default-settings";
 import { __resetProjectionCoverageMemo } from "./source";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
@@ -679,6 +680,41 @@ describe("loadAdjustedProjections", () => {
     expect(week10.rawPoints).toBeCloseTo(10, 6);
     // The sleeper-source row's multiplier (1.05): 10 * 1.05 = 10.5.
     expect(week10.points).toBeCloseTo(10.5, 6);
+  });
+
+  it("uses the settings the caller passes instead of reading the row", async () => {
+    const tables: string[] = [];
+    const client = fakeClient({
+      player_weekly_projections: [
+        projectionRow({
+          id: "r1",
+          player_id: "p1",
+          week: 10,
+          stat_line: { rush_att: 10, rush_yd: 50 },
+        }),
+      ],
+    });
+    const spied = client as unknown as { from: (table: string) => unknown };
+    const from = spied.from.bind(client);
+    spied.from = (table) => {
+      tables.push(table);
+      return from(table);
+    };
+
+    await loadAdjustedProjections({
+      supabase: client,
+      playerIds: ["p1"],
+      season: 2026,
+      fromWeek: 10,
+      toWeek: 10,
+      scoringSettings: PPR_SCORING,
+      positionByPlayer: new Map([["p1", "RB"]]),
+      currentWeek: 10,
+      pulseSettings: DEFAULT_POWER_PULSE_SETTINGS,
+    });
+
+    expect(tables).toContain("player_weekly_projections");
+    expect(tables).not.toContain("league_power_pulse_settings");
   });
 
   // FINDING 4 regression guard. loadPowerPulseSettings and

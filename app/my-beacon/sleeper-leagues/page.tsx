@@ -1,3 +1,4 @@
+import { suspendedPage } from "@/lib/account-tracking/reader-access";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Trophy } from "lucide-react";
@@ -36,6 +37,9 @@ export const metadata: Metadata = {
  *   `failed` state: the card opens its own form and says so as an alert.
  */
 export default async function SleeperLeaguesPage() {
+  const blocked = await suspendedPage();
+  if (blocked) return blocked;
+
   const supabase = await createClient();
   // Layout already gated on auth, but re-fetching the user here is cheap
   // and keeps this page self-contained for the data fetches below.
@@ -56,6 +60,7 @@ export default async function SleeperLeaguesPage() {
     season,
     leagues,
     teamStatuses,
+    teamStatusesFailed,
     sourceSlug,
     bulkSync,
     featuredLeagueId,
@@ -220,6 +225,7 @@ export default async function SleeperLeaguesPage() {
               featuredLeagueId={featuredLeagueId}
               shownLeagueIds={shownLeagueIds}
               teamStatuses={teamStatuses}
+              teamStatusesFailed={teamStatusesFailed}
               sourceSlug={sourceSlug}
               bulkSync={bulkSync}
             />

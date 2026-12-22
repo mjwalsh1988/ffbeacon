@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -30,6 +31,8 @@ export async function saveProfile(input: {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "You need to be signed in." };
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
 
   const displayName =
     typeof input.displayName === "string"

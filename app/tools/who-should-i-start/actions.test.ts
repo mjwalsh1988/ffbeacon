@@ -43,7 +43,7 @@ function seedLeagues() {
     { id: "row4", sleeper_league_id: "L4" },
   ];
   kit.tables.rosters = [
-    // Owner of roster 3 AND co-owner of roster 7 in one league: the later row wins.
+    // Owner of roster 3 AND co-owner of roster 7 in one league: the owned roster wins.
     { league_id: "row1", sleeper_roster_id: 3, owner_user_id: "sid-1", co_owners: null },
     { league_id: "row1", sleeper_roster_id: 5, owner_user_id: "other", co_owners: ["x"] },
     { league_id: "row1", sleeper_roster_id: 7, owner_user_id: "other-2", co_owners: ["sid-1", 9] },
@@ -207,7 +207,7 @@ describe("connectBreakdownLeagues, the stored join", () => {
       ok: true,
       sleeperUserId: "sid-1",
       leagues: [
-        { sleeperLeagueId: "L1", name: "beta", season: "2026", rosterId: 7, synced: true, teams: 12, avatar: null, categoryKey: "category-of-L1" },
+        { sleeperLeagueId: "L1", name: "beta", season: "2026", rosterId: 3, synced: true, teams: 12, avatar: null, categoryKey: "category-of-L1" },
         { sleeperLeagueId: "L2", name: "Alpha", season: "2026", rosterId: null, synced: false, teams: null, avatar: "av2", categoryKey: "category-of-L2" },
         // Synced, but no team of the reader's in it: sorted with the rest (FAAB puts it first).
         { sleeperLeagueId: "L3", name: "alpha", season: "2026", rosterId: null, synced: true, teams: 12, avatar: null, categoryKey: "category-of-L3" },
@@ -276,7 +276,7 @@ describe("syncBreakdownLeague, which roster is the reader's", () => {
     kit.tables.rosters = rosters.map((r) => ({ league_id: "row1", ...r }));
   }
 
-  it("takes the FIRST matching row when the reader owns one roster and co-owns another", async () => {
+  it("takes the owned roster when the reader also co-owns another", async () => {
     seed([
       { sleeper_roster_id: 5, owner_user_id: "other", co_owners: ["x"] },
       { sleeper_roster_id: 3, owner_user_id: "sid-1", co_owners: null },
@@ -285,12 +285,12 @@ describe("syncBreakdownLeague, which roster is the reader's", () => {
     expect(await syncBreakdownLeague(input)).toEqual({ ok: true, rosterId: 3, synced: true });
   });
 
-  it("goes by row order, not by owner before co-owner", async () => {
+  it("takes the owned roster before a co-owned one, whatever the row order", async () => {
     seed([
       { sleeper_roster_id: 7, owner_user_id: "other-2", co_owners: [9, "sid-1"] },
       { sleeper_roster_id: 3, owner_user_id: "sid-1", co_owners: null },
     ]);
-    expect(await syncBreakdownLeague(input)).toEqual({ ok: true, rosterId: 7, synced: true });
+    expect(await syncBreakdownLeague(input)).toEqual({ ok: true, rosterId: 3, synced: true });
   });
 
   it("finds no roster when co_owners is not an array of strings, and still reports synced", async () => {

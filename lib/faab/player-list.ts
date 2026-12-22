@@ -40,6 +40,8 @@ export type FaabListPlayer = {
   overall_rank: number;
   position_rank: number;
   value: number | null;
+  /** Sleeper injury_status, verbatim. Null when healthy. */
+  injury_status?: string | null;
 };
 
 /**
@@ -70,6 +72,8 @@ type RankedRow = {
     position: string | null;
     team: string | null;
     external_ids: Record<string, unknown> | null;
+    /** Absent from a read that does not ask for it. */
+    injury_status?: string | null;
   };
 };
 
@@ -87,7 +91,7 @@ async function loadFaabPlayerList({
   const { data } = await supabase
     .from("rankings")
     .select(
-      "overall_rank, position_rank, players!inner(id, slug, first_name, last_name, position, team, external_ids)",
+      "overall_rank, position_rank, players!inner(id, slug, first_name, last_name, position, team, external_ids, injury_status:metadata->sleeper->>injury_status)",
     )
     .eq("format_config_id", formatConfigId)
     .eq("source", rankingsSource)
@@ -109,6 +113,7 @@ async function loadFaabPlayerList({
     overall_rank: row.overall_rank,
     position_rank: row.position_rank,
     value: null,
+    injury_status: row.players.injury_status || null,
   }));
 
   // One row per player rather than one row per player per nightly snapshot.
@@ -152,7 +157,8 @@ export function loadFaabPlayerListCached(args: {
   return unstable_cache(
     () => loadFaabPlayerList(args),
     [
-      "faab-player-list",
+      // v2 adds injury_status to every player.
+      "faab-player-list-v2",
       args.formatConfigId,
       args.rankingsSource,
       args.valueSource ?? "none",
@@ -178,6 +184,8 @@ export type RankedUniverseEntry = {
   position: string;
   team: string | null;
   sleeperId: string | null;
+  /** Sleeper injury_status, verbatim. Null when healthy. */
+  injuryStatus: string | null;
   overallRank: number;
   positionRank: number;
 };
@@ -198,7 +206,7 @@ async function loadRankedUniverse({
     const { data, error } = await supabase
       .from("rankings")
       .select(
-        "overall_rank, position_rank, players!inner(id, slug, first_name, last_name, full_name, position, team, external_ids)",
+        "overall_rank, position_rank, players!inner(id, slug, first_name, last_name, full_name, position, team, external_ids, injury_status:metadata->sleeper->>injury_status)",
       )
       .eq("format_config_id", formatConfigId)
       .eq("source", source)
@@ -223,6 +231,7 @@ async function loadRankedUniverse({
         position: (p.position ?? "").toUpperCase(),
         team: p.team ?? null,
         sleeperId: sleeperIdOf(p.external_ids),
+        injuryStatus: p.injury_status || null,
         overallRank: row.overall_rank,
         positionRank: row.position_rank,
       });
@@ -248,7 +257,8 @@ export function loadRankedUniverseCached(args: {
 }) {
   return unstable_cache(
     () => loadRankedUniverse(args),
-    ["faab-ranked-universe", args.formatConfigId, args.source],
+    // v2 adds injuryStatus to every entry.
+    ["faab-ranked-universe-v2", args.formatConfigId, args.source],
     { revalidate: CACHE_TTL.hourly, tags: [CACHE_TAGS.playerValues] },
   )();
 }

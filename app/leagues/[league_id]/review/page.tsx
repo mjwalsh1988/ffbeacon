@@ -28,6 +28,8 @@ import { Sheet } from "@/components/league-blueprint/sheet";
 import { CheckoutForm } from "@/components/commerce/checkout-form";
 import { TierCardStatic } from "@/components/commerce/tier-card";
 import { refuseLeagueView } from "@/components/league-view-refused";
+import { isChoppedLeague } from "@/lib/chopped/league";
+import { blueprintBlock } from "@/lib/commerce/team-eligibility";
 
 export const dynamic = "force-dynamic";
 
@@ -66,7 +68,9 @@ function rosterParam(value: string | undefined): number | null {
   return n > 0 ? n : null;
 }
 
-const loadTeams = cache(async (leagueRowId: string): Promise<LineupTeamOption[]> => {
+type TeamRow = LineupTeamOption & { eliminatedWeek: number | null; playerCount: number };
+
+const loadTeams = cache(async (leagueRowId: string): Promise<TeamRow[]> => {
   const rosters = await loadRosters(createAdminClient(), leagueRowId);
   return rosters
     .map((r) => ({
@@ -75,6 +79,8 @@ const loadTeams = cache(async (leagueRowId: string): Promise<LineupTeamOption[]>
       teamName: r.teamName,
       ownerHandle: r.ownerHandle,
       record: { wins: r.wins, losses: r.losses, ties: r.ties },
+      eliminatedWeek: r.eliminatedWeek ?? null,
+      playerCount: r.playerSleeperIds.length,
     }))
     .sort((a, b) => a.sleeperRosterId - b.sleeperRosterId);
 });
@@ -160,8 +166,16 @@ export default async function LeagueReviewPage({
     notFound();
   }
   const viewerRosterId = matchViewerRoster(candidates, viewer?.username ?? null, null, viewer?.sleeperUserId ?? null);
-  const rosterId = requested ?? viewerRosterId ?? teams[0].sleeperRosterId;
+  // A team with no Blueprint has no review to sell, and is left out of the form.
+  const chopped = isChoppedLeague(
+    (league.metadata as unknown as SleeperLeague).settings,
+    teams.map((t) => t.eliminatedWeek),
+  );
+  const eligible = teams.filter((t) => blueprintBlock(chopped, t) === null);
+  const rosterId =
+    requested ?? viewerRosterId ?? eligible[0]?.sleeperRosterId ?? teams[0].sleeperRosterId;
   const team = teams.find((t) => t.sleeperRosterId === rosterId)!;
+  const block = blueprintBlock(chopped, team);
 
   const context = await resolveLeagueContext(
     admin,
@@ -205,7 +219,15 @@ export default async function LeagueReviewPage({
           "We read one team in this league and write you the plan. Pick the review, confirm the team, tell us what you want answered, and pay the way you like.",
       }}
     >
-      {products.length === 0 || availability.reason === "closed" ? (
+      {block ? (
+        <Panel eyebrow="Personal Team Review" title="No review for this team">
+          <p className="text-sm leading-relaxed text-ink-muted">
+            {block.kind === "chopped"
+              ? `This team was chopped in week ${block.week}, so there is no plan left to write.`
+              : "This team has no players, so there is no plan to write."}
+          </p>
+        </Panel>
+      ) : products.length === 0 || availability.reason === "closed" ? (
         <Panel eyebrow="Personal Team Review" title="Reviews are not on sale right now">
           <p className="text-sm leading-relaxed text-ink-muted">Check back shortly. The Blueprint stays free.</p>
         </Panel>
@@ -254,7 +276,7 @@ export default async function LeagueReviewPage({
             linkUsername={linkUsername}
             products={products}
             initialSlug={preselected?.slug ?? products[0].slug}
-            teams={teams}
+            teams={eligible}
             initialRosterId={rosterId}
             methods={availability.methods}
             couponsEnabled={offer.settings.coupons.enabled}

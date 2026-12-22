@@ -812,7 +812,7 @@ export function computePowerPulse(
     : null;
 
   // Strength of schedule and the per-week preview.
-  const sosByRoster = new Map<number, number>();
+  const sosByRoster = new Map<number, number | null>();
   const weeklyDetail = new Map<number, PowerPulseTeamResult["weekly"]>();
 
   for (const team of work) {
@@ -842,7 +842,8 @@ export function computePowerPulse(
               ? 1
               : 0.5;
       }
-      if (theirs) opponentMeans.push(theirs.mean);
+      // A mean of 0 is a roster with nothing projected, not a soft opponent.
+      if (theirs && theirs.mean > 0) opponentMeans.push(theirs.mean);
 
       detail.push({
         week: week.week,
@@ -857,9 +858,12 @@ export function computePowerPulse(
       });
     }
 
+    // Null, never 0: a team with no game left has no schedule strength, and a
+    // zero would rank and print as a real one. Once the regular season is over
+    // the preview holds bracket games, which are not a schedule to grade.
     sosByRoster.set(
       rosterId,
-      opponentMeans.length > 0 ? mean(opponentMeans) : 0,
+      !regularSeasonOver && opponentMeans.length > 0 ? mean(opponentMeans) : null,
     );
     weeklyDetail.set(rosterId, detail);
   }
@@ -940,8 +944,9 @@ export function computePowerPulse(
     : work.map(() => null);
   // Rank 1 = hardest remaining schedule.
   const sosRanks = rankDescending(
-    work.map((t) => sosByRoster.get(t.roster.sleeperRosterId) ?? 0),
+    work.map((t) => sosByRoster.get(t.roster.sleeperRosterId) ?? null),
   );
+  const sosCount = sosRanks.filter((rank) => rank !== null).length;
   const efficiencyRanks = rankDescending(work.map((t) => t.lineupEfficiency));
   const reliabilityRanks = rankDescending(work.map((t) => t.reliability));
 
@@ -972,6 +977,7 @@ export function computePowerPulse(
     const sim = simResults.get(rosterId);
     const survival = survivalResults?.get(rosterId) ?? null;
     const games = gamesTotal(team);
+    const sos = sosByRoster.get(rosterId) ?? null;
     const expectedWins = sim?.expectedWins ?? 0;
     const playoffState = playoff?.states.get(rosterId);
     // Once the title game is played the odds are the result: the champion is
@@ -1018,7 +1024,7 @@ export function computePowerPulse(
       byeOdds: chopped ? null : round(sim?.byeOdds ?? 0, 4),
       titleOdds: chopped ? null : round(titleOdds, 4),
       lastPlaceOdds: chopped ? null : round(sim?.lastPlaceOdds ?? 0, 4),
-      sosPoints: chopped ? null : round(sosByRoster.get(rosterId) ?? 0, 2),
+      sosPoints: chopped || sos === null ? null : round(sos, 2),
       sosRank: chopped ? null : sosRanks[i],
       lineupEfficiency:
         team.lineupEfficiency === null ? null : round(team.lineupEfficiency, 4),
@@ -1050,7 +1056,7 @@ export function computePowerPulse(
       },
     };
 
-    result.drivers = buildDrivers(result, work.length);
+    result.drivers = buildDrivers(result, work.length, sosCount);
     return result;
   });
 }
@@ -1201,6 +1207,8 @@ function ordinal(n: number): string {
 function buildDrivers(
   result: PowerPulseTeamResult,
   teamCount: number,
+  /** Teams with a schedule left to rank, which is what `sosRank` counts in. */
+  sosCount: number,
 ): PowerPulseDriver[] {
   const drivers: PowerPulseDriver[] = [];
   const top = Math.max(1, Math.ceil(teamCount / 4));
@@ -1243,13 +1251,14 @@ function buildDrivers(
   }
 
   if (result.sosRank !== null && result.sosPoints !== null) {
-    if (result.sosRank >= bottom) {
+    const sosTop = Math.max(1, Math.ceil(sosCount / 4));
+    if (result.sosRank >= sosCount - sosTop + 1) {
       drivers.push({
         label: "Easy remaining schedule",
-        detail: `Opponents average ${result.sosPoints.toFixed(1)} points per week, ${ordinal(teamCount - result.sosRank + 1)} lightest in the league.`,
+        detail: `Opponents average ${result.sosPoints.toFixed(1)} points per week, ${ordinal(sosCount - result.sosRank + 1)} lightest in the league.`,
         tone: "good",
       });
-    } else if (result.sosRank <= top) {
+    } else if (result.sosRank <= sosTop) {
       drivers.push({
         label: "Brutal remaining schedule",
         detail: `Opponents average ${result.sosPoints.toFixed(1)} points per week, ${ordinal(result.sosRank)} toughest in the league.`,

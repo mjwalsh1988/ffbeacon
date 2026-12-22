@@ -6,7 +6,7 @@ vi.mock("@/lib/league-pulse", () => ({
   pulseLeagueDerived: vi.fn(async () => ({ transactions: 0 })),
 }));
 
-import { pulseLeagueCore, pulseLeagueDerived } from "@/lib/league-pulse";
+import { isLeaguePulseFresh, pulseLeagueCore, pulseLeagueDerived } from "@/lib/league-pulse";
 import { refreshStaleLeagues, syncLeagueOnDemand } from "./league-on-demand-sync";
 
 /** Stored row for the freshness check, a claim that always succeeds, and a release. */
@@ -28,6 +28,18 @@ afterEach(() => {
 });
 
 describe("syncLeagueOnDemand", () => {
+  it("asks for a finished league to be synced once it is stale", async () => {
+    vi.mocked(pulseLeagueCore).mockResolvedValue({
+      ok: false,
+      error: "Sleeper league fetch failed",
+      sleeperLeagueId: "L1",
+      reason: "sleeper_failed",
+    });
+    const admin = fakeAdmin({ last_pulsed_at: null, pulse_status: "complete", frozen_at: null });
+    await syncLeagueOnDemand(admin, "L1", "actor");
+    expect(pulseLeagueCore).toHaveBeenCalledWith(admin, "L1", { resyncSettled: true });
+  });
+
   it("answers a frozen league from storage without syncing", async () => {
     const outcome = await syncLeagueOnDemand(fakeAdmin({ frozen_at: "2026-11-13T00:00:00Z" }), "L1", "actor");
     expect(outcome).toEqual({ ok: true, cached: true });
@@ -81,7 +93,78 @@ describe("syncLeagueOnDemand", () => {
   });
 });
 
+describe("syncLeagueOnDemand on a fresh stored copy", () => {
+  const press = async (
+    status: string | null,
+    calculateIfMissing = true,
+    attemptedAt: string | null = null,
+  ) => {
+    vi.mocked(isLeaguePulseFresh).mockReturnValueOnce(true);
+    const admin = fakeAdmin({
+      id: "row",
+      frozen_at: null,
+      last_pulsed_at: null,
+      power_pulse_status: status,
+      power_pulse_attempted_at: attemptedAt,
+    });
+    const rpc = vi.spyOn(admin as { rpc: (name: string) => unknown }, "rpc");
+    const outcome = await syncLeagueOnDemand(admin, "L1", "actor", { calculateIfMissing });
+    expect(outcome).toEqual({ ok: true, cached: true });
+    expect(pulseLeagueCore).not.toHaveBeenCalled();
+    return { admin, claims: rpc.mock.calls.map((call) => call[0]) };
+  };
+
+  it.each([null, "error", "skipped"])(
+    "runs only the derived step, under the claim, when the status is %s",
+    async (status) => {
+      const { admin, claims } = await press(status);
+      expect(pulseLeagueDerived).toHaveBeenCalledWith(admin, "row", { resynced: false });
+      expect(claims).toEqual(["try_claim_league_sync", "release_league_sync"]);
+    },
+  );
+
+  it.each(["error", "skipped"])(
+    "does nothing while a %s run is inside its retry window",
+    async (status) => {
+      const { claims } = await press(status, true, new Date().toISOString());
+      expect(pulseLeagueDerived).not.toHaveBeenCalled();
+      expect(claims).toEqual([]);
+    },
+  );
+
+  it.each(["error", "skipped"])("runs again once the %s retry window has passed", async (status) => {
+    const { admin } = await press(status, true, new Date(Date.now() - 60 * 60 * 1000).toISOString());
+    expect(pulseLeagueDerived).toHaveBeenCalledWith(admin, "row", { resynced: false });
+  });
+
+  it.each(["ok", "settled"])("does nothing when the status is %s", async (status) => {
+    const { claims } = await press(status);
+    expect(pulseLeagueDerived).not.toHaveBeenCalled();
+    expect(claims).toEqual([]);
+  });
+
+  it("does not calculate for a caller that did not ask", async () => {
+    const { claims } = await press(null, false);
+    expect(pulseLeagueDerived).not.toHaveBeenCalled();
+    expect(claims).toEqual([]);
+  });
+});
+
 describe("refreshStaleLeagues", () => {
+  it("asks for a finished league to be synced once it is stale", async () => {
+    vi.mocked(pulseLeagueCore).mockResolvedValue({
+      ok: false,
+      error: "Sleeper league fetch failed",
+      sleeperLeagueId: "L1",
+      reason: "sleeper_failed",
+    });
+    const admin = fakeAdmin(null, [
+      { sleeper_league_id: "L1", last_pulsed_at: null, pulse_status: "complete", frozen_at: null },
+    ]);
+    await refreshStaleLeagues(admin, ["L1"], { derived: false, max: 5, concurrency: 1 });
+    expect(pulseLeagueCore).toHaveBeenCalledWith(admin, "L1", { resyncSettled: true });
+  });
+
   it("never refreshes a frozen league", async () => {
     const admin = fakeAdmin(null, [
       { sleeper_league_id: "L1", last_pulsed_at: null, pulse_status: "complete", frozen_at: "2026-11-13T00:00:00Z" },

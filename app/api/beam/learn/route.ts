@@ -8,6 +8,7 @@ import { readLoggedQuestion, scrubQuestion } from "@/lib/beam/log";
 import { sendEmail } from "@/lib/email/send";
 import { EMAIL_SITE_URL } from "@/lib/email/layout";
 import { buildBeamAdminEmail, buildBeamAskerEmail } from "@/lib/email/beam-emails";
+import { suspendedJson } from "@/lib/account-tracking/reader-access";
 
 /**
  * POST /api/beam/learn
@@ -130,6 +131,10 @@ export async function POST(req: Request) {
   if (!validated.ok) {
     return NextResponse.json({ ok: false, error: validated.error }, { status: 400 });
   }
+
+  // A guest passes. A suspended session is refused before any claim.
+  const blocked = await suspendedJson();
+  if (blocked) return blocked;
 
   const admin = createAdminClient();
   const settings = await loadBeamSettings(admin);

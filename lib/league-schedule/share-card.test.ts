@@ -321,3 +321,15 @@ describe("describeShareCard", () => {
     expect(said).toContain("Away Team 91.2");
   });
 });
+
+describe("a chopped side on the share card", () => {
+  it("is named as chopped and never given a total", () => {
+    const base = view({ homeWinProb: null });
+    base.home.outWeek = 12;
+    base.home.projectedTotal = null;
+    const card = buildShareCard(base, "L");
+    expect(card.home).toMatchObject({ outWeek: 12, total: null });
+    expect(describeShareCard(card)).toContain("chopped in week 12");
+    expect(describeShareCard(card)).not.toContain("no total available");
+  });
+});

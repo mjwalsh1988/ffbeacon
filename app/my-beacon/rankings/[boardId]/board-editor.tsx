@@ -99,6 +99,9 @@ export function BoardEditor({
   const boardPositions = scopePositions(scope, includesDefenders);
   const holdsDefenders = boardPositions.some((p) => isDefender(p));
 
+  // The action's own sentence, shown when a save is refused.
+  const [saveError, setSaveError] = useState<string | null>(null);
+
   // ----- persistence plumbing -------------------------------------------
   const pendingRemovals = useRef<Set<string>>(new Set());
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -126,6 +129,7 @@ export function BoardEditor({
     } else {
       // Re-queue the removals we pulled so they aren't lost on a transient error.
       removals.forEach((id) => pendingRemovals.current.add(id));
+      setSaveError(result.error);
       setSaveState("error");
     }
   }, [boardId]);
@@ -161,6 +165,7 @@ export function BoardEditor({
     async (patch: MetaPatch): Promise<boolean> => {
       setSaveState("saving");
       const result = await saveBoardMeta(boardId, patch);
+      if (!result.ok) setSaveError(result.error);
       setSaveState(result.ok ? "saved" : "error");
       return result.ok;
     },
@@ -245,6 +250,7 @@ export function BoardEditor({
         provenance,
       );
       if (!result.ok) {
+        setSaveError(result.error);
         setSaveState("error");
         return false;
       }
@@ -544,6 +550,7 @@ export function BoardEditor({
         includesDefenders={includesDefenders}
         playerCount={players.length}
         saveState={saveState}
+        saveError={saveError}
         onCommitName={commitName}
       />
 
@@ -670,6 +677,7 @@ function BoardHeader({
   includesDefenders,
   playerCount,
   saveState,
+  saveError,
   onCommitName,
 }: {
   name: string;
@@ -677,6 +685,7 @@ function BoardHeader({
   includesDefenders: boolean;
   playerCount: number;
   saveState: "idle" | "saving" | "saved" | "error";
+  saveError: string | null;
   onCommitName: (value: string) => void;
 }) {
   const [draft, setDraft] = useState(name);
@@ -711,12 +720,18 @@ function BoardHeader({
           {playerCount === 1 ? "" : "s"}.
         </p>
       </div>
-      <SaveIndicator state={saveState} />
+      <SaveIndicator state={saveState} error={saveError} />
     </div>
   );
 }
 
-function SaveIndicator({ state }: { state: "idle" | "saving" | "saved" | "error" }) {
+function SaveIndicator({
+  state,
+  error,
+}: {
+  state: "idle" | "saving" | "saved" | "error";
+  error: string | null;
+}) {
   const map = {
     idle: { text: "All changes saved", tone: "text-ink-subtle" },
     saving: { text: "Saving...", tone: "text-ink-muted" },
@@ -726,7 +741,7 @@ function SaveIndicator({ state }: { state: "idle" | "saving" | "saved" | "error"
   const { text, tone } = map[state];
   return (
     <p aria-live="polite" className={`shrink-0 text-sm font-medium ${tone}`}>
-      {text}
+      {state === "error" && error ? error : text}
     </p>
   );
 }

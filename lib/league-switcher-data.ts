@@ -70,7 +70,9 @@ async function isLeagueMember(
     .from("rosters")
     .select("id")
     .eq("league_id", leagueRowId)
-    .contains("co_owners", [sleeperUserId])
+    // A JSON string: co_owners is jsonb, and a JS array would be sent as a
+    // Postgres array literal that PostgREST rejects.
+    .contains("co_owners", JSON.stringify([sleeperUserId]))
     .limit(1);
   return (co?.length ?? 0) > 0;
 }

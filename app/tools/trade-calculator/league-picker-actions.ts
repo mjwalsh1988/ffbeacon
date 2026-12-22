@@ -10,6 +10,7 @@
  * budget.
  */
 
+import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 import { categorizeLeague, type LeagueCategoryKey } from "@/lib/league-category";
 import { isLookupUsername } from "@/lib/lookup-username";
 import { currentNflSeason } from "@/lib/nfl-season";
@@ -45,7 +46,8 @@ export type FindCalculatorLeaguesResult =
         | "rate-limited"
         | "unknown-user"
         | "lookup-failed"
-        | "no-leagues";
+        | "no-leagues"
+        | "suspended";
     };
 
 export async function findCalculatorLeagues(input: {
@@ -59,6 +61,9 @@ export async function findCalculatorLeagues(input: {
       reason: "invalid-input",
     };
   }
+
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked, reason: "suspended" };
 
   // Fails closed: a limit we cannot evaluate is not a limit that passes.
   const claimed = await claimRateLimitSlot({
@@ -136,6 +141,9 @@ export async function syncCalculatorLeague(input: {
   sleeperLeagueId: string;
   sleeperUserId: string;
 }): Promise<SyncCalculatorLeagueResult> {
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
+
   const result = await syncMemberLeague(input, {
     actorRequestUrl: "https://ffbeacon.internal/trade-calculator",
     actorKeyFailedLog: "[trade-calculator] could not derive a sync limit key",

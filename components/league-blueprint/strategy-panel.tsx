@@ -124,13 +124,21 @@ export function StrategyPanel({
       id="bp-strategy"
       number={number}
       title="Trade strategy"
-      helper="The trade finder's best deal of each shape for this roster, graded by Signal Check. No deal here sends a Build around player."
+      helper={
+        view.tradesClosed
+          ? "No deal is suggested while trades are closed for this roster."
+          : "The trade finder's best deal of each shape for this roster, graded by Signal Check. No deal here sends a Build around player."
+      }
     >
-      <div className="grid items-stretch gap-x-8 gap-y-5 lg:grid-cols-3">
-        {view.strategy.map((e) => (
-          <Shape key={e.shape} entry={e} view={view} linkUsername={linkUsername} linkSource={linkSource} />
-        ))}
-      </div>
+      {view.tradesClosed ? (
+        <p className="text-sm leading-relaxed text-ink-muted">{view.tradesClosed}</p>
+      ) : (
+        <div className="grid items-stretch gap-x-8 gap-y-5 lg:grid-cols-3">
+          {view.strategy.map((e) => (
+            <Shape key={e.shape} entry={e} view={view} linkUsername={linkUsername} linkSource={linkSource} />
+          ))}
+        </div>
+      )}
       <h3 className={`mt-8 ${SUBLIST_HEADING}`}>Ideal trade partners</h3>
       <PartnersList view={view} linkUsername={linkUsername} linkSource={linkSource} />
     </SheetSection>

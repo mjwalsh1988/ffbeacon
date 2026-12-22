@@ -33,6 +33,7 @@
 
 import { ordinal } from "@/lib/league-team-status";
 import type { SuggestionGrade } from "@/lib/trade-finder-grade";
+import { roundsToZero } from "@/lib/trade-finder/points-label";
 import type { ImpactGaps, TeamImpact, TradeReason, TradeReasonKind } from "./types";
 
 /**
@@ -177,13 +178,15 @@ function pickLabels(assets: TeamImpact["incoming"]): string[] {
 function lineupReason(input: ReasonInput): TradeReason | null {
   const delta = input.mine.lineupDelta;
   if (input.gaps.lineup || !finite(delta)) return null;
-  const span = remainingWeeks(input.weeksConsidered);
+  // With no weeks left the sentence ends at "points a week".
+  const span =
+    input.weeksConsidered === 0 ? "" : ` over your ${remainingWeeks(input.weeksConsidered)}`;
 
   if (delta > REASON_THRESHOLDS.lineupNoise) {
     return {
       kind: "lineup-gain",
       label: "Lineup gains points",
-      detail: `Your starting lineup gains ${points(delta)} points a week over your ${span}.`,
+      detail: `Your starting lineup gains ${points(delta)} points a week${span}.`,
       tone: "good",
     };
   }
@@ -191,14 +194,16 @@ function lineupReason(input: ReasonInput): TradeReason | null {
     return {
       kind: "lineup-loss",
       label: "Lineup loses points",
-      detail: `Your starting lineup loses ${points(delta)} points a week over your ${span}.`,
+      detail: `Your starting lineup loses ${points(delta)} points a week${span}.`,
       tone: "bad",
     };
   }
   return {
     kind: "lineup-flat",
     label: "Lineup barely moves",
-    detail: `Your starting lineup changes by ${points(delta)} points a week, close enough to call it level.`,
+    detail: roundsToZero(delta)
+      ? "Your starting lineup does not change."
+      : `Your starting lineup changes by ${points(delta)} points a week, close enough to call it level.`,
     tone: "neutral",
   };
 }
@@ -494,10 +499,13 @@ function fillsHoleReason(input: ReasonInput): TradeReason | null {
   const slot = input.weakestSlot;
   if (!slot || !finite(slot.before) || !finite(slot.after)) return null;
   if (slot.after - slot.before <= REASON_THRESHOLDS.lineupNoise) return null;
+  const change = roundsToZero(slot.before)
+    ? `has no projected points now and goes to ${points(slot.after)} points a week`
+    : `goes from ${points(slot.before)} to ${points(slot.after)} points a week`;
   return {
     kind: "fills-hole",
     label: "It fixes a weak slot",
-    detail: `It fixes your weakest starting slot. Your ${slot.label} goes from ${points(slot.before)} to ${points(slot.after)} points a week.`,
+    detail: `It fixes your weakest starting slot. Your ${slot.label} ${change}.`,
     tone: "good",
   };
 }
@@ -608,7 +616,9 @@ function theirSideReason(input: ReasonInput): TradeReason {
   }
   if (!input.gaps.lineup && finite(t.lineupDelta)) {
     clauses.push(
-      `${t.lineupDelta >= 0 ? "plus" : "minus"} ${points(t.lineupDelta)} points a week in their lineup`,
+      roundsToZero(t.lineupDelta)
+        ? "no change to their lineup"
+        : `${t.lineupDelta >= 0 ? "plus" : "minus"} ${points(t.lineupDelta)} points a week in their lineup`,
     );
   }
 
@@ -616,7 +626,10 @@ function theirSideReason(input: ReasonInput): TradeReason {
     clauses.length > 0 ? clauses.join(" and ") : "close to level on both counts";
   const appealing =
     (finite(t.valueDelta) && t.valueDelta > 0) ||
-    (!input.gaps.lineup && finite(t.lineupDelta) && t.lineupDelta > 0);
+    (!input.gaps.lineup &&
+      finite(t.lineupDelta) &&
+      t.lineupDelta > 0 &&
+      !roundsToZero(t.lineupDelta));
   const closer = appealing
     ? "which is why they might say yes"
     : "so you will need a reason for them to take it";
@@ -739,6 +752,9 @@ export function buildTradeCaveats(
 export function simulationGapSentence(cause: ImpactGaps["simulationCause"]): string {
   if (cause === "engine-switch") {
     return "The projections for the rest of this league are being rebuilt on a new projection source, so the odds figures are unavailable for now.";
+  }
+  if (cause === "out-of-date") {
+    return "The projections for the rest of this league are out of date, so the odds figures are unavailable for now.";
   }
   if (cause === "not-built") {
     return "Projections for every team in this league are not built yet, so the odds figures are unavailable for now.";

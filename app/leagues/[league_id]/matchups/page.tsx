@@ -42,6 +42,7 @@ import {
   TeamSeason,
   type SeasonRow,
 } from "@/components/league-schedule/team-season";
+import { scheduleTableIsEmpty, showNoProjectionsNotice } from "@/lib/league-schedule/notices";
 import { ScheduleEmpty } from "@/components/league-schedule/schedule-empty";
 import {
   fmtPoints,
@@ -59,16 +60,15 @@ import { WeekSummary } from "@/components/cockpit/week-summary";
 import { resolvePlayoffWeekStart } from "@/lib/power-pulse/playoff-defaults";
 import { refuseLeagueView } from "@/components/league-view-refused";
 import { lockedLeaguePage } from "@/lib/league-locked-pages";
-import { lockedLeagueMetadata } from "@/lib/league-reader";
+import { lockedLeagueMetadata, storedLeagueForMetadata } from "@/lib/league-reader";
 
 export const dynamic = "force-dynamic";
 
 /**
  * The core sync and the league row, once per request.
  *
- * generateMetadata and the page body are two separate calls into this module
- * for the same request, and both need this league. Cached, they share one
- * `pulseLeagueCore` and one select.
+ * The page body only, behind its refusals. generateMetadata reads the stored
+ * row (storedLeagueForMetadata) and never syncs.
  *
  * THE SYNC HAS TO BE INSIDE THE CACHE, not beside it. The page reads the league
  * AFTER the core pulse deliberately: a league nobody has opened before does not
@@ -111,9 +111,8 @@ export async function generateMetadata({
     `/api/og/league/${league_id}`,
   );
   if (lockedMetadata) return lockedMetadata;
-  const synced = await getSyncedLeague(league_id);
-  if (!synced) return { title: "League not found" };
-  const league = synced.league;
+  const league = await storedLeagueForMetadata(league_id);
+  if (!league) return { title: "Matchups", robots: { index: false, follow: true } };
 
   const title = `${league.name} Matchups`;
   const description = `Every week and every matchup in ${league.name}, with both lineups, projected totals, win probability, and strength of schedule.`;
@@ -379,6 +378,7 @@ async function ScheduleBody({
   const insightWeeks: InsightWeek[] = board.weeks.map((week) => ({
     week: week.week,
     isFinal: week.isFinal,
+    awaitingFinal: week.awaitingFinal,
     isPlayoffWeek: week.isPlayoffWeek,
     matchups: week.matchups,
   }));
@@ -395,19 +395,19 @@ async function ScheduleBody({
   // inside it, behind the league jobs switch and only when the viewer's own
   // roster is matched (no fallback to the first team).
   const leagueJobs = (await loadSiteLayout()).cockpit.leagueJobs;
-  const viewerRosterId = leagueJobs
-    ? matchViewerRoster(
-        board.teams.map((t) => ({
-          sleeperRosterId: t.sleeperRosterId,
-          ownerSleeperUsername: t.ownerHandle,
-          ownerSleeperUserId: t.ownerUserId,
-          coOwnerIds: t.coOwnerIds,
-        })),
-        searchedUsername,
-        null,
-        viewerSleeperUserId,
-      )
-    : null;
+  const ownRosterId = matchViewerRoster(
+    board.teams.map((t) => ({
+      sleeperRosterId: t.sleeperRosterId,
+      ownerSleeperUsername: t.ownerHandle,
+      ownerSleeperUserId: t.ownerUserId,
+      coOwnerIds: t.coOwnerIds,
+      coOwnerUsernames: t.coOwnerUsernames,
+    })),
+    searchedUsername,
+    null,
+    viewerSleeperUserId,
+  );
+  const viewerRosterId = leagueJobs ? ownRosterId : null;
 
   return (
     <div className="mt-6 space-y-6">
@@ -436,6 +436,7 @@ async function ScheduleBody({
         weeks={board.weeks.map((w) => ({
           week: w.week,
           isFinal: w.isFinal,
+          awaitingFinal: w.awaitingFinal,
           isCurrent: w.isCurrent,
           isPlayoffWeek: w.isPlayoffWeek,
         }))}
@@ -458,7 +459,7 @@ async function ScheduleBody({
 
           {/* Where the projections would be. Opponents, records and final
               scores are all still on the board below. */}
-          {board.projectionsUnavailable && (
+          {showNoProjectionsNotice(board) && (
             <ScheduleEmpty kind="no-projections" season={season} />
           )}
 
@@ -483,10 +484,15 @@ async function ScheduleBody({
             ) : (
               <TeamSeason
                 team={selectedTeam}
+                own={selectedTeam.sleeperRosterId === ownRosterId}
                 rows={buildSeasonRows(board, selectedTeam.sleeperRosterId)}
                 sleeperLeagueId={sleeperLeagueId}
                 linkUsername={linkUsername}
                 playoffWeekStart={board.playoffWeekStart}
+                sosState={board.sosState}
+                chopped={board.chopped}
+                // The week summary above already says it for the reader's team.
+                choppedShownAbove={selectedTeam.sleeperRosterId === viewerRosterId}
                 summary={{
                   remainingSosRank: selectedTeam.sosRank,
                   remainingSosPoints: selectedTeam.sosPoints,
@@ -536,9 +542,9 @@ async function ScheduleBody({
           aria-label="Matchup insights and methodology"
           className="min-w-0 space-y-6 xl:sticky xl:top-4 xl:self-start"
         >
-          <SosPanel board={board} insightWeeks={insightWeeks} />
-          {/* No head-to-head in a chopped league, so no record to be lucky
-              about and no game to spotlight. */}
+          {/* No head-to-head in a chopped league, so no schedule to rank, no
+              record to be lucky about and no game to spotlight. */}
+          {!board.chopped && <SosPanel board={board} insightWeeks={insightWeeks} />}
           {!board.chopped && <LuckPanel board={board} insightWeeks={insightWeeks} />}
           {!board.chopped && (
             <SpotlightPanel
@@ -590,6 +596,15 @@ const getScheduleData = cache(
   },
 );
 
+const SOS_HELPER: Record<ScheduleBoard["sosState"], string> = {
+  ready: "Rank 1 is the hardest schedule left, not the easiest.",
+  "season-over":
+    "The regular season is over, so there are no games left to rank. The schedule each team played is below.",
+  "no-schedule": "Sleeper has not published the remaining games for this league yet.",
+  "not-scored":
+    "Power Pulse has not scored this league yet, so there is nothing to rank for the games left.",
+};
+
 /**
  * Strength of schedule, both directions, with the direction stated.
  *
@@ -605,39 +620,51 @@ function SosPanel({
   insightWeeks: InsightWeek[];
 }) {
   const rows = buildSosRows(board.teams, insightWeeks);
-  const ranked = [...rows].sort(
-    (a, b) => (a.remainingRank ?? Infinity) - (b.remainingRank ?? Infinity),
+  // With nothing left to rank, the table is the schedule already played.
+  const ready = board.sosState === "ready";
+  const ranked = [...rows].sort((a, b) =>
+    ready
+      ? (a.remainingRank ?? Infinity) - (b.remainingRank ?? Infinity)
+      : (a.playedRank ?? Infinity) - (b.playedRank ?? Infinity),
   );
 
   return (
     <Panel
       eyebrow="Who has it hardest"
       title="Strength of schedule"
-      helper="Rank 1 is the hardest schedule left, not the easiest."
+      helper={SOS_HELPER[board.sosState]}
     >
       {ranked.length === 0 ? (
         <p className="text-sm leading-relaxed text-ink-muted">
           No rosters stored for this league yet, so there is nothing to rank.
         </p>
+      ) : scheduleTableIsEmpty(board.sosState, ranked) ? (
+        <p className="text-sm leading-relaxed text-ink-muted">
+          No game has a final score yet, so there is no schedule to compare.
+        </p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <caption className="sr-only">
-              Every team by strength of schedule. Columns: rank, team, opponent
-              points per remaining week, and the rank of the schedule already
-              played. Rank 1 is the hardest in both columns.
+              {ready
+                ? "Every team by strength of schedule. Columns: rank, team, opponent points per remaining week, and the rank of the schedule already played. Rank 1 is the hardest in both columns."
+                : "Every team by the schedule already played. Columns: team, and the rank of that schedule. Rank 1 is the hardest."}
             </caption>
             <thead className="text-left text-xs font-semibold uppercase tracking-wide text-ink-subtle">
               <tr>
-                <th scope="col" className="py-2 pr-2">
-                  Rank
-                </th>
+                {ready && (
+                  <th scope="col" className="py-2 pr-2">
+                    Rank
+                  </th>
+                )}
                 <th scope="col" className="py-2 pr-2">
                   Team
                 </th>
-                <th scope="col" className="py-2 pr-2 text-right">
-                  Left
-                </th>
+                {ready && (
+                  <th scope="col" className="py-2 pr-2 text-right">
+                    Left
+                  </th>
+                )}
                 <th scope="col" className="py-2 text-right">
                   Played
                 </th>
@@ -646,20 +673,22 @@ function SosPanel({
             <tbody className="divide-y divide-line-soft">
               {ranked.map((row) => (
                 <tr key={row.sleeperRosterId}>
-                  <td className="py-2 pr-2 font-mono text-xs tabular-nums text-ink-muted">
-                    {row.remainingRank === null ? (
-                      // Words, not an abbreviation. The two cells beside this
-                      // one already say "Not available" and "No games", and
-                      // "n/a" is the odd one out for a reader listening to the
-                      // row: screen readers voice it as "na", as "n slash a",
-                      // or letter by letter, depending on which one is running.
-                      <span className="font-sans text-xs font-normal text-ink-subtle">
-                        No rank yet
-                      </span>
-                    ) : (
-                      row.remainingRank
-                    )}
-                  </td>
+                  {ready && (
+                    <td className="py-2 pr-2 font-mono text-xs tabular-nums text-ink-muted">
+                      {row.remainingRank === null ? (
+                        // Words, not an abbreviation. The two cells beside this
+                        // one say "No games left" and "No games", and "n/a" is
+                        // the odd one out for a reader listening to the row:
+                        // screen readers voice it as "na", as "n slash a",
+                        // or letter by letter, depending on which one is running.
+                        <span className="font-sans text-xs font-normal text-ink-subtle">
+                          No rank
+                        </span>
+                      ) : (
+                        row.remainingRank
+                      )}
+                    </td>
+                  )}
                   <th
                     scope="row"
                     className="max-w-[10rem] py-2 pr-2 text-left text-xs font-semibold text-ink"
@@ -671,24 +700,26 @@ function SosPanel({
                       </span>
                     )}
                   </th>
-                  <td className="py-2 pr-2 text-right font-mono text-xs tabular-nums text-ink">
-                    {row.remainingPoints === null ? (
-                      <span className="font-sans text-xs font-normal text-ink-subtle">
-                        Not available
-                      </span>
-                    ) : (
-                      // One visible text node, with only the missing words
-                      // sr-only inside the same element. A number drawn twice
-                      // (aria-hidden for the eye, an sr-only twin for the ear)
-                      // goes silent when a reader points at it.
-                      <span>
-                        {fmtPoints(row.remainingPoints)}
-                        <span className="sr-only">
-                          {" "}opponent points per remaining week
+                  {ready && (
+                    <td className="py-2 pr-2 text-right font-mono text-xs tabular-nums text-ink">
+                      {row.remainingPoints === null ? (
+                        <span className="font-sans text-xs font-normal text-ink-subtle">
+                          No games left
                         </span>
-                      </span>
-                    )}
-                  </td>
+                      ) : (
+                        // One visible text node, with only the missing words
+                        // sr-only inside the same element. A number drawn twice
+                        // (aria-hidden for the eye, an sr-only twin for the ear)
+                        // goes silent when a reader points at it.
+                        <span>
+                          {fmtPoints(row.remainingPoints)}
+                          <span className="sr-only">
+                            {" "}opponent points per remaining week
+                          </span>
+                        </span>
+                      )}
+                    </td>
+                  )}
                   <td className="py-2 text-right font-mono text-xs tabular-nums text-ink-muted">
                     {row.playedRank === null ? (
                       <span className="font-sans text-xs font-normal text-ink-subtle">
@@ -738,8 +769,8 @@ function LuckPanel({
     >
       {ranked.length === 0 ? (
         <p className="text-sm leading-relaxed text-ink-muted">
-          No games have been played yet, so no record has had the chance to be
-          lucky. This fills in after week 1.
+          No week has a final score yet, so no record has had the chance to be
+          lucky. This fills in once week 1 is final.
         </p>
       ) : (
         <ul role="list" className="space-y-2">
@@ -1063,6 +1094,7 @@ function resolveSelectedTeam(
       ownerSleeperUsername: t.ownerHandle,
       ownerSleeperUserId: t.ownerUserId,
       coOwnerIds: t.coOwnerIds,
+      coOwnerUsernames: t.coOwnerUsernames,
     })),
     searchedUsername,
     requested,
@@ -1101,7 +1133,10 @@ async function loadProjectedWins(
     .eq("season", season)
     .eq("roster_id", rosterRowId)
     .maybeSingle();
-  const wins = Number(data?.projected_wins);
+  // Number(null) is 0, which would print a team as winning nothing.
+  const raw = data?.projected_wins;
+  if (raw === null || raw === undefined) return null;
+  const wins = Number(raw);
   return Number.isFinite(wins) ? wins : null;
 }
 
@@ -1113,6 +1148,7 @@ function buildSeasonRows(
   return board.weeks.map((week) => ({
     week: week.week,
     isFinal: week.isFinal,
+    awaitingFinal: week.awaitingFinal,
     isCurrent: week.isCurrent,
     isPlayoffWeek: week.isPlayoffWeek,
     matchup:

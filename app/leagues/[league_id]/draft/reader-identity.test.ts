@@ -58,6 +58,19 @@ describe("ownerIdForHandle", () => {
     expect(ownerIdForHandle(candidates, "beacon")).toBe("u-1");
   });
 
+  it("gives a co-owner their own id, not the owner's", () => {
+    const shared = [
+      {
+        sleeperRosterId: 4,
+        ownerSleeperUsername: "Main",
+        ownerSleeperUserId: "u-9",
+        coOwnerIds: ["u-7", "u-8"],
+        coOwnerUsernames: [null, "Beacon"],
+      },
+    ];
+    expect(ownerIdForHandle(shared, "beacon")).toBe("u-8");
+  });
+
   it("is null when the handle owns no team in the league", () => {
     expect(ownerIdForHandle(candidates, "nobody")).toBeNull();
   });

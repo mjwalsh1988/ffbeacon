@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
+import { suspendedJson } from "@/lib/account-tracking/reader-access";
 
 /**
  * POST /api/signal/report
@@ -48,6 +49,8 @@ export async function POST(req: Request) {
   if (!user) {
     return NextResponse.json({ error: "Sign in to report content." }, { status: 401 });
   }
+  const blocked = await suspendedJson();
+  if (blocked) return blocked;
 
   let payload: {
     targetType?: unknown;

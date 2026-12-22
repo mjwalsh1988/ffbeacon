@@ -10,6 +10,7 @@ import {
   buildAskerConfirmationEmail,
   isContactMessage,
 } from "@/lib/email/guide-emails";
+import { suspendedJson } from "@/lib/account-tracking/reader-access";
 
 /**
  * POST /api/guide/submit
@@ -94,6 +95,13 @@ export async function POST(req: Request) {
   });
   if (!v.ok) {
     return NextResponse.json({ ok: false, error: v.error }, { status: 400 });
+  }
+
+  // A suspended account may not post a question. The contact forms share this
+  // route and stay open: the suspension notice sends people to them.
+  if (!isContactMessage(v.value.pageKey)) {
+    const blocked = await suspendedJson();
+    if (blocked) return blocked;
   }
 
   const admin = createAdminClient();

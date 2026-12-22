@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
+import { fetchOwnedRosters } from "@/lib/owned-rosters";
 import { resolveSleeperPlayers } from "@/lib/sleeper-player-lookup";
 
 /**
@@ -128,14 +129,15 @@ export async function loadPlayerExposure(
       ]),
     );
 
-    // owner_user_id holds the Sleeper user id verbatim (see lib/league-pulse.ts),
-    // so this finds the manager's own roster without joining league_users.
-    const { data: rosterRows } = await supabase
-      .from("rosters")
-      .select("league_id, player_ids")
-      .in("league_id", [...leagueById.keys()])
-      .eq("owner_user_id", sleeperUserId);
-    if (!rosterRows || rosterRows.length === 0) {
+    // The manager's roster in each league, owned or co-owned. A failed read
+    // throws into the catch below.
+    const rosterRows = await fetchOwnedRosters<{ player_ids: unknown }>(supabase, {
+      sleeperUserId,
+      leagueRowIds: [...leagueById.keys()],
+      columns: "player_ids",
+      label: "player exposure rosters",
+    });
+    if (rosterRows.length === 0) {
       return {
         ...EMPTY_PLAYER_EXPOSURE,
         unsyncedLeagues: sleeperLeagueIds.length,

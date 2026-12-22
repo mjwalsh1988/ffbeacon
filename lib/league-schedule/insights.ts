@@ -29,6 +29,8 @@ import type {
 export type InsightWeek = {
   week: number;
   isFinal: boolean;
+  /** Played but not stamped final: neither a result nor a game still to come. */
+  awaitingFinal?: boolean;
   /** A playoff week. Luck leaves these out: the real record it is set against is regular season only. */
   isPlayoffWeek?: boolean;
   matchups: ScheduleMatchup[];
@@ -220,7 +222,7 @@ function stretchCandidates(
   size: number,
 ): StretchCandidate[] {
   if (size < 1) return [];
-  const remaining = weeks.filter((w) => !w.isFinal);
+  const remaining = weeks.filter((w) => !w.isFinal && !w.awaitingFinal);
 
   const entries = remaining.map((week) => {
     const pair = sidesFor(week.matchups, rosterId);

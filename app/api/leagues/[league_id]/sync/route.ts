@@ -5,6 +5,7 @@ import {
   LEAGUE_SYNC_COOLDOWN_SECONDS,
   syncLeagueOnDemand,
 } from "@/lib/league-on-demand-sync";
+import { suspendedJson } from "@/lib/account-tracking/reader-access";
 
 /**
  * POST /api/leagues/[league_id]/sync
@@ -51,6 +52,11 @@ export async function POST(
     return NextResponse.json({ error: "Invalid request" }, { status: 403 });
   }
 
+  // Public: a guest passes. A suspended session is refused before any read,
+  // claim or sync.
+  const blocked = await suspendedJson();
+  if (blocked) return blocked;
+
   // Refuses rather than guesses when it cannot attribute the caller (a missing
   // IP salt in production is the only realistic cause). Failing closed here is
   // the point: an unattributable caller with no key would otherwise get an
@@ -70,6 +76,7 @@ export async function POST(
     createAdminClient(),
     sleeperLeagueId,
     actorKey,
+    { calculateIfMissing: true },
   );
 
   if (outcome.ok) {

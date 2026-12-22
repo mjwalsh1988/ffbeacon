@@ -24,9 +24,15 @@ function clientWith(rows: Row[]) {
 const weekly = [{ week: 5, mean: 110, sigma: 20 }];
 
 describe("cachedWeeklySource", () => {
-  it("reads the source after the last colon", () => {
+  it("reads the source segment wherever it sits", () => {
     expect(cachedWeeklySource("pulse-7:abc123:ffbeacon")).toBe("ffbeacon");
     expect(cachedWeeklySource("pulse-7:sleeper")).toBe("sleeper");
+  });
+
+  it("reads rows that carry a league fingerprint and a projection stamp", () => {
+    expect(cachedWeeklySource("pp-12:sleeper:9rxynt@mxynk4a4")).toBe("sleeper");
+    expect(cachedWeeklySource("pp-12+1kzzpvz:sleeper:msqeos@mxynk4a4")).toBe("sleeper");
+    expect(cachedWeeklySource("pp-12:ffbeacon@mxynk4a4")).toBe("ffbeacon");
   });
 
   it("returns null for a row written before the source was folded in", () => {
@@ -54,5 +60,47 @@ describe("readCachedWeekly", () => {
     expect([...out.weekly.keys()].sort()).toEqual([1, 2, 3]);
     expect(out.mismatchedSource).toBe(0);
     expect(out.weekly.get(1)?.get(5)).toEqual({ mean: 110, sigma: 20 });
+  });
+});
+
+describe("readCachedWeekly freshness", () => {
+  const current = {
+    version: "pp-12:sleeper:abc",
+    currentWeek: 8,
+    rostersChangedAt: null as string | null,
+  };
+  const row = (id: number, patch: Record<string, unknown> = {}) => ({
+    roster_id: String(id),
+    weekly,
+    model_version: current.version,
+    generated_at: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
+    through_week: 7,
+    rosters: { sleeper_roster_id: id },
+    ...patch,
+  });
+  const read = (rows: Row[], patch: Partial<typeof current> = {}) =>
+    readCachedWeekly(clientWith(rows), "league", 2026, "sleeper", { ...current, ...patch });
+
+  it("uses a current row", async () => {
+    const out = await read([row(1)]);
+    expect([...out.weekly.keys()]).toEqual([1]);
+    expect(out.outOfDate).toBe(0);
+  });
+
+  it("leaves out an old row, an old version and a row behind the week", async () => {
+    const old = new Date(Date.now() - 21 * 24 * 60 * 60 * 1000).toISOString();
+    const out = await read([
+      row(1, { generated_at: old }),
+      row(2, { model_version: "pp-11:sleeper:abc" }),
+      row(3, { through_week: 5 }),
+    ]);
+    expect(out.weekly.size).toBe(0);
+    expect(out.outOfDate).toBe(3);
+    expect(out.mismatchedSource).toBe(0);
+  });
+
+  it("leaves out a row built before the rosters changed", async () => {
+    const out = await read([row(1)], { rostersChangedAt: new Date().toISOString() });
+    expect(out.outOfDate).toBe(1);
   });
 });

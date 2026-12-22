@@ -73,7 +73,7 @@ function SaveLeague({
   barEnabled: boolean;
   variant: "block" | "icon";
 }) {
-  const { saved, busy, message, warm, toggle } = useBookmarkTarget({
+  const { saved, busy, message, failed, dismissFailure, warm, toggle } = useBookmarkTarget({
     // Already canonical: no `?username=`, no `?name=`. Those two describe who
     // is looking rather than which page this is, so a bookmark carrying one
     // would pin somebody else's handle forever.
@@ -96,6 +96,7 @@ function SaveLeague({
         onClick={() => void toggle()}
         onPointerEnter={warm}
         onFocus={warm}
+        onBlur={dismissFailure}
         onTouchStart={warm}
         // `aria-disabled`, never `disabled`: this is the control holding focus
         // when the write starts, and a disabled element loses focus to `body`
@@ -121,7 +122,12 @@ function SaveLeague({
             wherever there is room for words. */}
         {variant === "block" ? (saved ? "Bookmarked" : "Bookmark this league") : null}
       </button>
-      <span role="status" aria-live="polite" className="sr-only">
+      {/* A failure is shown as well as announced. */}
+      <span
+        role="status"
+        aria-live="polite"
+        className={failed ? "mt-2 block text-left text-xs text-signal-danger" : "sr-only"}
+      >
         {message}
       </span>
     </>

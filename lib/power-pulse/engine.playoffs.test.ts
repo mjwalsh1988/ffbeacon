@@ -63,6 +63,60 @@ describe("the playoff mode", () => {
     expect(byId.get(4)!.projectedLosses).toBe(2);
   });
 
+  it("gives no team a strength of schedule once no game is left", () => {
+    const out = computePowerPulse(playoffInput());
+    for (const team of out) {
+      expect(team.sosPoints).toBeNull();
+      expect(team.sosRank).toBeNull();
+      expect(team.drivers.some((d) => d.detail.startsWith("Opponents average"))).toBe(false);
+    }
+  });
+
+  it("does not grade a bracket game as the schedule left", () => {
+    const input = playoffInput();
+    input.schedule = [
+      {
+        week: 15,
+        opponents: new Map([
+          [3, 4],
+          [4, 3],
+        ]),
+        isFinal: false,
+      },
+    ];
+    const out = computePowerPulse(input);
+    // The preview still shows the game.
+    expect(out.find((t) => t.sleeperRosterId === 3)!.weekly[0].opponentRosterId).toBe(4);
+    for (const team of out) {
+      expect(team.sosPoints).toBeNull();
+      expect(team.sosRank).toBeNull();
+      expect(team.drivers.some((d) => d.detail.startsWith("Opponents average"))).toBe(false);
+    }
+  });
+
+  it("leaves an opponent with nothing projected out of the schedule average", () => {
+    const input = fixturePowerPulseInput();
+    const first = computePowerPulse(input).find((t) => t.sleeperRosterId === 1)!;
+    const opponentId = first.weekly.find((w) => w.opponentRosterId !== null)!.opponentRosterId!;
+    const empty = new Set(input.rosters.find((r) => r.sleeperRosterId === opponentId)!.playerSleeperIds);
+    const emptyIds = new Set(
+      [...input.players].filter(([sleeperId]) => empty.has(sleeperId)).map(([, p]) => p.playerId),
+    );
+    input.projections = input.projections.filter((p) => !emptyIds.has(p.playerId));
+
+    const out = computePowerPulse(input);
+    const team = out.find((t) => t.sleeperRosterId === 1)!;
+    const meanOf = (id: number, week: number) =>
+      out.find((t) => t.sleeperRosterId === id)!.weekly.find((w) => w.week === week)!.mean;
+    const projected = team.weekly
+      .filter((w) => w.opponentRosterId !== null)
+      .map((w) => meanOf(w.opponentRosterId!, w.week));
+    expect(projected).toContain(0);
+    const counted = projected.filter((m) => m > 0);
+    if (counted.length === 0) expect(team.sosPoints).toBeNull();
+    else expect(team.sosPoints).toBeCloseTo(counted.reduce((a, b) => a + b, 0) / counted.length, 1);
+  });
+
   it("reads the real champion and final order once the title game is played", () => {
     const out = computePowerPulse(
       playoffInput([{ m: 1, r: 1, p: 1, t1: 4, t2: 3, w: 3, l: 4 }]),

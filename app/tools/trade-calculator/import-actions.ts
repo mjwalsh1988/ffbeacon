@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient, createAdminClient } from "@/lib/supabase/server";
+import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 import { SITE } from "@/lib/site";
 import type { Database } from "@/lib/database.types";
 import {
@@ -158,6 +159,8 @@ async function sleeperUserIdFor(
  * imports with the user's saved identity but does not prove account ownership.
  */
 export async function listImportLeagues(): Promise<ListLeaguesResult> {
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
   const admin = createAdminClient();
   const settings = await loadSignalCheckSettings(admin);
   if (!settings.enabled || !settings.sleeperImportsEnabled) {
@@ -275,6 +278,8 @@ export async function listLeagueTrades(
   if (!/^[0-9]{1,32}$/.test(sleeperLeagueId)) {
     return { ok: false, error: "Invalid league id." };
   }
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
   const admin = createAdminClient();
   const settings = await loadSignalCheckSettings(admin);
   if (!settings.enabled || !settings.sleeperImportsEnabled) {
@@ -419,6 +424,8 @@ export async function importAndAnalyze(args: {
     return { ok: false, error: "Invalid league or trade id." };
   }
 
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
   const admin = createAdminClient();
   const settings = await loadSignalCheckSettings(admin);
   if (!settings.enabled || !settings.sleeperImportsEnabled) {

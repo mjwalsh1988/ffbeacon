@@ -1,3 +1,4 @@
+import { TeamStandingState } from "@/components/team-standing-state";
 import {
   TeamStatusBadge,
   TeamStatusPending,
@@ -137,6 +138,10 @@ export function LeagueKey({
             <KeyCard
               badge={<TeamStatusPending size="sm" />}
               blurb="Never loaded. Press Sync on the row to calculate it."
+            />
+            <KeyCard
+              badge={<TeamStandingState size="sm" label="No projection yet" />}
+              blurb="Synced, with no projection to show. The tag says why, such as chopped, season over or not calculated yet. A Sync button shows where it can help."
             />
           </dl>
         </Section>

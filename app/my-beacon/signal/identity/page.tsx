@@ -1,3 +1,4 @@
+import { suspendedPage } from "@/lib/account-tracking/reader-access";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -13,6 +14,9 @@ export const metadata: Metadata = { title: "Identity | My Signal" };
 const BUCKET = "signal-media";
 
 export default async function SignalIdentityPage() {
+  const blocked = await suspendedPage();
+  if (blocked) return blocked;
+
   const supabase = await createClient();
   const {
     data: { user },

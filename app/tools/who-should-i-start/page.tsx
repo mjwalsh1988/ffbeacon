@@ -28,7 +28,6 @@ import type { MetricSide } from "@/lib/breakdown/metrics";
 import { loadLeagueMode, type LeagueModeResult } from "@/lib/breakdown/league-mode";
 import { loadPowerPulseSettings } from "@/lib/power-pulse/settings";
 import { idpEnabledFrom } from "@/lib/power-pulse/default-settings";
-import { IDP_PRESET_LABEL } from "@/lib/idp/scoring-presets";
 import { findPlayerTrades } from "@/lib/player-trades";
 import { resolveFormatSlug, resolveSourceSlug } from "@/lib/preferences";
 import {
@@ -39,7 +38,7 @@ import {
   reconcileFormatWithSource,
 } from "@/lib/source";
 import { FormatFallbackBanner } from "@/components/format-fallback-banner";
-import { currentNflSeason, type SleeperLeague } from "@/lib/sleeper";
+import { currentNflSeason } from "@/lib/sleeper";
 import { resolveHandleGate } from "@/lib/sleeper-handle/resolve";
 import { formatEastern } from "@/lib/datetime";
 import { serializeJsonLd, webApplicationJsonLd } from "@/lib/json-ld";
@@ -50,6 +49,7 @@ import {
   boardSide,
   getsPickerChip,
   loadStartSitBoard,
+  resolveBoardScoring,
   unadjustedPositionsFrom,
   type StartSitSide,
   normalizeStartSitSlugs,
@@ -57,6 +57,7 @@ import {
   remainingWeeksFrom,
   resolveBoardWeek,
 } from "@/lib/start-sit/load";
+import type { ScoringSettings } from "@/lib/league-scoring";
 import { computeStartSit } from "@/lib/start-sit/engine";
 import { clampStartCount } from "@/lib/start-sit/rank";
 import { resolveProjectionSourceForWindow } from "@/lib/projections/source";
@@ -109,6 +110,7 @@ import {
   buildBoardUrl,
   parseRawPlayerEntries,
   firstParamValue,
+  requestedLeague,
   type StartSitSearchParams,
 } from "./page-helpers";
 import { startSitLeagueBarAction } from "./league-bar-action";
@@ -117,12 +119,11 @@ import { LeagueBar } from "@/components/cockpit/league-bar";
 import { RememberLeagueSlot } from "@/components/cockpit/remember-league-slot";
 import { gateViewer } from "@/lib/sleeper-handle/types";
 import { matchViewerRoster } from "@/lib/league-viewer";
-import { resolveLeagueContext } from "@/lib/league-format-resolution";
 import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
-import { pickStartSitValueInputs } from "@/lib/start-sit-league-values";
+import { loadStartSitLeagueInputs } from "./league-inputs";
 import { DecisionValuesNotice } from "@/components/decision-values-notice";
 import { ClosestMatchNote } from "@/components/faab/closest-match-note";
-import { SLEEPER_ID_PATTERN } from "@/lib/breakdown/league-mode";
+import { LeagueScoringNote } from "./league-scoring-note";
 
 export const dynamic = "force-dynamic";
 
@@ -278,6 +279,12 @@ async function resolveStartSitEntries(
   return { slugs, players, defenderSlugs, side };
 }
 
+/** One league lookup per request: the metadata and the page body both need it. */
+const loadLeagueInputsOnce = cache(
+  (leagueId: string | null, formatSlug: string, sourceSlug: string | null) =>
+    loadStartSitLeagueInputs(createAdminClient(), leagueId, { formatSlug, sourceSlug }),
+);
+
 /* ------------------------------------------------------------------ */
 /* Metadata                                                             */
 /* ------------------------------------------------------------------ */
@@ -307,6 +314,13 @@ export async function generateMetadata({
         getActiveFormats(supabase),
       ]);
     if (slugs.length >= MIN_START_SIT_PLAYERS) {
+      // With a league in the address the image is priced and scored as the
+      // page is (see the page body).
+      const { found, failed, valueInputs } = await loadLeagueInputsOnce(
+        requestedLeague(params)?.leagueId ?? null,
+        formatResolution.slug,
+        sourceResolution.slug,
+      );
       imagePath = buildStartSitOgImagePath({
         slugs,
         start: clampStartCount(parseStartCountParam(params.start), slugs.length),
@@ -316,10 +330,12 @@ export async function generateMetadata({
         format: reconcileFormatWithSource(
           registry,
           activeFormats,
-          sourceResolution.slug,
-          formatResolution.slug,
+          valueInputs.sourceSlug,
+          valueInputs.formatSlug,
         ).formatSlug,
-        source: sourceResolution.slug,
+        source: valueInputs.sourceSlug,
+        // A failed read keeps the league: the image route reads it again.
+        league: found || failed ? requestedLeague(params)?.leagueId : undefined,
       });
     }
   }
@@ -394,33 +410,15 @@ export default async function WhoShouldIStartPage({
   // pair is replaced first: the league's own format and FF Beacon values. The
   // header's format and source, and ?format= and ?source=, are ignored for
   // pricing. Stored league row only: no Sleeper request.
-  const leagueIdParam = firstParamValue(params.league);
-  const rosterIdParam = Number(firstParamValue(params.roster));
-  const leagueRequested =
-    Boolean(leagueIdParam) &&
-    SLEEPER_ID_PATTERN.test(leagueIdParam ?? "") &&
-    Number.isInteger(rosterIdParam) &&
-    rosterIdParam > 0;
-  const leagueRow =
-    leagueRequested && leagueIdParam
-      ? (
-          await admin
-            .from("leagues")
-            .select("id, metadata")
-            .eq("sleeper_league_id", leagueIdParam)
-            .maybeSingle()
-        ).data
-      : null;
-  const leagueContext = leagueRow
-    ? await resolveLeagueContext(admin, leagueRow.metadata as unknown as SleeperLeague, FFBEACON_SOURCE_SLUG)
-    : null;
-  const valueInputs = pickStartSitValueInputs({
-    league: leagueContext
-      ? { coverage: leagueContext.coverage, formatSlug: leagueContext.formatSlug }
-      : null,
-    headerFormatSlug: formatResolution.slug,
-    readerSourceSlug: sourceResolution.slug,
-  });
+  const league = requestedLeague(params);
+  const { found, failed, leagueContext, leagueScoring, valueInputs } = await loadLeagueInputsOnce(
+    league?.leagueId ?? null,
+    formatResolution.slug,
+    sourceResolution.slug,
+  );
+  // Carried into the shared link and image when the league's row was found, and
+  // when it could not be read: an unknown league is dropped, a failed read is not.
+  const shareLeague = found || failed ? league : null;
   const leagueForced = valueInputs.leagueForced;
   const pricingSourceSlug = valueInputs.sourceSlug;
   const readerSourceName =
@@ -626,9 +624,15 @@ export default async function WhoShouldIStartPage({
                 basePath={TOOL_PATH}
                 initialPlayers={initialPlayers}
                 initialStart={initialStart}
-                // On a defensive board every point is in the IDP scoring, not
-                // the reader's format, so the chip says that.
-                formatDisplay={boardSideOfBall === "defense" ? IDP_PRESET_LABEL.idp123 : formatDisplay}
+                // The chip names the scoring the cards are in: the league's own,
+                // the IDP scoring on a defensive board, else the format.
+                formatDisplay={
+                  resolveBoardScoring({
+                    defensive: boardSideOfBall === "defense",
+                    format: engineFormat,
+                    leagueScoring,
+                  }).scoringLabel
+                }
                 sourceDisplay={sourceDisplay}
               />
               <WeekSelect currentWeek={clock.currentWeek} weeks={remainingWeeks} />
@@ -646,6 +650,10 @@ export default async function WhoShouldIStartPage({
                         ? { formatSlug, sourceSlug: pricingSourceSlug }
                         : null
                     }
+                    leagueScoring={leagueScoring}
+                    shareLeague={shareLeague}
+                    leagueReadFailed={failed}
+                    leagueFormatHeld={leagueContext?.coverage !== "none"}
                     pulseSettings={pulseSettings}
                     basePath={TOOL_PATH}
                   />
@@ -785,6 +793,10 @@ async function BoardSection({
   breakdownSlugs,
   params,
   leagueValues,
+  leagueScoring,
+  shareLeague,
+  leagueReadFailed,
+  leagueFormatHeld,
   pulseSettings,
   basePath,
 }: {
@@ -795,6 +807,14 @@ async function BoardSection({
   params: StartSitSearchParams;
   /** League mode: the pair that prices the board, in place of ?format= and ?source=. Null otherwise. */
   leagueValues: { formatSlug: string; sourceSlug: string } | null;
+  /** The connected league's scoring_settings. Scores every projected point on the page. Null with no league. */
+  leagueScoring: ScoringSettings | null;
+  /** The league and roster the copied link and image carry, so they score the same way. */
+  shareLeague: { leagueId: string; rosterId: number | null } | null;
+  /** The league's row could not be read, so the points are not in its scoring. */
+  leagueReadFailed: boolean;
+  /** False when we hold no format close to the league's own. */
+  leagueFormatHeld: boolean;
   pulseSettings: Awaited<ReturnType<typeof loadPowerPulseSettings>>;
   basePath: string;
 }) {
@@ -810,12 +830,15 @@ async function BoardSection({
       sourceParam: leagueValues?.sourceSlug ?? params.source,
       allowDefenders: idpEnabledFrom(pulseSettings),
       unadjustedPositions: unadjustedPositionsFrom(pulseSettings.opponent.positionReliability),
+      leagueScoring,
+      pulseSettings,
     }),
     breakdownSlugs.length >= MIN_START_SIT_PLAYERS
       ? loadBreakdown(supabase, breakdownSlugs, {
           formatParam: leagueValues?.formatSlug ?? firstParamValue(params.format),
           sourceParam: leagueValues?.sourceSlug ?? firstParamValue(params.source),
           pulseSettings,
+          leagueScoring,
         })
       : Promise.resolve({ ok: false as const, missing: [] as string[] }),
   ]);
@@ -1064,14 +1087,34 @@ async function BoardSection({
         verdict={verdict}
         market={market}
         recentForm={recentForm}
+        league={shareLeague}
         basePath={basePath}
       />
       {board.side === "defense" && board.candidates.length >= MIN_START_SIT_PLAYERS && (
         <p className="text-sm leading-relaxed text-ink-muted">
-          Defensive players are scored here under the {board.scoringLabel}, not under your format, so a
-          league with its own IDP scoring will see different totals. The comparison tabs and the league
-          view cover offensive players only.
+          {board.usesLeagueScoring ? (
+            <>
+              Defensive players are scored here under this league&apos;s IDP scoring. The comparison
+              tabs and the league view cover offensive players only.
+            </>
+          ) : (
+            <>
+              Defensive players are scored here under the {board.scoringLabel}, not under your format,
+              so a league with its own IDP scoring will see different totals. The comparison tabs and
+              the league view cover offensive players only.
+            </>
+          )}
         </p>
+      )}
+      {board.candidates.length >= MIN_START_SIT_PLAYERS && (
+        <LeagueScoringNote
+          side={board.side}
+          usesLeagueScoring={board.usesLeagueScoring}
+          readFailed={leagueReadFailed}
+          formatHeld={leagueFormatHeld}
+          formatDisplay={board.format.display}
+          scoringLabel={board.scoringLabel}
+        />
       )}
       {tabsContent}
     </div>

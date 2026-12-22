@@ -714,6 +714,7 @@ export default async function WaiverWirePage({
 
             <HotClaims
               claims={board.hotClaims}
+              week={week}
               window={board.assumptions.claimWeeks}
               marketName={board.assumptions.marketName}
             />

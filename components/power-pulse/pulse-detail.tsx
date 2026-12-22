@@ -176,7 +176,11 @@ export function PulseDetail({
               hint={
                 team.sosRank !== null
                   ? `Opponents average ${num(team.sosPoints)} per week, ${ordinal(team.sosRank)} toughest.`
-                  : "No remaining schedule to grade."
+                  : phase === "complete"
+                    ? "No regular season games left. This score is the final record."
+                    : phase === "playoffs"
+                      ? "No regular season games left. This score is the record so far."
+                      : "No remaining schedule to grade."
               }
             />
           )}

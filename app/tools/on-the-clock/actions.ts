@@ -19,6 +19,7 @@
  * allows, and can assert nothing.
  */
 
+import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { leagueReaderSignedIn } from "@/lib/league-reader";
 import {
@@ -157,6 +158,8 @@ export async function analyzeDraftTrade(raw: unknown): Promise<AnalyzeDraftTrade
   if (!(await leagueReaderSignedIn())) {
     return { ok: false, error: "Sign in to use On The Clock.", code: "signed-out" };
   }
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
 
   // Metered after the free checks and before any database read. Same bucket
   // as the public builder, so the draft room is not a second budget for the

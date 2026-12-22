@@ -118,10 +118,15 @@ export function tradeLeagueKindOf(
  * season in front of the reader rather than assuming they have given up on it.
  *
  * Outside dynasty there is no choice and the reason says what the league is.
+ *
+ * `seasonDone`: the team has no games left (the league is complete, or the
+ * team is out of the bracket or missed it). A dynasty team then opens on
+ * Rebuild, since Compete rejects any deal with no lineup gain.
  */
 export function inferStrategy(
   kind: TradeLeagueKind,
   statusKey: TeamStatusKey | null,
+  seasonDone = false,
 ): { strategy: TradeStrategy; reason: string } {
   if (kind === "chopped") {
     return {
@@ -133,6 +138,12 @@ export function inferStrategy(
     return {
       strategy: "contender",
       reason: "One-season league: deals are ranked on projected wins.",
+    };
+  }
+  if (seasonDone) {
+    return {
+      strategy: "value",
+      reason: "Your games are done for this season, so deals are ranked on value.",
     };
   }
   switch (statusKey) {

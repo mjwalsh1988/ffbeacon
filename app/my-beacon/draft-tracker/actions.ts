@@ -30,6 +30,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 import { getActiveFormats } from "@/lib/source";
 import {
   clampTeamCount,
@@ -67,12 +68,17 @@ type Session = {
   userId: string;
 };
 
-async function requireSession(): Promise<Session | null> {
+type Refused = { ok: false; error: string };
+
+/** Null when signed out; a refusal to hand straight back when suspended. */
+async function requireSession(): Promise<Session | Refused | null> {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return null;
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
   return { supabase, userId: user.id };
 }
 
@@ -116,6 +122,7 @@ export async function createTracker(input: {
 }): Promise<ActionResult> {
   const session = await requireSession();
   if (!session) return { ok: false, error: "Sign in to start a draft." };
+  if ("ok" in session) return session;
 
   const name = (input.name ?? "").trim().slice(0, 80) || "My draft";
   if (!isDraftOrder(input.orderBy)) {
@@ -184,6 +191,7 @@ export async function recordPick(
 ): Promise<ActionResult> {
   const session = await requireSession();
   if (!session) return { ok: false, error: "Sign in to track a draft." };
+  if ("ok" in session) return session;
 
   const tracker = await ownedTracker(session, trackerId);
   if (!tracker) return { ok: false, error: "That draft is not yours to change." };
@@ -218,6 +226,7 @@ export async function recordPick(
 export async function undoPick(trackerId: string, playerId: string): Promise<ActionResult> {
   const session = await requireSession();
   if (!session) return { ok: false, error: "Sign in to track a draft." };
+  if ("ok" in session) return session;
 
   const tracker = await ownedTracker(session, trackerId);
   if (!tracker) return { ok: false, error: "That draft is not yours to change." };
@@ -245,6 +254,7 @@ export async function reassignPick(
 ): Promise<ActionResult> {
   const session = await requireSession();
   if (!session) return { ok: false, error: "Sign in to track a draft." };
+  if ("ok" in session) return session;
 
   const tracker = await ownedTracker(session, trackerId);
   if (!tracker) return { ok: false, error: "That draft is not yours to change." };
@@ -274,6 +284,7 @@ export async function setTrackerOrder(
 ): Promise<ActionResult> {
   const session = await requireSession();
   if (!session) return { ok: false, error: "Sign in to track a draft." };
+  if ("ok" in session) return session;
   if (!isDraftOrder(orderBy)) return { ok: false, error: GENERIC_FAILURE };
 
   const tracker = await ownedTracker(session, trackerId);
@@ -300,6 +311,7 @@ export async function renameTracker(input: {
 }): Promise<ActionResult> {
   const session = await requireSession();
   if (!session) return { ok: false, error: "Sign in to track a draft." };
+  if ("ok" in session) return session;
 
   const tracker = await ownedTracker(session, input.trackerId);
   if (!tracker) return { ok: false, error: "That draft is not yours to change." };
@@ -339,6 +351,7 @@ export async function setTrackerStatus(
 ): Promise<ActionResult> {
   const session = await requireSession();
   if (!session) return { ok: false, error: "Sign in to track a draft." };
+  if ("ok" in session) return session;
   if (status !== "active" && status !== "complete") {
     return { ok: false, error: GENERIC_FAILURE };
   }
@@ -364,6 +377,7 @@ export async function setTrackerStatus(
 export async function clearPicks(trackerId: string): Promise<ActionResult> {
   const session = await requireSession();
   if (!session) return { ok: false, error: "Sign in to track a draft." };
+  if ("ok" in session) return session;
 
   const tracker = await ownedTracker(session, trackerId);
   if (!tracker) return { ok: false, error: "That draft is not yours to change." };
@@ -385,6 +399,7 @@ export async function clearPicks(trackerId: string): Promise<ActionResult> {
 export async function deleteTracker(trackerId: string): Promise<ActionResult> {
   const session = await requireSession();
   if (!session) return { ok: false, error: "Sign in to track a draft." };
+  if ("ok" in session) return session;
 
   const tracker = await ownedTracker(session, trackerId);
   if (!tracker) return { ok: false, error: "That draft is not yours to delete." };

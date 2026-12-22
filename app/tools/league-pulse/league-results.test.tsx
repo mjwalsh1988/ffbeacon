@@ -334,3 +334,61 @@ describe("LeagueResults table link to a draft room", () => {
     expect(html).not.toContain("draft room");
   });
 });
+
+describe("LeagueResults with a standing state", () => {
+  const chopped = {
+  sleeperLeagueId: "101",
+  sleeperRosterId: 1,
+  status: null,
+  state: { kind: "chopped" as const, week: 12 },
+  projectedSeed: null,
+  rankedTeamCount: null,
+  valueRank: null,
+  totalValue: null,
+  valueIsExact: false,
+};
+  const one = leagues.slice(0, 1);
+  const render = (variant: "public" | "dashboard", props: Record<string, unknown>) =>
+    renderToStaticMarkup(
+      <LeagueResults variant={variant} leagues={one} season="2026" sleeperUsername={null} {...props} />,
+    );
+
+  it("says the state, with no Sync button and no talk of one", () => {
+    for (const variant of ["public", "dashboard"] as const) {
+      const html = render(variant, { teamStatuses: { "101": chopped } });
+      expect(html).toContain("Chopped in week 12</span>");
+      expect(html).toContain('aria-label="Chopped in week 12. Your team was chopped');
+      expect(html).not.toContain("Use the Sync button");
+      expect(html).not.toContain("Sync Dynasty In Season");
+    }
+  });
+
+  it("keeps the Sync button where a sync can help", () => {
+    for (const [kind, label] of [
+      ["no-projection", "Not calculated yet"],
+      ["no-team", "No team in this league"],
+    ] as const) {
+      for (const variant of ["public", "dashboard"] as const) {
+        const html = render(variant, {
+          teamStatuses: { "101": { ...chopped, state: { kind } } },
+        });
+        expect(html).toContain(`${label}</span>`);
+        expect(html).toContain("Sync Dynasty In Season");
+      }
+    }
+  });
+
+  it("says the standing is unavailable after a failed read", () => {
+    const html = render("public", { teamStatusesFailed: true });
+    expect(html).toContain("Standing unavailable</span>");
+    expect(html).not.toContain("Use the Sync button");
+    expect(html).not.toContain("Sync Dynasty In Season");
+  });
+
+  it("still offers Sync for a league never synced", () => {
+    const html = render("public", {});
+    expect(html).toContain("Not yet synced</span>");
+    expect(html).toContain("Use the Sync button");
+    expect(html).toContain("Sync Dynasty In Season");
+  });
+});

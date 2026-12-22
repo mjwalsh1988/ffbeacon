@@ -31,9 +31,14 @@ export interface MatchupPick {
   reason: string;
 }
 
-/** Only games with two teams in them. A bye has nothing to preview. */
+/**
+ * Only games with two teams in them. A bye has nothing to preview, and neither
+ * does a pairing that still holds a team chopped out of the league.
+ */
 function playable(week: ScheduleWeekView): ScheduleMatchup[] {
-  return week.matchups.filter((m) => m.away !== null);
+  return week.matchups.filter(
+    (m) => m.away !== null && m.home.outWeek == null && m.away.outWeek == null,
+  );
 }
 
 /**

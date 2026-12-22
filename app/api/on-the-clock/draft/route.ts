@@ -7,6 +7,7 @@ import { isValidDraftId } from "@/lib/on-the-clock/validation";
 import { syncWindows } from "@/lib/on-the-clock/sync-windows";
 import { getTrustedClientIp } from "@/lib/client-ip";
 import { leagueReaderSignedIn } from "@/lib/league-reader";
+import { suspendedJson } from "@/lib/account-tracking/reader-access";
 
 export const dynamic = "force-dynamic";
 
@@ -59,6 +60,8 @@ export async function GET(req: Request) {
   if (!(await leagueReaderSignedIn())) {
     return json({ error: "Sign in to use On The Clock." }, 401);
   }
+  const blocked = await suspendedJson();
+  if (blocked) return blocked;
 
   const admin = createAdminClient();
   const settings = await loadOnTheClockSettings(admin);

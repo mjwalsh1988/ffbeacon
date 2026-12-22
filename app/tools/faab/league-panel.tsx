@@ -57,6 +57,7 @@ import {
   preferredLeagueInList,
 } from "./league-pick";
 import { PlayerCombobox, type FaabPlayer } from "@/components/faab/player-combobox";
+import type { ReservedFreeAgent } from "@/lib/faab/free-agents";
 import type {
   GoalKey,
   LeagueFaabReport,
@@ -205,6 +206,10 @@ export function LeaguePanel({
   // cannot bid on.
   const [freeAgents, setFreeAgents] = useState<FaabPlayer[] | null>(null);
   const [rosteredCount, setRosteredCount] = useState(0);
+  const [reserve, setReserve] = useState<{
+    onReserve: ReservedFreeAgent[];
+    week: number | null;
+  }>({ onReserve: [], week: null });
   const [leaguePositions, setLeaguePositions] = useState<string[]>([]);
   const [valueBoard, setValueBoard] = useState<FreeAgentsValueBoard | null>(null);
   const [freeAgentError, setFreeAgentError] = useState<string | null>(null);
@@ -375,6 +380,7 @@ export function LeaguePanel({
     setFreeAgents(null);
     setFreeAgentError(null);
     setValueBoard(null);
+    setReserve({ onReserve: [], week: null });
     setPlayer(null);
     setQuery("");
     setSyncingLeague(false);
@@ -456,6 +462,7 @@ export function LeaguePanel({
       setRosteredCount(result.rostered);
       setLeaguePositions(result.positions);
       setValueBoard(result.valueBoard);
+      setReserve({ onReserve: result.onReserve, week: result.week });
       // The league is stored now, so a pending press can be remembered.
       if (rememberPressedRef.current === committedLeagueId) {
         rememberPressedRef.current = null;
@@ -906,6 +913,8 @@ export function LeaguePanel({
                         setQuery(p ? p.name : "");
                       }}
                       formatName={formatName}
+                      onReserve={reserve.onReserve}
+                      week={reserve.week}
                       label="Free agent you are bidding on"
                       helpText={`${freeAgents.length} free agents, in the positions this league starts (${leaguePositions.join(", ")}). ${rosteredCount} ranked players are already owned.`}
                     />

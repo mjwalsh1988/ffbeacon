@@ -163,6 +163,7 @@ export function WaiverBoardPanel({
       <WaiverPlayerCard
         key={row.playerId}
         row={row}
+        week={board.week}
         index={i + 1}
         isPast={isPast}
         claimWeeks={board.assumptions.claimWeeks}

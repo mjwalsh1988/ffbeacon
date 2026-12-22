@@ -4,9 +4,10 @@ import type { SleeperViewer } from "@/lib/sleeper-handle/types";
 import { matchViewerRoster, type ViewerCandidate } from "@/lib/league-viewer";
 
 /**
- * The Sleeper user id behind a saved handle that has none stored: the owner of
- * the roster the handle matches in this league, through `matchViewerRoster`,
- * the one rule every league page uses. Null when the handle owns no team here.
+ * The Sleeper user id behind a saved handle that has none stored: the id of the
+ * owner or co-owner whose name the handle matches in this league, through
+ * `matchViewerRoster`, the one rule every league page uses. Null when the handle
+ * owns no team here.
  */
 export function ownerIdForHandle(
   candidates: readonly ViewerCandidate[],
@@ -14,7 +15,13 @@ export function ownerIdForHandle(
 ): string | null {
   const rosterId = matchViewerRoster(candidates, username, null, null);
   if (rosterId == null) return null;
-  return candidates.find((c) => c.sleeperRosterId === rosterId)?.ownerSleeperUserId ?? null;
+  const team = candidates.find((c) => c.sleeperRosterId === rosterId);
+  if (!team) return null;
+  const needle = username.trim().toLowerCase();
+  const named = (name: string | null) => (name ?? "").trim().toLowerCase() === needle;
+  if (named(team.ownerSleeperUsername)) return team.ownerSleeperUserId;
+  const index = (team.coOwnerUsernames ?? []).findIndex(named);
+  return team.coOwnerIds[index] ?? null;
 }
 
 /**

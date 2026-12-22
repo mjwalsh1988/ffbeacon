@@ -7,6 +7,7 @@ import {
 } from "@/lib/ranking-boards";
 import { searchFantasyPlayers, type SearchPool } from "@/lib/player-search";
 import { IDP_POSITIONS } from "@/lib/site";
+import { suspendedJson } from "@/lib/account-tracking/reader-access";
 
 /**
  * GET /api/players/search?q=&position=&limit=
@@ -46,6 +47,8 @@ export async function GET(req: Request) {
       { status: 401 },
     );
   }
+  const blocked = await suspendedJson();
+  if (blocked) return blocked;
 
   const url = new URL(req.url);
   // Strip everything that isn't a letter, number, space, apostrophe, hyphen,

@@ -24,6 +24,12 @@ const { loadSavedMock, ensureIdMock } = vi.hoisted(() => ({
   ensureIdMock: vi.fn(),
 }));
 
+// An active reader: suspension has its own tests (suspended-routes.test.ts).
+vi.mock("@/lib/account-tracking/reader-access", () => ({
+  readerAccess: async () => ({ state: "active", userId: "u1" }),
+  suspendedRefusal: async () => null,
+  suspendedJson: async () => null,
+}));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: createAdminClientMock,
   createClient: async () => ({}),

@@ -1,3 +1,4 @@
+import { suspendedPage } from "@/lib/account-tracking/reader-access";
 import type { Metadata } from "next";
 import { readBookmarks } from "@/lib/bookmarks/load";
 import { getNavViewer } from "@/lib/nav-viewer";
@@ -25,6 +26,9 @@ export const metadata: Metadata = {
  * cannot do that.
  */
 export default async function BookmarksPage() {
+  const blocked = await suspendedPage();
+  if (blocked) return blocked;
+
   const [bookmarks, viewer] = await Promise.all([
     readBookmarks(),
     getNavViewer(),

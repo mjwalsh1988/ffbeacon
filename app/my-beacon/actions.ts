@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 import { parseSleeperLeagueSettings } from "@/lib/sleeper-league-settings";
 import { writeSleeperLeagueSettings } from "@/lib/sleeper-league-settings-write";
 
@@ -22,6 +23,8 @@ export async function setFeaturedLeague(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Not signed in" };
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
 
   // Light-touch validation, Sleeper league IDs are numeric strings.
   if (
@@ -55,6 +58,8 @@ export async function setLeagueShownOnProfile(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Not signed in" };
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
 
   if (!/^[a-zA-Z0-9_-]{1,64}$/.test(sleeperLeagueId)) {
     return { ok: false, error: "Invalid league id" };

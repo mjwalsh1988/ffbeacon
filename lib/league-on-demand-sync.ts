@@ -5,6 +5,7 @@ import {
   pulseLeagueCore,
   pulseLeagueDerived,
 } from "@/lib/league-pulse";
+import { withinRetryBackoff } from "@/lib/league-power-pulse";
 
 /**
  * Sync one league on demand, from wherever the reader happens to be.
@@ -126,7 +127,8 @@ export async function refreshStaleLeagues(
       const sleeperLeagueId = stale[next];
       next += 1;
       try {
-        const core = await pulseLeagueCore(admin, sleeperLeagueId);
+        // A finished league can still trade, and the caller prices its rosters.
+        const core = await pulseLeagueCore(admin, sleeperLeagueId, { resyncSettled: true });
         if (!core.ok) {
           failed += 1;
           continue;
@@ -165,10 +167,40 @@ function temporaryFailure(): LeagueSyncOutcome {
   };
 }
 
+/**
+ * Whether a stored league may still be owed a Power Pulse run. 'ok' has one and
+ * 'settled' has its answer. No status means it was never attempted (a footprint
+ * sync stores rosters without it). 'error' and 'skipped' are owed once the
+ * model's own retry window has passed: inside it the run would calculate
+ * nothing, after paying for the whole derived pass.
+ */
+function powerPulseIsOwed(row: {
+  power_pulse_status?: string | null;
+  power_pulse_attempted_at?: string | null;
+  last_pulsed_at: string | null;
+}): boolean {
+  const status = row.power_pulse_status;
+  if (status === "ok" || status === "settled") return false;
+  if (status === "error" || status === "skipped") {
+    return !withinRetryBackoff({
+      power_pulse_status: status,
+      power_pulse_detail: null,
+      power_pulse_attempted_at: row.power_pulse_attempted_at ?? null,
+      last_pulsed_at: row.last_pulsed_at,
+    });
+  }
+  return true;
+}
+
 export async function syncLeagueOnDemand(
   admin: ServiceClient,
   sleeperLeagueId: string,
   actorKey: string,
+  options: {
+    /** The Sync button: a fresh copy with no projection still gets one. Tools
+     *  that only read rosters leave this off and never pay the cooldown. */
+    calculateIfMissing?: boolean;
+  } = {},
 ): Promise<LeagueSyncOutcome> {
   // A league synced inside the last hour is answered without the claim. The
   // pulse below would make no Sleeper call for it anyway, and charging the slot
@@ -177,11 +209,21 @@ export async function syncLeagueOnDemand(
   // which is how a league synced once used to be priced off day-old rosters.
   const { data: stored } = await admin
     .from("leagues")
-    .select("last_pulsed_at, pulse_status, frozen_at")
+    .select(
+      "id, last_pulsed_at, pulse_status, frozen_at, power_pulse_status, power_pulse_attempted_at",
+    )
     .eq("sleeper_league_id", sleeperLeagueId)
     .maybeSingle();
   // A frozen past season is a stored snapshot and is never synced again.
-  if (stored?.frozen_at || isLeaguePulseFresh(stored)) return { ok: true, cached: true };
+  if (stored?.frozen_at) return { ok: true, cached: true };
+  // Set when the stored copy is fresh and only the calculation is missing.
+  let calculateOnly: string | null = null;
+  if (stored && isLeaguePulseFresh(stored)) {
+    if (!options.calculateIfMissing || !powerPulseIsOwed(stored)) {
+      return { ok: true, cached: true };
+    }
+    calculateOnly = stored.id;
+  }
 
   const { data: claim, error: claimErr } = await admin.rpc(
     "try_claim_league_sync" as never,
@@ -222,9 +264,15 @@ export async function syncLeagueOnDemand(
   }
 
   try {
+    if (calculateOnly) {
+      await pulseLeagueDerived(admin, calculateOnly, { resynced: false });
+      return { ok: true, cached: true };
+    }
+
     // Exactly what the deep view does, in the same order. Core first, so a
     // league Sleeper does not know about fails before any derived work starts.
-    const core = await pulseLeagueCore(admin, sleeperLeagueId);
+    // resyncSettled: the reader asked for this league, finished or not.
+    const core = await pulseLeagueCore(admin, sleeperLeagueId, { resyncSettled: true });
     if (!core.ok) {
       // Only Sleeper saying "no such league" is a not-found. A timeout, a
       // throttle or our own failed write says nothing about the league, and

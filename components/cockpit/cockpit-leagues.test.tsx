@@ -155,6 +155,58 @@ describe("CockpitLeagues", () => {
     });
   });
 
+  describe("the week on each row", () => {
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.mocked(loadSeasonScheduleCached).mockClear();
+    });
+
+    /** Weeks 1 to 16 of 2026, week 15 ending Monday Dec 21. */
+    const fifteenth = Date.parse("2026-12-22T01:15:00Z");
+    const kickoffs = Object.fromEntries(
+      Array.from({ length: 16 }, (_, i) => [
+        `${i + 1}|KC`,
+        new Date(fifteenth + (i + 1 - 15) * 7 * 86400000).toISOString(),
+      ]),
+    );
+    const late = result({
+      leagues: [
+        { ...league, settings: { leg: 15, playoff_week_start: 16 } },
+      ] as unknown as MemberLeagues["leagues"],
+    });
+    const propsOf = (html: string) =>
+      JSON.parse(
+        unescape(html).replace(/^<div[^>]*>/, "").replace(/<\/div>$/, ""),
+      );
+
+    it("is the kickoff calendar's, not the league's late one", async () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-12-22T15:00:00Z"));
+      vi.mocked(loadSeasonScheduleCached).mockResolvedValueOnce({
+        kickoffs,
+        weeksCovered: [],
+      });
+      const props = propsOf(await leaguesHtml(late));
+      expect(props.phaseLabels).toEqual({ "900": "Week 16" });
+      expect(props.playoffFlags).toEqual({ "900": true });
+    });
+
+    it("is the league's own when the schedule read fails", async () => {
+      vi.mocked(loadSeasonScheduleCached).mockRejectedValueOnce(new Error("no"));
+      const props = propsOf(await leaguesHtml(late));
+      expect(props.leagues).toHaveLength(1);
+      expect(props.phaseLabels).toEqual({ "900": "Week 15" });
+    });
+
+    it("reads the schedule once for the rows and the attention list", async () => {
+      layout.cockpit = { attentionList: true };
+      await leaguesHtml(result());
+      layout.cockpit = {};
+      expect(loadSeasonScheduleCached).toHaveBeenCalledTimes(1);
+      expect(loadSeasonScheduleCached).toHaveBeenCalledWith(2026);
+    });
+  });
+
   it("hands the league table the leagues that are in their playoffs", async () => {
     const html = await leaguesHtml(
       result({
@@ -270,11 +322,10 @@ describe("the attention list above the league table", () => {
     vi.mocked(loadSeasonScheduleCached).mockClear();
   });
 
-  it("is absent with the switch off, and reads no schedule", async () => {
+  it("is absent with the switch off", async () => {
     // One league has no stored standing, so it would be listed with it on.
     const html = await leaguesHtml(oneUnchecked);
     expect(html).toMatch(TABLE_ONLY);
-    expect(loadSeasonScheduleCached).not.toHaveBeenCalled();
   });
 
   it("leaves the area exactly as before when on with nothing to say", async () => {

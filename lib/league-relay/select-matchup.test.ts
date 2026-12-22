@@ -153,3 +153,17 @@ describe("recapKeyPart", () => {
     expect(recapKeyPart(game(1, side(7), side(3)))).toBe(recapKeyPart(game(1, side(3), side(7))));
   });
 });
+
+describe("pickMatchups with a chopped team", () => {
+  it("does not write about a pairing that holds one", () => {
+    const week = {
+      week: 13,
+      isFinal: false,
+      isCurrent: true,
+      isPlayoffWeek: false,
+      matchups: [game(1, side(1, { outWeek: 12 }), side(2)), game(2, side(3), side(4))],
+    };
+    const picks = pickMatchups(week, 4, { headline: true, undercard: true });
+    expect(picks.map((p) => p.matchup.matchupId)).toEqual([2]);
+  });
+});

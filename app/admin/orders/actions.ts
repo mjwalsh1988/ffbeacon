@@ -8,6 +8,7 @@ import { bustMemo } from "@/lib/memo-ttl";
 import { createAdminClient } from "@/lib/supabase/server";
 import { loadSleeperHandleForUser } from "@/lib/sleeper-handle/resolve";
 import { loadRosters } from "@/lib/power-pulse/load";
+import { fetchOwnedRosters } from "@/lib/owned-rosters";
 import { buildTeamReviewContext, readLeagueRow } from "@/lib/commerce/context";
 import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
 import { couponInputSchema, saveCoupon } from "@/lib/commerce/coupons";
@@ -865,9 +866,21 @@ export async function loadLeagueTeamsAction(
   }
   const rosters = await loadRosters(admin, league.id);
   const handle = isUuid(customerUserId) ? await loadSleeperHandleForUser(admin, customerUserId) : null;
-  const matched = handle?.sleeperUserId
-    ? (rosters.find((r) => r.ownerUserId === handle.sleeperUserId)?.sleeperRosterId ?? null)
-    : null;
+  // Owned or co-owned. This only preselects a team, so a failed read leaves the
+  // list in place with nothing chosen.
+  let matched: number | null = null;
+  if (handle?.sleeperUserId) {
+    try {
+      const own = await fetchOwnedRosters(admin, {
+        sleeperUserId: handle.sleeperUserId,
+        leagueRowIds: [league.id],
+        label: "order form team",
+      });
+      matched = own[0]?.sleeper_roster_id ?? null;
+    } catch {
+      console.error(`[admin/orders] team preselect read failed for league row ${league.id}`);
+    }
+  }
   return {
     ok: true,
     leagueName: league.name,

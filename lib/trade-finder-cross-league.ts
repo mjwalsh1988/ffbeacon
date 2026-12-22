@@ -34,7 +34,7 @@ import {
   type TradeQualityConfig,
 } from "@/lib/trade-quality";
 import { findTrades } from "@/lib/trade-finder/engine";
-import { loadTradeFinderLeague } from "@/lib/trade-finder-data";
+import { loadTradeFinderLeague, type KickoffCache } from "@/lib/trade-finder-data";
 import { loadTendencyContext } from "@/lib/trade-finder-tendency-context";
 import type { TradeStrategy, TradeSuggestion } from "@/lib/trade-finder/types";
 
@@ -150,6 +150,8 @@ export async function findCrossLeagueTrade(
      * tests, which then read exactly what they seeded.
      */
     refreshWindow?: (sleeperLeagueIds: string[]) => Promise<unknown>;
+    /** The request's kickoff calendars, when the caller loads leagues too. */
+    kickoffs?: KickoffCache;
   },
 ): Promise<CrossLeagueResult> {
   const ids = params.sleeperLeagueIds.slice(0, MAX_CROSS_LEAGUES);
@@ -181,6 +183,8 @@ export async function findCrossLeagueTrade(
 
   if (params.refreshWindow) await params.refreshWindow(window);
 
+  const kickoffs: KickoffCache = params.kickoffs ?? new Map();
+
   // The window is loaded in parallel. Sequentially it would be the sum of every
   // league's read time, which on a portfolio of the size this is built for is
   // the difference between a button that answers and a button that hangs. The
@@ -191,6 +195,7 @@ export async function findCrossLeagueTrade(
         sleeperLeagueId,
         sourceSlug: params.sourceSlug,
         identity: { sleeperUserId: params.sleeperUserId },
+        kickoffs,
       }).catch(() => null),
     ),
   );
@@ -206,6 +211,9 @@ export async function findCrossLeagueTrade(
       unreadable += 1;
       continue;
     }
+    // A finished season, a passed deadline or a chopped team: nothing to suggest,
+    // and not a league that failed to read.
+    if (league.seasonGate && league.seasonGate.state !== "open") continue;
 
     const stored = params.excludeByLeague.get(sleeperLeagueId) ?? [];
     // Same tendency read the league page and the single-league Search action
@@ -226,7 +234,10 @@ export async function findCrossLeagueTrade(
       isDynasty: league.isDynasty,
       leagueKind: league.leagueKind,
       allowPicks: league.allowPicks,
-      strategy: params.strategy,
+      // With no choice made, a dynasty team whose games are done is ranked on
+      // value, the same opening mode its own league page uses.
+      strategy:
+        params.strategy ?? (league.isDynasty && league.seasonDone ? "value" : undefined),
       targetPlayerIds: [],
       offerPlayerIds: [],
       excludeKeys: [...stored, ...sessionExcluded],

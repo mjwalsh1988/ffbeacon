@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
 import {
   claimSignalCheckRunSlot,
@@ -151,6 +152,10 @@ export async function runLeagueSignalCheck(
   const parsed = inputSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, error: UNREADABLE_TRADE_MESSAGE };
   const input = parsed.data;
+
+  // A guest passes: this only refuses a signed-in, suspended account.
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
 
   try {
     if (!(await claimLeagueEntrySlot())) return { ok: false, error: SLOW_DOWN_MESSAGE };

@@ -372,9 +372,23 @@ function warView(curve: PositionCurve): WarView {
 // ---------------------------------------------------------------------------
 
 const loadCachedWeeklyMock = vi.fn(async () => defaultCachedWeekly());
+let outOfDateRows = 0;
+const readCachedWeeklySpy = vi.fn();
 vi.mock("@/lib/trade-impact/load", () => ({
   loadCachedWeekly: (...args: unknown[]) =>
     loadCachedWeeklyMock(...(args as [])),
+  readCachedWeekly: async (...args: unknown[]) => {
+    readCachedWeeklySpy(...args);
+    return {
+      weekly: await loadCachedWeeklyMock(),
+      mismatchedSource: 0,
+      outOfDate: outOfDateRows,
+    };
+  },
+  readRostersChangedAt: async () => null,
+}));
+vi.mock("@/lib/league-power-pulse", () => ({
+  resolvePowerPulseCacheVersion: async () => "current-version",
 }));
 
 const loadPositionalWarViewMock = vi.fn(async () => warView(CURVE_QB_DEFAULT));
@@ -789,6 +803,28 @@ describe("runUpgradeWhatIf", () => {
       rosterId: 1,
     });
     expect(outcome).toEqual({ ok: false, reason: "no-baseline" });
+  });
+
+  it("withholds the figures when a team's cached row is out of date", async () => {
+    outOfDateRows = 1;
+    loadCachedWeeklyMock.mockImplementation(async () => {
+      const partial = defaultCachedWeekly();
+      partial.delete(4);
+      return partial;
+    });
+    const { runUpgradeWhatIf } = await loadModule();
+    const outcome = await runUpgradeWhatIf(fakeSupabase, {
+      sleeperLeagueId: SLEEPER_LEAGUE_ID,
+      position: "QB",
+      rosterId: 1,
+    });
+    outOfDateRows = 0;
+    expect(outcome).toEqual({ ok: false, reason: "out-of-date" });
+    expect(readCachedWeeklySpy.mock.lastCall?.[4]).toEqual({
+      version: "current-version",
+      currentWeek: CURRENT_WEEK,
+      rostersChangedAt: null,
+    });
   });
 
   it("surfaces a null simulateWithReplacements as unavailable, never as zero", async () => {

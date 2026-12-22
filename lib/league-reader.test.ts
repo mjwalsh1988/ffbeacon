@@ -11,6 +11,9 @@ const m = vi.hoisted(() => ({
   suspended: false,
   sync: vi.fn(),
   leagueJobs: true,
+  /** What the leagues select answers. An Error is thrown. */
+  row: null as unknown,
+  reads: 0,
 }));
 
 vi.mock("server-only", () => ({}));
@@ -19,7 +22,7 @@ vi.mock("next/server", async (original) => ({
   after: () => {},
 }));
 vi.mock("@/lib/account-tracking/suspension", () => ({
-  isLeagueAccessSuspended: async () => m.suspended,
+  isAccountSuspended: async () => m.suspended,
 }));
 vi.mock("@/lib/league-read-cache", () => ({ allowLeagueReadCache: () => {} }));
 vi.mock("@/lib/supabase/server", () => {
@@ -30,7 +33,11 @@ vi.mock("@/lib/supabase/server", () => {
     from: () => ({
       select: () => ({
         eq: () => ({
-          maybeSingle: async () => ({ data: { name: "Stored League" } }),
+          maybeSingle: async () => {
+            m.reads += 1;
+            if (m.row instanceof Error) throw m.row;
+            return { data: m.row };
+          },
         }),
       }),
     }),
@@ -46,16 +53,49 @@ vi.mock("@/lib/site-layout/settings", () => ({
 }));
 
 import { generateMetadata } from "@/app/leagues/[league_id]/waivers/page";
+import { storedLeagueForMetadata } from "@/lib/league-reader";
 
 const metadata = () => generateMetadata({ params: Promise.resolve({ league_id: "123" }) });
 
-m.sync.mockResolvedValue({ ok: true, cached: true, league: { name: "Synced League" } });
+const STORED = { id: "row-1", name: "Stored League", season: 2026, settings: { type: 2 } };
+m.row = STORED;
 
 afterEach(() => {
   m.userId = null;
   m.suspended = false;
   m.leagueJobs = true;
+  m.row = STORED;
+  m.reads = 0;
   m.sync.mockClear();
+});
+
+describe("storedLeagueForMetadata", () => {
+  it("gives the stored row, with one read and no sync", async () => {
+    expect(await storedLeagueForMetadata("123")).toEqual(STORED);
+    expect(m.reads).toBe(1);
+    expect(m.sync).not.toHaveBeenCalled();
+  });
+
+  it("is null when we hold no row", async () => {
+    m.row = null;
+
+    expect(await storedLeagueForMetadata("123")).toBeNull();
+    expect(m.sync).not.toHaveBeenCalled();
+  });
+
+  it("is null when the read fails", async () => {
+    m.row = new Error("database away");
+
+    expect(await storedLeagueForMetadata("123")).toBeNull();
+    expect(m.sync).not.toHaveBeenCalled();
+  });
+
+  it("reads nothing for an id that is not an id", async () => {
+    for (const id of ["", "abc", "12;drop", "1".repeat(33)]) {
+      expect(await storedLeagueForMetadata(id)).toBeNull();
+    }
+    expect(m.reads).toBe(0);
+  });
 });
 
 describe("locked league page metadata", () => {
@@ -84,11 +124,23 @@ describe("locked league page metadata", () => {
     expect(m.sync).not.toHaveBeenCalled();
   });
 
-  it("syncs and builds the page's own metadata for any other signed-in reader", async () => {
+  it("builds the page's own metadata from the stored row, with no sync", async () => {
     m.userId = "user-1";
     const result = await metadata();
 
-    expect(result.title).toBe("Synced League Waivers");
-    expect(m.sync).toHaveBeenCalledTimes(1);
+    expect(result.title).toBe("Stored League Waivers");
+    expect(result.description).not.toContain("Sign in");
+    expect(m.sync).not.toHaveBeenCalled();
+  });
+
+  it("uses a plain title for a league we hold no row for", async () => {
+    m.userId = "user-1";
+    m.row = null;
+
+    expect(await metadata()).toEqual({
+      title: "Waivers",
+      robots: { index: false, follow: true },
+    });
+    expect(m.sync).not.toHaveBeenCalled();
   });
 });

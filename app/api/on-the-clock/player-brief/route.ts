@@ -3,6 +3,7 @@ import { leagueReaderSignedIn } from "@/lib/league-reader";
 import { createAdminClient } from "@/lib/supabase/server";
 import { loadOnTheClockSettings } from "@/lib/on-the-clock/settings";
 import { loadPlayerBriefs, MAX_BRIEF_PLAYERS } from "@/lib/on-the-clock/player-brief";
+import { suspendedJson } from "@/lib/account-tracking/reader-access";
 
 export const dynamic = "force-dynamic";
 
@@ -75,6 +76,8 @@ export async function GET(req: Request) {
   if (!(await leagueReaderSignedIn())) {
     return json({ error: "Sign in to use On The Clock." }, 401);
   }
+  const blocked = await suspendedJson();
+  if (blocked) return blocked;
 
   const admin = createAdminClient();
   const settings = await loadOnTheClockSettings(admin);

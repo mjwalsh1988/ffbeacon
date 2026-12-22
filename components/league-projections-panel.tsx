@@ -134,9 +134,10 @@ export function LeagueProjectionsPanel({
             <p className="mt-4 border-t border-line pt-3 text-sm leading-normal text-ink-muted">
               {unrankedCount} more{" "}
               {unrankedCount === 1 ? "league has" : "leagues have"} no
-              projection yet, usually because nobody has synced{" "}
-              {unrankedCount === 1 ? "it" : "them"} or the schedule is not out.
-              They appear here once they are calculated.
+              projection. The season may be over, your team may be out,
+              the draft may not be done, or nobody has synced{" "}
+              {unrankedCount === 1 ? "it" : "them"} yet. Each league&apos;s
+              row says which.
             </p>
           )}
         </>

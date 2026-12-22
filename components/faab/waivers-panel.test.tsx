@@ -306,6 +306,20 @@ describe("Also free in", () => {
     expect(html).toContain("Checked 200 of your 231 other leagues.");
   });
 
+  it("speaks and lists the same text for a league told apart by its record", () => {
+    const name = "Dynasty League (12 teams, your record 9-19)";
+    const result = {
+      ok: true as const,
+      free: [{ sleeperLeagueId: "1", name: "Dynasty League", detail: "12 teams, your record 9-19" }],
+      checked: 1,
+    };
+    expect(alsoFreeSentence(result, "Some Runner")).toContain(`${name}.`);
+    const html = renderToStaticMarkup(
+      createElement(AlsoFreeAnswer, { state: { status: "done", result }, playerName: "Some Runner" }),
+    );
+    expect(html).toContain(`<li>${name}</li>`);
+  });
+
   it("shows a failure in words, not as an answer", () => {
     const html = renderToStaticMarkup(
       createElement(AlsoFreeAnswer, {
@@ -315,5 +329,23 @@ describe("Also free in", () => {
     );
     expect(html).toContain("No luck.");
     expect(html).not.toContain("not free");
+  });
+});
+
+describe("status words on a listed free agent", () => {
+  it("says why a reserve player in the table is there", () => {
+    const player = { ...list(false).players[0], injury_status: "IR" };
+    const html = renderToStaticMarkup(
+      createElement(WaiversFreeAgentTable, {
+        players: [player],
+        week: 16,
+        headlines: {},
+        failedId: null,
+        alsoFree: {},
+        pricing: false,
+        onPrice: () => {},
+      }),
+    );
+    expect(html).toContain("On injured reserve, projected to play in week 16");
   });
 });

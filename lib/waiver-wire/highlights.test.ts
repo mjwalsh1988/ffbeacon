@@ -10,6 +10,7 @@ function row(over: Partial<BoardRow> = {}): BoardRow {
     name: "Test Player",
     position: "RB",
     team: "NYG",
+    injuryStatus: null,
     overallRank: 150,
     positionRank: 40,
     value: null,

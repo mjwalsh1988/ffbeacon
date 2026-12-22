@@ -40,6 +40,7 @@ import type { RelayLeague, RelayTeam, Writeup, WriteupField } from "./types";
 import { fitPollAnswer } from "./limits";
 import { TRADE_CLOSERS, TRADE_TAKES, gradeFromScore, take, type Grade } from "./takes";
 import { tradeTeamLines } from "./trade-commentary";
+import { lineupChangeLabel } from "@/lib/trade-finder/points-label";
 import {
   EVEN_LINES,
   TRADE_OPENERS,
@@ -242,8 +243,8 @@ function buildFields(
       const rows: string[] = [];
       if (team.lineupBefore !== null && team.lineupAfter !== null) {
         rows.push(
-          `Lineup/wk: ${team.lineupBefore.toFixed(1)} to ${team.lineupAfter.toFixed(1)} (${signed(
-            team.lineupDelta ?? 0,
+          `Lineup/wk: ${team.lineupBefore.toFixed(1)} to ${team.lineupAfter.toFixed(1)} (${lineupChangeLabel(
+            team.lineupDelta,
           )})`,
         );
       }
@@ -389,7 +390,9 @@ export function buildTradeWriteup(input: TradeWriteupInput): Writeup | null {
           ? "This league's projections are being rebuilt on a new source, so the odds are not modeled yet."
           : impact.gaps.simulationCause === "not-built"
             ? "Projections for every team are not built yet, so the odds are not modeled yet."
-            : "No regular-season games are left, so the odds are not modeled.",
+            : impact.gaps.simulationCause === "out-of-date"
+              ? "This league's projections are out of date, so the odds are not modeled yet."
+              : "No regular-season games are left, so the odds are not modeled.",
       );
     }
     caveats.push(...impact.caveats);

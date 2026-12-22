@@ -308,6 +308,8 @@ function Card({
             key={row.key}
             row={row}
             hasAway={card.away !== null}
+            homeOut={card.home.outWeek !== null}
+            awayOut={card.away !== null && card.away.outWeek !== null}
             photos={photos}
           />
         ))}
@@ -491,7 +493,7 @@ function TeamBlock({
             color: side.leading ? OG_COLORS.onLamp : INK,
           }}
         >
-          {fmt(side.total)}
+          {side.outWeek === null ? fmt(side.total) : "Chopped"}
         </p>
         <p
           style={{
@@ -501,8 +503,9 @@ function TeamBlock({
             margin: "8px 0 0 0",
           }}
         >
-          {basis.toLowerCase()}
-          {side.projected === null ? "" : `, projected ${fmt(side.projected)}`}
+          {side.outWeek === null
+            ? `${basis.toLowerCase()}${side.projected === null ? "" : `, projected ${fmt(side.projected)}`}`
+            : `in week ${side.outWeek}`}
         </p>
       </div>
     </div>
@@ -631,9 +634,12 @@ function WinChance({ home, away }: { home: ShareCardSide; away: ShareCardSide })
  * image tells a reader which of the two they are looking at.
  */
 function MarginStrip({ card }: { card: ShareCard }) {
-  const text = card.margin
-    ? `${clip(card.margin.teamName, 24)} ahead by ${card.margin.points.toFixed(1)}`
-    : "Level, with nothing between the two totals";
+  const out = [card.home, card.away].find((side) => side !== null && side.outWeek !== null);
+  const text = out
+    ? `${clip(out.teamName, 24)} was chopped in week ${out.outWeek}`
+    : card.margin
+      ? `${clip(card.margin.teamName, 24)} ahead by ${card.margin.points.toFixed(1)}`
+      : "Level, with nothing between the two totals";
 
   return (
     <div
@@ -656,10 +662,15 @@ function MarginStrip({ card }: { card: ShareCard }) {
 function Row({
   row,
   hasAway,
+  homeOut,
+  awayOut,
   photos,
 }: {
   row: ShareCardRow;
   hasAway: boolean;
+  /** A chopped side draws nothing: its half is not a set of empty slots. */
+  homeOut: boolean;
+  awayOut: boolean;
   photos: Map<string, string>;
 }) {
   const color = GROUP_COLOR[row.group] ?? INK_MUTED;
@@ -673,7 +684,11 @@ function Row({
         borderTop: `1px solid ${OG_COLORS.ink}`,
       }}
     >
-      <PlayerSide cell={row.home} align="left" accent={INK} photos={photos} />
+      {homeOut ? (
+        <div style={{ display: "flex", flex: 1 }} />
+      ) : (
+        <PlayerSide cell={row.home} align="left" accent={INK} photos={photos} />
+      )}
       <div
         style={{
           display: "flex",
@@ -690,7 +705,7 @@ function Row({
           {row.slotLabel}
         </p>
       </div>
-      {hasAway ? (
+      {hasAway && !awayOut ? (
         <PlayerSide cell={row.away} align="right" accent={INK_MUTED} photos={photos} />
       ) : (
         <div style={{ display: "flex", flex: 1 }} />

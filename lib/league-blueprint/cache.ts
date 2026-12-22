@@ -7,9 +7,10 @@
  * (players, starters, reserve, taxi, picks), the generated_at of every cache the build
  * reads (power rankings for this format and source, Power Pulse, Positional
  * WAR, the Manager Ledger), the newest market signal for this format and
- * source, the Power Pulse week, the settings version and the model version.
+ * source, the Power Pulse week, the settings version, the model version and,
+ * once trades are closed for this roster, the season gate's sentence.
  *
- * THE WARM PATH IS SIX SMALL QUERIES AND NO ENGINE. Every read here is a
+ * THE WARM PATH IS SEVEN SMALL QUERIES AND NO ENGINE. Every read here is a
  * single-row select or a limit-1 ordered read on an indexed column, the same
  * split lib/league-positional-war.ts makes between its staleness gate and its
  * compute. Building the view to learn that nothing changed is what this file
@@ -21,6 +22,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/database.types";
 import type { JsonColumn } from "@/lib/json-column";
 import { latestSignalComputedAt } from "@/lib/market-signals/read";
+import { liveWeekFromKickoffs, loadLastKickoffByWeek } from "@/lib/nfl-week";
+import { getNflState, type SleeperLeague } from "@/lib/sleeper";
+import { leagueTradeGate } from "@/lib/trade-finder/league-gate";
+import { tradeGateCopy } from "@/lib/trade-finder/season-gate";
 import { BLUEPRINT_MODEL_VERSION, type BlueprintView } from "./types";
 
 type Client = SupabaseClient<Database>;
@@ -42,6 +47,11 @@ export type FingerprintInput = {
   throughWeek: number | null;
   settingsVersion: number;
   modelVersion: number;
+  /**
+   * "open", or the sentence saying why no deal is suggested. It moves with the
+   * clock alone (a trade deadline passing), which no other input does.
+   */
+  tradeGate: string;
 };
 
 /** Pure: sha1 of the inputs in a fixed order, player ids sorted. */
@@ -57,6 +67,8 @@ export function buildFingerprint(input: FingerprintInput): string {
     input.throughWeek,
     input.settingsVersion,
     input.modelVersion,
+    // Left out while open, so a stored view of an open league still matches.
+    ...(input.tradeGate === "open" ? [] : [input.tradeGate]),
   ]);
   return createHash("sha1").update(payload).digest("hex");
 }
@@ -97,6 +109,8 @@ export type RosterShapeRow = {
   draft_pick_assets: Json | null;
   /** Sleeper's raw starters (rosters.metadata->starters), "0" kept for an empty slot. */
   starters: Json | null;
+  /** rosters.metadata->settings->eliminated, for the season gate only. */
+  eliminated?: unknown;
 };
 
 /**
@@ -128,7 +142,8 @@ function must<T extends { error: { message: string } | null }>(res: T, what: str
 }
 
 /**
- * The small reads behind the fingerprint. No engine, no Sleeper call. A read
+ * The small reads behind the fingerprint. No engine, and no Sleeper call unless
+ * the stored game calendar cannot say which week it is. A read
  * error throws: a fingerprint built on a failed read could match a stored view
  * that no longer describes the league.
  */
@@ -141,13 +156,17 @@ export async function loadFingerprintInput(
     formatConfigId: string;
     source: string;
     settingsVersion: number;
+    /** What the season gate reads off the stored league. */
+    league: { status: string | null; metadata: unknown };
+    isDynasty: boolean;
+    now: Date;
   },
 ): Promise<FingerprintInput> {
   const seasonNum = Number(args.season);
-  const [rosters, rankings, pulse, war, ledger, signalsAt] = await Promise.all([
+  const [rosters, rankings, pulse, war, ledger, signalsAt, kickoffs] = await Promise.all([
     admin
       .from("rosters")
-      .select("sleeper_roster_id, player_ids, reserve_ids, taxi_ids, draft_pick_assets, starters:metadata->starters")
+      .select("sleeper_roster_id, player_ids, reserve_ids, taxi_ids, draft_pick_assets, starters:metadata->starters, eliminated:metadata->settings->eliminated")
       .eq("league_id", args.leagueRowId)
       .order("sleeper_roster_id", { ascending: true }),
     admin
@@ -180,6 +199,7 @@ export async function loadFingerprintInput(
       .order("generated_at", { ascending: false })
       .limit(1),
     latestSignalComputedAt(admin, args.formatConfigId, args.source),
+    loadLastKickoffByWeek(admin, seasonNum),
   ]);
   must(rosters, "rosters");
   must(rankings, "league_power_rankings_cache");
@@ -189,6 +209,18 @@ export async function loadFingerprintInput(
   const rosterRows = (rosters.data ?? []) as unknown as RosterShapeRow[];
   const mine = rosterRows.find((r) => r.sleeper_roster_id === args.rosterId) ?? null;
   const p = first(pulse.data);
+  const sleeperLeague = (args.league.metadata ?? {}) as SleeperLeague;
+  // The same week the trade finder gates on: the stored calendar, then Sleeper.
+  const week =
+    liveWeekFromKickoffs(kickoffs, args.now.getTime()) ?? Number((await getNflState())?.week ?? 0);
+  const { gate } = leagueTradeGate({
+    sleeperLeague,
+    status: args.league.status,
+    isDynasty: args.isDynasty,
+    rosters: rosterRows.map((r) => ({ sleeperRosterId: r.sleeper_roster_id, eliminated: r.eliminated })),
+    myRosterId: args.rosterId,
+    week,
+  });
   return {
     playerIds: asIds(mine?.player_ids),
     rostersHash: hashRosters(rosterRows),
@@ -200,6 +232,7 @@ export async function loadFingerprintInput(
     throughWeek: p?.through_week ?? null,
     settingsVersion: args.settingsVersion,
     modelVersion: BLUEPRINT_MODEL_VERSION,
+    tradeGate: tradeGateCopy(gate)?.body ?? "open",
   };
 }
 

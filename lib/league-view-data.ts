@@ -83,6 +83,8 @@ export type TeamCardData = {
   ownerSleeperUserId: string | null;
   /** rosters.co_owners: the Sleeper user ids sharing this roster. */
   coOwnerIds: string[];
+  /** league_users.display_name for each co-owner, in the order of coOwnerIds. */
+  coOwnerUsernames?: (string | null)[];
   ownerDisplayName: string | null;
   /** Sleeper avatar id (the raw string Sleeper returns; build the URL as
    * `https://sleepercdn.com/avatars/{id}`). null when the user has no avatar set. */
@@ -289,13 +291,15 @@ export async function loadLeagueTeamCards(
     }
 
     const cache = cacheByRoster.get(r.id) ?? null;
+    const coOwnerIds = asStringArray(r.co_owners);
     out.push({
       rosterRowId: r.id,
       sleeperRosterId: r.sleeper_roster_id,
       teamName,
       ownerSleeperUsername: user?.display_name ?? null,
       ownerSleeperUserId: r.owner_user_id ?? null,
-      coOwnerIds: asStringArray(r.co_owners),
+      coOwnerIds,
+      coOwnerUsernames: coOwnerIds.map((id) => usersById.get(id)?.display_name ?? null),
       ownerDisplayName,
       ownerAvatarId: user?.avatar ?? null,
       record: {

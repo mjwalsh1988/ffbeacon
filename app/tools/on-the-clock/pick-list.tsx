@@ -21,6 +21,7 @@ import {
   describePickValue,
   pickValueDelta,
 } from "@/lib/on-the-clock/adp";
+import { isMyPick } from "@/lib/on-the-clock/my-pick";
 import { positionColorKey, POSITION_ROW } from "@/lib/on-the-clock/position-colors";
 import { isDefender } from "@/lib/site";
 import { EmptyCard } from "./states";
@@ -36,6 +37,8 @@ export function PickList({
   draft,
   teamNameByRosterId,
   connectedUserId,
+  connectedUserRosterId,
+  connectedUserSlot,
   adpBySleeperId = {},
   adpThreshold = 6,
 }: {
@@ -45,6 +48,9 @@ export function PickList({
   /** roster_id -> owner username (Sleeper display_name). */
   teamNameByRosterId: Record<number, string>;
   connectedUserId: string;
+  /** The reader's roster, owned or co-owned. null when undetected. */
+  connectedUserRosterId: number | null;
+  connectedUserSlot: number;
   /** Sleeper player id -> ADP, for the value-vs-ADP column. */
   adpBySleeperId?: Record<string, number>;
   /** Neutral band (picks) before a pick is called good value / reach. */
@@ -95,7 +101,7 @@ export function PickList({
         <tbody>
           {ordered.map((p) => {
             const pickInRound = teams ? ((p.pickNo - 1) % teams) + 1 : p.pickNo;
-            const yours = p.pickedBy === connectedUserId;
+            const yours = isMyPick(p, connectedUserRosterId, connectedUserId, connectedUserSlot);
             const defender = isDefender(p.position);
             const adp =
               !p.isKeeper && p.sleeperPlayerId && !defender

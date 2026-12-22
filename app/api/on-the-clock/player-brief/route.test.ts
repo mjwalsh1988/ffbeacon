@@ -7,6 +7,12 @@ const { signedInMock, loadSettingsMock, loadBriefsMock, createAdminMock } = vi.h
   createAdminMock: vi.fn(),
 }));
 
+// An active reader: suspension has its own tests (suspended-routes.test.ts).
+vi.mock("@/lib/account-tracking/reader-access", () => ({
+  readerAccess: async () => ({ state: "active", userId: "u1" }),
+  suspendedRefusal: async () => null,
+  suspendedJson: async () => null,
+}));
 vi.mock("@/lib/league-reader", () => ({ leagueReaderSignedIn: signedInMock }));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: createAdminMock }));
 vi.mock("@/lib/on-the-clock/settings", () => ({ loadOnTheClockSettings: loadSettingsMock }));

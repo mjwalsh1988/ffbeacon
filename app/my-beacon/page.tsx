@@ -1,3 +1,4 @@
+import { suspendedPage } from "@/lib/account-tracking/reader-access";
 import type { Metadata } from "next";
 import {
   BarChart3,
@@ -139,6 +140,9 @@ const COMING_SOON = [
 ];
 
 export default async function MyBeaconDashboardPage() {
+  const blocked = await suspendedPage();
+  if (blocked) return blocked;
+
   const settings = await loadCommerceSettings(createAdminClient());
   const showOrders = settings.placements.myBeaconTile;
   const yours = showOrders ? [...YOURS, ORDERS_TILE] : YOURS;

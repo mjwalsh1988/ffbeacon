@@ -38,10 +38,12 @@
 
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { leagueReaderId } from "@/lib/league-reader";
+import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
 import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
 import { findTrades } from "@/lib/trade-finder/engine";
-import { loadTradeFinderLeague } from "@/lib/trade-finder-data";
+import { loadTradeFinderLeague, type KickoffCache } from "@/lib/trade-finder-data";
+import { tradeGateCopy } from "@/lib/trade-finder/season-gate";
 import { refreshStaleLeagues } from "@/lib/league-on-demand-sync";
 import { resolveSleeperViewer } from "@/lib/sleeper-handle/resolve";
 import { loadTendencyContext } from "@/lib/trade-finder-tendency-context";
@@ -299,6 +301,8 @@ export async function findLeagueTrade(input: {
   if (!(await leagueReaderId())) {
     return { ok: false, error: "Sign in to see trade ideas for this league." };
   }
+  const suspended = await suspendedRefusal();
+  if (suspended) return { ok: false, error: suspended };
 
   // Shape first, then the rate-limit claim, then the expensive half. A
   // malformed request must not cost a reader one of their twelve searches.
@@ -366,6 +370,8 @@ export async function findLeagueTrade(input: {
       error: "We could not work out which team in this league is yours.",
     };
   }
+  const closed = league.seasonGate ? tradeGateCopy(league.seasonGate) : null;
+  if (closed) return { ok: false, error: closed.error };
 
   const stored = user ? await loadDeclinedKeys(supabase, sleeperLeagueId) : [];
   const sessionExcluded = readKeys(input.sessionExcluded);
@@ -394,6 +400,7 @@ export async function findLeagueTrade(input: {
       inferStrategy(
         league.leagueKind,
         league.teams.find((t) => t.rosterId === league.myRosterId)?.statusKey ?? null,
+        league.seasonDone,
       ).strategy,
     targetPlayerIds,
     offerPlayerIds,
@@ -448,6 +455,8 @@ export async function findPortfolioTrade(input: {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Not signed in" };
+  const suspended = await suspendedRefusal();
+  if (suspended) return { ok: false, error: suspended };
 
   const sleeperUserId =
     typeof input.sleeperUserId === "string" &&
@@ -487,7 +496,10 @@ export async function findPortfolioTrade(input: {
       ? Math.max(0, Math.trunc(input.cursor))
       : 0;
 
+  // One calendar read for the walk and the grading loop below.
+  const kickoffs: KickoffCache = new Map();
   const result = await findCrossLeagueTrade(supabase, {
+    kickoffs,
     sleeperLeagueIds,
     sleeperUserId,
     // findPortfolioTrade already refused above when `user` is absent, so
@@ -528,6 +540,7 @@ export async function findPortfolioTrade(input: {
       sleeperLeagueId,
       sourceSlug: resolvedSource.slug,
       identity: { sleeperUserId },
+      kickoffs,
     });
     if (!league) continue;
     const batch = await gradeSuggestions(
@@ -578,6 +591,7 @@ export async function declineSuggestion(input: {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: true, stored: false };
+  if (await suspendedRefusal()) return { ok: false, stored: false };
 
   const stored = await recordDecline(supabase, {
     userId: user.id,
@@ -617,6 +631,8 @@ export async function saveSuggestion(input: {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Sign in to bookmark a trade." };
+  const suspended = await suspendedRefusal();
+  if (suspended) return { ok: false, error: suspended };
 
   return saveTrade(supabase, {
     userId: user.id,
@@ -646,6 +662,8 @@ export async function removeSavedSuggestion(input: {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Sign in to manage your saved trades." };
+  const suspended = await suspendedRefusal();
+  if (suspended) return { ok: false, error: suspended };
 
   const removed = await removeSavedTrade(supabase, {
     sleeperLeagueId,
@@ -661,5 +679,7 @@ export async function listSavedSuggestions(): Promise<SavedTradesResponse> {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: true, saved: [] };
+  const suspended = await suspendedRefusal();
+  if (suspended) return { ok: false, error: suspended };
   return { ok: true, saved: await loadSavedTrades(supabase) };
 }

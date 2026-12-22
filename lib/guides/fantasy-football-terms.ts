@@ -284,7 +284,7 @@ export const GLOSSARY_SECTIONS: GlossarySection[] = [
         term: "Commissioner",
         body: [
           "The commissioner is the manager who runs a league: settings, scheduling, trade disputes, and dues.",
-          "On FF Beacon, a league's commissioner (matched by Sleeper username) can force a refresh of that league's synced data, the same as a site admin.",
+          "On FF Beacon, anyone can refresh a league's synced data. You do not have to be the commissioner.",
         ],
       },
     ],

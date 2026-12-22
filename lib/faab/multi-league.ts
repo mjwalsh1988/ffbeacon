@@ -19,7 +19,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
-import { rosterOwnedBy } from "@/lib/league-viewer";
+import { pickOwnRoster } from "@/lib/league-viewer";
 import { calculateLeagueFaab } from "./league-faab";
 import type { FaabSettings, MultiLeagueRow, NeedLevel } from "./types";
 
@@ -98,9 +98,7 @@ export async function calculateAcrossLeagues(
       .select("sleeper_roster_id, owner_user_id, co_owners")
       .eq("league_id", league.rowId);
 
-    const ownRoster = (rosterRows ?? []).find((r) =>
-      rosterOwnedBy(r, input.sleeperUserId),
-    );
+    const ownRoster = pickOwnRoster(rosterRows ?? [], input.sleeperUserId);
 
     if (!ownRoster) {
       rows.push({

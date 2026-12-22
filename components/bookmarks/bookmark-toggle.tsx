@@ -88,7 +88,7 @@ export function BookmarkToggle({
     [pageLabel, pathname, registeredLabel],
   );
 
-  const { saved, busy, message, warm, toggle } = useBookmarkTarget({
+  const { saved, busy, message, failed, dismissFailure, warm, toggle } = useBookmarkTarget({
     path,
     label,
     initial,
@@ -120,7 +120,10 @@ export function BookmarkToggle({
           warm();
           setOpen(true);
         }}
-        onBlur={() => setOpen(false)}
+        onBlur={() => {
+          setOpen(false);
+          dismissFailure();
+        }}
         onTouchStart={warm}
         aria-disabled={busy || undefined}
         aria-busy={busy}
@@ -132,7 +135,8 @@ export function BookmarkToggle({
         <Icon aria-hidden="true" className="h-4 w-4" />
       </button>
 
-      {open && (
+      {/* A shown failure takes the tooltip's place. */}
+      {open && !failed && (
         <span
           aria-hidden="true"
           role="presentation"
@@ -144,8 +148,16 @@ export function BookmarkToggle({
 
       {/* What the press did, said out loud. Polite, because nothing here
           interrupts anything: the reader pressed a button and this is the
-          answer to it. */}
-      <span role="status" aria-live="polite" className="sr-only">
+          answer to it. A failure is shown as well, where the tooltip sits. */}
+      <span
+        role="status"
+        aria-live="polite"
+        className={
+          failed
+            ? "absolute right-0 top-full z-50 mt-2 w-56 border border-line bg-ground px-3 py-2 text-left text-xs font-normal leading-relaxed text-signal-danger"
+            : "sr-only"
+        }
+      >
         {message}
       </span>
     </span>

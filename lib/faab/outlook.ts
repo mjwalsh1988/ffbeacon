@@ -20,6 +20,10 @@ import type { Database } from "@/lib/database.types";
 import { createCachedReadClient } from "@/lib/supabase/server";
 import { CACHE_TAGS, CACHE_TTL } from "@/lib/cache-tags";
 import { getNflState } from "@/lib/sleeper";
+import { resolveLiveWeek, WeekUnknownError } from "@/lib/live-week";
+import { injuryWords, reserveRefusal } from "@/lib/injury-reserve";
+import { loadHiddenReserveIds } from "@/lib/injury-reserve-load";
+import { REGULAR_SEASON_WEEKS } from "@/lib/nfl-week";
 import {
   loadAccuracy,
   loadDefenseSplits,
@@ -102,6 +106,11 @@ export type PlayerOutlook = {
   signals: FaabSignal[];
   confidence: FaabConfidence;
   notices: string[];
+  /**
+   * Why there is no bid: a reserve player with no projection for this week.
+   * Null for everybody else. Shown in place of any number.
+   */
+  refusal: string | null;
 };
 
 /**
@@ -335,11 +344,12 @@ export async function loadPlayerOutlook(
 
   const nflState = await getNflState();
   const season = Number(nflState?.season) || new Date().getUTCFullYear();
-  // Sleeper's own week, floored at 1 so the preseason reads as week 1 rather
-  // than zero. Without a league there is no playoff_week_start to read, so the
-  // last regular week is a setting rather than a number written into the code.
-  const currentWeek = Math.max(1, Number(nflState?.week) || 1);
+  // Without a league there is no playoff_week_start to read, so the last
+  // regular week is a setting rather than a number written into the code.
   const lastRegularWeek = settings.userDefaults.defaultLastRegularWeek;
+  const currentWeek = await resolveLiveWeek(supabase, season, lastRegularWeek + 1);
+  // A week we could not learn is not week 1.
+  if (currentWeek === null) throw new WeekUnknownError();
   const weeksRemaining = Math.max(0, lastRegularWeek - currentWeek + 1);
 
   const notices: string[] = [];
@@ -358,7 +368,7 @@ export async function loadPlayerOutlook(
   const accuracyKey = defender ? IDP_SCORING_KEY : ACCURACY_SCORING[scoring];
   if (defender) {
     notices.push(
-      "Defender points here are Sleeper's default IDP scoring. A league that scores tackles, sacks or turnovers differently will value him differently.",
+      "Defender points here are Sleeper's default IDP scoring. A league that scores tackles, sacks or turnovers differently will value this player differently.",
     );
   }
   const defenseSeasons = defenseSeasonsFor(season);
@@ -489,10 +499,28 @@ export async function loadPlayerOutlook(
     settings: settings.signals,
   });
 
+  // A man on a reserve list with no projection for this week is answered with a
+  // sentence, never a bid. Its own one-week read, so it still holds when no
+  // regular season weeks remain.
+  const hidden = await loadHiddenReserveIds({
+    supabase,
+    players: [{ playerId, injuryStatus, defender: isDefender(position) }],
+    season,
+    week: currentWeek,
+    source: projectionSource,
+  });
+  const name =
+    player.full_name ?? `${player.first_name ?? ""} ${player.last_name ?? ""}`.trim();
+  const refusal = hidden.has(playerId)
+    ? reserveRefusal(name, injuryStatus, currentWeek)
+    : null;
+
   if (injuryStatus) {
-    notices.push(
-      `Sleeper lists him as ${injuryStatus}. Check his status before you bid.`,
-    );
+    // A reserve player who gets this far is projected for the week.
+    const words =
+      injuryWords(injuryStatus, currentWeek, currentWeek <= REGULAR_SEASON_WEEKS) ??
+      `Sleeper lists this player as ${injuryStatus}`;
+    notices.push(`${words}. Check the player's status before you bid.`);
   }
 
   const confidence: FaabConfidence = gradeManualConfidence({
@@ -505,9 +533,8 @@ export async function loadPlayerOutlook(
   return {
     playerId,
     sleeperId,
-    name:
-      player.full_name ??
-      `${player.first_name ?? ""} ${player.last_name ?? ""}`.trim(),
+    name,
+    refusal,
     position,
     team: player.team,
     projectedPointsPerWeek,

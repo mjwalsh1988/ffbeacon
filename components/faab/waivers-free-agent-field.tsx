@@ -2,6 +2,7 @@
 
 import { Loader2 } from "lucide-react";
 import type { FreeAgentsValueBoard } from "@/app/tools/faab/actions";
+import type { ReservedFreeAgent } from "@/lib/faab/free-agents";
 import { ClosestMatchNote } from "./closest-match-note";
 import { PlayerCombobox, type FaabPlayer } from "./player-combobox";
 
@@ -10,6 +11,8 @@ export type WaiversFreeAgentList = {
   rostered: number;
   positions: string[];
   valueBoard: FreeAgentsValueBoard | null;
+  onReserve?: ReservedFreeAgent[];
+  week?: number | null;
 };
 
 /**
@@ -61,6 +64,8 @@ export function WaiversFreeAgentField({
         selected={selected}
         onSelect={onSelect}
         formatName={formatName}
+        onReserve={list.onReserve}
+        week={list.week}
         label="Free agent you are bidding on"
         helpText={`${list.players.length} free agents, in the positions this league starts (${list.positions.join(", ")}). ${list.rostered} ranked players are already owned.`}
       />

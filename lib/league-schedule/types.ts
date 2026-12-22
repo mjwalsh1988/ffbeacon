@@ -132,6 +132,8 @@ export type MatchupSide = {
   slots: MatchupSlotEntry[];
   /** Sum of the set lineup's projections. Excludes unprojectable slots. */
   projectedTotal: number | null;
+  /** The week this team was chopped, set only when it is out for this week. */
+  outWeek?: number | null;
   /** Combined spread for the set lineup. */
   sigma: number | null;
   /** What the side actually scored. Non-null only on a final week. */
@@ -172,6 +174,8 @@ export type MatchupView = {
   week: number;
   season: number;
   isFinal: boolean;
+  /** Behind the week in play with points on it, and not stamped final yet. */
+  awaitingFinal?: boolean;
   /** True when this is the live NFL week, so numbers are still moving. */
   isCurrent: boolean;
   home: MatchupSide;
@@ -199,6 +203,8 @@ export type ScheduleMatchup = {
   matchupId: number | null;
   week: number;
   isFinal: boolean;
+  /** Behind the week in play with points on it, and not stamped final yet. */
+  awaitingFinal?: boolean;
   home: ScheduleMatchupSide;
   away: ScheduleMatchupSide | null;
   /**
@@ -222,7 +228,7 @@ export type ScheduleMatchupSide = {
   ownerAvatarId: string | null;
   record: { wins: number; losses: number; ties: number };
   pulseRank: number | null;
-  /** Actual points. Non-null only on a final week. */
+  /** Actual points. Non-null on a final week and on one awaiting its final. */
   actual: number | null;
   /**
    * "Projected": the SET lineup's expected final total, points already scored
@@ -258,12 +264,18 @@ export type ScheduleMatchupSide = {
    * nobody plays a head-to-head game, and on leg 1 of a two-week round.
    */
   won: boolean;
+  /**
+   * The week this team was chopped, set only when it is out for this week. Every
+   * score and projection above is null when it is.
+   */
+  outWeek?: number | null;
 };
 
 /** One week of the schedule. */
 export type ScheduleWeekView = {
   week: number;
   isFinal: boolean;
+  awaitingFinal?: boolean;
   isCurrent: boolean;
   /** True when week >= the league's playoff_week_start. */
   isPlayoffWeek: boolean;
@@ -284,6 +296,10 @@ export type ScheduleTeam = {
    *  and leaving them out found a co-owner's team on five surfaces and not on
    *  this one. lib/league-viewer.ts matchViewerRoster is the canonical rule. */
   coOwnerIds: string[];
+  /** league_users.display_name for each co-owner, in the order of coOwnerIds. */
+  coOwnerUsernames?: (string | null)[];
+  /** The week this team was chopped, or null. Null in any league that does not chop. */
+  eliminatedWeek?: number | null;
   ownerAvatarId: string | null;
   record: { wins: number; losses: number; ties: number };
   pointsFor: number;
@@ -293,6 +309,9 @@ export type ScheduleTeam = {
   /** 1 is the HARDEST remaining schedule. */
   sosRank: number | null;
 };
+
+/** Whether the games left can be ranked, and if not, why. */
+export type SosState = "ready" | "season-over" | "no-schedule" | "not-scored";
 
 /** Everything the schedule board renders from. */
 export type ScheduleBoard = {
@@ -305,6 +324,7 @@ export type ScheduleBoard = {
   missingWeeks: number[];
   /** True when Sleeper has published no slate at all for this league. */
   noScheduleYet: boolean;
+  sosState: SosState;
   /** True when no Power Pulse row exists, so projections are unavailable. */
   projectionsUnavailable: boolean;
   /**

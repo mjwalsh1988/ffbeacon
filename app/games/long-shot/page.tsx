@@ -1,8 +1,10 @@
+import { readerAccess } from "@/lib/account-tracking/reader-access";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageBody } from "@/components/app-shell/page-body";
 import { LongShotHero } from "@/components/long-shot/hero";
 import { Stage } from "@/components/long-shot/stage";
+import { SuspendedGamePanel } from "@/components/suspended-game-panel";
 import { serializeJsonLd, webApplicationJsonLd } from "@/lib/json-ld";
 import { currentEasternGameDate } from "@/lib/game-date";
 import { puzzleDateLabel } from "@/lib/long-shot/dates";
@@ -52,8 +54,11 @@ export default async function LongShotPage() {
   const settings = await loadLongShotSettings(admin);
   const supabase = await createClient();
   const {
-    data: { user },
+    data: { user: sessionUser },
   } = await supabase.auth.getUser();
+  // A suspended account is read as signed out: no account data, and no game.
+  const suspended = (await readerAccess()).state === "suspended";
+  const user = suspended ? null : sessionUser;
   const today = currentEasternGameDate();
 
   const ld = webApplicationJsonLd({
@@ -64,10 +69,12 @@ export default async function LongShotPage() {
   });
 
   let body: React.ReactNode;
-  let dateLine = user ? puzzleDateLabel(today) : "Sign in to play today's five.";
+  let dateLine = user || suspended ? puzzleDateLabel(today) : "Sign in to play today's five.";
   let streak = 0;
 
-  if (!settings.game_enabled) {
+  if (suspended) {
+    body = <SuspendedGamePanel />;
+  } else if (!settings.game_enabled) {
     body = (
       <Stage>
         <h2 className="ss-display text-[clamp(32px,4vw,44px)] text-ink">Long Shot is paused</h2>

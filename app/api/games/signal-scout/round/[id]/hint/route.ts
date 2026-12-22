@@ -12,6 +12,7 @@ import {
   tierSchema,
   confirmBurnSchema,
 } from "@/lib/signal-scout/route-helpers";
+import { readerAccess } from "@/lib/account-tracking/reader-access";
 
 export const dynamic = "force-dynamic";
 
@@ -72,6 +73,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     return privateJson({ error: "invalid_request" }, 400);
   }
   const { tier, confirmBurn } = bodyResult.data;
+
+  // Before the identity: a suspended account never plays as a guest either.
+  if ((await readerAccess()).state === "suspended") {
+    return privateJson({ error: "suspended" }, 403);
+  }
 
   try {
     const { identity } = await resolveRoundIdentity(req);

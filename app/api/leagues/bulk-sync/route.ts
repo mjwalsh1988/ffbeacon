@@ -11,6 +11,7 @@ import {
   loadBulkSyncState,
 } from "@/lib/league-bulk-sync";
 import { wakeLeagueSyncWorker } from "@/lib/league-sync-wake";
+import { suspendedJson } from "@/lib/account-tracking/reader-access";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -57,6 +58,8 @@ export async function POST(req: Request) {
       { status: 401 },
     );
   }
+  const blocked = await suspendedJson();
+  if (blocked) return blocked;
 
   // Resolved from the session, never from the body. See the header.
   const saved = await loadSavedSleeperHandle(supabase);
@@ -161,6 +164,8 @@ export async function GET() {
   if (!user) {
     return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   }
+  const blocked = await suspendedJson();
+  if (blocked) return blocked;
   const state = await loadBulkSyncState(supabase, user.id);
   return NextResponse.json({ ok: true, state });
 }

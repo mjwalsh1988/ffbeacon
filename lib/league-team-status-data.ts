@@ -6,8 +6,9 @@
  * handle belongs to, which can be twenty rooms or more. Calculating Power Pulse
  * for all of them on a page load is not something we will ever do: the model
  * needs projections, a schedule, and a simulation per league. So this reads only
- * what is already in the cache and reports "not yet synced" for the rest, which
- * is exactly the contract in CLAUDE.md for the entry point (no DB writes there).
+ * what is already in the cache and writes nothing. A league with no tag says why
+ * (lib/league-standing-state.ts): "not yet synced" is only for a league we never
+ * synced.
  *
  * Two numbers come back per league beyond the tag itself:
  *
@@ -30,6 +31,12 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
+import { isChoppedLeague, eliminatedWeek } from "@/lib/chopped/league";
+import { choppedOutWeek } from "@/lib/chopped/team-state";
+import {
+  resolveStandingState,
+  type LeagueStandingState,
+} from "@/lib/league-standing-state";
 import {
   classifyTeamStatus,
   type TeamStatus,
@@ -39,6 +46,7 @@ import {
   pickSourceForLeagueValues,
   resolveLeagueFormatForSource,
 } from "@/lib/league-format-resolution";
+import { fetchOwnedRosters } from "@/lib/owned-rosters";
 import { compareProjectedFinish } from "@/lib/power-pulse/projected-order";
 import type { SleeperLeague } from "@/lib/sleeper";
 import {
@@ -56,8 +64,12 @@ type AnySupabase =
 export type LeagueTeamStatusSummary = {
   /** Sleeper league id, so callers can key straight off the Sleeper payload. */
   sleeperLeagueId: string;
-  /** Null when we hold no Power Pulse row for this user's roster. */
+  /** Null when we hold no Power Pulse row for this user's roster, and for a
+   *  chopped team, which has nothing left to project. */
   status: TeamStatus | null;
+  /** What to say instead of a tag. Null when a tag is shown, and for a league
+   *  we never synced. */
+  state: LeagueStandingState | null;
   /** Sleeper roster id of the searched user's team, when we know it. */
   sleeperRosterId: number | null;
   /**
@@ -100,8 +112,9 @@ export type TeamStatusMapResult = Map<string, LeagueTeamStatusSummary> & {
 
 /**
  * Map of Sleeper league id to the searched user's standing in that league.
- * Leagues we have never pulsed are simply absent from the map, and the UI
- * renders the pending state for them.
+ * Leagues we have never pulsed are absent from the map (unless a stored roster
+ * of the user's is already there), and the UI renders the pending state for
+ * them. A synced league has an entry even with no roster of theirs in it.
  *
  * Never throws. A failed lookup (any page of any read) degrades to "nothing
  * synced" for every league, which is the same thing the reader sees before
@@ -143,7 +156,7 @@ export async function loadSearchedTeamStatuses(
         // One string literal on purpose: the typed client parses the select
         // from its literal type, and a concatenation widens it to string.
         .select(
-          "id, sleeper_league_id, total_rosters, playoff_teams:metadata->settings->>playoff_teams, settings_type:metadata->settings->>type, settings_best_ball:metadata->settings->>best_ball, scoring_rec:metadata->scoring_settings->>rec, scoring_bonus_rec_te:metadata->scoring_settings->>bonus_rec_te, scoring_rec_te:metadata->scoring_settings->>rec_te, roster_positions:metadata->roster_positions",
+          "id, sleeper_league_id, total_rosters, playoff_teams:metadata->settings->>playoff_teams, settings_type:metadata->settings->>type, settings_best_ball:metadata->settings->>best_ball, scoring_rec:metadata->scoring_settings->>rec, scoring_bonus_rec_te:metadata->scoring_settings->>bonus_rec_te, scoring_rec_te:metadata->scoring_settings->>rec_te, roster_positions:metadata->roster_positions, status, last_pulsed_at, settings_disable_elimination:metadata->settings->>disable_elimination",
         )
         .in("sleeper_league_id", ids)
         .order("id", { ascending: true })
@@ -176,23 +189,23 @@ export async function loadSearchedTeamStatuses(
       });
     }
 
-    // The searched user's roster in each league. owner_user_id holds the
-    // Sleeper user id verbatim (see lib/league-pulse.ts), so this matches
-    // without a join through league_users.
-    const rosterRows = await fetchAllRowsInChunks("team status rosters", [...leagueById.keys()], (ids, from, to) =>
-      (supabase as SupabaseClient<Database>)
-        .from("rosters")
-        .select("id, league_id, sleeper_roster_id")
-        .in("league_id", ids)
-        .eq("owner_user_id", sleeperUserId)
-        .order("id", { ascending: true })
-        .range(from, to),
-    );
-    if (rosterRows.length === 0) return out;
+    // The searched user's roster in each league, owned or co-owned.
+    const rosterRows = await fetchOwnedRosters<{ eliminated: string | null }>(supabase, {
+      sleeperUserId,
+      leagueRowIds: [...leagueById.keys()],
+      columns: "eliminated:metadata->settings->>eliminated",
+      label: "team status rosters",
+    });
 
     const rosterIds = rosterRows.map((r) => r.id);
 
-    const [pulseRows, valueRows] = await Promise.all([
+    // "Last team standing" needs every roster's elimination week, so it is read
+    // only for the finished chopped leagues.
+    const finishedChoppedIds = leagueRows
+      .filter((l) => l.status === "complete" && isChoppedLeague({ type: l.settings_type }))
+      .map((l) => l.id);
+
+    const [pulseRows, valueRows, eliminationRows] = await Promise.all([
       // Every roster in these leagues, not just ours: a projected finish is a
       // position among the others. Paged, because a heavy Sleeper user across
       // twenty-plus leagues clears the 1000-row default in one query.
@@ -206,7 +219,44 @@ export async function loadSearchedTeamStatuses(
           .order("id", { ascending: true })
           .range(from, to),
       ),
+      fetchAllRowsInChunks("team status elimination rows", finishedChoppedIds, (ids, from, to) =>
+        (supabase as SupabaseClient<Database>)
+          .from("rosters")
+          .select("league_id, eliminated:metadata->settings->>eliminated")
+          .in("league_id", ids)
+          .order("id", { ascending: true })
+          .range(from, to),
+      ),
     ]);
+
+    const eliminationsByLeague = new Map<string, Array<number | null>>();
+    for (const row of eliminationRows) {
+      const list = eliminationsByLeague.get(row.league_id) ?? [];
+      list.push(eliminatedWeek({ eliminated: row.eliminated }));
+      eliminationsByLeague.set(row.league_id, list);
+    }
+
+    // The reader's standing state in one league. `roster` is theirs, if any.
+    const standingFor = (
+      league: (typeof leagueRows)[number],
+      roster: { eliminated: string | null } | null,
+    ) => {
+      const mine = roster ? eliminatedWeek({ eliminated: roster.eliminated }) : null;
+      const all = eliminationsByLeague.get(league.id) ?? [];
+      const chopped = isChoppedLeague(
+        { type: league.settings_type, disable_elimination: league.settings_disable_elimination },
+        [mine, ...all],
+      );
+      const outWeek = choppedOutWeek(chopped, mine);
+      const state = resolveStandingState({
+        choppedOutWeek: outWeek,
+        synced: Boolean(league.last_pulsed_at),
+        hasRoster: roster !== null,
+        leagueStatus: league.status,
+        soleSurvivor: chopped && mine === null && all.filter((w) => w === null).length === 1,
+      });
+      return { outWeek, state: state.kind === "not-synced" ? null : state };
+    };
 
     // Group by league, then order by expected wins. Same comparator as the
     // Projected final standings table, so a reader who opens the league sees the
@@ -301,7 +351,21 @@ export async function loadSearchedTeamStatuses(
         sorted[0] ??
         null;
 
-      const seed = seedByRoster.get(roster.id) ?? null;
+      const { outWeek, state } = standingFor(league, roster);
+      // A chopped team has nothing to project, whatever an older cache row says.
+      const seed = outWeek === null ? (seedByRoster.get(roster.id) ?? null) : null;
+      const status =
+        outWeek === null
+          ? classifyTeamStatus({
+              pulseRank,
+              valueRank: chosen?.overall_rank ?? null,
+              teamCount: Number(league.total_rosters ?? 0),
+              // Raw. PostgREST hands a `->>` path back as text, and
+              // classifyTeamStatus parses it, so no surface coerces it differently.
+              playoffTeams: league.playoff_teams,
+              variant: variantByLeagueId[league.sleeper_league_id] ?? "dynasty",
+            })
+          : null;
 
       out.set(league.sleeper_league_id, {
         sleeperLeagueId: league.sleeper_league_id,
@@ -311,15 +375,25 @@ export async function loadSearchedTeamStatuses(
         valueRank: chosen?.overall_rank ?? null,
         totalValue: chosen?.total_value ?? null,
         valueIsExact: chosen !== null && chosen === exact && resolved?.exactBoard === true,
-        status: classifyTeamStatus({
-          pulseRank,
-          valueRank: chosen?.overall_rank ?? null,
-          teamCount: Number(league.total_rosters ?? 0),
-          // Raw. PostgREST hands a `->>` path back as text, and
-          // classifyTeamStatus parses it, so no surface coerces it differently.
-          playoffTeams: league.playoff_teams,
-          variant: variantByLeagueId[league.sleeper_league_id] ?? "dynasty",
-        }),
+        status,
+        state: status ? null : state,
+      });
+    }
+
+    // A synced league with no roster of theirs still gets an entry: it has been
+    // checked, and the row says what was found.
+    for (const league of leagueRows) {
+      if (!league.last_pulsed_at || out.has(league.sleeper_league_id)) continue;
+      out.set(league.sleeper_league_id, {
+        sleeperLeagueId: league.sleeper_league_id,
+        sleeperRosterId: null,
+        projectedSeed: null,
+        rankedTeamCount: null,
+        valueRank: null,
+        totalValue: null,
+        valueIsExact: false,
+        status: null,
+        state: standingFor(league, null).state,
       });
     }
   } catch (err) {

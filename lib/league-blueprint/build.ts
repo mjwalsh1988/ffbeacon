@@ -103,6 +103,8 @@ export type BlueprintInputs = {
   /** The latest settled week's top scorer on this roster, by Sleeper id. */
   spotlightWeek: { sleeperId: string; week: number; points: number; average: number | null } | null;
   strategy: StrategyBuild;
+  /** The season gate's sentence when no deal may be suggested. */
+  tradesClosed?: string | null;
   settings: LeagueBlueprintSettings;
 };
 
@@ -232,7 +234,7 @@ export function buildBlueprintView(input: BlueprintInputs): BlueprintView {
 
   // ---- buy targets -----------------------------------------------------------
   const others = [...profiles.values()].filter((p) => p.team.rosterId !== input.rosterId);
-  const buys = myProfile
+  const buys = myProfile && !input.tradesClosed
     ? computeBuyTargets({
         mine: myProfile,
         others,
@@ -486,6 +488,7 @@ export function buildBlueprintView(input: BlueprintInputs): BlueprintView {
     capital,
     priorities,
     strategy: input.strategy.entries,
+    tradesClosed: input.tradesClosed ?? null,
     partners,
     spotlight: computeSpotlight(spotInput),
     hasDefenders: mine.players.some((p) => isDefender(p.position)),

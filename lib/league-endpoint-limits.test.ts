@@ -21,6 +21,18 @@ describe("warmBudgetFor", () => {
     expect(warmBudgetFor(row, NOW, TTL)).toBeNull();
   });
 
+  it("claims nothing for a finished league however old its copy is", () => {
+    const row = {
+      last_pulsed_at: new Date(NOW - 48 * TTL).toISOString(),
+      pulse_status: "complete",
+    };
+    expect(warmBudgetFor(row, NOW, TTL, true)).toBeNull();
+  });
+
+  it("still claims the never-stored budget when nothing is stored", () => {
+    expect(warmBudgetFor(null, NOW, TTL, true)).toBe(WARM_UNKNOWN_ACTOR_BUDGET);
+  });
+
   it("claims the stale budget once the cache window has passed", () => {
     const row = {
       last_pulsed_at: new Date(NOW - TTL - 1).toISOString(),

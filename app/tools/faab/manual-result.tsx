@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from
 import { Info, Loader2, Sparkles } from "lucide-react";
 import { fetchMarketCell, fetchPlayerOutlook } from "./actions";
 import { BidResult } from "@/components/faab/bid-result";
+import { RESERVE_UNCHECKED, reserveHold } from "./reserve-hold";
 import { analyticsBid, liveMessage, type BidView } from "@/components/faab/bid-view";
 import { biddersFor, choppedPlatform, type ManualSetupState } from "./manual-setup";
 import type { FaabPlayer } from "@/components/faab/player-combobox";
@@ -61,8 +62,13 @@ export function ManualResult({
   fallbackResult: FaabResult | null;
 }) {
   const [outlook, setOutlook] = useState<PlayerOutlook | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  // Kept with the player it was for, so it is never read against the next one.
+  const [failure, setFailure] = useState<{ playerId: string; message: string } | null>(null);
   const [loading, startLoading] = useTransition();
+  // "Try again" after a failed reserve check: the player it was pressed for.
+  const [attempt, setAttempt] = useState(0);
+  const [retriedFor, setRetriedFor] = useState<string | null>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
   const [goal, setGoal] = useState<GoalKey>(settings.goal.defaultGoal);
   const [announcement, setAnnouncement] = useState<string | null>(null);
 
@@ -79,22 +85,52 @@ export function ManualResult({
   // No value source ranks a defender, so the rank-and-value fallback would
   // price him off a placeholder rank. He gets a sentence instead.
   const defender = player ? isDefender(player.position) : false;
-  const fallback = defender ? null : fallbackResult;
+  const error = failure && failure.playerId === playerId ? failure.message : null;
+  // A reserve player gets no estimate until the server has answered for him.
+  const hold = reserveHold({
+    injuryStatus: player?.injury_status,
+    answered: outlook !== null && outlook.playerId === playerId,
+    failed: error !== null,
+  });
+  const fallback = defender || hold !== "none" ? null : fallbackResult;
 
   useEffect(() => {
     setOutlook(null);
-    setError(null);
+    setFailure(null);
     if (!playerId) return;
+    // A late answer for the last player must not land on this one.
+    let current = true;
     startLoading(async () => {
-      const result = await fetchPlayerOutlook({ playerId, formatSlug });
-      if (!result.ok) {
-        setError(result.error);
-        return;
+      try {
+        const result = await fetchPlayerOutlook({ playerId, formatSlug });
+        if (!current) return;
+        if (!result.ok) {
+          setFailure({ playerId, message: result.error });
+          return;
+        }
+        trackEvent("tool_use", { tool: "faab" });
+        setOutlook(result.outlook);
+      } catch {
+        if (current) {
+          setFailure({ playerId, message: "Something went wrong reading that player." });
+        }
       }
-      trackEvent("tool_use", { tool: "faab" });
-      setOutlook(result.outlook);
     });
-  }, [playerId, formatSlug]);
+    return () => {
+      current = false;
+    };
+  }, [playerId, formatSlug, attempt]);
+
+  // The button goes once the answer is in. Focus moves to the answer unless the
+  // reader has already gone somewhere else.
+  useEffect(() => {
+    if (!retriedFor || retriedFor !== playerId || hold !== "none") return;
+    if (document.activeElement === document.body) resultRef.current?.focus();
+    setRetriedFor(null);
+  }, [retriedFor, playerId, hold]);
+
+  const retrying = retriedFor !== null && retriedFor === playerId && hold === "checking";
+  const reading = player ? `Reading the rest-of-season outlook for ${player.name}.` : "";
 
   const isChopped = setup.leagueType === "chopped";
   const platform = choppedPlatform(setup.platform);
@@ -191,8 +227,14 @@ export function ManualResult({
     };
   }, [cellKey, outlook]);
 
+  // Matched to the player on screen: the last player's outlook is still held for
+  // one render after a new pick.
+  const refusal = outlook && outlook.playerId === playerId ? outlook.refusal : null;
+
   const view = useMemo<BidView | null>(() => {
-    if (!player || !outlook || !manual?.marginal || !budgetValid) return null;
+    if (refusal || hold !== "none" || !player || !outlook || !manual?.marginal || !budgetValid) {
+      return null;
+    }
 
     const totalBudget = Math.max(1, Math.round(setup.leagueBudget));
     const remaining = Math.max(0, Math.round(setup.remainingBudget));
@@ -327,6 +369,8 @@ export function ManualResult({
     upgradeStrength,
     platform,
     defender,
+    refusal,
+    hold,
   ]);
 
   // The default goal is the calculator's opinion about this player, so it
@@ -368,10 +412,14 @@ export function ManualResult({
 
   const liveSummary = !player
     ? ""
-    : !budgetValid
+    : refusal
+      ? refusal
+      : !budgetValid
       ? "Enter your remaining FAAB budget to see a bid."
-      : loading
-        ? "Reading his rest-of-season outlook."
+      : hold === "failed"
+        ? RESERVE_UNCHECKED
+        : loading || hold === "checking"
+        ? reading
         : view
           ? liveMessage(view, goal)
           : fallback
@@ -381,21 +429,40 @@ export function ManualResult({
               : "";
 
   return (
-    <div className="space-y-3">
+    <div ref={resultRef} tabIndex={-1} className="space-y-3">
       <p className="sr-only" role="status" aria-live="polite">
         {announcement ?? liveSummary}
       </p>
 
       {!player ? (
         <EmptyState />
+      ) : refusal ? (
+        <p className="border-t border-line pt-6 text-base text-ink">{refusal}</p>
       ) : !budgetValid ? (
         <p className="border-t border-line pt-6 text-base text-ink-muted">
           Enter your remaining FAAB budget to see a bid.
         </p>
-      ) : loading ? (
+      ) : hold === "failed" || retrying ? (
+        <div className="space-y-3 border-t border-line pt-6">
+          <p className="text-base text-ink">{retrying ? reading : RESERVE_UNCHECKED}</p>
+          {/* Stays mounted and focusable while the request runs. */}
+          <button
+            type="button"
+            className="ss-btn min-h-11"
+            aria-disabled={retrying}
+            onClick={() => {
+              if (retrying) return;
+              setRetriedFor(playerId);
+              setAttempt((n) => n + 1);
+            }}
+          >
+            Try again
+          </button>
+        </div>
+      ) : loading || hold === "checking" ? (
         <p className="flex items-center gap-2 border-t border-line pt-6 text-base text-ink-muted">
           <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none" />
-          Reading his rest-of-season outlook.
+          {reading}
         </p>
       ) : view ? (
         <BidResult
@@ -467,7 +534,7 @@ function FallbackResult({
       <p className="mt-3 text-base leading-normal text-ink-muted">
         {error
           ? error
-          : "No weekly projections for him right now, so this is priced on ranking and market value, and there is no chance-to-win figure."}
+          : "No weekly projections for this player right now, so this is priced on ranking and market value, and there is no chance-to-win figure."}
       </p>
     </div>
   );

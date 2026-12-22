@@ -2,6 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 
 /** The response carries the evaluation without the server page's full report. */
 
+vi.mock("@/lib/account-tracking/reader-access", () => ({
+  suspendedRefusal: async () => null,
+}));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({}),
   createAdminClient: () => ({}),

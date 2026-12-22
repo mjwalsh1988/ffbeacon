@@ -1,8 +1,14 @@
 import { NextResponse, after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
-import { LEAGUE_PULSE_TTL_MS, pulseLeagueCore, pulseLeagueDerived } from "@/lib/league-pulse";
+import {
+  LEAGUE_PULSE_TTL_MS,
+  isLeagueSettled,
+  pulseLeagueCore,
+  pulseLeagueDerived,
+} from "@/lib/league-pulse";
 import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
 import { warmBudgetFor } from "@/lib/league-endpoint-limits";
+import { suspendedJson } from "@/lib/account-tracking/reader-access";
 
 /**
  * POST /api/leagues/[league_id]/warm
@@ -27,7 +33,8 @@ import { warmBudgetFor } from "@/lib/league-endpoint-limits";
  * one CALLER can send there, so a request that could reach Sleeper claims a
  * per-caller slot first (lib/league-endpoint-limits.ts): a generous budget for
  * a stored league gone stale, a tighter one for a league id we have never
- * stored, and nothing at all for a fresh stored league, which costs one read.
+ * stored, and nothing at all for a fresh or finished stored league, which makes
+ * no core sync.
  * Everything is validated before a slot is claimed, so a malformed request
  * spends nobody's budget. Over budget is a quiet 429; the hook ignores it and
  * the page itself still syncs on open.
@@ -59,13 +66,18 @@ export async function POST(
     return NextResponse.json({ error: "Invalid request" }, { status: 403 });
   }
 
+  // Public: a guest passes. A suspended session is refused before any read,
+  // claim or sync.
+  const blocked = await suspendedJson();
+  if (blocked) return blocked;
+
   const admin = createAdminClient();
 
   // What we already hold for this id decides whether this request can reach
   // Sleeper at all, and so which budget (if any) it has to claim.
   const { data: stored, error: lookupErr } = await admin
     .from("leagues")
-    .select("last_pulsed_at, pulse_status")
+    .select("last_pulsed_at, pulse_status, status, season, capture_completed_at")
     .eq("sleeper_league_id", sleeperLeagueId)
     .maybeSingle();
   if (lookupErr) {
@@ -73,7 +85,12 @@ export async function POST(
     return NextResponse.json({ error: "Lookup failed" }, { status: 500 });
   }
 
-  const budget = warmBudgetFor(stored ?? null, Date.now(), LEAGUE_PULSE_TTL_MS);
+  const budget = warmBudgetFor(
+    stored ?? null,
+    Date.now(),
+    LEAGUE_PULSE_TTL_MS,
+    isLeagueSettled(stored),
+  );
   if (budget && !(await claimRateLimitSlot(budget))) {
     return NextResponse.json({ error: "Rate limited" }, { status: 429 });
   }

@@ -220,6 +220,8 @@ export async function gatherLeagueFacts(
     (sleeperLeague as { settings?: { playoff_week_start?: unknown } })?.settings
       ?.playoff_week_start ?? 15,
   );
+  // Sleeper's week on purpose, not the calendar week the linked pages show
+  // (lib/live-week.ts): the relay syncs matchups and must not settle a week early.
   const currentWeek = resolveCurrentWeek(nflState, league.season, playoffWeekStart);
   // Unknown week (Sleeper's NFL state did not answer): nothing is written
   // against a guess; the next run tries again (LPI-T02).

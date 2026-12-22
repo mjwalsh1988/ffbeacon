@@ -237,9 +237,10 @@ export type ImpactGaps = {
    * games. "engine-switch": the other teams' cached projections were built on
    * a different projection engine than the one in force now, which happens for
    * a short while after the switch flips. "not-built": some team has no cached
-   * projection yet. Absent reads as "season-over", the original meaning.
+   * projection yet. "out-of-date": the cached projections are no longer
+   * current. Absent reads as "season-over", the original meaning.
    */
-  simulationCause?: "season-over" | "engine-switch" | "not-built" | "chopped";
+  simulationCause?: "season-over" | "engine-switch" | "not-built" | "out-of-date" | "chopped";
   /** Redraft, or no pick values published for this source. */
   picks: boolean;
 };

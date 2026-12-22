@@ -43,7 +43,7 @@ import { refuseLeagueView } from "@/components/league-view-refused";
 import { ShareStrip } from "@/components/share-strip";
 import { describeLedger } from "@/lib/manager-ledger/share";
 import { lockedLeaguePage } from "@/lib/league-locked-pages";
-import { lockedLeagueMetadata } from "@/lib/league-reader";
+import { lockedLeagueMetadata, storedLeagueForMetadata } from "@/lib/league-reader";
 
 /**
  * Decisions: the Manager Ledger.
@@ -81,11 +81,10 @@ export const dynamic = "force-dynamic";
 /**
  * The core sync and the league row, once per request.
  *
- * generateMetadata and the page body both need this league. Cached (React's
- * per-request `cache()`, not the Next data cache), they share one
- * `pulseLeagueCore` call rather than generateMetadata reading a possibly-
- * unsynced row on its own, which is what let a crawler index "League not
- * found" over a full page on a league's first visit.
+ * The page body only, behind its refusals, cached per request (React's
+ * `cache()`, not the Next data cache). generateMetadata reads the stored row
+ * (storedLeagueForMetadata) and never syncs; a league we hold no row for gets a
+ * plain title.
  *
  * The page body still does its own follow-up select for manager_ledger_status,
  * which LEAGUE_CORE_COLUMNS does not carry (only this route reads it); this
@@ -123,9 +122,8 @@ export async function generateMetadata({
     `/api/og/decisions/${league_id}`,
   );
   if (lockedMetadata) return lockedMetadata;
-  const synced = await getSyncedLeague(league_id);
-  if (!synced) return { title: "League not found" };
-  const league = synced.league;
+  const league = await storedLeagueForMetadata(league_id);
+  if (!league) return { title: "Manager Decisions", robots: { index: false, follow: true } };
 
   const title = `${league.name} Manager Decisions`;
   const description = `Lineup, waiver, trade and draft decisions graded against settled results for every manager in ${league.name}.`;

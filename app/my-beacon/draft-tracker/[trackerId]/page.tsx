@@ -1,3 +1,4 @@
+import { suspendedPage } from "@/lib/account-tracking/reader-access";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -37,6 +38,9 @@ export default async function DraftBoardPage({
 }: {
   params: Promise<{ trackerId: string }>;
 }) {
+  const blocked = await suspendedPage();
+  if (blocked) return blocked;
+
   const { trackerId } = await params;
   const supabase = await createClient();
   const {

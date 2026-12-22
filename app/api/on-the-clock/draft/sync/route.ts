@@ -10,6 +10,7 @@ import {
 } from "@/lib/on-the-clock/cache";
 import { getTrustedClientIp } from "@/lib/client-ip";
 import { leagueReaderSignedIn } from "@/lib/league-reader";
+import { suspendedJson } from "@/lib/account-tracking/reader-access";
 
 export const dynamic = "force-dynamic";
 
@@ -88,6 +89,8 @@ export async function POST(req: Request) {
   if (!(await leagueReaderSignedIn())) {
     return json({ error: "Sign in to use On The Clock." }, 401);
   }
+  const blocked = await suspendedJson();
+  if (blocked) return blocked;
   // Anything that is not exactly "auto" is treated as a manual press. An unknown
   // trigger must not silently buy the longer window.
   const trigger: "auto" | "manual" = b.trigger === "auto" ? "auto" : "manual";

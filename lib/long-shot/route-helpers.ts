@@ -2,6 +2,7 @@
  * Shared hardening for every Long Shot route (plan 17 preamble).
  *
  * Order, every route: same-origin header guard (403), signed-in user (401),
+ * account not suspended (403),
  * settings game_enabled (503), then zod on the body, then the rate claim,
  * then the engine. Every response is private no-store JSON. The header guard
  * and privateJson are Signal Scout's, re-exported rather than copied.
@@ -17,6 +18,7 @@ import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { LONG_SHOT_ERROR_STATUS, isLongShotError, type LongShotErrorCode } from "./errors";
 import { loadLongShotSettings } from "./settings";
 import type { LongShotSettings } from "./types";
+import { readerAccess } from "@/lib/account-tracking/reader-access";
 
 export { privateJson, requireFfBeaconHeader, uuidSchema };
 
@@ -60,6 +62,9 @@ export async function guardRequest(req: Request): Promise<Guarded | { ok: false;
   if (!requireFfBeaconHeader(req)) return { ok: false, response: errorJson("forbidden") };
   const user = await requireUser();
   if (!user) return { ok: false, response: errorJson("login_required") };
+  if ((await readerAccess()).state === "suspended") {
+    return { ok: false, response: errorJson("suspended") };
+  }
   const admin = createAdminClient();
   const settings = await loadLongShotSettings(admin);
   if (!settings.game_enabled) return { ok: false, response: errorJson("game_disabled") };

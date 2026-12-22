@@ -49,19 +49,18 @@ import { Panel } from "@/components/dashboard-panel";
 import { leagueMastheadProps } from "@/lib/league-masthead";
 import { LayoutDashboard, Users, ArrowRight, type LucideIcon } from "lucide-react";
 import { refuseLeagueView } from "@/components/league-view-refused";
-import { leagueReaderSignedIn } from "@/lib/league-reader";
+import { leagueReaderSignedIn, storedLeagueForMetadata } from "@/lib/league-reader";
 import { LeagueSignInPanel } from "@/components/league-sign-in-panel";
 
 export const dynamic = "force-dynamic";
 
 /**
- * The core sync, shared by generateMetadata and the page body.
+ * The core sync, for the page body only, behind its refusals. Cached per
+ * request (React's `cache()`, not the Next data cache).
  *
- * generateMetadata used to do a raw, unsynced leagues select, so a crawler
- * hitting this route before anything else had synced the league would index
- * "League not found" over a full page. Cached (React's per-request `cache()`,
- * not the Next data cache), so metadata and the page body share one
- * `pulseLeagueCore` call rather than each running its own sync.
+ * generateMetadata reads the stored row (storedLeagueForMetadata) and never
+ * syncs. A league we hold no row for is titled "Transactions", not "League not
+ * found", because the body may be writing that row at the same moment.
  */
 const getSyncedLeague = cache(async (sleeperLeagueId: string) => {
   const pulse = await pulseLeagueCore(createAdminClient(), sleeperLeagueId);
@@ -87,9 +86,8 @@ export async function generateMetadata({
   params: Promise<{ league_id: string }>;
 }): Promise<Metadata> {
   const { league_id } = await params;
-  const synced = await getSyncedLeague(league_id);
-  if (!synced) return { title: "League not found" };
-  const league = synced.league;
+  const league = await storedLeagueForMetadata(league_id);
+  if (!league) return { title: "Transactions", robots: { index: false, follow: true } };
 
   const title = `${league.name} Trades & Transactions`;
   const description = `All trades, waiver claims, and free agent moves for ${league.name}.`;
@@ -146,7 +144,7 @@ export default async function LeagueTransactionsPage({
   // exactly as the deep view does: transaction history, trade values and
   // Power Pulse wait inside a Suspense boundary below, so the page paints
   // its shell immediately instead of holding a blank screen for the whole
-  // sync) is the same call generateMetadata already made for this request.
+  // sync) starts here and nowhere else.
   // Who this page is acting for: the ?username= handle when there is one,
   // otherwise the reader's own saved handle (lib/sleeper-handle/resolve.ts).
   // `linkUsername` is what a link built here may carry, which is the handle

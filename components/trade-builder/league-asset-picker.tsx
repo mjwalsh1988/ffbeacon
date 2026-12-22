@@ -10,6 +10,7 @@ import type { BuildAsset } from "@/lib/trade-impact/types";
 import { BuilderLiveRegion } from "./builder-live-region";
 import { LeaguePickerRow } from "./league-picker-row";
 import { fmtValue, pickKey, type LeagueSide, type PickerKind } from "./league-trade-assets";
+import { projPointsLabel } from "@/lib/trade-finder/points-label";
 
 /**
  * Picking assets out of the roster that owns one side, as a drawer.
@@ -159,7 +160,7 @@ export function LeagueAssetPicker({
                         {". "}
                         {player.noValue ? "No market value" : fmtValue(player.value)}
                         {player.projPoints !== null
-                          ? `, ${player.projPoints.toFixed(1)} pts/wk`
+                          ? `, ${projPointsLabel(player.projPoints)}`
                           : ""}
                       </span>
                     </LeaguePickerRow>

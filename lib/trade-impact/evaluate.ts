@@ -775,7 +775,9 @@ export async function evaluateValidatedTrade(
             : !everyRosterCovered
               ? world.cachedWeeklySourceMismatch
                 ? "engine-switch"
-                : "not-built"
+                : world.cachedWeeklyOutOfDate
+                  ? "out-of-date"
+                  : "not-built"
               : "season-over",
     picks: !world.finder.allowPicks,
   };
@@ -972,7 +974,7 @@ export async function evaluateValidatedTrade(
   // Which question the call answers. Redraft and chopped are always win-now;
   // a dynasty reader's Compete or Rebuild choice wins, and without one the mode
   // is inferred from their own team, the same rule the suggestion tab opens on.
-  const inferred = inferStrategy(leagueKind, mineTeam.statusKey);
+  const inferred = inferStrategy(leagueKind, mineTeam.statusKey, world.finder.seasonDone);
   const asked = leagueKind === "dynasty" ? readTradeStrategy(opts.strategy) : null;
   const strategy = asked ?? inferred.strategy;
   const strategyReason =

@@ -7,6 +7,7 @@ import {
   Users,
   Wrench,
 } from "lucide-react";
+import { readerAccess } from "@/lib/account-tracking/reader-access";
 import { pageShareMetadata } from "@/lib/page-og";
 import { serializeJsonLd, webApplicationJsonLd } from "@/lib/json-ld";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -91,6 +92,9 @@ export default async function WouldYouRatherPage() {
 
   if (!settings.game_enabled) {
     initialError = "game_disabled";
+  } else if ((await readerAccess()).state === "suspended") {
+    // No round is built or served, and no guest stands in for the account.
+    initialError = "suspended";
   } else if (!isAuthenticated && !settings.guest_play_enabled) {
     initialError = "guest_play_disabled";
   } else {

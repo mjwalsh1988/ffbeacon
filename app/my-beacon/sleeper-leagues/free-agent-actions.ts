@@ -1,12 +1,14 @@
 "use server";
 
 import { createAdminClient, createClient } from "@/lib/supabase/server";
+import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 import { refreshStaleLeagues } from "@/lib/league-on-demand-sync";
 import {
   findFreeAgentLeagues,
   MAX_SEARCHED_LEAGUES,
   type FreeAgentReport,
 } from "@/lib/free-agent-finder";
+import { loadReserveNotice } from "@/lib/free-agent-reserve-notice";
 
 /**
  * The Free Agent Finder's one server call.
@@ -48,7 +50,8 @@ const PLAYER_ID_PATTERN = /^[A-Za-z0-9_-]{1,32}$/;
 const SLEEPER_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 
 export type FreeAgentSearchResult =
-  { ok: true; report: FreeAgentReport } | { ok: false; error: string };
+  | { ok: true; report: FreeAgentReport; reserveNotice: string | null }
+  | { ok: false; error: string };
 
 export async function searchFreeAgent(input: {
   sleeperPlayerId: string;
@@ -60,6 +63,8 @@ export async function searchFreeAgent(input: {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Not signed in" };
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
 
   const sleeperPlayerId = String(input.sleeperPlayerId ?? "");
   if (!PLAYER_ID_PATTERN.test(sleeperPlayerId)) {
@@ -88,10 +93,13 @@ export async function searchFreeAgent(input: {
     concurrency: 4,
   });
 
-  const report = await findFreeAgentLeagues(supabase, {
-    sleeperPlayerId,
-    sleeperLeagueIds,
-    sleeperUserId,
-  });
-  return { ok: true, report };
+  const [report, reserveNotice] = await Promise.all([
+    findFreeAgentLeagues(supabase, {
+      sleeperPlayerId,
+      sleeperLeagueIds,
+      sleeperUserId,
+    }),
+    loadReserveNotice(createAdminClient(), sleeperPlayerId),
+  ]);
+  return { ok: true, report, reserveNotice };
 }

@@ -39,18 +39,16 @@ import type { SleeperLeague } from "@/lib/sleeper";
 import { refuseLeagueView } from "@/components/league-view-refused";
 import { ShareStrip } from "@/components/share-strip";
 import { lockedLeaguePage } from "@/lib/league-locked-pages";
-import { lockedLeagueMetadata } from "@/lib/league-reader";
+import { lockedLeagueMetadata, storedLeagueForMetadata } from "@/lib/league-reader";
 
 export const dynamic = "force-dynamic";
 
 /**
  * The core sync and the league row, once per request.
  *
- * generateMetadata and the page body both need this league. Cached (React's
- * per-request `cache()`, not the Next data cache), they share one
- * `pulseLeagueCore` call and one fallback select instead of generateMetadata
- * reading a possibly-unsynced row on its own, which is what let a crawler
- * index "League not found" over a full page on a league's first visit.
+ * The page body only, behind its refusals, cached per request (React's
+ * `cache()`, not the Next data cache). generateMetadata reads the stored row
+ * (storedLeagueForMetadata) and never syncs.
  *
  * Reads the row off `pulseLeagueCore`'s own result rather than selecting it
  * again: every column this page asks for is already in LEAGUE_CORE_COLUMNS.
@@ -89,9 +87,8 @@ export async function generateMetadata({
     `/api/og/war/${league_id}`,
   );
   if (lockedMetadata) return lockedMetadata;
-  const synced = await getSyncedLeague(league_id);
-  if (!synced) return { title: "League not found" };
-  const league = synced.league;
+  const league = await storedLeagueForMetadata(league_id);
+  if (!league) return { title: "Positional WAR", robots: { index: false, follow: true } };
 
   const title = `${league.name} Positional WAR`;
   const description = `Which positions are scarce in ${league.name}, measured in wins over replacement under this league's own scoring and starting lineup.`;

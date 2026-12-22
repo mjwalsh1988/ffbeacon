@@ -114,6 +114,7 @@ type PlayerRow = {
   position: string | null;
   team: string | null;
   external_ids: Record<string, unknown> | null;
+  injury_status?: string | null;
 };
 
 function sleeperIdOf(external: unknown): string | null {
@@ -147,7 +148,7 @@ async function loadManualDefenders(season: number): Promise<FaabListPlayer[]> {
     (chunk, from, to) =>
       supabase
         .from("players")
-        .select("id, slug, first_name, last_name, position, team, external_ids")
+        .select("id, slug, first_name, last_name, position, team, external_ids, injury_status:metadata->sleeper->>injury_status")
         .in("id", chunk)
         .in("position", [...IDP_POSITIONS])
         .not("team", "is", null)
@@ -174,6 +175,7 @@ async function loadManualDefenders(season: number): Promise<FaabListPlayer[]> {
         overall_rank: UNRANKED_BASE + order,
         position_rank: index + 1,
         value: null,
+        injury_status: player.injury_status || null,
       });
       order += 1;
     });
@@ -183,7 +185,7 @@ async function loadManualDefenders(season: number): Promise<FaabListPlayer[]> {
 
 /** Memoized per season for a day; the season lines are rebuilt nightly. */
 export function loadManualDefendersCached(season: number): Promise<FaabListPlayer[]> {
-  return unstable_cache(() => loadManualDefenders(season), ["faab-manual-defenders", String(season)], {
+  return unstable_cache(() => loadManualDefenders(season), ["faab-manual-defenders-v2", String(season)], {
     revalidate: CACHE_TTL.daily,
     tags: [CACHE_TAGS.playerProjections],
   })();

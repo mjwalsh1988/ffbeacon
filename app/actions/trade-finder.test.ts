@@ -72,6 +72,23 @@ describe("findLeagueTrade", () => {
   });
 });
 
+describe("findLeagueTrade, closed season", () => {
+  it("runs no search and says why", async () => {
+    loadTradeFinderLeague.mockResolvedValue({
+      myRosterId: 1,
+      teams: [],
+      seasonGate: { state: "season-over" },
+    });
+    const { findTrades } = await import("@/lib/trade-finder/engine");
+    const result = await findLeagueTrade({ sleeperLeagueId: "123", sourceSlug: null } as never);
+    expect(result).toEqual({
+      ok: false,
+      error: "There are no games left for a trade to help with in this league.",
+    });
+    expect(findTrades).not.toHaveBeenCalled();
+  });
+});
+
 describe("findPortfolioTrade", () => {
   it("walks the portfolio on ffbeacon when the request names another source", async () => {
     await findPortfolioTrade({

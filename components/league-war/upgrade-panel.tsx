@@ -180,6 +180,8 @@ export function UpgradeWhatIfPanel({
 
 function refusalMessage(reason: Exclude<UpgradeWhatIfOutcome, { ok: true }>["reason"]): string {
   switch (reason) {
+    case "suspended":
+      return "This account is suspended, so that is not available. Contact support if you think this is a mistake.";
     case "rate-limited":
       return "Too many checks in the last minute. Try again shortly.";
     case "no-season-left":
@@ -188,6 +190,8 @@ function refusalMessage(reason: Exclude<UpgradeWhatIfOutcome, { ok: true }>["rea
       return "Sleeper did not tell us the current week. Try again shortly.";
     case "no-baseline":
       return "Team projections are still calculating.";
+    case "out-of-date":
+      return "The projections for the rest of this league are out of date, so the odds figures are unavailable for now.";
     case "no-candidates":
       return "No ranked player of that kind at this position has a projection.";
     case "no-viewer":

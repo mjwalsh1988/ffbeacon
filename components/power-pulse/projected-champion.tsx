@@ -148,11 +148,13 @@ function buildCaseFor(
   }
 
   if (team.sosRank !== null && team.sosPoints !== null) {
-    const isEasy = team.sosRank > teamCount / 2;
+    // Ranks run only over the teams with a schedule left.
+    const sosCount = teams.filter((t) => t.sosRank !== null).length;
+    const isEasy = team.sosRank > sosCount / 2;
     reasons.push({
       claim: isEasy ? "The schedule helps" : "It leads despite a hard schedule",
       evidence: `Its remaining opponents average ${team.sosPoints.toFixed(1)} points a week, the ${ordinal(
-        isEasy ? teamCount - team.sosRank + 1 : team.sosRank,
+        isEasy ? sosCount - team.sosRank + 1 : team.sosRank,
       )} ${isEasy ? "lightest" : "toughest"} slate in the league.`,
     });
   }

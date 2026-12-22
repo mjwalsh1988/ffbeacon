@@ -376,7 +376,7 @@ export function StartSitCard({
           ) : (
             <>
               <div>
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="ss-label font-semibold text-ink-subtle">
                     Projected points
                   </p>

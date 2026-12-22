@@ -19,7 +19,12 @@ import type { JsonColumn } from "@/lib/json-column";
 import { closestScoringBase } from "@/lib/league-scoring";
 import { isDraftPending } from "@/lib/league-readiness";
 import { getNflState } from "@/lib/sleeper";
-import { MAX_MATCHUP_WEEK, resolveCurrentWeek, syncLeagueMatchups } from "@/lib/league-matchups";
+import {
+  matchupSlateIsSettled,
+  MAX_MATCHUP_WEEK,
+  resolveCurrentWeek,
+  syncLeagueMatchups,
+} from "@/lib/league-matchups";
 import { computePowerPulse, type PowerPulseTeamResult } from "@/lib/power-pulse/engine";
 import {
   loadAccuracy,
@@ -172,7 +177,7 @@ type BackoffRow = {
  * classified 'skipped' instead of 'settled' to stay responsive, and the
  * classification table in the plan would be wrong.
  */
-function withinRetryBackoff(row: BackoffRow): boolean {
+export function withinRetryBackoff(row: BackoffRow): boolean {
   if (!row.power_pulse_attempted_at) return false;
   const attemptedAt = new Date(row.power_pulse_attempted_at).getTime();
   if (Number.isNaN(attemptedAt)) return false;
@@ -306,6 +311,24 @@ export async function resolvePowerPulseCacheVersion(
   );
 }
 
+/**
+ * The age half of the freshness rule, for one cached row: rosters changed
+ * since it was built, the live week moved past it, or its TTL is up. Shared by
+ * the staleness gate below and by readers that must not quote an old row
+ * (lib/trade-impact/load.ts). The other half is the cache version.
+ */
+export function powerPulseRowAgedOut(
+  row: { generated_at: string | null; through_week: number | null },
+  currentWeek: number,
+  rostersChangedAt: string | null,
+  now: number = Date.now(),
+): boolean {
+  if (!row.generated_at) return true;
+  if (changedSince(rostersChangedAt, row.generated_at)) return true;
+  if (Number(row.through_week) < currentWeek - 1) return true;
+  return now - new Date(row.generated_at).getTime() >= POWER_PULSE_TTL_MS;
+}
+
 export async function powerPulseIsStale(
   supabase: ServiceClient,
   leagueRowId: string,
@@ -334,7 +357,9 @@ export async function powerPulseIsStale(
 ): Promise<boolean> {
   const { data: backoffRow } = await supabase
     .from("leagues")
-    .select("last_pulsed_at, power_pulse_status, power_pulse_detail, power_pulse_attempted_at")
+    .select(
+      "status, last_pulsed_at, power_pulse_status, power_pulse_detail, power_pulse_attempted_at, last_scored_leg:metadata->settings->last_scored_leg",
+    )
     .eq("id", leagueRowId)
     .maybeSingle();
 
@@ -345,6 +370,22 @@ export async function powerPulseIsStale(
     } else if (status === "settled") {
       const stored = parseSettledTriple(backoffRow.power_pulse_detail);
       if (stored) {
+        // A finished league has no new week to wait for, so the NFL week
+        // moving on does not reopen its verdict, once every played week is
+        // stored as final. Until then the week change below still rechecks:
+        // this run is what finalizes the last week's scores.
+        if (
+          backoffRow.status === "complete" &&
+          stored.season === season &&
+          (await matchupSlateIsSettled(
+            supabase,
+            leagueRowId,
+            season,
+            Number(backoffRow.last_scored_leg),
+          ))
+        ) {
+          return false;
+        }
         const currentWeek = await getCurrentWeek();
         if (
           stored.season === season &&
@@ -368,12 +409,11 @@ export async function powerPulseIsStale(
     .limit(1)
     .maybeSingle();
   if (error || !data?.generated_at) return true;
+  // Before the week is asked for, so a changed roster never costs that call.
   if (changedSince(rostersChangedAt, data.generated_at)) return true;
-  const currentWeek = await getCurrentWeek();
-  if (Number(data.through_week) < currentWeek - 1) return true;
+  if (powerPulseRowAgedOut(data, await getCurrentWeek(), rostersChangedAt)) return true;
   // Last, because it is the only check that can cost a round trip.
-  if (data.model_version !== (await getModelVersion())) return true;
-  return Date.now() - new Date(data.generated_at).getTime() >= POWER_PULSE_TTL_MS;
+  return data.model_version !== (await getModelVersion());
 }
 
 async function stampAttempted(
@@ -453,6 +493,8 @@ async function writeVerdict(
  * | ---------------- | ------------------------------------------------------ |
  * | error, skipped    | force:true, OR last_pulsed_at advanced since the attempt |
  * | settled           | force:true, OR (season, currentWeek, playoffWeekStart) changed |
+ * |                   | (a complete league with every played week final: only force,   |
+ * |                   | or the season changing)                                        |
  *
  * power_pulse_attempted_at is stamped before calculateLeaguePowerPulse runs,
  * so a crash mid-run still leaves an honest attempt and the retry window

@@ -126,3 +126,13 @@ describe("buildBlueprintView", () => {
     expect(JSON.stringify(view).length).toBeLessThan(40_000);
   });
 });
+
+describe("buildBlueprintView with trades closed", () => {
+  it("suggests no buy target and carries the sentence", () => {
+    const view = buildBlueprintView(inputs({ tradesClosed: "Trades closed." }));
+    expect(view.buys).toEqual([]);
+    expect(view.activity.buyTargetCount).toBe(0);
+    expect(view.tradesClosed).toBe("Trades closed.");
+    expect(buildBlueprintView(inputs()).tradesClosed).toBeNull();
+  });
+});

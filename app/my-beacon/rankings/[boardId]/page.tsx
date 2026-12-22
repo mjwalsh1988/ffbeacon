@@ -1,3 +1,4 @@
+import { suspendedPage } from "@/lib/account-tracking/reader-access";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -40,6 +41,9 @@ export default async function BoardEditorPage({
 }: {
   params: Promise<{ boardId: string }>;
 }) {
+  const blocked = await suspendedPage();
+  if (blocked) return blocked;
+
   const { boardId } = await params;
   const supabase = await createClient();
 

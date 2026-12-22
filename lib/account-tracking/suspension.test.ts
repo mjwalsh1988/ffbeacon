@@ -2,14 +2,16 @@
  * The in-memory list of accounts suspended from league pages.
  *
  * Pinned here: a league view does not cost a database read, the list is read
- * at most once a minute, and every failure lets the reader through.
+ * at most once a minute, a list too old is read before it answers, and every
+ * failure lets the reader through.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  MAX_AGE_MS,
   REFRESH_INTERVAL_MS,
-  expireSuspendedAccounts,
-  isLeagueAccessSuspended,
+  isAccountSuspended,
+  reloadSuspendedAccounts,
   resetSuspendedAccounts,
 } from "@/lib/account-tracking/suspension";
 
@@ -55,14 +57,14 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("isLeagueAccessSuspended", () => {
+describe("isAccountSuspended", () => {
   it("reads the suspended ids once, with the secret key and a deadline, and answers from them", async () => {
     const fetchMock = listFetch([SUSPENDED]);
     const d = deferred();
 
-    expect(await isLeagueAccessSuspended(SUSPENDED, d.defer)).toBe(true);
-    expect(await isLeagueAccessSuspended(OTHER, d.defer)).toBe(false);
-    expect(await isLeagueAccessSuspended(SUSPENDED.toUpperCase(), d.defer)).toBe(true);
+    expect(await isAccountSuspended(SUSPENDED, d.defer)).toBe(true);
+    expect(await isAccountSuspended(OTHER, d.defer)).toBe(false);
+    expect(await isAccountSuspended(SUSPENDED.toUpperCase(), d.defer)).toBe(true);
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0];
@@ -78,7 +80,7 @@ describe("isLeagueAccessSuspended", () => {
     const fetchMock = listFetch([SUSPENDED]);
     const d = deferred();
     for (let i = 0; i < 500; i += 1) {
-      await isLeagueAccessSuspended(i % 2 ? SUSPENDED : OTHER, d.defer);
+      await isAccountSuspended(i % 2 ? SUSPENDED : OTHER, d.defer);
     }
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(d.tasks).toHaveLength(0);
@@ -87,21 +89,21 @@ describe("isLeagueAccessSuspended", () => {
   it("refreshes at most once a minute, behind the response", async () => {
     const fetchMock = listFetch([]);
     const d = deferred();
-    expect(await isLeagueAccessSuspended(SUSPENDED, d.defer)).toBe(false);
+    expect(await isAccountSuspended(SUSPENDED, d.defer)).toBe(false);
 
     // Suspended in the database now. Inside the minute nothing is read.
     listFetch([SUSPENDED]);
     vi.advanceTimersByTime(REFRESH_INTERVAL_MS - 1);
-    expect(await isLeagueAccessSuspended(SUSPENDED, d.defer)).toBe(false);
+    expect(await isAccountSuspended(SUSPENDED, d.defer)).toBe(false);
     expect(d.tasks).toHaveLength(0);
 
     // After it, the view is answered from the set in hand and the refresh is
     // deferred, so the reader does not wait on it.
     vi.advanceTimersByTime(1);
-    expect(await isLeagueAccessSuspended(SUSPENDED, d.defer)).toBe(false);
+    expect(await isAccountSuspended(SUSPENDED, d.defer)).toBe(false);
     expect(d.tasks).toHaveLength(1);
     await d.run();
-    expect(await isLeagueAccessSuspended(SUSPENDED, d.defer)).toBe(true);
+    expect(await isAccountSuspended(SUSPENDED, d.defer)).toBe(true);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
@@ -109,9 +111,9 @@ describe("isLeagueAccessSuspended", () => {
     const fetchMock = listFetch([SUSPENDED]);
     const d = deferred();
     const answers = await Promise.all([
-      isLeagueAccessSuspended(SUSPENDED, d.defer),
-      isLeagueAccessSuspended(SUSPENDED, d.defer),
-      isLeagueAccessSuspended(OTHER, d.defer),
+      isAccountSuspended(SUSPENDED, d.defer),
+      isAccountSuspended(SUSPENDED, d.defer),
+      isAccountSuspended(OTHER, d.defer),
     ]);
     expect(answers).toEqual([true, true, false]);
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -123,47 +125,73 @@ describe("isLeagueAccessSuspended", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
     const d = deferred();
-    expect(await isLeagueAccessSuspended(SUSPENDED, d.defer)).toBe(false);
-    expect(await isLeagueAccessSuspended(SUSPENDED, d.defer)).toBe(false);
+    expect(await isAccountSuspended(SUSPENDED, d.defer)).toBe(false);
+    expect(await isAccountSuspended(SUSPENDED, d.defer)).toBe(false);
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
     // A minute later it tries again, and this time it loads.
     listFetch([SUSPENDED]);
     vi.advanceTimersByTime(REFRESH_INTERVAL_MS);
-    expect(await isLeagueAccessSuspended(SUSPENDED, d.defer)).toBe(true);
+    expect(await isAccountSuspended(SUSPENDED, d.defer)).toBe(true);
   });
 
   it("keeps the last known set when a later refresh fails", async () => {
     listFetch([SUSPENDED]);
     const d = deferred();
-    expect(await isLeagueAccessSuspended(SUSPENDED, d.defer)).toBe(true);
+    expect(await isAccountSuspended(SUSPENDED, d.defer)).toBe(true);
 
     vi.stubGlobal("fetch", vi.fn(async () => new Response("nope", { status: 500 })));
     vi.advanceTimersByTime(REFRESH_INTERVAL_MS);
-    expect(await isLeagueAccessSuspended(SUSPENDED, d.defer)).toBe(true);
+    expect(await isAccountSuspended(SUSPENDED, d.defer)).toBe(true);
     await d.run();
-    expect(await isLeagueAccessSuspended(SUSPENDED, d.defer)).toBe(true);
-    expect(await isLeagueAccessSuspended(OTHER, d.defer)).toBe(false);
+    expect(await isAccountSuspended(SUSPENDED, d.defer)).toBe(true);
+    expect(await isAccountSuspended(OTHER, d.defer)).toBe(false);
   });
 
   it("treats nobody as suspended when the database is not configured", async () => {
     vi.stubEnv("SUPABASE_SECRET_KEY", "");
     const fetchMock = listFetch([SUSPENDED]);
     const d = deferred();
-    expect(await isLeagueAccessSuspended(SUSPENDED, d.defer)).toBe(false);
+    expect(await isAccountSuspended(SUSPENDED, d.defer)).toBe(false);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("reads again on the next view after an admin change on this instance", async () => {
+  it("has the change at once after an admin reload on this instance", async () => {
     listFetch([]);
     const d = deferred();
-    expect(await isLeagueAccessSuspended(SUSPENDED, d.defer)).toBe(false);
+    expect(await isAccountSuspended(SUSPENDED, d.defer)).toBe(false);
 
     listFetch([SUSPENDED]);
-    expireSuspendedAccounts();
-    await isLeagueAccessSuspended(SUSPENDED, d.defer);
-    expect(d.tasks).toHaveLength(1);
-    await d.run();
-    expect(await isLeagueAccessSuspended(SUSPENDED, d.defer)).toBe(true);
+    await reloadSuspendedAccounts();
+    expect(await isAccountSuspended(SUSPENDED, d.defer)).toBe(true);
+    expect(d.tasks).toHaveLength(0);
+  });
+
+  it("waits for a fresh read when the list in hand is too old", async () => {
+    listFetch([]);
+    const d = deferred();
+    expect(await isAccountSuspended(SUSPENDED, d.defer)).toBe(false);
+
+    // The instance sat idle. Suspended in the meantime.
+    listFetch([SUSPENDED]);
+    vi.advanceTimersByTime(MAX_AGE_MS);
+    expect(await isAccountSuspended(SUSPENDED, d.defer)).toBe(true);
+    expect(d.tasks).toHaveLength(0);
+
+    // Lifted in the meantime: not refused even once.
+    listFetch([]);
+    vi.advanceTimersByTime(MAX_AGE_MS);
+    expect(await isAccountSuspended(SUSPENDED, d.defer)).toBe(false);
+  });
+
+  it("answers from the loaded list when the refresh cannot be deferred", async () => {
+    listFetch([SUSPENDED]);
+    const d = deferred();
+    expect(await isAccountSuspended(SUSPENDED, d.defer)).toBe(true);
+    vi.advanceTimersByTime(REFRESH_INTERVAL_MS);
+    const broken = () => {
+      throw new Error("no request scope");
+    };
+    expect(await isAccountSuspended(SUSPENDED, broken)).toBe(true);
   });
 });

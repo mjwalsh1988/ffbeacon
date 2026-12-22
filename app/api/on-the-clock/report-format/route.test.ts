@@ -9,6 +9,12 @@ const m = vi.hoisted(() => ({
   sendEmail: vi.fn(),
 }));
 
+// An active reader: suspension has its own tests (suspended-routes.test.ts).
+vi.mock("@/lib/account-tracking/reader-access", () => ({
+  readerAccess: async () => ({ state: "active", userId: "u1" }),
+  suspendedRefusal: async () => null,
+  suspendedJson: async () => null,
+}));
 vi.mock("next/server", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/server")>()),
   after: m.after,

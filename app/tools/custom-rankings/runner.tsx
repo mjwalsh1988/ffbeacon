@@ -261,7 +261,12 @@ export function Runner({
 
   const startOver = () => {
     runInChain(async () => {
-      await discardRunAction(ref);
+      const r = await discardRunAction(ref);
+      // A refused discard leaves the run in place, so stay on it and say why.
+      if (!r.ok) {
+        setError(r.error);
+        return;
+      }
       onRestart();
     });
   };

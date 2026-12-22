@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { normalizeGiphySearch } from "@/lib/signal/giphy";
+import { suspendedJson } from "@/lib/account-tracking/reader-access";
 
 /**
  * GET /api/signal/gif/search?q=...&offset=0
@@ -79,6 +80,8 @@ export async function GET(req: Request) {
   if (!user) {
     return NextResponse.json({ error: "Sign in to search GIFs." }, { status: 401 });
   }
+  const blocked = await suspendedJson();
+  if (blocked) return blocked;
 
   if (throttled(user.id)) {
     return NextResponse.json(

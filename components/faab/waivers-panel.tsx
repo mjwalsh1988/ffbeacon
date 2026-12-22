@@ -88,6 +88,8 @@ export function WaiversPanel({
         rostered: result.rostered,
         positions: result.positions,
         valueBoard: result.valueBoard,
+        onReserve: result.onReserve,
+        week: result.week,
       });
     });
     return () => {
@@ -309,6 +311,7 @@ export function WaiversPanel({
       {list && (
         <WaiversFreeAgentTable
           players={list.players}
+          week={list.week}
           headlines={headlines}
           failedId={failedId}
           alsoFree={alsoFree}

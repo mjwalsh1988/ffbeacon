@@ -56,9 +56,17 @@ import { BREAKDOWN_PLAYER_SELECT } from "@/lib/breakdown/player-select";
 import { OFFENSE_POSITIONS, isDefender } from "@/lib/site";
 import { IDP_PRESETS, IDP_PRESET_LABEL } from "@/lib/idp/scoring-presets";
 import { IDP_SCORING_KEY } from "@/lib/power-pulse/idp-reads";
+import type { PowerPulseSettings } from "@/lib/power-pulse/settings";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
-import { closestScoringBase, scoringSettingsForFormat } from "@/lib/league-scoring";
+import {
+  closestScoringBase,
+  isUsableScoring,
+  scoresIdp,
+  scoringSettingsForFormat,
+  type FormatScoringInput,
+  type ScoringSettings,
+} from "@/lib/league-scoring";
 import { resolveFormatSlug, resolveSourceSlug } from "@/lib/preferences";
 import { readSleeperId, sleeperMeta, type PlayerRow } from "@/lib/player-profile";
 import { getActiveFormats } from "@/lib/source";
@@ -161,9 +169,12 @@ export type StartSitBoard = {
    * The scoring every point on this board is in, for the card pill, the
    * reasons and the share image: the reader's format on an offensive board,
    * "Sleeper default IDP scoring" on a defensive one. No format_configs row
-   * scores a defender, so the reader's format cannot be the label there.
+   * scores a defender, so the reader's format cannot be the label there. With
+   * a connected league it names that league's scoring instead.
    */
   scoringLabel: string;
+  /** True when the points are scored under the connected league's own scoring_settings. */
+  usesLeagueScoring: boolean;
   /** The value source slug (site header chip). Drives the Market tab only, never the verdict. */
   sourceSlug: string | null;
   /** The RESOLVED projection source, from the same read that produced every number below. */
@@ -209,6 +220,17 @@ export type LoadStartSitBoardParams = {
    * client.
    */
   unadjustedPositions?: readonly string[];
+  /**
+   * The connected league's stored scoring_settings, or null with no league.
+   * When it can score the board's side it replaces the format map, so the
+   * board shows the figures the league's Lineups page shows.
+   */
+  leagueScoring?: ScoringSettings | null;
+  /**
+   * The Power Pulse settings the caller loaded with the service role, the ones
+   * Lineups projects with. Server only.
+   */
+  pulseSettings?: PowerPulseSettings;
 };
 
 /**
@@ -397,6 +419,47 @@ export function detectOnBye(
   return points === null;
 }
 
+/**
+ * The one scoring map a board is in, with the base its accuracy, splits and
+ * defense ranks are read under. Pure.
+ *
+ * A league's own scoring wins when it can score the board's side. Otherwise an
+ * offensive board uses the format map and a defensive board idp123: the format
+ * map carries no idp_ weight (a defender would score null), and merging the two
+ * would dot-product every offensive player on receptions alone. splitBySide is
+ * what makes one map per board safe.
+ */
+export function resolveBoardScoring({
+  defensive,
+  format,
+  leagueScoring,
+}: {
+  defensive: boolean;
+  format: FormatScoringInput & { display: string };
+  leagueScoring?: ScoringSettings | null;
+}): {
+  scoringSettings: ScoringSettings;
+  scoringBase: string;
+  scoringLabel: string;
+  usesLeagueScoring: boolean;
+} {
+  if (leagueScoring && isUsableScoring(leagueScoring) && (!defensive || scoresIdp(leagueScoring))) {
+    return {
+      scoringSettings: leagueScoring,
+      scoringBase: defensive ? IDP_SCORING_KEY : closestScoringBase(leagueScoring),
+      scoringLabel: defensive ? "this league's IDP scoring" : "this league's scoring",
+      usesLeagueScoring: true,
+    };
+  }
+  const scoringSettings = defensive ? { ...IDP_PRESETS.idp123 } : scoringSettingsForFormat(format);
+  return {
+    scoringSettings,
+    scoringBase: defensive ? IDP_SCORING_KEY : closestScoringBase(scoringSettings),
+    scoringLabel: defensive ? IDP_PRESET_LABEL.idp123 : format.display,
+    usesLeagueScoring: false,
+  };
+}
+
 function playerDisplayName(row: PlayerRow): string {
   const full = row.full_name?.trim();
   if (full) return full;
@@ -487,9 +550,9 @@ export async function loadStartSitBoard(params: LoadStartSitBoardParams): Promis
     });
   }
 
-  // One side of the ball per board. A defender is scored under Sleeper's
-  // default IDP scoring and an offensive player under the reader's format, so
-  // a points margin between the two compares different units.
+  // One side of the ball per board. A defender and an offensive player are
+  // scored on different maps (see resolveBoardScoring), so a points margin
+  // between the two compares different units.
   const { side, kept: candidates, otherSide } = splitBySide(resolved);
   for (const c of otherSide) {
     refusedPlayers.push({ slug: c.slug, name: c.name, position: c.position, reason: "other-side" });
@@ -501,13 +564,11 @@ export async function loadStartSitBoard(params: LoadStartSitBoardParams): Promis
   const week = resolveBoardWeek(params.weekParam, currentWeek);
   const startCount = clampStartCount(parseStartCountParam(params.startParam), candidates.length);
 
-  // A defensive board is scored ONLY under idp123: the offensive format map
-  // carries no idp_ weight (a defender would score null), and merging the two
-  // into one map would dot-product every offensive player on receptions alone.
-  // The side split above is what makes one map per board safe.
-  const scoringSettings = defensive ? { ...IDP_PRESETS.idp123 } : scoringSettingsForFormat(format);
-  const scoringBase = defensive ? IDP_SCORING_KEY : closestScoringBase(scoringSettings);
-  const scoringLabel = defensive ? IDP_PRESET_LABEL.idp123 : format.display;
+  const { scoringSettings, scoringBase, scoringLabel, usesLeagueScoring } = resolveBoardScoring({
+    defensive,
+    format,
+    leagueScoring: params.leagueScoring,
+  });
   const playerIds = candidates.map((c) => c.playerId);
   const positionByPlayer = new Map(candidates.map((c) => [c.playerId, c.position]));
   const injuryByPlayer = new Map(candidates.map((c) => [c.playerId, c.injuryStatus]));
@@ -531,10 +592,12 @@ export async function loadStartSitBoard(params: LoadStartSitBoardParams): Promis
       positionByPlayer,
       injuryByPlayer,
       currentWeek,
-      // Defenders are projected, graded and split under idp123 only when asked.
+      // Defenders are projected only when asked, graded and split under idp123.
       includeDefenders: defensive,
-      // A defensive board holds defenders only (splitBySide), so idp123 alone.
+      // A defensive board holds defenders only (splitBySide), so accuracy and
+      // splits are read under idp123 alone.
       defendersOnly: defensive,
+      pulseSettings: params.pulseSettings,
     });
     projectionSource = result.source;
     byPlayer = result.byPlayer;
@@ -643,6 +706,7 @@ export async function loadStartSitBoard(params: LoadStartSitBoardParams): Promis
     format,
     side,
     scoringLabel,
+    usesLeagueScoring,
     sourceSlug,
     projectionSource,
     updatedAt,

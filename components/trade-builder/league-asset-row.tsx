@@ -3,6 +3,7 @@ import type { BuilderPick, BuilderPlayer } from "@/components/trade-ideas/trade-
 import type { BuildAsset } from "@/lib/trade-impact/types";
 import { AssetRow } from "./asset-row";
 import { fmtValue, type LeagueSide } from "./league-trade-assets";
+import { projPointsLabel } from "@/lib/trade-finder/points-label";
 
 /**
  * One league asset in the shared row. An asset the team no longer holds keeps a
@@ -65,7 +66,7 @@ export function LeagueAssetRow({
   const identity = [found.position, found.team].filter(Boolean).join(", ");
   const figures = [
     found.noValue ? "No market value" : `value ${fmtValue(found.value)}`,
-    found.projPoints !== null ? `${found.projPoints.toFixed(1)} pts/wk` : null,
+    found.projPoints !== null ? projPointsLabel(found.projPoints) : null,
   ]
     .filter(Boolean)
     .join(", ");

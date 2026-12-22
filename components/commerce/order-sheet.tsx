@@ -155,7 +155,7 @@ function ReviewSection({ order, sections, attachments }: { order: Order; section
   );
 }
 
-function IntakeSection({ order }: { order: Order }) {
+function IntakeSection({ order, readOnly }: { order: Order; readOnly: boolean }) {
   const { intake } = order;
   if (isTradeReviewIntake(intake)) {
     return (
@@ -181,7 +181,13 @@ function IntakeSection({ order }: { order: Order }) {
   return (
     <SheetSection id="what-you-told" number="04" title="What you told us">
       {awaitingAnswers ? (
-        <IntakeUpdateForm orderId={order.id} />
+        readOnly ? (
+          <p className="text-sm leading-relaxed text-ink-muted">
+            The questions for this review have not been answered.
+          </p>
+        ) : (
+          <IntakeUpdateForm orderId={order.id} />
+        )
       ) : fixed ? (
         <p className="text-sm leading-relaxed text-ink-muted">
           We have started on the review, so the questions are set. Reply to any email about this order to add something.
@@ -216,10 +222,13 @@ export function OrderSheet({
   detail,
   methods,
   payNotice,
+  readOnly = false,
 }: {
   detail: OrderDetail;
   methods: PaymentMethod[];
   payNotice: string | null;
+  /** A suspended account: the order and its files, with no pay or intake control. */
+  readOnly?: boolean;
 }) {
   const { order, events, messages, deliverables } = detail;
   const { context, product_snapshot: product } = order;
@@ -311,7 +320,7 @@ export function OrderSheet({
         <p className="mt-4 text-sm leading-relaxed text-ink-muted">{statusSentence(order)}</p>
       </SheetSection>
 
-      {payable && (
+      {payable && !readOnly && (
         <SheetSection id="pay" number="02" title="Pay">
           <PayPanel
             orderId={order.id}
@@ -346,7 +355,7 @@ export function OrderSheet({
         </SheetSection>
       )}
 
-      <IntakeSection order={order} />
+      <IntakeSection order={order} readOnly={readOnly} />
 
       <SheetSection id="timeline" number="05" title="Timeline">
         <OrderTimeline events={events} messages={messages} />

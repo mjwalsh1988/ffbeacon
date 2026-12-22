@@ -35,6 +35,7 @@
  * call or a model run behind it.
  */
 
+import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 import { createClient } from "@/lib/supabase/server";
 import { SITE } from "@/lib/site";
 import { readBookmarks } from "@/lib/bookmarks/load";
@@ -59,16 +60,21 @@ type Caller = {
   userId: string;
 };
 
-async function requireCaller(): Promise<Caller | null> {
+type Refused = Extract<BookmarkResult, { ok: false }>;
+
+/** The caller, or the refusal to hand straight back. */
+async function requireCaller(): Promise<Caller | Refused> {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return null;
+  if (!user) return SIGNED_OUT;
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
   return { supabase, userId: user.id };
 }
 
-const SIGNED_OUT: BookmarkResult = {
+const SIGNED_OUT: Refused = {
   ok: false,
   error: "You need to be signed in to use bookmarks.",
 };
@@ -89,7 +95,7 @@ async function currentState(caller: Caller): Promise<BookmarkResult> {
  */
 export async function listBookmarks(): Promise<BookmarkResult> {
   const caller = await requireCaller();
-  if (!caller) return SIGNED_OUT;
+  if ("ok" in caller) return caller;
   return currentState(caller);
 }
 
@@ -111,7 +117,7 @@ export async function addBookmark(
   rawLabel: unknown,
 ): Promise<BookmarkResult> {
   const caller = await requireCaller();
-  if (!caller) return SIGNED_OUT;
+  if ("ok" in caller) return caller;
 
   const path = normalizeBookmarkPath(rawPath, SITE_ORIGINS);
   if (!path) {
@@ -176,7 +182,7 @@ export async function renameBookmark(
   rawLabel: unknown,
 ): Promise<BookmarkResult> {
   const caller = await requireCaller();
-  if (!caller) return SIGNED_OUT;
+  if ("ok" in caller) return caller;
   if (typeof bookmarkId !== "string" || !UUID_RE.test(bookmarkId)) {
     return { ok: false, error: "Could not find that bookmark." };
   }
@@ -209,7 +215,7 @@ export async function renameBookmark(
  */
 export async function deleteBookmark(bookmarkId: unknown): Promise<BookmarkResult> {
   const caller = await requireCaller();
-  if (!caller) return SIGNED_OUT;
+  if ("ok" in caller) return caller;
   if (typeof bookmarkId !== "string" || !UUID_RE.test(bookmarkId)) {
     return { ok: false, error: "Could not find that bookmark." };
   }
@@ -251,7 +257,7 @@ export async function moveBookmark(
   direction: unknown,
 ): Promise<BookmarkResult> {
   const caller = await requireCaller();
-  if (!caller) return SIGNED_OUT;
+  if ("ok" in caller) return caller;
   if (typeof bookmarkId !== "string" || !UUID_RE.test(bookmarkId)) {
     return { ok: false, error: "Could not find that bookmark." };
   }
@@ -286,7 +292,7 @@ export async function setBookmarkBarEnabled(
   enabled: unknown,
 ): Promise<BookmarkResult> {
   const caller = await requireCaller();
-  if (!caller) return SIGNED_OUT;
+  if ("ok" in caller) return caller;
   if (typeof enabled !== "boolean") {
     return { ok: false, error: "Could not read that setting." };
   }

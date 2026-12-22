@@ -15,11 +15,14 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Panel } from "@/components/dashboard-panel";
+import { ChoppedState } from "@/components/league-season/chopped-state";
+import { isOutForWeek } from "@/lib/chopped/team-state";
 import type {
   HeadToHeadCount,
   ScheduleMatchup,
   ScheduleStretch,
   ScheduleTeam,
+  SosState,
 } from "@/lib/league-schedule/types";
 import {
   CHIP,
@@ -142,6 +145,8 @@ const HEAD_PAD = "px-2.5 py-3 md:pl-6";
 export type SeasonRow = {
   week: number;
   isFinal: boolean;
+  /** Points are on the week and it is not stamped final yet. */
+  awaitingFinal?: boolean;
   isCurrent: boolean;
   isPlayoffWeek: boolean;
   matchup: ScheduleMatchup | null;
@@ -175,6 +180,37 @@ const DIFFICULTY_WORD: Record<Difficulty, string> = {
   unknown: "Not available",
 };
 
+/** The words for the remaining schedule, including every way there is none. */
+function remainingScheduleTile(
+  sosState: SosState,
+  chopped: boolean,
+  summary: { remainingSosRank: number | null; remainingSosPoints: number | null },
+): { value: string; sub: string } {
+  if (chopped) {
+    return { value: "No opponents", sub: "A chopped league has no head to head schedule." };
+  }
+  const { remainingSosRank, remainingSosPoints } = summary;
+  if (remainingSosPoints !== null) {
+    return {
+      value: remainingSosRank === null ? "Not available" : ordinal(remainingSosRank),
+      sub: `Opponents project ${fmtPoints(remainingSosPoints)} points a week. Rank 1 is the hardest schedule left.`,
+    };
+  }
+  switch (sosState) {
+    case "season-over":
+      return { value: "No games left", sub: "The regular season is over." };
+    case "no-schedule":
+      return { value: "Not available", sub: "The remaining games are not published yet." };
+    case "ready":
+      return { value: "No games left", sub: "This team has no games left to rank." };
+    case "not-scored":
+      return {
+        value: "Not available",
+        sub: "No Power Pulse row for this league yet, so there is nothing to rank.",
+      };
+  }
+}
+
 /** "Weeks 5 to 7". A stretch is a range, so it is written as one. */
 function stretchLabel(stretch: ScheduleStretch): string {
   return stretch.startWeek === stretch.endWeek
@@ -184,17 +220,25 @@ function stretchLabel(stretch: ScheduleStretch): string {
 
 export function TeamSeason({
   team,
+  own,
   rows,
   sleeperLeagueId,
   linkUsername,
   playoffWeekStart,
+  sosState,
+  chopped,
   summary,
+  choppedShownAbove = false,
 }: {
   team: ScheduleTeam;
+  /** True when the team on screen is the reader's own. */
+  own: boolean;
   rows: SeasonRow[];
   sleeperLeagueId: string;
   linkUsername: string | null;
   playoffWeekStart: number;
+  sosState: SosState;
+  chopped: boolean;
   summary: {
     remainingSosRank: number | null;
     remainingSosPoints: number | null;
@@ -203,6 +247,8 @@ export function TeamSeason({
     easiest: ScheduleStretch | null;
     h2h: HeadToHeadCount[];
   };
+  /** The page already says this team was chopped, so it is not said again. */
+  choppedShownAbove?: boolean;
 }) {
   const opponentPoints = rows
     .map((row) =>
@@ -217,8 +263,17 @@ export function TeamSeason({
   const firstPlayoffWeek = rows.find((row) => row.week >= playoffWeekStart)?.week ?? null;
 
   const repeats = summary.h2h.filter((entry) => entry.meetings.length > 1);
+  const remaining = remainingScheduleTile(sosState, chopped, summary);
+  const outWeek = team.eliminatedWeek ?? null;
+  // A team that is out has no run of opponents still to come.
+  const hardest = outWeek === null ? summary.hardest : null;
+  const easiest = outWeek === null ? summary.easiest : null;
+  const noStretch =
+    outWeek === null
+      ? "Not enough projected opponents to pick a run out."
+      : "This team is out of the league.";
 
-  return (
+  const panel = (
     <Panel
       id="schedule-team-season"
       eyebrow="The season"
@@ -229,53 +284,45 @@ export function TeamSeason({
         <StatTile
           Icon={Gauge}
           label="Remaining schedule"
-          value={
-            summary.remainingSosRank === null
-              ? "Not available"
-              : ordinal(summary.remainingSosRank)
-          }
-          sub={
-            summary.remainingSosPoints === null
-              ? "No Power Pulse row for this league yet, so there is nothing to rank."
-              : `Opponents project ${fmtPoints(summary.remainingSosPoints)} points a week. Rank 1 is the hardest schedule left.`
-          }
+          value={remaining.value}
+          sub={remaining.sub}
         />
         <StatTile
           Icon={Trophy}
           label="Projected wins"
           value={
-            summary.projectedWins === null
-              ? "Not available"
-              : fmtPoints(summary.projectedWins)
+            chopped
+              ? "No win total"
+              : summary.projectedWins === null
+                ? "Not available"
+                : fmtPoints(summary.projectedWins)
           }
           sub={
-            summary.projectedWins === null
-              ? "Projected wins come from Power Pulse, which has not scored this league yet."
-              : "Across the full season, wins already banked included."
+            chopped
+              ? "A chopped league is won by outlasting everyone."
+              : summary.projectedWins === null
+                ? "Projected wins come from Power Pulse, which has not scored this league yet."
+                : "Across the full season, wins already banked included."
           }
         />
         <StatTile
           Icon={Flame}
           label="Hardest stretch"
-          value={
-            summary.hardest === null ? "Not available" : stretchLabel(summary.hardest)
-          }
+          value={hardest === null ? "Not available" : stretchLabel(hardest)}
           sub={
-            summary.hardest === null
-              ? "Not enough projected opponents to pick a run out."
-              : `Opponents average ${fmtPoints(summary.hardest.opponentPoints)} points across the run.`
+            hardest === null
+              ? noStretch
+              : `Opponents average ${fmtPoints(hardest.opponentPoints)} points across the run.`
           }
         />
         <StatTile
           Icon={Leaf}
           label="Easiest stretch"
-          value={
-            summary.easiest === null ? "Not available" : stretchLabel(summary.easiest)
-          }
+          value={easiest === null ? "Not available" : stretchLabel(easiest)}
           sub={
-            summary.easiest === null
-              ? "Not enough projected opponents to pick a run out."
-              : `Opponents average ${fmtPoints(summary.easiest.opponentPoints)} points across the run.`
+            easiest === null
+              ? noStretch
+              : `Opponents average ${fmtPoints(easiest.opponentPoints)} points across the run.`
           }
         />
       </dl>
@@ -337,6 +384,14 @@ export function TeamSeason({
         </table>
       </div>
     </Panel>
+  );
+
+  if (outWeek === null || choppedShownAbove) return panel;
+  return (
+    <>
+      <ChoppedState week={outWeek} teamName={team.teamName} own={own} />
+      {panel}
+    </>
   );
 }
 
@@ -420,6 +475,10 @@ function SeasonTableRow({
   const opponent = pair?.opponent ?? null;
   const winProb = row.matchup ? winProbFor(row.matchup, team.sleeperRosterId) : null;
   const difficulty = classifyDifficulty(opponent?.projectedOptimal ?? null, baseline);
+  // A week after this team went out has no game to show, whatever Sleeper's
+  // slate still pairs it with.
+  const teamOutWeek = team.eliminatedWeek ?? null;
+  const choppedRow = isOutForWeek(teamOutWeek, row.week);
 
   // The bye is checked FIRST, and it has to be.
   //
@@ -437,7 +496,10 @@ function SeasonTableRow({
   // lineup set yet and shows the best lineup, named as such.
   const leg = row.matchup?.leg ?? null;
   const usesSet = self?.projectedSet !== null && self?.projectedSet !== undefined;
-  const outcome = !row.isFinal
+  const awaiting = row.awaitingFinal === true;
+  const outcome = awaiting
+    ? "Final pending"
+    : !row.isFinal
     ? usesSet
       ? "Projected"
       : "Best lineup"
@@ -455,12 +517,13 @@ function SeasonTableRow({
               ? "Lost"
               : "Tied";
 
-  const selfFigure = row.isFinal
+  const scored = row.isFinal || awaiting;
+  const selfFigure = scored
     ? (self?.actual ?? null)
     : usesSet
       ? (self?.projectedSet ?? null)
       : (self?.projectedOptimal ?? null);
-  const oppFigure = row.isFinal
+  const oppFigure = scored
     ? (opponent?.actual ?? null)
     : usesSet
       ? (opponent?.projectedSet ?? null)
@@ -491,146 +554,166 @@ function SeasonTableRow({
           </th>
         </tr>
       )}
-      {/* State is said in words: the week cell carries "This week", "Final",
-          "Playoffs" or "Upcoming" underneath the week number, and stateEdgeClass
-          adds no class. */}
-      <tr className="group/row align-top">
-        <th
-          scope="row"
-          className={`relative ${CELL_PAD} ${BODY_ROW_RULE} ${COL_RULE} text-left font-medium text-ink ${stateEdgeClass(
-            {
-              isFinal: row.isFinal,
-              isCurrent: row.isCurrent,
-            },
-          )}`}
-        >
-          {opponent !== null && <CellOverlayLink href={href} />}
-          {/* THE AFFORDANCE LIVES HERE, not in the opponent cell.
-              It used to be a third line reading "Lineups" under the opponent's
-              record, which pushed that one cell to three lines while every other
-              cell in the row was two, so nothing lined up. The chevron beside
-              the week says the same thing in the space already taken. It is
-              aria-hidden and it is not the link: the named anchor in the
-              opponent cell is, and its own name already says "open the
-              matchup". A bye has no matchup to open, so it gets no chevron. */}
-          <span className="flex items-center gap-1 whitespace-nowrap">
-            Week {row.week}
-            {opponent !== null && (
-              <ChevronRight
-                aria-hidden="true"
-                className="h-3.5 w-3.5 shrink-0 text-accent transition-transform motion-safe:group-hover/row:translate-x-0.5"
+      {choppedRow ? (
+        <tr className="align-top">
+          <th scope="row" className={`${CELL_PAD} text-left font-medium text-ink`}>
+            <span className="whitespace-nowrap">Week {row.week}</span>
+          </th>
+          <td colSpan={4} className={`${CELL_PAD} text-ink-muted`}>
+            Chopped in week {teamOutWeek}
+          </td>
+        </tr>
+      ) : (
+        <>
+          {/* State is said in words: the week cell carries "This week", "Final",
+              "Playoffs" or "Upcoming" underneath the week number, and stateEdgeClass
+              adds no class. */}
+          <tr className="group/row align-top">
+            <th
+              scope="row"
+              className={`relative ${CELL_PAD} ${BODY_ROW_RULE} ${COL_RULE} text-left font-medium text-ink ${stateEdgeClass(
+                {
+                  isFinal: row.isFinal,
+                  isCurrent: row.isCurrent,
+                },
+              )}`}
+            >
+              {opponent !== null && <CellOverlayLink href={href} />}
+              {/* THE AFFORDANCE LIVES HERE, not in the opponent cell.
+                  It used to be a third line reading "Lineups" under the opponent's
+                  record, which pushed that one cell to three lines while every other
+                  cell in the row was two, so nothing lined up. The chevron beside
+                  the week says the same thing in the space already taken. It is
+                  aria-hidden and it is not the link: the named anchor in the
+                  opponent cell is, and its own name already says "open the
+                  matchup". A bye has no matchup to open, so it gets no chevron. */}
+              <span className="flex items-center gap-1 whitespace-nowrap">
+                Week {row.week}
+                {opponent !== null && (
+                  <ChevronRight
+                    aria-hidden="true"
+                    className="h-3.5 w-3.5 shrink-0 text-accent transition-transform motion-safe:group-hover/row:translate-x-0.5"
+                  />
+                )}
+              </span>
+              <span className="mt-0.5 block text-xs font-normal text-ink-subtle">
+                {row.isCurrent
+                  ? "This week"
+                  : row.isFinal
+                    ? "Final"
+                    : awaiting
+                      ? "Final pending"
+                      : row.isPlayoffWeek
+                        ? "Playoffs"
+                        : "Upcoming"}
+              </span>
+            </th>
+
+            {/* Positioned so the opponent link can stretch over the whole cell.
+                The link text is one line of about 20px, which is under the 44px
+                floor on a phone; the overlay makes the target the full two-line
+                cell without padding the row out or lengthening the link name. */}
+            <td className={`relative ${CELL_PAD} ${BODY_ROW_RULE} ${COL_RULE}`}>
+              {opponent === null ? (
+                <>
+                  <span className="block text-ink">No opponent</span>
+                  <span className="mt-0.5 block text-xs text-ink-subtle">
+                    This roster sits out the week
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Link
+                    href={href}
+                    className="block font-medium text-ink after:absolute after:inset-0 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  >
+                    <span className="sr-only">
+                      Week {row.week}, open the matchup against{" "}
+                    </span>
+                    {opponent.teamName}
+                  </Link>
+                  <span className="mt-0.5 block text-xs text-ink-subtle">
+                    {recordLabel(opponent.record)}
+                    {opponent.pulseRank !== null && `, Pulse #${opponent.pulseRank}`}
+                  </span>
+                </>
+              )}
+            </td>
+
+            <td
+              className={`relative hidden ${CELL_PAD} ${BODY_ROW_RULE} ${COL_RULE} sm:table-cell`}
+            >
+              {opponent !== null && <CellOverlayLink href={href} />}
+              <ScoreSummary
+                selfFigure={selfFigure}
+                oppFigure={oppFigure}
+                oppOutWeek={opponent?.outWeek ?? null}
+                outcome={outcome}
               />
-            )}
-          </span>
-          <span className="mt-0.5 block text-xs font-normal text-ink-subtle">
-            {row.isCurrent
-              ? "This week"
-              : row.isFinal
-                ? "Final"
-                : row.isPlayoffWeek
-                  ? "Playoffs"
-                  : "Upcoming"}
-          </span>
-        </th>
+            </td>
 
-        {/* Positioned so the opponent link can stretch over the whole cell.
-            The link text is one line of about 20px, which is under the 44px
-            floor on a phone; the overlay makes the target the full two-line
-            cell without padding the row out or lengthening the link name. */}
-        <td className={`relative ${CELL_PAD} ${BODY_ROW_RULE} ${COL_RULE}`}>
-          {opponent === null ? (
-            <>
-              <span className="block text-ink">No opponent</span>
-              <span className="mt-0.5 block text-xs text-ink-subtle">
-                This roster sits out the week
-              </span>
-            </>
-          ) : (
-            <>
-              <Link
-                href={href}
-                className="block font-medium text-ink after:absolute after:inset-0 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
-              >
-                <span className="sr-only">
-                  Week {row.week}, open the matchup against{" "}
-                </span>
-                {opponent.teamName}
-              </Link>
-              <span className="mt-0.5 block text-xs text-ink-subtle">
-                {recordLabel(opponent.record)}
-                {opponent.pulseRank !== null && `, Pulse #${opponent.pulseRank}`}
-              </span>
-            </>
-          )}
-        </td>
+            <td
+              className={`relative hidden ${CELL_PAD} ${BODY_ROW_RULE} ${COL_RULE} sm:table-cell`}
+            >
+              {opponent !== null && <CellOverlayLink href={href} />}
+              <WinChance isFinal={row.isFinal} awaiting={awaiting} winProb={winProb} />
+            </td>
 
-        <td
-          className={`relative hidden ${CELL_PAD} ${BODY_ROW_RULE} ${COL_RULE} sm:table-cell`}
-        >
-          {opponent !== null && <CellOverlayLink href={href} />}
-          <ScoreSummary selfFigure={selfFigure} oppFigure={oppFigure} outcome={outcome} />
-        </td>
+            {/* align-middle rather than the row's align-top: this cell holds one
+                pill and nothing else, and pinned to the top of a three-line row it
+                floated above its own numbers. */}
+            <td className={`relative ${CELL_PAD} ${BODY_ROW_RULE} align-middle`}>
+              {opponent !== null && <CellOverlayLink href={href} />}
+              <DifficultyChip
+                difficulty={difficulty}
+                points={opponent?.projectedOptimal ?? null}
+              />
+            </td>
+          </tr>
 
-        <td
-          className={`relative hidden ${CELL_PAD} ${BODY_ROW_RULE} ${COL_RULE} sm:table-cell`}
-        >
-          {opponent !== null && <CellOverlayLink href={href} />}
-          <WinChance isFinal={row.isFinal} winProb={winProb} />
-        </td>
+          {/* RESULT AND WIN CHANCE, ON THEIR OWN LINE BELOW sm.
+              Both columns are display:none on a phone, and a fourth column would
+              not fit at 360px anyway, so they get a full-width row of their own
+              directly under the week they belong to.
 
-        {/* align-middle rather than the row's align-top: this cell holds one
-            pill and nothing else, and pinned to the top of a three-line row it
-            floated above its own numbers. */}
-        <td className={`relative ${CELL_PAD} ${BODY_ROW_RULE} align-middle`}>
-          {opponent !== null && <CellOverlayLink href={href} />}
-          <DifficultyChip
-            difficulty={difficulty}
-            points={opponent?.projectedOptimal ?? null}
-          />
-        </td>
-      </tr>
+              TWO THINGS TIE IT TO THAT WEEK, because a full-width row under a table
+              row is otherwise just the next thing down. The two rows touch, and it
+              owns the rule that closes the week, which the main row's cells drop
+              below sm, so the divider lands after the meter rather than between the
+              two halves of one week.
 
-      {/* RESULT AND WIN CHANCE, ON THEIR OWN LINE BELOW sm.
-          Both columns are display:none on a phone, and a fourth column would
-          not fit at 360px anyway, so they get a full-width row of their own
-          directly under the week they belong to.
-
-          TWO THINGS TIE IT TO THAT WEEK, because a full-width row under a table
-          row is otherwise just the next thing down. The two rows touch, and it
-          owns the rule that closes the week, which the main row's cells drop
-          below sm, so the divider lands after the meter rather than between the
-          two halves of one week.
-
-          colSpan is 5, the full width of the table. The two hidden columns are
-          display:none rather than absent from the markup, so they still count. */}
-      <tr className="sm:hidden">
-        <td
-          colSpan={5}
-          className={`relative ${ROW_RULE} px-2.5 pb-4 pt-2.5 ${stateEdgeClass(
-            {
-              isFinal: row.isFinal,
-              isCurrent: row.isCurrent,
-            },
-          )}`}
-        >
-          {opponent !== null && <CellOverlayLink href={href} />}
-          {/* The result column is display:none at this width, so its figures
-              live here instead. A settled week needs no win chance under it:
-              the outcome word already says how it went. */}
-          <ScoreSummary
-            selfFigure={selfFigure}
-            oppFigure={oppFigure}
-            outcome={outcome}
-            inline
-          />
-          {!row.isFinal && (
-            <div className="mt-2">
-              <WinChance isFinal={row.isFinal} winProb={winProb} inline />
-            </div>
-          )}
-        </td>
-      </tr>
-
+              colSpan is 5, the full width of the table. The two hidden columns are
+              display:none rather than absent from the markup, so they still count. */}
+          <tr className="sm:hidden">
+            <td
+              colSpan={5}
+              className={`relative ${ROW_RULE} px-2.5 pb-4 pt-2.5 ${stateEdgeClass(
+                {
+                  isFinal: row.isFinal,
+                  isCurrent: row.isCurrent,
+                },
+              )}`}
+            >
+              {opponent !== null && <CellOverlayLink href={href} />}
+              {/* The result column is display:none at this width, so its figures
+                  live here instead. A settled week needs no win chance under it:
+                  the outcome word already says how it went. */}
+              <ScoreSummary
+                selfFigure={selfFigure}
+                oppFigure={oppFigure}
+                oppOutWeek={opponent?.outWeek ?? null}
+                outcome={outcome}
+                inline
+              />
+              {!scored && (
+                <div className="mt-2">
+                  <WinChance isFinal={row.isFinal} winProb={winProb} inline />
+                </div>
+              )}
+            </td>
+          </tr>
+        </>
+      )}
     </>
   );
 }
@@ -691,14 +774,19 @@ function CellOverlayLink({ href }: { href: string }) {
 function WinChance({
   isFinal,
   winProb,
+  awaiting = false,
   inline = false,
 }: {
   isFinal: boolean;
+  awaiting?: boolean;
   winProb: number | null;
   inline?: boolean;
 }) {
   if (isFinal) {
     return <span className="text-xs text-ink-subtle">Game is final</span>;
+  }
+  if (awaiting) {
+    return <span className="text-xs text-ink-subtle">Games played</span>;
   }
   if (winProb === null) {
     return (
@@ -754,16 +842,19 @@ function WinChance({
 function ScoreSummary({
   selfFigure,
   oppFigure,
+  oppOutWeek,
   outcome,
   inline = false,
 }: {
   selfFigure: number | null;
   oppFigure: number | null;
+  /** Set when the opponent was chopped before this week. */
+  oppOutWeek: number | null;
   outcome: string | null;
   inline?: boolean;
 }) {
   const figures =
-    selfFigure === null && oppFigure === null ? (
+    selfFigure === null && oppFigure === null && oppOutWeek === null ? (
       <span className="font-sans text-sm font-normal text-ink-subtle">Not available</span>
     ) : (
       /* One side missing and the other present. The missing half says so
@@ -773,7 +864,13 @@ function ScoreSummary({
       <span className="font-mono text-sm font-bold tabular-nums text-ink">
         <SideFigure value={selfFigure} />
         <span className="mx-1 text-ink-subtle">to</span>
-        <SideFigure value={oppFigure} />
+        {oppOutWeek === null ? (
+          <SideFigure value={oppFigure} />
+        ) : (
+          <span className="font-sans text-xs font-normal text-ink-subtle">
+            Chopped in week {oppOutWeek}
+          </span>
+        )}
       </span>
     );
 

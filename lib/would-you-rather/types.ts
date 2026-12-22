@@ -201,6 +201,7 @@ export type WyrErrorCode =
   | "game_disabled"
   | "guest_play_disabled"
   | "guest_limit_reached"
+  | "suspended"
   | "rate_limited"
   | "not_found"
   | "bad_request"

@@ -16,7 +16,7 @@ import {
 import { allowLeagueReadCache } from "@/lib/league-read-cache";
 import { recordLeagueViewRefusal } from "@/lib/league-view-alerts";
 import { recordAccountLeagueActivity } from "@/lib/account-tracking/league-activity";
-import { isLeagueAccessSuspended } from "@/lib/account-tracking/suspension";
+import { isAccountSuspended } from "@/lib/account-tracking/suspension";
 
 /**
  * One verdict per request. A page asks at the top of its body, and anything
@@ -29,12 +29,11 @@ const leagueViewVerdict = cache(
     // A token that does not verify yields no id, and the reader is counted as
     // anonymous (lib/league-reader.ts).
     const userId = await leagueReaderId();
-    // An account an admin suspended gets the refusal page on every league
-    // page, and is turned away before the budget is asked so it spends none.
+    // A suspended account gets the refusal page on every league page, and is turned away before the budget is asked so it spends none.
     // The answer comes from a set held in memory, not a database read per
     // view, and a failure there lets the reader through
     // (lib/account-tracking/suspension.ts).
-    if (userId && (await isLeagueAccessSuspended(userId, (task) => after(task)))) {
+    if (userId && (await isAccountSuspended(userId, (task) => after(task)))) {
       return { allowed: false, reason: "suspended" };
     }
     const verdict = await claimLeagueView(requestHeaders, sleeperLeagueId, userId);
@@ -155,14 +154,14 @@ export function LeagueViewRefused({
   const suspended = reason === "suspended";
 
   const title = suspended
-    ? "League pages are not available for this account"
+    ? "This account is suspended"
     : unavailable
       ? "League pages are not loading right now"
       : member
         ? "You have opened a lot of league pages"
         : "League pages are busy right now";
   const body = suspended
-    ? "League pages are turned off for this account. The rest of FF Beacon still works. If you think this is a mistake, contact support and we will look into it."
+    ? "Your account tools, league pages and saved items are turned off. You can still read rankings, player pages, guides and the Beacon Brief. If you think this is a mistake, contact support."
     : unavailable
       ? "We could not reach our database, so this league cannot load yet. Wait a minute and try again."
       : member
@@ -200,9 +199,11 @@ export function LeagueViewRefused({
                 Try this league again
               </a>
             )}
-            <Link href="/tools/league-pulse" prefetch={false} className={secondary}>
-              Back to League Pulse
-            </Link>
+            {!suspended && (
+              <Link href="/tools/league-pulse" prefetch={false} className={secondary}>
+                Back to League Pulse
+              </Link>
+            )}
           </div>
         </div>
       </div>

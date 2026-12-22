@@ -179,8 +179,11 @@ function unprojectedFilledNote(
 export function MatchupTable({
   view,
   onOpenPlayer,
+  opponentChopped = false,
 }: {
   view: MatchupView;
+  /** The one lineup shown is alone because the other side was chopped. */
+  opponentChopped?: boolean;
   /**
    * Optional. Supply it to own the detail dialog in the parent (useful when a
    * page wants the dialog outside the scroll container). Left off, this
@@ -222,6 +225,7 @@ export function MatchupTable({
   // one, so it is held back rather than dressed up, which is the same call
   // CLAUDE.md makes for the Lineups optimizer panel.
   const inProgress = showsResults && !isFinal;
+  const awaiting = view.awaitingFinal === true;
   const rows = groupRows(pairSlots(home, away));
   const colCount = away ? 3 : 2;
 
@@ -234,7 +238,7 @@ export function MatchupTable({
 
   return (
     <>
-      {away === null && (
+      {away === null && !opponentChopped && (
         <p className="mb-3 text-sm leading-relaxed text-ink-muted">
           {home.teamName} has no opponent in week {week}. This league has an odd number of
           teams, so one roster sits out each week. The lineup below is the one that is
@@ -245,9 +249,11 @@ export function MatchupTable({
       <div className="ss-scroll overflow-x-auto">
         <table className="ss-table table-fixed">
           <caption className="sr-only">
-            {away === null
-              ? `Week ${week} starting lineup, ${home.teamName}, with no opponent this week.`
-              : `Week ${week} starting lineups, ${home.teamName} against ${away.teamName}.`}
+            {away !== null
+              ? `Week ${week} starting lineups, ${home.teamName} against ${away.teamName}.`
+              : opponentChopped
+                ? `Week ${week} starting lineup, ${home.teamName}.`
+                : `Week ${week} starting lineup, ${home.teamName}, with no opponent this week.`}
           </caption>
 
           <thead className="text-ink-subtle">
@@ -343,7 +349,7 @@ export function MatchupTable({
                 // as a result. `scoredTotal` is the league's own published figure
                 // either way, so the number does not change meaning when the
                 // word does.
-                label={isFinal ? "Final" : "Scored so far"}
+                label={isFinal ? "Final" : awaiting ? "Scored" : "Scored so far"}
                 rowId={`${tableId}-final`}
                 homeColId={homeColId}
                 awayColId={awayColId}
@@ -398,11 +404,9 @@ export function MatchupTable({
                   colSpan={colCount}
                   className="px-2 py-2 text-xs leading-relaxed text-ink-muted"
                 >
-                  This week is in progress, so the points above are live and a
-                  player whose game has not kicked off reads 0.0. The best
-                  lineup and the difference are held back until the week
-                  settles: grading a half played Sunday would report points left
-                  on a bench by players who have not taken the field yet.
+                  {awaiting
+                    ? "Sleeper has not closed this week yet, so the final can still change. The best lineup and the difference are held back until it does."
+                    : "This week is in progress, so the points above are live and a player whose game has not kicked off reads 0.0. The best lineup and the difference are held back until the week settles: grading a half played Sunday would report points left on a bench by players who have not taken the field yet."}
                 </td>
               </tr>
             )}

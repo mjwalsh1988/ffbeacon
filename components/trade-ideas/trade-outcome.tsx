@@ -4,6 +4,7 @@ import { PickTag } from "@/components/trade-ideas/pick-tag";
 import { GuideTermLink } from "@/components/signal-guide/guide-term-link";
 import { ordinal } from "@/components/league-schedule/format";
 import { leaguePath } from "@/lib/league-links";
+import { lineupChangeLabel } from "@/lib/trade-finder/points-label";
 import {
   readAsset,
   assetFigures,
@@ -194,7 +195,16 @@ function Headline({
           unit spelled out in the caption under it. */}
       <div className="min-w-0 flex-1 basis-[320px]">
         <p className="ss-kicker">The call</p>
-        <p className="ss-display mt-2 text-[clamp(48px,6vw,88px)]">{hero.figure}</p>
+        {/* A figure takes the hero size; words are set smaller. */}
+        <p
+          className={`ss-display mt-2 ${
+            /^[+\-0-9]/.test(hero.figure)
+              ? "text-[clamp(48px,6vw,88px)]"
+              : "text-[clamp(32px,4vw,56px)]"
+          }`}
+        >
+          {hero.figure}
+        </p>
         <p className="ss-label mt-2 text-ink-subtle">{hero.caption}</p>
         <p className="mt-4 max-w-xl text-lg leading-relaxed text-ink">
           {outcome.summary}
@@ -229,7 +239,11 @@ function heroFigure(outcome: TradeOutcome): { figure: string; caption: string } 
       return { figure: signed(outcome.winsDelta, 2), caption: "projected wins added" };
     }
     if (outcome.lineupDelta !== null) {
-      return { figure: signed(outcome.lineupDelta, 1), caption: "lineup points a week" };
+      const figure = lineupChangeLabel(outcome.lineupDelta);
+      return {
+        figure,
+        caption: figure === "No change" ? "to your starting lineup" : "lineup points a week",
+      };
     }
   }
   const caption =
@@ -333,8 +347,13 @@ function SeasonStrip({ outcome, gaps }: { outcome: TradeOutcome; gaps: ImpactGap
   const NOT_MEASURED = "Not measured";
   const lineupRow = {
     label: "Lineup, points a week",
-    value: outcome.lineupDelta === null ? NOT_MEASURED : signed(outcome.lineupDelta),
-    delta: outcome.lineupDelta,
+    value:
+      outcome.lineupDelta === null ? NOT_MEASURED : lineupChangeLabel(outcome.lineupDelta),
+    // A change that rounds to nothing gets no arrow and no loss color.
+    delta:
+      outcome.lineupDelta !== null && lineupChangeLabel(outcome.lineupDelta) === "No change"
+        ? 0
+        : outcome.lineupDelta,
   };
   // A chopped league has no wins, playoffs or title to move: its season
   // figure is surviving the cut, so that row replaces the three.
@@ -418,7 +437,9 @@ function SeasonStrip({ outcome, gaps }: { outcome: TradeOutcome; gaps: ImpactGap
               ? "Projections for this league are being rebuilt on a new projection source, so the odds cannot be measured yet."
               : gaps.simulationCause === "not-built"
                 ? "Projections for every team in this league are not built yet, so the odds cannot be measured yet."
-                : "No regular season games left, so the odds cannot be measured."
+                : gaps.simulationCause === "out-of-date"
+                  ? "The projections for this league are out of date, so the odds cannot be measured yet."
+                  : "No regular season games left, so the odds cannot be measured."
             : "No weekly projections in this league, so the lineup cannot be measured."}
         </p>
       )}

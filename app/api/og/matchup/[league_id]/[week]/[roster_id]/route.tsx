@@ -142,7 +142,9 @@ export async function GET(
 
   const state = isFinal
     ? "Final"
-    : showsResults
+    : view.awaitingFinal
+      ? "Final pending"
+      : showsResults
       ? "In progress"
       : view.isCurrent
         ? "This week"
@@ -263,7 +265,9 @@ export async function GET(
         <p style={{ fontSize: 13, color: INK_SUBTLE, margin: 0 }}>
           {isFinal
             ? "Final scores from Sleeper"
-            : showsResults
+            : view.awaitingFinal
+              ? "Scores from Sleeper, final not confirmed yet"
+              : showsResults
               ? "Live scores from Sleeper, with games still to play"
               : "Projected under this league's own scoring settings"}
         </p>
@@ -363,11 +367,14 @@ function SidePanel({
               color: leading ? OG_COLORS.onLamp : INK,
             }}
           >
-            {total === null ? "--" : total.toFixed(1)}
+            {side.outWeek != null ? "Chopped" : total === null ? "--" : total.toFixed(1)}
           </p>
           <p style={{ fontSize: 14, color: INK_SUBTLE, margin: 0 }}>
-            {showsResults ? "scored" : "projected"}
-            {winProb !== null ? `, ${Math.round(winProb * 100)}% to win` : ""}
+            {side.outWeek != null
+              ? `in week ${side.outWeek}`
+              : `${showsResults ? "scored" : "projected"}${
+                  winProb !== null ? `, ${Math.round(winProb * 100)}% to win` : ""
+                }`}
           </p>
         </div>
       </div>
@@ -382,7 +389,7 @@ function SidePanel({
               padding: "12px 16px",
             }}
           >
-            No projected starters on file
+            {side.outWeek != null ? "Out of the league" : "No projected starters on file"}
           </p>
         ) : (
           starters.map((entry, i) => (

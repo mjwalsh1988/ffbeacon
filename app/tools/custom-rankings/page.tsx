@@ -1,3 +1,4 @@
+import { readerAccess } from "@/lib/account-tracking/reader-access";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
@@ -151,8 +152,10 @@ async function Builder({
   const supabase = await createClient();
   const admin = createAdminClient();
   const {
-    data: { user },
+    data: { user: sessionUser },
   } = await supabase.auth.getUser();
+  // A suspended account is read as signed out: no account data.
+  const user = (await readerAccess()).state === "suspended" ? null : sessionUser;
   const presetBoardId = boardParam && UUID_RE.test(boardParam) ? boardParam : null;
 
   // The resolved source and format are only READ here, as the wizard's

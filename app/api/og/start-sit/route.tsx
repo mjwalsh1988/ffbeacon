@@ -2,6 +2,7 @@ import { OG_COLORS, OG_DISPLAY_STYLE, OG_MONO_STYLE } from "@/lib/og/brand";
 import { ImageResponse } from "next/og";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { resolveRateLimitActorKey } from "@/lib/rate-limit-actor";
+import { loadStartSitLeagueInputs } from "@/app/tools/who-should-i-start/league-inputs";
 import { loadStartSitBoard, normalizeStartSitSlugs, unadjustedPositionsFrom } from "@/lib/start-sit/load";
 import { computeStartSit } from "@/lib/start-sit/engine";
 import { loadPowerPulseSettings } from "@/lib/power-pulse/settings";
@@ -65,6 +66,10 @@ const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{0,95}$/;
  *                        "TWO ROUTES INTO FORMAT AND SOURCE" note atop
  *                        lib/start-sit/load.ts). Absent, both fall through to
  *                        that resolver's own default.
+ *   ?league=ID           a Sleeper league id: the card is priced and scored as
+ *                        that league's board, from the stored row (no Sleeper
+ *                        request, and the league's name is never drawn). A
+ *                        malformed or unknown id is ignored.
  *
  * Runs the SAME lib/start-sit/load.ts loadStartSitBoard and
  * lib/start-sit/engine.ts computeStartSit the page renders from, so a shared
@@ -143,15 +148,27 @@ type CardOutcome =
 async function buildCardOutcome(supabase: AnySupabase, url: URL): Promise<CardOutcome> {
   const slugs = normalizeStartSitSlugs((url.searchParams.get("p") ?? "").split(","));
   // Read once; memoised for a minute. Service-role only, hence the admin client.
-  const pulseSettings = await loadPowerPulseSettings(createAdminClient());
+  const admin = createAdminClient();
+  const pulseSettings = await loadPowerPulseSettings(admin);
+  const formatParam = url.searchParams.get("format") ?? undefined;
+  const sourceParam = url.searchParams.get("source") ?? undefined;
+  const league = await loadStartSitLeagueInputs(admin, url.searchParams.get("league"), {
+    formatSlug: formatParam ?? "",
+    sourceSlug: sourceParam ?? null,
+  });
+  // A card drawn without the league after a failed read would be cached with
+  // the wrong figures. The fallback card is only cached for a minute.
+  if (league.failed) return { ok: false, reason: "Comparison unavailable" };
 
   const board = await loadStartSitBoard({
     supabase,
     slugs,
     weekParam: url.searchParams.get("week") ?? undefined,
     startParam: url.searchParams.get("start") ?? undefined,
-    formatSlug: url.searchParams.get("format") ?? undefined,
-    sourceSlug: url.searchParams.get("source") ?? undefined,
+    formatSlug: league.valueInputs.formatSlug || undefined,
+    sourceSlug: league.valueInputs.sourceSlug ?? undefined,
+    leagueScoring: league.leagueScoring,
+    pulseSettings,
     // The same switch the page reads, so a shared defensive board draws the
     // same verdict the reader saw. Memoised for a minute.
     allowDefenders: idpEnabledFrom(pulseSettings),
@@ -184,7 +201,8 @@ async function buildCardOutcome(supabase: AnySupabase, url: URL): Promise<CardOu
     confidence: verdict.confidence,
     callLabel: verdict.callLabel,
     week: verdict.week,
-    formatDisplay: board.scoringLabel,
+    // The label opens the footer line, so it takes a capital there.
+    formatDisplay: board.scoringLabel.charAt(0).toUpperCase() + board.scoringLabel.slice(1),
     projectionSource: verdict.projectionSource,
   };
 }

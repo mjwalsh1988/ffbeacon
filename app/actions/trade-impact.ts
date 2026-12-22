@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
+import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 import { leagueReaderId } from "@/lib/league-reader";
 import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
 import {
@@ -93,6 +94,8 @@ export async function evaluateProposedTrade(raw: unknown): Promise<EvaluateTrade
   if (!(await leagueReaderId())) {
     return { ok: false, error: "Sign in to evaluate a trade in this league." };
   }
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
 
   if (input.myRosterId === input.theirRosterId) {
     return { ok: false, error: "A trade needs two different teams." };

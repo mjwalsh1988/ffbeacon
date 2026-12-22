@@ -6,7 +6,9 @@
  * on_the_clock_settings and beacon_settings, so this runs server-side.
  *
  * A missing row, an unreadable row, or a query error all degrade to the code
- * defaults rather than failing. The model is tuning, not correctness: a league
+ * defaults rather than failing. Those defaults are never memoized: a caller
+ * without the service role reads no row, and remembering that would hand the
+ * defaults to every other caller in the process. The model is tuning, not correctness: a league
  * page must never break because an admin has not saved settings yet.
  */
 
@@ -30,19 +32,38 @@ export const POWER_PULSE_SETTINGS_ID = "global";
 export async function loadPowerPulseSettings(
   supabase: SupabaseClient<Database>,
 ): Promise<PowerPulseSettings> {
-  return memoTtl("settings:power_pulse", 60_000, async () => {
-    try {
-      const { data, error } = await supabase
-        .from("league_power_pulse_settings")
-        .select("settings")
-        .eq("id", POWER_PULSE_SETTINGS_ID)
-        .maybeSingle();
-      if (error || !data?.settings) return DEFAULT_POWER_PULSE_SETTINGS;
-      return mergePowerPulseSettings(data.settings);
-    } catch {
-      return DEFAULT_POWER_PULSE_SETTINGS;
-    }
-  });
+  let ownRead = false;
+  try {
+    return await memoTtl("settings:power_pulse", 60_000, async () => {
+      ownRead = true;
+      const stored = await readStoredSettings(supabase);
+      // Rejecting is what keeps it out of the memo.
+      if (!stored) throw new Error("power pulse settings not read");
+      return stored;
+    });
+  } catch {
+    // A failure shared from another caller's read in flight says nothing about
+    // what this client can see, so it reads for itself.
+    const stored = ownRead ? null : await readStoredSettings(supabase);
+    return stored ?? DEFAULT_POWER_PULSE_SETTINGS;
+  }
+}
+
+/** The saved row merged over the defaults, or null when none could be read. */
+async function readStoredSettings(
+  supabase: SupabaseClient<Database>,
+): Promise<PowerPulseSettings | null> {
+  try {
+    const { data, error } = await supabase
+      .from("league_power_pulse_settings")
+      .select("settings")
+      .eq("id", POWER_PULSE_SETTINGS_ID)
+      .maybeSingle();
+    if (error || !data?.settings) return null;
+    return mergePowerPulseSettings(data.settings);
+  } catch {
+    return null;
+  }
 }
 
 /** Persist a full settings document. Admin server actions only. */

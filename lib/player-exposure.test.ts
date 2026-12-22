@@ -1,10 +1,54 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   assignExposureRanks,
   compareExposure,
+  loadPlayerExposure,
   searchExposureRows,
   type PlayerExposureRow,
 } from "./player-exposure";
+
+vi.mock("@/lib/sleeper-player-lookup", () => ({ resolveSleeperPlayers: async () => ({}) }));
+
+describe("loadPlayerExposure ownership", () => {
+  it("counts a co-owned team", async () => {
+    const supabase = {
+      from: (table: string) => {
+        let coOwnerRead = false;
+        const chain = {
+          select: () => chain,
+          in: () => chain,
+          eq: () => chain,
+          order: () => chain,
+          range: () => chain,
+          contains: () => ((coOwnerRead = true), chain),
+          then: (resolve: (value: unknown) => unknown) => {
+            if (table === "leagues") {
+              return resolve({
+                data: [{ id: "row-1", sleeper_league_id: "111", name: "Home", avatar: null }],
+                error: null,
+              });
+            }
+            const shared = {
+              id: "r1",
+              league_id: "row-1",
+              sleeper_roster_id: 2,
+              owner_user_id: "them",
+              co_owners: ["me"],
+              player_ids: ["4046"],
+            };
+            return resolve({ data: coOwnerRead ? [shared] : [], error: null });
+          },
+        };
+        return chain;
+      },
+    } as unknown as Parameters<typeof loadPlayerExposure>[0];
+
+    const out = await loadPlayerExposure(supabase, ["111"], "me");
+    expect(out.totalLeagues).toBe(1);
+    expect(out.unsyncedLeagues).toBe(0);
+    expect(out.rows.map((r) => r.sleeperPlayerId)).toEqual(["4046"]);
+  });
+});
 
 function row(over: Partial<PlayerExposureRow> = {}): PlayerExposureRow {
   return {

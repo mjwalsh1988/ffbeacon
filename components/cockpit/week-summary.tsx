@@ -15,6 +15,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { MatchupRow } from "@/components/league-schedule/matchup-row";
+import { ChoppedState } from "@/components/league-season/chopped-state";
 import { leagueHref } from "@/lib/league-links";
 import { MAX_MATCHUP_WEEK } from "@/lib/league-matchups";
 import type { ScheduleBoard } from "@/lib/league-schedule/types";
@@ -38,6 +39,23 @@ export function WeekSummary({
   /** The Who Should I Start action, shown here and nowhere else on the page. */
   action: ReactNode;
 }) {
+  const team = board.teams.find((t) => t.sleeperRosterId === sleeperRosterId);
+  // A chopped team has no week ahead: no matchup, no lineup to check and no
+  // action. Said even after the season ends.
+  if (team?.eliminatedWeek != null) {
+    return (
+      <section aria-labelledby="week-summary-heading" className="border-b border-line pb-4">
+        <h2
+          id="week-summary-heading"
+          className="ss-display mb-3 text-[24px] text-ink sm:text-[28px]"
+        >
+          Your season
+        </h2>
+        <ChoppedState week={team.eliminatedWeek} teamName={team.teamName} own headingLevel={3} />
+      </section>
+    );
+  }
+
   const week = board.weeks.find((w) => w.week === board.currentWeek) ?? null;
   const matchup = board.chopped
     ? null

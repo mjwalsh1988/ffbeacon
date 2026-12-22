@@ -13,6 +13,11 @@ import { ImpactWeeks } from "@/components/trade-ideas/impact-weeks";
 import { VerdictTabs } from "@/components/trade-ideas/verdict-tabs";
 import { PickTag } from "@/components/trade-ideas/pick-tag";
 import { TradeOutcomePanel } from "@/components/trade-ideas/trade-outcome";
+import {
+  lineupChangeLabel,
+  projPointsLabel,
+  roundsToZero,
+} from "@/lib/trade-finder/points-label";
 import { buildTradeOutcome } from "@/lib/trade-impact/outcome";
 import type { PositionalWarContext } from "@/lib/trade-impact/asset-notes";
 import type { LeagueEmphasis } from "@/lib/league-emphasis";
@@ -205,8 +210,14 @@ export function TradeVerdict({
       </Panel>
 
       <p className="text-xs leading-relaxed text-ink-subtle">
-        Lineup and odds cover {impact.weeksConsidered}{" "}
-        {impact.weeksConsidered === 1 ? "week" : "weeks"} left.
+        {impact.weeksConsidered === 0 ? (
+          "No regular season games are left, so there are no win or playoff odds to change."
+        ) : (
+          <>
+            Lineup and odds cover {impact.weeksConsidered}{" "}
+            {impact.weeksConsidered === 1 ? "week" : "weeks"} left.
+          </>
+        )}
         {/* The lineup model is the one thing above that a reader cannot see the
             inputs for, so it says so once rather than per tile. */}
         {mine.weeksImproved + mine.weeksWorsened > 0 && (
@@ -293,6 +304,8 @@ function PerformanceBody({
             after={t.lineupAfter}
             digits={1}
             changeSuffix="a week"
+            zeroChange="No change"
+            emptyWords="No points projected"
             accent="accent"
           />
         )}
@@ -366,6 +379,8 @@ function BeforeAfterTile({
   after,
   digits,
   changeSuffix,
+  zeroChange,
+  emptyWords,
   accent,
 }: {
   label: string;
@@ -373,6 +388,10 @@ function BeforeAfterTile({
   after: number | null;
   digits: number;
   changeSuffix: string;
+  /** Words for a change that rounds to nothing, in place of "0.0". */
+  zeroChange?: string;
+  /** Words in place of the pair when both sides round to nothing. */
+  emptyWords?: string;
   accent: "accent" | "violet" | "ink";
 }) {
   if (before === null || after === null) {
@@ -385,6 +404,9 @@ function BeforeAfterTile({
         ? "text-accent"
         : "text-ink";
   const delta = after - before;
+  if (emptyWords && Number(before.toFixed(digits)) === 0 && Number(after.toFixed(digits)) === 0) {
+    return <GapTile label={label} reason={emptyWords} />;
+  }
   return (
     <div className="border-t border-line-soft py-3">
       <dt className="ss-label text-ink-subtle">
@@ -400,7 +422,9 @@ function BeforeAfterTile({
       >
         {before.toFixed(digits)} to {after.toFixed(digits)}
         <span className="ss-fig mt-0.5 block text-xs font-normal text-ink-muted">
-          {fmtSigned(delta, digits)} {changeSuffix}
+          {zeroChange && Number(delta.toFixed(digits)) === 0
+            ? zeroChange
+            : `${fmtSigned(delta, digits)} ${changeSuffix}`}
         </span>
       </dd>
     </div>
@@ -726,9 +750,7 @@ function AssetRow({ asset }: { asset: ResolvedAsset }) {
   const detail = [asset.position, asset.team].filter(Boolean).join(", ");
   const figures = [
     isDefender(asset.position) && asset.value === 0 ? "No market value" : `value ${fmtValue(asset.value)}`,
-    asset.projPoints !== null
-      ? `${asset.projPoints.toFixed(1)} pts/wk`
-      : "no projection",
+    projPointsLabel(asset.projPoints),
     asset.age !== null ? `age ${asset.age.toFixed(1)}` : null,
     asset.isInactive ? "cannot start, on IR or taxi" : null,
   ].filter(Boolean) as string[];
@@ -792,7 +814,9 @@ function TheirSide({ team, gaps }: { team: TeamImpact; gaps: ImpactGaps }) {
             value={
               team.lineupDelta === null
                 ? UNAVAILABLE
-                : `${fmtSigned(team.lineupDelta, 1)}/wk`
+                : roundsToZero(team.lineupDelta)
+                  ? lineupChangeLabel(team.lineupDelta)
+                  : `${lineupChangeLabel(team.lineupDelta)}/wk`
             }
             sub="Points a week"
             accent="accent"

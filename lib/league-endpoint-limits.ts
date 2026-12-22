@@ -60,14 +60,18 @@ export type WarmLeagueRow = {
  * A stored league whose pulse completed inside the cache window costs one
  * indexed read, the same read this decision was made from, and cannot reach
  * Sleeper, so it claims nothing: metering it would only make hovering a list
- * of fresh leagues run out of budget for no protection.
+ * of fresh leagues run out of budget for no protection. A finished league
+ * (`settled`, the caller's isLeagueSettled answer) cannot reach Sleeper on a
+ * warm either, so it claims nothing too.
  */
 export function warmBudgetFor(
   row: WarmLeagueRow,
   nowMs: number,
   pulseTtlMs: number,
+  settled = false,
 ): typeof WARM_STALE_ACTOR_BUDGET | typeof WARM_UNKNOWN_ACTOR_BUDGET | null {
   if (!row) return WARM_UNKNOWN_ACTOR_BUDGET;
+  if (settled) return null;
   const pulsedMs = row.last_pulsed_at ? Date.parse(row.last_pulsed_at) : Number.NaN;
   const fresh =
     row.pulse_status === "complete" &&

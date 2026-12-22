@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 import {
   analyzeManualTrade,
   claimSignalCheckRunSlot,
@@ -33,6 +34,10 @@ export async function runSignalCheck(
   if (!input) {
     return { ok: false, error: UNREADABLE_TRADE_MESSAGE };
   }
+
+  // A guest passes: this only refuses a signed-in, suspended account.
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
 
   if (!(await claimSignalCheckRunSlot())) {
     return { ok: false, error: SLOW_DOWN_MESSAGE };

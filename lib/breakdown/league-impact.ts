@@ -36,8 +36,7 @@ import { isDefender } from "@/lib/site";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { closestScoringBase, describeLeagueScoring } from "@/lib/league-scoring";
-import { resolveCurrentWeek } from "@/lib/league-matchups";
-import { getNflState } from "@/lib/sleeper";
+import { resolveLiveWeek } from "@/lib/live-week";
 import {
   loadAccuracy,
   loadDefenseSplits,
@@ -262,8 +261,7 @@ export async function calculateLeagueImpact(
   const mine = rosters.find((r) => r.sleeperRosterId === input.sleeperRosterId);
   if (!mine) return { ok: false, error: "We could not find your team in this league." };
 
-  const nflState = await getNflState();
-  const resolvedWeek = resolveCurrentWeek(nflState, league.season, league.playoffWeekStart);
+  const resolvedWeek = await resolveLiveWeek(supabase, league.season, league.playoffWeekStart);
   // Unknown week: no projection against a guess (LPI-T02).
   if (resolvedWeek === null) {
     return { ok: false, error: "Sleeper did not tell us the current week. Try again shortly." };

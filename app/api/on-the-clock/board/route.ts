@@ -7,6 +7,7 @@ import { adpFormatKeyCandidates, attachAdpToPlayers } from "@/lib/on-the-clock/a
 import { resolveAdpSnapshot } from "@/lib/on-the-clock/history-lookup";
 import { leagueReaderSignedIn } from "@/lib/league-reader";
 import type { PlayerPool } from "@/lib/on-the-clock/types";
+import { suspendedJson } from "@/lib/account-tracking/reader-access";
 
 export const dynamic = "force-dynamic";
 
@@ -53,6 +54,8 @@ export async function GET(req: Request) {
   if (!(await leagueReaderSignedIn())) {
     return json({ error: "Sign in to use On The Clock." }, 401);
   }
+  const blocked = await suspendedJson();
+  if (blocked) return blocked;
 
   const admin = createAdminClient();
   const settings = await loadOnTheClockSettings(admin);

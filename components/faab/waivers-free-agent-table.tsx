@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import { injuryWords } from "@/lib/injury-reserve";
 import { AlsoFreeAnswer, type AlsoFreeState } from "./also-free-answer";
 import type { FaabPlayer } from "./player-combobox";
 
@@ -26,8 +27,11 @@ export function WaiversFreeAgentTable({
   pricing,
   onPrice,
   shownBidId,
+  week = null,
 }: {
   players: FaabPlayer[];
+  /** The week the list was built for, used in the status words. */
+  week?: number | null;
   /** The report's headline for each player priced so far, by Sleeper id. */
   headlines: Readonly<Record<string, string>>;
   /** The player whose last pricing failed. */
@@ -70,6 +74,8 @@ export function WaiversFreeAgentTable({
             const id = p.sleeper_id;
             const headline = id ? headlines[id] : undefined;
             const state = id ? alsoFree[id] : undefined;
+            // A reserve player in the list has a projection for the week.
+            const injury = injuryWords(p.injury_status, week ?? 0, week !== null);
             // One per column after the player, in COLUMNS order.
             const cells = [
               {
@@ -139,6 +145,9 @@ export function WaiversFreeAgentTable({
               >
                 <th role="rowheader" scope="row" className={`${CELL} font-bold text-ink`}>
                   {p.name}
+                  {injury && (
+                    <span className="block text-sm font-normal text-ink-muted">{injury}</span>
+                  )}
                 </th>
                 {cells.map((cell, column) => (
                   // eslint-disable-next-line jsx-a11y/no-interactive-element-to-noninteractive-role -- stated so the stacked phone layout keeps its table semantics

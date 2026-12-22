@@ -212,7 +212,7 @@ export type DropOption = {
 };
 
 /** Why the free agent panel holds what it holds. See `LineupView.waiversState`. */
-export type WaiverState = "ok" | "past-week" | "no-format" | "throttled";
+export type WaiverState = "ok" | "past-week" | "no-format" | "throttled" | "unavailable";
 
 /** Why a free agent is worth a look, framed by what this team is playing for. */
 export type WaiverFit = "start-now" | "depth" | "upside";
@@ -368,6 +368,8 @@ export type LineupView = {
   opponent: LineupOpponent | null;
   /** A chopped league: no opponent, the week is framed around the cut line. */
   chopped: boolean;
+  /** The week this team was chopped, or null. Null in a league that does not chop. */
+  eliminatedWeek: number | null;
   /** Best ball: Sleeper sets the lineup itself, so no start or sit advice and no optimizer. */
   bestBall: boolean;
   /** Chopped leagues only. Null otherwise. */

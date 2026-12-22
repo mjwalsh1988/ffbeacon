@@ -53,7 +53,7 @@ describe("OptimizerPanel Who Should I Start link", () => {
   it("opens the tool with the two players, the league and the roster", () => {
     const html = render([move()]);
     expect(html).toContain(
-      'href="/tools/who-should-i-start?p=Ann+Able%2CBo+Baker&amp;league=900&amp;roster=3"',
+      'href="/tools/who-should-i-start?p=Ann+Able%2CBo+Baker&amp;league=900&amp;roster=3&amp;week=5"',
     );
     expect(html).toContain(LINK_TEXT);
     expect(html).toContain(": Ann Able and Bo Baker");

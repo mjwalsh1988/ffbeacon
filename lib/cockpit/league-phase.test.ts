@@ -1,10 +1,67 @@
 import { describe, expect, it } from "vitest";
-import {
-  leagueInPlayoffs,
-  leaguePhaseLabel,
-  leaguePhaseLabels,
-  leaguePlayoffFlags,
-} from "./league-phase";
+import * as phase from "./league-phase";
+
+type League = { status: string; settings?: Record<string, number> };
+
+// The cases below are about a league's own week: the calendar gives none.
+const leaguePhaseLabel = (league: League) => phase.leaguePhaseLabel(league, null);
+const leagueInPlayoffs = (league: League) => phase.leagueInPlayoffs(league, null);
+const leaguePlayoffFlags = (leagues: (League & { league_id: string })[]) =>
+  phase.leaguePlayoffFlags(leagues, null);
+const leaguePhaseLabels = (leagues: (League & { league_id: string })[]) =>
+  phase.leaguePhaseLabels(leagues, null);
+
+describe("the calendar week", () => {
+  const at = (leg: number, extra: Record<string, number> = {}): League => ({
+    status: "in_season",
+    settings: { leg, ...extra },
+  });
+
+  it("is shown in place of a league's own late week", () => {
+    expect(phase.leaguePhaseLabel(at(15), 16)).toBe("Week 16");
+    expect(
+      phase.leaguePhaseLabel({ status: "post_season", settings: { leg: 15 } }, 16),
+    ).toBe("Week 16");
+    expect(
+      phase.leaguePhaseLabels([{ league_id: "1", ...at(15) }], 16),
+    ).toEqual({ "1": "Week 16" });
+  });
+
+  it("gives way to the league's week when it cannot answer", () => {
+    expect(phase.leaguePhaseLabel(at(15), null)).toBe("Week 15");
+  });
+
+  it("names no week past the regular season", () => {
+    expect(phase.leaguePhaseLabel(at(17), 19)).toBeNull();
+    expect(phase.leaguePhaseLabel(at(19), null)).toBeNull();
+    expect(phase.leaguePhaseLabel(at(17), 18)).toBe("Week 18");
+  });
+
+  it("keeps the Playoffs flag past week 18, with no week named", () => {
+    const league = at(17, { playoff_week_start: 15 });
+    expect(phase.leaguePhaseLabel(league, 19)).toBeNull();
+    expect(phase.leagueInPlayoffs(league, 19)).toBe(true);
+    expect(phase.leagueInPlayoffs(at(19, { playoff_week_start: 15 }), null)).toBe(true);
+  });
+
+  it("names no week for a league with no usable week of its own", () => {
+    expect(phase.leaguePhaseLabel(at(0), 16)).toBeNull();
+    expect(phase.leaguePhaseLabel({ status: "in_season" }, 16)).toBeNull();
+  });
+
+  it("leaves the other statuses alone", () => {
+    expect(phase.leaguePhaseLabel({ status: "complete" }, 16)).toBe("Season complete");
+    expect(phase.leaguePhaseLabel({ status: "drafting" }, 16)).toBe("Drafting now");
+  });
+
+  it("decides the playoffs on the same week", () => {
+    const league = at(14, { playoff_week_start: 15 });
+    expect(phase.leagueInPlayoffs(league, 15)).toBe(true);
+    expect(phase.leagueInPlayoffs(league, null)).toBe(false);
+    expect(phase.leaguePlayoffFlags([{ league_id: "1", ...league }], 15)).toEqual({ "1": true });
+    expect(phase.leagueInPlayoffs({ status: "post_season" }, 19)).toBe(true);
+  });
+});
 
 describe("leaguePhaseLabel", () => {
   it("names the draft states", () => {

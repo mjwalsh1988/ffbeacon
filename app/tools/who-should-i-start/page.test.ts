@@ -4,6 +4,8 @@ import {
   TOOL_PATH,
   buildStartSitDescription,
   buildStartSitCanonical,
+  buildStartSitOgImagePath,
+  requestedLeague,
   type StartSitSearchParams,
 } from "./page-helpers";
 import { resolveSeasonClock } from "@/lib/start-sit/clock";
@@ -47,6 +49,30 @@ describe("buildStartSitDescription", () => {
     // Guards against a stray "Week 1" left over from a copy/paste template.
     expect(buildStartSitDescription(9)).not.toContain("Week 1 ");
     expect(buildStartSitDescription(1)).toContain("Week 1 ");
+  });
+});
+
+describe("buildStartSitOgImagePath", () => {
+  const input = { slugs: ["a", "b"], start: 1, week: 16, format: "redraft-ppr-tep", source: "ffbeacon" };
+
+  it("carries the league in league mode and nothing extra without one", () => {
+    expect(buildStartSitOgImagePath({ ...input, league: "1048" })).toBe(
+      "/api/og/start-sit?p=a%2Cb&start=1&week=16&format=redraft-ppr-tep&source=ffbeacon&league=1048",
+    );
+    expect(buildStartSitOgImagePath(input)).not.toContain("league=");
+  });
+});
+
+describe("requestedLeague", () => {
+  it("counts a league with no roster, as the share image does", () => {
+    expect(requestedLeague({ league: "1048" })).toEqual({ leagueId: "1048", rosterId: null });
+    expect(requestedLeague({ league: "1048", roster: "abc" })).toEqual({ leagueId: "1048", rosterId: null });
+    expect(requestedLeague({ league: "1048", roster: "3" })).toEqual({ leagueId: "1048", rosterId: 3 });
+  });
+
+  it("ignores a missing or malformed league id", () => {
+    expect(requestedLeague({ roster: "3" })).toBeNull();
+    expect(requestedLeague({ league: "1' or 1", roster: "3" })).toBeNull();
   });
 });
 

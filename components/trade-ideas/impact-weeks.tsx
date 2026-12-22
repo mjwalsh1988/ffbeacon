@@ -1,3 +1,4 @@
+import { lineupChangeLabel, roundsToZero } from "@/lib/trade-finder/points-label";
 import type { WeekImpact } from "@/lib/trade-impact/types";
 
 /**
@@ -47,6 +48,11 @@ function fmtPoints(value: number): string {
   return value.toFixed(1);
 }
 
+/** A week's lineup total. A lineup that projects nothing is said, not drawn as 0.0. */
+function fmtTotal(value: number): string {
+  return roundsToZero(value) ? "No points projected" : fmtPoints(value);
+}
+
 function fmtSigned(value: number, digits = 1): string {
   const rounded = Number(value.toFixed(digits));
   const sign = rounded > 0 ? "+" : rounded < 0 ? "-" : "";
@@ -90,8 +96,8 @@ export function ImpactWeeks({
   }
 
   const peak = weeks.reduce((max, w) => Math.max(max, Math.abs(w.delta)), 0);
-  const better = weeks.filter((w) => w.delta > 0).length;
-  const worse = weeks.filter((w) => w.delta < 0).length;
+  const better = weeks.filter((w) => w.delta > 0 && !roundsToZero(w.delta)).length;
+  const worse = weeks.filter((w) => w.delta < 0 && !roundsToZero(w.delta)).length;
 
   return (
     <div>
@@ -118,7 +124,7 @@ export function ImpactWeeks({
             <span className="h-2.5 w-2.5 bg-violet" />
             Worse ({worse} {worse === 1 ? "week" : "weeks"})
           </span>
-          {peak > 0 && (
+          {!roundsToZero(peak) && (
             <span>Tallest bar = {fmtPoints(peak)} points</span>
           )}
         </p>
@@ -150,7 +156,9 @@ export function ImpactWeeks({
           <div className="min-w-0 flex-1 overflow-x-auto">
             <div className="flex min-w-max gap-1.5 pb-1">
               {weeks.map((week) => {
-                const gain = week.delta >= 0;
+                // A week that does not move draws no bar.
+                const flat = roundsToZero(week.delta);
+                const gain = !flat && week.delta > 0;
                 const pct =
                   peak > 0
                     ? Math.max(MIN_BAR_PCT, Math.round((Math.abs(week.delta) / peak) * 100))
@@ -180,7 +188,12 @@ export function ImpactWeeks({
                       className="flex flex-col justify-start"
                       style={{ height: `${HALF_HEIGHT_PX}px` }}
                     >
-                      {!gain && (
+                      {flat && (
+                        <span className="mt-0.5 text-center ss-fig text-[11px] leading-none text-ink-subtle">
+                          Same
+                        </span>
+                      )}
+                      {!flat && !gain && (
                         <>
                           <span
                             className="w-full bg-violet"
@@ -247,13 +260,13 @@ export function ImpactWeeks({
                     )}
                   </td>
                   <td className="ss-fig text-ink-muted">
-                    {fmtPoints(week.beforeMean)}
+                    {fmtTotal(week.beforeMean)}
                   </td>
                   <td className="ss-fig text-ink">
-                    {fmtPoints(week.afterMean)}
+                    {fmtTotal(week.afterMean)}
                   </td>
                   <td className="ss-fig font-semibold text-ink">
-                    {fmtSigned(week.delta)}
+                    {lineupChangeLabel(week.delta)}
                   </td>
                   <td className="ss-fig text-ink-muted sm:hidden">
                     {fmtProbPair(week.winProbBefore, week.winProbAfter)}

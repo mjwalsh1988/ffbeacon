@@ -269,7 +269,8 @@ export function LongShotClient({
     // nothing is chosen), so it gets the reload sentence; reloading serves the
     // next prompt and the server records the timeout itself.
     const msg =
-      !body.timedOut && !clockOut.current && (res.code === "rate_limited" || res.code === "network")
+      res.code === "suspended" ||
+      (!body.timedOut && !clockOut.current && (res.code === "rate_limited" || res.code === "network"))
         ? copyFor(res.code)
         : GENERIC_ERROR_COPY;
     setError(msg);

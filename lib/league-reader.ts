@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { cache } from "react";
 import { after } from "next/server";
 import type { DraftJobLeague } from "@/components/league-shell/draft-job";
-import { isLeagueAccessSuspended } from "@/lib/account-tracking/suspension";
+import { isAccountSuspended } from "@/lib/account-tracking/suspension";
 import { createClient } from "@/lib/supabase/server";
 import type { LockedLeaguePage } from "@/lib/league-locked-pages";
 import { allowLeagueReadCache } from "@/lib/league-read-cache";
@@ -76,10 +76,53 @@ export const storedLeagueFacts = cache(async (
   }
 });
 
+/** What a league page's title and share card need of a stored league. */
+export type StoredMetadataLeague = {
+  id: string;
+  name: string;
+  season: number;
+  /** The league's Sleeper settings, as stored. */
+  settings: Record<string, unknown> | null;
+};
+
+/**
+ * The league a page's metadata names, or null when we hold no row, the id is
+ * not an id, or the read failed. One select of one stored row, and never a
+ * sync: metadata runs beside the page body without the body's refusals (a
+ * suspended account, the league page budget) and also on a router prefetch, so
+ * the body is the only thing that may start one.
+ *
+ * It claims nothing from the league page budget for the same reason.
+ */
+export const storedLeagueForMetadata = cache(async (
+  sleeperLeagueId: string,
+): Promise<StoredMetadataLeague | null> => {
+  if (!/^\d{1,32}$/.test(sleeperLeagueId)) return null;
+  try {
+    // As storedLeagueFacts: a burst of signed-out requests is one read.
+    if (!(await leagueReaderId())) allowLeagueReadCache(sleeperLeagueId);
+    const supabase = await createClient();
+    const { data } = await supabase
+      .from("leagues")
+      .select("id, name, season, settings:metadata->settings")
+      .eq("sleeper_league_id", sleeperLeagueId)
+      .maybeSingle();
+    if (!data) return null;
+    return {
+      id: data.id,
+      name: data.name,
+      season: data.season,
+      settings: (data.settings ?? null) as Record<string, unknown> | null,
+    };
+  } catch {
+    return null;
+  }
+});
+
 /**
  * Whether a locked page's metadata must come from stored values only: the
- * reader is signed out, or signed in on an account an admin suspended from
- * league pages (lib/account-tracking/suspension.ts). generateMetadata runs
+ * reader is signed out, or signed in on an account an admin suspended
+ * (lib/account-tracking/suspension.ts). generateMetadata runs
  * beside the page body, so without this a suspended account refused by the body
  * could still start a league sync for the page title.
  *
@@ -89,7 +132,7 @@ export const storedLeagueFacts = cache(async (
 async function storedMetadataOnly(): Promise<boolean> {
   const userId = await leagueReaderId();
   if (!userId) return true;
-  return isLeagueAccessSuspended(userId, (task) => after(task));
+  return isAccountSuspended(userId, (task) => after(task));
 }
 
 /**

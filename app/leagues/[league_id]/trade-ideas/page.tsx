@@ -28,6 +28,8 @@ import { LeagueShell } from "@/components/league-shell";
 import { PostSeasonNotice } from "@/components/league-season/post-season-notice";
 import { loadLeagueSeasonView } from "@/lib/league-season/load";
 import { Panel } from "@/components/dashboard-panel";
+import { ChoppedState } from "@/components/league-season/chopped-state";
+import { tradeGateCopy } from "@/lib/trade-finder/season-gate";
 import { TradeFinder, type PlayerOption } from "@/components/trade-finder";
 import {
   ModeTabs,
@@ -83,7 +85,7 @@ import {
 } from "@/lib/trade-finder/types";
 import { refuseLeagueView } from "@/components/league-view-refused";
 import { lockedLeaguePage } from "@/lib/league-locked-pages";
-import { lockedLeagueMetadata } from "@/lib/league-reader";
+import { lockedLeagueMetadata, storedLeagueForMetadata } from "@/lib/league-reader";
 
 /**
  * Suggestions handed to the client on first paint.
@@ -98,11 +100,9 @@ export const dynamic = "force-dynamic";
 /**
  * The core sync and the league row, once per request.
  *
- * generateMetadata and the page body both need this league. Cached (React's
- * per-request `cache()`, not the Next data cache), they share one
- * `pulseLeagueCore` call and one fallback select instead of generateMetadata
- * reading a possibly-unsynced row on its own, which is what let a crawler
- * index "League not found" over a full page on a league's first visit.
+ * The page body only, behind its refusals, cached per request (React's
+ * `cache()`, not the Next data cache). generateMetadata reads the stored row
+ * (storedLeagueForMetadata) and never syncs.
  *
  * Reads the row off `pulseLeagueCore`'s own result rather than selecting it
  * again: every column this page asks for is already in LEAGUE_CORE_COLUMNS.
@@ -200,9 +200,8 @@ export async function generateMetadata({
     `/api/og/league/${league_id}`,
   );
   if (lockedMetadata) return lockedMetadata;
-  const synced = await getSyncedLeague(league_id);
-  if (!synced) return { title: "League not found" };
-  const league = synced.league;
+  const league = await storedLeagueForMetadata(league_id);
+  if (!league) return { title: "Trade Ideas", robots: { index: false, follow: true } };
 
   const title = `${league.name} Trade Ideas`;
   const description = `Trades worth offering in ${league.name}, and a builder that grades any deal you propose against your lineup and your value.`;
@@ -700,6 +699,20 @@ async function TradeFinderSection({
     );
   }
 
+  // No search for a league whose season a trade can no longer help.
+  const gate = finderLeague.seasonGate ?? { state: "open" };
+  if (gate.state === "chopped-out") {
+    return <ChoppedState week={gate.outWeek} teamName="" own />;
+  }
+  const closed = tradeGateCopy(gate);
+  if (closed) {
+    return (
+      <Panel eyebrow="Trade Ideas" title={closed.title}>
+        <p className="text-sm leading-relaxed text-ink-muted">{closed.body}</p>
+      </Panel>
+    );
+  }
+
   // Stored passes are read through the reader's own session client, so the owner
   // policies scope them. A signed-out reader has none, and their passes live in
   // the component for the visit.
@@ -728,7 +741,7 @@ async function TradeFinderSection({
    */
   const myStatusKey =
     finderLeague.teams.find((t) => t.rosterId === myRosterId)?.statusKey ?? null;
-  const inferred = inferStrategy(finderLeague.leagueKind, myStatusKey);
+  const inferred = inferStrategy(finderLeague.leagueKind, myStatusKey, finderLeague.seasonDone);
   const defaultStrategy: TradeStrategy = inferred.strategy;
 
   // SIGNED-IN READERS ONLY.
@@ -1031,6 +1044,12 @@ async function BuildSection({
     );
   }
 
+  // A chopped-out team has no players to trade. Every other closed gate keeps
+  // the builder.
+  if (finderLeague.seasonGate?.state === "chopped-out") {
+    return <ChoppedState week={finderLeague.seasonGate.outWeek} teamName="" own />;
+  }
+
   // Gate 1. Shape only, and `myRosterId` comes from the identity we just
   // resolved rather than from the link, so a shared address cannot quietly
   // evaluate somebody else's team.
@@ -1105,7 +1124,11 @@ async function BuildSection({
    */
   const myStatusKey =
     finderLeague.teams.find((t) => t.rosterId === myRosterId)?.statusKey ?? null;
-  const inferredMode = inferStrategy(finderLeague.leagueKind, myStatusKey);
+  const inferredMode = inferStrategy(
+    finderLeague.leagueKind,
+    myStatusKey,
+    finderLeague.seasonDone,
+  );
   const isDynastyKind = finderLeague.leagueKind === "dynasty";
   const activeStrategy: TradeStrategy =
     (isDynastyKind ? strategyParam : null) ?? inferredMode.strategy;

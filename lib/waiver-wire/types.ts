@@ -186,6 +186,8 @@ export type BoardRow = {
   name: string;
   position: BoardPosition;
   team: string | null;
+  /** Sleeper injury_status, verbatim. Null when healthy. */
+  injuryStatus: string | null;
   /** Overall and positional rank in the reader's resolved source and format. */
   overallRank: number;
   positionRank: number;
@@ -252,6 +254,8 @@ export type HotClaim = {
   name: string;
   position: string;
   team: string | null;
+  /** Sleeper injury_status, verbatim. Null when healthy. */
+  injuryStatus: string | null;
   sleeperId: string | null;
   market: ClaimMarket;
   /** Rostered share now, 0 to 100. Null without a roster-rate row. */

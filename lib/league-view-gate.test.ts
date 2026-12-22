@@ -219,15 +219,16 @@ describe("every league page", () => {
       if (!shouldLock) continue;
       lockedPages.push(relative);
 
-      // The metadata lock has to come BEFORE the loader that syncs the league,
-      // and its answer has to be returned, or a signed-out crawler could still
-      // start a sync from a locked page.
+      // The metadata lock has to come BEFORE the loader that builds the page's
+      // own title, and its answer has to be returned, or a signed-out crawler
+      // could get the member's title of a locked page. (Neither loader syncs:
+      // app/leagues/metadata-no-sync.test.ts.)
       const metadata = source.slice(
         source.indexOf("export async function generateMetadata"),
         source.indexOf("export default async function "),
       );
       const lockAt = metadata.indexOf("await lockedLeagueMetadata(");
-      const loaders = ["getSyncedLeague(", "loadMatchupTitle("]
+      const loaders = ["storedLeagueForMetadata(", "loadMatchupTitle("]
         .map((name) => metadata.indexOf(name))
         .filter((at) => at >= 0);
       expect(lockAt, `${relative} metadata lock position`).toBeGreaterThan(-1);

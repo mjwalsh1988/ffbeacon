@@ -1,3 +1,4 @@
+import { readerAccess } from "@/lib/account-tracking/reader-access";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
@@ -6,6 +7,7 @@ import { loadOrderForOwner } from "@/lib/commerce/orders";
 import { canReconcile, reconcileStripeOrder } from "@/lib/commerce/reconcile";
 import { OrderPaidTracker } from "@/components/commerce/order-paid-tracker";
 import { OrderSheet } from "@/components/commerce/order-sheet";
+import { SuspendedOrderNote } from "@/components/commerce/suspended-order-note";
 
 export const metadata: Metadata = {
   title: "Order",
@@ -31,6 +33,9 @@ export default async function OrderPage({
   const sp = await searchParams;
   if (!/^[0-9a-f-]{36}$/.test(orderId)) notFound();
 
+  // The layout draws no masthead for a suspended account, so the h1 is here.
+  const reader = await readerAccess();
+  const suspended = reader.state === "suspended";
   const supabase = await createClient();
   let detail = await loadOrderForOwner(supabase, orderId);
   if (!detail) notFound();
@@ -63,6 +68,12 @@ export default async function OrderPage({
 
   return (
     <>
+      {suspended && (
+        <>
+          <h1 className="ss-display mb-4 text-[clamp(40px,5.5vw,72px)] text-ink">Your order</h1>
+          <SuspendedOrderNote>This account is suspended, so this order cannot be changed.</SuspendedOrderNote>
+        </>
+      )}
       {paid && (
         <OrderPaidTracker
           orderId={order.id}
@@ -72,7 +83,12 @@ export default async function OrderPage({
           value={order.amount_cents / 100}
         />
       )}
-      <OrderSheet detail={detail} methods={offer.availability.methods} payNotice={payNotice} />
+      <OrderSheet
+        detail={detail}
+        methods={offer.availability.methods}
+        payNotice={payNotice}
+        readOnly={suspended}
+      />
     </>
   );
 }

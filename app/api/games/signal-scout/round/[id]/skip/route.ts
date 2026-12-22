@@ -7,6 +7,7 @@ import {
   engineErrorStatus,
   uuidSchema,
 } from "@/lib/signal-scout/route-helpers";
+import { readerAccess } from "@/lib/account-tracking/reader-access";
 
 export const dynamic = "force-dynamic";
 
@@ -41,6 +42,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const parsedId = uuidSchema.safeParse(id);
   if (!parsedId.success) {
     return privateJson({ error: "not_found" }, 404);
+  }
+
+  // Before the identity: a suspended account never plays as a guest either.
+  if ((await readerAccess()).state === "suspended") {
+    return privateJson({ error: "suspended" }, 403);
   }
 
   try {

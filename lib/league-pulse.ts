@@ -18,7 +18,13 @@ import {
   type SleeperTransaction,
   type SleeperTradedPick,
 } from "@/lib/sleeper";
-import { MAX_MATCHUP_WEEK, resolveCurrentWeek, syncLeagueMatchups } from "@/lib/league-matchups";
+import {
+  matchupSlateIsSettled,
+  MAX_MATCHUP_WEEK,
+  resolveCurrentWeek,
+  syncLeagueMatchups,
+} from "@/lib/league-matchups";
+import { loadLastKickoffByWeek } from "@/lib/nfl-week";
 import {
   changedSince,
   idList,
@@ -78,6 +84,36 @@ export function isLeaguePulseFresh(
   );
 }
 
+/**
+ * Whether a stored league is over and fully held, so viewing it has no reason to
+ * go back to Sleeper however old the copy is. True only when the league is
+ * complete, its last sync finished, the capture set landed at or after that
+ * sync, and the season is still the current one. A past season is excluded
+ * because it needs one more capture, which is what stamps frozen_at.
+ *
+ * captureLeagueRawData holds the capture stamp back while a finished league is
+ * still settling (finishedLeagueIsSettling), so the stamp also says that every
+ * played week is final and that the last game is days old.
+ */
+export function isLeagueSettled(
+  row:
+    | {
+        status: string | null;
+        pulse_status: string | null;
+        last_pulsed_at: string | null;
+        capture_completed_at: string | null;
+        season: number;
+      }
+    | null
+    | undefined,
+): boolean {
+  if (!row || row.status !== "complete" || row.pulse_status !== "complete") return false;
+  if (!row.last_pulsed_at || !row.capture_completed_at) return false;
+  // An unreadable stamp compares false, so it syncs.
+  if (!(Date.parse(row.capture_completed_at) >= Date.parse(row.last_pulsed_at))) return false;
+  return !isPastSeason(Number(row.season));
+}
+
 // Power rankings depend on player values that sync once nightly, so there is no
 // benefit to recomputing them more than once a day per league. We recompute on
 // the first league load after this window elapses (or when there are no cache
@@ -129,7 +165,7 @@ export type LeaguePulseFailure = {
  * this list lacks, widen this list and the select beside it, once.
  */
 export const LEAGUE_CORE_COLUMNS =
-  "id, sleeper_league_id, name, season, status, total_rosters, last_pulsed_at, pulse_status, pulse_error, format_config_id, roster_positions, scoring_settings, metadata, frozen_at";
+  "id, sleeper_league_id, name, season, status, total_rosters, last_pulsed_at, pulse_status, pulse_error, format_config_id, roster_positions, scoring_settings, metadata, frozen_at, capture_completed_at";
 
 /** Nullability matches the schema exactly. Do not loosen it to make a cast fit. */
 export type LeagueCoreRow = {
@@ -148,6 +184,8 @@ export type LeagueCoreRow = {
   metadata: Json;
   /** Set once a past season is captured in full. See isPastSeason. */
   frozen_at: string | null;
+  /** When the capture set last landed in full. See isLeagueSettled. */
+  capture_completed_at: string | null;
 };
 
 /**
@@ -365,6 +403,10 @@ export async function pulseLeague(
   const core = await pulseLeagueCore(supabase, sleeperLeagueId, {
     ...options,
     counts: true,
+    // No page view calls this function, only a request somebody made (the
+    // calculator's trade import, Refresh, the admin and the script), and a
+    // finished dynasty league can still trade.
+    resyncSettled: true,
   });
   if (!core.ok) return core;
   // The script and the admin refresh exist to fetch fresh data, so a sync that
@@ -405,13 +447,23 @@ export async function pulseLeague(
 export async function pulseLeagueCore(
   supabase: ServiceClient,
   sleeperLeagueId: string,
-  options: { force?: boolean; counts?: boolean } = {},
+  options: {
+    force?: boolean;
+    counts?: boolean;
+    /**
+     * Sync a finished league (isLeagueSettled) once the 60-minute cache has
+     * passed. For a tool that prices stored rosters at the reader's request.
+     * Page views leave it off.
+     */
+    resyncSettled?: boolean;
+  } = {},
 ): Promise<LeaguePulseCoreResult> {
   // `counts` defaults OFF. The two head counts it gates are consumed only by
   // the bulk sync summary, and every league page was paying two round trips
   // for them in the middle of its critical path.
-  const { force = false, counts: wantCounts = false } = options;
-  const result = await coalesce(`core:${sleeperLeagueId}:${force}:${wantCounts}`, async () => {
+  const { force = false, counts: wantCounts = false, resyncSettled = false } = options;
+  const flightKey = `core:${sleeperLeagueId}:${force}:${wantCounts}:${resyncSettled}`;
+  const result = await coalesce(flightKey, async () => {
     const startedAt = Date.now();
 
     // Widened past what the cache check needs so the activity snapshot below can
@@ -447,7 +499,14 @@ export async function pulseLeagueCore(
 
     // A frozen past season answers from the stored copy whatever the caller
     // asked for, force included: no Sleeper request is ever made for it again.
-    if (existing && (existing.frozen_at || (!force && isLeaguePulseFresh(existing)))) {
+    // A finished league answers from the stored copy too, unless the caller
+    // forces or asks for it.
+    const answersFromStore =
+      existing &&
+      (existing.frozen_at ||
+        (!force &&
+          (isLeaguePulseFresh(existing) || (!resyncSettled && isLeagueSettled(existing)))));
+    if (existing && answersFromStore) {
       // Cache hit: league, roster, and member rows are fresh enough that we do
       // not re-hit Sleeper at all. On this branch the whole function is meant
       // to be one round trip, so the two counts run only when asked for.
@@ -1256,6 +1315,35 @@ export type CaptureRawLeagueMeta = {
   frozenAt: string | null;
 };
 
+/** How long after its last game a finished league is still synced on view. */
+const SETTLING_PERIOD_MS = 3 * 24 * 60 * 60 * 1000; // 3 days
+
+/**
+ * Whether a complete league's stored copy can still change: a played week is
+ * not yet stored as final, or the last game of its last scored week is less
+ * than SETTLING_PERIOD_MS old, when stat corrections and commissioner edits
+ * still arrive. Anything that cannot be read counts as still settling.
+ */
+async function finishedLeagueIsSettling(
+  supabase: ServiceClient,
+  leagueRowId: string,
+  season: number,
+  lastScoredLeg: number,
+): Promise<boolean> {
+  try {
+    if (!(await matchupSlateIsSettled(supabase, leagueRowId, season, lastScoredLeg))) return true;
+    const kickoff = (await loadLastKickoffByWeek(supabase, season)).get(lastScoredLeg);
+    // A missing or unreadable kickoff compares false, so it is still settling.
+    return !(Date.now() - Date.parse(kickoff ?? "") >= SETTLING_PERIOD_MS);
+  } catch (err) {
+    console.warn(
+      `[captureLeagueRawData] settled check failed for ${leagueRowId}:`,
+      (err as Error).message,
+    );
+    return true;
+  }
+}
+
 /**
  * THE CAPTURE SET. Everything a league sync writes beyond the core rows,
  * whoever asked for the sync. lib/league-capture-set.test.ts asserts that
@@ -1263,7 +1351,9 @@ export type CaptureRawLeagueMeta = {
  * else calls the stage functions directly.
  *
  * Stamps leagues.capture_completed_at only when every applicable stage
- * succeeded, and writes capture_error otherwise. Never throws; a stage failure
+ * succeeded, and writes capture_error otherwise. A complete league that is still
+ * settling keeps its old stamp (or none), so it is captured again later and
+ * isLeagueSettled stays false. Never throws; a stage failure
  * is a value in the result, and the FOOTPRINT caller turns an incomplete
  * result into a failed job so the worker retries it.
  */
@@ -1447,13 +1537,19 @@ export async function captureLeagueRawData(
     result.draftSelections === "ok" &&
     result.matchups !== "failed";
 
+  const settling =
+    result.complete &&
+    !finalCapture &&
+    status === "complete" &&
+    (await finishedLeagueIsSettling(supabase, leagueRowId, season, lastScoredLeg));
+
   const now = new Date().toISOString();
   await supabase
     .from("leagues")
     .update(
       result.complete
         ? {
-            capture_completed_at: now,
+            ...(settling ? {} : { capture_completed_at: now }),
             capture_error: null,
             updated_at: now,
             // The past season's last capture landed in full: freeze it.

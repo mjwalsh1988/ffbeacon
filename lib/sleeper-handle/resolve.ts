@@ -1,5 +1,7 @@
 import "server-only";
 
+import { after } from "next/server";
+import { isAccountSuspended } from "@/lib/account-tracking/suspension";
 import { cache } from "react";
 import { headers } from "next/headers";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -71,6 +73,11 @@ const readIdentityRow = cache(
         data: { user },
       } = await supabase.auth.getUser();
       if (!user) return { signedIn: false, userId: null, settings: null };
+      // A suspended account reads as a guest: no saved handle, so no tool page
+      // acts for it or asks Sleeper on its behalf.
+      if (await isAccountSuspended(user.id, (task) => after(task))) {
+        return { signedIn: false, userId: null, settings: null };
+      }
       const { data } = await supabase
         .from("user_preferences")
         .select("sleeper_league_settings")

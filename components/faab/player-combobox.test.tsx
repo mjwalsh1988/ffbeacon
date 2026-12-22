@@ -3,7 +3,13 @@ import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { PlayerCombobox, matchStatusText, shouldBlurAfterPick } from "./player-combobox";
+import {
+  PlayerCombobox,
+  matchStatusText,
+  reserveMatchText,
+  searchKey,
+  shouldBlurAfterPick,
+} from "./player-combobox";
 
 // This repo has no DOM test environment, so the behavior that needs focus
 // events is held by the pure helpers plus assertions on the source, and the
@@ -55,5 +61,46 @@ describe("PlayerCombobox", () => {
     expect(matchStatusText(12)).toBe("12 players match");
     expect(source).toContain("STATUS_DEBOUNCE_MS = 400");
     expect(source).toContain("clearTimeout(timer)");
+  });
+});
+
+describe("a typed name that is on a reserve list", () => {
+  const onReserve = [
+    { name: "Test Achane", sleeper_id: "1", status: "IR" },
+    { name: "Test Stevens", sleeper_id: "2", status: "PUP" },
+    { name: "Test Three", sleeper_id: "3", status: "NA" },
+    { name: "Test Four", sleeper_id: "4", status: "IR" },
+  ];
+
+  it("says why, in words that match the status", () => {
+    expect(reserveMatchText("achane", onReserve, 16)).toBe(
+      "Test Achane is on injured reserve and has no projection for week 16, so this list leaves the player out.",
+    );
+    expect(reserveMatchText("stevens", onReserve, 16)).toContain(
+      "is on the physically unable to perform list",
+    );
+  });
+
+  it("caps the answer at three names and is empty when nothing matches", () => {
+    expect(reserveMatchText("test", onReserve, 16).match(/leaves the player out/g)).toHaveLength(3);
+    expect(reserveMatchText("nobody", onReserve, 16)).toBe("");
+    expect(reserveMatchText("  ", onReserve, 16)).toBe("");
+    expect(reserveMatchText("achane", onReserve, null)).toBe("");
+  });
+
+  it("ignores apostrophes, periods, hyphens and extra spaces", () => {
+    const curly = String.fromCharCode(8217);
+    const listed = [{ name: "De'Von A.J. Test-Name", sleeper_id: "1", status: "IR" }];
+    for (const typed of ["devon", `de${curly}von`, "devon  aj testname", "test-name"]) {
+      expect(reserveMatchText(typed, listed, 16)).toContain("injured reserve");
+    }
+    expect(searchKey(`  De${curly}Von   St.  `)).toBe("devon st");
+  });
+
+  it("is used by the empty line, the line under the options and the status line", () => {
+    expect(source).toContain("reserveText || matchStatusText(0)");
+    expect(source).toContain("[matchStatusText(matchCount), reserveText]");
+    expect(source).toContain("{reserveText || <>No players match");
+    expect(source).toContain("matches.length > 0 && reserveText");
   });
 });

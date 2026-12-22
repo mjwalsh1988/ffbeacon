@@ -30,6 +30,7 @@ import type {
 } from "./types";
 import { TRADE_POSITIONS } from "./types";
 import { positionNounMap } from "@/lib/site";
+import { roundsToZero } from "./points-label";
 
 /** How the reader described what they were after, in the engine's own words. */
 const GOAL_CLAUSE: Record<TradeGoal, string> = {
@@ -323,7 +324,8 @@ export function buildRationale(params: {
   if (
     params.positionHelped &&
     params.needPoints !== null &&
-    params.needPoints > 0
+    params.needPoints > 0 &&
+    !roundsToZero(params.needPoints)
   ) {
     // "short at X" rather than "thinnest at X". The engine measured the need at
     // the positions this deal actually brings in, not across the whole roster,
@@ -458,7 +460,7 @@ export function buildWhyThem(
       parts.push(`${who}, so the case has to be the value.`);
     }
   } else if (direction === "win-now") {
-    if (theirs.lineupDelta !== null && theirs.lineupDelta > 0) {
+    if (theirs.lineupDelta !== null && theirs.lineupDelta > 0 && !roundsToZero(theirs.lineupDelta)) {
       parts.push(
         `${who} chasing this season, and this adds ${points(theirs.lineupDelta)} points a week to their starting lineup.`,
       );
@@ -467,7 +469,7 @@ export function buildWhyThem(
     }
   } else {
     parts.push(
-      theirs.lineupDelta !== null && theirs.lineupDelta > 0
+      theirs.lineupDelta !== null && theirs.lineupDelta > 0 && !roundsToZero(theirs.lineupDelta)
         ? `${who} in the middle of the pack, and this adds ${points(theirs.lineupDelta)} points a week to their lineup.`
         : `${who} in the middle of the pack, with no strong pull either way.`,
     );

@@ -753,7 +753,9 @@ export async function renderPortrait(card: BlueprintShareCard, bands?: GaugeBand
 
         <Section label="Partners" height={h.partners} width={W}>
           <div style={{ display: "flex", fontSize: 22, lineHeight: 1.3 }}>
-            {card.partners.length === 0
+            {card.partnersClosed
+              ? "No suggested deals."
+              : card.partners.length === 0
               ? "Not enough priced rosters to name a partner."
               : clip(card.partners.map((p) => (p.handle && !p.teamName.includes(`@${p.handle}`) ? `${p.teamName} (@${p.handle})` : p.teamName)).join(", "), 80)}
           </div>

@@ -9,6 +9,7 @@ import { PanelFilterField, FILTER_THRESHOLD } from "@/components/panel-filter-fi
 import { PickTag } from "@/components/trade-ideas/pick-tag";
 import { MAX_BUILD_ASSETS_PER_SIDE, proposalHref } from "@/lib/trade-impact/proposal-url";
 import type { BuildAsset, PickSlot, TradeProposal } from "@/lib/trade-impact/types";
+import { projPointsLabel } from "@/lib/trade-finder/points-label";
 
 /**
  * Propose any trade you like, and get it graded on the same terms as a
@@ -723,7 +724,7 @@ function AssetRow({
   const detail = [found.position, found.team].filter(Boolean).join(", ");
   const figures = [
     "noValue" in found && found.noValue ? "No market value" : `value ${fmtValue(found.value)}`,
-    found.projPoints !== null ? `${found.projPoints.toFixed(1)} pts/wk` : null,
+    found.projPoints !== null ? projPointsLabel(found.projPoints) : null,
   ].filter(Boolean) as string[];
 
   return (
@@ -978,7 +979,7 @@ function AssetPickerPanel({
                         {". "}
                         {player.noValue ? "No market value" : fmtValue(player.value)}
                         {player.projPoints !== null
-                          ? `, ${player.projPoints.toFixed(1)} pts/wk`
+                          ? `, ${projPointsLabel(player.projPoints)}`
                           : ""}
                       </span>
                     </PickerRow>

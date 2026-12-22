@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { passwordStrengthError } from "@/lib/password-rules";
 import { createClient } from "@/lib/supabase/server";
+import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -39,6 +40,8 @@ export async function updateEmail(rawEmail: string): Promise<ActionResult> {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "You need to be signed in." };
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
 
   const email =
     typeof rawEmail === "string" ? rawEmail.trim().toLowerCase() : "";
@@ -77,6 +80,8 @@ export async function changePassword(input: {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "You need to be signed in." };
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
 
   const newPassword =
     typeof input.newPassword === "string" ? input.newPassword : "";
@@ -159,6 +164,8 @@ export async function unlinkProviderIdentity(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "You need to be signed in." };
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
 
   const identities = user.identities ?? [];
   const target = identities.find(

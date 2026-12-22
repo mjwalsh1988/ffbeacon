@@ -13,6 +13,7 @@ import {
   floorCeiling,
   detectOnBye,
   MIN_COMPLETE_SLATE_TEAMS,
+  resolveBoardScoring,
 } from "./load";
 import { MAX_START_SIT_PLAYERS } from "./types";
 import { DEFAULT_POWER_PULSE_SETTINGS } from "@/lib/power-pulse/default-settings";
@@ -289,5 +290,52 @@ describe("detectOnBye", () => {
 
   it("is false when the candidate has no team on file", () => {
     expect(detectOnBye(null, completeMap(MIN_COMPLETE_SLATE_TEAMS), null)).toBe(false);
+  });
+});
+
+describe("resolveBoardScoring", () => {
+  const format = { display: "Redraft 1QB PPR TEP", scoring_type: "ppr", te_premium_bonus: 0.5 };
+  const league = { pass_yd: 0.04, pass_td: 4, rec: 0.5, rec_yd: 0.1, rec_td: 6 };
+
+  it("uses a half PPR league's own map", () => {
+    const scoring = resolveBoardScoring({ defensive: false, format, leagueScoring: league });
+    expect(scoring).toEqual({
+      scoringSettings: league,
+      scoringBase: "pts_half_ppr",
+      scoringLabel: "this league's scoring",
+      usesLeagueScoring: true,
+    });
+  });
+
+  it("falls back to the format when the league map is unusable", () => {
+    const scoring = resolveBoardScoring({ defensive: false, format, leagueScoring: { rec: 0.5 } });
+    expect(scoring.scoringSettings).toEqual({ rec: 1, bonus_rec_te: 0.5 });
+    expect(scoring.scoringLabel).toBe("Redraft 1QB PPR TEP");
+    expect(scoring.usesLeagueScoring).toBe(false);
+  });
+
+  it("is unchanged with no league", () => {
+    const scoring = resolveBoardScoring({ defensive: false, format, leagueScoring: null });
+    expect(scoring.scoringSettings).toEqual({ rec: 1, bonus_rec_te: 0.5 });
+    expect(scoring.scoringBase).toBe("pts_ppr");
+    expect(scoring.usesLeagueScoring).toBe(false);
+  });
+
+  it("scores a defensive board with the league map when it has IDP keys", () => {
+    const idp = { ...league, idp_sack: 4 };
+    const scoring = resolveBoardScoring({ defensive: true, format, leagueScoring: idp });
+    expect(scoring).toEqual({
+      scoringSettings: idp,
+      scoringBase: "idp123",
+      scoringLabel: "this league's IDP scoring",
+      usesLeagueScoring: true,
+    });
+  });
+
+  it("scores a defensive board under idp123 when the league has no IDP keys", () => {
+    const scoring = resolveBoardScoring({ defensive: true, format, leagueScoring: league });
+    expect(scoring.scoringBase).toBe("idp123");
+    expect(scoring.scoringLabel).toBe("Sleeper default IDP scoring");
+    expect(scoring.usesLeagueScoring).toBe(false);
   });
 });

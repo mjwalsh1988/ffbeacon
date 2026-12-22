@@ -37,6 +37,7 @@ import Link from "next/link";
 import { ArrowRight, Flame, Target, TrendingUp, Users, type LucideIcon } from "lucide-react";
 import { createCachedReadClient } from "@/lib/supabase/server";
 import { resolveSeasonClock } from "@/lib/start-sit/clock";
+import { injuryWords } from "@/lib/injury-reserve";
 import { loadWaiverBoardCached } from "@/lib/waiver-wire/load";
 import { resolveWaiverContext, type WaiverContext } from "@/lib/waiver-wire/context";
 import { weekPath } from "@/lib/waiver-wire/weeks";
@@ -164,9 +165,9 @@ export async function ThisWeekWire({
       </p>
 
       <ol role="list" className={`mt-6 grid gap-x-6 gap-y-8 ${GRID_COLS[rest.length] ?? ""}`}>
-        <WireCard row={lead} index={1} featured />
+        <WireCard row={lead} week={week} index={1} featured />
         {rest.map((row, i) => (
-          <WireCard key={row.playerId} row={row} index={i + 2} featured={false} />
+          <WireCard key={row.playerId} row={row} week={week} index={i + 2} featured={false} />
         ))}
       </ol>
 
@@ -285,10 +286,13 @@ function BudgetPanel({ row, featured }: { row: BoardRow; featured: boolean }) {
 
 function WireCard({
   row,
+  week,
   index,
   featured,
 }: {
   row: BoardRow;
+  /** The board's week, for the injury words. */
+  week: number;
   /** 1-based position on the board, for the badge and the spoken order. */
   index: number;
   featured: boolean;
@@ -297,6 +301,8 @@ function WireCard({
   const teamName = row.team ? (nflTeamName(row.team) ?? row.team) : null;
   const { projection, rosterRate } = row;
   const par = row.pointsAboveReplacement;
+  // A reserve player is only on the board when he has a projection.
+  const injury = injuryWords(row.injuryStatus, week, true);
   const photo = featured ? 88 : 56;
 
   return (
@@ -368,6 +374,7 @@ function WireCard({
                   ) : (
                     <span>Free agent</span>
                   )}
+                  {injury && <span className="font-semibold text-ink">{injury}</span>}
                 </p>
               </div>
             </div>

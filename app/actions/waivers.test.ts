@@ -41,8 +41,17 @@ const runLeagueBid = vi.fn(async (input: unknown) => {
 });
 
 const queries: { table: string; filters: unknown[][] }[] = [];
-let ownedRosters: { league_id: string }[] = [];
-let otherLeagues: { sleeper_league_id: string }[] = [];
+let ownedRosters: Record<string, unknown>[] = [];
+let coOwnedRosters: Record<string, unknown>[] = [];
+const myRoster = (league: string, owner = "u-me", co: string[] = []) => ({
+  id: `r-${league}`,
+  league_id: league,
+  sleeper_roster_id: 1,
+  owner_user_id: owner,
+  co_owners: co,
+});
+let otherLeagues: { sleeper_league_id: string; id?: string; total_rosters?: number | null }[] = [];
+let leagueName: string | null = null;
 const loadSavedSleeperHandle = vi.fn(async (): Promise<{ sleeperUserId: string | null } | null> => {
   calls.push("handle");
   return { sleeperUserId: "u-me" };
@@ -59,6 +68,8 @@ const findFreeAgentLeagues = vi.fn(async (client: unknown, input: unknown) => {
 });
 
 vi.mock("server-only", () => ({}));
+// An active reader. The suspended case is in app/suspended-actions.test.ts.
+vi.mock("@/lib/account-tracking/reader-access", () => ({ suspendedRefusal: async () => null }));
 vi.mock("@/lib/league-reader", () => ({ leagueReaderId: () => leagueReaderId() }));
 vi.mock("@/lib/rate-limit-claim", () => ({
   claimRateLimitSlot: (params: unknown) => claimRateLimitSlot(params),
@@ -74,6 +85,8 @@ vi.mock("@/lib/free-agent-finder", () => ({
 vi.mock("@/lib/league-positional-war-data", () => ({
   loadViewerCandidates: () => loadViewerCandidates(),
 }));
+const loadChoppedOutTeam = vi.fn(async (): Promise<{ week: number; teamName: string } | null> => null);
+vi.mock("@/lib/chopped/reader-out", () => ({ loadChoppedOutTeam: () => loadChoppedOutTeam() }));
 vi.mock("@/lib/faab/settings", () => ({
   loadFaabSettings: async () => ({ userDefaults: { defaultNeed: "medium" } }),
 }));
@@ -88,9 +101,12 @@ function query(table: string) {
     eq: (...args: unknown[]) => (filters.push(["eq", ...args]), chain),
     neq: (...args: unknown[]) => (filters.push(["neq", ...args]), chain),
     in: (...args: unknown[]) => (filters.push(["in", ...args]), chain),
-    maybeSingle: async () => ({ data: { season: 2026 }, error: null }),
-    then: (resolve: (value: unknown) => unknown) =>
-      resolve({ data: table === "rosters" ? ownedRosters : otherLeagues, error: null }),
+    contains: (...args: unknown[]) => (filters.push(["contains", ...args]), chain),
+    maybeSingle: async () => ({ data: { season: 2026, name: leagueName }, error: null }),
+    then: (resolve: (value: unknown) => unknown) => {
+      const rosters = filters.some(([op]) => op === "contains") ? coOwnedRosters : ownedRosters;
+      return resolve({ data: table === "rosters" ? rosters : otherLeagues, error: null });
+    },
   };
   return chain;
 }
@@ -127,6 +143,18 @@ beforeEach(() => {
 });
 
 describe("priceWaiverBid", () => {
+  it("refuses a reader whose team was chopped, for the bid and the list", async () => {
+    const refusal = {
+      ok: false,
+      error: "Your team was chopped in week 12, so there are no waiver bids to price.",
+    };
+    loadChoppedOutTeam.mockResolvedValueOnce({ week: 12, teamName: "Axed" });
+    expect(await priceWaiverBid(BID)).toEqual(refusal);
+    loadChoppedOutTeam.mockResolvedValueOnce({ week: 12, teamName: "Axed" });
+    expect(await loadWaiverFreeAgents(LIST)).toEqual(refusal);
+    expectNothingPriced();
+  });
+
   it("claims the reader slot after validation and before any roster read", async () => {
     await priceWaiverBid(BID);
     expect(calls.slice(0, 3)).toEqual(["session", "slot", "viewer"]);
@@ -258,8 +286,10 @@ describe("findAlsoFreeLeagues", () => {
 
   beforeEach(() => {
     queries.length = 0;
-    ownedRosters = [{ league_id: "row-1" }, { league_id: "row-2" }, { league_id: "row-3" }];
+    ownedRosters = [myRoster("row-1"), myRoster("row-2"), myRoster("row-3")];
+    coOwnedRosters = [];
     otherLeagues = [{ sleeper_league_id: "222" }, { sleeper_league_id: "333" }];
+    leagueName = null;
   });
 
   it("validates before it reads the session", async () => {
@@ -288,8 +318,9 @@ describe("findAlsoFreeLeagues", () => {
     });
     expect(calls).toEqual(["session", "slot", "handle"]);
     expect(queries[1].filters).toContainEqual(["eq", "owner_user_id", "u-me"]);
-    expect(queries[2].filters).toContainEqual(["eq", "season", 2026]);
-    expect(queries[2].filters).toContainEqual(["neq", "sleeper_league_id", "123456"]);
+    expect(queries[2].filters).toContainEqual(["contains", "co_owners", '["u-me"]']);
+    expect(queries[3].filters).toContainEqual(["eq", "season", 2026]);
+    expect(queries[3].filters).toContainEqual(["neq", "sleeper_league_id", "123456"]);
     expect(findFreeAgentLeagues.mock.calls[0][1]).toEqual({
       sleeperPlayerId: "4046",
       sleeperLeagueIds: ["222", "333"],
@@ -297,6 +328,15 @@ describe("findAlsoFreeLeagues", () => {
     });
     // Stored rows only: the handle is never resolved against Sleeper.
     expect(resolveSleeperViewer).not.toHaveBeenCalled();
+  });
+
+  it("searches a league the reader only co-owns a team in", async () => {
+    ownedRosters = [];
+    coOwnedRosters = [myRoster("row-2", "u-other", ["u-me"])];
+    otherLeagues = [{ sleeper_league_id: "222" }];
+    expect((await findAlsoFreeLeagues(ASK)).ok).toBe(true);
+    expect(queries[3].filters).toContainEqual(["in", "id", ["row-2"]]);
+    expect(findFreeAgentLeagues).toHaveBeenCalledTimes(1);
   });
 
   it("says how many leagues we hold when the search did not reach them all", async () => {
@@ -314,6 +354,16 @@ describe("findAlsoFreeLeagues", () => {
     loadSavedSleeperHandle.mockResolvedValueOnce({ sleeperUserId: null });
     expect((await findAlsoFreeLeagues(ASK)).ok).toBe(false);
     expect(queries).toEqual([]);
+  });
+
+  it("tells a league apart with the record of the roster that matched, when the name collides", async () => {
+    ownedRosters = [];
+    coOwnedRosters = [{ ...myRoster("row-2", "u-other", ["u-me"]), wins: 9, losses: 19, ties: 0 }];
+    otherLeagues = [{ sleeper_league_id: "222", id: "row-2", total_rosters: 12 }];
+    leagueName = " open league";
+    expect(await findAlsoFreeLeagues(ASK)).toMatchObject({
+      free: [{ sleeperLeagueId: "222", name: "Open League", detail: "12 teams, your record 9-19" }],
+    });
   });
 
   it("reports an unanswered search as a failure, never as not free", async () => {

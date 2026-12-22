@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/database.types";
 import {
@@ -19,8 +20,13 @@ import { closestScoringBase } from "@/lib/league-scoring";
 import { projectPlayerWeek, reliabilityMultiplier } from "@/lib/power-pulse/project";
 import { defenseSeasonsFor } from "@/lib/projections/defense-seasons";
 import { resolveProjectionSourceForWindow } from "@/lib/projections/source";
-import { MAX_MATCHUP_WEEK, resolveCurrentWeek } from "@/lib/league-matchups";
-import { getNflHomeAwayMap, getNflState } from "@/lib/sleeper";
+import { MAX_MATCHUP_WEEK } from "@/lib/league-matchups";
+import { readSos } from "@/lib/power-pulse/sos";
+import { getNflHomeAwayMap } from "@/lib/sleeper";
+import { eliminatedWeek } from "@/lib/chopped/league";
+import { choppedOutWeek, isOutForWeek } from "@/lib/chopped/team-state";
+import { resolveLiveWeek } from "@/lib/live-week";
+import { createAdminClient } from "@/lib/supabase/server";
 import { loadGameEnvironment } from "@/lib/nfl-game-environment";
 import { alignedStartingSlots } from "./slots";
 import {
@@ -32,6 +38,7 @@ import {
   type StarterState,
 } from "./win-chance";
 import { otherLegWeek, playoffLeg, type PlayoffShape } from "./playoff-legs";
+import { resolveSosState } from "./sos-state";
 import { currentWeekFromStored } from "./stored-week";
 import {
   readRosteredPlayerPoints,
@@ -88,6 +95,20 @@ type BoardMatchupRow = {
 };
 
 type CachedWeeklyEntry = { week?: unknown; mean?: unknown; sigma?: unknown };
+
+/**
+ * A week behind the one in play whose rows hold points but are not stamped
+ * final. The calendar moves at midnight after the last kickoff and the stamp
+ * follows Sleeper's week a day or two later (lib/live-week.ts), so the stored
+ * points are the score to show, without calling them final.
+ */
+function weekAwaitsFinal(
+  week: number,
+  currentWeek: number,
+  rows: ReadonlyArray<{ points: number | null }>,
+): boolean {
+  return week < currentWeek && rows.some((r) => Number(r.points ?? 0) !== 0);
+}
 
 function finiteOrNull(value: unknown): number | null {
   const n = Number(value);
@@ -257,7 +278,7 @@ export async function loadScheduleBoard(
     supabase
       .from("rosters")
       .select(
-        "id, sleeper_roster_id, owner_user_id, co_owners, wins, losses, ties, points_for",
+        "id, sleeper_roster_id, owner_user_id, co_owners, wins, losses, ties, points_for, eliminated:metadata->settings->eliminated",
       )
       .eq("league_id", leagueRowId)
       .order("sleeper_roster_id", { ascending: true }),
@@ -268,7 +289,7 @@ export async function loadScheduleBoard(
     supabase
       .from("league_power_pulse_cache")
       .select(
-        "roster_id, pulse_rank, sos_points, sos_rank, lineup_points_lost, weekly, chopped",
+        "roster_id, pulse_rank, sos_points, sos_rank, lineup_points_lost, through_week, weekly, chopped",
       )
       .eq("league_id", leagueRowId)
       .eq("season", season),
@@ -311,6 +332,10 @@ export async function loadScheduleBoard(
   const teams: ScheduleTeam[] = rosterRows.map((r) => {
     const user = r.owner_user_id ? usersById.get(r.owner_user_id) : null;
     const cache = cacheByRosterRow.get(r.id);
+    const sos = readSos(cache?.sos_points, cache?.sos_rank);
+    const coOwnerIds = Array.isArray(r.co_owners)
+      ? r.co_owners.filter((id): id is string => typeof id === "string")
+      : [];
     return {
       sleeperRosterId: Number(r.sleeper_roster_id),
       rosterRowId: r.id,
@@ -318,9 +343,12 @@ export async function loadScheduleBoard(
         user?.team_name || user?.display_name || `Team ${r.sleeper_roster_id}`,
       ownerHandle: user?.display_name ?? null,
       ownerUserId: r.owner_user_id ?? null,
-      coOwnerIds: Array.isArray(r.co_owners)
-        ? r.co_owners.filter((id): id is string => typeof id === "string")
-        : [],
+      coOwnerIds,
+      coOwnerUsernames: coOwnerIds.map((id) => usersById.get(id)?.display_name ?? null),
+      eliminatedWeek: choppedOutWeek(
+        chopped,
+        eliminatedWeek({ eliminated: (r as { eliminated?: unknown }).eliminated }),
+      ),
       ownerAvatarId: user?.avatar ?? null,
       record: {
         wins: Number(r.wins ?? 0),
@@ -329,8 +357,8 @@ export async function loadScheduleBoard(
       },
       pointsFor: Number(r.points_for ?? 0),
       pulseRank: cache?.pulse_rank == null ? null : Number(cache.pulse_rank),
-      sosPoints: cache?.sos_points == null ? null : Number(cache.sos_points),
-      sosRank: cache?.sos_rank == null ? null : Number(cache.sos_rank),
+      sosPoints: sos.points,
+      sosRank: sos.rank,
     };
   });
 
@@ -338,15 +366,17 @@ export async function loadScheduleBoard(
 
   // Per-week projected mean and spread, keyed `${sleeperRosterId}|${week}`.
   const projectedByRosterWeek = new Map<string, { mean: number; sigma: number }>();
-  const benchLossByRoster = new Map<number, number | null>();
+  const benchLossByRoster = new Map<number, { week: number; points: number | null }>();
   for (const row of cacheRows) {
     const roster = rosterRows.find((r) => r.id === row.roster_id);
     if (!roster) continue;
     const rosterId = Number(roster.sleeper_roster_id);
-    benchLossByRoster.set(
-      rosterId,
-      row.lineup_points_lost == null ? null : Number(row.lineup_points_lost),
-    );
+    // The engine grades the bench on the first week after the ones it had
+    // settled, which is Sleeper's week and can trail the board's.
+    benchLossByRoster.set(rosterId, {
+      week: Number(row.through_week) + 1,
+      points: row.lineup_points_lost == null ? null : Number(row.lineup_points_lost),
+    });
     const weekly = Array.isArray(row.weekly) ? (row.weekly as CachedWeeklyEntry[]) : [];
     for (const entry of weekly) {
       const week = finiteOrNull(entry?.week);
@@ -369,9 +399,18 @@ export async function loadScheduleBoard(
     byWeek.set(week, list);
   }
 
+  // A chopped team's rows stay in Sleeper's slate, still carrying the lineup it
+  // had when it went out. This is the week it went out, or null if it is in.
+  const outWeekFor = (rosterId: number, week: number): number | null => {
+    const outWeek = teamByRoster.get(rosterId)?.eliminatedWeek ?? null;
+    return isOutForWeek(outWeek, week) ? outWeek : null;
+  };
+
   // THE WEEK IN PLAY, AND ONLY IT, gets a set-lineup projection and a win
   // chance. No other week has a lineup set yet, and a settled one has a score.
-  const liveRows = (byWeek.get(currentWeek) ?? []).filter((r) => !r.is_final);
+  const liveRows = (byWeek.get(currentWeek) ?? []).filter(
+    (r) => !r.is_final && outWeekFor(Number(r.sleeper_roster_id), currentWeek) === null,
+  );
   const liveStates =
     league && liveRows.length > 0
       ? await loadSetLineupStates(admin, league, season, currentWeek, currentWeek, liveRows, Date.now())
@@ -413,6 +452,10 @@ export async function loadScheduleBoard(
     const weekOfRow = Number(row.week);
     const projected = projectedByRosterWeek.get(`${rosterId}|${weekOfRow}`) ?? null;
     const points = Number(row.points ?? 0);
+    const awaitingFinal =
+      !row.is_final && weekAwaitsFinal(weekOfRow, currentWeek, byWeek.get(weekOfRow) ?? []);
+    const settled = row.is_final || awaitingFinal;
+    const bench = benchLossByRoster.get(rosterId);
     const live = !row.is_final && weekOfRow === currentWeek ? liveStates.get(rosterId) : undefined;
     const opponentId = opponent ? Number(opponent.sleeper_roster_id) : null;
     const roundTotal = roundTotalOf(weekOfRow, rosterId, opponentId);
@@ -426,21 +469,22 @@ export async function loadScheduleBoard(
           ? roundTotal !== null && opponentRoundTotal !== null && roundTotal > opponentRoundTotal
           : points > Number(opponent.points ?? 0);
     }
-    return {
+    const outWeek = outWeekFor(rosterId, weekOfRow);
+    const side: ScheduleMatchupSide = {
       sleeperRosterId: rosterId,
       teamName: team?.teamName ?? `Team ${rosterId}`,
       ownerHandle: team?.ownerHandle ?? null,
       ownerAvatarId: team?.ownerAvatarId ?? null,
       record: team?.record ?? { wins: 0, losses: 0, ties: 0 },
       pulseRank: team?.pulseRank ?? null,
-      actual: row.is_final ? points : null,
+      actual: settled ? points : null,
       projectedSet: live ? expectedTotal(live) : null,
       liveScore: live && live.banked !== 0 ? Number(row.points ?? live.banked) : null,
-      projectedOptimal: row.is_final ? null : (projected?.mean ?? null),
-      sigma: row.is_final ? null : (projected?.sigma ?? null),
+      projectedOptimal: settled ? null : (projected?.mean ?? null),
+      sigma: settled ? null : (projected?.sigma ?? null),
       roundTotal,
       /**
-       * The current week, and no other.
+       * The current week, and only when the cache was graded for it.
        *
        * `league_power_pulse_cache.lineup_points_lost` is ONE number per team,
        * graded against the lineup that is set right now (lib/power-pulse/
@@ -449,11 +493,26 @@ export async function loadScheduleBoard(
        * a settled week on actual points.
        */
       pointsLeftOnBench:
-        row.is_final || weekOfRow !== currentWeek
+        row.is_final || weekOfRow !== currentWeek || bench?.week !== weekOfRow
           ? null
-          : (benchLossByRoster.get(rosterId) ?? null),
+          : bench.points,
       won,
+      outWeek,
     };
+    // Out of the league: no score and no projection, so no total is ever shown.
+    return outWeek === null
+      ? side
+      : {
+          ...side,
+          actual: null,
+          projectedSet: null,
+          liveScore: null,
+          projectedOptimal: null,
+          sigma: null,
+          roundTotal: null,
+          pointsLeftOnBench: null,
+          won: false,
+        };
   };
 
   const weeks: ScheduleWeekView[] = [];
@@ -462,6 +521,7 @@ export async function loadScheduleBoard(
     if (!weekRows || weekRows.length === 0) continue;
 
     const isFinal = weekRows.some((r) => r.is_final);
+    const awaitingFinal = !isFinal && weekAwaitsFinal(week, currentWeek, weekRows);
     const seen = new Set<number>();
     const matchups: ScheduleMatchup[] = [];
     const leg = playoffLeg(week, legShape);
@@ -491,6 +551,9 @@ export async function loadScheduleBoard(
         matchupId: row.matchup_id ?? null,
         week,
         isFinal: Boolean(row.is_final),
+        ...(!row.is_final && weekAwaitsFinal(week, currentWeek, weekRows)
+          ? { awaitingFinal: true }
+          : {}),
         home,
         away,
         // One win chance: set lineup against set lineup, scored points banked.
@@ -510,6 +573,7 @@ export async function loadScheduleBoard(
     weeks.push({
       week,
       isFinal,
+      ...(awaitingFinal ? { awaitingFinal } : {}),
       isCurrent: week === currentWeek && !isFinal,
       isPlayoffWeek: week >= playoffWeekStart,
       matchups,
@@ -532,6 +596,15 @@ export async function loadScheduleBoard(
     teams,
     missingWeeks,
     noScheduleYet: weeks.length === 0,
+    sosState: resolveSosState({
+      teams,
+      currentWeek,
+      playoffWeekStart,
+      chopped,
+      lastWeek: MAX_MATCHUP_WEEK,
+      noScheduleYet: weeks.length === 0,
+      missingWeeks,
+    }),
     projectionsUnavailable: projectedByRosterWeek.size === 0,
     weekFromStored,
     chopped,
@@ -731,8 +804,12 @@ export async function loadMatchupDetail(
     if (!roster) return null;
 
     const raw = rawRowFor(row);
+    // Sleeper keeps a chopped team's old starters on unplayed weeks, so a team
+    // that is out for this week is given no players at all.
+    const outWeek = choppedOutWeek(league.chopped, roster.eliminatedWeek);
+    const out = isOutForWeek(outWeek, week);
 
-    return {
+    const input: MatchupSideInput = {
       sleeperRosterId: rosterId,
       rosterRowId: roster.id,
       teamName: roster.teamName,
@@ -752,6 +829,19 @@ export async function loadMatchupDetail(
       officialPoints: Number(row.points ?? 0),
       actualByPlayer: readRosteredPlayerPoints(raw),
     };
+    return out
+      ? {
+          ...input,
+          outWeek,
+          setLineup: [],
+          allPlayerSleeperIds: [],
+          reserveSleeperIds: [],
+          taxiSleeperIds: [],
+          actualTotal: null,
+          officialPoints: null,
+          actualByPlayer: new Map(),
+        }
+      : input;
   };
 
   const home = sideInputFor(homeRow);
@@ -765,6 +855,7 @@ export async function loadMatchupDetail(
       season,
       currentWeek,
       isFinal: Boolean(homeRow.is_final),
+      awaitingFinal: !homeRow.is_final && weekAwaitsFinal(week, currentWeek, weekRows),
       slots,
       home,
       away,
@@ -792,15 +883,15 @@ export async function loadMatchupDetail(
  * Wrapped here so a page resolves it once and hands it to both loaders, rather
  * than each of them making its own network call to Sleeper's state endpoint.
  *
- * NULL WHEN THE STATE REQUEST FAILED. A failed request is not week 1; every
- * caller shows what is stored instead (./stored-week.ts).
+ * The stored kickoff calendar decides (lib/nfl-week.ts). Sleeper's state is the
+ * fallback for a season the calendar does not hold.
+ *
+ * NULL WHEN BOTH FAILED. A failed request is not week 1; every caller shows
+ * what is stored instead (./stored-week.ts).
  */
-export async function resolveScheduleWeek(
+export const resolveScheduleWeek = cache(async function resolveScheduleWeek(
   season: number,
   playoffWeekStart: number,
 ): Promise<number | null> {
-  const state = await getNflState();
-  if (!state) return null;
-  const week: number | null = resolveCurrentWeek(state, season, playoffWeekStart);
-  return week;
-}
+  return resolveLiveWeek(createAdminClient(), season, playoffWeekStart);
+});

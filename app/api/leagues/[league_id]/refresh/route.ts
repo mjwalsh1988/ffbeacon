@@ -3,6 +3,7 @@ import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { pulseLeague } from "@/lib/league-pulse";
 import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
 import { REFRESH_ACTOR_BUDGET } from "@/lib/league-endpoint-limits";
+import { suspendedJson } from "@/lib/account-tracking/reader-access";
 
 const RATE_LIMIT_SECONDS = 60;
 
@@ -61,6 +62,11 @@ export async function POST(
   if (_req.headers.get("x-requested-with") !== "ff-beacon") {
     return NextResponse.json({ error: "Invalid request" }, { status: 403 });
   }
+
+  // Public: a guest passes. A suspended session is refused before any read,
+  // claim or sync.
+  const blocked = await suspendedJson();
+  if (blocked) return blocked;
 
   const supabase = await createClient();
   const adminClient = createAdminClient();

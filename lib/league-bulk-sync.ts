@@ -504,7 +504,9 @@ async function syncOneLeague(
     const result = await pulseLeagueFootprint(admin, job.sleeper_league_id);
     return result.ok ? { ok: true } : { ok: false, error: result.error };
   }
-  const core = await pulseLeagueCore(admin, job.sleeper_league_id);
+  // A 'pulse' job is the reader pressing Sync all, so a finished league is
+  // synced too. The 60 minute cache still applies.
+  const core = await pulseLeagueCore(admin, job.sleeper_league_id, { resyncSettled: true });
   if (!core.ok) {
     return { ok: false, error: core.error || "Sleeper did not return that league" };
   }

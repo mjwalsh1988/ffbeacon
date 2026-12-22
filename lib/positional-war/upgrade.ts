@@ -24,7 +24,8 @@ import { simulateWithReplacements, type WeeklyDistribution } from "@/lib/power-p
 import { defenseSeasonsFor } from "@/lib/projections/defense-seasons";
 import { resolveProjectionSourceForWindow } from "@/lib/projections/source";
 import { computeLineupSwap, type CandidateWeek, type RosterMetaEntry } from "@/lib/faab/marginal";
-import { loadCachedWeekly } from "@/lib/trade-impact/load";
+import { resolvePowerPulseCacheVersion } from "@/lib/league-power-pulse";
+import { loadCachedWeekly, readCachedWeekly, readRostersChangedAt } from "@/lib/trade-impact/load";
 import { rosterIsFull } from "@/lib/faab/roster";
 import { matchViewerRoster, type ViewerCandidate } from "@/lib/league-viewer";
 import { loadPositionalWarView, loadViewerCandidates } from "@/lib/league-positional-war-data";
@@ -93,10 +94,14 @@ type AnySupabase =
 /** Every reason the panel or the action declines to answer. */
 export type UpgradeWhatIfRefusalReason =
   | "invalid"
+  /** An admin suspended the account. */
+  | "suspended"
   | "no-viewer"
   | "roster-mismatch"
   | "rate-limited"
   | "no-baseline"
+  /** The other teams' cached projections are no longer current, so they are withheld. */
+  | "out-of-date"
   | "no-candidates"
   | "no-season-left"
   /** Sleeper's NFL state did not answer, so the current week is unknown. */
@@ -369,11 +374,21 @@ export async function runUpgradeWhatIf(
   });
 
   // The other teams' baseline must come from the same engine the two projected
-  // sides use. Rows built on the other engine (the hour after the projection
-  // switch flips) are left out by loadCachedWeekly, and with none left there is
-  // no honest baseline to compare against.
-  const cachedWeekly = await loadCachedWeekly(supabase, leagueRowId, season, projectionSource);
-  if (cachedWeekly.size === 0) return { ok: false, reason: "no-baseline" };
+  // sides use, and be a row Power Pulse would still call current: the same rule
+  // as lib/trade-impact/load.ts. Anything else is left out, and with a roster
+  // missing there is no honest baseline to compare against.
+  const [cacheVersion, rostersChangedAt] = await Promise.all([
+    resolvePowerPulseCacheVersion(supabase, league, pulseSettings, currentWeek),
+    readRostersChangedAt(supabase, leagueRowId),
+  ]);
+  const cached = await readCachedWeekly(supabase, leagueRowId, season, projectionSource, {
+    version: cacheVersion,
+    currentWeek,
+    rostersChangedAt,
+  });
+  const cachedWeekly = cached.weekly;
+  const noBaseline: UpgradeWhatIfRefusalReason = cached.outOfDate > 0 ? "out-of-date" : "no-baseline";
+  if (cachedWeekly.size === 0) return { ok: false, reason: noBaseline };
 
   const [projectionRows, accuracy, defense, schedule] = await Promise.all([
     loadProjections(supabase, playerIds, season, currentWeek, undefined, projectionSource),
@@ -485,7 +500,7 @@ export async function runUpgradeWhatIf(
   baseline.set(mine.sleeperRosterId, swap.weeklyBefore);
 
   const everyRosterCovered = rosters.every((r) => baseline.has(r.sleeperRosterId));
-  if (!everyRosterCovered) return { ok: false, reason: "no-baseline" };
+  if (!everyRosterCovered) return { ok: false, reason: noBaseline };
 
   const upcoming = schedule.weeks.filter(
     (w) => !w.isFinal && w.week >= currentWeek && w.week < league.playoffWeekStart,

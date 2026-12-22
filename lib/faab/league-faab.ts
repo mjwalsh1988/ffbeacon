@@ -19,9 +19,10 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
+import { hiddenAsReserve, reserveProjectionFromRow, reserveRefusal } from "@/lib/injury-reserve";
+import { REGULAR_SEASON_WEEKS } from "@/lib/nfl-week";
 import { closestScoringBase } from "@/lib/league-scoring";
-import { resolveCurrentWeek } from "@/lib/league-matchups";
-import { getNflState } from "@/lib/sleeper";
+import { resolveLiveWeek } from "@/lib/live-week";
 import {
   loadAccuracy,
   loadDefenseSplits,
@@ -372,8 +373,7 @@ export async function calculateLeagueFaab(
     };
   }
 
-  const nflState = await getNflState();
-  const currentWeek = resolveCurrentWeek(nflState, league.season, league.playoffWeekStart);
+  const currentWeek = await resolveLiveWeek(supabase, league.season, league.playoffWeekStart);
   // Unknown week: no projection against a guess (LPI-T02).
   if (currentWeek === null) {
     return { ok: false, error: "Sleeper did not tell us the current week. Try again shortly." };
@@ -428,7 +428,7 @@ export async function calculateLeagueFaab(
   if (!candidate) {
     return {
       ok: false,
-      error: "We do not have weekly data for this player, so we cannot price him here.",
+      error: "We do not have weekly data for this player, so we cannot price this player here.",
     };
   }
 
@@ -503,6 +503,17 @@ export async function calculateLeagueFaab(
     const byWeek = projections.get(row.playerId) ?? new Map<number, ProjectionRow>();
     byWeek.set(row.week, row);
     projections.set(row.playerId, byWeek);
+  }
+
+  // A man on a reserve list with no projection for this week gets no bid,
+  // whatever the request says (lib/injury-reserve.ts).
+  const reserveRow = reserveProjectionFromRow(
+    projections.get(candidate.playerId)?.get(currentWeek),
+    isDefender(candidate.position),
+  );
+  // Past the regular season there is no week to judge him on.
+  if (currentWeek <= REGULAR_SEASON_WEEKS && hiddenAsReserve(candidate.injuryStatus, reserveRow)) {
+    return { ok: false, error: reserveRefusal(candidate.name, candidate.injuryStatus, currentWeek) };
   }
 
   const slots = startingSlots(league.rosterPositions, idpReads.slotMap);

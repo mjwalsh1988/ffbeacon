@@ -13,6 +13,7 @@ import {
   SCOUT_GUEST_COOKIE,
   SCOUT_GUEST_COOKIE_OPTIONS,
 } from "@/lib/signal-scout/route-helpers";
+import { readerAccess } from "@/lib/account-tracking/reader-access";
 
 export const dynamic = "force-dynamic";
 
@@ -44,6 +45,11 @@ const ROUND_START_WINDOW_SECONDS = 5;
 export async function POST(req: Request) {
   if (!requireFfBeaconHeader(req)) {
     return privateJson({ error: "forbidden" }, 403);
+  }
+
+  // Before the identity: a suspended account never plays as a guest either.
+  if ((await readerAccess()).state === "suspended") {
+    return privateJson({ error: "suspended" }, 403);
   }
 
   const { identity, mintedGuestId } = await resolveRoundIdentity(req);

@@ -1,3 +1,4 @@
+import { readerAccess } from "@/lib/account-tracking/reader-access";
 import type { Metadata } from "next";
 import { pageShareMetadata } from "@/lib/page-og";
 import { serializeJsonLd, webApplicationJsonLd } from "@/lib/json-ld";
@@ -31,6 +32,7 @@ import { WrittenSections } from "./written-sections";
 import { MyStatsPanel } from "./my-stats-panel";
 import { PageBody } from "@/components/app-shell/page-body";
 import { PageMasthead } from "@/components/app-shell/page-masthead";
+import { SuspendedGamePanel } from "@/components/suspended-game-panel";
 
 const META_TITLE = "Signal Scout: Guess the Hidden NFL Player";
 const META_DESCRIPTION =
@@ -74,8 +76,12 @@ export default async function SignalScoutPage() {
 
   const supabase = await createClient();
   const {
-    data: { user },
+    data: { user: sessionUser },
   } = await supabase.auth.getUser();
+  // A suspended account is read as signed out: no account data. It gets no
+  // round either, not even one an old guest cookie names.
+  const suspended = (await readerAccess()).state === "suspended";
+  const user = suspended ? null : sessionUser;
   const isAuthenticated = Boolean(user);
 
   // Guest identity resolution mirrors resolveRoundIdentity in
@@ -88,7 +94,7 @@ export default async function SignalScoutPage() {
 
   if (user) {
     identity = { kind: "user", userId: user.id };
-  } else {
+  } else if (!suspended) {
     const cookieStore = await cookies();
     const cookieGuestId = cookieStore.get(SCOUT_GUEST_COOKIE)?.value ?? null;
     const headerStore = await headers();
@@ -148,7 +154,7 @@ export default async function SignalScoutPage() {
   }
 
   let guestRoundsRemaining: number | null = null;
-  if (!user) {
+  if (!user && !suspended) {
     const gameDate = currentEasternGameDate();
     const keys: string[] = [];
     if (guestId) keys.push(`guest:${guestId}`);
@@ -227,7 +233,12 @@ export default async function SignalScoutPage() {
   // under.
   const gameSection = (
     <>
-      {settings.game_enabled ? (
+      {suspended ? (
+        <>
+          <Masthead />
+          <SuspendedGamePanel />
+        </>
+      ) : settings.game_enabled ? (
         <SignalScoutClient
           // The masthead is handed to the client so it can take it away once a
           // round is live. See the prop's note in signal-scout-client.tsx.

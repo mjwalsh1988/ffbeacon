@@ -127,6 +127,9 @@ export function BookmarkBar({ initial }: { initial: BookmarkInitial }) {
 
   if (!barEnabled || bookmarks.length === 0) return null;
 
+  // An open dialog shows its own error.
+  const alertText = renaming || confirming ? "" : (error ?? "");
+
   return (
     // The nav wraps the tab as well as the list, so the control that opens and
     // closes this region is inside the region it names rather than orphaned
@@ -250,11 +253,19 @@ export function BookmarkBar({ initial }: { initial: BookmarkInitial }) {
       <span role="status" aria-live="polite" className="sr-only">
         {message}
       </span>
-      {/* One alert for one failure. While a dialog is open it owns the error,
+      {/* Shown as well as spoken. It stays mounted so the first failure is heard.
+          One alert for one failure. While a dialog is open it owns the error,
           so the same sentence is not inserted into two assertive regions in the
           same commit and read out twice. */}
-      <span role="alert" className="sr-only">
-        {renaming || confirming ? "" : (error ?? "")}
+      <span
+        role="alert"
+        className={
+          alertText
+            ? "ss-chrome block border-b border-line bg-ground py-2 text-sm text-signal-danger"
+            : "sr-only"
+        }
+      >
+        {alertText}
       </span>
 
       {renaming && (

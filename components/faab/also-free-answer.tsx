@@ -25,10 +25,15 @@ function scope(result: Extract<AlsoFreeResult, { ok: true }>): string {
   return `Checked ${result.checked} of your ${result.held} other leagues. ${SCOPE}`;
 }
 
+/** A league as listed and spoken: the name, with the detail that tells it apart. */
+function label(league: { name: string; detail?: string }): string {
+  return league.detail ? `${league.name} (${league.detail})` : league.name;
+}
+
 /** The same answer as one string, for the panel's live region. */
 export function alsoFreeSentence(result: AlsoFreeResult, playerName: string): string {
   if (!result.ok) return result.error;
-  const names = result.free.map((l) => l.name).join(", ");
+  const names = result.free.map(label).join(", ");
   return `${lead(result, playerName)}${names ? ` ${names}.` : ""} ${scope(result)}`;
 }
 
@@ -49,7 +54,7 @@ export function AlsoFreeAnswer({
       {result.free.length > 0 && (
         <ul className="list-disc pl-5">
           {result.free.map((l) => (
-            <li key={l.sleeperLeagueId}>{l.name}</li>
+            <li key={l.sleeperLeagueId}>{label(l)}</li>
           ))}
         </ul>
       )}

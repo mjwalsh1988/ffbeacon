@@ -59,7 +59,7 @@ import { VerdictPanel } from "./verdict-panel";
 import { DeepRead } from "./deep-read";
 import { SignInGate } from "./sign-in-gate";
 
-type Phase = "loading" | "board" | "revealed" | "gate" | "empty" | "off" | "failed";
+type Phase = "loading" | "board" | "revealed" | "gate" | "empty" | "off" | "failed" | "suspended";
 
 /** Panel ids. Panel publishes its heading as `${id}-title`, which is what focus moves to. */
 const BOARD_PANEL = "wyr-board";
@@ -68,6 +68,9 @@ const VERDICT_PANEL = "wyr-verdict";
 const CONTEXT_PANEL = "wyr-context";
 const GATE_PANEL = "wyr-gate";
 const OFF_PANEL = "wyr-off";
+const SUSPENDED_PANEL = "wyr-suspended";
+const SUSPENDED_TEXT =
+  "This account is suspended, so that is not available. Contact support if you think this is a mistake.";
 const EMPTY_PANEL = "wyr-empty";
 
 export interface WouldYouRatherClientProps {
@@ -145,6 +148,12 @@ export function WouldYouRatherClient({
         setFailed(false);
         setAnnouncement("That was your last free vote. Sign in to keep playing.");
         focusPanel.current = GATE_PANEL;
+        return;
+      case "suspended":
+        setPhase("suspended");
+        setFailed(false);
+        setAnnouncement("This account is suspended.");
+        focusPanel.current = SUSPENDED_PANEL;
         return;
       case "game_disabled":
         setPhase("off");
@@ -233,7 +242,8 @@ export function WouldYouRatherClient({
     [round, pendingSide, applyError],
   );
 
-  const showBoard = round !== null && phase !== "gate" && phase !== "off";
+  const showBoard =
+    round !== null && phase !== "gate" && phase !== "off" && phase !== "suspended";
 
   return (
     <div className="space-y-6">
@@ -266,6 +276,20 @@ export function WouldYouRatherClient({
           >
             <PowerOff aria-hidden="true" className="h-4 w-4" />
             See the other games
+          </Link>
+        </Panel>
+      )}
+
+      {phase === "suspended" && (
+        <Panel
+          id={SUSPENDED_PANEL}
+          headingFocusable
+          eyebrow="Would You Rather"
+          title="This account is suspended"
+        >
+          <p className="text-base leading-relaxed text-ink-muted">{SUSPENDED_TEXT}</p>
+          <Link href="/contact" prefetch={false} className="ss-btn ss-btn-outline mt-4">
+            Contact support
           </Link>
         </Panel>
       )}
@@ -463,6 +487,7 @@ export function WouldYouRatherClient({
 function initialPhase(round: WyrRound | null, error: WyrErrorCode | null): Phase {
   if (error === "guest_limit_reached" || error === "guest_play_disabled") return "gate";
   if (error === "game_disabled") return "off";
+  if (error === "suspended") return "suspended";
   if (error === "pool_empty") return "empty";
   if (error) return "failed";
   return round ? "board" : "loading";

@@ -22,6 +22,9 @@
  *
  * ONE ITEM PER LEAGUE, its most urgent. Ties go by league name, then id.
  *
+ * A league where the reader's team was chopped has no item: there is nothing
+ * for them to do in it.
+ *
  * There is no lineup improvement kind: no lineup result is stored (CK-T401).
  */
 
@@ -70,7 +73,9 @@ export type AttentionLeague = {
 export type AttentionInput = {
   leagues: readonly AttentionLeague[];
   /** Stored standings keyed by Sleeper league id (MemberLeagues.teamStatuses). */
-  teamStatuses: Readonly<Record<string, { status: unknown } | undefined>>;
+  teamStatuses: Readonly<
+    Record<string, { status: unknown; state?: { kind: string } | null } | undefined>
+  >;
   /** True when the standings read failed (MemberLeagues.teamStatusesFailed). */
   teamStatusesFailed: boolean;
   /** The leagues whose Draft job is showing. */
@@ -95,6 +100,8 @@ function itemFor(
   league: AttentionLeague,
   input: AttentionInput,
 ): Ranked | null {
+  if (input.teamStatuses[league.league_id]?.state?.kind === "chopped") return null;
+
   const base = {
     sleeperLeagueId: league.league_id,
     leagueName: league.name || "Unnamed league",

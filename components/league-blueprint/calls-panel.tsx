@@ -156,10 +156,12 @@ export function CallsPanel({
         </div>
         <div className="min-w-0">
           <SplitBar a={a} />
-          <p className="mt-3 text-sm text-ink-muted">
-            Buy targets: {a.buyTargetCount} across {a.buyPositionCount}{" "}
-            {a.buyPositionCount === 1 ? "position" : "positions"}.
-          </p>
+          {!view.tradesClosed && (
+            <p className="mt-3 text-sm text-ink-muted">
+              Buy targets: {a.buyTargetCount} across {a.buyPositionCount}{" "}
+              {a.buyPositionCount === 1 ? "position" : "positions"}.
+            </p>
+          )}
         </div>
       </div>
 
@@ -177,7 +179,9 @@ export function CallsPanel({
 
       <div className="mt-8">
         <h3 className={SUBLIST_HEADING}>Buy targets</h3>
-        {view.buys.length === 0 ? (
+        {view.tradesClosed ? (
+          <p className="mt-2 text-sm text-ink-muted">{view.tradesClosed}</p>
+        ) : view.buys.length === 0 ? (
           <p className="mt-2 text-sm text-ink-muted">
             No position on this lineup is a point a week short of a league-average starter, so there is nothing to buy.
           </p>

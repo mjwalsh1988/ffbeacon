@@ -1,7 +1,7 @@
 import { mastheadTeamStrip, type MastheadTeam } from "@/lib/cockpit/masthead-team-decision";
 import { loadSearchedTeamStatuses } from "@/lib/league-team-status-data";
 import { loadViewerCandidates } from "@/lib/league-positional-war-data";
-import { matchViewerRoster } from "@/lib/league-viewer";
+import { matchViewerRoster, rosterOwnedBy } from "@/lib/league-viewer";
 import { resolveSourceSlug } from "@/lib/preferences";
 import { deriveStatusVariant } from "@/lib/sleeper-to-format";
 import type { SleeperLeague } from "@/lib/sleeper";
@@ -28,7 +28,8 @@ import { createClient } from "@/lib/supabase/server";
  *
  * The slot does not know a page's ?roster= and does not try to read it. It
  * matches the way matchViewerRoster does for the page by default: Sleeper user
- * id against owner and co-owners, then the handle against the owner's name.
+ * id against owner and co-owners, then the handle against the owners' names,
+ * and only when no owner has that name, against the co-owners' names.
  */
 export async function MastheadTeamSlot({
   sleeperLeagueId,
@@ -92,7 +93,7 @@ async function load(
 
     const { data: roster } = await supabase
       .from("rosters")
-      .select("owner_user_id, wins, losses, ties")
+      .select("owner_user_id, co_owners, wins, losses, ties")
       .eq("league_id", league.id)
       .eq("sleeper_roster_id", rosterId)
       .maybeSingle();
@@ -112,7 +113,16 @@ async function load(
 
     // The status word, from the cache only. Nothing held means nothing shown.
     let statusLabel: string | null = null;
-    if (roster.owner_user_id) {
+    // The reader's own id when this roster is theirs. A reader matched by
+    // handle alone is asked about through the owner, else a co-owner.
+    const coOwnerId = Array.isArray(roster.co_owners)
+      ? roster.co_owners.find((c): c is string => typeof c === "string")
+      : undefined;
+    const statusUserId =
+      viewer.sleeperUserId && rosterOwnedBy(roster, viewer.sleeperUserId)
+        ? viewer.sleeperUserId
+        : (roster.owner_user_id ?? coOwnerId);
+    if (statusUserId) {
       const source = await resolveSourceSlug(supabase, undefined);
       const variant = deriveStatusVariant({
         settings: { type: Number(league.league_type ?? 0) },
@@ -120,13 +130,13 @@ async function load(
       const statuses = await loadSearchedTeamStatuses(
         supabase,
         [sleeperLeagueId],
-        roster.owner_user_id,
+        statusUserId,
         Number(league.season),
         source.slug,
         { [sleeperLeagueId]: variant },
       );
       const summary = statuses.get(sleeperLeagueId);
-      // The summary is for the owner's first roster in the league. It counts
+      // The summary is for that account's one roster in the league. It counts
       // only when that is the roster the reader was matched to.
       if (summary && summary.sleeperRosterId === rosterId) {
         statusLabel = summary.status?.label ?? null;

@@ -46,6 +46,7 @@ export function privateJson(body: unknown, status = 200): NextResponse {
 const ERROR_STATUS: Record<WyrErrorCode, number> = {
   game_disabled: 503,
   guest_play_disabled: 403,
+  suspended: 403,
   // 403, not 401. A guest who has spent their free votes is not unauthenticated
   // in a way a WWW-Authenticate challenge could fix, and a global fetch handler
   // keyed on 401 would bounce them to a login page mid-round rather than let the

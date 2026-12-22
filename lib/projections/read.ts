@@ -27,7 +27,7 @@ import {
 } from "@/lib/power-pulse/load";
 import { projectPlayerWeek, reliabilityMultiplier } from "@/lib/power-pulse/project";
 import { type PulsePosition } from "@/lib/power-pulse/types";
-import { loadPowerPulseSettings } from "@/lib/power-pulse/settings";
+import { loadPowerPulseSettings, type PowerPulseSettings } from "@/lib/power-pulse/settings";
 import { defenseSeasonsFor } from "./defense-seasons";
 import {
   resolveProjectionSourceForWindow,
@@ -119,6 +119,12 @@ export async function loadAdjustedProjections(params: {
    * base closestScoringBase picks for an idp-only map is read too, for nobody.
    */
   defendersOnly?: boolean;
+  /**
+   * Settings the caller already loaded with the service role. The settings row
+   * is service-role only, so a caller holding a reader's client must pass them
+   * or it may project with the code defaults.
+   */
+  pulseSettings?: PowerPulseSettings;
 }): Promise<{
   source: string;
   byPlayer: Map<string, AdjustedProjectionSummary>;
@@ -159,7 +165,7 @@ export async function loadAdjustedProjections(params: {
   // is disabled, which is the default and the current production state, so
   // every caller of this file pays nothing for the probes until an admin turns
   // it on.
-  const pulseSettings = await loadPowerPulseSettings(dbClient);
+  const pulseSettings = params.pulseSettings ?? (await loadPowerPulseSettings(dbClient));
   const projectionSettings = pulseSettings.beaconProjections;
 
   const source = await resolveProjectionSourceForWindow({

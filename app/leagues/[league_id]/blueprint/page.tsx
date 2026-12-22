@@ -53,7 +53,10 @@ import { reviewSectionHref } from "@/components/commerce/review-href";
 import { loadOfferState, type OfferState } from "@/lib/commerce/offer";
 import { refuseLeagueView } from "@/components/league-view-refused";
 import { lockedLeaguePage } from "@/lib/league-locked-pages";
-import { lockedLeagueMetadata } from "@/lib/league-reader";
+import { lockedLeagueMetadata, storedLeagueForMetadata } from "@/lib/league-reader";
+import { ChoppedState } from "@/components/league-season/chopped-state";
+import { isChoppedLeague } from "@/lib/chopped/league";
+import { blueprintBlock } from "@/lib/commerce/team-eligibility";
 
 export const dynamic = "force-dynamic";
 
@@ -62,8 +65,8 @@ export const dynamic = "force-dynamic";
  * docs/completed/team-blueprint/team-blueprint-plan.md section 9; the sheet
  * layout is components/league-blueprint/sheet.tsx.
  *
- * The core sync and the league row, once per request, shared by
- * generateMetadata and the page (the leaderboards page's pattern). The whole
+ * The core sync and the league row, once per request, for the page body only:
+ * generateMetadata reads the stored row and never syncs. The whole
  * sheet, letterhead included, awaits loadBlueprint inside one Suspense
  * boundary, so the grade in the letterhead and the figures under it are
  * always from the same stored view; the skeleton prints the team name and
@@ -91,7 +94,9 @@ function rosterParam(value: string | undefined): number | null {
   return n > 0 ? n : null;
 }
 
-const loadTeams = cache(async (leagueRowId: string): Promise<LineupTeamOption[]> => {
+type TeamRow = LineupTeamOption & { eliminatedWeek: number | null; playerCount: number };
+
+const loadTeams = cache(async (leagueRowId: string): Promise<TeamRow[]> => {
   const rosters = await loadRosters(createAdminClient(), leagueRowId);
   return rosters
     .map((r) => ({
@@ -100,6 +105,8 @@ const loadTeams = cache(async (leagueRowId: string): Promise<LineupTeamOption[]>
       teamName: r.teamName,
       ownerHandle: r.ownerHandle,
       record: { wins: r.wins, losses: r.losses, ties: r.ties },
+      eliminatedWeek: r.eliminatedWeek ?? null,
+      playerCount: r.playerSleeperIds.length,
     }))
     .sort((a, b) => a.sleeperRosterId - b.sleeperRosterId);
 });
@@ -126,9 +133,8 @@ export async function generateMetadata({
       : `/api/og/league/${league_id}`,
   );
   if (lockedMetadata) return lockedMetadata;
-  const synced = await getSyncedLeague(league_id);
-  if (!synced) return { title: "League not found" };
-  const league = synced.league;
+  const league = await storedLeagueForMetadata(league_id);
+  if (!league) return { title: "Team Blueprint", robots: { index: false, follow: true } };
   const roster = rosterParam(sp.roster);
   const team = roster !== null ? (await loadTeams(league.id)).find((t) => t.sleeperRosterId === roster) : null;
   const title = team ? `${team.teamName} Team Blueprint, ${league.name}` : `${league.name} Team Blueprint`;
@@ -213,10 +219,20 @@ export default async function LeagueBlueprintPage({
     decisionSource,
   );
   const season = String(league.season ?? new Date().getUTCFullYear());
+  // A chopped team has no plan to build or sell; an empty one has nothing to sell.
+  const block = blueprintBlock(
+    isChoppedLeague(
+      (league.metadata as unknown as SleeperLeague).settings,
+      teams.map((t) => t.eliminatedWeek),
+    ),
+    team,
+  );
+  const choppedWeek = block?.kind === "chopped" ? block.week : null;
+
   // A stored view already in hand lets loadBlueprint skip one read on its
   // warm path. One indexed row; no build.
   const cachedNow =
-    context.coverage === "none"
+    context.coverage === "none" || choppedWeek !== null
       ? null
       : await readCachedBlueprint(admin, {
           leagueRowId: league.id,
@@ -236,6 +252,8 @@ export default async function LeagueBlueprintPage({
   // the foot of the sheet at every width. Outside the stored view on purpose: the
   // cache, the fingerprint and the share images know nothing about it.
   const showOffer =
+    block === null &&
+    context.coverage !== "none" &&
     offer.settings.placements.blueprintSection &&
     offer.availability.reason !== "closed" &&
     offer.products.some((p) => p.family === "team-review" && p.placements.includes("blueprint"));
@@ -279,6 +297,12 @@ export default async function LeagueBlueprintPage({
 
         <div className={showOffer ? "grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_340px]" : ""}>
           <div className="min-w-0">
+            {choppedWeek !== null ? (
+              <div className="mt-6">
+                <ChoppedState week={choppedWeek} teamName={team.teamName} own={rosterId === viewerRosterId} />
+              </div>
+            ) : (
+            <>
             <DecisionValuesNotice
               decisionSourceName={describeSource(registry, decisionSource)}
               readerSourceName={readerSourceName}
@@ -310,6 +334,8 @@ export default async function LeagueBlueprintPage({
                 offer={showOffer ? offer : null}
               />
             </Suspense>
+            </>
+            )}
           </div>
           {showOffer && (
             <aside

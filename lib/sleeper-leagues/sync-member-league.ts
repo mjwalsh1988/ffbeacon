@@ -3,7 +3,8 @@ import { headers } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/server";
 import { resolveRateLimitActorKey } from "@/lib/rate-limit-actor";
 import { syncLeagueOnDemand } from "@/lib/league-on-demand-sync";
-import { rosterOwnedBy } from "@/lib/league-viewer";
+import { pickOwnRoster } from "@/lib/league-viewer";
+import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 
 /**
  * Sync one league a reader just picked in a tool's league list, then say where
@@ -84,6 +85,9 @@ export async function syncMemberLeague(
   if (!SLEEPER_ID_PATTERN.test(sleeperUserId)) {
     return { ok: false, error: "Invalid user id" };
   }
+  // Guests may sync from a tool. A suspended account may not.
+  const refusal = await suspendedRefusal();
+  if (refusal) return { ok: false, error: refusal };
 
   let actorKey: string;
   try {
@@ -122,12 +126,7 @@ export async function syncMemberLeague(
   const { data: rosterData } = await rosterQuery.eq("league_id", row.id);
   const rosterRows = (rosterData ?? []) as RosterRow[];
 
-  let mine: RosterRow | null = null;
-  for (const r of rosterRows) {
-    if (!rosterOwnedBy(r, sleeperUserId)) continue;
-    mine = r;
-    break;
-  }
+  const mine = pickOwnRoster(rosterRows, sleeperUserId);
 
   return {
     ok: true,

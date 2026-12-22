@@ -9,6 +9,9 @@ const m = vi.hoisted(() => ({
   createAdmin: vi.fn(),
 }));
 
+vi.mock("@/lib/account-tracking/reader-access", () => ({
+  suspendedRefusal: async () => null,
+}));
 vi.mock("@/lib/league-reader", () => ({ leagueReaderSignedIn: m.signedIn }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: m.createAdmin }));
 vi.mock("@/lib/signal-check/run-manual", () => ({

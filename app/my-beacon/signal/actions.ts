@@ -3,6 +3,7 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 import { after } from "next/server";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
+import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 import { sendEmail } from "@/lib/email/send";
 import { buildSignalWelcomeEmail } from "@/lib/email/signal-emails";
 import {
@@ -83,6 +84,8 @@ export async function checkHandleAvailability(
   if (!user) {
     return { status: "invalid", message: "Sign in to check handle availability." };
   }
+  const blocked = await suspendedRefusal();
+  if (blocked) return { status: "invalid", message: blocked };
 
   const admin = createAdminClient();
 
@@ -140,6 +143,8 @@ export async function claimHandle(raw: string): Promise<ActionResult> {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "You need to be signed in." };
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
 
   const { data: existing } = await supabase
     .from("signals")
@@ -207,6 +212,8 @@ export async function saveAccent(accent: string): Promise<ActionResult> {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "You need to be signed in." };
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
 
   const { error } = await supabase
     .from("signals")
@@ -232,6 +239,8 @@ export async function saveLinks(input: SignalLink[]): Promise<ActionResult> {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "You need to be signed in." };
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
 
   if (!Array.isArray(input)) {
     return { ok: false, error: "Could not read your links." };
@@ -297,6 +306,8 @@ export async function saveFavorites(input: {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "You need to be signed in." };
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
 
   const favoriteTeam = input.favoriteTeam;
   if (favoriteTeam !== null && !isNflTeamCode(favoriteTeam)) {
@@ -353,6 +364,7 @@ export async function searchPlayers(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return [];
+  if (await suspendedRefusal()) return [];
 
   // Keep letters, digits, spaces, and the few punctuation marks that appear in
   // real names. Strip everything else (including % _ , ( ) * \ which have
@@ -390,6 +402,8 @@ export async function updateHandle(raw: string): Promise<ActionResult> {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "You need to be signed in." };
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
 
   // Capture the old handle so we can bust its cached profile bundle too: after
   // a rename the old handle should 301, not serve a stale profile.
@@ -426,6 +440,8 @@ export async function saveIdentity(input: {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "You need to be signed in." };
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
 
   const displayName = input.displayName.trim();
   if (displayName.length < 1 || displayName.length > DISPLAY_NAME_MAX) {
@@ -466,6 +482,8 @@ export async function setPublishState(input: {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "You need to be signed in." };
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
 
   const { data: current } = await supabase
     .from("signals")
@@ -513,6 +531,8 @@ export async function saveSignalLeagues(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "You need to be signed in." };
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
 
   // Keep only digit ids (Sleeper league ids are numeric strings), de-duplicate
   // preserving order, and cap the count.
@@ -553,6 +573,8 @@ export async function saveLayout(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "You need to be signed in." };
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
 
   if (!isProfileLayout(layout)) {
     return { ok: false, error: "That is not a valid layout." };

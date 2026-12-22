@@ -81,7 +81,9 @@ import {
   pulseLeagueCore,
   captureLeagueRawData,
   bracketStartWeekOf,
+  isLeagueSettled,
 } from "./league-pulse";
+import { currentNflSeason } from "@/lib/nfl-season";
 import {
   lookupSleeperLeague,
   getSleeperDraft,
@@ -239,6 +241,10 @@ function makeFakeClient(
      * to confirm a slate genuinely exists before trusting the skip.
      */
     matchupRowCount?: number;
+    /** Rows not marked final, as the settled check reads them. */
+    openMatchupRows?: Array<{ week: number; points: number }>;
+    /** Kickoffs the settled check reads from nfl_game_odds. */
+    kickoffRows?: Array<{ week: number; kickoff_at: string }>;
     /** Makes the rosters upsert fail with this message. */
     rosterUpsertError?: string;
   } = {},
@@ -349,15 +355,30 @@ function makeFakeClient(
         })();
       if (table === "league_matchups") {
         return {
-          select: (_cols: string, _selOpts?: { count?: string; head?: boolean }) => ({
+          select: (_cols: string, selOpts?: { count?: string; head?: boolean }) => ({
             eq: () => ({
               eq: () => {
+                if (!selOpts?.count) {
+                  return {
+                    eq: () => ({
+                      lte: async () => ({ data: opts.openMatchupRows ?? [], error: null }),
+                    }),
+                  };
+                }
                 calls.push("league_matchups.count");
                 return Promise.resolve({ count: opts.matchupRowCount ?? 0, error: null });
               },
             }),
           }),
         };
+      }
+      if (table === "nfl_game_odds") {
+        const chain = {
+          select: () => chain,
+          eq: () => chain,
+          not: async () => ({ data: opts.kickoffRows ?? [], error: null }),
+        };
+        return chain;
       }
       throw new Error(`unexpected table in test stub: ${table}`);
     },
@@ -1318,5 +1339,125 @@ describe("pulseLeagueCore: a failed child write", () => {
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.reason).toBe("error");
+  });
+});
+
+/* ---------------------------------------------------------------------- */
+/* A finished league is not synced again on view                          */
+/* ---------------------------------------------------------------------- */
+
+describe("pulseLeagueCore: a finished league", () => {
+  const TWO_DAYS_AGO = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString();
+  const LATER = new Date(Date.parse(TWO_DAYS_AGO) + 60_000).toISOString();
+  const SETTLED_ROW = {
+    ...STALE_ROW,
+    season: Number(currentNflSeason()),
+    status: "complete",
+    last_pulsed_at: TWO_DAYS_AGO,
+    capture_completed_at: LATER,
+    frozen_at: null,
+    // Differs from the synced value, so the format check stops before
+    // deriveLeagueFormat, which the format mock does not provide.
+    format_config_id: "old-format",
+  };
+
+  async function view(
+    cacheRow: Record<string, unknown> | null,
+    options: { force?: boolean; resyncSettled?: boolean } = {},
+  ) {
+    wireFirstSyncPipeline();
+    const { client, calls } = makeFakeClient({ cacheRow });
+    const result = await pulseLeagueCore(client, SLEEPER_LEAGUE_ID, options);
+    return { result, calls };
+  }
+
+  it("answers a settled league two days old from storage, with no Sleeper request and no write", async () => {
+    const { result, calls } = await view(SETTLED_ROW);
+
+    expect(result.ok && result.cached).toBe(true);
+    expect(lookupSleeperLeague).not.toHaveBeenCalled();
+    expect(getSleeperRostersOrNull).not.toHaveBeenCalled();
+    expect(calls).toEqual(["leagues.select.cache"]);
+  });
+
+  it.each([
+    ["force", SETTLED_ROW, { force: true }],
+    ["resyncSettled", SETTLED_ROW, { resyncSettled: true }],
+    ["a sync that ended in an error", { ...SETTLED_ROW, pulse_status: "error" }, {}],
+    ["an interrupted sync", { ...SETTLED_ROW, pulse_status: "syncing" }, {}],
+    ["a capture that never landed", { ...SETTLED_ROW, capture_completed_at: null }, {}],
+    ["a capture older than the last sync", { ...SETTLED_ROW, last_pulsed_at: LATER, capture_completed_at: TWO_DAYS_AGO }, {}],
+    ["a league never stored", null, {}],
+    ["a past season not yet frozen", { ...SETTLED_ROW, season: Number(currentNflSeason()) - 1 }, {}],
+    ["a stale in-season league", { ...SETTLED_ROW, status: "in_season" }, {}],
+  ])("still syncs for %s", async (_label, row, options) => {
+    await view(row, options);
+    expect(lookupSleeperLeague).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the 60 minute cache for a caller that passes resyncSettled", async () => {
+    const now = new Date().toISOString();
+    await view(
+      { ...SETTLED_ROW, last_pulsed_at: now, capture_completed_at: now },
+      { resyncSettled: true },
+    );
+    expect(lookupSleeperLeague).not.toHaveBeenCalled();
+  });
+
+  it("isLeagueSettled says no for a missing row or an unreadable stamp", () => {
+    expect(isLeagueSettled(null)).toBe(false);
+    expect(isLeagueSettled(SETTLED_ROW)).toBe(true);
+    expect(isLeagueSettled({ ...SETTLED_ROW, capture_completed_at: "not a date" })).toBe(false);
+  });
+});
+
+/* ---------------------------------------------------------------------- */
+/* The capture stamp waits for a finished league to settle                */
+/* ---------------------------------------------------------------------- */
+
+describe("captureLeagueRawData: a finished league still settling", () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const lastGame = (daysAgo: number) => [
+    { week: 17, kickoff_at: new Date(Date.now() - daysAgo * DAY).toISOString() },
+  ];
+
+  async function capture(opts: Parameters<typeof makeFakeClient>[0]) {
+    wireFirstSyncPipeline();
+    const { client, leagueUpdates } = makeFakeClient({
+      captureRow: { status: "complete", playoff_week_start: 15, last_scored_leg: 17 },
+      matchupRowCount: 12,
+      ...opts,
+    });
+    const result = await captureLeagueRawData(
+      client,
+      {
+        leagueRowId: LEAGUE_ROW_ID,
+        sleeperLeagueId: SLEEPER_LEAGUE_ID,
+        season: Number(currentNflSeason()),
+      },
+      { force: false, includeMatchups: false },
+    );
+    const update = leagueUpdates.find((u) => "capture_error" in u);
+    expect(result.complete).toBe(true);
+    expect(update?.capture_error).toBeNull();
+    return update;
+  }
+
+  it("stamps once every played week is final and the last game is three days old", async () => {
+    const update = await capture({ kickoffRows: lastGame(4) });
+    expect(update?.capture_completed_at).toEqual(expect.any(String));
+  });
+
+  it.each([
+    ["the last game is a day old", { kickoffRows: lastGame(1) }],
+    ["no kickoff is held for the last week", { kickoffRows: [] }],
+    [
+      "the last week is not final",
+      { kickoffRows: lastGame(4), openMatchupRows: [{ week: 17, points: 80 }] },
+    ],
+  ])("holds the stamp back while %s", async (_label, opts) => {
+    const update = await capture(opts);
+    expect(update).toBeDefined();
+    expect(update).not.toHaveProperty("capture_completed_at");
   });
 });

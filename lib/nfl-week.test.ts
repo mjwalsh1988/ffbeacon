@@ -28,6 +28,29 @@ describe("weekRolloverMs", () => {
   });
 });
 
+describe("liveWeekFromKickoffs, Christmas week 2026", () => {
+  // Week 15 ends with Monday Dec 21, 8:15 PM Eastern. Week 16 has Thursday
+  // Dec 24, Friday Dec 25, Saturday Dec 26, Sunday and Monday Dec 28 games.
+  const fifteenth = Date.parse("2026-12-22T01:15:00Z");
+  const kickoffs = new Map<number, string>();
+  for (let week = 1; week <= 15; week += 1) {
+    kickoffs.set(week, new Date(fifteenth - (15 - week) * 7 * 86400000).toISOString());
+  }
+  kickoffs.set(16, "2026-12-29T01:15:00Z");
+  const at = (iso: string) => liveWeekFromKickoffs(kickoffs, Date.parse(iso));
+
+  it("is week 15 until Monday Dec 21 ends and week 16 from Tuesday", () => {
+    expect(at("2026-12-22T04:59:00Z")).toBe(15);
+    expect(at("2026-12-22T05:00:00Z")).toBe(16);
+  });
+
+  it("stays on week 16 after the Thursday, Friday and Saturday games", () => {
+    expect(at("2026-12-25T05:00:00Z")).toBe(16);
+    expect(at("2026-12-26T05:00:00Z")).toBe(16);
+    expect(at("2026-12-27T05:00:00Z")).toBe(16);
+  });
+});
+
 describe("liveWeekFromKickoffs", () => {
   const lastKickoff = new Map([
     [1, "2026-09-15T00:15:00Z"],

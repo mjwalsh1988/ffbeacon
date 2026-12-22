@@ -17,6 +17,7 @@
  */
 
 import type { Database } from "@/lib/database.types";
+import { pickOwnRoster } from "@/lib/league-viewer";
 import { shapePickRow } from "./cache";
 import type { PlayerPool, ShapedDraftCache, ShapedPick, SyncStatus } from "./types";
 import type { RankedPlayer } from "./board-types";
@@ -285,13 +286,18 @@ export function deriveDraftState(
   const onTheClockPickInRound =
     teams > 0 && onTheClockPickNo > 0 ? ((onTheClockPickNo - 1) % teams) + 1 : 0;
 
-  // My team: a roster the connected user owns or co-owns.
+  // My team: a roster the connected user owns, else one they co-own.
   let myRosterId: number | null = null;
   if (myUserId) {
-    const mine = cache.rosters.find(
-      (r) => r.ownerId === myUserId || r.coOwners.includes(myUserId),
+    const mine = pickOwnRoster(
+      cache.rosters.map((r) => ({
+        owner_user_id: r.ownerId,
+        co_owners: r.coOwners,
+        sleeper_roster_id: r.rosterId,
+      })),
+      myUserId,
     );
-    if (mine) myRosterId = mine.rosterId;
+    if (mine) myRosterId = mine.sleeper_roster_id;
   }
 
   // My seat: the slot whose roster_id is mine.

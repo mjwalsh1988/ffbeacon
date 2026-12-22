@@ -7,6 +7,7 @@ import { changedInjuryIds, loadInjuryBySleeperId } from "@/lib/on-the-clock/inju
 import { isValidDraftId } from "@/lib/on-the-clock/validation";
 import { getTrustedClientIp } from "@/lib/client-ip";
 import { leagueReaderSignedIn } from "@/lib/league-reader";
+import { suspendedJson } from "@/lib/account-tracking/reader-access";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -68,6 +69,8 @@ export async function GET(req: Request) {
   if (!(await leagueReaderSignedIn())) {
     return json({ error: "Sign in to use On The Clock." }, 401);
   }
+  const blocked = await suspendedJson();
+  if (blocked) return blocked;
   const formatRaw = url.searchParams.get("format") ?? "";
   const formatSlug = FORMAT_SLUG_RE.test(formatRaw) ? formatRaw : null;
   const leagueName = sanitizeLeagueName(url.searchParams.get("league_name"));

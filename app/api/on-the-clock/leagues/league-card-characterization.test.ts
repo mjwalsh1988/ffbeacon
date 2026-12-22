@@ -18,6 +18,12 @@ const { events, rpcMock, loadSettingsMock, fetchMock, loadSavedMock, ensureIdMoc
     formatState: { supported: null as string[] | null, rows: [] as unknown[] },
   }));
 
+// An active reader: suspension has its own tests (suspended-routes.test.ts).
+vi.mock("@/lib/account-tracking/reader-access", () => ({
+  readerAccess: async () => ({ state: "active", userId: "u1" }),
+  suspendedRefusal: async () => null,
+  suspendedJson: async () => null,
+}));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({}),
   createAdminClient: () => ({

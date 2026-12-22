@@ -25,6 +25,7 @@ import type { WeeklyDistribution } from "@/lib/power-pulse/what-if";
 import { closestScoringBase } from "@/lib/league-scoring";
 import { resolveCurrentWeek } from "@/lib/league-matchups";
 import { getNflState } from "@/lib/sleeper";
+import { powerPulseRowAgedOut, resolvePowerPulseCacheVersion } from "@/lib/league-power-pulse";
 import { defenseSeasonsFor } from "@/lib/projections/defense-seasons";
 import { resolveProjectionSourceForWindow } from "@/lib/projections/source";
 import {
@@ -32,6 +33,7 @@ import {
   type RosterIdentity,
   type TradeFinderLeague,
 } from "@/lib/trade-finder-data";
+import { PROJECTION_SOURCES } from "@/lib/projections/source-constants";
 
 /**
  * Everything one trade evaluation needs, read once.
@@ -109,6 +111,11 @@ export type TradeImpactWorld = {
    * lack of games, and a surface explaining the gap can say so.
    */
   cachedWeeklySourceMismatch: boolean;
+  /**
+   * True when rows on the right source were left out because they are no
+   * longer current: an older cache version, or past the freshness rule.
+   */
+  cachedWeeklyOutOfDate: boolean;
 };
 
 export type LoadTradeImpactResult =
@@ -131,16 +138,20 @@ function finiteOrNull(value: unknown): number | null {
  * `model_version`.
  *
  * lib/league-power-pulse.ts powerPulseCacheModelVersion writes that column as
- * `${modelVersion}:${projectionSource}`, so the source is whatever follows the
- * LAST colon. A row written before the source was folded in has no colon and
- * returns null: nothing on it says which engine produced it, so it is treated as
- * unknown rather than assumed to be Sleeper.
+ * `${modelVersion}:${projectionSource}`, then optionally `:${leagueFingerprint}`
+ * and `@${projectionStamp}`, so the source is the segment after the model
+ * version that names a projection source. A row written before the source was
+ * folded in has none and returns null: nothing on it says which engine produced
+ * it, so it is treated as unknown rather than assumed to be Sleeper.
  */
 export function cachedWeeklySource(modelVersion: string | null | undefined): string | null {
   if (typeof modelVersion !== "string") return null;
-  const at = modelVersion.lastIndexOf(":");
-  if (at < 0 || at === modelVersion.length - 1) return null;
-  return modelVersion.slice(at + 1);
+  for (const segment of modelVersion.split(":").slice(1)) {
+    const name = segment.split("@")[0];
+    const source = PROJECTION_SOURCES.find((slug) => slug === name);
+    if (source) return source;
+  }
+  return null;
 }
 
 /**
@@ -161,22 +172,35 @@ export function cachedWeeklySource(modelVersion: string | null | undefined): str
  * `expectedSource` given, a row built by any other source (or by an unknown
  * one) is left out, the league reads as not fully covered, and the simulation
  * is reported unavailable instead of computed against a mixed league.
+ *
+ * WHY THE FRESHNESS CHECK. With `current` given, a row is used only when Power
+ * Pulse itself would still call it current: the full cache version matches and
+ * the row has not aged out. A league last scored weeks ago must not print old
+ * odds as today's. This read never starts a recompute.
  */
 export async function readCachedWeekly(
   supabase: AnyClient,
   leagueRowId: string,
   season: number,
   expectedSource?: string,
-): Promise<{ weekly: Map<number, WeeklyDistribution>; mismatchedSource: number }> {
+  current?: { version: string; currentWeek: number; rostersChangedAt: string | null },
+): Promise<{
+  weekly: Map<number, WeeklyDistribution>;
+  mismatchedSource: number;
+  outOfDate: number;
+}> {
   const out = new Map<number, WeeklyDistribution>();
   let mismatchedSource = 0;
+  let outOfDate = 0;
 
   const { data, error } = await supabase
     .from("league_power_pulse_cache")
-    .select("roster_id, weekly, model_version, rosters!inner(sleeper_roster_id)")
+    .select(
+      "roster_id, weekly, model_version, generated_at, through_week, rosters!inner(sleeper_roster_id)",
+    )
     .eq("league_id", leagueRowId)
     .eq("season", season);
-  if (error || !data) return { weekly: out, mismatchedSource };
+  if (error || !data) return { weekly: out, mismatchedSource, outOfDate };
 
   for (const row of data) {
     if (
@@ -184,6 +208,14 @@ export async function readCachedWeekly(
       cachedWeeklySource((row as { model_version?: string | null }).model_version) !== expectedSource
     ) {
       mismatchedSource += 1;
+      continue;
+    }
+    if (
+      current !== undefined &&
+      (row.model_version !== current.version ||
+        powerPulseRowAgedOut(row, current.currentWeek, current.rostersChangedAt))
+    ) {
+      outOfDate += 1;
       continue;
     }
     const joined = (row as { rosters?: { sleeper_roster_id?: unknown } }).rosters;
@@ -202,7 +234,26 @@ export async function readCachedWeekly(
     if (dist.size > 0) out.set(Math.trunc(rosterId), dist);
   }
 
-  return { weekly: out, mismatchedSource };
+  return { weekly: out, mismatchedSource, outOfDate };
+}
+
+/**
+ * When the league sync last saw a roster change. The column is read through an
+ * untyped view, as lib/league-pulse.ts does, and any failure reads as "no
+ * change on record", which leaves the other freshness checks in charge.
+ */
+export async function readRostersChangedAt(
+  supabase: ServiceClient,
+  leagueRowId: string,
+): Promise<string | null> {
+  const { data, error } = await (supabase as unknown as SupabaseClient)
+    .from("leagues")
+    .select("rosters_changed_at")
+    .eq("id", leagueRowId)
+    .maybeSingle();
+  if (error || !data) return null;
+  const value = (data as { rosters_changed_at?: unknown }).rosters_changed_at;
+  return typeof value === "string" ? value : null;
 }
 
 /**
@@ -319,19 +370,34 @@ export async function loadTradeImpactWorld(
     settings: settings.beaconProjections,
   });
 
+  const [cacheVersion, rostersChangedAt] = await Promise.all([
+    resolvePowerPulseCacheVersion(admin, league, settings, currentWeek),
+    readRostersChangedAt(admin, finder.leagueRowId),
+  ]);
+
   const [projectionRows, accuracy, defense, schedule, cached] = await Promise.all([
     loadProjections(admin, playerIds, league.season, currentWeek, undefined, projectionSource),
     loadAccuracy(admin, playerIds, scoringKeysArg(idpReads), projectionSource),
     loadDefenseSplits(admin, scoringKeysArg(idpReads), defenseSeasons),
     loadSchedule(admin, finder.leagueRowId, league.season),
     // Only rows built on the SAME source the two involved teams are projected
-    // on. See readCachedWeekly.
-    readCachedWeekly(admin, finder.leagueRowId, league.season, projectionSource),
+    // on and still current. See readCachedWeekly.
+    readCachedWeekly(admin, finder.leagueRowId, league.season, projectionSource, {
+      version: cacheVersion,
+      currentWeek,
+      rostersChangedAt,
+    }),
   ]);
   const cachedWeekly = cached.weekly;
   if (cached.mismatchedSource > 0) {
     console.warn(
       `[trade-impact] league ${finder.leagueRowId}: ${cached.mismatchedSource} Power Pulse cache row(s) were built on a projection source other than ${projectionSource}; the season simulation is withheld until the league rescores`,
+    );
+  }
+
+  if (cached.outOfDate > 0) {
+    console.warn(
+      `[trade-impact] league ${finder.leagueRowId}: ${cached.outOfDate} Power Pulse cache row(s) are out of date; the season simulation is withheld until the league rescores`,
     );
   }
 
@@ -365,6 +431,7 @@ export async function loadTradeImpactWorld(
       currentWeek,
       cachedWeekly,
       cachedWeeklySourceMismatch: cached.mismatchedSource > 0,
+      cachedWeeklyOutOfDate: cached.outOfDate > 0,
     },
   };
 }

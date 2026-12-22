@@ -7,6 +7,7 @@ import { ask } from "@/lib/beam/engine";
 import { validateQuestion } from "@/lib/beam/validate";
 import { loadBeamSettings } from "@/lib/beam/settings";
 import type { BeamOutcome } from "@/lib/beam/types";
+import { suspendedJson } from "@/lib/account-tracking/reader-access";
 
 /**
  * POST /api/beam/ask
@@ -102,6 +103,10 @@ export async function POST(req: Request) {
   if (!preCheck.ok) {
     return NextResponse.json({ error: preCheck.error }, { status: 400 });
   }
+
+  // A guest passes. A suspended session is refused before any claim.
+  const blocked = await suspendedJson();
+  if (blocked) return blocked;
 
   const supabase = await createClient();
   const admin = createAdminClient();

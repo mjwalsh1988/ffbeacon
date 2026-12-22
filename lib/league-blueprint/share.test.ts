@@ -103,3 +103,28 @@ describe("measured text sections", () => {
     expect(long.height).toBeGreaterThan(short.height);
   });
 });
+
+describe("share card with trades closed", () => {
+  it("says so once, in the gate's first sentence", () => {
+    const card = buildBlueprintShareCard({
+      ...view(),
+      tradesClosed: "Trades closed after week 11, so there are no deals to suggest. You can still build one.",
+    });
+    expect(card.strategy).toEqual([
+      {
+        label: "No suggested deals",
+        out: "",
+        in: "",
+        verdict: null,
+        empty: "Trades closed after week 11, so there are no deals to suggest.",
+      },
+    ]);
+  });
+
+  it("names no partner and marks the section closed", () => {
+    const card = buildBlueprintShareCard({ ...view(), tradesClosed: "Trades closed after week 11." });
+    expect(card.partners).toEqual([]);
+    expect(card.partnersClosed).toBe(true);
+    expect(buildBlueprintShareCard(view()).partnersClosed).toBe(false);
+  });
+});

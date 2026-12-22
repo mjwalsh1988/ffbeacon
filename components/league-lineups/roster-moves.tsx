@@ -53,10 +53,16 @@ export function WaiverPanel({
       id="lineup-waivers"
       eyebrow="Free agents"
       title="Worth picking up"
-      helper={state === "ok" ? goalBrief(status) : `Week ${week} has been played.`}
+      helper={
+        state === "ok"
+          ? goalBrief(status)
+          : state === "past-week"
+            ? `Week ${week} has been played.`
+            : undefined
+      }
       headingLevel={2}
     >
-      {/* FOUR DIFFERENT REASONS FOR AN EMPTY PANEL, and only one of them is
+      {/* FIVE DIFFERENT REASONS FOR AN EMPTY PANEL, and only one of them is
           "nothing helps you". Collapsing them would be the page lying about
           itself, which is the same rule every other empty state here follows. */}
       {state === "past-week" ? (
@@ -68,6 +74,10 @@ export function WaiverPanel({
         <p className="text-sm leading-relaxed text-ink-muted">
           No ranking source covers this league&apos;s scoring, so there is no ordered list of
           free agents to search. Everything else on this page still works.
+        </p>
+      ) : state === "unavailable" ? (
+        <p className="text-sm leading-relaxed text-ink-muted">
+          Waiver suggestions are unavailable right now.
         </p>
       ) : state === "throttled" ? (
         <p className="text-sm leading-relaxed text-ink-muted">

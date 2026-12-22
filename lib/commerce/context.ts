@@ -18,7 +18,9 @@ import { LEAGUE_CORE_COLUMNS, type LeagueCoreRow } from "@/lib/league-pulse";
 import { loadRosters } from "@/lib/power-pulse/load";
 import type { PublicSharePayload } from "@/lib/signal-check/types";
 import type { SleeperLeague } from "@/lib/sleeper";
+import { isChoppedLeague } from "@/lib/chopped/league";
 import { tradeLine } from "./describe";
+import { blueprintBlock } from "./team-eligibility";
 import type { TeamReviewContext, TradeReviewContext } from "./types";
 
 type Client = SupabaseClient<Database>;
@@ -83,6 +85,38 @@ export async function readLeagueRow(
     .maybeSingle();
   if (error) console.error("[orders] league read failed", error.message);
   return (data as unknown as LeagueCoreRow | null) ?? null;
+}
+
+export const TEAM_HAS_NO_REVIEW =
+  "This team is out of the league or has no players, so there is no review to order for it.";
+export const TEAM_NOT_CHECKED = "We could not check that team. Try again in a moment.";
+
+/**
+ * Why a team review cannot be sold for this roster: null when it can, "missing"
+ * when the roster is not in the league, else the sentence to show. A failed
+ * roster read refuses; it never sells.
+ */
+export async function teamReviewRefusal(
+  admin: Client,
+  league: LeagueCoreRow,
+  rosterId: number,
+): Promise<string | null> {
+  let rosters;
+  try {
+    rosters = await loadRosters(admin, league.id);
+  } catch (error) {
+    console.error("[orders] roster read failed", error);
+    return TEAM_NOT_CHECKED;
+  }
+  const roster = rosters.find((r) => r.sleeperRosterId === rosterId);
+  if (!roster) return "missing";
+  const settings = (league.metadata as unknown as SleeperLeague | null)?.settings;
+  const chopped = isChoppedLeague(settings, rosters.map((r) => r.eliminatedWeek ?? null));
+  const block = blueprintBlock(chopped, {
+    eliminatedWeek: roster.eliminatedWeek,
+    playerCount: roster.playerSleeperIds.length,
+  });
+  return block ? TEAM_HAS_NO_REVIEW : null;
 }
 
 /** The team, or null when the roster is not in that league. */

@@ -59,6 +59,13 @@ vi.mock("@/lib/power-pulse/lineup", async (importOriginal) => {
   };
 });
 
+// The stored calendar is empty unless a test fills it, so the state answers.
+const calendar = vi.hoisted(() => ({ kickoffs: new Map<number, string>() }));
+vi.mock("@/lib/nfl-week", async (original) => ({
+  ...(await original<object>()),
+  loadLastKickoffByWeek: async () => calendar.kickoffs,
+}));
+
 import { calculateLeagueImpact } from "./league-impact";
 import {
   loadLeague,
@@ -181,6 +188,7 @@ const SWAP_BASE: Record<string, number> = {
 };
 
 beforeEach(() => {
+  calendar.kickoffs = new Map();
   // Every vi.mock() factory above returns the SAME mock functions for the
   // whole file, so call counts accumulate across tests unless cleared here.
   // The assertions below check how many times a shared read fires for ONE
@@ -459,5 +467,33 @@ describe("calculateLeagueImpact: a defensive candidate (plan IDP-313)", () => {
       .mocked(computeLineupSwap)
       .mock.calls.find((call) => call[0].candidatePosition === "LB");
     expect(lbSwap).toBeDefined();
+  });
+});
+
+describe("calculateLeagueImpact: the week", () => {
+  const run = () =>
+    calculateLeagueImpact(fakeSupabase, {
+      leagueRowId: "league-row-1",
+      sleeperRosterId: 1,
+      candidateSleeperIds: ["c1", "c2"],
+    });
+
+  it("reports the calendar week without asking Sleeper", async () => {
+    vi.mocked(getNflState).mockClear();
+    calendar.kickoffs = new Map([
+      [1, "2000-09-10T00:00:00Z"],
+      [2, "2999-09-17T00:00:00Z"],
+    ]);
+    const outcome = await run();
+    expect(outcome.ok && outcome.report.league.currentWeek).toBe(2);
+    expect(getNflState).not.toHaveBeenCalled();
+  });
+
+  it("says the week is unknown when both sources fail", async () => {
+    vi.mocked(getNflState).mockResolvedValue(null);
+    expect(await run()).toEqual({
+      ok: false,
+      error: "Sleeper did not tell us the current week. Try again shortly.",
+    });
   });
 });

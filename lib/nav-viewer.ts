@@ -1,4 +1,6 @@
 import { cache } from "react";
+import { after } from "next/server";
+import { isAccountSuspended } from "@/lib/account-tracking/suspension";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -33,6 +35,8 @@ export type NavViewerState = {
    * three.
    */
   bookmarksBarEnabled: boolean;
+  /** An admin suspended this account (lib/account-tracking/suspension.ts). */
+  suspended: boolean;
 };
 
 const SIGNED_OUT: NavViewerState = {
@@ -41,6 +45,7 @@ const SIGNED_OUT: NavViewerState = {
   defaultFormatConfigId: null,
   defaultSourceSlug: null,
   bookmarksBarEnabled: true,
+  suspended: false,
 };
 
 export const getNavViewer = cache(async (): Promise<NavViewerState> => {
@@ -67,6 +72,7 @@ export const getNavViewer = cache(async (): Promise<NavViewerState> => {
       // A reader with no preferences row yet gets the bar, which is the same
       // answer the column's default gives.
       bookmarksBarEnabled: prefs?.bookmarks_bar_enabled ?? true,
+      suspended: await isAccountSuspended(user.id, (task) => after(task)),
     };
   } catch {
     return SIGNED_OUT;

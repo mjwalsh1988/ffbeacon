@@ -22,7 +22,9 @@ vi.mock("@/components/league-open-link", () => ({
     </a>
   ),
 }));
-vi.mock("@/components/league-sync-button", () => ({ LeagueSyncButton: () => null }));
+vi.mock("@/components/league-sync-button", () => ({
+  LeagueSyncButton: () => <button type="button">Sync stub</button>,
+}));
 vi.mock("@/components/bookmarks/bookmark-league-button", () => ({
   BookmarkLeagueButton: () => null,
 }));
@@ -73,5 +75,79 @@ describe("LeagueDetailSheet open link", () => {
     expect(html).toContain("Opens the deep view and calculates this league for the first time.");
     expect(html).toContain("Open league");
     expect(html).not.toContain("draft room");
+  });
+});
+
+describe("LeagueDetailSheet with a standing state", () => {
+  const html = renderToStaticMarkup(
+    <LeagueDetailSheet
+      league={league}
+      open
+      onClose={() => {}}
+      sleeperUsername={null}
+      statusDisplay="Drafting"
+      statusTone=""
+      summary={{
+  sleeperLeagueId: "101",
+  sleeperRosterId: 1,
+  status: null,
+  state: { kind: "chopped" as const, week: 12 },
+  projectedSeed: null,
+  rankedTeamCount: null,
+  valueRank: null,
+  totalValue: null,
+  valueIsExact: false,
+}}
+      sourceSlug={null}
+    />,
+  );
+
+  it("says why, with no first-calculation wording", () => {
+    expect(html).toContain("Chopped in week 12</span>");
+    expect(html).toContain("Your team was chopped in week 12, so there is nothing left to project.");
+    expect(html).toContain("Opens the deep view, including rosters, transactions, and power rankings.");
+    expect(html).toContain('aria-label="Open Redraft Drafting deep view"');
+    expect(html).not.toContain("Not yet synced");
+    expect(html).not.toContain("Sync it here");
+  });
+});
+
+describe("LeagueDetailSheet where a sync can help", () => {
+  const render = (kind: "no-projection" | "no-team") =>
+    renderToStaticMarkup(
+      <LeagueDetailSheet
+        league={{ ...league, status: "in_season" }}
+        open
+        onClose={() => {}}
+        sleeperUsername={null}
+        statusDisplay="In season"
+        statusTone=""
+        summary={{
+          sleeperLeagueId: "101",
+          sleeperRosterId: null,
+          status: null,
+          state: { kind },
+          projectedSeed: null,
+          rankedTeamCount: null,
+          valueRank: null,
+          totalValue: null,
+          valueIsExact: false,
+        }}
+        sourceSlug={null}
+      />,
+    );
+
+  it("offers Sync and a first calculation for a league not calculated", () => {
+    const html = render("no-projection");
+    expect(html).toContain("Not calculated yet</span>");
+    expect(html).toContain("Sync stub");
+    expect(html).toContain("calculates this league for the first time");
+  });
+
+  it("offers Sync when our copy has no team of the reader's", () => {
+    const html = render("no-team");
+    expect(html).toContain("Sync it if you joined after our last update.");
+    expect(html).toContain("Sync stub");
+    expect(html).not.toContain("for the first time");
   });
 });

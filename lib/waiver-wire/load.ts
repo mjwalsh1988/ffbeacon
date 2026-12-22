@@ -19,12 +19,18 @@
  * used. `lib/projections/raw-column-guard.test.ts` fails the suite if anything
  * here reaches for `projected_pts_*` directly, and it is right to.
  *
+ * INJURED RESERVE. A player on a reserve list with no projection for the board's
+ * week is on neither list (lib/injury-reserve.ts). An injury status is today's,
+ * so this applies to the live week and later only: a past week hides nobody for
+ * injury and carries no status.
+ *
  * THE READ IS FOUR WAVES AND THE SHAPE IS DELIBERATE:
  *
  *   1. The clock, the format row, the source registry and the settings, all
  *      independent of each other.
- *   2. The ranked universe and the season's roster rates. These decide WHO is
- *      on the board, and nothing downstream can start without them.
+ *   2. The ranked universe and the season's roster rates, then the week's row
+ *      for anyone on a reserve list. These decide WHO is on the board, and
+ *      nothing downstream can start without them.
  *   3. Projections for the shortlist plus the depth needed to find replacement
  *      level, and the recent stat lines. Both keyed on the same player set.
  *   4. Assembly, which is arithmetic.
@@ -38,14 +44,16 @@
  * be worse than no flip.
  */
 
+import "server-only";
 import { unstable_cache } from "next/cache";
-import { createCachedReadClient } from "@/lib/supabase/server";
+import { createAdminClient, createCachedReadClient } from "@/lib/supabase/server";
 import { fetchAllRows, fetchAllRowsInChunks } from "@/lib/supabase/fetch-all";
 import { CACHE_TAGS, CACHE_TTL } from "@/lib/cache-tags";
 import { resolveSeasonClock } from "@/lib/start-sit/clock";
+import { loadHiddenReserveIds } from "@/lib/injury-reserve-load";
 import { loadAdjustedProjections } from "@/lib/projections/read";
 import { resolveProjectionSourceForWindow } from "@/lib/projections/source";
-import { loadPowerPulseSettings } from "@/lib/power-pulse/settings";
+import { loadPowerPulseSettings, type PowerPulseSettings } from "@/lib/power-pulse/settings";
 import { fingerprint } from "@/lib/league-activity/diff";
 import { projectionSourceDisplay } from "@/lib/projections/source-constants";
 import { closestScoringBase, scoringSettingsForFormat } from "@/lib/league-scoring";
@@ -296,7 +304,11 @@ export type LoadBoardParams = {
   settings: FaabSettings;
 };
 
-async function loadWaiverBoardUncached(params: LoadBoardParams): Promise<WaiverBoard> {
+async function loadWaiverBoardUncached(
+  params: LoadBoardParams,
+  projectionSource: string,
+  pulseSettings: PowerPulseSettings,
+): Promise<WaiverBoard> {
   const supabase = createCachedReadClient();
   const { week, format, sourceSlug, sourceName, settings } = params;
 
@@ -354,6 +366,21 @@ async function loadWaiverBoardUncached(params: LoadBoardParams): Promise<WaiverB
       null,
     ) ?? null;
 
+  // A player's injury status is today's, so it says nothing about a week that
+  // has been played: a past board is not filtered and prints no status words.
+  // Covers the most-claimed list too: its names all come from this universe. A
+  // failed read throws, so no board is built or cached on it.
+  const statusApplies = week >= currentWeek;
+  const hiddenReserve = statusApplies
+    ? await loadHiddenReserveIds({
+        supabase,
+        players: universe.filter((p) => isBoardPosition(p.position)),
+        season,
+        week,
+        source: projectionSource,
+      })
+    : new Set<string>();
+
   // The shortlist: ranked, at a position we can project, and not already gone.
   //
   // A player with NO roster-rate row is treated as available rather than
@@ -362,6 +389,8 @@ async function loadWaiverBoardUncached(params: LoadBoardParams): Promise<WaiverB
   // aggregate had nothing to count.
   const candidates = universe
     .filter((p) => isBoardPosition(p.position))
+    // Before the limit, so the next players fill the places.
+    .filter((p) => !hiddenReserve.has(p.playerId))
     .filter((p) => {
       if (!p.sleeperId) return false;
       const rate = ratesBySleeperId.get(p.sleeperId);
@@ -399,6 +428,7 @@ async function loadWaiverBoardUncached(params: LoadBoardParams): Promise<WaiverB
       scoringSettings,
       positionByPlayer: projectionTargets,
       currentWeek,
+      pulseSettings,
     }),
     loadStatLines(supabase, {
       playerIds: candidates.map((c) => c.playerId),
@@ -490,6 +520,7 @@ async function loadWaiverBoardUncached(params: LoadBoardParams): Promise<WaiverB
       name: candidate.name,
       position,
       team: candidate.team,
+      injuryStatus: statusApplies ? candidate.injuryStatus : null,
       overallRank: candidate.overallRank,
       positionRank: candidate.positionRank,
       value,
@@ -558,7 +589,7 @@ async function loadWaiverBoardUncached(params: LoadBoardParams): Promise<WaiverB
     .sort((a, b) => b[1].auctions - a[1].auctions || b[1].p50 - a[1].p50)
     .flatMap(([sleeperId, m]) => {
       const p = bySleeperId.get(sleeperId);
-      if (!p || !isBoardPosition(p.position)) return [];
+      if (!p || !isBoardPosition(p.position) || hiddenReserve.has(p.playerId)) return [];
       const rate = ratesBySleeperId.get(sleeperId);
       return [
         {
@@ -567,6 +598,7 @@ async function loadWaiverBoardUncached(params: LoadBoardParams): Promise<WaiverB
           name: p.name,
           position: p.position,
           team: p.team,
+          injuryStatus: statusApplies ? p.injuryStatus : null,
           sleeperId,
           market: m,
           rosterPct: rate ? pct(rate.leagues_rostered, rate.leagues_total) : null,
@@ -616,7 +648,8 @@ export async function loadWaiverBoardCached(params: LoadBoardParams): Promise<Wa
   const supabase = createCachedReadClient();
   const [clock, pulseSettings] = await Promise.all([
     resolveSeasonClock(supabase),
-    loadPowerPulseSettings(supabase),
+    // The settings row is service role only, so the reader client cannot see it.
+    loadPowerPulseSettings(createAdminClient()),
   ]);
   const projectionSource =
     clock.season != null
@@ -630,15 +663,18 @@ export async function loadWaiverBoardCached(params: LoadBoardParams): Promise<Wa
       : "none";
 
   return unstable_cache(
-    () => loadWaiverBoardUncached(params),
+    () => loadWaiverBoardUncached(params, projectionSource, pulseSettings),
     [
       // The row shape is part of the key. v2 is the percentage bid and the claim
       // market (migration 0331); an old entry would render with fields missing.
       // v3 is the one-pool read (migration 0375): a v2 entry holds prices
       // blended across league kinds and must not be served for another hour.
-      "waiver-board-v3",
+      // v4 leaves out reserve players with no projection and adds injuryStatus.
+      "waiver-board-v4",
       String(clock.season ?? "none"),
       String(params.week),
+      // A week that has just ended must not be served its live, filtered board.
+      params.week >= clock.currentWeek ? "live" : "past",
       params.format.id,
       params.sourceSlug,
       projectionSource,

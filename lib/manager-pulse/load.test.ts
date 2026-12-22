@@ -580,6 +580,27 @@ describe("roster not found", () => {
     expect(result.leagueSeasons).toHaveLength(1);
     expect(result.leagueSeasons[0].rosterId).toBe(1);
   });
+
+  it("takes the roster the manager owns over an earlier one they co-own", async () => {
+    const client = fakeClient({
+      leagues: [leagueRow()],
+      rosters: [
+        rosterRow({ sleeper_roster_id: 1, owner_user_id: "somebody-else", co_owners: ["user-1"] }),
+        rosterRow({ sleeper_roster_id: 2, owner_user_id: "user-1", co_owners: [] }),
+      ],
+    });
+
+    const result = await loadManagerPulseInput(
+      client,
+      baseParams({
+        leagueSeasons: [
+          { sleeperLeagueId: "sleeper-league-1", season: 2026, category: "dynasty", leagueName: null },
+        ],
+      }),
+    );
+
+    expect(result.leagueSeasons[0].rosterId).toBe(2);
+  });
 });
 
 describe("a league we do not hold", () => {

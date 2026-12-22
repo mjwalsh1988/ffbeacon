@@ -445,6 +445,19 @@ describe("runLeagueSyncWorker", () => {
     expect(mockPulseLeagueCore).not.toHaveBeenCalled();
   });
 
+  it("syncs a finished league for Sync all, which the reader asked for", async () => {
+    mockLoadSettings.mockResolvedValue(buildSettings({ jobConcurrency: 1, jobsPerClaim: 12, passBudgetSeconds: 60, maxCallsPerPass: 2400 }));
+    mockPulseLeagueCore.mockResolvedValue({ ok: false, error: "nope", sleeperLeagueId: "L1" });
+    const { admin } = makeFakeAdmin({
+      tableHandlers: baseTableHandlers(),
+      rpcHandler: makeRpcHandler({ leaseOk: true, jobs: [makeJob({ sleeper_league_id: "L1" })] }),
+    });
+
+    await runLeagueSyncWorker(admin, { holder: "test-holder" });
+
+    expect(mockPulseLeagueCore).toHaveBeenCalledWith(admin, "L1", { resyncSettled: true });
+  });
+
   it("stops claiming once a lease renewal returns false", async () => {
     mockLoadSettings.mockResolvedValue(buildSettings({ jobConcurrency: 2, jobsPerClaim: 12, passBudgetSeconds: 60, maxCallsPerPass: 2400 }));
 

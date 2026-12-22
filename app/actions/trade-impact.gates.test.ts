@@ -5,6 +5,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const calls: string[] = [];
 const state = { reader: "u1" as string | null, entry: true, evaluation: true, valid: true };
 
+vi.mock("@/lib/account-tracking/reader-access", () => ({
+  suspendedRefusal: async () => null,
+}));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({}),
   createAdminClient: () => ({}),

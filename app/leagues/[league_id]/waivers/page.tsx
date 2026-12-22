@@ -18,12 +18,14 @@ import { leagueHref as buildLeagueHref, leaguePath } from "@/lib/league-links";
 import { refuseLeagueView } from "@/components/league-view-refused";
 import { lockedLeaguePage } from "@/lib/league-locked-pages";
 import { loadSiteLayout } from "@/lib/site-layout/settings";
-import { lockedLeagueMetadata } from "@/lib/league-reader";
+import { lockedLeagueMetadata, storedLeagueForMetadata } from "@/lib/league-reader";
 import { loadViewerCandidates } from "@/lib/league-positional-war-data";
 import { matchViewerRoster } from "@/lib/league-viewer";
 import { loadFaabSettings } from "@/lib/faab/settings";
 import { leagueUsesFaab } from "@/lib/league-waivers/faab-budget";
 import { WaiversPanel } from "@/components/faab/waivers-panel";
+import { ChoppedState } from "@/components/league-season/chopped-state";
+import { loadChoppedOutTeam } from "@/lib/chopped/reader-out";
 
 /**
  * `/leagues/[id]/waivers`: the cockpit's Waivers job (CK-T231).
@@ -86,9 +88,8 @@ export async function generateMetadata({
     `/api/og/league/${league_id}`,
   );
   if (lockedMetadata) return lockedMetadata;
-  const synced = await getSyncedLeague(league_id);
-  if (!synced) return { title: "League not found" };
-  const league = synced.league;
+  const league = await storedLeagueForMetadata(league_id);
+  if (!league) return { title: "Waivers", robots: { index: false, follow: true } };
 
   const title = `${league.name} Waivers`;
   const description = `The free agents in ${league.name}, and a FAAB bid priced against your own roster.`;
@@ -177,6 +178,9 @@ export default async function LeagueWaiversPage({
     ? matchViewerRoster(candidates, ownViewer.username, null, ownViewer.sleeperUserId)
     : null;
   const usesFaab = leagueUsesFaab(league.metadata);
+  // A chopped team has no bid to place (app/actions/waivers.ts refuses too).
+  const choppedOut =
+    ownRosterId === null ? null : await loadChoppedOutTeam(adminClient, league.id, ownRosterId);
   // The calculator's header format stands in only for a league with no board.
   const formatSlug = context.formatSlug ?? headerFormat.slug;
   const formatName = context.coverage !== "none" ? context.formatDisplay : "this league's format";
@@ -203,17 +207,29 @@ export default async function LeagueWaiversPage({
         <h2 id="waivers-heading" className="ss-display mt-2 text-[28px] text-ink sm:text-[32px]">
           Waivers
         </h2>
-        <p className="mt-4 max-w-2xl text-sm leading-relaxed text-ink-muted">
-          Pick a free agent and we price a bid against your roster: what to bid, your chance to
-          win him and when to walk away.
-        </p>
-        <DecisionValuesNotice
-          decisionSourceName={describeSource(registry, sourceSlug)}
-          readerSourceName={readerSourceName}
-          className="mt-4"
-        />
+        {choppedOut === null && (
+          <>
+            <p className="mt-4 max-w-2xl text-sm leading-relaxed text-ink-muted">
+              Pick a free agent and we price a bid against your roster: what to bid, your chance to
+              win him and when to walk away.
+            </p>
+            <DecisionValuesNotice
+              decisionSourceName={describeSource(registry, sourceSlug)}
+              readerSourceName={readerSourceName}
+              className="mt-4"
+            />
+          </>
+        )}
 
-        {ownRosterId === null ? (
+        {choppedOut !== null ? (
+          <div className="mt-6">
+            <ChoppedState week={choppedOut.week} teamName={choppedOut.teamName} own headingLevel={3}>
+              <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+                There are no waiver bids to price for your team.
+              </p>
+            </ChoppedState>
+          </div>
+        ) : ownRosterId === null ? (
           <p className="mt-6 max-w-2xl text-base leading-normal text-ink">
             {ownViewer
               ? `We could not find a team owned by ${ownViewer.username} in this league, so there is no roster to price a bid against here. `

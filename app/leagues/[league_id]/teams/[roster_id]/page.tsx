@@ -23,7 +23,7 @@ import { leagueHref as buildLeagueHref, leaguePath } from "@/lib/league-links";
 import { whoShouldIStartHref } from "@/lib/who-should-i-start-href";
 import { refuseLeagueView } from "@/components/league-view-refused";
 import { ShareStrip } from "@/components/share-strip";
-import { leagueReaderSignedIn } from "@/lib/league-reader";
+import { leagueReaderSignedIn, storedLeagueForMetadata } from "@/lib/league-reader";
 import { LeagueSignInPanel } from "@/components/league-sign-in-panel";
 
 export const dynamic = "force-dynamic";
@@ -37,8 +37,8 @@ type Search = Promise<{ source?: string; username?: string; picks?: string }>;
  * This page used to read the leagues row without syncing, so a league nobody
  * had opened yet was a 404 here and a league opened last week served last
  * week's roster. It now goes through the same core sync every other section
- * route uses. Cached (React's per-request `cache()`, not the Next data cache)
- * so generateMetadata and the page body share one `pulseLeagueCore` call.
+ * route uses. Cached (React's per-request `cache()`, not the Next data cache).
+ * The page body only: generateMetadata reads the stored row and never syncs.
  * Returns `{ ok: false }` for a failed sync, so the body can show the branded
  * retry state rather than a 404 for what may be a Sleeper outage.
  */
@@ -70,9 +70,9 @@ export async function generateMetadata({
   const { league_id, roster_id } = await params;
   const { source: sourceParam, picks: picksParam } = await searchParams;
   const supabase = await createClient();
-  const synced = await getSyncedLeague(league_id);
-  const league = synced.ok ? synced.league : null;
-  if (!league) return { title: "Team not found" };
+  // Stored rows only: the body is the one thing that syncs.
+  const league = await storedLeagueForMetadata(league_id);
+  if (!league) return { title: "Team", robots: { index: false, follow: true } };
   const { data: roster } = await supabase
     .from("rosters")
     .select("id, owner_user_id")
@@ -158,7 +158,7 @@ export default async function TeamDetailPage({
   const linkUsername = viewerLinkUsername(viewer);
   const adminClient = createAdminClient();
 
-  // Same core sync as every other section route, shared with generateMetadata.
+  // Same core sync as every other section route.
   // A failed sync is the branded retry state, not a 404: Sleeper answers a
   // missing league and an outage the same way (components/league-load-error.tsx).
   const synced = await getSyncedLeague(sleeperLeagueId);

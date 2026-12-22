@@ -9,7 +9,7 @@ import {
   backfillAccountRecords,
   setLeagueAccessSuspension,
 } from "@/lib/account-tracking/store";
-import { expireSuspendedAccounts } from "@/lib/account-tracking/suspension";
+import { reloadSuspendedAccounts } from "@/lib/account-tracking/suspension";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -19,12 +19,14 @@ const PAGE = "/admin/system/accounts";
 const SUSPENSION_REASON_MIN_CHARS = 3;
 
 /**
- * Suspend one account from league pages, or lift the suspension.
+ * Suspend one account, or lift the suspension.
  *
  * Admin-only and validated server-side before anything is written with the
- * service-role client. League pages only: the account stays signed in and
- * everything else it can do is untouched. Each server instance picks the
- * change up within a minute.
+ * service-role client. A suspended account stays signed in but is blocked from
+ * league pages, My Beacon and account tools
+ * (lib/account-tracking/reader-access.ts). Admin accounts cannot be suspended.
+ * This instance reads the change before answering; the others pick it up as
+ * lib/account-tracking/suspension.ts describes.
  */
 export async function setLeagueAccessSuspensionAction(raw: unknown): Promise<ActionResult> {
   const { userId: adminId } = await requireAdmin(PAGE);
@@ -52,7 +54,25 @@ export async function setLeagueAccessSuspensionAction(raw: unknown): Promise<Act
     }
   }
 
-  const result = await setLeagueAccessSuspension(createAdminClient(), {
+  const admin = createAdminClient();
+  if (input.suspend) {
+    const userId = input.userId.toLowerCase();
+    if (userId === adminId.toLowerCase()) {
+      return { ok: false, error: "Admin accounts cannot be suspended." };
+    }
+    const { data: target, error } = await admin
+      .from("user_preferences")
+      .select("is_admin")
+      .eq("user_id", userId)
+      .maybeSingle();
+    // A failed read is not evidence that the account is not an admin.
+    if (error) return { ok: false, error: "Could not check that account. Try again." };
+    if (target?.is_admin) {
+      return { ok: false, error: "Admin accounts cannot be suspended." };
+    }
+  }
+
+  const result = await setLeagueAccessSuspension(admin, {
     userId: input.userId.toLowerCase(),
     suspend: input.suspend,
     reason,
@@ -60,7 +80,7 @@ export async function setLeagueAccessSuspensionAction(raw: unknown): Promise<Act
   });
   if (!result.ok) return result;
 
-  expireSuspendedAccounts();
+  await reloadSuspendedAccounts();
   revalidatePath(PAGE);
   return { ok: true };
 }

@@ -28,6 +28,7 @@ import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import { PlayerHeadshot } from "@/components/player-headshot";
 import { NflTeamLogo } from "@/components/nfl-team-logo";
+import { injuryWords } from "@/lib/injury-reserve";
 import type { BoardPosition, BoardRow } from "@/lib/waiver-wire/types";
 import { OFFENSE_POSITIONS, positionNounMap } from "@/lib/site";
 import {
@@ -94,6 +95,8 @@ export function TopPickup({
   isPast: boolean;
 }) {
   const { opportunity: o, projection, rosterRate, bid, market } = row;
+  // A reserve player is only on the board when he has a projection.
+  const injury = injuryWords(row.injuryStatus, week, true);
 
   return (
     <section aria-labelledby="top-pickup-heading" className="ss-section">
@@ -134,6 +137,7 @@ export function TopPickup({
                     {row.team}
                   </span>
                 )}
+                {injury && <span className="font-semibold text-ink">{injury}</span>}
               </p>
               <p className="mt-3 max-w-2xl text-[16px] leading-relaxed text-ink-muted">
                 {row.reason}

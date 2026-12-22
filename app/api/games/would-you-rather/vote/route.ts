@@ -23,6 +23,7 @@ import {
   requireFfBeaconHeader,
 } from "@/lib/would-you-rather/route-helpers";
 import type { WyrErrorCode } from "@/lib/would-you-rather/types";
+import { readerAccess } from "@/lib/account-tracking/reader-access";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -62,6 +63,14 @@ const bodySchema = z.object({
  */
 export async function POST(req: Request) {
   if (!requireFfBeaconHeader(req)) return privateJson({ ok: false, error: "bad_request" }, 400);
+
+  // Before the voter: a suspended account never votes as a guest either.
+  if ((await readerAccess()).state === "suspended") {
+    return privateJson(
+      { ok: false, error: "suspended", guestVotesRemaining: null },
+      errorStatus("suspended"),
+    );
+  }
 
   const { voter, mintedGuestId } = await resolveVoter(req);
 

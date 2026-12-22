@@ -172,6 +172,29 @@ describe("computePowerPulse over a chopped league", () => {
     }
   });
 
+  it("leaves a team with no opponent out of the schedule ranking", () => {
+    // Roster 4 sits out every remaining week while the other three have games.
+    const uneven = schedule(14).map((week) => ({
+      ...week,
+      opponents: new Map([
+        [1, 2],
+        [2, 3],
+        [3, 1],
+      ]),
+    }));
+    const teams = computePowerPulse(input({ schedule: uneven }));
+    const idle = teams.find((t) => t.sleeperRosterId === 4)!;
+
+    expect(idle.sosPoints).toBeNull();
+    expect(idle.sosRank).toBeNull();
+    expect(
+      teams
+        .filter((t) => t.sleeperRosterId !== 4)
+        .map((t) => t.sosRank)
+        .sort(),
+    ).toEqual([1, 2, 3]);
+  });
+
   it("gives a chopped league survival figures and no bracket figures at all", () => {
     const teams = computePowerPulse(
       input({ league: league({ chopped: true }) }),

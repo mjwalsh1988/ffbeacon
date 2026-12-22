@@ -62,7 +62,7 @@ export function BookmarksLauncher({
 }) {
   const headingId = useId();
   const [open, setOpen] = useState(false);
-  const { bookmarks, barEnabled, loaded, ensureLoaded } = useBookmarks(initial);
+  const { bookmarks, barEnabled, loaded, loadError, ensureLoaded } = useBookmarks(initial);
 
   const warm = useCallback(() => {
     if (!loaded) void ensureLoaded();
@@ -103,6 +103,7 @@ export function BookmarksLauncher({
           bookmarks={bookmarks}
           barEnabled={barEnabled}
           loaded={loaded}
+          loadError={loadError}
           onNavigate={() => setOpen(false)}
         />
       </SlideUpDialog>
@@ -115,12 +116,14 @@ function SheetBody({
   bookmarks,
   barEnabled,
   loaded,
+  loadError,
   onNavigate,
 }: {
   headingId: string;
   bookmarks: Bookmark[];
   barEnabled: boolean;
   loaded: boolean;
+  loadError: string | undefined;
   onNavigate: () => void;
 }) {
   const pathname = usePathname() ?? "/";
@@ -130,6 +133,9 @@ function SheetBody({
     barEnabled,
   );
   const [confirming, setConfirming] = useState<Bookmark | null>(null);
+
+  // One alert for whatever went wrong, the failed load included.
+  const failure = error ?? (loaded ? null : (loadError ?? null));
 
   // The same comparison the bar makes, from the same helper. Comparing the
   // stored path against the pathname alone meant no bookmark carrying a query
@@ -166,9 +172,11 @@ function SheetBody({
       </p>
 
       {!loaded ? (
+        loadError ? null : (
         <p className="mt-6 text-sm text-ink-muted" aria-busy="true">
           Loading your bookmarks.
         </p>
+        )
       ) : bookmarks.length === 0 ? (
         <p className="mt-6 text-sm leading-relaxed text-ink-muted">
           Nothing saved yet. On any page, press the bookmark button at the right
@@ -270,9 +278,9 @@ function SheetBody({
       <span role="status" aria-live="polite" className="sr-only">
         {message}
       </span>
-      {error && (
+      {failure && (
         <p role="alert" className="mt-3 text-sm text-signal-danger">
-          {error}
+          {failure}
         </p>
       )}
 

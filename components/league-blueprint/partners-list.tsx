@@ -22,6 +22,7 @@ export function PartnersList({
   /** The reader's own `source` address parameter, for links only. */
   linkSource: string | null;
 }) {
+  if (view.tradesClosed) return <p className="mt-2 text-sm text-ink-muted">{view.tradesClosed}</p>;
   if (view.partners.length === 0) return <p className="mt-2 text-sm text-ink-muted">{NO_PARTNERS}</p>;
   return (
     <ul role="list" className="mt-2 grid gap-x-8 gap-y-4 sm:grid-cols-2">

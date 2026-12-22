@@ -4,6 +4,7 @@ import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
+import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 import { leaguePath } from "@/lib/league-links";
 import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
 import { stripeConfigured } from "@/lib/stripe/client";
@@ -12,6 +13,8 @@ import {
   buildTeamReviewContext,
   buildTradeReviewContext,
   readLeagueRow,
+  TEAM_NOT_CHECKED,
+  teamReviewRefusal,
 } from "@/lib/commerce/context";
 import { reorderPlace } from "@/lib/commerce/describe";
 import { createOrderInputSchema, intakeSchema } from "@/lib/commerce/intake";
@@ -46,6 +49,10 @@ import type { Coupon, Order, OrderContext, OrderIntake, TradeReviewContext } fro
  *
  * Every action on an existing order re-reads it with the service role client and
  * compares `user_id` to the session user before doing anything.
+ *
+ * A suspended account is refused here before any Stripe call, rate limit claim or
+ * write. Nothing is lost by that: money already sent on a card session is still
+ * recorded by the webhook and by the order page, which the account can still open.
  */
 
 const STRIPE_RETRY_PER_MINUTE = 6;
@@ -97,6 +104,8 @@ export async function createOrderAction(raw: unknown): Promise<CreateOrderResult
       next: `/login?next=${encodeURIComponent(back)}`,
     };
   }
+  const suspended = await suspendedRefusal();
+  if (suspended) return refused(suspended);
 
   // 2. Settings.
   const admin = createAdminClient();
@@ -129,6 +138,8 @@ export async function createOrderAction(raw: unknown): Promise<CreateOrderResult
   if (input.kind === "team-review") {
     league = await readLeagueRow(admin, input.sleeperLeagueId);
     if (!league) return refused(missingTeam);
+    const teamRefusal = await teamReviewRefusal(admin, league, input.rosterId);
+    if (teamRefusal) return refused(teamRefusal === "missing" ? missingTeam : teamRefusal);
   } else {
     tradeContext = await buildTradeReviewContext(admin, input.shareId, user.id);
     if (!tradeContext) {
@@ -290,6 +301,8 @@ export async function previewCouponAction(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, message: "Sign in to use a code." };
+  const suspended = await suspendedRefusal();
+  if (suspended) return { ok: false, message: suspended };
 
   const admin = createAdminClient();
   const settings = await loadCommerceSettings(admin);
@@ -318,16 +331,25 @@ export async function previewCouponAction(
 
 type Owned = { userId: string; email: string | null; order: Order };
 
-/** The session user's own order, or null. Read with the service role, then compared. */
-async function ownedOrder(orderId: unknown): Promise<Owned | null> {
-  if (typeof orderId !== "string" || !UUID.test(orderId)) return null;
+type Refused = { ok: false; message: string };
+
+/**
+ * The session user's own order, or why not. Read with the service role, then
+ * compared. Every action that changes an order comes through here, so the
+ * suspension check is here once.
+ */
+async function ownedOrder(orderId: unknown): Promise<Owned | Refused> {
+  const notYours: Refused = { ok: false, message: NOT_YOURS };
+  if (typeof orderId !== "string" || !UUID.test(orderId)) return notYours;
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return null;
+  if (!user) return notYours;
+  const suspended = await suspendedRefusal();
+  if (suspended) return { ok: false, message: suspended };
   const order = await readOrder(createAdminClient(), orderId);
-  if (!order || order.user_id !== user.id) return null;
+  if (!order || order.user_id !== user.id) return notYours;
   return { userId: user.id, email: user.email ?? null, order };
 }
 
@@ -364,6 +386,19 @@ function claimStripeRetry(): Promise<boolean> {
   });
 }
 
+/**
+ * A team review placed before its team was chopped can still be unpaid, so the
+ * team is checked again before a payment is opened.
+ */
+async function unpaidTeamRefusal(order: Order): Promise<string | null> {
+  if (order.context.kind === "trade-review") return null;
+  const admin = createAdminClient();
+  const league = await readLeagueRow(admin, order.context.sleeperLeagueId);
+  if (!league) return TEAM_NOT_CHECKED;
+  const refusal = await teamReviewRefusal(admin, league, order.context.rosterId);
+  return refusal === "missing" ? "That team is no longer in the league." : refusal;
+}
+
 /** The money has already arrived on the session: record it and go to the order. */
 async function settleClosedSession(order: Order): Promise<ActionResult> {
   const admin = createAdminClient();
@@ -372,9 +407,22 @@ async function settleClosedSession(order: Order): Promise<ActionResult> {
   return { ok: true, redirect: orderPath(order.id) };
 }
 
+/**
+ * Close the order's session before answering for it, so a page left open cannot
+ * still be paid and money already sent is recorded. Null when nothing payable is
+ * left.
+ */
+async function answerFromSession(order: Order): Promise<ActionResult | null> {
+  const closed = await closeOpenSession(order);
+  if (closed === "paid") return settleClosedSession(order);
+  if (closed === "pending") return { ok: false, message: SETTLING };
+  if (closed === "failed") return { ok: false, message: RESET_FAILED };
+  return null;
+}
+
 export async function startStripeCheckoutAction(orderId: unknown): Promise<ActionResult> {
   const owned = await ownedOrder(orderId);
-  if (!owned) return { ok: false, message: NOT_YOURS };
+  if ("ok" in owned) return owned;
   const { order, email } = owned;
   if (
     order.payment_method !== "stripe" ||
@@ -388,11 +436,13 @@ export async function startStripeCheckoutAction(orderId: unknown): Promise<Actio
   if (!settings.payments.stripe || !stripeConfigured()) {
     return { ok: false, message: "That payment method is switched off at the moment. Pick another." };
   }
-  const refusal = await reopenRefusal(order, owned.userId);
-  if (refusal) return { ok: false, message: refusal };
+  const refusal =
+    (await reopenRefusal(order, owned.userId)) ?? (await unpaidTeamRefusal(order));
   if (!(await claimStripeRetry())) {
     return { ok: false, message: "That is a lot of tries in one minute. Give it a moment." };
   }
+  // A refused order may still have a session that is open or already paid.
+  if (refusal) return (await answerFromSession(order)) ?? { ok: false, message: refusal };
 
   const started = await startStripeCheckout(admin, order, email, settings);
   switch (started.kind) {
@@ -417,7 +467,7 @@ export async function switchPaymentMethodAction(
     return { ok: false, message: "Pick PayPal or Venmo." };
   }
   const owned = await ownedOrder(orderId);
-  if (!owned) return { ok: false, message: NOT_YOURS };
+  if ("ok" in owned) return owned;
   const { order } = owned;
   if (
     order.payment_method !== "stripe" ||
@@ -431,16 +481,15 @@ export async function switchPaymentMethodAction(
   if (!settings.payments[method]) {
     return { ok: false, message: "That payment method is switched off at the moment. Pick another." };
   }
-  const refusal = await reopenRefusal(order, owned.userId);
-  if (refusal) return { ok: false, message: refusal };
+  const refusal =
+    (await reopenRefusal(order, owned.userId)) ?? (await unpaidTeamRefusal(order));
   if (!(await claimStripeRetry())) {
     return { ok: false, message: "That is a lot of tries in one minute. Give it a moment." };
   }
 
-  const closed = await closeOpenSession(order);
-  if (closed === "paid") return settleClosedSession(order);
-  if (closed === "pending") return { ok: false, message: SETTLING };
-  if (closed === "failed") return { ok: false, message: RESET_FAILED };
+  const answer = await answerFromSession(order);
+  if (answer) return answer;
+  if (refusal) return { ok: false, message: refusal };
 
   const expiresAt = new Date(
     Date.now() + settings.payments.manualExpiryDays * 24 * 60 * 60 * 1000,
@@ -472,7 +521,7 @@ export async function switchPaymentMethodAction(
 
 export async function cancelOwnOrderAction(orderId: unknown): Promise<ActionResult> {
   const owned = await ownedOrder(orderId);
-  if (!owned) return { ok: false, message: NOT_YOURS };
+  if ("ok" in owned) return owned;
   const { order } = owned;
   if (!canTransitionPayment(order.payment_status, "cancelled")) {
     return { ok: false, message: "This order cannot be canceled here." };
@@ -535,7 +584,7 @@ export async function reportManualPaymentAction(
   if (text.length > 120) return { ok: false, message: "Keep that under 120 characters." };
 
   const owned = await ownedOrder(orderId);
-  if (!owned) return { ok: false, message: NOT_YOURS };
+  if ("ok" in owned) return owned;
   const { order } = owned;
   if (order.payment_status !== "awaiting_confirmation") {
     return { ok: false, message: "This order is not waiting for a payment." };
@@ -584,7 +633,7 @@ export async function updateIntakeAction(orderId: unknown, raw: unknown): Promis
   if (!parsed.success) return { ok: false, message: "Check the form and try again." };
 
   const owned = await ownedOrder(orderId);
-  if (!owned) return { ok: false, message: NOT_YOURS };
+  if ("ok" in owned) return owned;
   const { order } = owned;
   // Only a team review the admin set up takes answers later; a trade review's one
   // note travels with the order.

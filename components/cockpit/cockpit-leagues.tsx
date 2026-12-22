@@ -19,6 +19,7 @@ import {
 } from "@/lib/cockpit/attention";
 import { lastKickoffByWeek } from "@/lib/league-season/trade-deadline";
 import { loadSeasonScheduleCached } from "@/lib/season-schedule";
+import { liveWeekFromKickoffs } from "@/lib/nfl-week";
 
 /**
  * The league area of the cockpit home (CK-T132), for a member with a saved
@@ -44,6 +45,10 @@ import { loadSeasonScheduleCached } from "@/lib/season-schedule";
  * LeagueResults owns an sr-only h2 with the id "leagues-heading". Nothing here
  * reuses that id.
  *
+ * THE WEEK on each row is the kickoff calendar's, not each league's own
+ *   Sleeper week, which moves late. One cached schedule read serves the rows and
+ *   the attention list.
+ *
  * NEEDS YOUR ATTENTION (CK-T431)
  *   With cockpit.attentionList on, AttentionList sits above the league table.
  *   With the switch off, or with no item, the area is the table alone.
@@ -65,23 +70,43 @@ async function attentionListOn(): Promise<boolean> {
 }
 
 /**
- * The "Needs your attention" items (CK-T431), from what the loader already has
- * and the cached season schedule. No Sleeper request and no sync. A failure is
- * no list, never a broken home.
+ * The season's last kickoff of each week, and the week that is live now. A
+ * failed schedule read comes back from the loader as an empty schedule, which
+ * gives no live week (so each row falls back to its league's own week) and no
+ * deadline items. Both are null only if this itself throws. No Sleeper request.
  */
-async function attentionItems(
+async function seasonWeeks(season: string): Promise<{
+  kickoffs: Map<number, string> | null;
+  liveWeek: number | null;
+}> {
+  try {
+    const schedule = await loadSeasonScheduleCached(Number(season));
+    const kickoffs = lastKickoffByWeek(schedule.kickoffs);
+    return { kickoffs, liveWeek: liveWeekFromKickoffs(kickoffs, Date.now()) };
+  } catch {
+    return { kickoffs: null, liveWeek: null };
+  }
+}
+
+/**
+ * The "Needs your attention" items (CK-T431), from what the loader already has
+ * and the season's kickoffs. No Sleeper request and no sync. A failure is no
+ * list, never a broken home.
+ */
+function attentionItems(
   result: MemberLeagues,
   draftJobLeagueIds: string[],
   phaseLinks: boolean,
-): Promise<AttentionItem[]> {
+  kickoffs: Map<number, string> | null,
+): AttentionItem[] {
+  if (!kickoffs) return [];
   try {
-    const schedule = await loadSeasonScheduleCached(Number(result.season));
     return buildAttentionItems({
       leagues: result.leagues,
       teamStatuses: result.teamStatuses,
       teamStatusesFailed: result.teamStatusesFailed,
       draftJobLeagueIds,
-      kickoffs: lastKickoffByWeek(schedule.kickoffs),
+      kickoffs,
       phaseLinks,
       nowMs: Date.now(),
     });
@@ -181,8 +206,9 @@ export async function CockpitLeagues({
   const phaseLinks = await leagueJobsOn();
   // A league waiting to draft or drafting opens on its Draft page.
   const draftLeagueIds = await draftJobIds(result.leagues);
+  const { kickoffs, liveWeek } = await seasonWeeks(result.season);
   const attention = (await attentionListOn())
-    ? await attentionItems(result, draftLeagueIds, phaseLinks)
+    ? attentionItems(result, draftLeagueIds, phaseLinks, kickoffs)
     : null;
 
   return (
@@ -202,12 +228,13 @@ export async function CockpitLeagues({
         featuredLeagueId={result.featuredLeagueId}
         shownLeagueIds={result.shownLeagueIds}
         teamStatuses={result.teamStatuses}
+        teamStatusesFailed={result.teamStatusesFailed}
         sourceSlug={result.sourceSlug}
         bulkSync={result.bulkSync}
         // The phase tag (CK-T133): "Week 7", "Drafting now". Only this page
-        // passes it, read off the league objects the loader already has.
-        phaseLabels={leaguePhaseLabels(result.leagues)}
-        playoffFlags={leaguePlayoffFlags(result.leagues)}
+        // passes it. The status is the league's own; the week is the calendar's.
+        phaseLabels={leaguePhaseLabels(result.leagues, liveWeek)}
+        playoffFlags={leaguePlayoffFlags(result.leagues, liveWeek)}
         // The same cached read as above. lib/league-links-phase.test.ts pins
         // this exact expression, so the switch is read here by name.
         phaseLinks={await leagueJobsOn()}

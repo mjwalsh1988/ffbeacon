@@ -29,6 +29,7 @@
  */
 
 import { isPriced, type ResolvedAsset, type TeamImpact } from "./types";
+import { projPointsLabel } from "@/lib/trade-finder/points-label";
 
 /**
  * Share of its own side an asset needs to be the piece the deal is about.
@@ -319,7 +320,7 @@ export function assetFigures(asset: ResolvedAsset): string[] {
   if (asset.kind === "player") {
     figures.push(
       asset.projPoints !== null
-        ? `${asset.projPoints.toFixed(1)} pts/wk`
+        ? projPointsLabel(asset.projPoints)
         : "No projection",
     );
     if (asset.age !== null) figures.push(`age ${asset.age.toFixed(1)}`);

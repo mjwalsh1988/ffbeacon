@@ -26,6 +26,7 @@
 
 import Link from "next/link";
 import { PlayerHeadshot } from "@/components/player-headshot";
+import { injuryWords } from "@/lib/injury-reserve";
 import { positionNoun } from "@/lib/site";
 import { claimWeeksText } from "@/lib/waiver-wire/weeks";
 import type { BoardPosition, HotClaim } from "@/lib/waiver-wire/types";
@@ -56,10 +57,13 @@ function tagFor(position: string): string {
   return POSITION_TAG[position as BoardPosition] ?? "";
 }
 
-function Detail({ claim }: { claim: HotClaim }) {
+function Detail({ claim, week }: { claim: HotClaim; week: number }) {
   const m = claim.market;
+  // A reserve player is only listed when he has a projection.
+  const injury = injuryWords(claim.injuryStatus, week, true);
   return (
     <>
+      {injury && <span className="font-semibold text-ink">{injury}. </span>}
       Claimed in {m.leagues} {m.leagues === 1 ? "league" : "leagues"}, middle half {whole(m.p25)} to{" "}
       {whole(m.p75)}%, {m.avgBidders.toFixed(1)} teams bidding on average.{" "}
       {claim.onBoard
@@ -87,11 +91,14 @@ function NameLink({ claim, rank }: { claim: HotClaim; rank: number | null }) {
 
 export function HotClaims({
   claims,
+  week,
   window,
   marketName,
   headingId = "hot-claims-heading",
 }: {
   claims: HotClaim[];
+  /** The board's week, for the injury words. */
+  week: number;
   window: { from: number; to: number } | null;
   /**
    * The pool the claims were counted in, e.g. "redraft one-quarterback". The
@@ -162,7 +169,7 @@ export function HotClaims({
             </p>
             <RangeBar p25={claim.market.p25} p50={claim.market.p50} p75={claim.market.p75} />
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-              <Detail claim={claim} />
+              <Detail claim={claim} week={week} />
             </p>
           </li>
         ))}
@@ -200,7 +207,7 @@ export function HotClaims({
                 </div>
                 <RangeBar p25={claim.market.p25} p50={claim.market.p50} p75={claim.market.p75} />
                 <p className="mt-1.5 text-sm leading-relaxed text-ink-subtle">
-                  <Detail claim={claim} />
+                  <Detail claim={claim} week={week} />
                 </p>
               </div>
             </li>

@@ -227,9 +227,9 @@ export default function TermsPage() {
                 build a competing product, without our prior written permission.
               </li>
               <li>
-                Circumvent rate limits, quotas, or the admin and commissioner
-                force-refresh controls, or use automated means to create accounts or
-                submit content.
+                Circumvent rate limits, quotas, or the limits on refreshing a
+                league, or use automated means to create accounts or submit
+                content.
               </li>
               <li>
                 Remove, obscure, or alter any attribution, notice, or branding on the

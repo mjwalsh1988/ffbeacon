@@ -43,7 +43,7 @@ export function WeekLeadersCard({
       id="week-leaders"
       eyebrow={playoff ? "Leaderboards, playoffs" : "Leaderboards"}
       title={`Week ${week} leaders`}
-      helper="Every player counts, rostered or not, scored under this league's own settings."
+      helper="Latest finished week. Every player counts, rostered or not, scored under this league's own settings."
       action={
         <Link
           href={href as Route}

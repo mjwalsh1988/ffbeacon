@@ -144,6 +144,28 @@ describe("buildAttentionItems", () => {
     expect(items[0]).not.toHaveProperty("href");
   });
 
+  it("does not call a synced league with a state unchecked", () => {
+    const states = ["no-team", "no-projection", "season-over", "waiting-draft"];
+    const items = build(
+      states.map((_, i) => league(String(i))),
+      {
+        teamStatuses: Object.fromEntries(
+          states.map((kind, i) => [String(i), { status: null, state: { kind } }]),
+        ),
+      },
+    );
+    expect(items).toEqual([]);
+  });
+
+  it("lists nothing for a chopped-out team, not even a near deadline", () => {
+    const chopped = { status: null, state: { kind: "chopped" } };
+    expect(
+      build([league("1"), league("2", { settings: { trade_deadline: 10 } })], {
+        teamStatuses: { "1": chopped, "2": chopped },
+      }),
+    ).toEqual([]);
+  });
+
   it("lists every league in play when the read answered with nothing", () => {
     const items = build(
       [

@@ -19,13 +19,20 @@
  *
  * READ ONLY. Reads stored rosters and never touches Sleeper, so a league nobody
  * has synced returns nothing rather than reporting everyone as available.
+ *
+ * INJURED RESERVE. A player on a reserve list with no projection for the week is
+ * not offered (lib/injury-reserve.ts). He is returned in `onReserve` so a
+ * search for him by name can say why. A failed read of those rows throws.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
+import { loadHiddenReserveIds } from "@/lib/injury-reserve-load";
+import { REGULAR_SEASON_WEEKS } from "@/lib/nfl-week";
 import { startingSlots } from "@/lib/power-pulse/lineup";
 import { PULSE_SLOT_ELIGIBILITY } from "@/lib/power-pulse/types";
-import { loadRankedUniverseCached } from "./player-list";
+import { resolveSeasonClock } from "@/lib/start-sit/clock";
+import { loadRankedUniverseCached, type RankedUniverseEntry } from "./player-list";
 
 type ServiceClient = SupabaseClient<Database>;
 
@@ -44,6 +51,15 @@ export type FreeAgentOption = {
    * source ranks one, so the list says "not ranked" rather than a number.
    */
   unranked?: boolean;
+  /** Sleeper injury_status, verbatim. Absent or null when healthy. */
+  injury_status?: string | null;
+};
+
+/** A free agent left out because he is on a reserve list with no projection. */
+export type ReservedFreeAgent = {
+  name: string;
+  sleeper_id: string;
+  status: string;
 };
 
 /** Sleeper writes "0" into an empty roster slot. It is not a player. */
@@ -59,7 +75,7 @@ function validPlayerId(id: unknown): id is string {
  * league. Returns null when we hold no rosters at all: "we do not know" and
  * "nobody owns anyone" must not look the same to the caller.
  */
-async function rosteredSleeperIds(
+export async function rosteredSleeperIds(
   supabase: ServiceClient,
   leagueRowId: string,
 ): Promise<Set<string> | null> {
@@ -85,6 +101,13 @@ export type FreeAgentListResult = {
   rostered: number;
   /** The positions this league actually starts, in a stable display order. */
   positions: string[];
+  /** Unrostered players left out for being on a reserve list. */
+  onReserve: ReservedFreeAgent[];
+  /**
+   * The week they were judged on. Null when we hold no season to judge, or the
+   * regular season is over.
+   */
+  week: number | null;
 };
 
 /** Display order for the position summary, so it never reads shuffled. */
@@ -119,6 +142,9 @@ function startablePositions(rosterPositions: unknown): Set<string> | null {
  *
  * `formatConfigId` and `source` come from the reader's own resolved format and
  * ranking source, so the ranks shown here match the rest of the page.
+ *
+ * `season`, `week` and `projectionSource` are the live ones the caller already
+ * resolved. Absent, the season clock and the stored settings answer.
  */
 export async function loadLeagueFreeAgents(
   supabase: ServiceClient,
@@ -126,7 +152,17 @@ export async function loadLeagueFreeAgents(
     leagueRowId,
     formatConfigId,
     source,
-  }: { leagueRowId: string; formatConfigId: string; source: string },
+    season,
+    week,
+    projectionSource,
+  }: {
+    leagueRowId: string;
+    formatConfigId: string;
+    source: string;
+    season?: number;
+    week?: number;
+    projectionSource?: string;
+  },
 ): Promise<FreeAgentListResult | null> {
   const [owned, { data: leagueRow }] = await Promise.all([
     rosteredSleeperIds(supabase, leagueRowId),
@@ -141,7 +177,7 @@ export async function loadLeagueFreeAgents(
   // minutes ago is still reflected.
   const rows = await loadRankedUniverseCached({ formatConfigId, source });
 
-  const players: FreeAgentOption[] = [];
+  const unowned: (RankedUniverseEntry & { sleeperId: string })[] = [];
   let rostered = 0;
 
   for (const row of rows) {
@@ -158,6 +194,33 @@ export async function loadLeagueFreeAgents(
       rostered += 1;
       continue;
     }
+    unowned.push({ ...row, sleeperId: row.sleeperId });
+  }
+
+  let judged = season != null && week != null ? { season, week } : null;
+  if (!judged) {
+    const clock = await resolveSeasonClock(supabase);
+    if (clock.season != null) judged = { season: clock.season, week: clock.currentWeek };
+  }
+  // After the regular season there is no week to judge or to name.
+  if (judged && judged.week > REGULAR_SEASON_WEEKS) judged = null;
+  const hidden = judged
+    ? await loadHiddenReserveIds({
+        supabase,
+        players: unowned,
+        season: judged.season,
+        week: judged.week,
+        source: projectionSource,
+      })
+    : new Set<string>();
+
+  const players: FreeAgentOption[] = [];
+  const onReserve: ReservedFreeAgent[] = [];
+  for (const row of unowned) {
+    if (hidden.has(row.playerId)) {
+      onReserve.push({ name: row.name, sleeper_id: row.sleeperId, status: row.injuryStatus ?? "" });
+      continue;
+    }
     players.push({
       slug: row.slug,
       player_id: row.playerId,
@@ -168,6 +231,7 @@ export async function loadLeagueFreeAgents(
       overall_rank: row.overallRank,
       position_rank: row.positionRank,
       value: null,
+      injury_status: row.injuryStatus,
     });
   }
 
@@ -177,5 +241,12 @@ export async function loadLeagueFreeAgents(
     ? POSITION_ORDER.filter((p) => allowed.has(p))
     : POSITION_ORDER.filter((p) => players.some((entry) => entry.position === p));
 
-  return { players, considered: rows.length, rostered, positions };
+  return {
+    players,
+    considered: rows.length,
+    rostered,
+    positions,
+    onReserve,
+    week: judged?.week ?? null,
+  };
 }

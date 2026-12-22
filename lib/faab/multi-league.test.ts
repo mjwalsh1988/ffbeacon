@@ -46,7 +46,7 @@ beforeEach(() => {
 });
 
 describe("calculateAcrossLeagues, which roster is the reader's", () => {
-  it("prices the FIRST matching row when the reader owns one roster and co-owns another", async () => {
+  it("prices the owned roster when the reader also co-owns another", async () => {
     seed([
       { sleeper_roster_id: 5, owner_user_id: "other", co_owners: ["x"] },
       { sleeper_roster_id: 3, owner_user_id: "sid-1", co_owners: null },
@@ -57,13 +57,13 @@ describe("calculateAcrossLeagues, which roster is the reader's", () => {
     expect(outcome.rows.map((r) => r.status)).toEqual(["ok"]);
   });
 
-  it("goes by row order, not by owner before co-owner", async () => {
+  it("takes the owned roster before a co-owned one, whatever the row order", async () => {
     seed([
       { sleeper_roster_id: 7, owner_user_id: "other-2", co_owners: [9, "sid-1"] },
       { sleeper_roster_id: 3, owner_user_id: "sid-1", co_owners: null },
     ]);
     await run();
-    expect(pricedRosterId()).toBe(7);
+    expect(pricedRosterId()).toBe(3);
   });
 
   it("reports the league as an error, unpriced, when no held roster is the reader's", async () => {

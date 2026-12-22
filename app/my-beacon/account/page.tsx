@@ -1,3 +1,4 @@
+import { suspendedPage } from "@/lib/account-tracking/reader-access";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { ShieldCheck, KeyRound, Link2, Mail, Monitor } from "lucide-react";
@@ -15,6 +16,9 @@ export const metadata: Metadata = {
 };
 
 export default async function AccountSettingsPage() {
+  const blocked = await suspendedPage();
+  if (blocked) return blocked;
+
   const supabase = await createClient();
   const {
     data: { user },

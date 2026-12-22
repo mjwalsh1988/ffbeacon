@@ -18,6 +18,7 @@ import {
   websiteJsonLd,
 } from "@/lib/json-ld";
 import { SiteHeader } from "@/components/site-header";
+import { SuspendedStrip } from "@/components/suspended-strip";
 import { SiteFooterFallback, SiteFooterWithLayout } from "@/components/site-footer";
 import { DiscordCta } from "@/components/discord-cta";
 import { SignalGuideMount } from "@/components/signal-guide/signal-guide-mount";
@@ -240,6 +241,10 @@ export default async function RootLayout({
             <BreadcrumbLabelProvider>
             <PageFrame>
               <SiteHeader />
+              {/* Its own boundary, so no page waits for it. */}
+              <Suspense fallback={null}>
+                <SuspendedStrip />
+              </Suspense>
               {/* The bookmark bar, full width directly under the masthead, the
                   way a browser draws one. Its own boundary: it needs an auth
                   read, and nothing else on the page waits for it. Renders

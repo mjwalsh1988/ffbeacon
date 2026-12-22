@@ -13,6 +13,7 @@
  * and 2.5.
  */
 
+import { SLEEPER_ID_PATTERN } from "@/lib/sleeper-id-pattern";
 import { MIN_START_SIT_PLAYERS, MAX_START_SIT_PLAYERS } from "@/lib/start-sit/types";
 
 /**
@@ -77,6 +78,20 @@ export type StartSitSearchParams = {
 /** The first value of a possibly-repeated query param, or undefined. */
 export function firstParamValue(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
+}
+
+/**
+ * ?league= and ?roster=. The league alone decides how the board is scored and
+ * priced, the same rule the share image applies; the roster is only needed by
+ * the lineup view, so it is null when absent or malformed.
+ */
+export function requestedLeague(
+  params: StartSitSearchParams,
+): { leagueId: string; rosterId: number | null } | null {
+  const leagueId = firstParamValue(params.league);
+  if (!leagueId || !SLEEPER_ID_PATTERN.test(leagueId)) return null;
+  const rosterId = Number(firstParamValue(params.roster));
+  return { leagueId, rosterId: Number.isInteger(rosterId) && rosterId > 0 ? rosterId : null };
 }
 
 /**
@@ -161,7 +176,8 @@ export function hasEnoughRawEntries(entries: string[]): boolean {
 
 /**
  * The query string for the share image (section 2.10):
- * ?p=&start=&week=&format=&source=, source being the VALUE source only,
+ * ?p=&start=&week=&format=&source= (plus &league= in league mode, so the card
+ * is scored as the board is), source being the VALUE source only,
  * never the projection source (which is not a reader choice). Player slugs
  * must already be resolved (real players.slug values, not typed names): the
  * OG route validates each one against a slug pattern and does not search by
@@ -173,12 +189,14 @@ export function buildStartSitOgImagePath({
   week,
   format,
   source,
+  league,
 }: {
   slugs: string[];
   start: number;
   week: number;
   format: string;
   source: string | null;
+  league?: string;
 }): string {
   const params = new URLSearchParams();
   params.set("p", slugs.join(","));
@@ -186,5 +204,6 @@ export function buildStartSitOgImagePath({
   params.set("week", String(week));
   params.set("format", format);
   if (source) params.set("source", source);
+  if (league) params.set("league", league);
   return `/api/og/start-sit?${params.toString()}`;
 }

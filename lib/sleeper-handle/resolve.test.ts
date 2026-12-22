@@ -9,6 +9,9 @@ vi.mock("@/lib/sleeper", async (importOriginal) => {
 // headers and the rate-limit RPC. Neither exists under vitest, and without
 // these the claim fails closed and the backfill never runs, which would make
 // the tests below assert the opposite of what they are named for.
+vi.mock("@/lib/account-tracking/suspension", () => ({
+  isAccountSuspended: async (userId: string) => userId === "suspended",
+}));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({ rpc: async () => ({ data: true, error: null }) }),
@@ -31,6 +34,8 @@ import { getSleeperUser, lookupSleeperUser } from "@/lib/sleeper";
 import {
   ensureSleeperUserId,
   loadSavedSleeperHandle,
+  signedInUserId,
+  isSignedIn,
   resolveHandleGate,
   resolveSleeperViewer,
 } from "./resolve";
@@ -91,6 +96,13 @@ function stubClient(opts: {
 const SAVED = { username: "BeaconMike", sleeper_user_id: "111" };
 
 describe("loadSavedSleeperHandle", () => {
+  it("reads a suspended account as a guest", async () => {
+    const { client } = stubClient({ user: { id: "suspended" }, settings: { ...SAVED } });
+    expect(await loadSavedSleeperHandle(client)).toBeNull();
+    expect(await isSignedIn(client)).toBe(false);
+    expect(await signedInUserId(client)).toBeNull();
+  });
+
   it("returns null for a signed-out reader", async () => {
     const { client } = stubClient({ user: null });
     expect(await loadSavedSleeperHandle(client)).toBeNull();

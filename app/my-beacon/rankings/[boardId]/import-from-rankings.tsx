@@ -1,5 +1,6 @@
 "use client";
 
+import { suspendedSentence } from "@/lib/account-tracking/suspended-sentence";
 import { useEffect, useId, useMemo, useState } from "react";
 import { AlertTriangle, Download } from "lucide-react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -121,7 +122,10 @@ export function ImportFromRankings({
         headers: FETCH_HEADERS,
       });
       if (!res.ok) {
-        setMessage({ kind: "error", text: "Import failed. Please try again." });
+        setMessage({
+          kind: "error",
+          text: (await suspendedSentence(res)) ?? "Import failed. Please try again.",
+        });
         return;
       }
       const json = (await res.json()) as {

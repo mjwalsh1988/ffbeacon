@@ -1,3 +1,4 @@
+import { suspendedPage } from "@/lib/account-tracking/reader-access";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 // Aliased: this route already exports its own `dynamic` (Next's route-segment
@@ -126,6 +127,15 @@ export default async function ManagerPulseReportPage({
   } = await supabase.auth.getUser();
   if (!user) {
     redirect(`/login?next=${encodeURIComponent(`/tools/manager-pulse/${handle}`)}`);
+  }
+
+  const blocked = await suspendedPage();
+  if (blocked) {
+    return (
+      <main id="main">
+        <div className="ss-page ss-page-y">{blocked}</div>
+      </main>
+    );
   }
 
   // Also cheap and synchronous: a regex test against the URL segment, no

@@ -10,6 +10,7 @@ export const LONG_SHOT_ERROR_STATUS = {
   login_required: 401,
   forbidden: 403,
   film_room_disabled: 403,
+  suspended: 403,
   not_found: 404,
   attempt_active: 409,
   attempt_closed: 409,

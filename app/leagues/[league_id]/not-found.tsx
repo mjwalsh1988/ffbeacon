@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { LeagueNotFoundTitle } from "@/components/league-not-found-title";
 
 export default function LeagueNotFound() {
   return (
     <main id="main">
+      <LeagueNotFoundTitle />
       <div className="ss-page ss-page-y">
         <p className="ss-kicker mb-2">
           League Pulse

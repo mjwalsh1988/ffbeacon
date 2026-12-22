@@ -8,8 +8,16 @@ const m = vi.hoisted(() => ({
   getTransactions: vi.fn(),
   shape: vi.fn(),
   createAdmin: vi.fn(),
+  leagueRow: vi.fn(),
+  kickoffs: vi.fn(),
 }));
 
+// An active reader: suspension has its own tests (suspended-routes.test.ts).
+vi.mock("@/lib/account-tracking/reader-access", () => ({
+  readerAccess: async () => ({ state: "active", userId: "u1" }),
+  suspendedRefusal: async () => null,
+  suspendedJson: async () => null,
+}));
 vi.mock("@/lib/league-reader", () => ({ leagueReaderSignedIn: m.signedIn }));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: m.createAdmin }));
 vi.mock("@/lib/sleeper", () => ({ getAllSleeperTransactions: m.getTransactions }));
@@ -19,6 +27,10 @@ vi.mock("@/lib/on-the-clock/cache", () => ({
   claimLookup: m.claimLookup,
 }));
 vi.mock("@/lib/on-the-clock/transactions-shape", () => ({ shapeLeagueTrades: m.shape }));
+vi.mock("@/lib/nfl-week", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/nfl-week")>()),
+  loadLastKickoffByWeek: m.kickoffs,
+}));
 
 import { GET } from "./route";
 
@@ -32,7 +44,10 @@ function req(qs: string, headers: Record<string, string> = { "x-requested-with":
 beforeEach(() => {
   vi.clearAllMocks();
   m.signedIn.mockResolvedValue(true);
-  m.createAdmin.mockReturnValue({});
+  const chain = { select: () => chain, eq: () => chain, maybeSingle: m.leagueRow };
+  m.createAdmin.mockReturnValue({ from: () => chain });
+  m.leagueRow.mockResolvedValue({ data: null, error: null });
+  m.kickoffs.mockResolvedValue(new Map());
   m.loadSettings.mockResolvedValue({ feature: { enabled: true } });
   m.claimIp.mockResolvedValue(true);
   m.claimLookup.mockResolvedValue(true);
@@ -86,5 +101,36 @@ describe("GET /api/on-the-clock/transactions", () => {
     expect(m.claimLookup.mock.invocationCallOrder[0]).toBeLessThan(
       m.getTransactions.mock.invocationCallOrder[0]!,
     );
+  });
+
+  describe("how far the walk goes", () => {
+    const ID = "123456789012345678";
+    /** Week 1 is still to come, so the calendar says week 1. */
+    const preseason = new Map([[1, "2099-09-14T00:15:00Z"]]);
+
+    it("stops at week 1 for a stored league before the season", async () => {
+      m.leagueRow.mockResolvedValue({ data: { season: 2099, leg: 1 }, error: null });
+      m.kickoffs.mockResolvedValue(preseason);
+      await GET(req(GOOD));
+      expect(m.getTransactions).toHaveBeenCalledWith(ID, 1, Number.POSITIVE_INFINITY, 0);
+      expect(m.kickoffs).toHaveBeenCalledWith(expect.anything(), 2099);
+      expect(m.claimLookup.mock.invocationCallOrder[0]).toBeLessThan(
+        m.leagueRow.mock.invocationCallOrder[0]!,
+      );
+    });
+
+    it("makes the default call for a league we have not stored", async () => {
+      await GET(req(GOOD));
+      expect(m.getTransactions.mock.calls[0]).toEqual([ID]);
+    });
+
+    it("makes the default call with no calendar, or when the read throws", async () => {
+      m.leagueRow.mockResolvedValue({ data: { season: 2099, leg: 1 }, error: null });
+      await GET(req(GOOD));
+      m.leagueRow.mockRejectedValue(new Error("no"));
+      const res = await GET(req(GOOD));
+      expect(res.status).toBe(200);
+      expect(m.getTransactions.mock.calls).toEqual([[ID], [ID]]);
+    });
   });
 });

@@ -140,6 +140,7 @@ beforeEach(() => {
       currentWeek: 18,
       cachedWeekly: new Map(),
       cachedWeeklySourceMismatch: false,
+      cachedWeeklyOutOfDate: false,
     },
   });
 });
@@ -254,13 +255,13 @@ describe("evaluateValidatedTrade, pinned", () => {
             "tone": "good",
           },
           {
-            "detail": "Your starting lineup changes by 0.0 points a week, close enough to call it level.",
+            "detail": "Your starting lineup does not change.",
             "kind": "lineup-flat",
             "label": "Lineup barely moves",
             "tone": "neutral",
           },
           {
-            "detail": "For Betas it is minus 3,800 points of value and plus 0.0 points a week in their lineup, so you will need a reason for them to take it.",
+            "detail": "For Betas it is minus 3,800 points of value and no change to their lineup, so you will need a reason for them to take it.",
             "kind": "their-side",
             "label": "What they get",
             "tone": "neutral",

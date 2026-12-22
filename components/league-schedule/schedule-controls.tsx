@@ -41,6 +41,7 @@ import { recordLabel } from "./format";
 export type ScheduleWeekOption = {
   week: number;
   isFinal: boolean;
+  awaitingFinal?: boolean;
   isCurrent: boolean;
   isPlayoffWeek: boolean;
 };
@@ -79,6 +80,7 @@ function weekOptionLabel(option: ScheduleWeekOption): string {
   if (option.isPlayoffWeek) notes.push("playoffs");
   if (option.isCurrent) notes.push("this week");
   else if (option.isFinal) notes.push("final");
+  else if (option.awaitingFinal) notes.push("final pending");
   return notes.length > 0
     ? `Week ${option.week} (${notes.join(", ")})`
     : `Week ${option.week}`;

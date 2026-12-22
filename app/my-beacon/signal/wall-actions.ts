@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 import { revalidateProfileCaches } from "@/lib/signal-profile";
 import {
   POST_BODY_MAX,
@@ -127,6 +128,8 @@ async function getOwnerSignalId(): Promise<
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "You need to be signed in." };
+  const blocked = await suspendedRefusal();
+  if (blocked) return { ok: false, error: blocked };
 
   const { data: signal } = await supabase
     .from("signals")

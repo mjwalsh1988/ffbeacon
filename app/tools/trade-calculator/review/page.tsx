@@ -1,3 +1,4 @@
+import { readerAccess } from "@/lib/account-tracking/reader-access";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { Route } from "next";
@@ -45,9 +46,11 @@ export default async function TradeReviewPage({
   const [
     offer,
     {
-      data: { user },
+      data: { user: sessionUser },
     },
   ] = await Promise.all([loadOfferState(admin), supabase.auth.getUser()]);
+  // A suspended account is read as signed out: no account data.
+  const user = (await readerAccess()).state === "suspended" ? null : sessionUser;
 
   const product = offer.products.find((p) => p.family === FAMILY) ?? null;
   const availability = offer.availability;

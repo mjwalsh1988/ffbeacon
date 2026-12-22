@@ -60,7 +60,7 @@ import { loadSetLineupStates, type LiveWeekRow } from "@/lib/league-schedule/dat
 import { expectedTotal, type SideState } from "@/lib/league-schedule/win-chance";
 import { otherLegWeek, playoffLeg, type PlayoffShape } from "@/lib/league-schedule/playoff-legs";
 import { buildCutLineWeek } from "@/lib/chopped/cut-line";
-import { eliminatedWeek } from "@/lib/chopped/league";
+import { choppedOutWeek, isOutForWeek } from "@/lib/chopped/team-state";
 
 /**
  * The read layer for the Lineups section.
@@ -340,6 +340,15 @@ export async function loadLineupView(
   // so the whole week's rows are read and the pairing is never used.
   const chopped = league.chopped;
   const bestBall = league.bestBall === true;
+  // A chopped team keeps its old starters on unplayed weeks, so a team that is
+  // out for this week has no side to project (lib/chopped/team-state.ts).
+  const isOut = (rosterId: number) =>
+    isOutForWeek(
+      choppedOutWeek(chopped, rosters.find((r) => r.sleeperRosterId === rosterId)?.eliminatedWeek),
+      week,
+    );
+  const outWeek = choppedOutWeek(chopped, roster.eliminatedWeek);
+  const viewerOut = isOutForWeek(outWeek, week);
   const legShape: PlayoffShape = {
     playoffWeekStart: chopped ? null : playoffWeekStart,
     playoffRoundType: league.playoffRoundType,
@@ -347,7 +356,7 @@ export async function loadLineupView(
   };
   const firstLeg = isFinal && playoffLeg(week, legShape) === 2 ? otherLegWeek(week, legShape) : null;
 
-  const [players, weekMatchupsRes, firstLegRes, choppedRostersRes] = await Promise.all([
+  const [players, weekMatchupsRes, firstLegRes] = await Promise.all([
     // Every defender is NAMED (plan IDP-122); see projectablePlayerIds below
     // for which of them are also projected.
     loadPlayers(admin, sleeperIds, { positions: NAMING_POSITIONS }),
@@ -376,17 +385,11 @@ export async function loadLineupView(
           .eq("league_id", leagueRowId)
           .eq("season", season)
           .eq("week", firstLeg),
-    chopped
-      ? supabase.from("rosters").select("sleeper_roster_id, metadata").eq("league_id", leagueRowId)
-      : Promise.resolve({ data: null, error: null }),
   ]);
   if (weekMatchupsRes.error) {
     throw new Error(`lineups: week matchups read failed: ${weekMatchupsRes.error.message}`);
   }
   if (firstLegRes.error) throw new Error(`lineups: first leg read failed: ${firstLegRes.error.message}`);
-  if (choppedRostersRes.error) {
-    throw new Error(`lineups: chopped rosters read failed: ${choppedRostersRes.error.message}`);
-  }
   const playerIds = projectablePlayerIds(players, idpReads.loadsDefenders);
 
   const weekRows = (weekMatchupsRes.data ?? []) as Array<
@@ -426,20 +429,21 @@ export async function loadLineupView(
   // A LIVE WEEK KEEPS THEM. After Thursday the players still to play can be
   // swapped, picked up or cut, so the advice stays; the optimizer below banks
   // the locked players' points and only works on the slots still open.
-  const waiversApply = phase.showsAdvice || phase.phase === "live";
+  // A chopped team has nobody to add, so it spends nothing on the search.
+  const waiversApply = !viewerOut && (phase.showsAdvice || phase.phase === "live");
 
   // THE OTHER SIDE OF THE WEEK, projected as SET lineups with points already
   // scored banked: the opponent in a head-to-head league, every team still
   // alive in a chopped one. The same function the Schedule board uses, so the
   // what-if and the board quote one win chance. Skipped on a settled week.
-  const sideRows = isFinal
+  const sideRows = isFinal || viewerOut
     ? []
     : chopped
-      ? weekRows
+      ? weekRows.filter((row) => !isOut(Number(row.sleeper_roster_id)))
       : weekRows.filter((row) => Number(row.sleeper_roster_id) !== sleeperRosterId);
   const nowMs = Date.now();
 
-  const [projectionRows, accuracy, defense, homeAwayByTeamWeek, environment, warView, cacheRes, valueRankRes, restOfSeason, freeAgents, marketValues, sideStates] =
+  const [projectionRows, accuracy, defense, homeAwayByTeamWeek, environment, warView, cacheRes, valueRankRes, restOfSeason, freeAgentRead, marketValues, sideStates] =
     await Promise.all([
       // One week, both bounds equal, so Postgres returns the ~25 rows this page
       // renders rather than the rest of the season for the same players.
@@ -482,7 +486,20 @@ export async function loadLineupView(
           })
         : Promise.resolve(null),
       formatConfigId && waiversApply
-        ? loadLeagueFreeAgents(admin, { leagueRowId, formatConfigId, source: sourceSlug })
+        ? loadLeagueFreeAgents(admin, {
+            leagueRowId,
+            formatConfigId,
+            source: sourceSlug,
+            // The live week, not the one being viewed: injury status is today's.
+            season,
+            week: currentWeek,
+            projectionSource,
+          }).catch((error: unknown) => {
+            // Only the waiver panel fails. It never falls back to a list with
+            // the reserve players still in it.
+            console.error("[lineups] free agent read failed", error);
+            return "unavailable" as const;
+          })
         : Promise.resolve(null),
       // ONLY WHEN SOMETHING CAN USE THEM. The single consumer is the dynasty
       // cut guard in ./advice.ts, which never fires in a redraft league, and
@@ -578,11 +595,6 @@ export async function loadLineupView(
   // above it (lib/chopped/cut-line.ts).
   let chop: ChopWeek | null = null;
   if (chopped) {
-    const eliminatedByRoster = new Map<number, number | null>();
-    for (const row of (choppedRostersRes.data ?? []) as Array<{ sleeper_roster_id: number; metadata: unknown }>) {
-      const meta = (row.metadata ?? {}) as { settings?: Record<string, unknown> };
-      eliminatedByRoster.set(Number(row.sleeper_roster_id), eliminatedWeek(meta.settings ?? null));
-    }
     const live = phase.phase === "live" || isFinal;
     chop = buildCutLineWeek({
       rosterId: sleeperRosterId,
@@ -599,7 +611,7 @@ export async function loadLineupView(
           expected: state ? expectedTotal(state) : null,
           sigma: state?.remainingSigma ?? 0,
           seasonPoints: r?.pointsFor ?? 0,
-          eliminatedWeek: eliminatedByRoster.get(rosterId) ?? null,
+          eliminatedWeek: r?.eliminatedWeek ?? null,
         };
       }),
     });
@@ -705,9 +717,12 @@ export async function loadLineupView(
   // is actually going to do the work. A past week and an uncovered format both
   // skip it, so browsing history never spends a reader's budget. See
   // ./rate-limit.ts for why only this half of the page is metered.
+  const freeAgents = freeAgentRead === "unavailable" ? null : freeAgentRead;
   let waiversState: WaiverState = !waiversApply
     ? "past-week"
-    : freeAgents === null
+    : freeAgentRead === "unavailable"
+      ? "unavailable"
+      : freeAgents === null
       ? "no-format"
       : "ok";
 
@@ -772,6 +787,7 @@ export async function loadLineupView(
     idpEnabled: idpReads.idpEnabled,
     weekStatus: phase,
     chopped,
+    eliminatedWeek: outWeek,
     bestBall,
     chop,
     // THE REPORT, AND ONLY ON A SETTLED WEEK.

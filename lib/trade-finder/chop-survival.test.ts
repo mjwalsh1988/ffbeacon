@@ -73,3 +73,17 @@ describe("which mode a league opens on", () => {
     expect(tradeLeagueKindOf("best-ball-redraft", false)).toBe("redraft");
   });
 });
+
+describe("inferStrategy for a team whose games are done", () => {
+  it("opens a dynasty team on Rebuild and says why", () => {
+    expect(inferStrategy("dynasty", "competitor", true)).toEqual({
+      strategy: "value",
+      reason: "Your games are done for this season, so deals are ranked on value.",
+    });
+  });
+
+  it("keeps Compete while the team is still alive, and in a one-season league", () => {
+    expect(inferStrategy("dynasty", "competitor", false).strategy).toBe("contender");
+    expect(inferStrategy("redraft", "competitor", true).strategy).toBe("contender");
+  });
+});

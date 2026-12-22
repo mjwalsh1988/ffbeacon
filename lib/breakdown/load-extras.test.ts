@@ -124,6 +124,31 @@ describe("scoringSettingsForContext feeding projectPlayerWeek", () => {
     expect(projected?.rawPoints).toBe(10);
   });
 
+  it("uses the connected league's map when it is usable", () => {
+    const leagueScoring = { pass_yd: 0.04, pass_td: 4, rec: 0.5, rec_yd: 0.1, rec_td: 6 };
+    expect(scoringSettingsForContext({ ...baseContext, leagueScoring })).toBe(leagueScoring);
+    // Scored by dot product: 4 catches at 0.5 plus 40 yards at 0.1.
+    const projected = projectPlayerWeek({
+      projection: { ...projection, statLine: { rec: 4, rec_yd: 40 } },
+      subject: { position: "WR", injuryStatus: null },
+      accuracy: null,
+      reliability: 1,
+      scoringSettings: scoringSettingsForContext({ ...baseContext, leagueScoring }),
+      defense: new Map(),
+      defenseSeasons: [],
+      week: 1,
+      currentWeek: 1,
+      settings: DEFAULT_POWER_PULSE_SETTINGS,
+    });
+    expect(projected?.rawPoints).toBe(6);
+  });
+
+  it("keeps the format map when no league or an unusable one is given", () => {
+    for (const leagueScoring of [undefined, null, { rec: 0.5 }]) {
+      expect(scoringSettingsForContext({ ...baseContext, leagueScoring })).toEqual({ rec: 1 });
+    }
+  });
+
   it("never accidentally falls to pts_std for a PPR reader", () => {
     const projected = projectWr(baseContext);
     expect(projected?.rawPoints).not.toBe(projection.std);

@@ -47,7 +47,7 @@ export const LEAGUE_PULSE_FAQ: FaqAccordionItem[] = [
   {
     question: "Why does a league say my team has no standing yet?",
     answer:
-      "The team status and the rankings are calculated the first time a league is opened, because calculating them for leagues nobody looks at would be wasted work. Open it once, or press Sync on the row, and it fills in.",
+      "The team status and the rankings are calculated the first time a league is opened, because calculating them for leagues nobody looks at would be wasted work. Open it once, or press Sync on the row, and it fills in. A finished season or a chopped team has no games left to project, and the row says so. A league we have synced but not calculated says Not calculated yet and keeps its Sync button.",
   },
   {
     question: "Does it work for ESPN or Yahoo leagues?",
@@ -107,7 +107,7 @@ export function WrittenSections() {
         {
           icon: RefreshCw,
           title: "Fresh, without hammering Sleeper",
-          body: "A league is refreshed from Sleeper when you open it and then held for a while, so a reload is instant. Commissioners get a refresh button for the moment a trade goes through.",
+          body: "A league is refreshed from Sleeper when you open it and then held for a while, so a reload is instant. Anyone can press Refresh from Sleeper on a league page when a trade has just gone through.",
           tone: "cyan",
         },
       ]}

@@ -30,6 +30,10 @@ export type BookmarkTarget = {
   busy: boolean;
   /** The last outcome, for a polite live region. */
   message: string;
+  /** True when `message` is a failure, which the control also shows on screen. */
+  failed: boolean;
+  /** Take a shown failure down again. A success message is left alone. */
+  dismissFailure: () => void;
   /** Fetch the list on the first sign of intent, when there is none. */
   warm: () => void;
   toggle: () => Promise<void>;
@@ -49,6 +53,7 @@ export function useBookmarkTarget({
   const { bookmarks, loaded, ensureLoaded } = useBookmarks(initial);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [failed, setFailed] = useState(false);
 
   const saved = loaded && isBookmarked(bookmarks, path);
   const existing = saved ? bookmarks.find((b) => b.path === path) : undefined;
@@ -61,6 +66,7 @@ export function useBookmarkTarget({
     if (busy) return;
     setBusy(true);
     setMessage("");
+    setFailed(false);
     try {
       const result =
         existing !== undefined
@@ -81,13 +87,21 @@ export function useBookmarkTarget({
         );
       } else {
         setMessage(result.error);
+        setFailed(true);
       }
     } catch {
       setMessage("Could not reach the server. Please try again.");
+      setFailed(true);
     } finally {
       setBusy(false);
     }
   }, [busy, existing, label, path]);
 
-  return { saved, loaded, busy, message, warm, toggle };
+  const dismissFailure = useCallback(() => {
+    if (!failed) return;
+    setFailed(false);
+    setMessage("");
+  }, [failed]);
+
+  return { saved, loaded, busy, message, failed, dismissFailure, warm, toggle };
 }

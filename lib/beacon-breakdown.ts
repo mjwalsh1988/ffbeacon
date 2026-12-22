@@ -70,6 +70,7 @@ import type {
   Takeaway,
 } from "@/lib/breakdown/types";
 import { loadBreakdownExtras, type ExtrasSubject } from "@/lib/breakdown/load-extras";
+import type { ScoringSettings } from "@/lib/league-scoring";
 import {
   DEFAULT_POWER_PULSE_SETTINGS,
   type PowerPulseSettings,
@@ -559,6 +560,8 @@ export type LoadBreakdownGroupParams = {
    * code defaults apply.
    */
   pulseSettings?: PowerPulseSettings;
+  /** A connected league's scoring_settings, which scores the weekly projections. */
+  leagueScoring?: ScoringSettings | null;
 };
 
 /** Everything the background tabs need for a group of two to eight players. */
@@ -626,6 +629,7 @@ export async function loadBreakdown(
       isDynasty: context.isDynasty,
       isSuperflex: context.isSuperflex,
       tePremiumPerReception,
+      leagueScoring: params.leagueScoring,
     },
     params.pulseSettings ?? DEFAULT_POWER_PULSE_SETTINGS,
   );
