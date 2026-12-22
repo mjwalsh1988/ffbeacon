@@ -19000,3 +19000,13 @@ CK-T259 | completed | Cockpit Stage 2B: the trade calculator line in the league 
      | files: components/cockpit/league-bar.tsx (one condition), league-bar.test.tsx (one new case, and the layout stub gained the oneBuilder key).
      | behavior: the page still passes tradeLine, as the mounts test pins; the bar drops the line when oneBuilder is on. Off: unchanged.
      | verified: components/cockpit tests pass.
+CK-T258 | completed | Cockpit Stage 2B: parity and matrix, switch off and on
+     | parity off: PASS. Open rows identical to baseline (L1 34.1, L2 36.2, L3 27.7); league values, totals, call and grade identical; lineup points moved by 0.1. No username box, picker or report disclosure; 0 Sleeper requests on load.
+     | parity on: PASS. Open rows with ?league=none identical; league rows as with the switch off; "Full Signal Check report" closed by default, margin equal to the grade.
+     | calculator league mode: verdicts equal the Trade Ideas grade for all three (L3 needed ?username= for another team, the viewer's is chopped); full analysis link builds the same trade. FAIL: the "No league, build without a league" link changes nothing when clicked, signed in and signed out (the data request returns 200, the address and page stay).
+     | signed-out flow: username, league list, Use this league, result, "Free account needed" with two /login?next= same-site build links: PASS. No real sign-in round trip: /login while signed in shows the form; opening the next address directly builds the trade.
+     | sleeper counts: calculator load signed out 0, ?league= 0, signed in 0, run in league mode 0, username lookup 2, Use this league 14 (a league not synced before).
+     | layout: calculator screens no sideways scroll at 360 to 1440, night and day, one h1, no skipped levels, no unnamed controls (checked by script, not read_page). Trade Ideas build mode overflows by 172 px at 360 and 142 px at 390, with the disclosure open or closed ("Take this trade" block in components/trade-ideas/trade-outcome.tsx, unchanged this stage; not measured with the switch off). Keyboard focus after Remove and after a run: PASS.
+     | rows deleted: none needed, no signal_check_analyses row was created and preferences are unchanged.
+     | local edit: lib/site-layout/settings.ts forced cockpit.oneBuilder true for this run only, then reverted with git checkout. The database switch was not touched. .next still holds that build.
+     | not verified: share link and import with the switch on, open-builder keyboard Remove, a screen reader pass.
