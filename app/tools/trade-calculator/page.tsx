@@ -13,7 +13,8 @@ import { isSignedIn, loadSavedSleeperHandle } from "@/lib/sleeper-handle/resolve
 import { loadOfferState, publicOffer } from "@/lib/commerce/offer";
 import { serializeJsonLd, webApplicationJsonLd } from "@/lib/json-ld";
 import type { FormatOption } from "./signal-check-builder";
-import { SignalCheckWorkspace } from "./signal-check-workspace";
+import { openWorkspaceFor } from "@/components/trade-builder/choose-trade-builder";
+import { loadSiteLayout } from "@/lib/site-layout/settings";
 import { WrittenSections, buildTradeCalculatorFaq } from "./written-sections";
 import { DiscordCtaSection } from "@/components/discord-cta-section";
 import { MemberHeroCta } from "@/components/member-hero-cta";
@@ -136,6 +137,7 @@ export default async function SignalCheckPage({
   // Confirmed Discord members skip the invite: the hero button scrolls to the
   // builder and the bottom CTA points them at the rest of the toolkit.
   const isMember = await isDiscordMember();
+  const Workspace = openWorkspaceFor((await loadSiteLayout()).cockpit.oneBuilder);
 
   // The FAQPage block mirrors the written FAQ verbatim, built from the same
   // buildTradeCalculatorFaq(settings) the visible section renders, so the
@@ -220,7 +222,7 @@ export default async function SignalCheckPage({
                 readerSourceName={readerSourceName}
                 className="mb-6"
               />
-              <SignalCheckWorkspace
+              <Workspace
                 formats={formats}
                 minLength={settings.autocompleteMinLength}
                 initialFormatSlug={initialFormatSlug}
