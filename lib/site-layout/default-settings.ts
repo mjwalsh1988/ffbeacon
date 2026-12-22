@@ -225,14 +225,20 @@ export type SiteLayoutSettings = {
   /**
    * The cockpit switches (docs/cockpit/cockpit-build-spec.md, D10). Each stage
    * of the cockpit ships dark behind one of these and an admin turns it on at
-   * /admin/site-layout. All four default to off, and a stored row written
+   * /admin/site-layout. All five default to off, and a stored row written
    * before a switch existed reads it as off.
    */
   cockpit: CockpitSwitches;
 };
 
 /** The cockpit switches by key, so the form and the parser share one list. */
-export const COCKPIT_SWITCH_KEYS = ["memberHome", "leagueJobs", "draftTab", "oneBuilder"] as const;
+export const COCKPIT_SWITCH_KEYS = [
+  "memberHome",
+  "leagueJobs",
+  "draftTab",
+  "oneBuilder",
+  "attentionList",
+] as const;
 
 export type CockpitSwitchKey = (typeof COCKPIT_SWITCH_KEYS)[number];
 
@@ -255,6 +261,10 @@ export const COCKPIT_SWITCH_LABELS: Record<CockpitSwitchKey, { label: string; no
   oneBuilder: {
     label: "One trade builder",
     note: "The trade calculator and the Trade Ideas build mode use the shared builder. Off: both pages are what they were before.",
+  },
+  attentionList: {
+    label: "Attention list",
+    note: "The member home shows a Needs your attention list above the leagues. It has no effect while Member home is off.",
   },
 };
 
@@ -290,7 +300,13 @@ export const DEFAULT_SITE_LAYOUT: SiteLayoutSettings = {
       { href: "/tools/free-agent-finder", width: 1, badge: null, highlight: null },
     ],
   },
-  cockpit: { memberHome: false, leagueJobs: false, draftTab: false, oneBuilder: false },
+  cockpit: {
+    memberHome: false,
+    leagueJobs: false,
+    draftTab: false,
+    oneBuilder: false,
+    attentionList: false,
+  },
 };
 
 /** A card for a tool the stored row has never heard of: plain, one column. */

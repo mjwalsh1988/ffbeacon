@@ -79,10 +79,18 @@ const LAYOUT_2026_09_14 = {
  *   2026-12-20: the three cockpit switches (cockpit build spec, CK-T002), all
  *   off. A stored row that predates them reads as all off through
  *   mergeSiteLayout, so no migration rewrites the row.
+ *
+ *   2026-12-22: the attention list switch (CK-T402), off, read the same way.
  */
 const LAYOUT_TODAY = {
   ...LAYOUT_2026_09_14,
-  cockpit: { memberHome: false, leagueJobs: false, draftTab: false, oneBuilder: false },
+  cockpit: {
+    memberHome: false,
+    leagueJobs: false,
+    draftTab: false,
+    oneBuilder: false,
+    attentionList: false,
+  },
   toolsPage: { toolOrder: SHIPPED_ORDER },
   homepage: {
     // Team Blueprint plan 20.2: the homepage strip, on by default.
@@ -322,6 +330,7 @@ describe("cockpit switches", () => {
       leagueJobs: false,
       draftTab: false,
       oneBuilder: false,
+      attentionList: false,
     });
   });
 
@@ -331,6 +340,7 @@ describe("cockpit switches", () => {
       leagueJobs: false,
       draftTab: false,
       oneBuilder: false,
+      attentionList: false,
     });
     expect(mergeSiteLayout({ homepage: { cards: [] } }).cockpit).toEqual(
       DEFAULT_SITE_LAYOUT.cockpit,
@@ -343,12 +353,14 @@ describe("cockpit switches", () => {
       leagueJobs: false,
       draftTab: false,
       oneBuilder: false,
+      attentionList: false,
     });
     expect(mergeSiteLayout({ cockpit: { draftTab: true, leagueJobs: true } }).cockpit).toEqual({
       memberHome: false,
       leagueJobs: true,
       draftTab: true,
       oneBuilder: false,
+      attentionList: false,
     });
   });
 
@@ -363,7 +375,13 @@ describe("cockpit switches", () => {
 
   it("pass the strict validation on and off", () => {
     const on = clone(DEFAULT_SITE_LAYOUT);
-    on.cockpit = { memberHome: true, leagueJobs: true, draftTab: true, oneBuilder: true };
+    on.cockpit = {
+      memberHome: true,
+      leagueJobs: true,
+      draftTab: true,
+      oneBuilder: true,
+      attentionList: true,
+    };
     expect(validateSiteLayout(on)).toEqual({ ok: true, settings: on });
     expect(validateSiteLayout(clone(DEFAULT_SITE_LAYOUT)).ok).toBe(true);
   });
@@ -388,7 +406,7 @@ describe("cockpit switches", () => {
     if (!notBooleanResult.ok) expect(notBooleanResult.error).toMatch(/^Cockpit switches:/);
 
     const extra = clone(DEFAULT_SITE_LAYOUT) as unknown as { cockpit: Record<string, unknown> };
-    extra.cockpit.attentionList = true;
+    extra.cockpit.notASwitch = true;
     const extraResult = validateSiteLayout(extra);
     expect(extraResult.ok).toBe(false);
     if (!extraResult.ok) expect(extraResult.error).toMatch(/^Cockpit switches:/);
@@ -419,6 +437,45 @@ describe("the one trade builder switch", () => {
     const notBoolean = clone(DEFAULT_SITE_LAYOUT) as unknown as { cockpit: Record<string, unknown> };
     notBoolean.cockpit.oneBuilder = "true";
     const result = validateSiteLayout(notBoolean);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toMatch(/^Cockpit switches:/);
+  });
+});
+
+describe("the attention list switch", () => {
+  it("is off in the defaults", () => {
+    expect(DEFAULT_SITE_LAYOUT.cockpit.attentionList).toBe(false);
+  });
+
+  it("keeps a stored on through the merge and the strict validation", () => {
+    expect(mergeSiteLayout({ cockpit: { attentionList: true } }).cockpit.attentionList).toBe(true);
+    const on = clone(DEFAULT_SITE_LAYOUT);
+    on.cockpit.attentionList = true;
+    expect(validateSiteLayout(on)).toEqual({ ok: true, settings: on });
+  });
+
+  it("reads as off for a cached object holding only the four older switches", () => {
+    const old = {
+      cockpit: { memberHome: true, leagueJobs: true, draftTab: true, oneBuilder: true },
+    };
+    expect(mergeSiteLayout(old).cockpit.attentionList).toBe(false);
+  });
+
+  it("turns nothing on, and is refused on save, when not a boolean", () => {
+    for (const bad of ["true", 1, null, {}, []]) {
+      expect(mergeSiteLayout({ cockpit: { attentionList: bad } }).cockpit.attentionList).toBe(false);
+    }
+    const notBoolean = clone(DEFAULT_SITE_LAYOUT) as unknown as { cockpit: Record<string, unknown> };
+    notBoolean.cockpit.attentionList = "true";
+    const result = validateSiteLayout(notBoolean);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toMatch(/^Cockpit switches:/);
+  });
+
+  it("is refused on save when missing", () => {
+    const oneShort = clone(DEFAULT_SITE_LAYOUT) as unknown as { cockpit: Record<string, unknown> };
+    delete oneShort.cockpit.attentionList;
+    const result = validateSiteLayout(oneShort);
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error).toMatch(/^Cockpit switches:/);
   });

@@ -114,7 +114,7 @@ export const loadSiteLayout = cache(async (): Promise<SiteLayoutSettings> => {
     // failed for every reader). Two guards: the key carries a shape version,
     // so a deployment that adds a key starts from a fresh read, and whatever
     // comes back is merged over the defaults again before any page sees it.
-    const cached = await unstable_cache(fetchStoredLayout, ["site-layout", "shape-3"], {
+    const cached = await unstable_cache(fetchStoredLayout, ["site-layout", "shape-4"], {
       revalidate: 300,
       tags: [SITE_LAYOUT_CACHE_TAG],
     })();
