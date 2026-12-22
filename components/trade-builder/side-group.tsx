@@ -1,0 +1,107 @@
+import type { ReactNode } from "react";
+
+export type SideTone = "ink" | "violet";
+
+/**
+ * Per-side ink. Color is never the only cue: each side keeps its heading.
+ */
+const TONE_CLASS: Record<SideTone, string> = {
+  ink: "text-ink",
+  violet: "text-violet-ink",
+};
+
+export interface SideGroupProps {
+  /** Unique on the page. The section is labeled by the heading with this id. */
+  headingId: string;
+  /** The side's name, such as "Side A" or "You send". */
+  heading: string;
+  tone: SideTone;
+  /** Decorative mark before the heading, a letter or an icon. Hidden from
+   * assistive technology, so it must repeat something the heading says. */
+  marker?: ReactNode;
+  /** Which half this is. The second one carries the dividing rule. */
+  placement: "first" | "second";
+  /** Such as "2 assets". */
+  count?: string;
+  /** What fills the side: a search box, a team select, a team name. */
+  controls?: ReactNode;
+  /** Accessible name of the asset list. */
+  listLabel: string;
+  /** Shown in place of the rows when `isEmpty`. */
+  emptyText: string;
+  isEmpty: boolean;
+  /** AssetRow elements. Each renders its own list item. */
+  children?: ReactNode;
+  /** Left out or null when there is no total to show. */
+  total?: { label: string; value: string } | null;
+  /** Anything below the total, such as add buttons or a note on a full side. */
+  footer?: ReactNode;
+}
+
+/**
+ * One side of a trade: a real section with a real heading, so the two halves
+ * are two places a screen reader user can jump between.
+ *
+ * Put the pair in a `flex flex-col lg:flex-row` container.
+ */
+export function SideGroup({
+  headingId,
+  heading,
+  tone,
+  marker,
+  placement,
+  count,
+  controls,
+  listLabel,
+  emptyText,
+  isEmpty,
+  children,
+  total,
+  footer,
+}: SideGroupProps) {
+  return (
+    <section
+      aria-labelledby={headingId}
+      className={`min-w-0 flex-1 py-6 ${
+        placement === "second"
+          ? "border-t border-line-soft lg:border-l lg:border-t-0 lg:pl-8"
+          : "lg:pr-8"
+      }`}
+    >
+      <div className="flex items-baseline justify-between gap-2">
+        <h3
+          id={headingId}
+          className={`ss-display flex items-center gap-2 text-[22px] sm:text-[24px] ${TONE_CLASS[tone]}`}
+        >
+          {marker && (
+            <span
+              aria-hidden="true"
+              className="flex h-7 w-7 shrink-0 items-center justify-center border border-current text-[18px]"
+            >
+              {marker}
+            </span>
+          )}
+          {heading}
+        </h3>
+        {count && <span className="ss-label text-ink-muted">{count}</span>}
+      </div>
+
+      {controls && <div className="mt-3">{controls}</div>}
+
+      <ul role="list" aria-label={listLabel} className="mt-3">
+        {isEmpty ? <li className="py-4 text-sm text-ink-muted">{emptyText}</li> : children}
+      </ul>
+
+      {total && (
+        <div className="mt-4 flex items-end justify-between gap-3">
+          <span className="ss-label text-ink-muted">{total.label}</span>
+          <span className={`ss-display text-[56px] sm:text-[88px] ${TONE_CLASS[tone]}`}>
+            {total.value}
+          </span>
+        </div>
+      )}
+
+      {footer && <div className="mt-4">{footer}</div>}
+    </section>
+  );
+}
