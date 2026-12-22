@@ -2204,6 +2204,42 @@ what was done, and whether the owner has seen it.
   Also noted: the comment at 586 saying the tool "starts at connect" is stale,
   and `useStepScroll` skips the first render (`lib/use-step-scroll.ts` 68), so
   an embedded room does not move focus on mount.
+- 2026-12-21, Stage 3, CK-T302, found: the leagues lookup route treats a
+  failed Sleeper leagues request as an empty list. Pinned as is by the
+  characterization tests, not changed in this stage, reported to the owner.
+- 2026-12-21, Stage 3, CK-T303 and CK-T305, deviation: the room's eight views
+  are shown by a "Draft views" nav of links on the Draft page itself, driven
+  by `?view=` and `history.pushState`, not through the shell's section row,
+  because the views were state-only buttons and Part 11 requires links. The
+  shell's own section row stays hidden for the Draft job (one section).
+- 2026-12-21, Stage 3, CK-T305 and D8: the Draft page resolves the league
+  context on FF Beacon values, because the draft room always prices on FF
+  Beacon. Measured on 62 stored leagues (58 waiting or drafting plus four of
+  the owner's): the room's detector and `resolveLeagueContext` agree on all 62
+  on FF Beacon values; on another reader source the labels would differ (KTC
+  6, FantasyCalc 32, DynastyProcess 49). Effect: a reader on another source
+  can see a different format label on the Draft page than on the league's
+  other pages. Reported to the owner.
+- 2026-12-21, Stage 3, CK-T305 and CK-T306, guard-adjacent edit outside Part
+  14: `lib/league-masthead.test.ts` page count raised from fourteen to fifteen
+  in its own commit, the same step Stage 2 took for Waivers. It extends the
+  masthead rules to the Draft page. The owner had not approved it beforehand;
+  it is in the stage report for them to accept or revert.
+- 2026-12-21, Stage 3, CK-T306: "no week has been played" is read from
+  `settings.last_scored_leg`, not `settings.leg`, because stored pre_draft
+  leagues already carry leg 1 to 3.
+- 2026-12-21, Stage 3, CK-T306: with the switches off the signed-out notice's
+  stored league read selects three more columns of the same row (status,
+  draft_id, last_scored_leg). No output changes.
+- 2026-12-21, Stage 3, D4: `defaultJobFor` returns Draft for a waiting or
+  drafting league only when given the draft job state. The in-league switcher
+  still opens such a league on League, because fixing it needs
+  `lib/league-links.ts`.
+- 2026-12-21, Stage 3, CK-T309: the spec's copy check found site-wide "no
+  signup" lines beyond the places it names (home page, tools page, page OG
+  images, About, Contact, Would You Rather). They were left unchanged and put
+  to the owner. Also: a signed-out saved-handle lookup keeps its older 401
+  message, which runs before validation as it did.
 
 ---
 

@@ -19055,3 +19055,60 @@ CK-T301 | completed | Cockpit Stage 3: read on-the-clock-client.tsx end to end a
      | files: none edited. Read app/tools/on-the-clock/on-the-clock-client.tsx in full.
      | result: every Part 2.5 item confirmed, one detail differs (the auto-run). Seven findings shape CK-T303 to CK-T305. See the Part 16 entry of this task.
      | verified: a read only, nothing run.
+
+CK-T302 | completed | Cockpit Stage 3: the On The Clock league card mapping moves to lib/on-the-clock/league-card.ts (M9)
+     | files: lib/on-the-clock/league-card.ts and league-card.test.ts, app/api/on-the-clock/leagues/route.ts and league-card-characterization.test.ts. Commits ebf752c (tests first) and f2589ae (extraction).
+     | behavior: buildLeagueCard(league, formatCandidates) returns a card or null, stageOf is exported; the route diff is 6 lines added and 39 removed. No output change.
+     | tests: 23 characterization tests drive the real GET handler (card per league type, closest format, every status, no usable draft_id left out, per-stage cap and order, userId, error bodies, rate limit buckets 40 per 60 s per IP and 10 s per IP and username, order validate, switch, claims, Sleeper), unchanged after the extraction; 11 helper tests.
+     | found, left as is: a failed Sleeper leagues request is not kept apart from an empty list (200 with no leagues); the tests pin today's behavior.
+     | verified: on-the-clock tests 40 files and 492 tests, typecheck, eslint.
+
+CK-T303 | completed | Cockpit Stage 3: the draft room can run without its own rail and take its view from a parent
+     | files: app/tools/on-the-clock/room-views.ts and room-views.test.ts (ids, labels, default, parseRoomView), on-the-clock-client.tsx and on-the-clock-client.test.tsx. Commit c62b9ab.
+     | behavior: props rail "own" or "none", controlledView, onSelectView. With rail none there is no dead control: railInSheet drives the Quick info panels and the phone view switcher has its own sheet. The standalone tool is unchanged.
+     | tests: in the two test files above.
+     | not verified: a browser.
+
+CK-T304 | completed | Cockpit Stage 3: the draft room opens straight into one league's draft from entry props
+     | files: app/tools/on-the-clock/on-the-clock-client.tsx and its test, command-header.tsx, back-to-overview-link.tsx, room-entry.ts and room-entry.test.ts. Commit 28e7e51.
+     | behavior: props initialLeague, initialUserId, backHref, nullable masthead; CommandHeader gained backHref and ownsPageTitle. First render is the loading branch, selectLeague runs once behind a ref guard, the saved-handle auto-run and leagues lookup never run, back controls are a "Back to league overview" link, the room header has no h1 and no repeated league name. One deviation: opening from initialLeague does not reset the view to pick, so a link to a view survives.
+     | tests: 35 in the folder, 29 new. Props-absent check: old and new client side by side in the test DOM (guest, league list, room, eight views, back, loading, error, phone): markup, focus and analytics identical with generated ids normalized, heavy panels stubbed.
+     | not verified: a browser, realtime, a live draft.
+     | known, left: the one-time player pool dialog still opens by itself on a first visit; the room does not move focus when it opens embedded.
+
+CK-T305 | completed | Cockpit Stage 3: the locked route app/leagues/[league_id]/draft behind cockpit.draftTab
+     | files: draft/page.tsx, draft-room.tsx, draft-view-href.ts and tests, app/tools/on-the-clock/load-room-props.ts and feature-off-notice.tsx (moved line for line from the tool page), components/league-shell/league-shell.tsx, lib/league-locked-pages.ts, lib/league-view-gate.test.ts. Commit 7a3127c.
+     | behavior: order is params, switch off is notFound, refuseLeagueView with lockedLeaguePage("draft"), lockedLeagueMetadata before any sync. On The Clock off shows the shared off notice; no draft_id shows "No draft is scheduled for this league"; otherwise the room through next/dynamic with the "Draft views" nav of eight links (?view=, changed with history.pushState).
+     | behavior, continued: the reader's team comes from the saved handle only; the masthead format is resolved on FF Beacon values, the source the room uses.
+     | tests: G1 draft entry in the locked pages; league-view-gate counts 14 to 15 pages and 10 to 11 locked.
+     | verified: 18 files and 168 tests, typecheck, full lint, build.
+
+CK-T306 | completed | Cockpit Stage 3: the Draft job, with a Draft recap link under League once a week is played
+     | files: components/league-shell/draft-job.ts, read-draft-job.ts, jobs.ts and the shell, nav and reader files, lib/league-reader.ts, lib/league-locked-pages.ts, lib/league-masthead.ts. Commits f7fe1f2 (tests only, jobs-characterization.test.tsx, unchanged after) and b52447f.
+     | behavior: none when either switch is off or there is no draft_id; job (last in the order) when pre_draft or drafting, or the draft is done and no week is scored (settings.last_scored_leg is not a whole number of 1 or more, status neither post_season nor complete; settings.leg is not used, stored pre_draft leagues carry leg 1 to 3); otherwise recap, "Draft recap" at the end of the League job's sections. The unlistedSection prop from CK-T305 is gone.
+     | cost: one On The Clock settings row, held 60 s, only with both cockpit switches on and a draft_id present; no Sleeper call. The signed-out notice's stored league read now also selects status, draft_id and last_scored_leg, switches off too.
+     | tests: draft-job.test.ts, draft-job-readers.test.tsx, jobs-characterization.test.tsx.
+     | known: on a phone the Draft item appears after hydration.
+
+CK-T307 | completed | Cockpit Stage 3: the pre-draft notice links to the league's draft room
+     | files: components/power-pulse/pre-draft-notice.tsx and its test, components/league-shell/draft-room-href.ts, app/leagues/[league_id]/page.tsx and power-pulse/page.tsx. Commit 693e2d3.
+     | behavior: "Open the draft room" and, for a drafting league, "Drafting now", only when the pages pass the Draft href (draft job state is job). Without it the output is today's.
+     | known: the notice still only appears when a waiting league has no rosters or schedule.
+
+CK-T308 | completed | Cockpit Stage 3: after a draft ends inside a league the link onward goes to My team
+     | files: app/leagues/[league_id]/draft/page.tsx, app/tools/on-the-clock/draft-complete.tsx and its test, on-the-clock-client.tsx. Commit 36e953c.
+     | behavior: the link reads "Go to my team" and goes to the My team job's landing page (/leagues/[id]/blueprint, from the job table). Standalone DraftComplete unchanged.
+     | tests: draft-complete.test.tsx.
+
+CK-T309 | completed | Cockpit Stage 3: On The Clock requires sign in (D11)
+     | files: nine routes under app/api/on-the-clock (leagues, draft, draft/sync, draft/snapshot, board, player-brief, pulse, transactions, report-format), app/tools/on-the-clock/actions.ts, page.tsx, sign-in-notice.tsx, written-sections.tsx, lib/llms/context.ts and llms-full-txt.ts, tests. Commit 7cb3bd2.
+     | behavior: a signed-out caller gets 401 "Sign in to use On The Clock." and analyzeDraftTrade returns ok false with that message. The check is leagueReaderSignedIn (lib/league-reader.ts), after input validation and before any rate limit claim, settings read, Sleeper or database work.
+     | behavior, continued: the tool page shows a guest "Free account needed" in place of the connect step, with a return path that keeps a valid ?username=, and does not mount the client. FAQ answer and two lib/llms lines corrected.
+     | not changed, waiting for the owner: site-wide "no signup" lines on the home page, tools page, page OG images, About, Contact and Would You Rather.
+     | tests: no existing expectation changed; five routes and the action got their first test files.
+     | verified: 20 files and 204 tests, typecheck.
+
+CK Stage 3, in-stage additions (2026-12-21)
+     | D4 landing (f60df3d): defaultJobFor takes the draft job state and returns Draft for a waiting or drafting league when the Draft job shows; the member home league list passes it with one settings read for the whole list.
+     | the in-league switcher does not, because its entries carry no draft_id and the fix is in lib/league-links.ts.
+     | lib/league-masthead.test.ts counts fifteen pages (own commit, 72be9d4).
