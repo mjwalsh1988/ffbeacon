@@ -2240,6 +2240,48 @@ what was done, and whether the owner has seen it.
   images, About, Contact, Would You Rather). They were left unchanged and put
   to the owner. Also: a signed-out saved-handle lookup keeps its older 401
   message, which runs before validation as it did.
+- 2026-12-21, Stage 3 review pass, found: the sign-in rule of CK-T309 covered
+  the routes only. Three On The Clock tables still had a public SELECT policy,
+  so a signed-out caller could read finished draft grades, boards, league
+  users and rosters straight from the database API. Migration 0390 makes
+  `on_the_clock_draft_cache`, `on_the_clock_draft_snapshots` and
+  `on_the_clock_pick_snapshots` service role only (applied to production; every
+  app read already used the service role client). `on_the_clock_pick_cache`
+  keeps its public SELECT, because the room's Realtime subscription reads it
+  with the browser client and guests use the live site until this stage is
+  pushed. Narrowing it to signed-in readers is a follow-up for after the push.
+- 2026-12-21, Stage 3 review pass, found: the room client was never written
+  for a 401. A member whose session ended inside an open room saw one quiet
+  sentence, no sign-in link, a board that looked live and endless retries. Now
+  a 401 is its own code, the room says once that picks have stopped, shows a
+  sign-in link that opens in a new tab (a same-tab sign in would lose a trade
+  being built), stops auto-refresh, keeps what is on screen, and recovers by
+  itself. The standalone tool gained `league` and `view` address parameters so
+  sign-in returns to the same room.
+- 2026-12-21, Stage 3 review pass, deviation from CK-T305: on a `?username=`
+  link, a reader with a saved handle is that account for everything the room
+  calls theirs (team, My team link, room username). Before, the room showed
+  their team and the links carried the other handle.
+- 2026-12-21, Stage 3 review pass: the embedded nav is named "Draft room
+  views" and its trades view is "Draft trades", because the page already has a
+  "Trades" job link and the phone sheet already has a "Draft views" nav. The
+  standalone tool keeps "Trades".
+- 2026-12-21, Stage 3 review pass, tried and reverted: marking no phone tab
+  current on the Draft address before the menu rows register. The CK-T306
+  characterization test pins League there and is right: for a recap league and
+  for a refused reader nothing ever registers.
+- 2026-12-21, Stage 3 review pass, pre-existing and fixed because Stage 3
+  widened their reach: a failed On The Clock settings read was cached for 60
+  seconds as "switched off" (it now hides the Draft job on every league page);
+  the unhinted Sleeper lookup of a cold draft was not counted against the
+  per-IP budget; a failed format read looked like "no format" on the Draft
+  page (new `ffbeaconFormatCandidatesOrNull`; the older function is unchanged
+  for its five other callers).
+- 2026-12-21, Stage 3 review pass, left for the owner: the saved-handle check
+  ahead of season validation in the leagues route (pinned by characterization
+  tests), locked page metadata syncing a league for a refused account (the
+  same on Waivers), and `next/dynamic` against a static import for the room
+  (needs `npm run measure:bundle` both ways).
 
 ---
 
