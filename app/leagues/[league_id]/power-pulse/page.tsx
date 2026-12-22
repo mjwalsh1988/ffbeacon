@@ -27,6 +27,8 @@ import { ProjectedChampion } from "@/components/power-pulse/projected-champion";
 import { PositionalWarSection } from "@/components/league-war/positional-war-section";
 import { HowPowerPulseWorks } from "@/components/power-pulse/how-power-pulse-works";
 import { PreDraftNotice } from "@/components/power-pulse/pre-draft-notice";
+import { readDraftRoomHref } from "@/components/league-shell/draft-room-href";
+import type { DraftJobLeague } from "@/components/league-shell/draft-job";
 import { loadPowerPulseSettings } from "@/lib/power-pulse/settings";
 import { DEFAULT_PLAYOFF_TEAMS } from "@/lib/power-pulse/playoff-defaults";
 import { loadLeagueReadiness } from "@/lib/league-readiness";
@@ -309,6 +311,7 @@ export default async function LeaguePowerPulsePage({
                 : []
             }
             scoringSettings={(league.scoring_settings ?? {}) as ScoringSettings}
+            draftLeague={mastheadProps.draftLeague}
           />
         </Suspense>
       </>
@@ -393,7 +396,9 @@ async function PowerPulseBody({
   teamCount,
   rosterPositions,
   scoringSettings,
+  draftLeague,
 }: {
+  draftLeague: DraftJobLeague | undefined;
   leagueRowId: string;
   sleeperLeagueId: string;
   leagueName: string;
@@ -454,6 +459,9 @@ async function PowerPulseBody({
         ownerAvatarId: t.ownerAvatarId,
       }))
     : [];
+  const draftRoomHref = readiness.preDraft
+    ? await readDraftRoomHref(sleeperLeagueId, draftLeague, linkUsername)
+    : null;
 
   return (
     <>
@@ -463,6 +471,7 @@ async function PowerPulseBody({
             readiness={readiness}
             teams={preDraftTeams}
             season={seasonLabel}
+            draftRoomHref={draftRoomHref}
           />
         </div>
       ) : !view ? (

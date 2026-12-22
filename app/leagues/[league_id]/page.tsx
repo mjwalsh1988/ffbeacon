@@ -30,6 +30,8 @@ import { PulseLeaders } from "@/components/power-pulse/pulse-leaders";
 import { loadLeagueReadiness, type LeagueReadiness } from "@/lib/league-readiness";
 import type { TeamStatus } from "@/lib/league-team-status";
 import { PreDraftNotice } from "@/components/power-pulse/pre-draft-notice";
+import { readDraftRoomHref } from "@/components/league-shell/draft-room-href";
+import type { DraftJobLeague } from "@/components/league-shell/draft-job";
 import { type SleeperLeague } from "@/lib/sleeper";
 import { loadLeagueHeaderActions } from "@/lib/league-header-data";
 import { TeamFilter } from "@/components/team-filter";
@@ -499,6 +501,7 @@ export default async function LeagueDeepViewPage({
                 sourceSlug={sourceSlug}
                 formatDisplay={formatDisplay}
                 sourceDisplay={sourceDisplay}
+                draftLeague={mastheadProps.draftLeague}
                 leagueSeason={league.season != null ? String(league.season) : null}
                 leagueStatus={league.status ?? null}
                 linkUsername={linkUsername}
@@ -693,6 +696,7 @@ export default async function LeagueDeepViewPage({
             isDynasty={isDynasty}
             resynced={!pulseResult.cached}
             signedIn={signedIn}
+            draftLeague={mastheadProps.draftLeague}
           />
         </Suspense>
       )}
@@ -1152,7 +1156,9 @@ async function TeamsPanel({
   isDynasty,
   resynced,
   signedIn,
+  draftLeague,
 }: {
+  draftLeague: DraftJobLeague | undefined;
   /** False for a signed-out reader, who gets rosters with no values. */
   signedIn: boolean;
   leagueRowId: string;
@@ -1232,6 +1238,10 @@ async function TeamsPanel({
     if (t.status) statusByRoster[t.rosterRowId] = t.status;
   }
 
+  const draftRoomHref = readiness.preDraft
+    ? await readDraftRoomHref(sleeperLeagueId, draftLeague, linkUsername)
+    : null;
+
   return (
     <section aria-labelledby="teams-heading" className="space-y-4">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
@@ -1251,6 +1261,7 @@ async function TeamsPanel({
           teams={[]}
           season={leagueSeason}
           variant="inline"
+          draftRoomHref={draftRoomHref}
         />
       )}
       {showPicksToggle && (
@@ -1331,7 +1342,9 @@ async function PowerRankingsSection({
   rankMode,
   powerPulseHref,
   resynced,
+  draftLeague,
 }: {
+  draftLeague: DraftJobLeague | undefined;
   leagueRowId: string;
   sleeperLeagueId: string;
   formatSlug: string | null;
@@ -1386,6 +1399,7 @@ async function PowerRankingsSection({
         leagueSeason={leagueSeason}
         leagueStatus={leagueStatus}
         readiness={readiness}
+        draftRoomHref={await readDraftRoomHref(sleeperLeagueId, draftLeague, linkUsername)}
       />
     );
   }
@@ -1680,11 +1694,13 @@ async function PreDraftRoster({
   leagueSeason,
   leagueStatus,
   readiness,
+  draftRoomHref,
 }: {
   leagueRowId: string;
   leagueSeason: string | null;
   leagueStatus: string | null;
   readiness: LeagueReadiness;
+  draftRoomHref: string | null;
 }) {
   const supabase = await createClient();
   const teams = await loadLeagueTeamCards(
@@ -1704,6 +1720,7 @@ async function PreDraftRoster({
         teams={[]}
         season={leagueSeason}
         variant="inline"
+        draftRoomHref={draftRoomHref}
       />
       <Panel
         id="pr"

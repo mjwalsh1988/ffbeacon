@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { CalendarClock } from "lucide-react";
 import { ownerLine } from "@/lib/team-label";
 import { SleeperAvatar } from "@/components/sleeper-avatar";
@@ -29,6 +30,7 @@ export function PreDraftNotice({
   teams,
   season,
   variant = "full",
+  draftRoomHref,
 }: {
   readiness: LeagueReadiness;
   teams: PreDraftTeam[];
@@ -39,8 +41,15 @@ export function PreDraftNotice({
    * still rendered by the caller.
    */
   variant?: "full" | "inline";
+  /**
+   * The league's Draft page. Passed only while the Draft job is showing
+   * (components/league-shell/draft-room-href.ts). Without it there is no link
+   * and no drafting status.
+   */
+  draftRoomHref?: string | null;
 }) {
   const gap = describeReadinessGap(readiness);
+  const drafting = (readiness.status ?? "").toLowerCase() === "drafting";
   const heading =
     variant === "full"
       ? "Power Pulse starts after your draft"
@@ -65,6 +74,9 @@ export function PreDraftNotice({
           <h2 className="ss-display text-[28px] text-ink sm:text-[32px]">
             {heading}
           </h2>
+          {draftRoomHref && drafting && (
+            <p className="mt-3 text-sm font-medium text-ink">Drafting now</p>
+          )}
           <p className="mt-4 max-w-2xl text-sm leading-relaxed text-ink-muted">
             {gap} Power Pulse needs a real lineup and a real schedule, so there
             is nothing to rank yet.
@@ -74,6 +86,16 @@ export function PreDraftNotice({
               ? `Once your ${season ?? ""} draft wraps and the schedule posts, every team gets a score, projected record, and playoff odds.`
               : "The teams below are listed for reference. The order is not a ranking."}
           </p>
+          {draftRoomHref && (
+            <p className="mt-3">
+              <Link
+                href={draftRoomHref}
+                className="ss-link inline-flex min-h-11 min-w-11 items-center"
+              >
+                Open the draft room
+              </Link>
+            </p>
+          )}
         </div>
       </div>
 
