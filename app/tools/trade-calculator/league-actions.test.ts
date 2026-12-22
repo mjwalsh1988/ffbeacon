@@ -97,11 +97,11 @@ describe("runLeagueSignalCheck", () => {
       {
         formatSlug: "dynasty-ppr-sflex",
         sides: {
-          a: [
+          a: [{ kind: "player", playerId: id(2) }],
+          b: [
             { kind: "player", playerId: id(1) },
             { kind: "pick", season: 2027, round: 1, pickPosition: "late", slotEstimated: false },
           ],
-          b: [{ kind: "player", playerId: id(2) }],
         },
       },
       null,
@@ -112,19 +112,44 @@ describe("runLeagueSignalCheck", () => {
       shareId: null,
       shareUrl: null,
       assetMeta: {
-        a: [
+        a: [{ kind: "player", sleeperId: "s2", round: null }],
+        b: [
           { kind: "player", sleeperId: "s1", round: null },
           { kind: "pick", sleeperId: null, round: 1 },
         ],
-        b: [{ kind: "player", sleeperId: "s2", round: null }],
       },
       teamNames: { a: "Alphas", b: "Betas" },
     });
   });
 
+  // Signal Check reads a side as what it receives. Flipped, the verdict names the wrong winner.
+  it("puts what I receive on side A under my name, and what I send on side B", async () => {
+    const stud = { playerId: id(5), sleeperId: "s5", name: "Stud", value: 9000 };
+    const scraps = [6, 7].map(held);
+    league = {
+      format: { slug: "x" },
+      teams: [
+        { rosterId: 1, teamName: "Mine", players: scraps, picks: [] },
+        { rosterId: 2, teamName: "Theirs", players: [stud], picks: [] },
+      ],
+    };
+    const result = await runLeagueSignalCheck({
+      ...TRADE,
+      outgoing: [player(6), player(7)],
+      incoming: [player(5)],
+    });
+    const { sides } = analyzed.mock.calls[0][0];
+    expect(sides.a).toEqual([{ kind: "player", playerId: id(5) }]);
+    expect(sides.b).toEqual([
+      { kind: "player", playerId: id(6) },
+      { kind: "player", playerId: id(7) },
+    ]);
+    expect(result).toMatchObject({ teamNames: { a: "Mine", b: "Theirs" } });
+  });
+
   it("ignores a pick slot in the request", async () => {
     await runLeagueSignalCheck({ ...TRADE, outgoing: [{ ...pick(3), pickPosition: "early" }] });
-    expect(analyzed.mock.calls[0][0].sides.a[0]).toMatchObject({ pickPosition: "late" });
+    expect(analyzed.mock.calls[0][0].sides.b[0]).toMatchObject({ pickPosition: "late" });
   });
 
   it.each([

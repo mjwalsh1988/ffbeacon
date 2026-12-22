@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { TradeResult } from "@/app/tools/trade-calculator/trade-result";
 import type { GradeReport } from "@/lib/trade-finder-grade";
+import { SignalSideKey } from "./signal-side-key";
 
 /**
  * The full Signal Check report behind the short grade in a league evaluation.
@@ -47,9 +48,7 @@ export function LeagueSignalReport({
       <div id={panelId} hidden={!open} className="mt-4">
         {open && (
           <>
-            <p className="mb-4 text-base leading-relaxed text-ink">
-              Side A is what you receive. Side B is what you send to {theirTeamLabel}.
-            </p>
+            <SignalSideKey theirTeamLabel={theirTeamLabel} />
             <TradeResult
               view={view}
               shareUrl={null}

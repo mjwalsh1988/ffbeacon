@@ -128,7 +128,7 @@ describe("CalculatorLeaguePicker", () => {
     await click(byRole("button", "Use this league"));
     await tick();
     expect(useRouter().push).toHaveBeenCalledWith(
-      "/tools/trade-calculator?league=1&username=a%20fan&user=9",
+      "/tools/trade-calculator?league=1&username=a%20fan&user=9&sync=failed",
     );
     expect(queryRole("alert")).toBeNull();
   });

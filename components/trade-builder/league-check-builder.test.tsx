@@ -322,6 +322,25 @@ describe("LeagueCheckBuilder", () => {
     expect(queryRole("button", "Create share link")).toBeNull();
   });
 
+  it("says which side of the report is which", async () => {
+    await render();
+    await bothSides();
+    await check();
+    expect(byRole("region", "Signal Check result").textContent).toContain(
+      "Side A is what you receive. Side B is what you send to Betas.",
+    );
+  });
+
+  it("says when the stored rosters may be out of date, and only then", async () => {
+    const line =
+      "Sleeper could not be reached just now. These are the rosters we last stored for this league, and they may be out of date.";
+    await render();
+    expect(pageText()).not.toContain("could not be reached");
+    await unmount();
+    await render({ staleRosters: true });
+    expect(allByRole("status").map((el) => el.textContent)).toContain(line);
+  });
+
   it("shows an error as an alert, a dropped connection included", async () => {
     await render();
     await bothSides();

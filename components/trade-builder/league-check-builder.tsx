@@ -24,6 +24,7 @@ import { OpenResultLoading } from "./open-result-loading";
 import { ResultFrame } from "./result-frame";
 import { resultSentence } from "./result-sentence";
 import { RunBar } from "./run-bar";
+import { SignalSideKey } from "./signal-side-key";
 import { useLeagueTrade } from "./use-league-trade";
 
 const FAILED_MESSAGE = "Something went wrong analyzing that trade. Please try again.";
@@ -42,6 +43,7 @@ export function LeagueCheckBuilder({
   signedIn,
   username,
   noLeagueHref,
+  staleRosters = false,
 }: {
   league: CalculatorLeague;
   signedIn: boolean;
@@ -49,6 +51,8 @@ export function LeagueCheckBuilder({
   username: string | null;
   /** Returns to the calculator with no league. */
   noLeagueHref: string;
+  /** The reader's choice of this league could not refresh it from Sleeper. */
+  staleRosters?: boolean;
 }) {
   const baseId = useId();
   const [result, setResult] = useState<Checked | null>(null);
@@ -126,6 +130,13 @@ export function LeagueCheckBuilder({
     <div className="space-y-6">
       <BuilderLiveRegion message={trade.announcement} />
 
+      {staleRosters && (
+        <p role="status" className="text-sm leading-relaxed text-ink-muted">
+          Sleeper could not be reached just now. These are the rosters we last stored for this
+          league, and they may be out of date.
+        </p>
+      )}
+
       <Panel
         id="league-check"
         eyebrow="League"
@@ -200,13 +211,16 @@ export function LeagueCheckBuilder({
         {checking ? (
           <OpenResultLoading />
         ) : result ? (
-          <TradeResult
-            view={result.view}
-            shareUrl={null}
-            copied={false}
-            onCopy={() => {}}
-            assetMeta={result.assetMeta}
-          />
+          <>
+            <SignalSideKey theirTeamLabel={result.teamNames.b} />
+            <TradeResult
+              view={result.view}
+              shareUrl={null}
+              copied={false}
+              onCopy={() => {}}
+              assetMeta={result.assetMeta}
+            />
+          </>
         ) : null}
       </ResultFrame>
 

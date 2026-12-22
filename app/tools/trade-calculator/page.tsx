@@ -77,6 +77,7 @@ export default async function SignalCheckPage({
     league?: string | string[];
     username?: string | string[];
     user?: string | string[];
+    sync?: string | string[];
   }>;
 }) {
   const params = await searchParams;
@@ -246,6 +247,7 @@ export default async function SignalCheckPage({
                   signedIn={calculator.signedIn}
                   username={calculator.username}
                   noLeagueHref={calculator.noLeagueHref}
+                  staleRosters={calculator.staleRosters}
                 />
               ) : (
                 <Workspace

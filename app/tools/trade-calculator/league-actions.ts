@@ -23,6 +23,10 @@ import type { ResultAssetMeta, ResultAssetMetaBySide } from "./trade-result";
  * slot in the bucket runSignalCheck uses. A stale screen costs the reader
  * nothing from the budget that matters. Values, names, format and pick slots
  * all come from the stored league, never the request.
+ *
+ * A Signal Check side holds what that side RECEIVES, as on the Trade Ideas page
+ * (lib/trade-impact/evaluate.ts). So side A is my team with what comes in, and
+ * side B the other team with what I send.
  */
 
 const STALE_ROSTERS_MESSAGE =
@@ -63,7 +67,7 @@ export type LeagueSignalCheckInput = z.input<typeof inputSchema>;
 export type LeagueSignalCheckResult =
   | {
       ok: true;
-      /** Side A is what my team sends, side B what it receives. */
+      /** Side A is what my team receives, side B what it sends. */
       view: BuilderView;
       /** This action never saves, so both are always null. */
       shareId: string | null;
@@ -144,8 +148,9 @@ export async function runLeagueSignalCheck(
 
     const mine = league.teams.find((t) => t.rosterId === input.myRosterId);
     const theirs = league.teams.find((t) => t.rosterId === input.theirRosterId);
-    const a = mine ? resolveSide(input.outgoing, mine) : null;
-    const b = theirs ? resolveSide(input.incoming, theirs) : null;
+    // Each asset is checked against the roster it comes FROM.
+    const a = theirs ? resolveSide(input.incoming, theirs) : null;
+    const b = mine ? resolveSide(input.outgoing, mine) : null;
     if (!mine || !theirs || !a || !b) return { ok: false, error: STALE_ROSTERS_MESSAGE };
 
     if (!(await claimSignalCheckRunSlot())) return { ok: false, error: SLOW_DOWN_MESSAGE };

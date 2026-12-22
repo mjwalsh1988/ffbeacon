@@ -12,13 +12,15 @@ import { loadCalculatorLeague, type CalculatorLeague } from "./load-calculator-l
  * The address is a stranger's input. `league` and `user` must be digits and
  * `username` must look like a Sleeper name, or each is ignored. `user` only
  * preselects which team is the reader's, so nothing private depends on it.
- * `league=none` is the reader asking for no league.
+ * `league=none` is the reader asking for no league. `sync=failed` only adds a
+ * line saying the stored rosters may be old.
  */
 
 export type CalculatorLeagueParams = {
   league?: string | string[];
   username?: string | string[];
   user?: string | string[];
+  sync?: string | string[];
 };
 
 export type CalculatorLeagueView =
@@ -29,6 +31,7 @@ export type CalculatorLeagueView =
       username: string | null;
       signedIn: boolean;
       noLeagueHref: string;
+      staleRosters: boolean;
     };
 
 const NO_LEAGUE_HREF = "/tools/trade-calculator?league=none";
@@ -80,5 +83,6 @@ export async function resolveCalculatorLeague(
     username,
     signedIn: reader.userId !== null,
     noLeagueHref: NO_LEAGUE_HREF,
+    staleRosters: params.sync === "failed",
   };
 }

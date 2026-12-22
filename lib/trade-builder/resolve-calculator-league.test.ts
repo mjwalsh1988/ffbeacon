@@ -115,6 +115,19 @@ describe("resolveCalculatorLeague", () => {
     ]);
   });
 
+  it.each([
+    ["failed", true],
+    [undefined, false],
+    ["FAILED", false],
+    ["ok", false],
+    [["failed"], false],
+  ])("reads sync=%s as stale rosters %s", async (sync, staleRosters) => {
+    expect(await resolveCalculatorLeague({ league: "900", sync }, GUEST)).toMatchObject({
+      mode: "league",
+      staleRosters,
+    });
+  });
+
   it("opens a member's current league, known by the saved handle", async () => {
     db.current = "901";
     const view = await resolveCalculatorLeague({}, MEMBER);
