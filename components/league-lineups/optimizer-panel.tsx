@@ -15,11 +15,36 @@
  * Server component. Presentational only.
  */
 
+import Link from "next/link";
 import { ArrowRight, CheckCircle2, Wand2 } from "lucide-react";
 import { Panel } from "@/components/dashboard-panel";
 import { PlayerHeadshot } from "@/components/player-headshot";
 import { fmtPoints } from "@/components/league-schedule/format";
-import type { LineupOptimization } from "@/lib/league-lineups/types";
+import { whoShouldIStartHref } from "@/lib/who-should-i-start-href";
+import type { LineupMove, LineupOptimization } from "@/lib/league-lineups/types";
+
+/** Positions the start/sit tool can project; anything else it refuses. */
+export const START_SIT_POSITIONS: ReadonlySet<string> = new Set([
+  "QB",
+  "RB",
+  "WR",
+  "TE",
+  "K",
+  "DEF",
+]);
+
+/** The two names Who Should I Start opens with, or null when a swap has no
+ *  call to make there: an empty slot, or a position the tool does not take. */
+function comparablePlayers(move: LineupMove): [string, string] | null {
+  const { inPlayer, outPlayer } = move;
+  if (!outPlayer) return null;
+  if (!START_SIT_POSITIONS.has(inPlayer.position)) return null;
+  if (!START_SIT_POSITIONS.has(outPlayer.position)) return null;
+  // Commas separate the players in ?p=, so none may sit inside a name.
+  const clean = (name: string) => name.replace(/,/g, " ").trim();
+  const names: [string, string] = [clean(inPlayer.name), clean(outPlayer.name)];
+  return names[0] && names[1] ? names : null;
+}
 
 export function OptimizerPanel({
   optimization,
@@ -28,6 +53,7 @@ export function OptimizerPanel({
   defenderSlots = 0,
   idpEnabled = false,
   lockedSlotCount = 0,
+  compare,
 }: {
   optimization: LineupOptimization;
   isFinal: boolean;
@@ -41,6 +67,12 @@ export function OptimizerPanel({
   idpEnabled?: boolean;
   /** Live week: starting slots whose player has kicked off, held in place. */
   lockedSlotCount?: number;
+  /**
+   * The league and roster for the Who Should I Start link on each swap
+   * (CK-T411). Passed only while the page is giving advice and the league jobs
+   * switch is on; no link is drawn on a settled week either way.
+   */
+  compare?: { sleeperLeagueId: string; sleeperRosterId: number };
 }) {
   const { moves, pointsLeftOnBench, unavailable, unlistedGain } = optimization;
   const ungradedSlotCount = Math.max(0, optimization.ungradedSlotCount - defenderSlots);
@@ -121,67 +153,82 @@ export function OptimizerPanel({
           )}
 
           <ol className="space-y-4">
-            {moves.map((move, index) => (
-              <li
-                key={`${move.inPlayer.sleeperId}-${move.slotLabel}-${index}`}
-                className="border-t border-line-soft py-4"
-              >
-                <div className="flex items-start gap-3">
-                  <span
-                    aria-hidden="true"
-                    className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center ss-tag ss-tag-ink h-6 w-6 !p-0"
-                  >
-                    {index + 1}
-                  </span>
+            {moves.map((move, index) => {
+              const players = compare && !isFinal ? comparablePlayers(move) : null;
+              return (
+                <li
+                  key={`${move.inPlayer.sleeperId}-${move.slotLabel}-${index}`}
+                  className="border-t border-line-soft py-4"
+                >
+                  <div className="flex items-start gap-3">
+                    <span
+                      aria-hidden="true"
+                      className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center ss-tag ss-tag-ink h-6 w-6 !p-0"
+                    >
+                      {index + 1}
+                    </span>
 
-                  <div className="min-w-0 flex-1">
-                    {/* ONE SENTENCE, and it is the whole instruction. The
-                        portraits are decorative beside it, so a reader hears
-                        the move once rather than hearing two names with no
-                        relationship stated between them. */}
-                    <p className="text-sm leading-relaxed text-ink">
-                      <span className="inline-flex items-center gap-1.5 align-middle">
-                        <span aria-hidden="true" className="inline-flex">
-                          <PlayerHeadshot sleeperId={move.inPlayer.sleeperId} name="" size={22} />
-                        </span>
-                        <span className="font-semibold">{move.inPlayer.name}</span>
-                      </span>{" "}
-                      <ArrowRight
-                        aria-hidden="true"
-                        className="inline h-3.5 w-3.5 align-middle text-ink-subtle"
-                      />{" "}
-                      <span className="font-semibold text-accent">{move.slotLabel}</span>
-                      <span className="sr-only"> ({move.slotDescription})</span>
-                      {move.outPlayer ? (
-                        <span className="text-ink-muted">, over {move.outPlayer.name}</span>
-                      ) : (
-                        <span className="text-ink-muted">, which is empty right now</span>
-                      )}
-                    </p>
-
-                    {move.requiresRosterMove && (
-                      <p className="mt-1 text-xs leading-relaxed text-flare-ink">
-                        He is on injured reserve or the taxi squad, so this needs a roster
-                        move in Sleeper first.
+                    <div className="min-w-0 flex-1">
+                      {/* ONE SENTENCE, and it is the whole instruction. The
+                          portraits are decorative beside it, so a reader hears
+                          the move once rather than hearing two names with no
+                          relationship stated between them. */}
+                      <p className="text-sm leading-relaxed text-ink">
+                        <span className="inline-flex items-center gap-1.5 align-middle">
+                          <span aria-hidden="true" className="inline-flex">
+                            <PlayerHeadshot sleeperId={move.inPlayer.sleeperId} name="" size={22} />
+                          </span>
+                          <span className="font-semibold">{move.inPlayer.name}</span>
+                        </span>{" "}
+                        <ArrowRight
+                          aria-hidden="true"
+                          className="inline h-3.5 w-3.5 align-middle text-ink-subtle"
+                        />{" "}
+                        <span className="font-semibold text-accent">{move.slotLabel}</span>
+                        <span className="sr-only"> ({move.slotDescription})</span>
+                        {move.outPlayer ? (
+                          <span className="text-ink-muted">, over {move.outPlayer.name}</span>
+                        ) : (
+                          <span className="text-ink-muted">, which is empty right now</span>
+                        )}
                       </p>
-                    )}
-                  </div>
 
-                  {/* One text node with its unit beside it, not a hidden
-                      figure and a hidden sentence. Pointing at "+4.2" says
-                      "plus 4.2 points, what this change is worth". */}
-                  <p className="shrink-0 text-right">
-                    <span className="block ss-fig text-lg font-extrabold text-ink sm:text-xl">
-                      +{fmtPoints(move.pointsGained)}
-                      <span className="sr-only"> more points from this change</span>
-                    </span>
-                    <span aria-hidden="true" className="block text-xs uppercase tracking-wide text-ink-subtle">
-                      pts
-                    </span>
-                  </p>
-                </div>
-              </li>
-            ))}
+                      {move.requiresRosterMove && (
+                        <p className="mt-1 text-xs leading-relaxed text-flare-ink">
+                          He is on injured reserve or the taxi squad, so this needs a roster
+                          move in Sleeper first.
+                        </p>
+                      )}
+
+                      {compare && players && (
+                        <Link
+                          href={whoShouldIStartHref({ ...compare, players })}
+                          className="inline-flex min-h-11 items-center text-sm font-medium text-ink underline underline-offset-2 hover:text-ink/80 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                        >
+                          Compare in Who Should I Start
+                          <span className="sr-only">
+                            : {players[0]} and {players[1]}
+                          </span>
+                        </Link>
+                      )}
+                    </div>
+
+                    {/* One text node with its unit beside it, not a hidden
+                        figure and a hidden sentence. Pointing at "+4.2" says
+                        "plus 4.2 points, what this change is worth". */}
+                    <p className="shrink-0 text-right">
+                      <span className="block ss-fig text-lg font-extrabold text-ink sm:text-xl">
+                        +{fmtPoints(move.pointsGained)}
+                        <span className="sr-only"> more points from this change</span>
+                      </span>
+                      <span aria-hidden="true" className="block text-xs uppercase tracking-wide text-ink-subtle">
+                        pts
+                      </span>
+                    </p>
+                  </div>
+                </li>
+              );
+            })}
           </ol>
 
           <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-ink-subtle">

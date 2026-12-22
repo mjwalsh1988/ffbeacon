@@ -26,7 +26,10 @@ import { leagueHref as buildLeagueHref, leaguePath } from "@/lib/league-links";
 import { LineupControls } from "@/components/league-lineups/lineup-controls";
 import { LineupSummary } from "@/components/league-lineups/lineup-summary";
 import { LineupBoard } from "@/components/league-lineups/lineup-board";
-import { OptimizerPanel } from "@/components/league-lineups/optimizer-panel";
+import {
+  OptimizerPanel,
+  START_SIT_POSITIONS,
+} from "@/components/league-lineups/optimizer-panel";
 import { DropPanel, WaiverPanel } from "@/components/league-lineups/roster-moves";
 import Link from "next/link";
 import type { LineupPlayer } from "@/lib/league-lineups/types";
@@ -600,6 +603,13 @@ async function LineupBody({
               defenderSlots={ungradedDefenderSlots(view.groups, view.isFinal)}
               idpEnabled={view.idpEnabled}
               lockedSlotCount={view.optimization.lockedSlotCount ?? 0}
+              // CK-T411: only while there is still a call to make.
+              compare={
+                leagueJobs &&
+                (view.weekStatus.phase === "upcoming" || view.weekStatus.phase === "live")
+                  ? { sleeperLeagueId, sleeperRosterId: view.sleeperRosterId }
+                  : undefined
+              }
             />
           )}
 
@@ -905,9 +915,6 @@ async function resolveRosterId(
 
   return { rosterId: candidates[0].sleeperRosterId, byDefault: true };
 }
-
-/** Positions the start/sit tool can project; anything else it refuses. */
-const START_SIT_POSITIONS = new Set(["QB", "RB", "WR", "TE", "K", "DEF"]);
 
 /**
  * THE RECIPROCAL LINK TO THE START/SIT TOOL. This page sets a whole lineup;
