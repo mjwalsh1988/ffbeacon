@@ -2160,6 +2160,50 @@ what was done, and whether the owner has seen it.
   sign in. No-touch edit to `lib/trade-impact/reasons.ts`, approved by the
   owner: the second opinion note ended in two periods; one text fix, no number
   or condition changed, own commit.
+- 2026-12-21, Stage 3, CK-T301 read-first note (no code edit). Part 2.5
+  confirmed item by item against
+  `app/tools/on-the-clock/on-the-clock-client.tsx` (line numbers at 01bb87a):
+  `Step` type 322; `selectLeague` 1731 to 1769 resets about 22 state setters
+  and 9 refs and calls `loadDraft`; the completed view swaps on `draftStatus`
+  (1672, 2921 to 2961), not on the snapshot; the room is keyed on `draftId`
+  and trades on `leagueId`; `myUserId` is set only by the leagues lookup (609,
+  1471, 2362); the eight views are pick "Who to pick", drafted "Board",
+  rosters "Rosters", pulse "Draft Pulse", history "Trades", trade "Trade
+  Builder", rankings "Awards", grades "Grades" (367 to 416), held in state
+  (749, 773), with `DraftRoomRail` rendered at 2732 in the room only;
+  `DraftComplete` links to `/leagues/[id]` (`draft-complete.tsx` 298, 593) and
+  falls back to `/tools/league-pulse`.
+  One detail differs: the guarded auto-run (`autoRanRef` 1537, effect 1549 to
+  1553) runs only for a signed-in member with a saved or overridden handle. A
+  guest with `?username=` never auto-runs. The only analytics event is
+  `tool_use` in `selectLeague` (1733).
+  Findings that shape the build, none a stop point:
+  (1) the saved-handle auto-run would eject an embedded room (success sets
+  `pick-league` at 1473, failure sets `connect` at 1507), so the embedded path
+  skips the auto-run and the leagues lookup;
+  (2) `loadDraft` alone is not enough: `activeDraftIdRef` must be set (1648)
+  and `draftLoading` starts false, so the embedded mount must go through
+  `selectLeague` or the error card renders first;
+  (3) `selectLeague` reads `localStorage` (1755), so it runs in an effect,
+  never in a state initializer;
+  (4) the leagues list is empty in the embedded path, so every back control
+  (`onBack` 2751, `BackToLeagues` 2292 and 2304) is retargeted to the league
+  overview;
+  (5) the room header carries its own h1 with the league name
+  (`command-header.tsx` 182 to 186), so embedded it must not render an h1,
+  because the league masthead keeps the page h1;
+  (6) there is no rail-off prop, and the rail registration replaces a parent's
+  and clears it on unmount (`components/app-shell/rail-sections.tsx` 191),
+  which is why CK-T303 adds the prop;
+  (7) views are state only, with no hash or query, the `VIEWS` list is not
+  exported and the rows are buttons, while Part 11 requires the section row to
+  be links. Decision taken by the build session: the embedded room reads and
+  writes a view parameter in the address (changed with `history.pushState`, no
+  server round trip) and the section row items are real links to it. The
+  standalone tool keeps state-only views.
+  Also noted: the comment at 586 saying the tool "starts at connect" is stale,
+  and `useStepScroll` skips the first render (`lib/use-step-scroll.ts` 68), so
+  an embedded room does not move focus on mount.
 
 ---
 

@@ -19029,3 +19029,29 @@ CK Stage 2B session 2 owner fixes (2026-12-21, three concerns from the stage rep
      | fix 3, double period: lib/trade-impact/reasons.ts strips the verdict label's own period before adding one, tests in reasons.test.ts and evaluate-grade.test.ts.
      | verified: vitest 20 files and 332 tests passed, typecheck clean, lint clean with zero warnings.
      | measured in Chrome (local prod build): Trade Ideas scrollWidth/clientWidth 345/345 at 360 px and 375/375 at 390 px, no page overflow (also 753/753 at 768 and 1265/1265 at 1280); call heading 44px on a phone and 64px at 1280; the Signal Check note ends "of total trade value." with a single period.
+
+CK Stage 3 baseline (2026-12-21, main at 01bb87a, before any code edit)
+     | gate at 01bb87a: typecheck pass, lint pass, npm test 729 files and 9,906 tests, build pass. Local production build on port 3100.
+     | On The Clock, feature switch on (the production value, feature.enabled true): all three reader states show title "Live Draft Helper for Sleeper Drafts | FF Beacon", h1 "Your signal on the clock, live draft help by eye or by ear.", canonical /tools/on-the-clock, 4 JSON-LD blocks.
+     | with handle: "Using On The Clock as @mjwalsh", 10 leagues, all complete. No handle and signed out: "Connect your draft to begin" with "Find my drafts"; no handle also offers "Save this as my Sleeper username", checked by default.
+     | completed draft: Brooklyn 99 Redraft, league 1378599921342488576, draft 1378599921350881280. Eight views: Who to pick, Board, Rosters, Draft Pulse, Trades, Trade Builder, Awards, Grades.
+     | completed draft: Grades show, no sync button, link onward "Open Brooklyn 99 Redraft in League Pulse" to /leagues/1378599921342488576.
+     | draft not started (signed out, by username): FantaSEA, league 1389362848441839616, draft 1389362848441839617. "Sync draft", auto-refresh 60 seconds, all eight views open. No live draft was found.
+     | Sleeper calls: page open with handle 1, no handle 0, signed out 0; lookup 2; pick the completed draft 7; walking its views 0; pick the pre-draft draft 6; Sync 6; Trades view on the pre-draft draft 6.
+     | signed out, every On The Clock API answered 200 today: leagues, draft, board, pulse, player-brief, draft/sync, transactions. (CK-T309 closes these.)
+     | feature switch forced off by a temporary local edit, reverted: "On The Clock is switched off right now." with the League Pulse link, same signed in and out, no inputs.
+     | feature switch off: draft and leagues APIs answer 503 "On The Clock is not available yet." (403 without the x-requested-with header); 0 Sleeper calls.
+     | layout: one h1 and no sideways scroll on the tool page and the completed room at 360 and about 1280, signed in.
+     | league pages: 53 pre_draft and 5 drafting leagues are stored, none of them the owner's. Pre-draft samples with a draft_id: FantaSEA 1389362848441839616, Bass Tournament 1389375977062137856, Test league 1330171054076755968.
+     | in season with a draft_id: The Megalabowl 1403186021465612288. Parity league 1312182987554557952 is post_season.
+     | league pages today, FantaSEA and the parity league: h1 is the league name (signed-out Power Pulse: "Power Pulse for <name>"). Section row: Overview, Blueprint, Teams, Matchups, Lineups, Power Pulse, Leaderboards, Trade Ideas, Transactions, Decisions, Positional WAR, Refresh from Sleeper.
+     | league pages, pre-draft signed in: overview "No meaningful order yet", Power Pulse "Power Pulse starts after your draft", no link to a draft. Signed out: Power Pulse shows "Free account needed". /leagues/[id]/draft answers 404 for both.
+     | league page Sleeper calls: FantaSEA overview 14 (stale league), reload 0, Power Pulse 0; parity overview 11 (stale), Power Pulse 1; signed out 0.
+     | rows written by the run through the site's own code, none deleted: on_the_clock_draft_cache (1389362848441839617 new, 1378599921350881280 updated), pulse cache for both drafts, ip budget keys for ::1.
+     | rows written, continued: lookup attempts for ::1 (mjwalsh, abnav21, mexicanpeyton, cadew, txns:1389362848441839616), both opened leagues resynced. Saved handle and cookies restored, tree clean.
+     | not verified: a live draft, the signed-out completed room, layout in the signed-out and no-handle states, widths 390, 768 and 1440, day edition.
+
+CK-T301 | completed | Cockpit Stage 3: read on-the-clock-client.tsx end to end against Part 2.5 (no code edit)
+     | files: none edited. Read app/tools/on-the-clock/on-the-clock-client.tsx in full.
+     | result: every Part 2.5 item confirmed, one detail differs (the auto-run). Seven findings shape CK-T303 to CK-T305. See the Part 16 entry of this task.
+     | verified: a read only, nothing run.
