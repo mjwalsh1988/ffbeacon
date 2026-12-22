@@ -98,6 +98,7 @@ export function TradeAnalyzer({
   lastPickNo,
   adpBySleeperId,
   adpThreshold,
+  onSignedOut,
 }: {
   pool: PlayerPool;
   groups: TradeItemGroup[];
@@ -121,6 +122,8 @@ export function TradeAnalyzer({
   lastPickNo: number;
   adpBySleeperId: Record<string, number>;
   adpThreshold: number;
+  /** The server refused the analysis because the reader's session has ended. */
+  onSignedOut?: () => void;
 }) {
   const { modeLabel, modeIcon: ModeIcon, addLabel, blurb } = modeFor(pool);
 
@@ -344,6 +347,7 @@ export function TradeAnalyzer({
     } else {
       setReport(null);
       setReportError(res.error);
+      if (res.code === "signed-out") onSignedOut?.();
     }
     setReportLoading(false);
   };

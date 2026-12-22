@@ -26,6 +26,7 @@ export type { OtcPulsePayload };
 export const OTC_REQUEST_HEADER = { "x-requested-with": "ff-beacon" } as const;
 
 export type ApiErrorCode =
+  | "signed-out"
   | "feature-disabled"
   | "throttled"
   | "not-found"
@@ -49,10 +50,19 @@ export type ApiResult<T> =
       retryAfterSeconds?: number;
     };
 
-function codeForStatus(status: number): ApiErrorCode {
+/**
+ * What the leagues route answers, also with a 401, when a saved-handle lookup
+ * finds no saved handle. A signed-in member can get it, so it says nothing
+ * about the session.
+ */
+const NO_SAVED_HANDLE_MESSAGE = "Sign in and save your Sleeper username first.";
+
+function codeForResponse(status: number, error: unknown): ApiErrorCode {
   switch (status) {
     case 400:
       return "bad-input";
+    case 401:
+      return error === NO_SAVED_HANDLE_MESSAGE ? "server" : "signed-out";
     case 403:
       return "forbidden";
     case 404:
@@ -68,6 +78,8 @@ function codeForStatus(status: number): ApiErrorCode {
 
 function defaultMessage(code: ApiErrorCode): string {
   switch (code) {
+    case "signed-out":
+      return "Sign in to use On The Clock.";
     case "feature-disabled":
       return "On The Clock is not enabled yet.";
     case "throttled":
@@ -113,7 +125,7 @@ async function request<T>(
 
   const body = await parseJson(res);
   if (!res.ok) {
-    const code = codeForStatus(res.status);
+    const code = codeForResponse(res.status, body.error);
     const message = typeof body.error === "string" && body.error ? body.error : defaultMessage(code);
     const retry = Number(body.retryInSeconds);
     return {

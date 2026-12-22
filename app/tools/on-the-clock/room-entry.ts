@@ -6,6 +6,14 @@
  * room, with no handle lookup and no league list behind it.
  */
 
+import { noticeNextPath } from "@/components/sleeper-handle/notice-next-path";
+import { isValidLeagueId } from "@/lib/on-the-clock/validation";
+import { safeRedirectPath } from "@/lib/safe-redirect";
+import { normalizeSleeperHandle } from "@/lib/sleeper-handle/validate";
+import { parseRoomView, type ViewId } from "./room-views";
+
+const TOOL_PATH = "/tools/on-the-clock";
+
 export type Step = "connect" | "pick-league" | "room";
 
 export type RoomEntry = {
@@ -35,6 +43,45 @@ export function resolveRoomEntry({
     draftLoading: false,
     autoLookup: savedIdentity,
   };
+}
+
+/** One league's room and one of its views, either of which may be unnamed. */
+export type RoomTarget = { leagueId: string | null; view: ViewId | null };
+
+type RawParam = string | string[] | null | undefined;
+
+/** `?league=` and `?view=` from an address. Anything invalid is null. */
+export function parseRoomTarget(league: RawParam, view: RawParam): RoomTarget {
+  const named = typeof view === "string" ? parseRoomView(view) : null;
+  return {
+    leagueId: isValidLeagueId(league) ? league : null,
+    // parseRoomView answers with the default for an unknown value.
+    view: named === view ? named : null,
+  };
+}
+
+/**
+ * The tool page address that signing in comes back to. The username is dropped
+ * unless it is one valid Sleeper handle, because this ends up inside a link.
+ */
+export function toolReturnPath(username: RawParam, target: RoomTarget): string {
+  return safeRedirectPath(
+    noticeNextPath(TOOL_PATH, {
+      username: normalizeSleeperHandle(username),
+      league: target.leagueId,
+      view: target.view,
+    }),
+    TOOL_PATH,
+  );
+}
+
+/** Whether nothing on the page holds focus: the body has it, or a removed node. */
+export function focusIsLost(focused: Element | null): boolean {
+  return (
+    focused === null ||
+    focused === document.body ||
+    !document.body.contains(focused)
+  );
 }
 
 export type RoomExit = "link" | "button" | "none";

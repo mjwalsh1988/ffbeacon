@@ -3,7 +3,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import OnTheClockPage from "./page";
 
-const state = vi.hoisted(() => ({ enabled: true, kind: "guest" }));
+const state = vi.hoisted(() => ({
+  enabled: true,
+  kind: "guest",
+  loadRoomProps: vi.fn(),
+  client: null as null | Record<string, unknown>,
+}));
 
 vi.mock("@/lib/sleeper", () => ({ currentNflSeason: () => "2026" }));
 vi.mock("@/lib/supabase/server", () => ({
@@ -17,12 +22,21 @@ vi.mock("@/lib/on-the-clock/settings", () => ({
   }),
 }));
 vi.mock("./load-room-props", () => ({
-  loadRoomProps: async () => ({ handleGate: { kind: state.kind } }),
+  loadRoomProps: async (...args: unknown[]) => {
+    state.loadRoomProps(...args);
+    return { handleGate: { kind: state.kind } };
+  },
+}));
+vi.mock("@/lib/sleeper-handle/resolve", () => ({
+  isSignedIn: async () => state.kind !== "guest",
 }));
 vi.mock("@/lib/discord-membership", () => ({ isDiscordMember: async () => false }));
 vi.mock("@/lib/page-og", () => ({ pageShareMetadata: () => ({}) }));
 vi.mock("./on-the-clock-client", () => ({
-  OnTheClockClient: () => <div>draft room client</div>,
+  OnTheClockClient: (props: Record<string, unknown>) => {
+    state.client = props;
+    return <div>draft room client</div>;
+  },
 }));
 vi.mock("./written-sections", () => ({ WrittenSections: () => <div>written</div> }));
 vi.mock("@/components/discord-cta-section", () => ({ DiscordCtaSection: () => null }));
@@ -34,8 +48,8 @@ vi.mock("@/components/app-shell/page-masthead", () => ({
   PageMasthead: ({ title }: { title: string }) => <h1>{title}</h1>,
 }));
 
-async function render() {
-  const page = await OnTheClockPage({ searchParams: Promise.resolve({}) });
+async function render(params: Record<string, string | string[]> = {}) {
+  const page = await OnTheClockPage({ searchParams: Promise.resolve(params) });
   return renderToStaticMarkup(page);
 }
 
@@ -43,6 +57,34 @@ describe("On The Clock page", () => {
   beforeEach(() => {
     state.enabled = true;
     state.kind = "guest";
+    state.loadRoomProps.mockClear();
+    state.client = null;
+  });
+
+  it("loads no room props for a guest, and loads them once for a member", async () => {
+    await render({ username: "abc" });
+    expect(state.loadRoomProps).not.toHaveBeenCalled();
+    state.kind = "member-saved";
+    await render({ username: "abc" });
+    expect(state.loadRoomProps).toHaveBeenCalledTimes(1);
+    expect(state.loadRoomProps.mock.calls[0]![2]).toBe("abc");
+  });
+
+  it("hands a valid league and view to the client and drops invalid ones", async () => {
+    state.kind = "member-saved";
+    await render({ league: "123", view: "grades" });
+    expect(state.client?.openTarget).toEqual({ leagueId: "123", view: "grades" });
+    await render({ league: "12x", view: ["grades", "pick"] });
+    expect(state.client?.openTarget).toEqual({ leagueId: null, view: null });
+  });
+
+  it("keeps a guest's league and view in the sign-in link, never an invalid one", async () => {
+    const good = await render({ username: "abc", league: "123", view: "trade" });
+    expect(good).toContain(
+      encodeURIComponent("/tools/on-the-clock?username=abc&league=123&view=trade"),
+    );
+    const bad = await render({ league: "evil-league", view: "evil-view" });
+    expect(bad).not.toContain("evil");
   });
 
   it("shows a guest the sign-in notice and never the client", async () => {

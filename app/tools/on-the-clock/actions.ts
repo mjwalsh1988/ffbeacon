@@ -49,6 +49,14 @@ export interface AnalyzeDraftTradeInput {
   sides: { a: DraftTradeAssetInput[]; b: DraftTradeAssetInput[] };
 }
 
+/**
+ * The public builder's result, plus a code on the one refusal the room acts on:
+ * the caller's session has ended.
+ */
+export type AnalyzeDraftTradeResult =
+  | Extract<RunSignalCheckResult, { ok: true }>
+  | { ok: false; error: string; code?: "signed-out" };
+
 function sanitizeSide(raw: unknown): DraftTradeAssetInput[] {
   if (!Array.isArray(raw)) return [];
   // Same reasoning as the pulse route: refuse an absurd array instead of
@@ -128,7 +136,7 @@ async function resolveDraftFormat(draftId: string): Promise<string | null> {
   return settings.sourceFormat.defaultFormatFallback;
 }
 
-export async function analyzeDraftTrade(raw: unknown): Promise<RunSignalCheckResult> {
+export async function analyzeDraftTrade(raw: unknown): Promise<AnalyzeDraftTradeResult> {
   if (!raw || typeof raw !== "object") {
     return { ok: false, error: "That trade could not be read. Please rebuild it and try again." };
   }
@@ -147,7 +155,7 @@ export async function analyzeDraftTrade(raw: unknown): Promise<RunSignalCheckRes
 
   // Refused before any settings read, rate limit claim or work.
   if (!(await leagueReaderSignedIn())) {
-    return { ok: false, error: "Sign in to use On The Clock." };
+    return { ok: false, error: "Sign in to use On The Clock.", code: "signed-out" };
   }
 
   // Metered after the free checks and before any database read. Same bucket

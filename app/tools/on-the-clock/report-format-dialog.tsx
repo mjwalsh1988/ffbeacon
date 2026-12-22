@@ -38,10 +38,13 @@ export function ReportFormatDialog({
   open,
   context,
   onClose,
+  onSignedOut,
 }: {
   open: boolean;
   context: FormatReportContext;
   onClose: () => void;
+  /** The server refused the report because the reader's session has ended. */
+  onSignedOut?: () => void;
 }) {
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const firstFieldRef = useRef<HTMLInputElement | null>(null);
@@ -157,6 +160,7 @@ export function ReportFormatDialog({
         setDone(true);
       } else {
         setError(data?.error ?? "Something went wrong sending your report. Please try again.");
+        if (res.status === 401) onSignedOut?.();
       }
     } catch {
       setError("We could not reach the server. Please check your connection and try again.");

@@ -1,16 +1,15 @@
 import Link from "next/link";
-import { normalizeSleeperHandle } from "@/lib/sleeper-handle/validate";
+import { parseRoomTarget, toolReturnPath } from "./room-entry";
+
+type Param = string | string[] | undefined;
 
 /**
  * Where a signed-out reader of On The Clock comes back to after signing in.
- * `?username=` is kept only when it is one valid Sleeper handle; anything else
- * is dropped, because this ends up inside a link.
+ * The username, league and view are each kept only when valid; anything else is
+ * dropped, because this ends up inside a link.
  */
-export function onTheClockLoginHref(username: string | string[] | undefined): string {
-  const handle = normalizeSleeperHandle(username);
-  const returnTo = handle
-    ? `/tools/on-the-clock?username=${handle}`
-    : "/tools/on-the-clock";
+export function onTheClockLoginHref(username: Param, league?: Param, view?: Param): string {
+  const returnTo = toolReturnPath(username, parseRoomTarget(league, view));
   return `/login?next=${encodeURIComponent(returnTo)}`;
 }
 
@@ -21,10 +20,14 @@ export function onTheClockLoginHref(username: string | string[] | undefined): st
  */
 export function SignInNotice({
   username,
+  league,
+  view,
 }: {
-  username: string | string[] | undefined;
+  username: Param;
+  league?: Param;
+  view?: Param;
 }) {
-  const loginHref = onTheClockLoginHref(username);
+  const loginHref = onTheClockLoginHref(username, league, view);
 
   return (
     <section

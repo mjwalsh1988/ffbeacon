@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { resolveRoomEntry, resolveRoomExit } from "./room-entry";
+import {
+  parseRoomTarget,
+  resolveRoomEntry,
+  resolveRoomExit,
+  toolReturnPath,
+} from "./room-entry";
 
 describe("resolveRoomEntry", () => {
   it("starts a guest on the connect step and looks nothing up", () => {
@@ -42,5 +47,26 @@ describe("resolveRoomExit", () => {
 
   it("never offers a league list that was not loaded", () => {
     expect(resolveRoomExit({ hasInitialLeague: true, backHref: undefined })).toBe("none");
+  });
+});
+
+describe("parseRoomTarget", () => {
+  it("keeps a digits-only league id and a known view", () => {
+    expect(parseRoomTarget("123", "pick")).toEqual({ leagueId: "123", view: "pick" });
+  });
+
+  it("turns anything else into null, not the default view", () => {
+    const none = { leagueId: null, view: null };
+    expect(parseRoomTarget(undefined, undefined)).toEqual(none);
+    expect(parseRoomTarget("12a", "nope")).toEqual(none);
+    expect(parseRoomTarget("", "")).toEqual(none);
+    expect(parseRoomTarget("1".repeat(21), "Pick")).toEqual(none);
+    expect(parseRoomTarget(["1"], ["pick"])).toEqual(none);
+  });
+});
+
+describe("toolReturnPath", () => {
+  it("is the bare tool page when nothing is named", () => {
+    expect(toolReturnPath(null, { leagueId: null, view: null })).toBe("/tools/on-the-clock");
   });
 });

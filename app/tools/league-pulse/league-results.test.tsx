@@ -306,3 +306,31 @@ describe("LeagueResults with a playoff flag", () => {
     expect(empty).toBe(none);
   });
 });
+
+describe("LeagueResults table link to a draft room", () => {
+  const render = (draftJobLeagueIds: string[]) =>
+    renderToStaticMarkup(
+      <LeagueResults
+        variant="dashboard"
+        leagues={leagues}
+        season="2026"
+        sleeperUsername={null}
+        bulkSync={IDLE_BULK_SYNC_STATE}
+        phaseLinks
+        draftJobLeagueIds={draftJobLeagueIds}
+      />,
+    );
+
+  it("names the draft room on a row whose Draft job shows, and no other row", () => {
+    const html = render(["102"]);
+    expect(html).toContain('aria-label="Open Redraft Drafting draft room"');
+    expect(html).not.toContain("Open Redraft Drafting deep view");
+    expect(html).toContain('aria-label="Open Keeper Pre Draft deep view"');
+  });
+
+  it("keeps the deep view name without the Draft job", () => {
+    const html = render([]);
+    expect(html).toContain('aria-label="Open Redraft Drafting deep view"');
+    expect(html).not.toContain("draft room");
+  });
+});

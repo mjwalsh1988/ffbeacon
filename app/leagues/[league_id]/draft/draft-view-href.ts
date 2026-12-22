@@ -11,3 +11,13 @@ export function draftViewHref(pathname: string, search: string, view: ViewId): s
   const query = params.toString();
   return query ? `${pathname}?${query}` : pathname;
 }
+
+/**
+ * The address to push for a view, or null when the reader is already on it, so
+ * choosing the open view adds no history entry. `search` is as
+ * `window.location.search` gives it.
+ */
+export function draftViewPush(pathname: string, search: string, view: ViewId): string | null {
+  const href = draftViewHref(pathname, search, view);
+  return href === `${pathname}${search}` ? null : href;
+}

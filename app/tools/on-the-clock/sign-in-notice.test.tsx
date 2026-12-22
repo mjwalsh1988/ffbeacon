@@ -20,6 +20,17 @@ describe("onTheClockLoginHref", () => {
     expect(onTheClockLoginHref("x".repeat(33))).toBe(PLAIN);
     expect(onTheClockLoginHref(["one", "two"])).toBe(PLAIN);
   });
+
+  it("keeps a valid league and view and drops the rest", () => {
+    expect(onTheClockLoginHref("abc", "123", "history")).toBe(
+      `/login?next=${encodeURIComponent("/tools/on-the-clock?username=abc&league=123&view=history")}`,
+    );
+    expect(onTheClockLoginHref(undefined, "123", "nope")).toBe(
+      `/login?next=${encodeURIComponent("/tools/on-the-clock?league=123")}`,
+    );
+    expect(onTheClockLoginHref(undefined, "1&next=//evil.example", "")).toBe(PLAIN);
+    expect(onTheClockLoginHref(undefined, ["1", "2"], ["pick"])).toBe(PLAIN);
+  });
 });
 
 describe("SignInNotice", () => {

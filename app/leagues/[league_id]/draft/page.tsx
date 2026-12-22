@@ -11,23 +11,20 @@ import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
 import { loadLeagueHeaderActions } from "@/lib/league-header-data";
 import { leagueMastheadProps } from "@/lib/league-masthead";
 import { LeagueShell } from "@/components/league-shell";
-import { defaultSectionFor } from "@/components/league-shell/jobs";
-import {
-  leagueHref as buildLeagueHref,
-  leaguePath,
-  leagueSectionHref,
-} from "@/lib/league-links";
+import { leagueHref as buildLeagueHref, leaguePath } from "@/lib/league-links";
 import { refuseLeagueView } from "@/components/league-view-refused";
 import { lockedLeaguePage } from "@/lib/league-locked-pages";
 import { loadSiteLayout } from "@/lib/site-layout/settings";
 import { lockedLeagueMetadata } from "@/lib/league-reader";
 import { loadOnTheClockSettings } from "@/lib/on-the-clock/settings";
-import { ffbeaconFormatCandidates } from "@/lib/on-the-clock/format-detect";
+import { ffbeaconFormatCandidatesOrNull } from "@/lib/on-the-clock/format-detect";
+import { loadViewerCandidates } from "@/lib/league-positional-war-data";
 import { buildLeagueCard } from "@/lib/on-the-clock/league-card";
 import { currentNflSeason, type SleeperLeague } from "@/lib/sleeper";
 import { FeatureOffNotice } from "@/app/tools/on-the-clock/feature-off-notice";
 import { loadRoomProps } from "@/app/tools/on-the-clock/load-room-props";
 import { DraftRoom } from "./draft-room";
+import { draftReaderIdentity, ownerIdForHandle } from "./reader-identity";
 
 /**
  * `/leagues/[id]/draft`: the On The Clock draft room for this league's draft,
@@ -38,7 +35,8 @@ import { DraftRoom } from "./draft-room";
  * uses, and it always prices on FF Beacon values (owner decision 2026-12-21),
  * so the masthead resolves on that source too.
  *
- * WHOSE TEAM. The reader's own saved handle. A `?username=` link changes the
+ * WHOSE TEAM. The reader's own saved handle, for the room and every link and
+ * report it makes (./reader-identity.ts). A `?username=` link changes the
  * shell's viewer as on every sibling page.
  *
  * Ships dark behind the admin switch `layout.cockpit.draftTab`.
@@ -140,7 +138,25 @@ export default async function LeagueDraftPage({
   const linkUsername = viewerLinkUsername(viewer);
   const sleeperLeague = league.metadata as unknown as SleeperLeague;
 
-  const [{ otherLeagues }, context] = await Promise.all([
+  const reader = draftReaderIdentity({
+    sleeperLeagueId,
+    ownViewer,
+    linkUsername,
+    requestedUsername: sp.username,
+  });
+  // Whether there is a room to show, known before any of its reads start.
+  const showRoom =
+    settings.feature.enabled &&
+    typeof sleeperLeague.draft_id === "string" &&
+    sleeperLeague.draft_id.length > 0;
+
+  // A saved handle whose Sleeper id was never stored (saved before the id
+  // column, backfill not yet run) would leave the room unable to tell which
+  // team is the reader's. Only then, match the handle against the league's
+  // stored owners, the rule every sibling page uses. Stored rows, no Sleeper.
+  const needsOwnerLookup = showRoom && ownViewer !== null && !ownViewer.sleeperUserId;
+
+  const [{ otherLeagues }, context, formatCandidates, roomProps, ownerCandidates] = await Promise.all([
     loadLeagueHeaderActions(
       supabase,
       league.id,
@@ -149,15 +165,24 @@ export default async function LeagueDraftPage({
       league.season != null ? String(league.season) : null,
     ),
     resolveLeagueContext(adminClient, sleeperLeague, FFBEACON_SOURCE_SLUG),
+    showRoom ? ffbeaconFormatCandidatesOrNull(adminClient) : null,
+    showRoom ? loadRoomProps(adminClient, supabase, reader.roomUsername) : null,
+    needsOwnerLookup ? loadViewerCandidates(supabase, league.id) : null,
   ]);
+  const initialUserId =
+    reader.initialUserId ??
+    (ownerCandidates && ownViewer
+      ? ownerIdForHandle(ownerCandidates, ownViewer.username)
+      : null);
 
   const mastheadProps = leagueMastheadProps(league, context, pulseCached);
   const leagueHref = buildLeagueHref(sleeperLeagueId, "", linkUsername);
 
-  const card = settings.feature.enabled
-    ? buildLeagueCard(sleeperLeague, await ffbeaconFormatCandidates(adminClient))
-    : null;
-  const roomProps = card ? await loadRoomProps(adminClient, supabase, sp.username) : null;
+  const card = formatCandidates ? buildLeagueCard(sleeperLeague, formatCandidates) : null;
+  // A failed format read is not "no format" and not "no draft": the room is
+  // due, but the page could not load what it needs to open it.
+  const formatsFailed = showRoom && formatCandidates === null;
+  const draftHref = buildLeagueHref(sleeperLeagueId, "/draft", linkUsername);
 
   return (
     <LeagueShell
@@ -178,22 +203,32 @@ export default async function LeagueDraftPage({
       {/* The masthead owns this page's h1 (the league name). */}
       {!settings.feature.enabled ? (
         <FeatureOffNotice />
+      ) : formatsFailed ? (
+        <section aria-labelledby="draft-heading">
+          <h2 id="draft-heading" className="ss-display text-[28px] text-ink sm:text-[32px]">
+            The draft room could not load
+          </h2>
+          <p className="mt-4 max-w-2xl text-base leading-normal text-ink">
+            We could not read the league formats just now. Your draft is not affected.
+          </p>
+          <p className="mt-4">
+            <Link href={draftHref} className="ss-link inline-flex min-h-11 items-center">
+              Try the draft room again
+            </Link>
+          </p>
+        </section>
       ) : card && roomProps ? (
         <Suspense fallback={null}>
           <DraftRoom
-            sleeperLeagueId={sleeperLeagueId}
+            backHref={leagueHref}
             league={card}
-            initialUserId={ownViewer?.sleeperUserId ?? null}
+            initialUserId={initialUserId}
             defaultSeason={currentNflSeason()}
             realtimeEnabled={settings.sync.realtimeEnabled}
             autoRefreshEnabled={settings.sync.autoRefreshEnabled}
             autoRefreshSeconds={settings.sync.autoRefreshSeconds}
             settings={settings}
-            myTeamHref={leagueSectionHref(
-              sleeperLeagueId,
-              defaultSectionFor("team"),
-              linkUsername,
-            )}
+            myTeamHref={reader.myTeamHref}
             {...roomProps}
           />
         </Suspense>

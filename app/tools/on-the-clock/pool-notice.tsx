@@ -10,11 +10,13 @@
  * Anti-annoyance: shown once per draft (localStorage-keyed), dismissible by
  * button, Escape, or backdrop click. Accessible dialog semantics: role=dialog,
  * aria-modal, labeled title, focus moves to the dialog on open and returns to
- * the previously focused element on close, focus is trapped while open.
+ * the previously focused element on close (or to the open view when that element
+ * is gone), focus is trapped while open.
  */
 
 import { useCallback, useEffect, useRef } from "react";
 import { Users, Baby, X } from "lucide-react";
+import { focusIsLost } from "./room-entry";
 
 const STORAGE_PREFIX = "ffbeacon.otc.pool-notice.";
 
@@ -40,6 +42,7 @@ export function PoolNotice({
   pool,
   message,
   formatLabel,
+  fallbackFocusId,
   onClose,
   onReportFormat,
 }: {
@@ -49,6 +52,8 @@ export function PoolNotice({
   message: string;
   /** Detected FF Beacon format label, shown as supporting context. */
   formatLabel: string;
+  /** What takes focus on close when the element that had it cannot. */
+  fallbackFocusId?: string;
   onClose: () => void;
   /** Opens the "report incorrect format" dialog. Omit to hide the report link. */
   onReportFormat?: () => void;
@@ -57,13 +62,29 @@ export function PoolNotice({
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const previouslyFocused = useRef<HTMLElement | null>(null);
 
+  const fallbackIdRef = useRef(fallbackFocusId);
+  useEffect(() => {
+    fallbackIdRef.current = fallbackFocusId;
+  }, [fallbackFocusId]);
+
   // Focus management: remember the opener, focus the dialog, restore on close.
+  // This dialog opens by itself, so on arrival nothing may have had focus.
   useEffect(() => {
     if (!open) return;
     previouslyFocused.current = document.activeElement as HTMLElement | null;
     closeButtonRef.current?.focus();
     return () => {
-      previouslyFocused.current?.focus?.();
+      const saved = previouslyFocused.current;
+      if (!focusIsLost(saved)) {
+        saved?.focus();
+        // Hidden and disabled elements ignore focus().
+        if (document.activeElement === saved) return;
+      }
+      if (fallbackIdRef.current) {
+        document
+          .getElementById(fallbackIdRef.current)
+          ?.focus({ preventScroll: true });
+      }
     };
   }, [open]);
 

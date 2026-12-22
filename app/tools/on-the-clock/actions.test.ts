@@ -65,7 +65,11 @@ describe("analyzeDraftTrade", () => {
   it("refuses a signed-out caller with no claim, database call or work", async () => {
     m.signedIn.mockResolvedValue(false);
     const res = await analyzeDraftTrade(TRADE);
-    expect(res).toEqual({ ok: false, error: "Sign in to use On The Clock." });
+    expect(res).toEqual({
+      ok: false,
+      error: "Sign in to use On The Clock.",
+      code: "signed-out",
+    });
     expect(m.claim).not.toHaveBeenCalled();
     expect(m.createAdmin).not.toHaveBeenCalled();
     expect(m.loadSettings).not.toHaveBeenCalled();

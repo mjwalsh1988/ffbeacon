@@ -37,10 +37,20 @@
  *     number is worth speaking.
  *   - Only the status line announces, politely, and only when a sync produced
  *     something worth saying.
+ *
+ * SIGNED OUT
+ * When the reader's session has ended, the room puts one sentence in the status
+ * line and this panel shows the same sentence with a sign-in link under it. The
+ * status line is then for screen readers only, so the words are on screen once.
  */
 
-import { useEffect, useId, useState } from "react";
+import { useContext, useEffect, useId, useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
+import {
+  SIGNED_OUT_MESSAGE,
+  SignedOutContext,
+  SignedOutNotice,
+} from "./signed-out-notice";
 
 function secondsUntil(target: number | null): number {
   if (target === null) return 0;
@@ -114,6 +124,9 @@ export function SyncPanel({
   const autoTarget = autoAvailable && !autoPaused ? autoDueAt : null;
   const [manualRemaining, autoRemaining] = useCountdowns(manualReadyAt, autoTarget);
 
+  const signedOut = useContext(SignedOutContext);
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
+
   const id = useId();
   const hintId = `${id}-hint`;
   const statusId = `${id}-status`;
@@ -138,6 +151,7 @@ export function SyncPanel({
       className="w-full sm:w-56"
     >
       <button
+        ref={buttonRef}
         type="button"
         onClick={onSync}
         aria-describedby={`${hintId} ${statusId}`}
@@ -177,10 +191,21 @@ export function SyncPanel({
         role="status"
         aria-live="polite"
         aria-atomic="true"
-        className="mt-1 text-xs leading-snug text-ink-muted"
+        className={
+          signedOut && statusMessage === SIGNED_OUT_MESSAGE
+            ? "sr-only"
+            : "mt-1 text-xs leading-snug text-ink-muted"
+        }
       >
         {statusMessage}
       </p>
+
+      {signedOut ? (
+        <SignedOutNotice
+          message={SIGNED_OUT_MESSAGE}
+          onFocusLost={() => buttonRef.current?.focus({ preventScroll: true })}
+        />
+      ) : null}
     </div>
   );
 }

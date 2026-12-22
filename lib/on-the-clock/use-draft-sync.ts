@@ -32,8 +32,16 @@ export interface SyncAttempt {
   autoRemainingSeconds: number;
   /** The attempt produced nothing usable (network, server error, throttled). */
   failed: boolean;
-  /** The server reports automatic refresh is switched off. Stops the loop. */
+  /**
+   * Stops the loop: the server reports automatic refresh is switched off, or it
+   * refused the reader because their session has ended.
+   */
   autoDisabled: boolean;
+  /**
+   * Start a stopped loop again even though this attempt failed. A stop is
+   * normally lifted by a success; this is for a failure that is not a refusal.
+   */
+  resumeAuto?: boolean;
   /**
    * Another viewer's sync was already running, so this one was turned away at the
    * lock rather than at the cooldown. Its reported window is measured from BEFORE
@@ -92,10 +100,16 @@ export interface DraftSyncClock {
   autoDueAt: number | null;
   /** The tab is in the background, so the automatic refresh is holding. */
   autoPaused: boolean;
-  /** The server switched automatic refresh off for this tool. */
+  /** The last answer stopped automatic refresh. A later success restarts it. */
   autoStopped: boolean;
   /** Run a manual sync now, if the shared cooldown allows it. */
   syncNow: () => void;
+  /**
+   * Try once now, whatever this tab believes about the cooldown. For a room
+   * whose last answer was a refusal, where the old window means nothing. Does
+   * nothing while a sync is already running.
+   */
+  retryNow: (trigger: "auto" | "manual") => void;
   /** Feed the clock an attempt's result (used for the room's first load too). */
   noteAttempt: (attempt: SyncAttempt) => void;
   /** Forget everything. Called when the room switches to a different draft. */
@@ -162,6 +176,7 @@ export function useDraftSync({
       setAutoDueAt(null);
       return;
     }
+    if (!attempt.failed || attempt.resumeAuto) setAutoStopped(false);
 
     setManualReadyAt(now + Math.max(0, attempt.manualRemainingSeconds) * 1000);
 
@@ -255,6 +270,14 @@ export function useDraftSync({
     void fire("manual");
   }, [active, fire, manualReadyAt]);
 
+  const retryNow = useCallback(
+    (trigger: "auto" | "manual") => {
+      if (!active || busyRef.current) return;
+      void fire(trigger);
+    },
+    [active, fire],
+  );
+
   // A background tab holds. Nobody is reading the board, and a room left open
   // overnight would otherwise keep asking Sleeper about a draft that ended.
   useEffect(() => {
@@ -292,6 +315,7 @@ export function useDraftSync({
     autoPaused,
     autoStopped,
     syncNow,
+    retryNow,
     noteAttempt,
     reset,
   };

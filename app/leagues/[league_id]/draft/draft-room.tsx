@@ -6,7 +6,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import type { OnTheClockClient } from "@/app/tools/on-the-clock/on-the-clock-client";
 import { ROOM_VIEWS, parseRoomView, type ViewId } from "@/app/tools/on-the-clock/room-views";
 import type { LeagueCard } from "@/lib/on-the-clock/types";
-import { draftViewHref } from "./draft-view-href";
+import { draftViewHref, draftViewPush } from "./draft-view-href";
 
 /** The room is loaded on its own, out of the other league pages' bundle. */
 const Room = dynamic(
@@ -14,9 +14,8 @@ const Room = dynamic(
     import("@/app/tools/on-the-clock/on-the-clock-client").then((m) => m.OnTheClockClient),
   {
     loading: () => (
-      <p role="status" className="mt-6 text-base text-ink">
-        Loading the draft room.
-      </p>
+      // Not a live region: the room's own loading card announces this.
+      <p className="mt-6 text-base text-ink">Loading the draft room.</p>
     ),
   },
 );
@@ -31,21 +30,18 @@ type RoomProps = Omit<
  * pushState, so moving between views asks the server for nothing.
  */
 export function DraftRoom({
-  sleeperLeagueId,
+  backHref,
   league,
   ...roomProps
-}: RoomProps & { sleeperLeagueId: string; league: LeagueCard }) {
+}: RoomProps & { backHref: string; league: LeagueCard }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const view = parseRoomView(searchParams.get("view"));
   const search = searchParams.toString();
 
   const selectView = useCallback((next: ViewId) => {
-    window.history.pushState(
-      null,
-      "",
-      draftViewHref(window.location.pathname, window.location.search, next),
-    );
+    const href = draftViewPush(window.location.pathname, window.location.search, next);
+    if (href !== null) window.history.pushState(null, "", href);
   }, []);
 
   function onViewClick(event: MouseEvent<HTMLAnchorElement>, next: ViewId) {
@@ -59,7 +55,7 @@ export function DraftRoom({
 
   return (
     <>
-      <nav aria-label="Draft views">
+      <nav aria-label="Draft room views">
         <ul className="flex flex-wrap gap-2">
           {ROOM_VIEWS.map((item) => (
             <li key={item.id}>
@@ -69,7 +65,8 @@ export function DraftRoom({
                 className="ss-seg"
                 onClick={(event) => onViewClick(event, item.id)}
               >
-                {item.label}
+                {/* The league's own jobs already have a "Trades" link. */}
+                {item.id === "history" ? "Draft trades" : item.label}
               </a>
             </li>
           ))}
@@ -83,7 +80,7 @@ export function DraftRoom({
           rail="none"
           controlledView={view}
           onSelectView={selectView}
-          backHref={`/leagues/${sleeperLeagueId}`}
+          backHref={backHref}
           masthead={null}
         />
       </div>

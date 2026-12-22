@@ -88,6 +88,48 @@ describe("fetchLeagues", () => {
   });
 });
 
+describe("a 401", () => {
+  it("is signed-out, with the route's words or our own", async () => {
+    fetchMock.mockResolvedValueOnce(res(401, { error: "Sign in to use On The Clock." }));
+    expect(await syncDraft({ draftId: "123" })).toEqual({
+      ok: false,
+      status: 401,
+      code: "signed-out",
+      message: "Sign in to use On The Clock.",
+    });
+    fetchMock.mockResolvedValueOnce(res(401, {}));
+    expect(await fetchDraft("123")).toMatchObject({
+      code: "signed-out",
+      message: "Sign in to use On The Clock.",
+    });
+    fetchMock.mockResolvedValueOnce(res(401, { error: "Sign in to use On The Clock." }));
+    expect(await fetchLeagues({ saved: true }, "2026")).toMatchObject({ code: "signed-out" });
+  });
+
+  it("is not signed-out when a saved lookup found no saved handle", async () => {
+    const error = "Sign in and save your Sleeper username first.";
+    fetchMock.mockResolvedValueOnce(res(401, { error }));
+    expect(await fetchLeagues({ saved: true }, "2026")).toEqual({
+      ok: false,
+      status: 401,
+      code: "server",
+      message: error,
+    });
+  });
+
+  it.each([
+    [400, "bad-input"],
+    [403, "forbidden"],
+    [404, "not-found"],
+    [429, "throttled"],
+    [500, "server"],
+    [503, "feature-disabled"],
+  ])("leaves %i as %s", async (status, code) => {
+    fetchMock.mockResolvedValueOnce(res(status, {}));
+    expect(await fetchDraft("123")).toMatchObject({ status, code });
+  });
+});
+
 describe("fetchDraft", () => {
   it("requests the read route once and returns the cache", async () => {
     fetchMock.mockResolvedValueOnce(res(200, { ok: true, cache: { draft: {}, users: [], rosters: [], picks: [] } }));

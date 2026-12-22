@@ -18,26 +18,25 @@ export async function loadRoomProps(
   supabase: Awaited<ReturnType<typeof createClient>>,
   username: string | string[] | undefined,
 ) {
-  // Both, in parallel. The gate answers "guest" for a signed-out reader
+  // All in parallel. The gate answers "guest" for a signed-out reader
   // without ever consulting the URL, so on its own a shared `?username=` link
-  // would do nothing for the readers most likely to be following one. Both
-  // reads are memoized per request, so this is one round trip, not two.
+  // would do nothing for the readers most likely to be following one. The gate
+  // and viewer reads are memoized per request, so that is one round trip, not
+  // two.
   // The offer is for the screen after the draft: one memoized read, narrowed to
   // what the client may hold. Null when the store is closed or the placement is
   // switched off, and the screen renders nothing for it.
-  const [handleGate, urlViewer, offerState] = await Promise.all([
-    resolveHandleGate(supabase, username),
-    resolveSleeperViewer(supabase, username),
-    loadOfferState(admin),
-  ]);
+  // The source reads are for the command bar: the board always prices on FF
+  // Beacon values, and a reader who chose another source is told so.
+  const [handleGate, urlViewer, offerState, sourceResolution, sourceRegistry] =
+    await Promise.all([
+      resolveHandleGate(supabase, username),
+      resolveSleeperViewer(supabase, username),
+      loadOfferState(admin),
+      resolveSourceSlug(supabase, undefined),
+      getAvailableSources(supabase),
+    ]);
   const reviewOffer = publicOffer(offerState, "on-the-clock");
-
-  // The board always prices on FF Beacon values. A reader who chose another
-  // source in the header is told so in the room's command bar.
-  const [sourceResolution, sourceRegistry] = await Promise.all([
-    resolveSourceSlug(supabase, undefined),
-    getAvailableSources(supabase),
-  ]);
   const readerSourceName =
     sourceResolution.slug && sourceResolution.slug !== FFBEACON_SOURCE_SLUG
       ? describeSource(sourceRegistry, sourceResolution.slug)

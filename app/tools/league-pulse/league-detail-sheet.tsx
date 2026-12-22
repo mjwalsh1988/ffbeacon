@@ -84,6 +84,8 @@ export function LeagueDetailSheet({
   const href = phaseLinks
     ? draftRowHref(league, sleeperUsername, true, draftJob)
     : leagueOpenHref(league.league_id, league.name, sleeperUsername);
+  // With both on, the link above goes to the league draft room, not the deep view.
+  const draftRoom = phaseLinks && draftJob;
 
   return (
     <SlideUpDialog
@@ -223,7 +225,9 @@ export function LeagueDetailSheet({
             sits above it instead. */}
         <div className="border-t border-line-soft bg-ground p-6">
           <p className="text-xs text-ink-muted">
-            {teamStatus
+            {draftRoom
+              ? "Opens this league's draft room."
+              : teamStatus
               ? "Opens the deep view, including rosters, transactions, and power rankings."
               : "Opens the deep view and calculates this league for the first time."}
           </p>
@@ -231,13 +235,15 @@ export function LeagueDetailSheet({
             sleeperLeagueId={league.league_id}
             href={href}
             ariaLabel={
-              teamStatus
+              draftRoom
+                ? `Open ${league.name} draft room`
+                : teamStatus
                 ? `Open ${league.name} deep view`
                 : `Open ${league.name} deep view, which calculates this league for the first time`
             }
             className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 bg-violet px-4 py-3 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
-            Open league
+            {draftRoom ? "Open draft room" : "Open league"}
             <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
           </LeagueOpenLink>
           {/* Under the primary action, and secondary to it, because opening the

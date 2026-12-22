@@ -1227,6 +1227,9 @@ function DesktopDashboardTable({
             const bulkStatus = bulkStatuses[league.league_id] ?? null;
             const isFeatured = featuredId === league.league_id;
             const isShown = shownIds.has(league.league_id);
+            // The link goes to the draft room (draftRowHref), so it is named for it.
+            const draftRoom =
+              phaseLinks && draftJobLeagueIds?.includes(league.league_id) === true;
             return (
               <tr key={league.league_id} className="hover:bg-wash">
                 <td className="py-3.5 pr-5 align-middle">
@@ -1262,7 +1265,7 @@ function DesktopDashboardTable({
                         phaseLinks,
                         draftJobLeagueIds?.includes(league.league_id) === true,
                       )}
-                      ariaLabel={`Open ${league.name} deep view${idpLabelPart(league)}`}
+                      ariaLabel={`Open ${league.name} ${draftRoom ? "draft room" : "deep view"}${idpLabelPart(league)}`}
                       className="group inline-flex min-w-0 max-w-full flex-col items-start gap-0.5 text-left focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                     >
                       <span className="inline-flex max-w-full items-center gap-2 text-lg font-bold text-ink group-hover:underline">

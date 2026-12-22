@@ -8,6 +8,7 @@ import {
   byId,
   byRole,
   click,
+  liveTexts,
   mount,
   pageText,
   queryRole,
@@ -147,6 +148,27 @@ function leagueButton() {
   return open;
 }
 
+const FAILED = { ok: false, status: 500, code: "server", message: "It broke." } as const;
+
+/** Leaves the next draft request in flight until the returned function runs. */
+function holdDraft() {
+  let resolve!: (value: typeof draftAnswer) => void;
+  vi.mocked(fetchDraft).mockReturnValue(new Promise((done) => (resolve = done)));
+  return async () => {
+    await act(async () => resolve(draftAnswer));
+    await tick(50);
+  };
+}
+
+/** Opens the phone switcher and reads its rows' visible labels. */
+async function switcherLabels() {
+  await click(all().find((el) => el.getAttribute("aria-label")?.startsWith("Draft view: "))!);
+  return fakeDocument
+    .querySelectorAll("button")
+    .filter((el) => el.parentNode?.nodeName === "LI" && el.children.length === 2)
+    .map((el) => el.children[1]!.children[0]!.textContent);
+}
+
 /** The standalone route in: saved handle, league list, then a press on one. */
 async function openStandaloneRoom(over: Partial<Props> = {}) {
   await mount(element({ handleGate: SAVED, ...over }));
@@ -215,6 +237,65 @@ describe("the standalone tool", () => {
     expect(active().id).toBe("otc-view-grades");
     // One identity for the life of the room, or the rail re-registers per pick.
     expect(rail.renders.at(-1)!.onSelect).toBe(onSelect);
+  });
+
+  it("keeps focus through Try again and into the room", async () => {
+    vi.mocked(fetchDraft).mockResolvedValue(FAILED);
+    markPoolNoticeSeen(LEAGUE.draftId);
+    await openStandaloneRoom();
+    const answer = holdDraft();
+    await click(byRole("button", "Try again"));
+    expect(queryRole("button", "Try again")).toBeNull();
+    expect(active()).toBe(byId("otc-draft-room"));
+    await answer();
+    expect(shownViews()).toEqual(["otc-view-pick"]);
+    expect(active()).toBe(byId("otc-draft-room"));
+  });
+
+  it("calls the trades view Trades in the phone switcher", async () => {
+    Object.assign(fakeWindow, { matchMedia: media(false) });
+    await openStandaloneRoom();
+    expect(await switcherLabels()).toContain("Trades");
+    Object.assign(fakeWindow, { matchMedia: media(true) });
+  });
+
+  describe("coming back to a league and view named in the address", () => {
+    const target = { leagueId: LEAGUE.leagueId, view: "grades" as const };
+
+    it("opens them once, under StrictMode, with focus on the room", async () => {
+      markPoolNoticeSeen(LEAGUE.draftId);
+      const answer = holdDraft();
+      await mount(
+        createElement(StrictMode, null, element({ handleGate: SAVED, openTarget: target })),
+      );
+      await tick(50);
+      await answer();
+      expect(fetchLeagues).toHaveBeenCalledTimes(1);
+      expect(fetchDraft).toHaveBeenCalledTimes(1);
+      expect(trackEvent).toHaveBeenCalledTimes(1);
+      expect(shownViews()).toEqual(["otc-view-grades"]);
+      expect(active()).toBe(byId("otc-draft-room"));
+      // Going back to the list is not undone.
+      await click(byRole("button", "Back to leagues"));
+      await tick(50);
+      expect(byId("otc-step-panel")).not.toBeNull();
+      await click(leagueButton());
+      await tick(50);
+      expect(shownViews()).toEqual(["otc-view-pick"]);
+    });
+
+    it.each([
+      ["a league that is not in the list", { leagueId: "1", view: "grades" as const }],
+      ["a view with no league", { leagueId: null, view: "grades" as const }],
+    ])("shows the list for %s", async (_name, openTarget) => {
+      await mount(element({ handleGate: SAVED, openTarget }));
+      await tick(50);
+      expect(byId("otc-step-panel")).not.toBeNull();
+      expect(fetchDraft).not.toHaveBeenCalled();
+      await click(leagueButton());
+      await tick(50);
+      expect(shownViews()).toEqual(["otc-view-pick"]);
+    });
   });
 
   it("shows the error card with a retry and a back button when the draft fails", async () => {
@@ -297,7 +378,9 @@ describe("a room without its own rail, driven by a parent", () => {
     await tick(50);
     // A press the parent never answers, then two changes of its own.
     await pressInSwitcher("Grades");
-    const before = active();
+    // Where a browser leaves it once the sheet has closed.
+    const before = byRole("button", "Draft view: Who to pick. Change view.");
+    await act(async () => before.focus());
     await act(async () => setView("history"));
     await tick();
     await act(async () => setView("grades"));
@@ -412,6 +495,153 @@ describe("a room opened straight into one league", () => {
     await tick(50);
     expect(shownViews()).toEqual(["otc-view-grades"]);
     expect(onSelectView).not.toHaveBeenCalled();
+  });
+
+  describe("when the page around it changes the view", () => {
+    let setView!: (view: ViewId) => void;
+    const Page = () => {
+      const [view, set] = useState<ViewId>("pick");
+      setView = set;
+      return createElement(
+        "div",
+        null,
+        createElement("button", { type: "button" }, "Page nav"),
+        element({ ...EMBEDDED, controlledView: view, onSelectView: set }),
+      );
+    };
+    const showing = () => liveTexts().filter((text) => text.startsWith("Showing "));
+    const change = async (view: ViewId) => {
+      await act(async () => setView(view));
+      await tick();
+    };
+    const open = async () => {
+      await mount(createElement(Page));
+      await tick(50);
+    };
+
+    it("says nothing and moves nothing on arrival", async () => {
+      await open();
+      expect(showing()).toEqual([]);
+      expect(active() === fakeDocument.body).toBe(true);
+    });
+
+    it("moves focus out of the view that closed, and does not announce", async () => {
+      await open();
+      // The view's own region is a tab stop.
+      await act(async () => byId("otc-view-pick")!.focus());
+      await change("grades");
+      expect(active()).toBe(byId("otc-view-grades"));
+      expect(showing()).toEqual([]);
+    });
+
+    it("moves focus to the view when nothing holds it", async () => {
+      await open();
+      await change("grades");
+      expect(active()).toBe(byId("otc-view-grades"));
+      expect(showing()).toEqual([]);
+    });
+
+    it("leaves focus on the page's nav and names the view once, by its nav label", async () => {
+      await open();
+      const nav = byRole("button", "Page nav");
+      await act(async () => nav.focus());
+      await change("history");
+      expect(active()).toBe(nav);
+      expect(showing()).toEqual(["Showing Draft trades"]);
+      await change("rosters");
+      expect(active()).toBe(nav);
+      expect(showing()).toEqual(["Showing Rosters"]);
+    });
+
+    it("does not announce a view picked in the room, and clears the last one", async () => {
+      Object.assign(fakeWindow, { matchMedia: media(false) });
+      await open();
+      await act(async () => byRole("button", "Page nav").focus());
+      await change("history");
+      expect(await switcherLabels()).toContain("Draft trades");
+      const row = fakeDocument
+        .querySelectorAll("button")
+        .find((el) => el.parentNode?.nodeName === "LI" && el.textContent.startsWith("Grades"))!;
+      await click(row);
+      expect(active()).toBe(byId("otc-view-grades"));
+      expect(showing()).toEqual([]);
+      Object.assign(fakeWindow, { matchMedia: media(true) });
+    });
+  });
+
+  it("carries focus from the loading card to the room, but not from elsewhere", async () => {
+    let answer = holdDraft();
+    await mount(element(EMBEDDED));
+    await act(async () => backLinks()[0]!.focus());
+    await answer();
+    expect(active()).toBe(byId("otc-draft-room"));
+    await unmount();
+
+    answer = holdDraft();
+    await mount(
+      createElement(
+        "div",
+        null,
+        createElement("button", { type: "button" }, "Page nav"),
+        element(EMBEDDED),
+      ),
+    );
+    const nav = byRole("button", "Page nav");
+    await act(async () => nav.focus());
+    await answer();
+    expect(shownViews()).toEqual(["otc-view-pick"]);
+    expect(active()).toBe(nav);
+  });
+
+  it("keeps focus through Try again and into the room", async () => {
+    failDraft();
+    await mount(element(EMBEDDED));
+    await tick(50);
+    const answer = holdDraft();
+    await click(byRole("button", "Try again"));
+    expect(active()).toBe(byId("otc-draft-room"));
+    await answer();
+    expect(shownViews()).toEqual(["otc-view-pick"]);
+    expect(active()).toBe(byId("otc-draft-room"));
+  });
+
+  describe("closing the player pool notice", () => {
+    beforeEach(() => store.clear());
+
+    it("goes to the open view when nothing had focus before it", async () => {
+      await mount(element({ ...EMBEDDED, controlledView: "rosters", onSelectView: noop }));
+      await tick(50);
+      await click(byRole("button", "Got it"));
+      expect(active()).toBe(byId("otc-view-rosters"));
+    });
+
+    it("goes to the room when focus had been on the loading card", async () => {
+      const answer = holdDraft();
+      await mount(element(EMBEDDED));
+      await act(async () => backLinks()[0]!.focus());
+      await answer();
+      // The dialog has focus while it is open, not the room behind it.
+      expect(active()).toBe(byRole("button", "Got it"));
+      await click(byRole("button", "Got it"));
+      expect(active()).toBe(byId("otc-draft-room"));
+    });
+
+    it("goes back to a control that is still there", async () => {
+      const answer = holdDraft();
+      await mount(
+        createElement(
+          "div",
+          null,
+          createElement("button", { type: "button" }, "Page nav"),
+          element(EMBEDDED),
+        ),
+      );
+      const nav = byRole("button", "Page nav");
+      await act(async () => nav.focus());
+      await answer();
+      await click(byRole("button", "Got it"));
+      expect(active()).toBe(nav);
+    });
   });
 
   it("does not take focus from the page around it", async () => {

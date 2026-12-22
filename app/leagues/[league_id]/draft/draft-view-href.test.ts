@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { draftViewHref } from "./draft-view-href";
+import { draftViewHref, draftViewPush } from "./draft-view-href";
 
 const PATH = "/leagues/55/draft";
 
@@ -19,5 +19,18 @@ describe("draftViewHref", () => {
     expect(draftViewHref(PATH, "?username=beacon&view=grades", "pick")).toBe(
       `${PATH}?username=beacon`,
     );
+  });
+});
+
+describe("draftViewPush", () => {
+  it("pushes nothing for the view already open", () => {
+    expect(draftViewPush(PATH, "", "pick")).toBeNull();
+    expect(draftViewPush(PATH, "?view=rosters", "rosters")).toBeNull();
+    expect(draftViewPush(PATH, "?username=beacon&view=grades", "grades")).toBeNull();
+  });
+
+  it("pushes the address of another view", () => {
+    expect(draftViewPush(PATH, "?view=rosters", "pick")).toBe(PATH);
+    expect(draftViewPush(PATH, "", "rosters")).toBe(`${PATH}?view=rosters`);
   });
 });

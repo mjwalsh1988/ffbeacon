@@ -17,9 +17,11 @@ import {
 import { currentNflSeason } from "@/lib/sleeper";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { loadOnTheClockSettings } from "@/lib/on-the-clock/settings";
+import { isSignedIn } from "@/lib/sleeper-handle/resolve";
 import { OnTheClockClient } from "./on-the-clock-client";
 import { FeatureOffNotice } from "./feature-off-notice";
 import { loadRoomProps } from "./load-room-props";
+import { parseRoomTarget } from "./room-entry";
 import { SignInNotice } from "./sign-in-notice";
 import { StartDraftingButton } from "./start-drafting-button";
 import { WrittenSections } from "./written-sections";
@@ -61,7 +63,8 @@ export const dynamic = "force-dynamic";
  * The gate is the whole identity answer, not a prefill: which of the four
  * states this reader is in, the saved handle behind it, and the Sleeper user id
  * saved alongside it. `?username=` still wins over a saved handle (D2), so a
- * shared link opens on the handle it names.
+ * shared link opens on the handle it names. `?league=` and `?view=` name the
+ * room a reader was in when their session ended, so signing in returns to it.
  *
  * The draft DATA is live (Phase 5). PHASE 6A/6A.2: the available big board is the
  * real FF Beacon ranked board. The value SOURCE is FORCED to FF Beacon and the
@@ -73,7 +76,11 @@ export const dynamic = "force-dynamic";
 export default async function OnTheClockPage({
   searchParams,
 }: {
-  searchParams: Promise<{ username?: string | string[] }>;
+  searchParams: Promise<{
+    username?: string | string[];
+    league?: string | string[];
+    view?: string | string[];
+  }>;
 }) {
   const season = currentNflSeason();
 
@@ -83,8 +90,11 @@ export default async function OnTheClockPage({
 
   const params = await searchParams;
   const supabase = await createClient();
-  const { handleGate, urlViewer, reviewOffer, readerSourceName, decisionSourceName } =
-    await loadRoomProps(admin, supabase, params.username);
+  // A guest never gets the room, so nothing is loaded for it. The session read
+  // is memoized, and the gate inside loadRoomProps reuses it.
+  const room = (await isSignedIn(supabase))
+    ? await loadRoomProps(admin, supabase, params.username)
+    : null;
 
   // Confirmed Discord members don't need the "Join our Discord" CTAs; the hero
   // button becomes a scroll-to-draft shortcut and the bottom CTA points them
@@ -123,26 +133,31 @@ export default async function OnTheClockPage({
               connect flow stays narrow and centered and only the room spreads
               out. */}
           <div>
-            {settings.feature.enabled && handleGate.kind !== "guest" ? (
+            {settings.feature.enabled && room && room.handleGate.kind !== "guest" ? (
               <OnTheClockClient
                 masthead={<Masthead isMember={isMember} season={season} />}
                 defaultSeason={season}
-                handleGate={handleGate}
-                urlViewer={urlViewer}
+                handleGate={room.handleGate}
+                urlViewer={room.urlViewer}
                 realtimeEnabled={settings.sync.realtimeEnabled}
                 autoRefreshEnabled={settings.sync.autoRefreshEnabled}
                 autoRefreshSeconds={settings.sync.autoRefreshSeconds}
                 settings={settings}
-                reviewOffer={reviewOffer}
-                readerSourceName={readerSourceName}
-                decisionSourceName={decisionSourceName}
+                reviewOffer={room.reviewOffer}
+                readerSourceName={room.readerSourceName}
+                decisionSourceName={room.decisionSourceName}
+                openTarget={parseRoomTarget(params.league, params.view)}
               />
             ) : (
               <>
                 <Masthead isMember={isMember} season={season} />
                 <div className="mt-8">
                   {settings.feature.enabled ? (
-                    <SignInNotice username={params.username} />
+                    <SignInNotice
+                      username={params.username}
+                      league={params.league}
+                      view={params.view}
+                    />
                   ) : (
                     <FeatureOffNotice />
                   )}

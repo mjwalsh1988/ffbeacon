@@ -27,6 +27,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -156,7 +157,13 @@ import {
 import { useStepScroll } from "@/lib/use-step-scroll";
 import { DraftRoomRail, type DraftRailView } from "./draft-room-rail";
 import { DEFAULT_ROOM_VIEW, ROOM_VIEWS, type ViewId } from "./room-views";
-import { resolveRoomEntry, resolveRoomExit, type Step } from "./room-entry";
+import {
+  focusIsLost,
+  resolveRoomEntry,
+  resolveRoomExit,
+  type RoomTarget,
+  type Step,
+} from "./room-entry";
 import { BackToOverviewLink } from "./back-to-overview-link";
 import { DraftViewSheet } from "./draft-view-sheet";
 import { UsernameGate } from "./username-gate";
@@ -166,6 +173,13 @@ import {
   ReportFormatDialog,
   type FormatReportContext,
 } from "./report-format-dialog";
+import {
+  SIGNED_IN_AGAIN_MESSAGE,
+  SIGNED_OUT_MESSAGE,
+  SignedOutContext,
+  SignedOutNotice,
+  SignedOutTargetContext,
+} from "./signed-out-notice";
 import { StepRail } from "./step-rail";
 import { CommandHeader } from "./command-header";
 import { PlayerSpotlight, type SpotlightExtras } from "./player-spotlight";
@@ -373,6 +387,14 @@ const VIEWS: ReadonlyArray<DraftRailView<View>> = ROOM_VIEWS.map(
   ({ id, label }) => ({ id, label, ...VIEW_DETAILS[id] }),
 );
 
+/**
+ * The same views inside a league page, whose own jobs already include "Trades".
+ * The page's nav says "Draft trades" for this one, so the room says it too.
+ */
+const EMBEDDED_VIEWS: ReadonlyArray<DraftRailView<View>> = VIEWS.map((v) =>
+  v.id === "history" ? { ...v, label: "Draft trades" } : v,
+);
+
 /** Label for one view, for the heading that names the region it renders into. */
 const VIEW_LABELS = Object.fromEntries(
   VIEWS.map((v) => [v.id, v.label]),
@@ -451,6 +473,14 @@ const TRADE_HISTORY_MIN_REFRESH_MS = 2 * 60_000;
  */
 const BOARD_MIN_REFRESH_MS = 24 * 60 * 60_000;
 
+/** Focus a container by id. It may need a tabindex to take focus at all. */
+function focusContainer(id: string) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "-1");
+  el.focus({ preventScroll: true });
+}
+
 /** Coerce a Sleeper pick/roster position string to one of the six draft buckets. */
 function coercePosition(pos: string | null): DraftPosition | null {
   const p = (pos ?? "").toUpperCase();
@@ -480,6 +510,7 @@ export function OnTheClockClient({
   initialUserId = null,
   backHref,
   myTeamHref,
+  openTarget = null,
 }: {
   /**
    * Open straight into this league's draft: no connect step, no league list,
@@ -497,6 +528,11 @@ export function OnTheClockClient({
   /** Where the screen after a finished draft sends the reader, in place of
    *  League Pulse. Set by a league page (CK-T308). */
   myTeamHref?: string;
+  /**
+   * The league and view the tool page's address names, for a reader coming back
+   * from signing in. Opened once, when the saved-handle lookup finds the league.
+   */
+  openTarget?: RoomTarget | null;
   /**
    * "own" (the default) puts the room's views in the site rail. "none" leaves
    * the rail alone, for a page that already fills it with its own sections.
@@ -717,6 +753,38 @@ export function OnTheClockClient({
     cacheRef.current = cache;
   }, [cache]);
 
+  // ----- signed out while the room is open -----
+  //
+  // Every request the room makes can be refused because the session ended. The
+  // first refusal flips this and puts one sentence in the status line; the rest
+  // write the same string, which changes nothing and so announces nothing. What
+  // is on screen stays, and the first sync that works undoes it.
+  const [signedOut, setSignedOut] = useState(false);
+  const signedOutRef = useRef(false);
+  // Bumped when the reader is back, so the requests that were refused run again.
+  const [signedInAgain, setSignedInAgain] = useState(0);
+  const noteSignedOut = useCallback(() => {
+    signedOutRef.current = true;
+    setSignedOut(true);
+    setSyncMessage(SIGNED_OUT_MESSAGE);
+  }, []);
+  /** Returns whether the room had been signed out until now. */
+  const noteSignedIn = useCallback((): boolean => {
+    if (!signedOutRef.current) return false;
+    signedOutRef.current = false;
+    setSignedOut(false);
+    pulseSignature.current = "";
+    setSignedInAgain((n) => n + 1);
+    return true;
+  }, []);
+  // Whether there is a board or a trade list on screen that a refusal must keep.
+  const boardOnScreen = useRef(false);
+  const tradesOnScreen = useRef(false);
+  useEffect(() => {
+    boardOnScreen.current = board !== null;
+    tradesOnScreen.current = tradeHistory !== null;
+  }, [board, tradeHistory]);
+
   // ----- realtime -----
   const [liveStatus, setLiveStatus] = useState<LiveStatus>(
     realtimeEnabled ? "connecting" : "off",
@@ -769,6 +837,11 @@ export function OnTheClockClient({
    * above the panel it switched, and the tab-to-panel relationship carried the
    * announcement.
    *
+   * A controlled view can also change without a press in here: the page's own
+   * nav, or browser Back. Then focus moves only if the change took it away (it
+   * was in the view that just closed). Otherwise the reader stays where they
+   * are and one polite line names the view. Never both for one change.
+   *
    * The move runs in an effect keyed on the view rather than in a frame
    * scheduled beside `changeView`, so it cannot run against a DOM where the target
    * region is still `hidden`. A `hidden` element cannot take focus and cannot
@@ -788,15 +861,31 @@ export function OnTheClockClient({
     [changeView],
   );
 
+  const [viewAnnouncement, setViewAnnouncement] = useState("");
+  const shownView = useRef(view);
+
   useEffect(() => {
+    const previous = shownView.current;
+    shownView.current = view;
+    const region = document.getElementById(`otc-view-${view}`);
     if (pendingViewFocus.current !== view) {
-      // A parent can move the view without a press here (browser Back, say), so
-      // a press it never answered must not take focus on some later change.
-      if (viewIsControlled) pendingViewFocus.current = null;
-      return;
+      if (!viewIsControlled) return;
+      // A press the parent never answered must not take focus on some later
+      // change.
+      pendingViewFocus.current = null;
+      if (previous === view || !region) return;
+      const focused = document.activeElement;
+      const closed = document.getElementById(`otc-view-${previous}`);
+      if (!focusIsLost(focused) && !closed?.contains(focused)) {
+        const views = embedded ? EMBEDDED_VIEWS : VIEWS;
+        const label = views.find((v) => v.id === view)?.label;
+        setViewAnnouncement(`Showing ${label}`);
+        return;
+      }
     }
     pendingViewFocus.current = null;
-    const region = document.getElementById(`otc-view-${view}`);
+    // Emptied, so the same view named again later is a change and is spoken.
+    setViewAnnouncement("");
     if (!region) return;
     region.focus({ preventScroll: true });
     region.scrollIntoView({
@@ -805,7 +894,36 @@ export function OnTheClockClient({
         ? "auto"
         : "smooth",
     });
-  }, [view, viewIsControlled]);
+  }, [view, viewIsControlled, embedded]);
+
+  // ----- focus across the swap from the loading or error card to the room -----
+  //
+  // The room is a different element from the card it replaces, so focus inside
+  // the card is dropped. React calls this ref with null while the card is still
+  // in the document, which is the last moment that can be seen.
+  const waitingCard = useRef<HTMLDivElement | null>(null);
+  const focusWasInCard = useRef(false);
+  const setWaitingCard = useCallback((node: HTMLDivElement | null) => {
+    focusWasInCard.current =
+      node === null &&
+      (waitingCard.current?.contains(document.activeElement) ?? false);
+    waitingCard.current = node;
+  }, []);
+  // The tool page carries focus over only after Try again, or when it opened the
+  // room by itself. An embedded room always does.
+  const carryFocus = useRef(false);
+  const roomOpen = step === "room" && cache !== null;
+  // A layout effect, so it runs before the player pool dialog's own effect: the
+  // dialog then takes focus from the room and gives it back to the room.
+  useLayoutEffect(() => {
+    if (!roomOpen) return;
+    if (focusWasInCard.current && (embedded || carryFocus.current)) {
+      focusContainer(ROOM_ID);
+    }
+    focusWasInCard.current = false;
+    carryFocus.current = false;
+  }, [roomOpen, embedded]);
+
   const [draftedMode, setDraftedMode] = useState<DraftedMode>("board");
 
   // ---------------------------------------------------------------------------
@@ -852,6 +970,8 @@ export function OnTheClockClient({
   // worth speaking, which is why the button carries no state that announces
   // itself as the shared window opens and closes on its own.
   const onSyncBlocked = useCallback((reason: SyncBlockedReason) => {
+    // Neither sentence is true of a room that has stopped updating.
+    if (signedOutRef.current) return;
     setSyncMessage(
       reason.kind === "syncing"
         ? "Already syncing. The room will update in a moment."
@@ -871,7 +991,11 @@ export function OnTheClockClient({
   });
   // Both are stable for the life of the room; pulled out so the callbacks that
   // depend on them are not rebuilt on every render of a live board.
-  const { noteAttempt: noteSyncAttempt, reset: resetSyncClock } = syncClock;
+  const {
+    noteAttempt: noteSyncAttempt,
+    reset: resetSyncClock,
+    retryNow: retrySync,
+  } = syncClock;
 
   /**
    * Below xl the layout has no second column, so the side rail moves into a
@@ -1308,6 +1432,7 @@ export function OnTheClockClient({
       if (!res.ok) {
         for (const id of missing)
           requestedFinishes.current.delete(`${detectedFormatSlug}|${id}`);
+        if (res.code === "signed-out") noteSignedOut();
         return;
       }
       setFinishScoringLabel(res.data.scoringLabel);
@@ -1318,7 +1443,7 @@ export function OnTheClockClient({
         return next;
       });
     });
-  }, [spotlightIdKey, detectedFormatSlug]);
+  }, [spotlightIdKey, detectedFormatSlug, noteSignedOut, signedInAgain]);
 
   // The argument for each card. Pure, and rebuilt only when something it reads
   // actually changed, because it runs on every realtime pick otherwise.
@@ -1469,7 +1594,7 @@ export function OnTheClockClient({
       username: string,
       season: string,
       mode: "connect" | "refresh" | "auto",
-    ) => {
+    ): Promise<LeagueCard[] | null> => {
       if (mode === "refresh") {
         setRefreshing(true);
         setRefreshError(null);
@@ -1531,6 +1656,7 @@ export function OnTheClockClient({
 
       if (mode === "refresh") setRefreshing(false);
       else setConnecting(false);
+      return result.ok ? result.data.leagues : null;
     },
     [],
   );
@@ -1553,9 +1679,24 @@ export function OnTheClockClient({
    * first.
    */
   const autoRanRef = useRef(false);
-  const runAutoLookup = () => {
+  // Null once used, or once the reader has opened a league themselves.
+  const openTargetRef = useRef(openTarget);
+  const runAutoLookup = async () => {
     if (!autoLookup) return;
-    void runLookup(autoLookup, actingUsername, defaultSeason, "auto");
+    const found = await runLookup(
+      autoLookup,
+      actingUsername,
+      defaultSeason,
+      "auto",
+    );
+    const target = openTargetRef.current;
+    if (!found || !target) return;
+    openTargetRef.current = null;
+    const card = found.find((l) => l.leagueId === target.leagueId);
+    if (!card) return;
+    selectLeague(card);
+    carryFocus.current = true;
+    if (target.view) changeView(target.view);
   };
   // Kept in a ref, synced in an effect rather than during render, so the mount
   // effect below can call the latest closure without listing it as a dep.
@@ -1567,7 +1708,7 @@ export function OnTheClockClient({
   useEffect(() => {
     if (autoRanRef.current) return;
     autoRanRef.current = true;
-    autoLookupRef.current();
+    void autoLookupRef.current();
   }, []);
 
   // ----- board load (FF Beacon, format auto-detected from the league) -----
@@ -1606,13 +1747,17 @@ export function OnTheClockClient({
       if (result.ok) {
         setBoard(result.data.board);
         setBoardError(null);
+      } else if (result.code === "signed-out") {
+        noteSignedOut();
+        boardLoadedAt.current = 0; // the sync that works again reloads it
+        if (!boardOnScreen.current) setBoardError(result.message);
       } else if (!quiet) {
         setBoard(null);
         setBoardError(result.message);
       }
       if (!quiet) setBoardLoading(false);
     },
-    [],
+    [noteSignedOut],
   );
 
   // ----- snapshot load (completed drafts; locked results, snapshot-first) -----
@@ -1621,14 +1766,31 @@ export function OnTheClockClient({
       // Claimed immediately, so a refresh that lands while this is in flight does
       // not start a second lock of the same draft.
       snapshotRequestedFor.current = card.draftId;
-      setSnapshotLoading(true);
-      setSnapshotWarning(null);
+      // A retry made while signed out leaves the room as it is until it works,
+      // so a second refusal does not take the warning away and say it again.
+      if (!signedOutRef.current) {
+        setSnapshotLoading(true);
+        setSnapshotWarning(null);
+      }
       const result = await fetchSnapshot({
         draftId: card.draftId,
         formatSlug: card.formatSlug,
         leagueName: card.name,
       });
       if (activeDraftIdRef.current !== card.draftId) return; // league switched away
+      if (!result.ok && result.code === "signed-out") {
+        snapshotRequestedFor.current = null; // allow a retry
+        noteSignedOut();
+        // The sync panel is gone once a draft is complete, so this line is the
+        // one that speaks here.
+        setSnapshotWarning(
+          "You are signed out. The final results are not locked yet, so these are current values. Sign in to lock them.",
+        );
+        if (!boardOnScreen.current) setBoardError(result.message);
+        setSnapshotLoading(false);
+        return;
+      }
+      if (result.ok && noteSignedIn()) setSnapshotWarning(null);
       if (result.ok && result.data.snapshot) {
         const snap = result.data.snapshot;
         setSnapshot(snap);
@@ -1654,7 +1816,7 @@ export function OnTheClockClient({
       }
       setSnapshotLoading(false);
     },
-    [loadBoard],
+    [loadBoard, noteSignedIn, noteSignedOut],
   );
 
   // ----- draft load -----
@@ -1666,6 +1828,7 @@ export function OnTheClockClient({
       if (activeDraftIdRef.current !== card.draftId) return; // league switched away
       if (result.ok && result.data.cache) {
         const loaded = result.data.cache;
+        noteSignedIn();
         setCache(loaded);
         lastSyncedAtRef.current = loaded.draft.lastSyncedAt;
         setSyncMessage(formatLastSynced(loaded.draft.lastSyncedAt, Date.now()));
@@ -1697,6 +1860,8 @@ export function OnTheClockClient({
         setDraftError(
           result.ok ? "We could not load that draft." : result.message,
         );
+        const refused = !result.ok && result.code === "signed-out";
+        if (refused) noteSignedOut();
         // Arm the clock on the way out. selectLeague has just cleared it, and
         // without this the room that failed to open would never try again on its
         // own: no timer, no countdown, and a Sync button as the only way back.
@@ -1704,12 +1869,12 @@ export function OnTheClockClient({
           manualRemainingSeconds: 0,
           autoRemainingSeconds: 0,
           failed: true,
-          autoDisabled: false,
+          autoDisabled: refused,
         });
       }
       setDraftLoading(false);
     },
-    [loadBoard, loadSnapshot, noteSyncAttempt],
+    [loadBoard, loadSnapshot, noteSignedIn, noteSignedOut, noteSyncAttempt],
   );
 
   // ----- trade history load (Sleeper trades for the league, server-fetched) -----
@@ -1737,19 +1902,28 @@ export function OnTheClockClient({
         setTradeHistory(result.data.transactions);
         setTradeHistoryTruncated(result.data.truncated);
         setTradeHistoryError(null);
+      } else if (result.code === "signed-out") {
+        noteSignedOut();
+        tradeHistoryLoadedAt.current = 0; // the sync that works again reloads it
+        if (!tradesOnScreen.current) {
+          setTradeHistoryError(result.message);
+          historyLoadedFor.current = null; // allow a retry
+        }
       } else if (!quiet) {
         setTradeHistoryError(result.message);
         historyLoadedFor.current = null; // allow a retry
       }
       if (!quiet) setTradeHistoryLoading(false);
     },
-    [],
+    [noteSignedOut],
   );
 
   const selectLeague = (l: LeagueCard) => {
     // Opening a draft room is the moment the tool is actually in use.
     trackEvent("tool_use", { tool: "on_the_clock" });
     activeDraftIdRef.current = l.draftId;
+    openTargetRef.current = null;
+    carryFocus.current = false;
     setLeague(l);
     // A room opened from entry props starts on the view it was given, so a link
     // to one of its views is not sent back to the default.
@@ -1780,6 +1954,8 @@ export function OnTheClockClient({
     lastSyncedAtRef.current = null;
     snapshotRequestedFor.current = null;
     resetSyncClock();
+    signedOutRef.current = false;
+    setSignedOut(false);
     setSyncMessage("Loading draft...");
     setLiveStatus(realtimeEnabled ? "connecting" : "off");
     setStep("room");
@@ -1832,7 +2008,10 @@ export function OnTheClockClient({
     async (trigger) => {
       if (!league) return null;
       const draftId = league.draftId;
-      if (trigger === "manual") setSyncMessage("Syncing the room...");
+      // Not while signed out: swapping the line out and back would make every
+      // refused press announce the same sentence again.
+      if (trigger === "manual" && !signedOutRef.current)
+        setSyncMessage("Syncing the room...");
 
       const result = await syncDraft({
         draftId,
@@ -1849,9 +2028,22 @@ export function OnTheClockClient({
 
       const now = Date.now();
       if (!result.ok) {
+        // The session ended. Asking again cannot help until the reader signs in,
+        // so the loop stops; coming back to the tab or pressing Sync tries again.
+        if (result.code === "signed-out") {
+          noteSignedOut();
+          return {
+            manualRemainingSeconds: 0,
+            autoRemainingSeconds: 0,
+            failed: true,
+            autoDisabled: true,
+          };
+        }
         // A transport-level failure (throttled, server error, offline). Said once;
-        // an identical string is not re-announced, so a repeat is silent.
-        setSyncMessage(result.message);
+        // an identical string is not re-announced, so a repeat is silent. While
+        // signed out, only a press hears about it.
+        if (!signedOutRef.current || trigger === "manual")
+          setSyncMessage(result.message);
         // 503 is the feature switched off underneath an open room. Retrying that
         // on a backoff ladder for the rest of the session asks a settled question
         // over and over, so the loop stops instead.
@@ -1873,9 +2065,13 @@ export function OnTheClockClient({
           autoRemainingSeconds: 0,
           failed: true,
           autoDisabled: false,
+          // Nothing here says the reader is still signed out, so the loop picks
+          // up again and its next answer settles it.
+          resumeAuto: signedOutRef.current,
         };
       }
 
+      const backAgain = noteSignedIn();
       const data = result.data;
       const status: SyncStatus = data.status;
       if (data.autoRefreshSeconds > 0) setAutoSeconds(data.autoRefreshSeconds);
@@ -1905,7 +2101,11 @@ export function OnTheClockClient({
         );
       }
 
-      if (trigger === "manual" || landed > 0 || status === "error") {
+      if (backAgain && status !== "error") {
+        // Always written, or the signed-out sentence would sit there until the
+        // next pick of a quiet draft.
+        setSyncMessage(SIGNED_IN_AGAIN_MESSAGE);
+      } else if (trigger === "manual" || landed > 0 || status === "error") {
         const line = syncStatusLine(status, {
           lastSyncedAt: data.lastSyncedAt,
           cooldownRemainingSeconds: data.cooldownRemainingSeconds,
@@ -1928,7 +2128,7 @@ export function OnTheClockClient({
         }
       } else if (!snapshot) {
         if (
-          historyLoadedFor.current === league.leagueId &&
+          (historyLoadedFor.current === league.leagueId || backAgain) &&
           VIEWS_READING_TRADES.has(view) &&
           now - tradeHistoryLoadedAt.current >= TRADE_HISTORY_MIN_REFRESH_MS
         ) {
@@ -1944,10 +2144,21 @@ export function OnTheClockClient({
         autoRemainingSeconds: data.autoRemainingSeconds,
         failed: status === "error",
         autoDisabled: !data.autoRefreshEnabled,
+        resumeAuto: backAgain,
         contended: status === "synced-by-other",
       };
     },
-    [league, pool, view, snapshot, loadSnapshot, loadTradeHistory, loadBoard],
+    [
+      league,
+      pool,
+      view,
+      snapshot,
+      loadSnapshot,
+      loadTradeHistory,
+      loadBoard,
+      noteSignedIn,
+      noteSignedOut,
+    ],
   );
 
   // The clock above was declared before the loaders this runner needs, so it
@@ -1955,6 +2166,32 @@ export function OnTheClockClient({
   useEffect(() => {
     runSyncRef.current = runSync;
   }, [runSync]);
+
+  // ----- back from signing in -----
+  //
+  // The sign-in link opens another tab, so this one becoming visible again is
+  // the moment to try. One attempt per return: the sync, or the results lock
+  // when the draft is already over and there is nothing left to sync.
+  useEffect(() => {
+    if (!signedOut || step !== "room" || !league) return;
+    const onVisible = () => {
+      if (document.visibilityState === "hidden") return;
+      if (!draftComplete) retrySync("auto");
+      else if (!snapshot && snapshotRequestedFor.current !== league.draftId)
+        void loadSnapshot(league, pool);
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [
+    signedOut,
+    step,
+    league,
+    pool,
+    snapshot,
+    draftComplete,
+    retrySync,
+    loadSnapshot,
+  ]);
 
   // ----- Supabase Realtime: merge co-viewer picks, never call Sleeper/sync.
   // Skipped entirely in snapshot mode: a completed draft can never change.
@@ -2122,11 +2359,20 @@ export function OnTheClockClient({
         // Clear the signature so the next pick retries rather than pinning the
         // failure for the rest of the draft.
         pulseSignature.current = "";
-        setPulse(null);
+        // Signed out is not "no projections": the ones on screen are still the
+        // latest there are.
+        if (result.code === "signed-out") noteSignedOut();
+        else setPulse(null);
       }
       setPulseLoading(false);
     });
-  }, [league, pulseInputs, cache?.draft.pickCount]);
+  }, [
+    league,
+    pulseInputs,
+    cache?.draft.pickCount,
+    noteSignedOut,
+    signedInAgain,
+  ]);
 
   // Stable, so the memo on AvailableList actually holds. An inline arrow here is
   // a new function every render, which is enough on its own to re-sort 600 rows
@@ -2163,6 +2409,13 @@ export function OnTheClockClient({
     ) : roomExit === "button" ? (
       <BackToLeagues onClick={backToLeagues} />
     ) : null;
+
+  /**
+   * What a sign-in link in the room comes back to. An embedded room is already
+   * named by its address; the tool page keeps its league and view in state.
+   */
+  const signedOutTarget: RoomTarget | null =
+    !embedded && league ? { leagueId: league.leagueId, view } : null;
 
   /** The hero, then the step. Used by every return that is not the room. */
   const beforeRoom = (children: ReactNode) => (
@@ -2338,7 +2591,7 @@ export function OnTheClockClient({
       // Carries the room's id so the step change lands focus here while the
       // draft loads, rather than finding nothing and leaving focus adrift.
       // Only one of the three room branches renders, so the id stays unique.
-      <div id={ROOM_ID} className="max-w-3xl scroll-mt-24">
+      <div id={ROOM_ID} ref={setWaitingCard} className="max-w-3xl scroll-mt-24">
         {roomExitControl}
         <div className="mt-4">
           <LoadingCard label="Loading the draft room..." />
@@ -2350,18 +2603,30 @@ export function OnTheClockClient({
   // guard narrows all three for the room below.
   if (!cache || !derivedState || !rec) {
     return beforeRoom(
-      <div id={ROOM_ID} className="max-w-3xl scroll-mt-24">
+      <div id={ROOM_ID} ref={setWaitingCard} className="max-w-3xl scroll-mt-24">
         {roomExitControl}
         <div className="mt-4 space-y-4">
           <ErrorCard message={draftError ?? "We could not load that draft."} />
           {league && (
             <button
               type="button"
-              onClick={() => void loadDraft(league)}
+              onClick={() => {
+                // The press removes this button. The card around it stays while
+                // the draft loads, so focus waits there.
+                focusContainer(ROOM_ID);
+                carryFocus.current = true;
+                void loadDraft(league);
+              }}
               className="inline-flex min-h-11 items-center gap-1.5 ss-btn ss-btn-outline ss-btn-sm"
             >
               Try again
             </button>
+          )}
+          {/* The error card above has already said why. */}
+          {signedOut && (
+            <SignedOutTargetContext.Provider value={signedOutTarget}>
+              <SignedOutNotice />
+            </SignedOutTargetContext.Provider>
           )}
         </div>
       </div>,
@@ -2665,7 +2930,10 @@ export function OnTheClockClient({
   // by the note that appears when Realtime drops, which would otherwise tell a
   // reader to press Sync for updates the room is already fetching.
   const autoRefreshActive =
-    autoRefreshEnabled && !syncClock.autoStopped && !draftComplete;
+    autoRefreshEnabled &&
+    !syncClock.autoStopped &&
+    !draftComplete &&
+    !signedOut;
 
   // Format/source chips: source is ALWAYS FF Beacon (forced); format is auto-detected
   // from the Sleeper league. Use the league's detected label until the board confirms it.
@@ -2791,41 +3059,52 @@ export function OnTheClockClient({
           leagueName={league?.name ?? null}
         />
       )}
-      <CommandHeader
-        leagueName={league?.name ?? "League"}
-        viewLabel={VIEW_LABELS[view]}
-        draft={draftCache.draft}
-        formatLabel={formatLabel}
-        formatIsClosest={formatIsClosest}
-        readerSourceName={readerSourceName}
-        decisionSourceName={decisionSourceName}
-        pool={pool}
-        onTheClockTeam={onTheClockTeam}
-        onTheClockPickLabel={onTheClockPickLabel}
-        isYourTurn={isYourTurn}
-        yourSeatLabel={yourSeatLabel}
-        onBack={roomExit === "button" ? backToLeagues : undefined}
-        backHref={backHref}
-        ownsPageTitle={!embedded}
-        sync={
-          // Gone the moment the draft reports complete, not merely dimmed. The
-          // clock stops at the same instant, so a control left on screen here
-          // would be one that looks pressable and answers nothing.
-          snapshotMode || draftComplete
-            ? null
-            : {
-                syncing: syncClock.syncing,
-                manualReadyAt: syncClock.manualReadyAt,
-                autoDueAt: syncClock.autoDueAt,
-                autoRefreshSeconds: autoSeconds,
-                autoPaused: syncClock.autoPaused,
-                autoAvailable: autoRefreshActive,
-                statusMessage: syncMessage,
-                onSync: syncClock.syncNow,
-              }
-        }
-        snapshotNotice={snapshotNotice}
-      />
+      {viewIsControlled && (
+        <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+          {viewAnnouncement}
+        </p>
+      )}
+      <SignedOutContext.Provider value={signedOut}>
+        <SignedOutTargetContext.Provider value={signedOutTarget}>
+          <CommandHeader
+            leagueName={league?.name ?? "League"}
+            viewLabel={VIEW_LABELS[view]}
+            draft={draftCache.draft}
+            formatLabel={formatLabel}
+            formatIsClosest={formatIsClosest}
+            readerSourceName={readerSourceName}
+            decisionSourceName={decisionSourceName}
+            pool={pool}
+            onTheClockTeam={onTheClockTeam}
+            onTheClockPickLabel={onTheClockPickLabel}
+            isYourTurn={isYourTurn}
+            yourSeatLabel={yourSeatLabel}
+            onBack={roomExit === "button" ? backToLeagues : undefined}
+            backHref={backHref}
+            ownsPageTitle={!embedded}
+            sync={
+              // Gone the moment the draft reports complete, not merely dimmed. The
+              // clock stops at the same instant, so a control left on screen here
+              // would be one that looks pressable and answers nothing.
+              snapshotMode || draftComplete
+                ? null
+                : {
+                    syncing: syncClock.syncing,
+                    manualReadyAt: signedOut ? 0 : syncClock.manualReadyAt,
+                    autoDueAt: syncClock.autoDueAt,
+                    autoRefreshSeconds: autoSeconds,
+                    autoPaused: syncClock.autoPaused,
+                    autoAvailable: autoRefreshActive,
+                    statusMessage: syncMessage,
+                    onSync: signedOut
+                      ? () => retrySync("manual")
+                      : syncClock.syncNow,
+                  }
+            }
+            snapshotNotice={snapshotNotice}
+          />
+        </SignedOutTargetContext.Provider>
+      </SignedOutContext.Provider>
 
       {/* One-time explanation of the auto-detected player pool. */}
       <PoolNotice
@@ -2839,6 +3118,7 @@ export function OnTheClockClient({
           pool,
         })}
         formatLabel={formatLabel}
+        fallbackFocusId={`otc-view-${view}`}
         onClose={() => {
           setPoolNoticeOpen(false);
           if (league) markPoolNoticeSeen(league.draftId);
@@ -2863,6 +3143,7 @@ export function OnTheClockClient({
           open={reportOpen}
           context={reportContext}
           onClose={() => setReportOpen(false)}
+          onSignedOut={noteSignedOut}
         />
       )}
 
@@ -2892,6 +3173,17 @@ export function OnTheClockClient({
             {snapshotWarning}
           </p>
         )}
+        {signedOut && draftComplete && !snapshotMode && (
+          <SignedOutTargetContext.Provider value={signedOutTarget}>
+            <SignedOutNotice
+              onFocusLost={() =>
+                document
+                  .getElementById(`otc-view-${view}`)
+                  ?.focus({ preventScroll: true })
+              }
+            />
+          </SignedOutTargetContext.Provider>
+        )}
 
         {/* Realtime fallback note: subtle, never blocks the room. Irrelevant for a
             finalized snapshot, whose data can never change. */}
@@ -2902,7 +3194,9 @@ export function OnTheClockClient({
               ? "Connecting live updates..."
               : autoRefreshActive
                 ? `Live updates between viewers are unavailable. The room still refreshes itself every ${autoSeconds} seconds.`
-                : "Live updates unavailable. Use Sync draft to refresh."}
+                : signedOut
+                  ? "Live updates unavailable. Sign in to continue."
+                  : "Live updates unavailable. Use Sync draft to refresh."}
           </p>
         )}
 
@@ -2941,7 +3235,7 @@ export function OnTheClockClient({
                 // one docked position instead of covering each other.
                 leading={
                   <DraftViewSheet
-                    views={VIEWS}
+                    views={embedded ? EMBEDDED_VIEWS : VIEWS}
                     activeView={view}
                     onSelect={selectView}
                   />
@@ -2958,7 +3252,7 @@ export function OnTheClockClient({
               aria-labelledby="otc-view-pick-title"
               tabIndex={0}
               hidden={view !== "pick"}
-              className="xl:scroll-mt-24 space-y-6focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="xl:scroll-mt-24 space-y-6 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               {/* The region's accessible name, and the only one a screen
                   reader gets. It has to stop saying "Who to pick" the moment
@@ -3420,6 +3714,7 @@ export function OnTheClockClient({
                 lastPickNo={derived.lastPick?.pickNo ?? 0}
                 adpBySleeperId={adpBySleeperId}
                 adpThreshold={adpThreshold}
+                onSignedOut={noteSignedOut}
               />
             </div>
 
