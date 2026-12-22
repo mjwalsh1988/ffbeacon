@@ -60,6 +60,11 @@ export type LeagueMastheadProps = {
    */
   sourceIsFixed?: boolean;
   /**
+   * True on the Draft page only: the room always prices on the masthead's
+   * (forced) source, so the footer says so. Default false.
+   */
+  namesDraftRoomSource?: boolean;
+  /**
    * The league row facts the team slot needs, so it can skip its own leagues
    * read. Read by LeagueShell, never rendered here.
    */
@@ -93,6 +98,7 @@ export function LeagueMasthead({
   fallbackDisplay,
   pickSourceDisplay,
   sourceIsFixed = false,
+  namesDraftRoomSource = false,
 }: LeagueMastheadProps) {
   // Roster makeup: Start N + per-position slots. The SF flag is left out here
   // because the SF slot count and the derived format label already say it.
@@ -165,6 +171,7 @@ export function LeagueMasthead({
         fallbackDisplay={fallbackDisplay}
         pickSourceDisplay={pickSourceDisplay}
         sourceIsFixed={sourceIsFixed}
+        namesDraftRoomSource={namesDraftRoomSource}
       />
     </section>
   );
@@ -203,8 +210,10 @@ function MetaFooter({
   fallbackDisplay,
   pickSourceDisplay,
   sourceIsFixed,
+  namesDraftRoomSource,
 }: {
   sourceIsFixed: boolean;
+  namesDraftRoomSource: boolean;
   lastUpdatedLabel: string;
   cached: boolean;
   coverage: "exact" | "fallback" | "none";
@@ -233,6 +242,12 @@ function MetaFooter({
           <span>picks via {pickSourceDisplay}</span>
         )}
       </p>
+
+      {namesDraftRoomSource && (
+        <p className="mt-1 text-sm text-ink-subtle">
+          {`The draft room uses ${coverage === "none" ? "FF Beacon" : sourceDisplay} values.`}
+        </p>
+      )}
 
       {coverage === "fallback" && fallbackDisplay && (
         <p

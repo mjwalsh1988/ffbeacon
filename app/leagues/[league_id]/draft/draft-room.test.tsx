@@ -1,20 +1,18 @@
-import { createElement, type ComponentProps, type ReactNode } from "react";
+import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { DraftRoom } from "./draft-room";
 
 const captured = vi.hoisted(() => ({
-  loading: null as null | (() => ReactNode),
   room: null as null | Record<string, unknown>,
 }));
 
-vi.mock("next/dynamic", () => ({
-  default: (_load: unknown, options: { loading: () => ReactNode }) => {
-    captured.loading = options.loading;
-    return (props: Record<string, unknown>) => {
-      captured.room = props;
-      return null;
-    };
+// The room itself is stubbed: these tests are about the page's own nav and
+// the props it hands the room.
+vi.mock("@/app/tools/on-the-clock/on-the-clock-client", () => ({
+  OnTheClockClient: (props: Record<string, unknown>) => {
+    captured.room = props;
+    return null;
   },
 }));
 
@@ -40,13 +38,16 @@ describe("DraftRoom", () => {
     expect(html).not.toContain(">Trades</a>");
   });
 
+  it("names the draft trade builder apart from the league's Trade Builder job", () => {
+    expect(html).toContain(">Draft trade builder</a>");
+    expect(html).not.toContain(">Trade Builder</a>");
+  });
+
   it("hands the page's back link to the room", () => {
     expect(captured.room?.backHref).toBe("/leagues/55?username=other");
   });
 
-  it("shows the loading text without announcing it", () => {
-    const loading = renderToStaticMarkup(captured.loading!() as never);
-    expect(loading).toContain("Loading the draft room.");
-    expect(loading).not.toMatch(/role=|aria-live/);
+  it("has no loading step of its own, so the room's loading card is the only one", () => {
+    expect(html).not.toContain("Loading the draft room");
   });
 });

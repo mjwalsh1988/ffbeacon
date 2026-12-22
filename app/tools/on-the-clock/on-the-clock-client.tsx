@@ -98,6 +98,7 @@ import {
 } from "@/lib/on-the-clock/client";
 import {
   classifyLookupFailure,
+  isSleeperUnreachable,
   LOOKUP_FAILED_MESSAGE,
   LOOKUP_THROTTLED_MESSAGE,
 } from "@/lib/on-the-clock/lookup-failure";
@@ -156,7 +157,12 @@ import {
 } from "@/lib/on-the-clock/pick-ownership";
 import { useStepScroll } from "@/lib/use-step-scroll";
 import { DraftRoomRail, type DraftRailView } from "./draft-room-rail";
-import { DEFAULT_ROOM_VIEW, ROOM_VIEWS, type ViewId } from "./room-views";
+import {
+  DEFAULT_ROOM_VIEW,
+  ROOM_VIEWS,
+  embeddedViewLabel,
+  type ViewId,
+} from "./room-views";
 import {
   focusIsLost,
   resolveRoomEntry,
@@ -167,6 +173,7 @@ import {
 import { BackToOverviewLink } from "./back-to-overview-link";
 import { DraftViewSheet } from "./draft-view-sheet";
 import { UsernameGate } from "./username-gate";
+import { normalizeSleeperHandle } from "@/lib/sleeper-handle/validate";
 import { LeaguePicker } from "./league-picker";
 import { PoolNotice, markPoolNoticeSeen, poolNoticeSeen } from "./pool-notice";
 import {
@@ -387,18 +394,17 @@ const VIEWS: ReadonlyArray<DraftRailView<View>> = ROOM_VIEWS.map(
   ({ id, label }) => ({ id, label, ...VIEW_DETAILS[id] }),
 );
 
-/**
- * The same views inside a league page, whose own jobs already include "Trades".
- * The page's nav says "Draft trades" for this one, so the room says it too.
- */
-const EMBEDDED_VIEWS: ReadonlyArray<DraftRailView<View>> = VIEWS.map((v) =>
-  v.id === "history" ? { ...v, label: "Draft trades" } : v,
-);
+/** The same views inside a league page, named as the page's nav names them. */
+const EMBEDDED_VIEWS: ReadonlyArray<DraftRailView<View>> = VIEWS.map((v) => ({
+  ...v,
+  label: embeddedViewLabel(v.id),
+}));
 
 /** Label for one view, for the heading that names the region it renders into. */
-const VIEW_LABELS = Object.fromEntries(
-  VIEWS.map((v) => [v.id, v.label]),
-) as Record<View, string>;
+const labelsOf = (views: ReadonlyArray<DraftRailView<View>>) =>
+  Object.fromEntries(views.map((v) => [v.id, v.label])) as Record<View, string>;
+const VIEW_LABELS = labelsOf(VIEWS);
+const EMBEDDED_VIEW_LABELS = labelsOf(EMBEDDED_VIEWS);
 
 // Frozen empties, shared by reference. A fresh [] or new Map() every render is
 // what defeats a child's useMemo, which is the whole point of the block below.
@@ -607,6 +613,14 @@ export function OnTheClockClient({
         ? { username: handleGate.viewer.username }
         : null;
   const actingUsername = actingViewer?.username ?? "";
+  // A member with nothing saved who followed a `?username=` address, such as the
+  // way back from signing in. There is no identity card, so it runs as if typed
+  // into the form, which is where a failure is then said.
+  const linkUsername =
+    !embedded && handleGate.kind === "member-unsaved" && urlViewer?.source === "url"
+      ? normalizeSleeperHandle(urlViewer.username)
+      : null;
+  const viewLabels = embedded ? EMBEDDED_VIEW_LABELS : VIEW_LABELS;
 
   // Step 1 is already answered for these readers, so the rail names the answer
   // instead of asking the question again.
@@ -642,6 +656,8 @@ export function OnTheClockClient({
   const [refreshing, setRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState<string | null>(null);
   const [myUserId, setMyUserId] = useState<string | null>(initialUserId);
+  /** The handle the league list was looked up by name with, if it was. */
+  const [namedUsername, setNamedUsername] = useState<string | null>(null);
   /**
    * What the last successful lookup was for.
    *
@@ -673,6 +689,10 @@ export function OnTheClockClient({
   const [autoMessage, setAutoMessage] = useState<string | null>(
     autoLookup ? "Loading your leagues." : null,
   );
+  // True while the card is reporting that Sleeper could not be reached. The
+  // state prefills the form; the ref lets runLookup clear the card on a retry.
+  const [autoUnreachable, setAutoUnreachable] = useState(false);
+  const autoUnreachableRef = useRef(false);
 
   // ----- draft room -----
   const [league, setLeague] = useState<LeagueCard | null>(null);
@@ -909,8 +929,9 @@ export function OnTheClockClient({
       (waitingCard.current?.contains(document.activeElement) ?? false);
     waitingCard.current = node;
   }, []);
-  // The tool page carries focus over only after Try again, or when it opened the
-  // room by itself. An embedded room always does.
+  // The tool page carries focus over after a league is opened or Try again is
+  // pressed. An embedded room always does. Either way only focus that is still
+  // inside the card moves.
   const carryFocus = useRef(false);
   const roomOpen = step === "room" && cache !== null;
   // A layout effect, so it runs before the player pool dialog's own effect: the
@@ -1602,6 +1623,13 @@ export function OnTheClockClient({
         setConnecting(true);
         setConnectError(null);
       }
+      // A retry from the form answers for itself, so the old outage notice
+      // goes: left up it would sit beside the new result, or be read again.
+      if (mode === "connect" && autoUnreachableRef.current) {
+        autoUnreachableRef.current = false;
+        setAutoStatus("idle");
+        setAutoMessage(null);
+      }
       if (mode === "auto") {
         setAutoStatus("loading");
         setAutoMessage("Loading your leagues.");
@@ -1613,6 +1641,7 @@ export function OnTheClockClient({
         setTruncated(result.data.truncated);
         setMyUserId(result.data.userId);
         lookupRef.current = { username, season, request: lookup };
+        setNamedUsername("username" in lookup ? username : null);
         if (mode !== "refresh") setStep("pick-league");
         if (mode === "auto") {
           setAutoStatus("idle");
@@ -1625,6 +1654,9 @@ export function OnTheClockClient({
       } else if (mode === "auto") {
         const failure = classifyLookupFailure(result.status);
         setAutoStatus(failure);
+        const unreachable = isSleeperUnreachable(result.status);
+        autoUnreachableRef.current = unreachable;
+        setAutoUnreachable(unreachable);
         // ONE message, on the card. The route's own sentence names the handle
         // Sleeper could not find, so it leads; the shared instruction follows
         // it. Putting the diagnosis in the form instead meant two assertive
@@ -1634,7 +1666,9 @@ export function OnTheClockClient({
         setAutoMessage(
           failure === "throttled"
             ? LOOKUP_THROTTLED_MESSAGE
-            : `${result.message} ${LOOKUP_FAILED_MESSAGE}`,
+            : unreachable
+              ? result.message
+              : `${result.message} ${LOOKUP_FAILED_MESSAGE}`,
         );
         // A throttled reader STAYS ON STEP 2 with the card and its Retry.
         // Sending them back to step 1 is what the 10-second per-(ip, username)
@@ -1682,12 +1716,13 @@ export function OnTheClockClient({
   // Null once used, or once the reader has opened a league themselves.
   const openTargetRef = useRef(openTarget);
   const runAutoLookup = async () => {
-    if (!autoLookup) return;
+    const request = autoLookup ?? (linkUsername ? { username: linkUsername } : null);
+    if (!request) return;
     const found = await runLookup(
-      autoLookup,
-      actingUsername,
+      request,
+      linkUsername ?? actingUsername,
       defaultSeason,
-      "auto",
+      autoLookup ? "auto" : "connect",
     );
     const target = openTargetRef.current;
     if (!found || !target) return;
@@ -1695,7 +1730,6 @@ export function OnTheClockClient({
     const card = found.find((l) => l.leagueId === target.leagueId);
     if (!card) return;
     selectLeague(card);
-    carryFocus.current = true;
     if (target.view) changeView(target.view);
   };
   // Kept in a ref, synced in an effect rather than during render, so the mount
@@ -1923,7 +1957,9 @@ export function OnTheClockClient({
     trackEvent("tool_use", { tool: "on_the_clock" });
     activeDraftIdRef.current = l.draftId;
     openTargetRef.current = null;
-    carryFocus.current = false;
+    // The control that opened the room goes away with the list, so focus that
+    // waits on the loading card follows into the room.
+    carryFocus.current = true;
     setLeague(l);
     // A room opened from entry props starts on the view it was given, so a link
     // to one of its views is not sent back to the default.
@@ -2414,8 +2450,10 @@ export function OnTheClockClient({
    * What a sign-in link in the room comes back to. An embedded room is already
    * named by its address; the tool page keeps its league and view in state.
    */
-  const signedOutTarget: RoomTarget | null =
-    !embedded && league ? { leagueId: league.leagueId, view } : null;
+  const signedOutTarget =
+    !embedded && league
+      ? { leagueId: league.leagueId, view, username: namedUsername }
+      : null;
 
   /** The hero, then the step. Used by every return that is not the room. */
   const beforeRoom = (children: ReactNode) => (
@@ -2471,7 +2509,13 @@ export function OnTheClockClient({
               clearHref="/tools/on-the-clock"
               renderForm={({ saveByDefault, inCard, handle }) => (
                 <UsernameGate
-                  defaultUsername={inCard ? "" : (handle?.username ?? "")}
+                  defaultUsername={
+                    inCard
+                      ? autoUnreachable
+                        ? actingUsername
+                        : ""
+                      : (handle?.username ?? linkUsername ?? "")
+                  }
                   defaultSeason={defaultSeason}
                   onConnect={connect}
                   pending={connecting}
@@ -3068,7 +3112,7 @@ export function OnTheClockClient({
         <SignedOutTargetContext.Provider value={signedOutTarget}>
           <CommandHeader
             leagueName={league?.name ?? "League"}
-            viewLabel={VIEW_LABELS[view]}
+            viewLabel={viewLabels[view]}
             draft={draftCache.draft}
             formatLabel={formatLabel}
             formatIsClosest={formatIsClosest}
@@ -3262,7 +3306,7 @@ export function OnTheClockClient({
                   completion screen supplies its own visible h2, so this one is
                   suppressed rather than duplicated. */}
               <h2 id="otc-view-pick-title" className="sr-only">
-                {draftInProgress ? VIEW_LABELS.pick : "Draft complete"}
+                {draftInProgress ? viewLabels.pick : "Draft complete"}
               </h2>
               {/* Once there is nobody left to pick, this view stops being a
                   recommendation surface and becomes the handoff into League
@@ -3450,7 +3494,7 @@ export function OnTheClockClient({
               className="xl:scroll-mt-24 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <h2 id="otc-view-drafted-title" className="sr-only">
-                {VIEW_LABELS.drafted}
+                {viewLabels.drafted}
               </h2>
               {/* The ONLY view whose body is gated on being open. The region
                   element itself stays mounted, because it is what the rail row
@@ -3597,7 +3641,7 @@ export function OnTheClockClient({
               className="xl:scroll-mt-24 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <h2 id="otc-view-rosters-title" className="sr-only">
-                {VIEW_LABELS.rosters}
+                {viewLabels.rosters}
               </h2>
               <RostersRankings
                 teams={teamRollups}
@@ -3622,7 +3666,7 @@ export function OnTheClockClient({
               className="xl:scroll-mt-24 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <h2 id="otc-view-pulse-title" className="sr-only">
-                {VIEW_LABELS.pulse}
+                {viewLabels.pulse}
               </h2>
               <DraftPulseBoard
                 teams={teamRollups}
@@ -3661,9 +3705,10 @@ export function OnTheClockClient({
               className="xl:scroll-mt-24 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <h2 id="otc-view-history-title" className="sr-only">
-                {VIEW_LABELS.history}
+                {viewLabels.history}
               </h2>
               <TradeHistory
+                title={embedded ? viewLabels.history : undefined}
                 transactions={tradeHistory ?? []}
                 context={tradeHistoryContext}
                 loading={tradeHistoryLoading}
@@ -3689,7 +3734,7 @@ export function OnTheClockClient({
               className="xl:scroll-mt-24 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <h2 id="otc-view-trade-title" className="sr-only">
-                {VIEW_LABELS.trade}
+                {viewLabels.trade}
               </h2>
               {/* Keyed on draft + pool so switching leagues OR Everyone <-> Rookies
                   remounts the builder and clears both sides (no carryover).
@@ -3698,6 +3743,7 @@ export function OnTheClockClient({
                   board for who is still available, which is the most natural
                   thing to do in the middle of building one. */}
               <TradeAnalyzer
+                title={viewLabels.trade}
                 key={`${league?.draftId ?? "none"}-${pool}`}
                 pool={pool}
                 groups={tradeGroups}
@@ -3728,7 +3774,7 @@ export function OnTheClockClient({
               className="xl:scroll-mt-24 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <h2 id="otc-view-rankings-title" className="sr-only">
-                {VIEW_LABELS.rankings}
+                {viewLabels.rankings}
               </h2>
               <RankingsAwards
                 awards={awards}
@@ -3756,7 +3802,7 @@ export function OnTheClockClient({
               className="xl:scroll-mt-24 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <h2 id="otc-view-grades-title" className="sr-only">
-                {VIEW_LABELS.grades}
+                {viewLabels.grades}
               </h2>
               {snapshotMode && snapshot.snapshotVersion < 2 ? (
                 <EmptyCard

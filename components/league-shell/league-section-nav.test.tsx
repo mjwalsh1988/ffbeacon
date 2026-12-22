@@ -46,7 +46,7 @@ describe("LeagueSectionNav", () => {
     expect(week).toContain('aria-label="Sections in This week"');
     expect(labels(week)).toEqual(["Matchups", "Lineups"]);
     const trades = render("trade-ideas");
-    expect(trades).toContain('aria-label="Sections in Trades"');
+    expect(trades).toContain('aria-label="Sections in Trade Builder"');
     expect(labels(trades)).toEqual(["Trade Ideas", "Build a trade"]);
     const league = render("power-pulse");
     expect(labels(league)).toEqual([
@@ -56,7 +56,7 @@ describe("LeagueSectionNav", () => {
       "Leaderboards",
       "Positional WAR",
       "Decisions",
-      "Transactions",
+      "Trades &amp; Transactions",
     ]);
   });
 

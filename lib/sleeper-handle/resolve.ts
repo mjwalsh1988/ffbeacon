@@ -6,7 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { resolveRateLimitActorKey } from "@/lib/rate-limit-actor";
 import type { Database } from "@/lib/database.types";
-import { getSleeperUser } from "@/lib/sleeper";
+import { getSleeperUser, lookupSleeperUser } from "@/lib/sleeper";
 import {
   parseSleeperLeagueSettings,
   type SleeperLeagueSettings,
@@ -311,10 +311,15 @@ export async function resolveHandleGate(
  * a sentence saying so. That distinction matters, because a Sleeper outage and
  * a renamed account are not the same thing, and clearing a good handle on the
  * first 500 would be the worse mistake.
+ *
+ * A caller that must tell an outage from an unknown name passes
+ * `onLookupFailed`, called when Sleeper gave no answer about the username. The
+ * return value is the same either way.
  */
 export async function ensureSleeperUserId(
   supabase: Client,
   handle: SavedSleeperHandle,
+  options?: { onLookupFailed: () => void },
 ): Promise<SavedSleeperHandle> {
   if (handle.sleeperUserId) return handle;
 
@@ -327,8 +332,15 @@ export async function ensureSleeperUserId(
     // interactive deadline in lib/sleeper-budget.ts bounds only the wait for a
     // token, not the HTTP request that follows, so without this a slow Sleeper
     // could hold a render for the default twenty seconds.
-    user = await getSleeperUser(normalized, BACKFILL_TIMEOUT_MS);
+    if (options) {
+      const lookup = await lookupSleeperUser(normalized, BACKFILL_TIMEOUT_MS);
+      if (lookup.status === "failed") options.onLookupFailed();
+      user = lookup.status === "found" ? lookup.user : null;
+    } else {
+      user = await getSleeperUser(normalized, BACKFILL_TIMEOUT_MS);
+    }
   } catch {
+    options?.onLookupFailed();
     return handle;
   }
   if (!user?.user_id) return handle;

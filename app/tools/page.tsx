@@ -34,12 +34,12 @@ export const metadata: Metadata = {
   alternates: { canonical: "/tools" },
   title: "Free Fantasy Football Tools",
   description:
-    "Sync your Sleeper leagues, get live draft help, check if a trade is fair, find out who to start, and know what to bid on waivers. Free, no signup.",
+    "Sync your Sleeper leagues, get live draft help, check if a trade is fair, find out who to start, and know what to bid on waivers. Free, most with no signup.",
   ...pageShareMetadata({
     key: "tools",
     title: "Free Fantasy Football Tools",
     description:
-      "Sync your Sleeper leagues, get live draft help, check if a trade is fair, find out who to start, and know what to bid on waivers. Free, no signup.",
+      "Sync your Sleeper leagues, get live draft help, check if a trade is fair, find out who to start, and know what to bid on waivers. Free, most with no signup.",
     path: "/tools",
   }),
 };

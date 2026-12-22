@@ -267,6 +267,33 @@ export async function getSleeperUser(
   );
 }
 
+/**
+ * The three answers a user lookup can have, kept apart, on the same terms as
+ * lookupSleeperLeague below. `not_found` is Sleeper answering with the literal
+ * JSON `null` (as a 200 or a 404). `failed` is everything that says nothing
+ * about the username: no budget token, timeout, network error, 429, 5xx, any
+ * other non-2xx, or a body that is neither a user nor null.
+ */
+export type SleeperUserLookup =
+  | { status: "found"; user: SleeperUser }
+  | { status: "not_found" }
+  | { status: "failed" };
+
+export async function lookupSleeperUser(
+  username: string,
+  timeoutMs?: number,
+): Promise<SleeperUserLookup> {
+  const outcome = await fetchOutcome<SleeperUser>(
+    `${BASE}/user/${encodeURIComponent(username)}`,
+    timeoutMs,
+  );
+  if (!outcome.answered) return { status: "failed" };
+  if (outcome.body === null) return { status: "not_found" };
+  return typeof outcome.body.user_id === "string" && outcome.body.user_id
+    ? { status: "found", user: outcome.body }
+    : { status: "failed" };
+}
+
 export async function getSleeperLeagues(
   userId: string,
   season: string,

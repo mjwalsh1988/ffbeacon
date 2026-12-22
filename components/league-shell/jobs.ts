@@ -57,7 +57,7 @@ export const LEAGUE_JOBS: readonly LeagueJob[] = [
   },
   {
     id: "trades",
-    label: "Trades",
+    label: "Trade Builder",
     hint: "Deals worth offering, and a builder for your own",
     icon: "handshake",
     defaultSection: "trade-ideas",
@@ -156,7 +156,7 @@ export type JobLeagueInput = {
  *   in_season, no week    My team: the draft is done and nothing has been played
  *   in_season with a week This week
  *   post_season           This week: the playoffs are still games to set
- *   complete, dynasty     Trades: the offseason is the trading season
+ *   complete, dynasty     Trade Builder: the offseason is the trading season
  *   anything else         League
  *
  * "No week" is Sleeper's `settings.leg` not yet a whole number of 1 or more,

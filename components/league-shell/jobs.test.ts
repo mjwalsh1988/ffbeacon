@@ -24,7 +24,7 @@ describe("the league job table", () => {
     expect(LEAGUE_JOBS.map((job) => [job.id, job.label])).toEqual([
       ["week", "This week"],
       ["waivers", "Waivers"],
-      ["trades", "Trades"],
+      ["trades", "Trade Builder"],
       ["league", "League"],
       ["team", "My team"],
     ]);
@@ -195,10 +195,10 @@ describe("jobs a signed-out reader needs an account for", () => {
 
   it("says free account in the link text for a guest, on locked jobs only", () => {
     const labels = (guest: boolean) => LEAGUE_JOBS.map((job) => jobLinkLabel(job, guest));
-    expect(labels(false)).toEqual(["This week", "Waivers", "Trades", "League", "My team"]);
+    expect(labels(false)).toEqual(["This week", "Waivers", "Trade Builder", "League", "My team"]);
     const guest = labels(true);
     expect(guest[0]).toBe("This week, free account");
-    expect(guest[2]).toBe("Trades, free account");
+    expect(guest[2]).toBe("Trade Builder, free account");
     expect(guest[3]).toBe("League");
     expect(guest[4]).toBe("My team, free account");
   });

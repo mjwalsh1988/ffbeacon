@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { cache } from "react";
+import { after } from "next/server";
 import type { DraftJobLeague } from "@/components/league-shell/draft-job";
+import { isLeagueAccessSuspended } from "@/lib/account-tracking/suspension";
 import { createClient } from "@/lib/supabase/server";
 import type { LockedLeaguePage } from "@/lib/league-locked-pages";
 import { allowLeagueReadCache } from "@/lib/league-read-cache";
@@ -75,8 +77,24 @@ export const storedLeagueFacts = cache(async (
 });
 
 /**
- * Metadata for a locked page when the reader is signed out, or null when they
- * are signed in and the page should build its own.
+ * Whether a locked page's metadata must come from stored values only: the
+ * reader is signed out, or signed in on an account an admin suspended from
+ * league pages (lib/account-tracking/suspension.ts). generateMetadata runs
+ * beside the page body, so without this a suspended account refused by the body
+ * could still start a league sync for the page title.
+ *
+ * It claims nothing from the league page budget: metadata also runs on a router
+ * prefetch, which must not be counted (lib/league-view-gate.ts).
+ */
+async function storedMetadataOnly(): Promise<boolean> {
+  const userId = await leagueReaderId();
+  if (!userId) return true;
+  return isLeagueAccessSuspended(userId, (task) => after(task));
+}
+
+/**
+ * Metadata for a locked page when the reader is signed out or suspended, or
+ * null when the page should build its own.
  *
  * A link preview crawler is a signed-out reader, and the preview is the part of
  * a locked page that still has to work for everyone: the title names the league
@@ -87,7 +105,7 @@ export async function lockedLeagueMetadata(
   page: LockedLeaguePage,
   ogPath: string | null,
 ): Promise<Metadata | null> {
-  if (await leagueReaderSignedIn()) return null;
+  if (!(await storedMetadataOnly())) return null;
   const name = (await storedLeagueFacts(sleeperLeagueId))?.name ?? null;
   const subject = page.id === "matchup" ? "Matchup" : page.label;
   const title = name ? `${name} ${subject}` : subject;

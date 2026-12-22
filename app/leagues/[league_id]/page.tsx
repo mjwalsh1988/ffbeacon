@@ -665,7 +665,7 @@ export default async function LeagueDeepViewPage({
                   <ExploreLink
                     href={transactionsHref}
                     icon={ArrowLeftRight}
-                    label="Transactions"
+                    label="Trades & Transactions"
                     hint="Trades, waivers, and FAAB moves"
                   />
                 </li>

@@ -21,6 +21,16 @@ export type ViewId = (typeof ROOM_VIEWS)[number]["id"];
 
 export const DEFAULT_ROOM_VIEW: ViewId = "pick";
 
+/**
+ * A view's name inside a league page, whose own jobs already include links with
+ * the tool page's names for the two trade views.
+ */
+export function embeddedViewLabel(id: ViewId): string {
+  if (id === "history") return "Draft trades";
+  if (id === "trade") return "Draft trade builder";
+  return ROOM_VIEWS.find((view) => view.id === id)!.label;
+}
+
 /** The view a raw value names, or the default view for anything unknown. */
 export function parseRoomView(value: string | null | undefined): ViewId {
   return ROOM_VIEWS.find((view) => view.id === value)?.id ?? DEFAULT_ROOM_VIEW;

@@ -18,6 +18,10 @@
  * longer resolves on Sleeper (they renamed themselves), and a 5xx or a network
  * failure is not something a reader can wait out, so offering the manual path
  * is the honest answer.
+ *
+ * A 502 means Sleeper itself could not be reached. The form still opens, with
+ * the handle filled in, but the route's message stands alone: nothing suggests
+ * the username is wrong.
  */
 
 export type LookupFailure = "throttled" | "failed";
@@ -25,6 +29,11 @@ export type LookupFailure = "throttled" | "failed";
 /** 429 is the cooldown and nothing else is. */
 export function classifyLookupFailure(status: number): LookupFailure {
   return status === 429 ? "throttled" : "failed";
+}
+
+/** The leagues route answers 502 when it could not reach Sleeper. */
+export function isSleeperUnreachable(status: number): boolean {
+  return status === 502;
 }
 
 /** Shown on the identity card while `classifyLookupFailure` says "throttled". */

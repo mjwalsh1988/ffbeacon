@@ -589,7 +589,7 @@ function ToolsSection({ cards }: { cards: HomepageToolCard[] }) {
   return (
     <section aria-labelledby="tools-heading" className="ss-page pt-12 md:pt-16">
       <div className="ss-section">
-        <SectionEyebrow>Free tools, no signup</SectionEyebrow>
+        <SectionEyebrow>Free tools, most need no signup</SectionEyebrow>
         <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3">
           <h2
             id="tools-heading"

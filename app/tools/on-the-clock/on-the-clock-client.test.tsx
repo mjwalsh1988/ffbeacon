@@ -252,6 +252,100 @@ describe("the standalone tool", () => {
     expect(active()).toBe(byId("otc-draft-room"));
   });
 
+  const holdOpen = async (meanwhile?: () => Promise<void>) => {
+    markPoolNoticeSeen(LEAGUE.draftId);
+    const answer = holdDraft();
+    await mount(
+      createElement(
+        "div",
+        null,
+        createElement("button", { type: "button" }, "Page nav"),
+        element({ handleGate: SAVED }),
+      ),
+    );
+    await click(leagueButton());
+    await tick(50);
+    expect(pageText()).toContain("Loading the draft room...");
+    expect(active()).toBe(byId("otc-draft-room"));
+    await meanwhile?.();
+    await answer();
+    expect(shownViews()).toEqual(["otc-view-pick"]);
+  };
+
+  it("keeps the reader's place from a picked league through loading into the room", async () => {
+    await holdOpen();
+    expect(active()).toBe(byId("otc-draft-room"));
+  });
+
+  it("does not take focus the member moved elsewhere while the room loaded", async () => {
+    await holdOpen(async () => {
+      await act(async () => byRole("button", "Page nav").focus());
+    });
+    expect(active()).toBe(byRole("button", "Page nav"));
+  });
+
+  const fromAddress = (username: string) => ({
+    handleGate: { kind: "member-unsaved" as const },
+    urlViewer: {
+      username,
+      sleeperUserId: null,
+      displayName: null,
+      avatar: null,
+      source: "url" as const,
+    },
+  });
+
+  it("looks up a username from the address for a member with nothing saved, and reopens", async () => {
+    markPoolNoticeSeen(LEAGUE.draftId);
+    await mount(
+      element({
+        ...fromAddress("Some_Manager"),
+        openTarget: { leagueId: LEAGUE.leagueId, view: "grades" },
+      }),
+    );
+    await tick(50);
+    expect(fetchLeagues).toHaveBeenCalledTimes(1);
+    expect(fetchLeagues).toHaveBeenCalledWith({ username: "some_manager" }, "2026");
+    expect(shownViews()).toEqual(["otc-view-grades"]);
+    expect(active()).toBe(byId("otc-draft-room"));
+  });
+
+  const alerts = () =>
+    all()
+      .filter((el) => el.getAttribute("role") === "alert")
+      .map((el) => el.textContent);
+  const usernameField = () => byId("otc-username") as unknown as { value: string };
+
+  it("says only what the route said when Sleeper could not be reached", async () => {
+    const message = "We could not reach Sleeper to load your leagues. Wait a moment and try again.";
+    vi.mocked(fetchLeagues).mockResolvedValueOnce({
+      ok: false,
+      status: 502,
+      code: "server",
+      message,
+    });
+    await mount(element({ handleGate: SAVED }));
+    await tick(50);
+    expect(alerts()).toEqual([message]);
+    expect(pageText()).not.toContain("saved username. Check it");
+    expect(usernameField().value).toBe("reader");
+  });
+
+  it("still asks the reader to check the saved username on any other failure", async () => {
+    vi.mocked(fetchLeagues).mockResolvedValueOnce(FAILED);
+    await mount(element({ handleGate: SAVED }));
+    await tick(50);
+    expect(alerts()).toEqual([
+      "It broke. We could not load your leagues with your saved username. Check it below and try again.",
+    ]);
+    expect(usernameField().value).toBe("");
+  });
+
+  it("looks nothing up for a member with nothing saved and a bad username", async () => {
+    await mount(element(fromAddress("a&b")));
+    expect(fetchLeagues).not.toHaveBeenCalled();
+  });
+
   it("calls the trades view Trades in the phone switcher", async () => {
     Object.assign(fakeWindow, { matchMedia: media(false) });
     await openStandaloneRoom();
@@ -642,6 +736,19 @@ describe("a room opened straight into one league", () => {
       await click(byRole("button", "Got it"));
       expect(active()).toBe(nav);
     });
+  });
+
+  it("names the two trade views as the page around it does", async () => {
+    Object.assign(fakeWindow, { matchMedia: media(false) });
+    await mount(element({ ...EMBEDDED, controlledView: "trade", onSelectView: noop }));
+    await tick(50);
+    expect(byId("otc-view-trade-title")!.textContent).toBe("Draft trade builder");
+    expect(byId("otc-view-history-title")!.textContent).toBe("Draft trades");
+    expect(pageText()).toContain("Showing view: Draft trade builder");
+    const labels = await switcherLabels();
+    expect(labels).toContain("Draft trade builder");
+    expect(labels).toContain("Draft trades");
+    Object.assign(fakeWindow, { matchMedia: media(true) });
   });
 
   it("does not take focus from the page around it", async () => {

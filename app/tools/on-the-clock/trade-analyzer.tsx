@@ -83,6 +83,7 @@ function modeFor(pool: PlayerPool): {
 }
 
 export function TradeAnalyzer({
+  title = "Trade Builder",
   pool,
   groups,
   boardReady,
@@ -124,6 +125,8 @@ export function TradeAnalyzer({
   adpThreshold: number;
   /** The server refused the analysis because the reader's session has ended. */
   onSignedOut?: () => void;
+  /** The view's name, which differs inside a league page. */
+  title?: string;
 }) {
   const { modeLabel, modeIcon: ModeIcon, addLabel, blurb } = modeFor(pool);
 
@@ -377,7 +380,7 @@ export function TradeAnalyzer({
             className="ss-display flex items-center gap-2 text-[clamp(32px,5vw,44px)] text-ink"
           >
             <ArrowLeftRight aria-hidden="true" className="h-6 w-6 text-accent" />
-            Trade Builder
+            {title}
           </h2>
           <p className="mt-2 text-base text-ink-muted">
             Build a draft-room trade, then run it through Signal Check.
@@ -394,7 +397,7 @@ export function TradeAnalyzer({
       ) : !boardReady || groups.length === 0 || !resolveContext ? (
         <EmptyCard
           title="Trade values are not available yet."
-          body="The Trade Builder needs this format's FF Beacon board. Both sides price up once it loads."
+          body={`The ${title} needs this format's FF Beacon board. Both sides price up once it loads.`}
         />
       ) : (
         <>

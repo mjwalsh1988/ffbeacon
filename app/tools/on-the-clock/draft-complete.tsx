@@ -248,7 +248,7 @@ const PULSE_FEATURES: Array<{ icon: LucideIcon; name: string; body: string }> =
     },
     {
       icon: Radar,
-      name: "Transactions",
+      name: "Trades & Transactions",
       body: "Every add, drop and trade in the league as it lands, with each trade carrying its own verdict.",
     },
   ];

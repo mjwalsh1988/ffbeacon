@@ -128,7 +128,7 @@ describe("MobileTabBar", () => {
       expect(tabs(html)).toEqual([
         { href: "/leagues/123/matchups", text: "This week" },
         { href: "/leagues/123/waivers", text: "Waivers" },
-        { href: "/leagues/123/trade-ideas", text: "Trades" },
+        { href: "/leagues/123/trade-ideas", text: "Trade Builder" },
         { href: "/leagues/123?tab=overview", text: "League" },
         { href: "/leagues/123/blueprint", text: "My team" },
       ]);
@@ -151,8 +151,8 @@ describe("MobileTabBar", () => {
       ["/leagues/123", "tab=teams", "League"],
       ["/leagues/123/matchups", "", "This week"],
       ["/leagues/123/matchups/4", "", "This week"],
-      ["/leagues/123/trade-ideas", "", "Trades"],
-      ["/leagues/123/trade-ideas", "mode=build", "Trades"],
+      ["/leagues/123/trade-ideas", "", "Trade Builder"],
+      ["/leagues/123/trade-ideas", "mode=build", "Trade Builder"],
       ["/leagues/123/blueprint", "", "My team"],
       ["/leagues/123/review", "", "My team"],
       ["/leagues/123/teams/3", "", "League"],
@@ -174,9 +174,9 @@ describe("MobileTabBar", () => {
     it("tells a guest which jobs need a free account", () => {
       const html = render("/leagues/123/matchups", "", { guest: true });
       const texts = tabs(html).map((t) => t.text);
-      expect(texts).toContain("Trades, free account");
+      expect(texts).toContain("Trade Builder, free account");
       expect(tabs(render("/leagues/123/matchups")).map((t) => t.text)).not.toContain(
-        "Trades, free account",
+        "Trade Builder, free account",
       );
     });
 

@@ -21,11 +21,14 @@ export const SIGNED_IN_AGAIN_MESSAGE = "Signed in again. Picks are updating.";
 export const SignedOutContext = createContext(false);
 
 /**
- * The open league and view, when the address does not name them. The tool page's
- * room keeps both in state. Null inside a league page, where the current path
+ * The open league and view, when the address does not name them, and the handle
+ * the league list was looked up by if it was typed or linked. The tool page's
+ * room keeps these in state. Null inside a league page, where the current path
  * and query are already the way back.
  */
-export const SignedOutTargetContext = createContext<RoomTarget | null>(null);
+export const SignedOutTargetContext = createContext<
+  (RoomTarget & { username?: string | null }) | null
+>(null);
 
 /**
  * The visible half of the signed-out state: the sentence and a way back in.
@@ -50,7 +53,7 @@ export function SignedOutNotice({
   const search = useSearchParams();
   const target = useContext(SignedOutTargetContext);
   const returnTo = target
-    ? toolReturnPath(search?.get("username"), target)
+    ? toolReturnPath(target.username ?? search?.get("username"), target)
     : safeRedirectPath(
         noticeNextPath(
           pathname ?? "/tools/on-the-clock",

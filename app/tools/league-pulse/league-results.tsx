@@ -1183,8 +1183,12 @@ function DesktopDashboardTable({
     <div className="ss-scroll hidden overflow-x-auto md:block">
       <table className="ss-table">
         <caption className="sr-only">
-          Your saved Sleeper leagues. {STANDING_ORDER_NOTE} Click a league name
-          to open its deep view. Each row starts with two switches, Featured and
+          Your saved Sleeper leagues. {STANDING_ORDER_NOTE}{" "}
+          {phaseLinks &&
+          leagues.some((l) => draftJobLeagueIds?.includes(l.league_id))
+            ? "Choosing a league opens its pages, or its draft room when the league is waiting to draft."
+            : "Click a league name to open its deep view."}{" "}
+          Each row starts with two switches, Featured and
           Shown on profile, which control what appears on your public profile,
           and ends with a button that bookmarks the league.
         </caption>

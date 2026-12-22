@@ -128,7 +128,7 @@ export const LEAGUE_NAV_ITEMS: LeagueNavItem[] = [
   },
   {
     id: "transactions",
-    label: "Transactions",
+    label: "Trades & Transactions",
     hint: "Trades, waivers, and FAAB moves",
     icon: "swap",
   },

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { getSleeperUser } from "./sleeper";
+import { getSleeperUser, lookupSleeperUser } from "./sleeper";
 import {
   acquireSleeperToken,
   countSleeperCalls,
@@ -134,6 +134,47 @@ describe("safeFetch (via getSleeperUser)", () => {
     expect(result).toBeNull();
     // Only the first call's fetch happened; the second never got a token in time.
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("lookupSleeperUser", () => {
+  const user = { user_id: "1", username: "a", display_name: "A", avatar: null };
+
+  it("reports a found user", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, user));
+    expect(await lookupSleeperUser("a")).toEqual({ status: "found", user });
+  });
+
+  it.each([200, 404])("reports not_found for a null body with status %i", async (status) => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(status, null));
+    expect(await lookupSleeperUser("a")).toEqual({ status: "not_found" });
+  });
+
+  it.each([429, 500, 503])("reports failed for a %i", async (status) => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(status, {}));
+    expect(await lookupSleeperUser("a")).toEqual({ status: "failed" });
+  });
+
+  it("reports failed for a network error", async () => {
+    fetchMock.mockRejectedValueOnce(new Error("network"));
+    expect(await lookupSleeperUser("a")).toEqual({ status: "failed" });
+  });
+
+  it("reports failed for a timeout", async () => {
+    fetchMock.mockImplementationOnce(
+      (_url: string, init: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          init.signal?.addEventListener("abort", () => reject(new Error("aborted")));
+        }),
+    );
+    const pending = lookupSleeperUser("a", 100);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(await pending).toEqual({ status: "failed" });
+  });
+
+  it("reports failed for a body that is not a user", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, {}));
+    expect(await lookupSleeperUser("a")).toEqual({ status: "failed" });
   });
 });
 

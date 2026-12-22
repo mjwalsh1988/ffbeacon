@@ -77,7 +77,7 @@ export function BlueprintFeatureStrip({ eyebrow }: { eyebrow: ReactNode }) {
                 Open League Pulse
                 <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
               </Link>
-              <span className="text-sm text-ink-muted">Free. No signup. Works for every Sleeper league.</span>
+              <span className="text-sm text-ink-muted">Free with an account. Works for every Sleeper league.</span>
             </div>
           </div>
           <BlueprintPreview />

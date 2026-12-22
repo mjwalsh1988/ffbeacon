@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("@/lib/sleeper", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/sleeper")>();
-  return { ...actual, getSleeperUser: vi.fn() };
+  return { ...actual, getSleeperUser: vi.fn(), lookupSleeperUser: vi.fn() };
 });
 
 // The pre-0268 backfill is metered, so the resolver reaches for request
@@ -27,7 +27,7 @@ vi.mock("@/lib/sleeper-league-settings-write", () => ({
   },
 }));
 
-import { getSleeperUser } from "@/lib/sleeper";
+import { getSleeperUser, lookupSleeperUser } from "@/lib/sleeper";
 import {
   ensureSleeperUserId,
   loadSavedSleeperHandle,
@@ -318,6 +318,18 @@ describe("ensureSleeperUserId", () => {
     });
     expect(await ensureSleeperUserId(client, legacy)).toEqual(legacy);
     expect(updates).toHaveLength(0);
+  });
+
+  it.each([
+    ["failed", 1],
+    ["not_found", 0],
+  ] as const)("with onLookupFailed, keeps the handle for a %s lookup", async (status, calls) => {
+    vi.mocked(lookupSleeperUser).mockResolvedValueOnce({ status });
+    const onLookupFailed = vi.fn();
+    const { client } = stubClient({ user: { id: "u1" } });
+    expect(await ensureSleeperUserId(client, legacy, { onLookupFailed })).toEqual(legacy);
+    expect(onLookupFailed).toHaveBeenCalledTimes(calls);
+    expect(writes).toHaveLength(0);
   });
 
   it("writes nothing when the Sleeper call throws", async () => {

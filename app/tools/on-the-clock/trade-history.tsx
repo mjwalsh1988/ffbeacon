@@ -38,7 +38,10 @@ export function TradeHistory({
   formatLabel,
   truncated = false,
   onRefresh,
+  title = "Trade History",
 }: {
+  /** The view's name, which differs inside a league page. */
+  title?: string;
   transactions: HistoryTransaction[];
   context: TradeHistoryContext | null;
   loading: boolean;
@@ -94,7 +97,7 @@ export function TradeHistory({
             className="ss-display flex items-center gap-2 text-[clamp(32px,5vw,44px)] text-ink"
           >
             <ArrowLeftRight aria-hidden="true" className="h-6 w-6 text-accent" />
-            Trade History
+            {title}
           </h2>
           <p className="mt-2 text-base text-ink-muted">
             Every trade in this league, each one run through a mini FF Beacon value check.
@@ -144,7 +147,11 @@ export function TradeHistory({
       ) : !boardReady || !context ? (
         <EmptyCard
           title="Trade values are not available yet."
-          body="Trade History needs this format's FF Beacon board. Each trade gets a value breakdown once it loads."
+          body={
+            title === "Trade History"
+              ? "Trade History needs this format's FF Beacon board. Each trade gets a value breakdown once it loads."
+              : "Each trade needs this format's FF Beacon board. It gets a value breakdown once the board loads."
+          }
         />
       ) : total === 0 ? (
         <EmptyCard

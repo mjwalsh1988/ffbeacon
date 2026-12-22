@@ -12,6 +12,7 @@ import {
   mount,
   pageText,
   tick,
+  type,
   unmount,
 } from "@/app/tools/trade-calculator/characterization-harness";
 import {
@@ -36,6 +37,9 @@ const panels = vi.hoisted(() => ({ list: [] as Record<string, unknown>[] }));
 vi.mock("next/navigation", () => ({
   usePathname: () => nav.path,
   useSearchParams: () => new URLSearchParams(nav.search),
+}));
+vi.mock("@/app/actions/sleeper-handle", () => ({
+  saveSleeperHandle: vi.fn(async () => ({ ok: true })),
 }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("./draft-room-rail", () => ({ DraftRoomRail: () => null }));
@@ -436,6 +440,24 @@ describe("the way back from signing in to the tool page's own room", () => {
     vi.mocked(syncDraft).mockResolvedValue(REFUSED);
     await nextAuto();
     expect(backTo()).toBe(`/tools/on-the-clock?league=${LEAGUE.leagueId}&view=grades`);
+  });
+
+  it("carries a typed username that the address does not name", async () => {
+    nav.path = "/tools/on-the-clock";
+    nav.search = "";
+    await standalone({ handleGate: { kind: "member-unsaved" }, openTarget: undefined });
+    await type(all().find((el) => el.id === "otc-username")!, "Typed_Name");
+    await fire(all().find((el) => el.nodeName === "FORM")!, "submit");
+    await tick(50);
+    await click(
+      all().find((el) => el.nodeName === "BUTTON" && el.textContent.includes(LEAGUE.name))!,
+    );
+    await tick(50);
+    vi.mocked(syncDraft).mockResolvedValue(REFUSED);
+    await nextAuto();
+    expect(backTo()).toBe(
+      `/tools/on-the-clock?username=typed_name&league=${LEAGUE.leagueId}&view=pick`,
+    );
   });
 
   it("names them on the card for a draft that would not open", async () => {

@@ -104,7 +104,7 @@ export function buildLlmsFullTxt(data: LlmsData): string {
   h2("Tools");
   source("/tools");
   p(
-    "Every tool is free. The On The Clock draft helper needs a free account. Each has its own page, and each respects the reader's chosen value source and league format unless it is inside a synced league, where the league's own scoring settings take over.",
+    "Every tool is free. The On The Clock draft helper and Manager Pulse need a free account. Each has its own page, and each respects the reader's chosen value source and league format unless it is inside a synced league, where the league's own scoring settings take over.",
   );
   for (const tool of TOOL_CATALOG) {
     h3(tool.title);
@@ -267,7 +267,7 @@ export function buildLlmsFullTxt(data: LlmsData): string {
   h2("Games");
   source("/games");
   p(
-    "Free games built on the same live player data behind the rankings and tools. No account is needed to play, though signing in is what lets a vote be counted once per person.",
+    "Free games built on the same live player data behind the rankings and tools. Some games can be played with no account and some need a free one. Signing in is what lets a vote be counted once per person.",
   );
   for (const g of playableGames()) {
     out.push(`- [${g.title}](${u(g.href)}): ${g.description}`);

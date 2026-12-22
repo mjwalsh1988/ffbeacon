@@ -40,7 +40,7 @@ describe("leagueRailRows with the switch on", () => {
     expect(rows.map((r) => r.label)).toEqual([
       "This week",
       "Waivers",
-      "Trades",
+      "Trade Builder",
       "League",
       "My team",
     ]);

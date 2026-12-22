@@ -246,7 +246,7 @@ export const COCKPIT_SWITCH_LABELS: Record<CockpitSwitchKey, { label: string; no
   },
   leagueJobs: {
     label: "League jobs",
-    note: "A league's sections are grouped under This week, Waivers, Trades, League and My team.",
+    note: "A league's sections are grouped under This week, Waivers, Trade Builder, League and My team.",
   },
   draftTab: {
     label: "Draft tab",

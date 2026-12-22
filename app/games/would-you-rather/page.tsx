@@ -246,7 +246,7 @@ export default async function WouldYouRatherPage() {
                   After that, signing in is what lets a vote be counted once per
                   person. Without it the percentages would not be worth reading.
                 </li>
-                <li>Everything else on FF Beacon stays open with no account.</li>
+                <li>Most of FF Beacon works with no account. Some parts need a free one.</li>
               </ul>
               {!isAuthenticated && (
                 <Link

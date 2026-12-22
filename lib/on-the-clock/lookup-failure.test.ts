@@ -1,9 +1,19 @@
 import { describe, expect, it } from "vitest";
 import {
   classifyLookupFailure,
+  isSleeperUnreachable,
   LOOKUP_FAILED_MESSAGE,
   LOOKUP_THROTTLED_MESSAGE,
 } from "./lookup-failure";
+
+describe("isSleeperUnreachable", () => {
+  it("is true for 502 only", () => {
+    expect(isSleeperUnreachable(502)).toBe(true);
+    for (const status of [0, 404, 429, 500, 503]) {
+      expect(isSleeperUnreachable(status)).toBe(false);
+    }
+  });
+});
 
 /**
  * The whole point of this helper is that ONE status is soft. The test says so

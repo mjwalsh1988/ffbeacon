@@ -261,7 +261,7 @@ export default async function AboutPage() {
         <Panel
           eyebrow="The product"
           title="What you can do here"
-          helper="All of it free, all of it without an account, apart from the parts that save something to one."
+          helper="All of it free. Most works with no account; some league pages and live draft help need a free one."
         >
           <div className="grid gap-0">
             <LinkTile

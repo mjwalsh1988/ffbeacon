@@ -101,7 +101,7 @@ export function buildLlmsTxt(data: LlmsData): string {
     "",
   );
   out.push(
-    "Pages under /leagues/, /tools/manager-pulse/ and any reader's own account are generated from one person's Sleeper data. They are not site content, they are not listed below, and they should not be crawled or quoted as ours. Everything that is listed is free to read and needs no account.",
+    "Pages under /leagues/, /tools/manager-pulse/ and any reader's own account are generated from one person's Sleeper data. They are not site content, they are not listed below, and they should not be crawled or quoted as ours. Everything that is listed is free and needs no account to read.",
     "",
   );
   out.push(

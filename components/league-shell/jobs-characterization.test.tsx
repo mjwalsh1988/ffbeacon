@@ -77,7 +77,7 @@ describe("the job table before the Draft job", () => {
       },
       {
         id: "trades",
-        label: "Trades",
+        label: "Trade Builder",
         hint: "Deals worth offering, and a builder for your own",
         icon: "handshake",
         defaultSection: "trade-ideas",
@@ -114,14 +114,14 @@ describe("the job table before the Draft job", () => {
     expect(LEAGUE_JOBS.map((job) => jobLinkLabel(job, false))).toEqual([
       "This week",
       "Waivers",
-      "Trades",
+      "Trade Builder",
       "League",
       "My team",
     ]);
     expect(LEAGUE_JOBS.map((job) => jobLinkLabel(job, true))).toEqual([
       "This week, free account",
       "Waivers, free account",
-      "Trades, free account",
+      "Trade Builder, free account",
       "League",
       "My team, free account",
     ]);
@@ -146,7 +146,7 @@ describe("the menu rows before the Draft job", () => {
       ["league-power-pulse", "Power Pulse", "/leagues/55/power-pulse"],
       ["league-leaderboards", "Leaderboards", "/leagues/55/leaderboards"],
       ["league-trade-ideas", "Trade Ideas", "/leagues/55/trade-ideas"],
-      ["league-transactions", "Transactions", "/leagues/55/transactions"],
+      ["league-transactions", "Trades & Transactions", "/leagues/55/transactions"],
       ["league-decisions", "Decisions", "/leagues/55/decisions"],
       ["league-positional-war", "Positional WAR", "/leagues/55/positional-war"],
     ]);
@@ -157,7 +157,7 @@ describe("the menu rows before the Draft job", () => {
     expect(rows(true)).toEqual([
       ["league-job-week", "This week", "/leagues/55/matchups"],
       ["league-job-waivers", "Waivers", "/leagues/55/waivers"],
-      ["league-job-trades", "Trades", "/leagues/55/trade-ideas"],
+      ["league-job-trades", "Trade Builder", "/leagues/55/trade-ideas"],
       ["league-job-league", "League", "/leagues/55?tab=overview"],
       ["league-job-team", "My team", "/leagues/55/blueprint"],
     ]);
@@ -182,7 +182,7 @@ describe("the section row before the Draft job", () => {
       ["Leaderboards", "/leagues/55/leaderboards", false],
       ["Positional WAR", "/leagues/55/positional-war", false],
       ["Decisions", "/leagues/55/decisions#league-section-nav", true],
-      ["Transactions", "/leagues/55/transactions", false],
+      ["Trades &amp; Transactions", "/leagues/55/transactions", false],
     ]);
   });
 });
@@ -195,7 +195,7 @@ describe("the phone bar before the Draft job", () => {
     expect(links(html)).toEqual([
       { text: "This week", href: "/leagues/55/matchups", current: false },
       { text: "Waivers", href: "/leagues/55/waivers", current: false },
-      { text: "Trades", href: "/leagues/55/trade-ideas", current: false },
+      { text: "Trade Builder", href: "/leagues/55/trade-ideas", current: false },
       { text: "League", href: "/leagues/55?tab=overview", current: true },
       { text: "My team", href: "/leagues/55/blueprint", current: false },
     ]);

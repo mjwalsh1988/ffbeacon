@@ -361,7 +361,7 @@ export default async function LeagueTradeFinderPage({
             },
             {
               href: buildLeagueHref(sleeperLeagueId, "/transactions", linkUsername),
-              label: "Transactions",
+              label: "Trades & Transactions",
               hint: "Every move the league made, with the trades graded",
             },
             {

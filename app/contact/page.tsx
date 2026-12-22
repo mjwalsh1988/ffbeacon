@@ -168,7 +168,7 @@ const ANSWERS: Answer[] = [
   {
     question: "Do I need an account?",
     answer:
-      "Not for most of it. You can read the rankings, grade a trade and open a Sleeper league without signing in. An account is for the parts that save something: your Sleeper username, your own ranking boards, a public Signal profile, and your scores in the games.",
+      "Not for most of it. You can read the rankings, grade a trade and open a Sleeper league without signing in. A free account opens live draft help and the league analysis pages, and saves your Sleeper username, ranking boards, public Signal profile and game scores.",
   },
   {
     question: "How do I delete my account or my data?",

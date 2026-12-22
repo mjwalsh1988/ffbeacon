@@ -237,8 +237,8 @@ function SignInCta() {
       </h2>
       <p className="mx-auto mt-3 max-w-md text-base leading-relaxed text-ink-muted">
         A Manager Pulse report reads several seasons of a real person&apos;s
-        Sleeper history, so this one tool needs an account. Everything else on
-        FF Beacon stays open.
+        Sleeper history, so this tool needs an account. Most of FF Beacon works
+        without one.
       </p>
       <div className="mt-5 flex flex-col items-center justify-center gap-2.5 sm:flex-row">
         <Link

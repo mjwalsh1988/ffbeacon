@@ -467,24 +467,25 @@ describe("refusals and failures", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ["Sleeper answers null", null],
-    ["the user request fails", 500],
-  ])("answers 404 and asks for no leagues when %s", async (_label, value) => {
-    userReply = value;
+  it("answers 404 and asks for no leagues when Sleeper answers null", async () => {
+    userReply = null;
     const { res, body } = await call();
     expect([res.status, body]).toEqual([404, NOT_FOUND]);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  // Today's behavior: this route does not keep a failed leagues request apart
-  // from an empty list. Both answer 200 with no cards.
-  it.each([
-    ["an empty list", []],
-    ["a failed request", 500],
-    ["a JSON null", null],
-  ])("answers 200 with no leagues for %s", async (_label, value) => {
-    leaguesReply = value;
+  it("answers 502 and asks for no leagues when the user request fails", async () => {
+    userReply = 500;
+    const { res, body } = await call();
+    expect([res.status, body]).toEqual([
+      502,
+      { error: "We could not reach Sleeper to load your leagues. Wait a moment and try again." },
+    ]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("answers 200 with no leagues for an empty list", async () => {
+    leaguesReply = [];
     const { res, body } = await call();
     expect(res.status).toBe(200);
     expect(body).toStrictEqual({
@@ -494,5 +495,20 @@ describe("refusals and failures", () => {
       leagues: [],
       truncated: false,
     });
+  });
+
+  // getSleeperLeaguesOrNull reads a JSON null as no usable answer.
+  it.each([
+    ["a failed request", 500],
+    ["a JSON null", null],
+  ])("answers 502, reading no formats, for %s", async (_label, value) => {
+    leaguesReply = value;
+    const { res, body } = await call();
+    expect([res.status, body]).toEqual([
+      502,
+      { error: "We could not reach Sleeper to load your leagues. Wait a moment and try again." },
+    ]);
+    expect(res.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(events).not.toContain("from:format_configs");
   });
 });

@@ -35,3 +35,19 @@ describe("LeagueMasthead closest-match sentence", () => {
     expect(html).not.toContain(HEADER_SENTENCE);
   });
 });
+
+describe("LeagueMasthead draft room source sentence", () => {
+  const SENTENCE = "The draft room uses FF Beacon values.";
+
+  it("names the source on the Draft page", () => {
+    const html = renderToStaticMarkup(
+      <LeagueMasthead {...BASE} sourceDisplay="FF Beacon" sourceIsFixed namesDraftRoomSource />,
+    );
+    expect(html).toContain(SENTENCE);
+  });
+
+  it("stays off other pages with a fixed source", () => {
+    const html = renderToStaticMarkup(<LeagueMasthead {...BASE} sourceDisplay="FF Beacon" sourceIsFixed />);
+    expect(html).not.toContain("The draft room uses");
+  });
+});

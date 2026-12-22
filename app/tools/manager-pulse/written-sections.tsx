@@ -87,8 +87,8 @@ export function WrittenSections() {
       notes={[
         {
           icon: Lock,
-          title: "The one tool that needs an account",
-          body: "A report reads several seasons of a real person's history, so this tool asks you to sign in. Everything else on FF Beacon stays open.",
+          title: "This tool needs an account",
+          body: "A report reads several seasons of a real person's history, so this tool asks you to sign in. Most of FF Beacon works without an account.",
         },
         {
           icon: Scale,

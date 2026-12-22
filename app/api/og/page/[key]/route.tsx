@@ -44,7 +44,7 @@ const PAGE_CARDS: Record<string, PageCard> = {
     headlineBottom: "the fantasy noise",
     subhead:
       "Rankings, trade grades, draft help, and league tools, free to use and built to work by ear as well as by eye.",
-    facts: ["Free to use", "No signup", "Screen reader ready"],
+    facts: ["Free to use", "Most need no signup", "Screen reader ready"],
     path: "/",
     badge: "Start here",
   },
@@ -74,7 +74,7 @@ const PAGE_CARDS: Record<string, PageCard> = {
     headlineBottom: "fantasy season",
     subhead:
       "Sync your Sleeper leagues, get help live in the draft, grade a trade, compare two players, and know what to bid on waivers.",
-    facts: ["Free", "No signup", "Redraft and dynasty"],
+    facts: ["Free", "Most need no signup", "Redraft and dynasty"],
     path: "/tools",
     badge: "All tools",
   },
@@ -304,7 +304,7 @@ const PAGE_CARDS: Record<string, PageCard> = {
     headlineBottom: "with real players",
     subhead:
       "Free games built on live NFL data, so what you learn playing them is worth something on Sunday.",
-    facts: ["Free to play", "No signup"],
+    facts: ["Free to play", "Some need no signup"],
     path: "/games",
     badge: "All games",
   },

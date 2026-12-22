@@ -6,8 +6,8 @@ import {
 } from "@/lib/sleeper-handle/resolve";
 import type { SavedSleeperHandle } from "@/lib/sleeper-handle/types";
 import {
-  getSleeperUser,
-  getSleeperLeagues,
+  lookupSleeperUser,
+  getSleeperLeaguesOrNull,
   currentNflSeason,
 } from "@/lib/sleeper";
 import { loadOnTheClockSettings } from "@/lib/on-the-clock/settings";
@@ -40,12 +40,13 @@ export const dynamic = "force-dynamic";
  * reader who saved a Sleeper handle. The handle comes from the SESSION, read
  * server-side through `loadSavedSleeperHandle`; the client never sends it, so
  * there is nothing in the query string for a caller to forge and no way to ask
- * this route about somebody else's saved identity. No session, or a session with
- * nothing saved, is a 401. Every guard above still runs, in the same order, on
- * the username the session produced.
+ * this route about somebody else's saved identity. The season is validated and
+ * the sign-in checked before the handle is read. No session, or a session with
+ * nothing saved, is a 401, each with its own message. Every other guard above
+ * still runs on the username the session produced.
  *
  * Saved mode also spends ONE Sleeper call instead of two: the saved identity
- * carries the `sleeper_user_id` resolved at save time, so `getSleeperUser` is
+ * carries the `sleeper_user_id` resolved at save time, so `lookupSleeperUser` is
  * skipped entirely. A row saved before that id existed gets it filled in once
  * by `ensureSleeperUserId`, and every later visit is back to one call.
  *
@@ -57,7 +58,10 @@ export const dynamic = "force-dynamic";
  * Each stage is capped independently at the maxActiveLeagues limit.
  *
  * Signed in readers only: a signed-out caller is a 401 after input validation,
- * before the feature switch, any claim, Sleeper or the database.
+ * before the saved handle, the feature switch, any claim, Sleeper or the
+ * database.
+ *
+ * A failed Sleeper request is a 502, never an empty list or an unknown user.
  *
  * Response: private, no-store, Referrer-Policy: no-referrer (usernames are sensitive
  * even though Sleeper is public). Returns trimmed league cards only.
@@ -75,6 +79,16 @@ function json(body: unknown, status = 200) {
   return NextResponse.json(body, { status, headers: PRIVATE_HEADERS });
 }
 
+function sleeperUnreachable() {
+  return json(
+    {
+      error:
+        "We could not reach Sleeper to load your leagues. Wait a moment and try again.",
+    },
+    502,
+  );
+}
+
 const STAGE_ORDER = { drafting: 0, pre_draft: 1, completed: 2 } as const;
 
 export async function GET(req: Request) {
@@ -85,6 +99,18 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const savedMode = url.searchParams.get("saved") === "1";
   const seasonRaw = url.searchParams.get("season") ?? currentNflSeason();
+
+  // Validate what the caller sent, then check the session, and only then read
+  // the saved handle.
+  if (!savedMode && !isValidUsername(url.searchParams.get("username") ?? "")) {
+    return json({ error: "Enter a valid Sleeper username." }, 400);
+  }
+  if (!isValidSeason(seasonRaw)) {
+    return json({ error: "Invalid season." }, 400);
+  }
+  if (!(await leagueReaderSignedIn())) {
+    return json({ error: "Sign in to use On The Clock." }, 401);
+  }
 
   // In saved mode the identity comes from the session and the `username` param
   // is ignored entirely, so a caller cannot smuggle one in beside `saved=1`.
@@ -105,14 +131,9 @@ export async function GET(req: Request) {
     ? saved.username
     : (url.searchParams.get("username") ?? "");
 
-  if (!isValidUsername(usernameRaw)) {
+  // The saved handle is stored data, so it is checked like any other input.
+  if (saved && !isValidUsername(usernameRaw)) {
     return json({ error: "Enter a valid Sleeper username." }, 400);
-  }
-  if (!isValidSeason(seasonRaw)) {
-    return json({ error: "Invalid season." }, 400);
-  }
-  if (!(await leagueReaderSignedIn())) {
-    return json({ error: "Sign in to use On The Clock." }, 401);
   }
 
   const admin = createAdminClient();
@@ -154,7 +175,13 @@ export async function GET(req: Request) {
   // owner-only RLS policy stays the boundary.
   let sleeperUserId: string;
   if (saved && sessionClient) {
-    const filled = await ensureSleeperUserId(sessionClient, saved);
+    let lookupFailed = false;
+    const filled = await ensureSleeperUserId(sessionClient, saved, {
+      onLookupFailed: () => {
+        lookupFailed = true;
+      },
+    });
+    if (lookupFailed) return sleeperUnreachable();
     if (!filled.sleeperUserId) {
       return json(
         { error: "We could not find a Sleeper user with that name." },
@@ -163,17 +190,19 @@ export async function GET(req: Request) {
     }
     sleeperUserId = filled.sleeperUserId;
   } else {
-    const user = await getSleeperUser(usernameRaw);
-    if (!user) {
+    const lookup = await lookupSleeperUser(usernameRaw);
+    if (lookup.status === "failed") return sleeperUnreachable();
+    if (lookup.status === "not_found") {
       return json(
         { error: "We could not find a Sleeper user with that name." },
         404,
       );
     }
-    sleeperUserId = user.user_id;
+    sleeperUserId = lookup.user.user_id;
   }
 
-  const leagues = await getSleeperLeagues(sleeperUserId, seasonRaw);
+  const leagues = await getSleeperLeaguesOrNull(sleeperUserId, seasonRaw);
+  if (!leagues) return sleeperUnreachable();
   const cap = settings.limits.maxActiveLeagues;
 
   // Every league with a draft id qualifies: active and pre-draft leagues open in

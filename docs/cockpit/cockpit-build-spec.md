@@ -2282,6 +2282,29 @@ what was done, and whether the owner has seen it.
   tests), locked page metadata syncing a league for a refused account (the
   same on Waivers), and `next/dynamic` against a static import for the room
   (needs `npm run measure:bundle` both ways).
+- 2026-12-22, owner decisions after Stage 3 was pushed. Names: the league job
+  "Trades" is "Trade Builder" and the section "Transactions" is "Trades &
+  Transactions"; inside a league the room's views are "Draft trades" and
+  "Draft trade builder", so no two links on the Draft page share a name. The
+  owner accepts the masthead test count of fifteen, and accepts that the
+  in-league switcher opens a waiting league on the overview.
+- 2026-12-22, deviation from CK-T305: the room is imported directly on the
+  Draft page, not through `next/dynamic`. Measured both ways: the other league
+  routes are the same size, and the dynamic import cost a second request and a
+  second loading step.
+- 2026-12-22, D8 on the Draft page: the format label stays resolved on FF
+  Beacon values, because that is what the room prices on, and the masthead now
+  says so ("The draft room uses FF Beacon values.") when the room shows.
+- 2026-12-22, found while fixing the leagues lookup: a failed Sleeper request
+  for the user also read as "user not found". `lookupSleeperUser` in
+  `lib/sleeper.ts` keeps the two apart; the route answers 502 for both failed
+  steps. Three characterization expectations changed on purpose.
+- 2026-12-22, locked pages, part done: a suspended account no longer starts a
+  league sync from a locked page's metadata. Not done: an over-budget account
+  and a prefetch from outside the league still can. Closing it means either
+  counting prefetches against the page budget or never syncing from locked
+  page metadata, which needs `lib/league-view-gate.test.ts` changed. Put to
+  the owner.
 
 ---
 

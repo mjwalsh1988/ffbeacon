@@ -198,7 +198,7 @@ export default async function LeagueDraftPage({
       copyHref={leaguePath(sleeperLeagueId, "/draft")}
       copyAriaLabel="Copy link to this league's draft"
       otherLeagues={otherLeagues}
-      masthead={{ ...mastheadProps, sourceIsFixed: true }}
+      masthead={{ ...mastheadProps, sourceIsFixed: true, namesDraftRoomSource: showRoom }}
     >
       {/* The masthead owns this page's h1 (the league name). */}
       {!settings.feature.enabled ? (

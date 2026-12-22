@@ -1,24 +1,21 @@
 "use client";
 
 import { useCallback, type ComponentProps, type MouseEvent } from "react";
-import dynamic from "next/dynamic";
 import { usePathname, useSearchParams } from "next/navigation";
-import type { OnTheClockClient } from "@/app/tools/on-the-clock/on-the-clock-client";
-import { ROOM_VIEWS, parseRoomView, type ViewId } from "@/app/tools/on-the-clock/room-views";
+import { OnTheClockClient } from "@/app/tools/on-the-clock/on-the-clock-client";
+import {
+  ROOM_VIEWS,
+  embeddedViewLabel,
+  parseRoomView,
+  type ViewId,
+} from "@/app/tools/on-the-clock/room-views";
 import type { LeagueCard } from "@/lib/on-the-clock/types";
 import { draftViewHref, draftViewPush } from "./draft-view-href";
 
-/** The room is loaded on its own, out of the other league pages' bundle. */
-const Room = dynamic(
-  () =>
-    import("@/app/tools/on-the-clock/on-the-clock-client").then((m) => m.OnTheClockClient),
-  {
-    loading: () => (
-      // Not a live region: the room's own loading card announces this.
-      <p className="mt-6 text-base text-ink">Loading the draft room.</p>
-    ),
-  },
-);
+// Imported directly, not through next/dynamic (measured 2026-12-22): only this
+// route imports the room, so the other league pages were the same size either
+// way, and the dynamic import cost a second request and a second loading step.
+const Room = OnTheClockClient;
 
 type RoomProps = Omit<
   ComponentProps<typeof OnTheClockClient>,
@@ -65,8 +62,7 @@ export function DraftRoom({
                 className="ss-seg"
                 onClick={(event) => onViewClick(event, item.id)}
               >
-                {/* The league's own jobs already have a "Trades" link. */}
-                {item.id === "history" ? "Draft trades" : item.label}
+                {embeddedViewLabel(item.id)}
               </a>
             </li>
           ))}

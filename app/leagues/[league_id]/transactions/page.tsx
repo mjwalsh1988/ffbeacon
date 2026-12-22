@@ -91,7 +91,7 @@ export async function generateMetadata({
   if (!synced) return { title: "League not found" };
   const league = synced.league;
 
-  const title = `${league.name} Transactions`;
+  const title = `${league.name} Trades & Transactions`;
   const description = `All trades, waiver claims, and free agent moves for ${league.name}.`;
   const ogPath = `/api/og/league/${league_id}`;
   return {
@@ -229,7 +229,7 @@ export default async function LeagueTransactionsPage({
       activeTab="transactions"
       viewer={viewer}
       homeHref={homeHref}
-      crumbs={[{ label: league.name, href: leagueHref }, { label: "Transactions" }]}
+      crumbs={[{ label: league.name, href: leagueHref }, { label: "Trades & Transactions" }]}
       copyHref={copyHref}
       copyAriaLabel="Copy link to this league's transactions"
       otherLeagues={otherLeagues}
