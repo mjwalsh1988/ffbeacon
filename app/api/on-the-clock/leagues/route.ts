@@ -18,12 +18,8 @@ import {
   normalizeUsername,
 } from "@/lib/on-the-clock/validation";
 import { getTrustedClientIp } from "@/lib/client-ip";
-import {
-  ffbeaconFormatCandidates,
-  detectLeagueFormat,
-} from "@/lib/on-the-clock/format-detect";
-import { deriveKeeperStyle } from "@/lib/sleeper-to-format";
-import { categorizeLeague } from "@/lib/league-category";
+import { ffbeaconFormatCandidates } from "@/lib/on-the-clock/format-detect";
+import { buildLeagueCard, stageOf } from "@/lib/on-the-clock/league-card";
 import type { LeagueCard } from "@/lib/on-the-clock/types";
 
 export const dynamic = "force-dynamic";
@@ -73,14 +69,6 @@ const PRIVATE_HEADERS = {
 
 function json(body: unknown, status = 200) {
   return NextResponse.json(body, { status, headers: PRIVATE_HEADERS });
-}
-
-/** Picker stage for a Sleeper league status. Anything past pre_draft/drafting
- * (in_season, complete, post_season, ...) means the draft already happened. */
-function stageOf(status: string): "drafting" | "pre_draft" | "completed" {
-  if (status === "drafting") return "drafting";
-  if (status === "pre_draft") return "pre_draft";
-  return "completed";
 }
 
 const STAGE_ORDER = { drafting: 0, pre_draft: 1, completed: 2 } as const;
@@ -215,31 +203,10 @@ export async function GET(req: Request) {
   // FF Beacon downstream).
   const formatCandidates = await ffbeaconFormatCandidates(admin);
 
-  const cards: LeagueCard[] = capped.map((l) => {
-    const detected = detectLeagueFormat(l, formatCandidates);
-    return {
-      leagueId: l.league_id,
-      draftId: l.draft_id as string,
-      season: l.season,
-      name: l.name,
-      totalRosters: l.total_rosters,
-      avatar: l.avatar ?? null,
-      draftStatus: l.status,
-      stage: stageOf(l.status),
-      formatSlug: detected?.slug ?? null,
-      formatLabel: detected?.label ?? null,
-      formatDerivedLabel: detected?.derivedLabel ?? null,
-      formatIsClosest: detected?.isClosest ?? false,
-      // Sleeper's own league type, kept separate from the format slug. The slug
-      // prices a keeper league off the redraft board, which is right, but the
-      // room's copy has to be able to call it a keeper league.
-      keeperStyle: deriveKeeperStyle(l),
-      // The picker's type toggles read this rather than re-deriving a bucket
-      // from a label, so a chip means the same thing here as everywhere else
-      // on the site.
-      categoryKey: categorizeLeague(l),
-    };
-  });
+  // Every capped league has a draft id, so none of these comes back null.
+  const cards: LeagueCard[] = capped.flatMap(
+    (l) => buildLeagueCard(l, formatCandidates) ?? [],
+  );
 
   // userId is the resolved Sleeper user_id (public data). The client uses it to
   // detect the connected user's team/picks inside the room (My Draft, "your turn",
