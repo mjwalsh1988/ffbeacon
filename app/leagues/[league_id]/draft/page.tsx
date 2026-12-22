@@ -11,7 +11,12 @@ import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
 import { loadLeagueHeaderActions } from "@/lib/league-header-data";
 import { leagueMastheadProps } from "@/lib/league-masthead";
 import { LeagueShell } from "@/components/league-shell";
-import { leagueHref as buildLeagueHref, leaguePath } from "@/lib/league-links";
+import { defaultSectionFor } from "@/components/league-shell/jobs";
+import {
+  leagueHref as buildLeagueHref,
+  leaguePath,
+  leagueSectionHref,
+} from "@/lib/league-links";
 import { refuseLeagueView } from "@/components/league-view-refused";
 import { lockedLeaguePage } from "@/lib/league-locked-pages";
 import { loadSiteLayout } from "@/lib/site-layout/settings";
@@ -184,6 +189,11 @@ export default async function LeagueDraftPage({
             autoRefreshEnabled={settings.sync.autoRefreshEnabled}
             autoRefreshSeconds={settings.sync.autoRefreshSeconds}
             settings={settings}
+            myTeamHref={leagueSectionHref(
+              sleeperLeagueId,
+              defaultSectionFor("team"),
+              linkUsername,
+            )}
             {...roomProps}
           />
         </Suspense>

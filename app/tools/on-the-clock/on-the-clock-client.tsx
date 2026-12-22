@@ -479,6 +479,7 @@ export function OnTheClockClient({
   initialLeague,
   initialUserId = null,
   backHref,
+  myTeamHref,
 }: {
   /**
    * Open straight into this league's draft: no connect step, no league list,
@@ -493,6 +494,9 @@ export function OnTheClockClient({
    * the league list, or nothing when `initialLeague` means there is no list.
    */
   backHref?: string;
+  /** Where the screen after a finished draft sends the reader, in place of
+   *  League Pulse. Set by a league page (CK-T308). */
+  myTeamHref?: string;
   /**
    * "own" (the default) puts the room's views in the site rail. "none" leaves
    * the rail alone, for a page that already fills it with its own sections.
@@ -2975,6 +2979,7 @@ export function OnTheClockClient({
               {!draftInProgress ? (
                 <DraftComplete
                   leagueName={league?.name ?? "This league"}
+                  myTeamHref={myTeamHref}
                   season={draftCache.draft.season}
                   sleeperLeagueId={draftCache.draft.sleeperLeagueId}
                   // Same signal as the other five heavy-engines panels: the

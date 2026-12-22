@@ -111,6 +111,11 @@ export interface DraftCompleteProps {
   myRosterId?: number | null;
   /** The Sleeper handle the room is open under, carried on the checkout links. */
   linkUsername?: string | null;
+  /**
+   * Set when the room is inside a league page: the link onward goes to the
+   * reader's team there (CK-T308).
+   */
+  myTeamHref?: string;
 }
 
 function ordinal(n: number): string {
@@ -294,6 +299,7 @@ export function DraftComplete({
   reviewOffer = null,
   myRosterId = null,
   linkUsername = null,
+  myTeamHref,
 }: DraftCompleteProps) {
   const leagueHref = sleeperLeagueId ? leaguePath(sleeperLeagueId) : null;
 
@@ -590,16 +596,18 @@ export function DraftComplete({
 
           <div className="mt-8 flex flex-col gap-3 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
             <Link
-              href={leagueHref ?? "/tools/league-pulse"}
+              href={myTeamHref ?? leagueHref ?? "/tools/league-pulse"}
               className="ss-btn ss-btn-violet"
             >
-              {leagueHref
-                ? `Open ${leagueName} in League Pulse`
-                : "Find your league in League Pulse"}
+              {myTeamHref
+                ? "Go to my team"
+                : leagueHref
+                  ? `Open ${leagueName} in League Pulse`
+                  : "Find your league in League Pulse"}
               <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
             </Link>
             <p className="text-sm leading-relaxed text-ink-subtle sm:max-w-xs sm:text-right">
-              {leagueHref
+              {myTeamHref || leagueHref
                 ? "Opens straight to this league. Nothing to set up."
                 : "Enter the Sleeper username you drafted with and it loads from there."}
             </p>
