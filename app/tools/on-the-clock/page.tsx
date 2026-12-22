@@ -12,21 +12,14 @@ import {
   TrendingUp,
   Trophy,
   Accessibility,
-  Clock,
   type LucideIcon,
 } from "lucide-react";
 import { currentNflSeason } from "@/lib/sleeper";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { loadOnTheClockSettings } from "@/lib/on-the-clock/settings";
-import { loadOfferState, publicOffer } from "@/lib/commerce/offer";
-import {
-  resolveHandleGate,
-  resolveSleeperViewer,
-} from "@/lib/sleeper-handle/resolve";
-import { resolveSourceSlug } from "@/lib/preferences";
-import { describeSource, getAvailableSources } from "@/lib/source";
-import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
 import { OnTheClockClient } from "./on-the-clock-client";
+import { FeatureOffNotice } from "./feature-off-notice";
+import { loadRoomProps } from "./load-room-props";
 import { StartDraftingButton } from "./start-drafting-button";
 import { WrittenSections } from "./written-sections";
 import { DiscordCtaSection } from "@/components/discord-cta-section";
@@ -87,31 +80,8 @@ export default async function OnTheClockPage({
 
   const params = await searchParams;
   const supabase = await createClient();
-  // Both, in parallel. The gate answers "guest" for a signed-out reader
-  // without ever consulting the URL, so on its own a shared `?username=` link
-  // would do nothing for the readers most likely to be following one. Both
-  // reads are memoized per request, so this is one round trip, not two.
-  // The offer is for the screen after the draft: one memoized read, narrowed to
-  // what the client may hold. Null when the store is closed or the placement is
-  // switched off, and the screen renders nothing for it.
-  const [handleGate, urlViewer, offerState] = await Promise.all([
-    resolveHandleGate(supabase, params.username),
-    resolveSleeperViewer(supabase, params.username),
-    loadOfferState(admin),
-  ]);
-  const reviewOffer = publicOffer(offerState, "on-the-clock");
-
-  // The board always prices on FF Beacon values. A reader who chose another
-  // source in the header is told so in the room's command bar.
-  const [sourceResolution, sourceRegistry] = await Promise.all([
-    resolveSourceSlug(supabase, undefined),
-    getAvailableSources(supabase),
-  ]);
-  const readerSourceName =
-    sourceResolution.slug && sourceResolution.slug !== FFBEACON_SOURCE_SLUG
-      ? describeSource(sourceRegistry, sourceResolution.slug)
-      : null;
-  const decisionSourceName = describeSource(sourceRegistry, FFBEACON_SOURCE_SLUG);
+  const { handleGate, urlViewer, reviewOffer, readerSourceName, decisionSourceName } =
+    await loadRoomProps(admin, supabase, params.username);
 
   // Confirmed Discord members don't need the "Join our Discord" CTAs; the hero
   // button becomes a scroll-to-draft shortcut and the bottom CTA points them
@@ -194,30 +164,6 @@ export default async function OnTheClockPage({
         memberBody="Already in the crew, so no invite. The rest of the toolkit covers the moves after the clock stops."
       />
     </main>
-  );
-}
-
-function FeatureOffNotice() {
-  return (
-    <div className="max-w-2xl py-12">
-      <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center text-ink">
-        <Clock className="h-7 w-7" />
-      </span>
-      <h2 className="ss-display mt-2 text-[clamp(32px,4vw,44px)] text-ink">
-        On The Clock is switched off right now.
-      </h2>
-      <p className="mt-4 text-base leading-relaxed text-ink-muted">
-        The live draft room is closed for the moment. Sleeper League Pulse reads the
-        same leagues, so you can still go through your rosters and your draft picks
-        there.
-      </p>
-      <Link
-        href="/tools/league-pulse"
-        className="ss-btn ss-btn-violet mt-6"
-      >
-        Open Sleeper League Pulse
-      </Link>
-    </div>
   );
 }
 

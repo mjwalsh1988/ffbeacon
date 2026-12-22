@@ -49,6 +49,7 @@ export async function LeagueShell({
   sleeperLeagueId,
   activeTab,
   activeSection,
+  unlistedSection,
   viewer,
   homeHref,
   crumbs,
@@ -65,6 +66,9 @@ export async function LeagueShell({
    *  highlights (Build a trade is a mode of the Trade Ideas page). Read only
    *  by the section row, which is painted only with the league jobs switch on. */
   activeSection?: LeagueTabId;
+  /** The name of a page that is not in the section list (Draft). It names the
+   *  bookmark, and no section row is drawn, so none is marked current. */
+  unlistedSection?: string;
   /** Who this page is acting for: the ?username= handle when there is one,
    *  otherwise the reader's saved handle. Every link built below carries the
    *  handle only when the reader arrived on one. */
@@ -137,7 +141,7 @@ export async function LeagueShell({
                       label is written out because the URL holds a Sleeper id. */}
                   <Suspense fallback={null}>
                     <BookmarkToggleSlot
-                      pageLabel={`${masthead.leagueName}: ${sectionLabel(activeTab)}`}
+                      pageLabel={`${masthead.leagueName}: ${unlistedSection ?? sectionLabel(activeTab)}`}
                     />
                   </Suspense>
                 </>
@@ -147,7 +151,7 @@ export async function LeagueShell({
                 (components/app-shell/section-subnav.tsx): a sticky row across
                 the top below lg, a sticky sidebar from lg. There is no second
                 switcher here. */}
-            {jobs && (
+            {jobs && !unlistedSection && (
               <LeagueSectionNav
                 sleeperLeagueId={sleeperLeagueId}
                 currentSection={activeSection ?? activeTab}

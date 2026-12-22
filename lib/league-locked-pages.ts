@@ -28,6 +28,7 @@ import type { LeagueTabId } from "@/components/league-shell/nav-items";
 export type LockedLeaguePageId =
   | "blueprint"
   | "decisions"
+  | "draft"
   | "leaderboards"
   | "lineups"
   | "matchups"
@@ -70,6 +71,15 @@ const PAGES: Record<Exclude<LockedLeaguePageId, "matchup">, LockedLeaguePage> = 
     highlights: ["A leaderboard of manager decisions", "League leaders in the standouts section", "Your own team, when you have one in this league"],
     path: "/decisions",
     shareImagePath: (id) => `/api/og/decisions/${id}`,
+  },
+  draft: {
+    id: "draft",
+    // No Draft section yet; a league waiting to draft lands on the overview.
+    tab: "overview",
+    label: "Draft",
+    summary: "Live help with this league's Sleeper draft while it runs, and grades after it ends.",
+    highlights: ["Pick suggestions for your team while you are on the clock", "The draft board and every roster as picks come in", "Grades for every team when the draft ends"],
+    path: "/draft",
   },
   leaderboards: {
     id: "leaderboards",
@@ -170,6 +180,7 @@ export function lockedMatchupPage(week: string, rosterId: string): LockedLeagueP
 export const LOCKED_LEAGUE_ROUTES: readonly string[] = [
   "blueprint",
   "decisions",
+  "draft",
   "leaderboards",
   "lineups",
   "matchups",
