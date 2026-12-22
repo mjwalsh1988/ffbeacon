@@ -430,7 +430,7 @@ describe("LeagueCheckBuilder", () => {
     expect(pageText()).toContain("You come straight back to this trade in your league.");
   });
 
-  it("returns a trade too long for sign in to the empty league builder, and says so", async () => {
+  it("carries a full 12 asset trade through sign in", async () => {
     await render({ signedIn: false });
     await add("receive", ["Bravo Two", "Bravo Backer", ...[21, 22, 23, 24].map((n) => `Bravo ${n}`)]);
     await add("send", ["Alpha One", ...[11, 12, 13, 14, 15].map((n) => `Alpha ${n}`)]);
@@ -438,8 +438,26 @@ describe("LeagueCheckBuilder", () => {
     const next = new URL(
       link("Sign in")!.getAttribute("href")!,
       "https://x.test",
+    ).searchParams.get("next")!;
+    const sent = new URL(next, "https://x.test").searchParams;
+    expect(sent.get("in")!.split("_")).toHaveLength(6);
+    expect(sent.get("out")!.split("_")).toHaveLength(6);
+    expect(safeRedirectPath(next, "/my-beacon")).toBe(next);
+    expect(pageText()).toContain("You come straight back to this trade in your league.");
+  });
+
+  it("returns a trade too long for sign in to the empty league builder, and says so", async () => {
+    // Only an absurdly long username can push a full trade past the cap now.
+    const username = "x".repeat(1800);
+    await render({ signedIn: false, username });
+    await add("receive", ["Bravo Two", "Bravo Backer", ...[21, 22, 23, 24].map((n) => `Bravo ${n}`)]);
+    await add("send", ["Alpha One", ...[11, 12, 13, 14, 15].map((n) => `Alpha ${n}`)]);
+    await check();
+    const next = new URL(
+      link("Sign in")!.getAttribute("href")!,
+      "https://x.test",
     ).searchParams.get("next");
-    expect(next).toBe("/leagues/900/trade-ideas?mode=build&with=2&roster=1&username=beacon+mike");
+    expect(next).toBe(`/leagues/900/trade-ideas?mode=build&with=2&roster=1&username=${username}`);
     expect(safeRedirectPath(next, "/my-beacon")).toBe(next);
     expect(pageText()).toContain("This trade has too many pieces to carry through sign in");
   });

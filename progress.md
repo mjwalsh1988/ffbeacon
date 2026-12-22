@@ -19022,3 +19022,10 @@ CK Stage 2B session 2 re-check (2026-12-21, after the review fixes and the owner
      | rows deleted: none needed, no signal_check_analyses row was created and preferences are unchanged. The resync of 1316161560313335808 through the site's own code is expected.
      | local edit: lib/site-layout/settings.ts forced cockpit.oneBuilder true for this run only, then reverted with git checkout. The database switch was not touched. .next still holds that build.
      | not verified: a screen reader pass, share link and import with the switch on, parity on the other two leagues, the full-side Add draft pick button, day edition.
+
+CK Stage 2B session 2 owner fixes (2026-12-21, three concerns from the stage report)
+     | fix 1, Trade Ideas sideways scroll: components/trade-ideas/trade-outcome.tsx, the call block can shrink and its stamp wraps and steps down below sm; the grid children and asset columns have min-w-0; the disagreement tag may wrap.
+     | fix 2, return-address cap: lib/safe-redirect.ts caps at 2048 (MAX_REDIRECT_PATH_LENGTH), tests in lib/safe-redirect.test.ts and components/trade-builder/league-check-builder.test.tsx, comment in league-analysis-notice.tsx.
+     | fix 3, double period: lib/trade-impact/reasons.ts strips the verdict label's own period before adding one, tests in reasons.test.ts and evaluate-grade.test.ts.
+     | verified: vitest 20 files and 332 tests passed, typecheck clean, lint clean with zero warnings.
+     | not verified: the 360 px layout of Trade Ideas has not been measured again in a browser.

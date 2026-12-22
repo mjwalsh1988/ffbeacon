@@ -2152,6 +2152,14 @@ what was done, and whether the owner has seen it.
   `lib/site-layout/settings.ts`, followed by a local build, and the edit was
   reverted with `git checkout` and confirmed by `git status` before anything
   was committed.
+- 2026-12-21, Stage 2B, session 2: three fixes the owner asked for after the
+  stage report. The Trade Ideas outcome block no longer overflows at 360 and
+  390 px (`components/trade-ideas/trade-outcome.tsx`; this changes the page in
+  both switch positions, by the owner's request). The return-address cap in
+  `lib/safe-redirect.ts` is 2048 characters, so a full league trade survives
+  sign in. No-touch edit to `lib/trade-impact/reasons.ts`, approved by the
+  owner: the second opinion note ended in two periods; one text fix, no number
+  or condition changed, own commit.
 
 ---
 

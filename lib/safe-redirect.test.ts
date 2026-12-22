@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { safeRedirectPath } from "./safe-redirect";
+import { proposalHref } from "./trade-impact/proposal-url";
 
 const FALLBACK = "/my-beacon";
 const TAB = String.fromCharCode(9);
@@ -56,8 +57,25 @@ describe("safeRedirectPath", () => {
     expect(safeRedirectPath("/./..//example.com/x", FALLBACK)).toBe(FALLBACK);
   });
 
-  it("refuses over-long input", () => {
-    expect(safeRedirectPath(`/${"a".repeat(600)}`, FALLBACK)).toBe(FALLBACK);
+  it("keeps a path at the length cap and refuses one past it", () => {
+    const atCap = `/${"a".repeat(2047)}`;
+    expect(safeRedirectPath(atCap, FALLBACK)).toBe(atCap);
+    expect(safeRedirectPath(`${atCap}a`, FALLBACK)).toBe(FALLBACK);
+  });
+
+  it("passes a full 12 asset trade address unchanged", () => {
+    const side = (start: number) =>
+      Array.from({ length: 6 }, (_, i) => ({
+        kind: "player" as const,
+        playerId: `00000000-0000-4000-8000-${String(start + i).padStart(12, "0")}`,
+      }));
+    const href = proposalHref(
+      "123456789012345678",
+      { myRosterId: 1, theirRosterId: 2, incoming: side(1), outgoing: side(7) },
+      { searchedUsername: "a_long_sleeper_username" },
+    );
+    expect(href.length).toBeGreaterThan(512);
+    expect(safeRedirectPath(href, FALLBACK)).toBe(href);
   });
 
   it("never returns anything that leaves the origin, whatever the fallback", () => {

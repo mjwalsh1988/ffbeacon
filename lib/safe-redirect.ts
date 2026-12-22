@@ -22,7 +22,11 @@
 /** Any fixed origin works; only "is it still this origin" is asked of it. */
 const RESOLVE_BASE = "https://ffbeacon.invalid";
 
-const MAX_LENGTH = 512;
+/**
+ * The longest return path kept. A full league trade, 6 assets a side with the
+ * roster and username, is well over 512 characters and must survive sign in.
+ */
+export const MAX_REDIRECT_PATH_LENGTH = 2048;
 
 /**
  * True for C0 controls, DEL, and the C1 range. Written as a loop because the
@@ -38,7 +42,7 @@ function hasControlChars(value: string): boolean {
 
 export function safeRedirectPath(input: unknown, fallback = "/"): string {
   if (typeof input !== "string") return fallback;
-  if (input.length === 0 || input.length > MAX_LENGTH) return fallback;
+  if (input.length === 0 || input.length > MAX_REDIRECT_PATH_LENGTH) return fallback;
   if (hasControlChars(input)) return fallback;
   // No trim: leading or trailing spaces in a path this site built are a sign
   // the value did not come from this site.

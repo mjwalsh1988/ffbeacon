@@ -119,14 +119,14 @@ export function TradeOutcomePanel({
         <Headline outcome={outcome} stampClass={stampClass} />
 
         <div className="mt-6 grid gap-6 lg:grid-cols-5">
-          <div className="lg:col-span-3">
+          <div className="min-w-0 lg:col-span-3">
             <BalanceBar
               outcome={outcome}
               myTeamLabel={myTeamLabel}
               theirTeamLabel={theirTeamLabel}
             />
           </div>
-          <div className="lg:col-span-2">
+          <div className="min-w-0 lg:col-span-2">
             <SeasonStrip outcome={outcome} gaps={gaps} />
           </div>
         </div>
@@ -179,10 +179,10 @@ function Headline({
     <div className="flex flex-wrap items-center gap-x-14 gap-y-6">
       {/* The verdict word, stamped. It is the section heading, so it is read
           once, as text. */}
-      <div className="shrink-0 px-3 py-2">
+      <div className="min-w-0 max-w-full px-3 py-2">
         <h2
           id="trade-outcome-title"
-          className={`ss-stamp ss-stamp-lg ${stampClass}`}
+          className={`ss-stamp ss-stamp-lg max-w-full break-words max-sm:text-[44px] ${stampClass}`}
         >
           {outcome.headline}
         </h2>
@@ -200,7 +200,7 @@ function Headline({
           {outcome.summary}
         </p>
         {outcome.split && (
-          <p className="ss-tag ss-tag-dashed mt-3">
+          <p className="ss-tag ss-tag-dashed mt-3 max-w-full whitespace-normal">
             Value and wins disagree on this one
           </p>
         )}
@@ -487,7 +487,7 @@ function AssetColumn({
   return (
     <section
       aria-label={`${heading}, from ${teamLabel}`}
-      className="border-t border-line-soft pt-3"
+      className="min-w-0 border-t border-line-soft pt-3"
     >
       <h3 className="ss-display flex items-center gap-2 text-4xl">
         <Arrow aria-hidden="true" className="h-6 w-6 shrink-0" />

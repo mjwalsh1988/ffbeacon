@@ -34,8 +34,9 @@ export function LeagueAnalysisNotice({
   const context = { searchedUsername: username };
   const tradePath = tradeEvaluationHref(sleeperLeagueId, proposal, context);
   // Sign in refuses a return address over its length limit and would drop the
-  // reader on My Beacon. Eleven or twelve players can pass it, so that trade
-  // returns to the same builder with both sides empty, and the notice says so.
+  // reader on My Beacon. A full trade fits, but a very long username could
+  // still pass it, so that trade returns to the same builder with both sides
+  // empty, and the notice says so.
   const keepsTrade = safeRedirectPath(tradePath, "") !== "";
   const returnTo = keepsTrade
     ? tradePath
