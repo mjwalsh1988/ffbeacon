@@ -41,7 +41,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { BookmarkLink } from "@/components/bookmarks/bookmark-link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { ChevronDown, ChevronUp, Trash2 } from "lucide-react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -168,11 +168,8 @@ export function BookmarkBar({ initial }: { initial: BookmarkInitial }) {
                   className="group relative flex shrink-0 items-center pr-0.5 hover:bg-wash"
                   aria-busy={busyId === bookmark.id || undefined}
                 >
-                  <Link
+                  <BookmarkLink
                     href={bookmark.path}
-                    // Forty prefetches on every page load is not a bar, it is a
-                    // background download. These are one deliberate click each.
-                    prefetch={false}
                     data-row-link
                     aria-current={isCurrent ? "page" : undefined}
                     className={`flex h-11 max-w-[12rem] items-center gap-1.5 px-2 text-sm transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus focus-visible:outline-offset-[-2px] ${
@@ -192,7 +189,7 @@ export function BookmarkBar({ initial }: { initial: BookmarkInitial }) {
                     <span className="truncate" title={bookmark.label}>
                       {bookmark.label}
                     </span>
-                  </Link>
+                  </BookmarkLink>
                   <BookmarkRowMenu
                     bookmarkLabel={bookmark.label}
                     canMoveEarlier={index > 0}

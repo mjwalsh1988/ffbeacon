@@ -1,9 +1,9 @@
 /**
- * Emails for the My Signal creator platform.
+ * Emails for the Beacon Profile creator platform.
  *
  * buildSignalWelcomeEmail fires once, right after a user claims their handle for
- * the first time. It welcomes them to the FF Beacon Signal family and walks them
- * through the post-claim setup steps (in the same order as the My Signal
+ * the first time. It welcomes them to the FF Beacon family and walks them
+ * through the post-claim setup steps (in the same order as the Beacon Profile
  * dashboard), each with a direct link. Reuses the branded light shell in ./layout.
  */
 
@@ -29,17 +29,17 @@ export type SignalWelcomeData = {
 export function buildSignalWelcomeEmail(data: SignalWelcomeData) {
   const handle = esc(data.handle);
   const firstName = data.name ? esc(data.name.split(" ")[0]) : "";
-  const hub = `${EMAIL_SITE_URL}/my-beacon/signal`;
-  const link = (slug: string) => `${EMAIL_SITE_URL}/my-beacon/signal/${slug}`;
+  const hub = `${EMAIL_SITE_URL}/my-beacon/beacon-profile`;
+  const link = (slug: string) => `${EMAIL_SITE_URL}/my-beacon/beacon-profile/${slug}`;
   const rankingsUrl = `${EMAIL_SITE_URL}/my-beacon/rankings`;
 
   const inner = `
-    ${emailHeading("Welcome to the FF Beacon Signal family!")}
+    ${emailHeading("Welcome to the FF Beacon family!")}
     ${emailParagraph(
-      `${firstName ? `Congratulations, ${firstName}! ` : "Congratulations! "}You just claimed <strong>@${handle}</strong>, and that is a big first step. Welcome to My Signal, your home base on FF Beacon and the start of your creator journey with us.`,
+      `${firstName ? `Congratulations, ${firstName}! ` : "Congratulations! "}You just claimed <strong>@${handle}</strong>, and that is a big first step. Welcome to your Beacon Profile, the start of your creator journey with us.`,
     )}
     ${emailParagraph(
-      `My Signal is one shareable page that pulls your rankings, leagues, links, and a Wall together so you can boost your signal and grow your audience. Once you publish, your public address will be <strong>ffbeacon.com/${handle}</strong>. Until then you are in full control: your profile stays private until you decide to go live.`,
+      `Your Beacon Profile is one shareable page that pulls your rankings, leagues, links, and a Wall together so you can grow your audience. Once you publish, your public address will be <strong>ffbeacon.com/${handle}</strong>. Until then you are in full control: your profile stays private until you decide to go live.`,
     )}
     ${emailParagraph(
       "Here is your step-by-step guide. Work through it in any order, every step is optional except your handle, which you already have.",
@@ -77,16 +77,16 @@ export function buildSignalWelcomeEmail(data: SignalWelcomeData) {
       },
     ])}
     ${emailParagraph("When you are ready, jump back in:")}
-    ${emailButton("Open My Signal", hub)}
+    ${emailButton("Open My Beacon Profile", hub)}
     ${emailParagraph(
       `Welcome to the family. We cannot wait to see what you build. Have a question? Just reply to this email or join us on <a href="${EMAIL_DISCORD_URL}" target="_blank" style="color:${EMAIL_COLORS.link};font-weight:bold;text-decoration:none;">Discord</a>, our community is always happy to help.`,
     )}`;
 
-  const text = `Welcome to the FF Beacon Signal family!
+  const text = `Welcome to the FF Beacon family!
 
-${firstName ? `Congratulations, ${data.name!.split(" ")[0]}! ` : "Congratulations! "}You just claimed @${data.handle}, and that is a big first step. Welcome to My Signal, your home base on FF Beacon and the start of your creator journey with us.
+${firstName ? `Congratulations, ${data.name!.split(" ")[0]}! ` : "Congratulations! "}You just claimed @${data.handle}, and that is a big first step. Welcome to your Beacon Profile, the start of your creator journey with us.
 
-My Signal is one shareable page that pulls your rankings, leagues, links, and a Wall together so you can boost your signal and grow your audience. Once you publish, your public address will be ffbeacon.com/${data.handle}. Until then you are in full control: your profile stays private until you decide to go live.
+Your Beacon Profile is one shareable page that pulls your rankings, leagues, links, and a Wall together so you can grow your audience. Once you publish, your public address will be ffbeacon.com/${data.handle}. Until then you are in full control: your profile stays private until you decide to go live.
 
 Here is your step-by-step guide. Work through it in any order, every step is optional except your handle, which you already have.
 
@@ -110,12 +110,12 @@ ${link("wall")}
 Publish your profile and choose who can see it.
 ${link("visibility")}
 
-Open My Signal: ${hub}
+Open My Beacon Profile: ${hub}
 
 Welcome to the family. We cannot wait to see what you build. Have a question? Just reply to this email or join us on Discord: ${EMAIL_DISCORD_URL}`;
 
   return buildBrandedEmail({
-    title: "Welcome to My Signal",
+    title: "Welcome to your Beacon Profile",
     preheader:
       "Your handle is locked in. Here are the steps to build your profile and go live.",
     innerHtml: inner,

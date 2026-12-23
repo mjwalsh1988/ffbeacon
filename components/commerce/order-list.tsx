@@ -53,7 +53,7 @@ function dueLine(row: OrderListRow, now: Date): { text: string; late: boolean } 
 }
 
 const ROW_LINK =
-  "block min-h-11 py-3 transition-colors hover:bg-wash focus-visible:outline-offset-[-2px]";
+  "ss-row-edge block min-h-11 py-3 transition-colors hover:bg-wash focus-visible:outline-offset-[-2px]";
 
 function CustomerRow({ row }: { row: OrderListRow }) {
   const chip = paymentChip(row, "customer");

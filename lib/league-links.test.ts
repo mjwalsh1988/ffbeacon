@@ -71,7 +71,7 @@ describe("leaguePath and leagueHref", () => {
     "/matchups",
     "/positional-war",
     "/decisions",
-    "/blueprint?roster=2",
+    "/game-plan?roster=2",
     "/teams/7",
     "/matchups/15/2",
     "/matchups?view=week&week=15",
@@ -136,10 +136,11 @@ describe("leagueTabHref", () => {
       "waivers",
     ] as const;
     for (const tab of routes) {
-      expect(leagueTabHref(ID, tab, null)).toBe(`/leagues/${ID}/${tab}`);
-      expect(leagueTabHref(ID, tab, saved)).toBe(`/leagues/${ID}/${tab}`);
+      const segment = tab === "blueprint" ? "game-plan" : tab;
+      expect(leagueTabHref(ID, tab, null)).toBe(`/leagues/${ID}/${segment}`);
+      expect(leagueTabHref(ID, tab, saved)).toBe(`/leagues/${ID}/${segment}`);
       expect(leagueTabHref(ID, tab, viaLink)).toBe(
-        `/leagues/${ID}/${tab}?username=some.one-else_9`,
+        `/leagues/${ID}/${segment}?username=some.one-else_9`,
       );
     }
     for (const tab of ["overview", "teams"] as const) {
@@ -182,14 +183,14 @@ describe("M7 rows, league pages one", () => {
   ];
   const rowsA: RowA[] = [
     [
-      "blueprint/page.tsx league crumb",
+      "game-plan/page.tsx league crumb",
       (u) => withUsernameFromSchedule(`/leagues/${ID}`, u),
       (u) => leagueHref(ID, "", u),
     ],
     [
-      "blueprint/page.tsx canonical",
-      () => `/leagues/${ID}/blueprint?roster=${7}`,
-      () => leaguePath(ID, `/blueprint?roster=${7}`),
+      "game-plan/page.tsx canonical",
+      () => `/leagues/${ID}/game-plan?roster=${7}`,
+      () => leaguePath(ID, `/game-plan?roster=${7}`),
     ],
     [
       "decisions/page.tsx league crumb",
@@ -486,8 +487,8 @@ describe("M7 rows, league pages two", () => {
     [
       "review/page.tsx blueprint link",
       (u) =>
-        withUsernameFromSchedule(`/leagues/${ID}/blueprint?roster=${R}`, u),
-      (u) => leagueHref(ID, `/blueprint?roster=${R}`, u),
+        withUsernameFromSchedule(`/leagues/${ID}/game-plan?roster=${R}`, u),
+      (u) => leagueHref(ID, `/game-plan?roster=${R}`, u),
     ],
     [
       "teams/[roster_id]/page.tsx league crumb",
@@ -514,9 +515,9 @@ describe("M7 rows, league pages two", () => {
       "teams/[roster_id]/page.tsx blueprint link",
       (u) =>
         u
-          ? `/leagues/${ID}/blueprint?roster=${R}&username=${encodeURIComponent(u)}`
-          : `/leagues/${ID}/blueprint?roster=${R}`,
-      (u) => leagueHref(ID, `/blueprint?roster=${R}`, u),
+          ? `/leagues/${ID}/game-plan?roster=${R}&username=${encodeURIComponent(u)}`
+          : `/leagues/${ID}/game-plan?roster=${R}`,
+      (u) => leagueHref(ID, `/game-plan?roster=${R}`, u),
     ],
   ];
   it.each(rowsB)("%s", (_label, before, after) => {
@@ -751,9 +752,9 @@ describe("M7 rows, trades, transactions and team links", () => {
       "team-card.tsx blueprint link",
       (u) =>
         u
-          ? `/leagues/${ID}/blueprint?roster=${R}&username=${encodeURIComponent(u)}`
-          : `/leagues/${ID}/blueprint?roster=${R}`,
-      (u) => leagueHref(ID, `/blueprint?roster=${R}`, u),
+          ? `/leagues/${ID}/game-plan?roster=${R}&username=${encodeURIComponent(u)}`
+          : `/leagues/${ID}/game-plan?roster=${R}`,
+      (u) => leagueHref(ID, `/game-plan?roster=${R}`, u),
     ],
     [
       "team-card.tsx footer team page link",
@@ -807,8 +808,8 @@ describe("M7 rows, shared components", () => {
     ],
     [
       "checkout-form.tsx blueprint link",
-      (u) => withUsername(`/leagues/${ID}/blueprint?roster=${RID}`, u),
-      (u) => leagueHref(ID, `/blueprint?roster=${RID}`, u),
+      (u) => withUsername(`/leagues/${ID}/game-plan?roster=${RID}`, u),
+      (u) => leagueHref(ID, `/game-plan?roster=${RID}`, u),
     ],
     [
       "review-href.ts reviewHref with roster",
@@ -841,28 +842,28 @@ describe("M7 rows, shared components", () => {
     [
       "review-href.ts reviewSectionHref with roster",
       (u) =>
-        `${withUsername(`/leagues/${ID}/blueprint?roster=${RID}`, u)}#review`,
-      (u) => `${leagueHref(ID, `/blueprint${`?roster=${RID}`}`, u)}#review`,
+        `${withUsername(`/leagues/${ID}/game-plan?roster=${RID}`, u)}#review`,
+      (u) => `${leagueHref(ID, `/game-plan${`?roster=${RID}`}`, u)}#review`,
     ],
     [
       "review-href.ts reviewSectionHref without roster",
-      (u) => `${withUsername(`/leagues/${ID}/blueprint`, u)}#review`,
-      (u) => `${leagueHref(ID, `/blueprint${""}`, u)}#review`,
+      (u) => `${withUsername(`/leagues/${ID}/game-plan`, u)}#review`,
+      (u) => `${leagueHref(ID, `/game-plan${""}`, u)}#review`,
     ],
     [
       "blueprint-controls.tsx roster switch",
-      (u) => withUsername(`/leagues/${ID}/blueprint?roster=${RID}`, u),
-      (u) => leagueHref(ID, `/blueprint?roster=${RID}`, u),
+      (u) => withUsername(`/leagues/${ID}/game-plan?roster=${RID}`, u),
+      (u) => leagueHref(ID, `/game-plan?roster=${RID}`, u),
     ],
     [
       "blueprint-cta.tsx link with roster",
-      (u) => withUsername(`/leagues/${ID}/blueprint?roster=${RID}`, u),
-      (u) => leagueHref(ID, `/blueprint?roster=${RID}`, u),
+      (u) => withUsername(`/leagues/${ID}/game-plan?roster=${RID}`, u),
+      (u) => leagueHref(ID, `/game-plan?roster=${RID}`, u),
     ],
     [
       "blueprint-cta.tsx link without roster",
-      (u) => withUsername(`/leagues/${ID}/blueprint`, u),
-      (u) => leagueHref(ID, "/blueprint", u),
+      (u) => withUsername(`/leagues/${ID}/game-plan`, u),
+      (u) => leagueHref(ID, "/game-plan", u),
     ],
     [
       "partners-list.tsx trade ideas link with source",
@@ -1088,8 +1089,8 @@ describe("M7 rows, tools, lists and lib", () => {
     ],
     [
       "lib/commerce/context.ts blueprint",
-      () => `/leagues/${ID}/blueprint?roster=${ROSTER}`,
-      () => leaguePath(ID, `/blueprint?roster=${ROSTER}`),
+      () => `/leagues/${ID}/game-plan?roster=${ROSTER}`,
+      () => leaguePath(ID, `/game-plan?roster=${ROSTER}`),
     ],
     [
       "lib/commerce/context.ts overview",

@@ -376,10 +376,10 @@ export default async function TeamDetailPage({
             Who should I start from this roster?
           </Link>
           <Link
-            href={buildLeagueHref(sleeperLeagueId, `/blueprint?roster=${sleeperRosterId}`, linkUsername)}
+            href={buildLeagueHref(sleeperLeagueId, `/game-plan?roster=${sleeperRosterId}`, linkUsername)}
             className="ss-btn ss-btn-outline ss-btn-sm"
           >
-            Open blueprint
+            Open Game Plan
           </Link>
           <p className="text-xs text-ink-subtle">
             Opens the Beacon Breakdown with this league connected, so it prices both players

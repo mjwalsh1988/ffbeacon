@@ -2,8 +2,7 @@
  * The section row (cockpit spec CK-T204): the sections of the job a page is in,
  * under the masthead, so a reader can move between them without opening the
  * menu. Only painted while the league jobs switch is on, and only for a job
- * with more than one section. The League job ends in "Draft recap" once the
- * league has played a week (CK-T306).
+ * with more than one section. The Draft job has one section, so it has none.
  *
  * A link to a section on the SAME page path (Overview and Teams, Trade Ideas
  * and Build a trade) only changes the query. On this site a next/link for that
@@ -18,7 +17,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import { leagueTabHref } from "@/lib/league-links";
 import type { SleeperViewer } from "@/lib/sleeper-handle/types";
-import { DRAFT_RECAP_LABEL, type DraftJobState } from "./draft-job";
+import type { DraftJobState } from "./draft-job";
 import { jobForTab, leagueJob } from "./jobs";
 import { leagueNavItem, type LeagueTabId } from "./nav-items";
 
@@ -40,13 +39,13 @@ export function LeagueSectionNav({
   /** The section the page is showing. */
   currentSection: LeagueTabId;
   viewer: SleeperViewer | null;
-  /** Where this league's Draft page is linked from. */
+  /** Whether this league has the Draft job. */
   draft?: DraftJobState;
 }) {
   const job = leagueJob(jobForTab(currentSection, draft), draft);
   if (job.sections.length < 2) return null;
-  // The Draft page of a league nothing links it from: no row, because no link
-  // in it would be the current one.
+  // The Draft page with the Draft job off: no row, because no link in it would
+  // be the current one.
   if (!job.sections.includes(currentSection)) return null;
 
   const currentPath = pathOf(leagueTabHref(sleeperLeagueId, currentSection, viewer));
@@ -64,8 +63,7 @@ export function LeagueSectionNav({
           const current = id === currentSection;
           const samePath = pathOf(href) === currentPath;
           const className = "ss-seg";
-          // Draft is only ever in a row of several as the League job's recap.
-          const label = id === "draft" ? DRAFT_RECAP_LABEL : leagueNavItem(id).label;
+          const label = leagueNavItem(id).label;
           return (
             <li key={id}>
               {samePath ? (

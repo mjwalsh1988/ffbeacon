@@ -14,7 +14,7 @@ export function BoardName({ row }: { row: Pick<Row, "name" | "profileHref"> }) {
   return row.profileHref ? (
     <Link
       href={row.profileHref}
-      aria-label={`${row.name}, open Signal profile`}
+      aria-label={`${row.name}, open Beacon Profile`}
       className="inline-flex min-h-11 min-w-11 items-center font-semibold text-ink underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
     >
       {row.name}
@@ -38,7 +38,7 @@ export function BoardRowItem({
   secondaryLabel: string | null;
 }) {
   return (
-    <li className={`flex items-center gap-3 border-b border-line-soft py-4 pl-2 pr-1 ${row.isYou ? "ss-row-mine" : ""}`}>
+    <li className={`flex items-center gap-3 border-b border-line-soft py-4 ss-row-edge ${row.isYou ? "ss-row-mine" : ""}`}>
       <span className="ss-display w-11 shrink-0 text-[30px] tabular-nums text-ink-muted">
         {row.rank}
         <span className="sr-only">. </span>

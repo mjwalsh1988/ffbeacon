@@ -60,6 +60,22 @@ describe("the job table before the Draft job", () => {
   it("is these five rows, whole", () => {
     expect(LEAGUE_JOBS).toEqual([
       {
+        id: "league",
+        label: "League",
+        hint: "Standings, every roster and how the league is playing",
+        icon: "league",
+        defaultSection: "overview",
+        sections: [
+          "overview",
+          "teams",
+          "power-pulse",
+          "leaderboards",
+          "positional-war",
+          "decisions",
+          "transactions",
+        ],
+      },
+      {
         id: "week",
         label: "This week",
         hint: "Your matchup and the lineup to set",
@@ -84,25 +100,9 @@ describe("the job table before the Draft job", () => {
         sections: ["trade-ideas", "trade"],
       },
       {
-        id: "league",
-        label: "League",
-        hint: "Standings, every roster and how the league is playing",
-        icon: "league",
-        defaultSection: "overview",
-        sections: [
-          "overview",
-          "teams",
-          "power-pulse",
-          "leaderboards",
-          "positional-war",
-          "decisions",
-          "transactions",
-        ],
-      },
-      {
         id: "team",
-        label: "My team",
-        hint: "One team's plan: grades, calls and the moves that help",
+        label: "My Game Plan",
+        hint: "Your team's grades, calls and trade shapes",
         icon: "target",
         defaultSection: "blueprint",
         sections: ["blueprint"],
@@ -112,18 +112,18 @@ describe("the job table before the Draft job", () => {
 
   it("labels the jobs for a member and for a guest", () => {
     expect(LEAGUE_JOBS.map((job) => jobLinkLabel(job, false))).toEqual([
+      "League",
       "This week",
       "Waivers",
       "Trade Builder",
-      "League",
-      "My team",
+      "My Game Plan",
     ]);
     expect(LEAGUE_JOBS.map((job) => jobLinkLabel(job, true))).toEqual([
+      "League",
       "This week, free account",
       "Waivers, free account",
       "Trade Builder, free account",
-      "League",
-      "My team, free account",
+      "My Game Plan, free account",
     ]);
   });
 });
@@ -139,7 +139,7 @@ describe("the menu rows before the Draft job", () => {
   it("jobs switch off: the flat list", () => {
     expect(rows(false)).toEqual([
       ["league-overview", "Overview", "/leagues/55?tab=overview"],
-      ["league-blueprint", "Blueprint", "/leagues/55/blueprint"],
+      ["league-blueprint", "Game Plans", "/leagues/55/game-plan"],
       ["league-teams", "Teams", "/leagues/55?tab=teams"],
       ["league-matchups", "Matchups", "/leagues/55/matchups"],
       ["league-lineups", "Lineups", "/leagues/55/lineups"],
@@ -155,11 +155,11 @@ describe("the menu rows before the Draft job", () => {
 
   it("jobs switch on: the five jobs", () => {
     expect(rows(true)).toEqual([
+      ["league-job-league", "League", "/leagues/55?tab=overview"],
       ["league-job-week", "This week", "/leagues/55/matchups"],
       ["league-job-waivers", "Waivers", "/leagues/55/waivers"],
       ["league-job-trades", "Trade Builder", "/leagues/55/trade-ideas"],
-      ["league-job-league", "League", "/leagues/55?tab=overview"],
-      ["league-job-team", "My team", "/leagues/55/blueprint"],
+      ["league-job-team", "My Game Plan", "/leagues/55/game-plan"],
     ]);
   });
 
@@ -193,11 +193,11 @@ describe("the phone bar before the Draft job", () => {
     const html = renderToStaticMarkup(<MobileTabBar leagueJobs />);
     expect(html).toContain('aria-label="League jobs"');
     expect(links(html)).toEqual([
+      { text: "League", href: "/leagues/55?tab=overview", current: true },
       { text: "This week", href: "/leagues/55/matchups", current: false },
       { text: "Waivers", href: "/leagues/55/waivers", current: false },
       { text: "Trade Builder", href: "/leagues/55/trade-ideas", current: false },
-      { text: "League", href: "/leagues/55?tab=overview", current: true },
-      { text: "My team", href: "/leagues/55/blueprint", current: false },
+      { text: "My Game Plan", href: "/leagues/55/game-plan", current: false },
     ]);
   });
 
@@ -224,11 +224,11 @@ describe("the path and season readers before the Draft job", () => {
     const cases: Array<[Parameters<typeof defaultJobFor>[0], string]> = [
       [{ status: "pre_draft", settings: { leg: 1, type: 2 } }, "league"],
       [{ status: "drafting", settings: { leg: 1 } }, "league"],
-      [{ status: "in_season", settings: null }, "team"],
-      [{ status: "in_season", settings: { leg: 1 } }, "week"],
-      [{ status: "in_season", settings: { leg: 9 } }, "week"],
-      [{ status: "post_season", settings: { leg: 15 } }, "week"],
-      [{ status: "complete", settings: { type: 2 } }, "trades"],
+      [{ status: "in_season", settings: null }, "league"],
+      [{ status: "in_season", settings: { leg: 1 } }, "league"],
+      [{ status: "in_season", settings: { leg: 9 } }, "league"],
+      [{ status: "post_season", settings: { leg: 15 } }, "league"],
+      [{ status: "complete", settings: { type: 2 } }, "league"],
       [{ status: "complete", settings: { type: 0 } }, "league"],
       [{ status: null }, "league"],
     ];

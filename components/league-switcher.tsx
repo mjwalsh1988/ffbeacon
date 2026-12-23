@@ -2,10 +2,9 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { ArrowLeftRight, ChevronDown, Search } from "lucide-react";
 import { LeagueLogo } from "@/components/league-logo";
+import type { DraftJobState } from "@/components/league-shell/draft-job";
 import { humanizeLeagueStatus } from "@/lib/league-status";
 import { leagueSwitchHref } from "@/lib/league-links";
 import {
@@ -32,6 +31,8 @@ export type SwitcherLeague = {
    *  year. Optional: absent reads as no week and a redraft league. */
   leg?: number | null;
   leagueType?: number | null;
+  /** Sleeper's draft_id, for the Draft job of a league waiting to draft. */
+  draftId?: string | null;
 };
 
 /**
@@ -42,10 +43,9 @@ export type SwitcherLeague = {
  * ?username=/?name= the entry point uses so the team chips default correctly
  * and the title is right on first paint.
  *
- * Two presentations, one trigger look:
- * - Mobile (< sm): a real, transparent <select> overlaid on the styled button
- *   so tapping opens the device's NATIVE picker (iOS wheel, Android list).
- *   Best-integrated mobile UX while keeping the custom button visual.
+ * Two presentations:
+ * - Mobile (< sm): a labeled native <select> (iOS wheel, Android list) and an
+ *   "Open league" button.
  * - Desktop (>= sm): a custom disclosure dropdown (button + aria-controls
  *   region) with a filter textbox for users in many leagues. Escape closes and
  *   restores focus to the trigger; an outside click closes silently.
@@ -75,21 +75,25 @@ export function LeagueSwitcher({
   leagues,
   viewer,
   phaseLinks = false,
+  draft = "none",
 }: {
-  /** The league jobs switch. With it on, a saved-handle reader's entries go
-   *  to the section for the time of year. */
+  /** The league jobs switch. With it on, entries go to the league's default
+   *  section. */
   phaseLinks?: boolean;
+  /** Whether leagues have the Draft job (site-wide, see draft-job.ts). */
+  draft?: DraftJobState;
   leagues: SwitcherLeague[];
   /** Who the page is acting for. Names the list, and decides whether the row
    *  hrefs carry `?username=` (only for a reader who arrived on one). */
   viewer: SleeperViewer | null;
 }) {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const [picked, setPicked] = useState(leagues[0]?.sleeperLeagueId ?? "");
+  const selectId = useId();
   const panelId = useId();
   const listLabelId = useId();
 
@@ -222,12 +226,10 @@ export function LeagueSwitcher({
   // id their saved identity carries.
   const linkUsername = viewerLinkUsername(viewer);
 
-  // With the league jobs switch on, a reader on their own saved handle lands
-  // on the section for the time of year. A guest or a ?username= reader keeps
-  // the Teams link.
-  const usePhaseLinks = phaseLinks && viewer?.source === "saved";
+  // With the league jobs switch on, every reader lands on the league's default
+  // section. With it off, on the Teams tab.
   const hrefFor = (l: SwitcherLeague): string =>
-    leagueSwitchHref(l, linkUsername, usePhaseLinks);
+    leagueSwitchHref(l, linkUsername, phaseLinks, draft);
 
   // Shared trigger visual so mobile and desktop look identical.
   const triggerClasses =
@@ -235,40 +237,44 @@ export function LeagueSwitcher({
 
   return (
     <>
-      {/* Mobile: native picker behind the custom-looking button. Stretches to
-          fill its grid cell so it shares the top action row with Copy link. */}
-      <div className="relative sm:hidden">
-        <div
-          aria-hidden="true"
-          className={`${triggerClasses} pointer-events-none w-full justify-between`}
-        >
-          <span className="inline-flex items-center gap-1.5">
-            <ArrowLeftRight className="h-4 w-4" />
-            <span>Switch league</span>
-          </span>
-          <ChevronDown className="h-3.5 w-3.5 text-ink-subtle" />
+      {/* Phone: a labeled native picker and a button. Choosing does nothing
+          until the button (or Enter) is pressed, so arrowing through the
+          options never leaves the page (WCAG 3.2.2). */}
+      <form
+        className="min-w-0 sm:hidden"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const target = leagues.find((l) => l.sleeperLeagueId === picked) ?? leagues[0];
+          // A full load, like the links below (see league-open-link.tsx).
+          window.location.assign(hrefFor(target));
+        }}
+      >
+        <label htmlFor={selectId} className="ss-field-label">
+          Switch league
+        </label>
+        <div className="flex flex-col gap-2">
+          <select
+            id={selectId}
+            value={picked}
+            onChange={(e) => setPicked(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter") return;
+              e.preventDefault();
+              e.currentTarget.form?.requestSubmit();
+            }}
+            className="ss-field min-w-0"
+          >
+            {leagues.map((l) => (
+              <option key={l.sleeperLeagueId} value={l.sleeperLeagueId}>
+                {l.name}
+              </option>
+            ))}
+          </select>
+          <button type="submit" className={`${triggerClasses} w-full`}>
+            Open league
+          </button>
         </div>
-        <select
-          aria-label="Switch to another league"
-          value=""
-          onChange={(e) => {
-            const target = leagues.find(
-              (l) => l.sleeperLeagueId === e.target.value,
-            );
-            if (target) router.push(hrefFor(target));
-          }}
-          className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-        >
-          <option value="" disabled>
-            Switch league
-          </option>
-          {leagues.map((l) => (
-            <option key={l.sleeperLeagueId} value={l.sleeperLeagueId}>
-              {l.name}
-            </option>
-          ))}
-        </select>
-      </div>
+      </form>
 
       {/* Desktop: custom disclosure dropdown. */}
       <div className="relative hidden sm:block">
@@ -345,9 +351,11 @@ export function LeagueSwitcher({
               ) : (
                 filtered.map((l) => (
                   <li key={l.sleeperLeagueId}>
-                    <Link
+                    {/* A plain anchor: it loads the page (league-open-link.tsx).
+                        Nothing closes the panel on click, because removing a
+                        link while it is being followed cancels the load. */}
+                    <a
                       href={hrefFor(l)}
-                      onClick={() => setOpen(false)}
                       className="flex items-center gap-2.5 px-3 py-2.5 hover:bg-wash focus:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus"
                     >
                       <LeagueLogo avatarId={l.avatar} name={l.name} size={32} />
@@ -360,7 +368,7 @@ export function LeagueSwitcher({
                           {l.status ? `, ${humanizeLeagueStatus(l.status)}` : ""}
                         </span>
                       </span>
-                    </Link>
+                    </a>
                   </li>
                 ))
               )}

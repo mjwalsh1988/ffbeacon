@@ -22,11 +22,11 @@ import { LOCKED_LEAGUE_ROUTES } from "@/lib/league-locked-pages";
 describe("the league job table", () => {
   it("has the five jobs with the exact labels, in order", () => {
     expect(LEAGUE_JOBS.map((job) => [job.id, job.label])).toEqual([
+      ["league", "League"],
       ["week", "This week"],
       ["waivers", "Waivers"],
       ["trades", "Trade Builder"],
-      ["league", "League"],
-      ["team", "My team"],
+      ["team", "My Game Plan"],
     ]);
   });
 
@@ -89,34 +89,24 @@ describe("the league job table", () => {
 });
 
 describe("defaultJobFor", () => {
-  it("sends a league that has not drafted to League until the Draft route exists", () => {
+  it("lands a league waiting to draft or drafting on League without the Draft job", () => {
     expect(defaultJobFor({ status: "pre_draft" })).toBe("league");
     expect(defaultJobFor({ status: "drafting" })).toBe("league");
   });
 
-  it("sends a drafted league with no week played to My team", () => {
-    expect(defaultJobFor({ status: "in_season" })).toBe("team");
-    expect(defaultJobFor({ status: "in_season", settings: { leg: 0 } })).toBe("team");
-    expect(defaultJobFor({ status: "in_season", settings: { leg: 1.5 } })).toBe("team");
-  });
-
-  it("sends a league in season or in its playoffs to This week", () => {
-    expect(defaultJobFor({ status: "in_season", settings: { leg: 1 } })).toBe("week");
-    expect(defaultJobFor({ status: "in_season", settings: { leg: 15 } })).toBe("week");
-    expect(defaultJobFor({ status: "post_season" })).toBe("week");
-  });
-
-  it("sends a finished dynasty league to Trades and any other finished league to League", () => {
-    expect(defaultJobFor({ status: "complete", settings: { type: 2 } })).toBe("trades");
-    expect(defaultJobFor({ status: "complete", settings: { type: 0 } })).toBe("league");
-    expect(defaultJobFor({ status: "complete", settings: { type: 1 } })).toBe("league");
-    expect(defaultJobFor({ status: "complete" })).toBe("league");
-  });
-
-  it("falls back to League for a status it does not know", () => {
-    expect(defaultJobFor({ status: null })).toBe("league");
-    expect(defaultJobFor({ status: undefined })).toBe("league");
-    expect(defaultJobFor({ status: "something_new" })).toBe("league");
+  it("lands every other league on League, in season, offseason or complete", () => {
+    for (const league of [
+      { status: "in_season" },
+      { status: "in_season", settings: { leg: 7 } },
+      { status: "post_season", settings: { leg: 15 } },
+      { status: "complete", settings: { type: 2 } },
+      { status: "complete", settings: { type: 0 } },
+      { status: "off_season" },
+      { status: null },
+      { status: undefined },
+    ]) {
+      expect(defaultJobFor(league, "job"), JSON.stringify(league)).toBe("league");
+    }
   });
 });
 
@@ -132,7 +122,7 @@ describe("jobForLeaguePath", () => {
   it("covers every route", () => {
     const cases: Array<[string, string]> = [
       ["/leagues/1", "league"],
-      ["/leagues/1/blueprint", "team"],
+      ["/leagues/1/game-plan", "team"],
       ["/leagues/1/decisions", "league"],
       ["/leagues/1/leaderboards", "league"],
       ["/leagues/1/lineups", "week"],
@@ -195,11 +185,11 @@ describe("jobs a signed-out reader needs an account for", () => {
 
   it("says free account in the link text for a guest, on locked jobs only", () => {
     const labels = (guest: boolean) => LEAGUE_JOBS.map((job) => jobLinkLabel(job, guest));
-    expect(labels(false)).toEqual(["This week", "Waivers", "Trade Builder", "League", "My team"]);
+    expect(labels(false)).toEqual(["League", "This week", "Waivers", "Trade Builder", "My Game Plan"]);
     const guest = labels(true);
-    expect(guest[0]).toBe("This week, free account");
-    expect(guest[2]).toBe("Trade Builder, free account");
-    expect(guest[3]).toBe("League");
-    expect(guest[4]).toBe("My team, free account");
+    expect(guest[0]).toBe("League");
+    expect(guest[1]).toBe("This week, free account");
+    expect(guest[3]).toBe("Trade Builder, free account");
+    expect(guest[4]).toBe("My Game Plan, free account");
   });
 });

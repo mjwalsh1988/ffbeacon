@@ -5,7 +5,7 @@
  * breadcrumb.
  *
  * THE WIDTH IS NOT CHOSEN HERE. Every route belongs to one of three tiers
- * (reading 780 px, standard 1200 px, wide 1440 px), decided from the pathname
+ * (reading 804 px, standard 1224 px, wide 1464 px), decided from the pathname
  * in lib/page-width.ts and applied by app/globals.css. A page that set its own
  * number is how the site came to have a different width on every page.
  *

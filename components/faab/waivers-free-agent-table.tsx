@@ -10,7 +10,7 @@ export const WAIVER_TABLE_ROWS = 10;
 const COLUMNS = ["Player", "Position and team", "Rank", "Bid", "Also free in"];
 
 // On a phone each row stacks into a block. The "!" beats .ss-table's cell rules.
-const CELL = "align-top max-sm:block max-sm:!border-0 max-sm:!py-1 max-sm:!pr-0";
+const CELL = "align-top max-sm:block max-sm:!border-0 max-sm:!py-1 max-sm:!px-3";
 
 /**
  * The first ten free agents the FAAB action returns, in its order (CK-T420).

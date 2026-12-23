@@ -71,16 +71,16 @@ describe("MobileTabBar", () => {
 
   it("relabels only the Home tab, link and current state unchanged", () => {
     state.pathname = "/";
-    const html = renderToStaticMarkup(<MobileTabBar homeLabel="My cockpit" />);
+    const html = renderToStaticMarkup(<MobileTabBar homeLabel="My Signal" />);
     expect(tabs(html)).toEqual([
-      { href: "/", text: "My cockpit" },
+      { href: "/", text: "My Signal" },
       { href: "/rankings", text: "Rankings" },
       { href: "/tools", text: "Tools" },
       { href: "/tools/league-pulse", text: "Leagues" },
     ]);
-    expect(html).toMatch(/<a href="\/" aria-current="page"[^>]*>My cockpit<\/a>/);
+    expect(html).toMatch(/<a href="\/" aria-current="page"[^>]*>My Signal<\/a>/);
     expect(html).not.toContain(">Home<");
-    expect(html.replace("My cockpit", "Home")).toBe(
+    expect(html.replace("My Signal", "Home")).toBe(
       renderToStaticMarkup(<MobileTabBar />),
     );
   });
@@ -126,11 +126,11 @@ describe("MobileTabBar", () => {
       const html = render("/leagues/123/matchups");
       expect(html).toContain('aria-label="League jobs"');
       expect(tabs(html)).toEqual([
+        { href: "/leagues/123?tab=overview", text: "League" },
         { href: "/leagues/123/matchups", text: "This week" },
         { href: "/leagues/123/waivers", text: "Waivers" },
         { href: "/leagues/123/trade-ideas", text: "Trade Builder" },
-        { href: "/leagues/123?tab=overview", text: "League" },
-        { href: "/leagues/123/blueprint", text: "My team" },
+        { href: "/leagues/123/game-plan", text: "My Game Plan" },
       ]);
       expect(html).toMatch(/<button[^>]*>Menu<\/button>/);
     });
@@ -138,11 +138,11 @@ describe("MobileTabBar", () => {
     it("keeps a ?username= handle on every job link", () => {
       const html = render("/leagues/123/matchups", "username=bob");
       expect(tabs(html).map((t) => t.href)).toEqual([
+        "/leagues/123?username=bob&amp;tab=overview",
         "/leagues/123/matchups?username=bob",
         "/leagues/123/waivers?username=bob",
         "/leagues/123/trade-ideas?username=bob",
-        "/leagues/123?username=bob&amp;tab=overview",
-        "/leagues/123/blueprint?username=bob",
+        "/leagues/123/game-plan?username=bob",
       ]);
     });
 
@@ -153,8 +153,8 @@ describe("MobileTabBar", () => {
       ["/leagues/123/matchups/4", "", "This week"],
       ["/leagues/123/trade-ideas", "", "Trade Builder"],
       ["/leagues/123/trade-ideas", "mode=build", "Trade Builder"],
-      ["/leagues/123/blueprint", "", "My team"],
-      ["/leagues/123/review", "", "My team"],
+      ["/leagues/123/game-plan", "", "My Game Plan"],
+      ["/leagues/123/review", "", "My Game Plan"],
       ["/leagues/123/teams/3", "", "League"],
     ])("marks the current job for %s ?%s as %s", (path, search, job) => {
       expect(currentText(render(path, search))).toEqual([job]);
@@ -173,11 +173,11 @@ describe("MobileTabBar", () => {
 
     it("tells a guest which jobs need a free account", () => {
       const html = render("/leagues/123/matchups", "", { guest: true });
-      const texts = tabs(html).map((t) => t.text);
-      expect(texts).toContain("Trade Builder, free account");
-      expect(tabs(render("/leagues/123/matchups")).map((t) => t.text)).not.toContain(
-        "Trade Builder, free account",
-      );
+      // The full phrase is the link's text; only "account" is off screen.
+      expect(html).toContain('<span>Trade Builder, free<span class="sr-only"> account</span></span>');
+      expect(html).toContain('<span>My Game Plan, free<span class="sr-only"> account</span></span>');
+      expect(html).not.toContain(">League, free");
+      expect(render("/leagues/123/matchups")).not.toContain(", free");
     });
 
     it("the fallback form never reads the query string", () => {
@@ -200,7 +200,7 @@ describe("MobileTabBar", () => {
 
   it("marks one tab current off the pathname", () => {
     state.pathname = "/leagues/123";
-    const html = renderToStaticMarkup(<MobileTabBar homeLabel="My cockpit" />);
+    const html = renderToStaticMarkup(<MobileTabBar homeLabel="My Signal" />);
     expect(html.match(/aria-current="page"/g)).toHaveLength(1);
     expect(html).toMatch(
       /<a href="\/tools\/league-pulse" aria-current="page"[^>]*>Leagues<\/a>/,

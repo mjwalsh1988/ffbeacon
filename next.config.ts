@@ -130,9 +130,33 @@ const nextConfig: NextConfig = {
   // and bookmarks working by redirecting the legacy path to the new one.
   async redirects() {
     return [
+      // Team Blueprint became Game Plan. The query string is carried over.
+      {
+        source: "/leagues/:league_id/blueprint",
+        destination: "/leagues/:league_id/game-plan",
+        permanent: true,
+      },
+      {
+        source: "/leagues/:league_id/blueprint/:path*",
+        destination: "/leagues/:league_id/game-plan/:path*",
+        permanent: true,
+      },
       {
         source: "/tools/league-sync",
         destination: "/tools/league-pulse",
+        permanent: true,
+      },
+      // The public profile editor became Beacon Profile when "My Signal" moved
+      // to the signed-in home. /my-beacon/profile is the account editor, so it
+      // lives at /my-beacon/beacon-profile. Sent emails link the old address.
+      {
+        source: "/my-beacon/signal",
+        destination: "/my-beacon/beacon-profile",
+        permanent: true,
+      },
+      {
+        source: "/my-beacon/signal/:path*",
+        destination: "/my-beacon/beacon-profile/:path*",
         permanent: true,
       },
       // /dashboard was removed when My Beacon replaced it (commit acaaafe). Its

@@ -54,7 +54,7 @@ function MoverList({
             <li key={mover.slug} className="border-b border-line">
               <Link
                 href={`/players/${mover.slug}`}
-                className="group flex min-h-11 items-center gap-2.5 py-2 hover:bg-wash"
+                className="ss-row-edge group flex min-h-11 items-center gap-2.5 py-2 hover:bg-wash"
               >
                 <PlayerHeadshot
                   sleeperId={mover.sleeper_id}

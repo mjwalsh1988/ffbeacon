@@ -264,7 +264,7 @@ const ALL_SECTIONS: SiteNavNode[] = [
     id: "my-beacon",
     label: "My Beacon",
     href: "/my-beacon",
-    hint: "Your leagues, boards, and Signal",
+    hint: "Your leagues, boards, and profile",
     icon: "userCircle",
     requires: "authenticated",
     indexLabel: "Dashboard",
@@ -305,9 +305,9 @@ const ALL_SECTIONS: SiteNavNode[] = [
         icon: "listChecks",
       },
       {
-        id: "/my-beacon/signal",
-        label: "Signal",
-        href: "/my-beacon/signal",
+        id: "/my-beacon/beacon-profile",
+        label: "Beacon Profile",
+        href: "/my-beacon/beacon-profile",
         hint: "Your public profile",
         icon: "signal",
       },
@@ -386,7 +386,7 @@ const ALL_SECTIONS: SiteNavNode[] = [
       },
       {
         id: "/admin/league-blueprint",
-        label: "Team Blueprint",
+        label: "Game Plan",
         href: "/admin/league-blueprint",
         hint: "Grade weights, sell ages, calls, and trade partner scoring",
         icon: "listChecks",
@@ -497,7 +497,7 @@ const ALL_SECTIONS: SiteNavNode[] = [
       },
       {
         id: "/admin/signal",
-        label: "Signal",
+        label: "Beacon Profile Moderation",
         href: "/admin/signal",
         hint: "Creator profile moderation",
         icon: "flag",
@@ -564,7 +564,7 @@ export const buildNavTree = cache(
             }
           : section,
       )
-      // The home entry reads "My cockpit" for a signed-in reader while the
+      // The home entry reads "My Signal" for a signed-in reader while the
       // member home switch is on (CK-T134). A COPY of the node: ALL_SECTIONS
       // is a module constant shared by every request, so it is never changed.
       // The id stays "home", so the admin order and NAV_TREE_SECTION_IDS are

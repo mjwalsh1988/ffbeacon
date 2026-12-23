@@ -2,9 +2,9 @@
  * The width tier of every route, decided in one place.
  *
  * There are three tiers and a page never picks its own:
- *   - reading (780 px): articles, guides, legal and form pages.
- *   - standard (1200 px): most pages and tools.
- *   - wide (1440 px): dense data only. Rankings tables, draft boards, league
+ *   - reading (804 px): articles, guides, legal and form pages.
+ *   - standard (1224 px): most pages and tools.
+ *   - wide (1464 px): dense data only. Rankings tables, draft boards, league
  *     dashboards and the few admin tables that need the room.
  *
  * The page frame (components/app-shell/page-frame.tsx) writes the tier as

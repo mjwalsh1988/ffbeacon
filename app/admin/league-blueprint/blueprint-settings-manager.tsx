@@ -48,7 +48,7 @@ export function BlueprintSettingsManager({ initialSettings }: { initialSettings:
       const result = await saveLeagueBlueprintSettingsAction(settings);
       setStatus(
         result.ok
-          ? "Saved. Blueprints rebuild on their next view once their cache lapses, or at once if you changed the version."
+          ? "Saved. Game Plans rebuild on their next view once their cache lapses, or at once if you changed the version."
           : `Could not save. ${result.error}`,
       );
     });
@@ -58,13 +58,13 @@ export function BlueprintSettingsManager({ initialSettings }: { initialSettings:
     <div className="mt-6 space-y-6">
       <SettingsSection
         title="Rebuilds and cache"
-        description="The version is part of every stored blueprint's fingerprint. Bump it to rebuild every blueprint on its next view; saving anything else here rebuilds nothing on its own."
+        description="The version is part of every stored Game Plan's fingerprint. Bump it to rebuild every Game Plan on its next view; saving anything else here rebuilds nothing on its own."
       >
         <NumberField
           label="Version"
           value={settings.version}
           onChange={(v) => setSettings((s) => ({ ...s, version: Math.trunc(v) }))}
-          hint="Raise by one to force every blueprint to rebuild on its next view."
+          hint="Raise by one to force every Game Plan to rebuild on its next view."
           step="1"
           min={1}
         />
@@ -72,7 +72,7 @@ export function BlueprintSettingsManager({ initialSettings }: { initialSettings:
           label="Cache lifetime, hours"
           value={settings.cache.ttlHours}
           onChange={(v) => patch("cache", { ttlHours: v })}
-          hint="A stored blueprint older than this rebuilds on its next view even when nothing changed."
+          hint="A stored Game Plan older than this rebuilds on its next view even when nothing changed."
           min={1}
           max={168}
         />

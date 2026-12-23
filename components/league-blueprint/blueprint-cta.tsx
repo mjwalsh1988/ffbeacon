@@ -1,5 +1,5 @@
 /**
- * The league overview's call to action for the Team Blueprint (plan 20.1).
+ * The league overview's call to action for the Game Plan (plan 20.1).
  * Names exactly what the page gives, shows the reader's real stored grade
  * when one exists and no number when it does not, and has ONE control. No
  * icon besides the arrow on the button, no glow, the hairline as the only
@@ -35,8 +35,8 @@ export function BlueprintCta({
 }) {
   const href =
     viewerRosterId != null
-      ? leagueHref(sleeperLeagueId, `/blueprint?roster=${viewerRosterId}`, linkUsername)
-      : leagueHref(sleeperLeagueId, "/blueprint", linkUsername);
+      ? leagueHref(sleeperLeagueId, `/game-plan?roster=${viewerRosterId}`, linkUsername)
+      : leagueHref(sleeperLeagueId, "/game-plan", linkUsername);
   return (
     <section
       aria-labelledby="blueprint-cta-heading"
@@ -45,10 +45,10 @@ export function BlueprintCta({
       <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
         <div>
           <p className="ss-kicker">
-            {now < NEW_UNTIL ? "New: Team Blueprint" : "Team Blueprint"}
+            {now < NEW_UNTIL ? "New: Game Plan" : "Game Plan"}
           </p>
           <h2 id="blueprint-cta-heading" className="mt-2 text-[18px] font-bold leading-snug tracking-tight text-ink">
-            {viewerTeamName ? `${viewerTeamName}'s blueprint` : "A blueprint for every team"}
+            {viewerTeamName ? `${viewerTeamName}'s Game Plan` : "A Game Plan for every team"}
           </h2>
           <p className="mt-4 max-w-2xl text-sm leading-relaxed text-ink-muted">
             Grades by position, buy and sell calls, three trade shapes with a grade on each, and the two best trade
@@ -70,7 +70,7 @@ export function BlueprintCta({
             href={href as Route}
             className="ss-btn ss-btn-violet w-full shrink-0 sm:w-auto"
           >
-            {viewerRosterId != null ? "Open my blueprint" : "Pick a team"}
+            {viewerRosterId != null ? "Open My Game Plan" : "Pick a team"}
             <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
           </Link>
         </div>

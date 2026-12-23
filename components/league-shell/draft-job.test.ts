@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const loadSettings = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/on-the-clock/settings", () => ({ loadOnTheClockSettings: loadSettings }));
+vi.mock("@/lib/on-the-clock/settings", () => ({ readOnTheClockSettings: loadSettings }));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({}) }));
 
 import { leagueMastheadProps, type MastheadLeague } from "@/lib/league-masthead";
@@ -16,51 +16,10 @@ function league(over: Partial<DraftJobLeague> = {}): DraftJobLeague {
 }
 
 describe("draftJobState", () => {
-  it("is none with either switch off, whatever the league", () => {
-    for (const status of ["pre_draft", "drafting", "in_season", "post_season", "complete"]) {
-      expect(draftJobState(league({ status }), { ...ON, draftTab: false })).toBe("none");
-      expect(draftJobState(league({ status }), { ...ON, onTheClock: false })).toBe("none");
-    }
-  });
-
-  it.each([undefined, null, "", 123])("is none for draft_id %j", (draft_id) => {
-    expect(draftJobState(league({ status: "drafting", draft_id }), ON)).toBe("none");
-  });
-
-  it("is none with no league", () => {
-    expect(draftJobState(null, ON)).toBe("none");
-    expect(draftJobState(undefined, ON)).toBe("none");
-  });
-
-  it("is job while the league waits to draft or drafts, even late in the season", () => {
-    expect(draftJobState(league({ status: "pre_draft" }), ON)).toBe("job");
-    expect(draftJobState(league({ status: "drafting" }), ON)).toBe("job");
-    expect(
-      draftJobState(league({ status: "pre_draft", settings: { last_scored_leg: 3 } }), ON),
-    ).toBe("job");
-  });
-
-  it.each([
-    ["no settings", null],
-    ["empty settings", {}],
-    ["leg 1 and nothing scored", { leg: 1 }],
-    ["a late draft, leg 3 and nothing scored", { leg: 3 }],
-    ["zero", { last_scored_leg: 0 }],
-    ["a null", { last_scored_leg: null }],
-    ["not a whole number", { last_scored_leg: 0.5 }],
-  ])("is job after the draft with no scored week: %s", (_name, settings) => {
-    const stored = settings as DraftJobLeague["settings"];
-    expect(draftJobState(league({ settings: stored }), ON)).toBe("job");
-  });
-
-  it("is recap once a week is scored", () => {
-    expect(draftJobState(league({ settings: { last_scored_leg: 1 } }), ON)).toBe("recap");
-    expect(draftJobState(league({ settings: { last_scored_leg: 14 } }), ON)).toBe("recap");
-  });
-
-  it("is recap in the playoffs and after the season, with no scored week on record", () => {
-    expect(draftJobState(league({ status: "post_season" }), ON)).toBe("recap");
-    expect(draftJobState(league({ status: "complete", settings: null }), ON)).toBe("recap");
+  it("is job with both switches on and none with either off", () => {
+    expect(draftJobState(ON)).toBe("job");
+    expect(draftJobState({ ...ON, draftTab: false })).toBe("none");
+    expect(draftJobState({ ...ON, onTheClock: false })).toBe("none");
   });
 });
 
@@ -69,28 +28,38 @@ describe("readDraftJobState", () => {
 
   beforeEach(() => {
     loadSettings.mockReset();
-    loadSettings.mockResolvedValue({ feature: { enabled: true } });
+    loadSettings.mockResolvedValue({ ok: true, settings: { feature: { enabled: true } } });
   });
 
-  it("reads nothing with a cockpit switch off or with no draft", async () => {
+  it.each([
+    ["in season", league({ settings: { last_scored_leg: 9 } })],
+    ["playoffs", league({ status: "post_season" })],
+    ["complete, the offseason", league({ status: "complete", settings: null })],
+    ["waiting to draft", league({ status: "pre_draft" })],
+    ["drafting", league({ status: "drafting" })],
+    ["no draft on record", league({ draft_id: null })],
+    ["no stored league facts", undefined],
+  ])("is job for every league: %s", async (_name, stored) => {
+    expect(await readDraftJobState(both, stored)).toBe("job");
+  });
+
+  it("is none, and reads nothing, with a cockpit switch off", async () => {
     expect(await readDraftJobState({ ...both, draftTab: false }, league())).toBe("none");
     expect(await readDraftJobState({ ...both, leagueJobs: false }, league())).toBe("none");
     expect(await readDraftJobState({}, league())).toBe("none");
-    expect(await readDraftJobState(both, league({ draft_id: null }))).toBe("none");
-    expect(await readDraftJobState(both, undefined)).toBe("none");
     expect(loadSettings).not.toHaveBeenCalled();
   });
 
   it("follows On The Clock's feature switch, with one read", async () => {
-    expect(await readDraftJobState(both, league())).toBe("job");
+    expect(await readDraftJobState(both)).toBe("job");
     expect(loadSettings).toHaveBeenCalledTimes(1);
-    loadSettings.mockResolvedValue({ feature: { enabled: false } });
-    expect(await readDraftJobState(both, league())).toBe("none");
+    loadSettings.mockResolvedValue({ ok: true, settings: { feature: { enabled: false } } });
+    expect(await readDraftJobState(both)).toBe("none");
   });
 
-  it("is none when the read fails", async () => {
-    loadSettings.mockRejectedValue(new Error("down"));
-    expect(await readDraftJobState(both, league())).toBe("none");
+  it("keeps the link when the read fails", async () => {
+    loadSettings.mockResolvedValue({ ok: false });
+    expect(await readDraftJobState(both)).toBe("job");
   });
 });
 

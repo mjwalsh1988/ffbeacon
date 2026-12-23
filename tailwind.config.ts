@@ -130,9 +130,9 @@ const config: Config = {
         lg: ["1.125rem", { lineHeight: "1.55" }],
       },
       maxWidth: {
-        reading: "780px",
-        standard: "1200px",
-        wide: "1440px",
+        reading: "804px",
+        standard: "1224px",
+        wide: "1464px",
       },
       borderWidth: {
         3: "3px",

@@ -91,12 +91,12 @@ export async function loadBlueprintImage(
   if (!league) {
     const img = renderHeadlineCard(
       {
-        eyebrow: "Team Blueprint",
+        eyebrow: "Game Plan",
         headlineTop: "League",
         headlineBottom: "not found",
-        subhead: "Open the league in League Pulse to build its blueprints.",
+        subhead: "Open the league in League Pulse to build its Game Plans.",
         footerLeft: "ffbeacon.com/tools/league-pulse",
-        badge: "Blueprint",
+        badge: "Game Plan",
       },
       MISSING_LEAGUE_CACHE,
     );
@@ -116,12 +116,12 @@ export async function loadBlueprintImage(
     const teamName = await rosterTeamName(admin, league.id, rosterId);
     const img = renderHeadlineCard(
       {
-        eyebrow: "Team Blueprint",
+        eyebrow: "Game Plan",
         headlineTop: clip(teamName, 30),
-        headlineBottom: "Team Blueprint",
-        subhead: "Open the blueprint page to build it, then share.",
+        headlineBottom: "Game Plan",
+        subhead: "Open the Game Plan page to build it, then share.",
         footerLeft: "ffbeacon.com/tools/league-pulse",
-        badge: "Blueprint",
+        badge: "Game Plan",
       },
       MISSING_ROW_CACHE,
     );
@@ -398,7 +398,7 @@ export function renderPreview(card: BlueprintShareCard): ImageResponse {
 
         <div style={{ display: "flex", flex: 1, paddingTop: 26 }}>
           <div style={{ display: "flex", flexDirection: "column", width: leftW }}>
-            <Label size={17}>Team Blueprint</Label>
+            <Label size={17}>Game Plan</Label>
             <div style={{ ...OG_DISPLAY_STYLE, display: "flex", marginTop: 10, fontSize: name.fontSize, lineHeight: 1.05 }}>
               {name.text}
             </div>
@@ -516,7 +516,7 @@ export async function renderPortrait(card: BlueprintShareCard, bands?: GaugeBand
         {/* Letterhead: the team at left, the grade box at right. */}
         <div style={{ display: "flex", width: W, height: h.letterhead, justifyContent: "space-between" }}>
           <div style={{ display: "flex", flexDirection: "column", width: nameW }}>
-            <Label size={17}>Team Blueprint</Label>
+            <Label size={17}>Game Plan</Label>
             <div style={{ ...OG_DISPLAY_STYLE, display: "flex", fontSize: name.fontSize, lineHeight: 1.05, marginTop: 10 }}>{name.text}</div>
             <div style={{ display: "flex", fontSize: 20, color: C.muted, marginTop: 10 }}>{metaLine(card, 64)}</div>
             <div style={{ display: "flex", gap: 24, marginTop: 14 }}>

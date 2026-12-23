@@ -268,7 +268,7 @@ export const AvailablePlayers = memo(function AvailablePlayers({
                 scope="col"
                 aria-label="Player"
                 aria-sort={ariaSortFor(orderBy === "alphabetical", "ascending")}
-                className="!p-0 !pb-0"
+                className="!py-0 !pr-0"
               >
                 <button
                   type="button"

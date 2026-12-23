@@ -8,7 +8,7 @@ import {
   type ReportItem,
 } from "@/components/admin/report-queue";
 
-export const metadata: Metadata = { title: "Signal Moderation" };
+export const metadata: Metadata = { title: "Beacon Profile Reports" };
 export const dynamic = "force-dynamic";
 
 /**
@@ -180,7 +180,7 @@ export default async function SignalReportsPage() {
   return (
     <div>
       <h1 className="ss-display text-[clamp(40px,5vw,64px)]">
-        Signal Moderation
+        Beacon Profile Reports
       </h1>
       <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
         Open reports on Wall posts and comments, grouped by the reported content.

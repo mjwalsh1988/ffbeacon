@@ -196,7 +196,7 @@ function buildReceipt(order: Order, kind: "E1" | "E3"): BuiltEmail {
   const within = `Expect it in your My Beacon portal ${withinDays(order.product_snapshot.turnaround_days)}, and an email the moment it lands.`;
   const promise = isTradeReviewContext(order.context)
     ? `We write every review by hand, against the trade exactly as Signal Check priced it and whatever you told us about your league. ${within}`
-    : `We write every review by hand, against your Team Blueprint and your league's own numbers. ${within}`;
+    : `We write every review by hand, against your Game Plan and your league's own numbers. ${within}`;
   const refund = free
     ? null
     : `${REFUND_POLICY_SENTENCE} Reply to this email and quote the order number.`;

@@ -48,7 +48,7 @@ export default async function OrdersPage({
             <p className="text-sm leading-relaxed text-ink-muted">No orders on this account.</p>
           ) : (
             <p className="text-sm leading-relaxed text-ink-muted">
-              No orders yet. A Personal Team Review starts from any team&apos;s Blueprint in League Pulse, and a Trade
+              No orders yet. A Personal Team Review starts from any team&apos;s Game Plan in League Pulse, and a Trade
               Review from any result in the trade calculator.{" "}
               <Link
                 href="/tools/league-pulse"

@@ -135,7 +135,7 @@ export const BEACON_TERMS: Array<{ term: string; definition: string }> = [
       "The site's built-in question answering assistant, available on desktop only. It answers questions about players and values from the same data the pages render, and says so when a question is outside what it can see.",
   },
   {
-    term: "Signal profile",
+    term: "Beacon Profile",
     definition:
       "An optional public profile a signed-in reader can publish at their own handle, showing what they choose to show. Nothing about a reader is public unless they set it up.",
   },

@@ -7,7 +7,7 @@
  * by full-width rules, each with its number and title in a left margin column
  * and its content in the body column (single column below lg, where the
  * margin becomes a heading row). Inside a section nothing is boxed: lists are
- * ruled rows, figures sit on the sheet, and the overall grade is the largest thing on the page.
+ * ruled rows and figures sit on the sheet.
  *
  * Headings are real: the letterhead title and every section title are h2, so
  * the outline under the league's h1 reads as the document's table of

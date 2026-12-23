@@ -121,13 +121,14 @@ export function LeaderboardPanel({
       )}
 
       {view?.yourRank && view.board === board && (
-        <div className="mt-4 border-t border-line-soft bg-wash">
-          <p className="ss-kicker px-3 pt-2">Your rank</p>
+        // The row pads itself, so only the two paragraphs take the row edge.
+        <div className="mt-4">
+          <p className="ss-row-edge ss-kicker border-t border-line-soft bg-wash pt-2">Your rank</p>
           <ol aria-label="Your rank">
             <BoardRowItem row={view.yourRank} figureUnit={meta.unit} secondaryLabel={meta.secondary} />
           </ol>
           {view.viewerHidden && (
-            <p className="px-3 pb-3 text-xs text-ink-muted">
+            <p className="ss-row-edge bg-wash pb-3 text-xs text-ink-muted">
               Your account is kept off the public boards, so this is where you would stand; nobody else sees this
               row.
             </p>

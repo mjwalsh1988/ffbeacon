@@ -444,7 +444,7 @@ export function GameCardsBlock({
               <li key={key}>
                 <a
                   href={`#${gameAnchor(key)}`}
-                  className="flex min-h-11 items-center gap-2 border-t border-line-soft py-2 text-sm text-ink transition-colors hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  className="ss-row-edge flex min-h-11 items-center gap-2 border-t border-line-soft py-2 text-sm text-ink transition-colors hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   <NflTeamLogo team={String(g.away)} size={22} />
                   <span className={`tabular-nums ${g.winner === g.away ? "font-semibold text-ink" : "text-ink-muted"}`}>{`${awayNick} ${g.away_score}`}</span>{" "}

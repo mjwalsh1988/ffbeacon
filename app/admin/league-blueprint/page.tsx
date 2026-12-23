@@ -6,7 +6,7 @@ import { BlueprintSettingsManager } from "./blueprint-settings-manager";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Team Blueprint settings" };
+export const metadata: Metadata = { title: "Game Plan settings" };
 
 export default async function LeagueBlueprintAdminPage() {
   await requireAdmin("/admin/league-blueprint");
@@ -15,11 +15,11 @@ export default async function LeagueBlueprintAdminPage() {
 
   return (
     <div>
-      <h1 className="ss-display text-[clamp(40px,5vw,64px)]">Team Blueprint settings</h1>
+      <h1 className="ss-display text-[clamp(40px,5vw,64px)]">Game Plan settings</h1>
       <p className="mt-2 max-w-2xl text-sm text-ink-muted">
-        Every threshold and weight behind the Team Blueprint page in League Pulse: the grades,
+        Every threshold and weight behind the Game Plan page in League Pulse: the grades,
         the archetypes, the buy, sell and hold calls, the trade activity gauge, the trade shapes
-        and the partner scoring. Saving does not rebuild any blueprint. Each one rebuilds on its
+        and the partner scoring. Saving does not rebuild any Game Plan. Each one rebuilds on its
         next view when its cache lapses, or at once when you raise the version. A missing or
         broken value falls back to the code default.
       </p>

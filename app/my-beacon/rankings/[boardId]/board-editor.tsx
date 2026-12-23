@@ -912,7 +912,7 @@ function PlayerRow({
   return (
     <li
       {...dragProps}
-      className={`flex flex-col gap-2 border-b border-line-soft py-3 sm:flex-row sm:items-center sm:gap-3 ${
+      className={`ss-row-edge flex flex-col gap-2 border-b border-line-soft py-3 sm:flex-row sm:items-center sm:gap-3 ${
         isDropTarget ? "bg-wash" : isDragging ? "border-dashed opacity-60" : ""
       }`}
     >

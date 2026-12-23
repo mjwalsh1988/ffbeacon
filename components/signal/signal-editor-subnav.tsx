@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { SIGNAL_SUBPAGES } from "@/lib/signal/editor-nav";
 
 /**
- * Secondary navigation within the My Signal editor, so a reader can jump
+ * Secondary navigation within the Beacon Profile editor, so a reader can jump
  * between the hub and any sub-page without backing out. Mirrors the admin
  * Player Values sub-nav pattern: pill chips with aria-current marking the
  * active page, 44px minimum tap targets, wrapping to multiple rows on narrow
@@ -20,12 +20,12 @@ export function SignalEditorSubNav() {
         : "border-line-soft text-ink hover:bg-wash"
     }`;
 
-  const overviewActive = pathname === "/my-beacon/signal";
+  const overviewActive = pathname === "/my-beacon/beacon-profile";
 
   return (
-    <nav aria-label="My Signal sections" className="flex flex-wrap gap-2">
+    <nav aria-label="My Beacon Profile sections" className="flex flex-wrap gap-2">
       <Link
-        href="/my-beacon/signal"
+        href="/my-beacon/beacon-profile"
         aria-current={overviewActive ? "page" : undefined}
         className={chip(overviewActive)}
       >

@@ -65,7 +65,7 @@ describe("share card", () => {
   it("describes the blueprint in one sentence", () => {
     const v = view();
     const s = describeBlueprint(v);
-    expect(s.startsWith(`Team 1's blueprint: overall grade ${v.standing.overall.toFixed(1)} of 10`)).toBe(true);
+    expect(s.startsWith(`Team 1's Game Plan: overall grade ${v.standing.overall.toFixed(1)} of 10`)).toBe(true);
     expect(s).toContain(`first priority: ${v.priorities[0].text}`);
   });
 });

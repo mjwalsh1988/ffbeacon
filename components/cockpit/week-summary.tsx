@@ -12,7 +12,7 @@
  * league jobs switch is on and the reader's own roster is matched.
  */
 
-import Link from "next/link";
+import { LeagueOpenLink } from "@/components/league-open-link";
 import type { ReactNode } from "react";
 import { MatchupRow } from "@/components/league-schedule/matchup-row";
 import { ChoppedState } from "@/components/league-season/chopped-state";
@@ -117,7 +117,7 @@ export function WeekSummary({
       <ul role="list" className="mt-3 flex flex-wrap gap-x-6 gap-y-1">
         {matchup !== null && paired && (
           <li>
-            <Link
+            <LeagueOpenLink
               href={leagueHref(
                 sleeperLeagueId,
                 `/matchups/${matchup.week}/${matchup.home.sleeperRosterId}`,
@@ -126,14 +126,14 @@ export function WeekSummary({
               className={LINK_CLASS}
             >
               Open the full matchup
-            </Link>
+            </LeagueOpenLink>
           </li>
         )}
         {!over && (
           <li>
-            <Link href={leagueHref(sleeperLeagueId, "/lineups", linkUsername)} className={LINK_CLASS}>
+            <LeagueOpenLink href={leagueHref(sleeperLeagueId, "/lineups", linkUsername)} className={LINK_CLASS}>
               Check your lineup for swaps
-            </Link>
+            </LeagueOpenLink>
           </li>
         )}
       </ul>

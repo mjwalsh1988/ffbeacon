@@ -31,6 +31,9 @@ export function embeddedViewLabel(id: ViewId): string {
   return ROOM_VIEWS.find((view) => view.id === id)!.label;
 }
 
+/** The first view's name inside a league page once the draft is over. */
+export const RESULTS_VIEW_LABEL = "Draft results";
+
 /** The view a raw value names, or the default view for anything unknown. */
 export function parseRoomView(value: string | null | undefined): ViewId {
   return ROOM_VIEWS.find((view) => view.id === value)?.id ?? DEFAULT_ROOM_VIEW;

@@ -202,7 +202,7 @@ export function CommerceSettingsManager({ initialSettings }: { initialSettings: 
 
       <SettingsSection title="Placements" description="Where the review is offered.">
         <CheckboxField
-          label="Blueprint section"
+          label="Game Plan section"
           checked={s.placements.blueprintSection}
           onChange={(blueprintSection) => patch("placements", { blueprintSection })}
         />

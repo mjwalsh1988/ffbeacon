@@ -18,7 +18,7 @@ import { DashboardColumns } from "./dashboard-columns";
 
 const metadata: Metadata = {
   description:
-    "My Beacon is your personal fantasy cockpit: leagues, rankings, custom boards, and every FF Beacon tool in one accessible place.",
+    "My Beacon holds your leagues, rankings, custom boards, and every FF Beacon tool in one accessible place.",
   // Every page under /my-beacon is private, but a link to one still gets
   // pasted into chats; it should say what My Beacon is, not show the homepage.
   ...pageShareMetadata({
@@ -202,7 +202,7 @@ export default async function MyBeaconLayout({
           eyebrow="My Beacon"
           headingLevel="h1"
           title={`Welcome back, ${displayName}.`}
-          description="Your fantasy cockpit: one place to run your leagues, your boards, your Signal, and every tool in the system. Same clarity, by eye or by ear."
+          description="One place to run your leagues, your boards, your Beacon Profile, and every tool in the system. Same clarity, by eye or by ear."
         />
       </PageBody>
 
@@ -212,7 +212,7 @@ export default async function MyBeaconLayout({
           gets there. */}
       <PageRailProvider>
         <DashboardColumns
-          railLabel="Your Signal and account summary"
+          railLabel="My Beacon Profile and account summary"
           rail={<BeaconRail signal={signal} facts={facts} />}
         >
           {children}

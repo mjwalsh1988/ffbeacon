@@ -27,10 +27,10 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { ArrowDown, ArrowUp, Bookmark, Pencil, Plus, Trash2 } from "lucide-react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { BookmarkIcon } from "@/components/bookmarks/bookmark-icon";
+import { BookmarkLink } from "@/components/bookmarks/bookmark-link";
 import { RenameBookmarkDialog } from "@/components/bookmarks/rename-bookmark-dialog";
 import { publishBookmarks, useBookmarks } from "@/components/bookmarks/store";
 import { useBookmarkActions } from "@/components/bookmarks/use-bookmark-actions";
@@ -190,14 +190,13 @@ export function BookmarksManager({
                     <BookmarkIcon bookmark={bookmark} size={18} />
                   </span>
                   <span className="min-w-0 flex-1 basis-48">
-                    <Link
+                    <BookmarkLink
                       href={bookmark.path}
-                      prefetch={false}
                       data-row-link
                       className="block truncate text-sm font-semibold text-ink underline-offset-2 hover:text-accent hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                     >
                       {bookmark.label}
-                    </Link>
+                    </BookmarkLink>
                     <span className="block truncate text-xs text-ink-subtle">
                       {bookmark.path}
                     </span>

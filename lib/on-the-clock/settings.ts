@@ -717,9 +717,7 @@ const SETTINGS_TTL_MS = 60_000;
  * defaults inside the memo, so it is cached for up to SETTINGS_TTL_MS; a fixed
  * row on the next admin save clears it immediately via bustMemo.
  */
-export async function loadOnTheClockSettings(
-  supabase: Client,
-): Promise<OnTheClockSettings> {
+function memoSettings(supabase: Client): Promise<OnTheClockSettings> {
   return memoTtl("settings:on_the_clock", SETTINGS_TTL_MS, async () => {
     const { data, error } = await supabase
       .from("on_the_clock_settings")
@@ -739,8 +737,32 @@ export async function loadOnTheClockSettings(
       return { ...DEFAULT_ON_THE_CLOCK_SETTINGS };
     }
     return parsed.data as OnTheClockSettings;
-  }).catch((error: unknown) => {
+  });
+}
+
+export async function loadOnTheClockSettings(
+  supabase: Client,
+): Promise<OnTheClockSettings> {
+  return memoSettings(supabase).catch((error: unknown) => {
     console.error("[on-the-clock] settings read failed, using defaults", error);
     return { ...DEFAULT_ON_THE_CLOCK_SETTINGS };
   });
+}
+
+export type OnTheClockSettingsRead =
+  { ok: true; settings: OnTheClockSettings } | { ok: false };
+
+/**
+ * The same read, for a caller that must tell a failed read from the feature
+ * being off (the defaults have it off). A failure is not cached.
+ */
+export async function readOnTheClockSettings(
+  supabase: Client,
+): Promise<OnTheClockSettingsRead> {
+  try {
+    return { ok: true, settings: await memoSettings(supabase) };
+  } catch (error) {
+    console.error("[on-the-clock] settings read failed", error);
+    return { ok: false };
+  }
 }

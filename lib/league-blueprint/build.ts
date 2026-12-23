@@ -134,7 +134,7 @@ export class EmptyRosterError extends Error {
   }
 }
 
-export const EMPTY_ROSTER_TEXT = "This team has no players left, so there is no blueprint to build.";
+export const EMPTY_ROSTER_TEXT = "This team has no players left, so there is no Game Plan to build.";
 
 /** Teams still holding players: an eliminated chopped roster is not ranked against. */
 export function liveTeamCount(cards: readonly Pick<TeamCardData, "players">[]): number {

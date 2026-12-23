@@ -41,17 +41,22 @@
  * page content 32. Section to section 64 (48 on a phone). Page top 32 (48 from
  * lg), page bottom 96.
  *
- * THE WIDTH TIERS: reading 780 px, standard 1200 px, wide 1440 px. The tier
+ * THE WIDTH TIERS: reading 804 px, standard 1224 px, wide 1464 px. The tier
  * of a route is decided in lib/page-width.ts and written as data-width on the
  * page frame; a page only ever uses .ss-page. Side padding is --page-pad on
  * every tier, and the masthead, breadcrumb and footer use .ss-chrome, whose
  * left edge is the page's left edge.
+ *
+ * TABLE EDGES: the first and last cell of a row are padded by --cell-edge, so
+ * content never sits against the edge of a row's background. Each width tier
+ * includes twice that, so the columns keep their room.
  */
 :root {
   --page-pad: clamp(16px, 4vw, 40px);
-  --w-reading: 780px;
-  --w-standard: 1200px;
-  --w-wide: 1440px;
+  --cell-edge: 12px;
+  --w-reading: 804px;
+  --w-standard: 1224px;
+  --w-wide: 1464px;
   --page-max: var(--w-standard);
   --chrome-max: var(--w-standard);
   --subnav-w: 220px;
@@ -151,7 +156,11 @@
    (WCAG 2.2, 2.4.11 Focus Not Obscured). */
 @media (max-width: 1023.98px) {
   html {
-    scroll-padding-bottom: calc(56px + 3px + env(safe-area-inset-bottom));
+    /* --tab-bar-h is the bar's measured height, set by the bar itself. */
+    scroll-padding-bottom: var(
+      --tab-bar-h,
+      calc(56px + 3px + env(safe-area-inset-bottom))
+    );
   }
   html:has(nav.ss-subnav) {
     --subnav-h: 52px;
@@ -596,9 +605,16 @@
     font-size: 15px;
     line-height: 1.45;
   }
+  /* The row ends, header and body alike, so a filled row has room inside. */
+  .ss-table th:first-child,
+  .ss-table td:first-child,
+  .ss-edge tr > :first-child {
+    padding-left: var(--cell-edge);
+  }
   .ss-table th:last-child,
-  .ss-table td:last-child {
-    padding-right: 0;
+  .ss-table td:last-child,
+  .ss-edge tr > :last-child {
+    padding-right: var(--cell-edge);
   }
   .ss-table tbody tr:last-child > * {
     border-bottom: 0;
@@ -620,12 +636,6 @@
   .ss-table tr.ss-row-mine > * {
     background-color: rgb(var(--c-violet));
     color: rgb(var(--c-on-violet));
-  }
-  .ss-table tr.ss-row-mine > *:first-child {
-    padding-left: 12px;
-  }
-  .ss-table tr.ss-row-mine > *:last-child {
-    padding-right: 12px;
   }
   .ss-row-mine {
     --c-rule: 255 255 255;
@@ -655,7 +665,6 @@
   .ss-row:last-child {
     border-bottom: 0;
   }
-
   /* A gauge is a bar: a track in the wash with a mid rule around it and an
      ink fill, with the number written beside it as real text. */
   .ss-bar {
@@ -907,6 +916,74 @@
   }
   .ss-link:hover {
     color: rgb(var(--c-accent));
+  }
+}
+
+/**
+ * ROW EDGES. Unlayered, so these are kept whole by the build and beat a plain
+ * width or padding utility on the same element.
+ *
+ * .ss-table and .ss-edge (a table that is not an .ss-table but has filled rows)
+ * pad the two ends of a row. .ss-row-edge does the same for a list row that
+ * takes a fill. The rules below keep that room from coming out of the data.
+ */
+.ss-row-edge,
+.ss-row:is(.ss-row-mine, [class~="bg-wash"], [class*="hover:bg-"]) {
+  padding-left: var(--cell-edge);
+  padding-right: var(--cell-edge);
+}
+
+/* When the last columns are hidden, the last cell on screen is the row end.
+   A column hidden this way carries "hidden" with sm, md or lg:table-cell. */
+@media (max-width: 639px) {
+  :is(.ss-table, .ss-edge) tr > :not(.hidden):not(:has(~ :not(.hidden))) {
+    padding-right: var(--cell-edge);
+  }
+}
+@media (min-width: 640px) and (max-width: 767px) {
+  :is(.ss-table, .ss-edge)
+    tr
+    > :not(.hidden:not(.sm\:table-cell)):not(
+      :has(~ :not(.hidden:not(.sm\:table-cell)))
+    ) {
+    padding-right: var(--cell-edge);
+  }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  :is(.ss-table, .ss-edge)
+    tr
+    > :not(.hidden:not(.sm\:table-cell, .md\:table-cell)):not(
+      :has(~ :not(.hidden:not(.sm\:table-cell, .md\:table-cell)))
+    ) {
+    padding-right: var(--cell-edge);
+  }
+}
+
+/* On a phone a table, or the box that scrolls it, reaches into the page gutter
+   by the edge padding: the columns keep their room and the text in the end
+   cells stays in line with the page. 4 px of gutter is left at 360 px. */
+@media (max-width: 639px) {
+  :is(.overflow-x-auto, .overflow-auto):has(> :is(.ss-table, .ss-edge)),
+  :not(.overflow-x-auto, .overflow-auto) > :is(table.ss-table, table.ss-edge) {
+    margin-left: calc(-1 * var(--cell-edge));
+    margin-right: calc(-1 * var(--cell-edge));
+  }
+  :not(.overflow-x-auto, .overflow-auto) > :is(table.ss-table, table.ss-edge) {
+    width: calc(100% + 2 * var(--cell-edge));
+  }
+  .ss-row-edge {
+    margin-left: calc(-1 * var(--cell-edge));
+    margin-right: calc(-1 * var(--cell-edge));
+  }
+  /* A full-width button does not stretch into a negative margin by itself. */
+  .ss-row-edge.w-full {
+    width: calc(100% + 2 * var(--cell-edge));
+  }
+  /* The focus ring of a scroll box is drawn inside it, clear of the screen. */
+  :is(.overflow-x-auto, .overflow-auto):has(
+      > :is(.ss-table, .ss-edge)
+    ):focus-visible {
+    outline-offset: -3px;
   }
 }
 

@@ -122,7 +122,7 @@ export function CheckoutForm({
     }),
   });
 
-  const blueprintHref = leagueHref(sleeperLeagueId, `/blueprint?roster=${rosterId}`, linkUsername);
+  const blueprintHref = leagueHref(sleeperLeagueId, `/game-plan?roster=${rosterId}`, linkUsername);
 
   return (
     <form onSubmit={submit} noValidate className="ss-form-box">
@@ -154,10 +154,10 @@ export function CheckoutForm({
           />
         </div>
         <p className="mt-3 text-sm leading-relaxed text-ink-muted">
-          We review the team as it stands when we start, and we read the Blueprint you see now.
+          We review the team as it stands when we start, and we read the Game Plan you see now.
         </p>
         <Link href={blueprintHref as Route} className={`mt-1 ${INLINE_LINK}`}>
-          Open this team&apos;s Blueprint
+          Open this team&apos;s Game Plan
         </Link>
       </Fieldset>
 

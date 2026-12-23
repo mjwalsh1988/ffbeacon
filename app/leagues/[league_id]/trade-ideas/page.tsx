@@ -1753,7 +1753,7 @@ async function TeamChooser({
                 href={leagueHrefWithParams(sleeperLeagueId, "/trade-ideas", qs)}
                 focusId={`trade-mode-${mode ?? "suggested"}`}
                 message={`Loading trades for ${team.teamName}`}
-                className="flex min-h-11 items-center border-b border-line-soft py-2 text-sm font-semibold text-ink transition-colors hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="ss-row-edge flex min-h-11 items-center border-b border-line-soft py-2 text-sm font-semibold text-ink transition-colors hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 {/* teamName already pairs the name with the handle, so this
                     is one line rather than two. */}

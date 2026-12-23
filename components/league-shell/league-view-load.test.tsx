@@ -335,14 +335,14 @@ describe("the rest of the address is kept", () => {
       "/leagues/55/lineups?source=ktc&username=dana&roster=2&week=2#lineup-week-prev",
     );
 
-    stubAddress("/leagues/55/blueprint?source=ktc");
+    stubAddress("/leagues/55/game-plan?source=ktc");
     const blueprint = renderInteractive(
       <BlueprintControls sleeperLeagueId="55" linkUsername={null} rosterId={1} teams={lineupTeams} />,
     );
     blueprint.change(blueprint.one(byId("blueprint-team-select"), "team"), "2");
     submit(blueprint, "blueprint-team-show");
     expect(assign).toHaveBeenLastCalledWith(
-      "/leagues/55/blueprint?source=ktc&roster=2#blueprint-team-show",
+      "/leagues/55/game-plan?source=ktc&roster=2#blueprint-team-show",
     );
   });
 });
@@ -426,7 +426,7 @@ describe("Blueprint controls and the chart axis", () => {
     view.change(view.one(byId("blueprint-team-select"), "team"), "2");
     expect(assign).not.toHaveBeenCalled();
     submit(view, "blueprint-team-show");
-    expect(assign).toHaveBeenCalledWith("/leagues/55/blueprint?roster=2#blueprint-team-show");
+    expect(assign).toHaveBeenCalledWith("/leagues/55/game-plan?roster=2#blueprint-team-show");
     expect(push).not.toHaveBeenCalled();
   });
 

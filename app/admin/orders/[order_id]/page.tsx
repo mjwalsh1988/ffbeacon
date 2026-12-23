@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { LeagueOpenLink } from "@/components/league-open-link";
 import Link from "next/link";
 import type { Route } from "next";
 import { notFound } from "next/navigation";
@@ -249,22 +250,22 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
                     {snapshot.statusLabel && <Leader label="Standing">{snapshot.statusLabel}</Leader>}
                   </>
                 ) : (
-                  <Leader label="Blueprint">No Blueprint was built at order time</Leader>
+                  <Leader label="Game Plan">No Game Plan was built at order time</Leader>
                 )}
               </dl>
               <ul role="list" className="mt-2 flex flex-wrap gap-x-4">
                 {(
                   [
-                    ["Blueprint", team.links.blueprint],
+                    ["Game Plan", team.links.blueprint],
                     ["Overview", team.links.overview],
                     ["Lineups", team.links.lineups],
                     ["Trade Ideas", team.links.tradeIdeas],
                   ] as const
                 ).map(([label, href]) => (
                   <li key={label}>
-                    <Link href={href as Route} className={LINK}>
+                    <LeagueOpenLink href={href} className={LINK}>
                       {label}
-                    </Link>
+                    </LeagueOpenLink>
                   </li>
                 ))}
               </ul>

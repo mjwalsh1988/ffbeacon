@@ -8,7 +8,7 @@ import { ImageWithFallback } from "@/components/image-with-fallback";
 import { revalidateMySignal } from "@/app/my-beacon/rankings/actions";
 
 /**
- * Avatar or banner uploader for the owner's Signal.
+ * Avatar or banner uploader for the owner's Beacon Profile.
  *
  * The image is uploaded DIRECTLY from the browser to the public signal-media
  * Supabase Storage bucket (no server route, no native image library), exactly
@@ -174,12 +174,12 @@ export function MediaUploader({
 
       <div className="mt-3">
         {isAvatar ? (
-          <ImageWithFallback src={previewUrl} alt="Your current Signal avatar" size={88} />
+          <ImageWithFallback src={previewUrl} alt="Your current Beacon Profile avatar" size={88} />
         ) : previewUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={previewUrl}
-            alt="Your current Signal banner"
+            alt="Your current Beacon Profile banner"
             className="h-28 w-full object-cover"
           />
         ) : (

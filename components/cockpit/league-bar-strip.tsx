@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { LeagueOpenLink } from "@/components/league-open-link";
 import {
   CURRENT_LEAGUE_EVENT,
   readCurrentLeagueDetail,
@@ -51,9 +52,9 @@ export function LeagueBarStrip({ view: loaded }: { view: LeagueBarView }) {
     <div className="ss-rule-row flex flex-wrap items-center gap-x-6 gap-y-1 py-2">
       <p className="min-w-0 max-w-full text-base text-ink">
         <span className="ss-kicker block">Working in</span>{" "}
-        <Link href={view.leagueHref} className={LINK}>
+        <LeagueOpenLink href={view.leagueHref} className={LINK}>
           {view.leagueName}
-        </Link>
+        </LeagueOpenLink>
       </p>
       {view.action &&
         (view.action.fullNavigation ? (
@@ -74,9 +75,9 @@ export function LeagueBarStrip({ view: loaded }: { view: LeagueBarView }) {
         // Ordinary text with one link. Not a live region.
         <p className="basis-full text-base text-ink">
           In {view.tradeLine.leagueName}?{" "}
-          <Link href={view.tradeLine.href} className={LINK}>
+          <LeagueOpenLink href={view.tradeLine.href} className={LINK}>
             {TRADE_LINE_LINK_TEXT}
-          </Link>
+          </LeagueOpenLink>
           .
         </p>
       )}

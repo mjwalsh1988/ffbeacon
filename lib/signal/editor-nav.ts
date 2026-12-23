@@ -1,5 +1,5 @@
 /**
- * Registry of the My Signal editor sub-pages. Single source of truth for the
+ * Registry of the Beacon Profile editor sub-pages. Single source of truth for the
  * in-section sub-navigation, the wizard checklist (shown before a profile has
  * ever been published), and the card hub (shown after launch). Adding or
  * reordering a step is one edit here and it flows to all three surfaces.
@@ -46,7 +46,7 @@ export type SignalSubpage = {
 export const SIGNAL_SUBPAGES: readonly SignalSubpage[] = [
   {
     key: "handle",
-    href: "/my-beacon/signal/handle",
+    href: "/my-beacon/beacon-profile/handle",
     label: "Handle",
     icon: AtSign,
     summary: "Your public address and the link people share.",
@@ -57,7 +57,7 @@ export const SIGNAL_SUBPAGES: readonly SignalSubpage[] = [
   },
   {
     key: "identity",
-    href: "/my-beacon/signal/identity",
+    href: "/my-beacon/beacon-profile/identity",
     label: "Identity",
     icon: IdCard,
     summary: "Your name, headline, bio, accent color, avatar, and banner.",
@@ -68,7 +68,7 @@ export const SIGNAL_SUBPAGES: readonly SignalSubpage[] = [
   },
   {
     key: "layout",
-    href: "/my-beacon/signal/layout",
+    href: "/my-beacon/beacon-profile/layout",
     label: "Layout",
     icon: LayoutPanelTop,
     summary: "Choose a layout and arrange the blocks visitors see.",
@@ -79,7 +79,7 @@ export const SIGNAL_SUBPAGES: readonly SignalSubpage[] = [
   },
   {
     key: "showcase",
-    href: "/my-beacon/signal/showcase",
+    href: "/my-beacon/beacon-profile/showcase",
     label: "Showcase",
     icon: Star,
     summary: "Links, favorite team and player, and featured Sleeper leagues.",
@@ -90,7 +90,7 @@ export const SIGNAL_SUBPAGES: readonly SignalSubpage[] = [
   },
   {
     key: "wall",
-    href: "/my-beacon/signal/wall",
+    href: "/my-beacon/beacon-profile/wall",
     label: "Wall",
     icon: MessageSquare,
     summary: "Post short updates that visitors can read and react to.",
@@ -101,7 +101,7 @@ export const SIGNAL_SUBPAGES: readonly SignalSubpage[] = [
   },
   {
     key: "visibility",
-    href: "/my-beacon/signal/visibility",
+    href: "/my-beacon/beacon-profile/visibility",
     label: "Visibility",
     icon: Globe,
     summary: "Publish your profile and choose who can see it.",

@@ -43,7 +43,7 @@ export const ComparisonCard = forwardRef<
       disabled={disabled}
       aria-label={cardSentence(player)}
       aria-keyshortcuts={String(digit)}
-      className={`group relative flex w-full flex-col overflow-hidden border-t border-line p-4 pl-0 text-left hover:bg-wash disabled:opacity-60 sm:p-6 sm:pl-0 ${
+      className={`group relative flex w-full flex-col overflow-hidden border-t border-line p-4 text-left hover:bg-wash disabled:opacity-60 sm:p-6 ${
         lifted ? "ranker-lift" : ""
       }`}
     >

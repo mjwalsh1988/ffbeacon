@@ -114,6 +114,7 @@ export async function loadUserOtherLeagues(
       avatar: l.avatar ?? null,
       leg: typeof l.settings?.leg === "number" ? l.settings.leg : null,
       leagueType: typeof l.settings?.type === "number" ? l.settings.type : null,
+      draftId: l.draft_id ?? null,
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }

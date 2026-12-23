@@ -1,4 +1,4 @@
-import { loadOnTheClockSettings } from "@/lib/on-the-clock/settings";
+import { readOnTheClockSettings } from "@/lib/on-the-clock/settings";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
   draftJobState,
@@ -11,23 +11,26 @@ import {
  * The server read behind draftJobState (CK-T306).
  *
  * The only read is On The Clock's settings, one row by primary key, which
- * loadOnTheClockSettings holds in memory for 60 seconds per server instance.
- * It is asked for only when both cockpit switches are on and the league has a
- * draft, so with either switch off a league page costs what it always did.
+ * readOnTheClockSettings holds in memory for 60 seconds per server instance.
+ * It is asked for only when both cockpit switches are on, so with either switch
+ * off a league page costs what it always did.
  *
- * A failed read is "none": the menu loses the Draft link, never the page.
+ * The answer does not depend on the league. A failed read keeps the link: the
+ * Draft page says for itself what it could not load.
  */
 export async function readDraftJobState(
   cockpit: { leagueJobs?: boolean; draftTab?: boolean },
-  league: DraftJobLeague | null | undefined,
+  // Callers pass the stored league facts; the rule no longer reads them.
+  _league?: DraftJobLeague | null,
 ): Promise<DraftJobState> {
+  void _league;
   if (cockpit.leagueJobs !== true || cockpit.draftTab !== true) return "none";
-  if (!hasUsableDraftId(league)) return "none";
   try {
-    const settings = await loadOnTheClockSettings(createAdminClient());
-    return draftJobState(league, { draftTab: true, onTheClock: settings.feature.enabled });
+    const read = await readOnTheClockSettings(createAdminClient());
+    if (!read.ok) return "job";
+    return draftJobState({ draftTab: true, onTheClock: read.settings.feature.enabled });
   } catch {
-    return "none";
+    return "job";
   }
 }
 
@@ -46,6 +49,6 @@ export async function readDraftJobLeagueIds(
       hasUsableDraftId(league),
   );
   if (waiting.length === 0) return [];
-  if ((await readDraftJobState(cockpit, waiting[0])) !== "job") return [];
+  if ((await readDraftJobState(cockpit)) !== "job") return [];
   return waiting.map((league) => league.league_id);
 }

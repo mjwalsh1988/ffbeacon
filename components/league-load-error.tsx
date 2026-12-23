@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useFullPageLoad } from "@/components/use-full-page-load";
 
 /**
  * Branded error state for the league deep view when the Sleeper sync fails.
@@ -11,13 +10,16 @@ import { useRouter } from "next/navigation";
  * a genuinely missing league and a transient Sleeper outage (getSleeperLeague
  * returns null in both cases), so a retry path is the friendlier default.
  *
- * Retry re-runs the current route's server render (router.refresh()), which
- * re-attempts the sync. Back returns to the League Pulse search page. Laid out
+ * Retry loads the page again, which re-attempts the sync. A full load, not
+ * router.refresh(), for the reason in league-open-link.tsx. Back returns to the League Pulse search page. Laid out
  * as a ruled Signal Sheet page; all colors come from theme tokens.
  */
 export function LeagueLoadError() {
-  const router = useRouter();
-  const [pending, startTransition] = useTransition();
+  const [pending, setPending] = useFullPageLoad();
+  const retry = () => {
+    setPending(true);
+    window.location.reload();
+  };
 
   return (
     <main id="main">
@@ -34,7 +36,7 @@ export function LeagueLoadError() {
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <button
               type="button"
-              onClick={() => startTransition(() => router.refresh())}
+              onClick={retry}
               disabled={pending}
               aria-busy={pending}
               className="ss-btn ss-btn-violet disabled:cursor-wait"

@@ -391,25 +391,25 @@ describe("cockpit switches", () => {
     delete missing.cockpit;
     const missingResult = validateSiteLayout(missing);
     expect(missingResult.ok).toBe(false);
-    if (!missingResult.ok) expect(missingResult.error).toMatch(/^Cockpit switches:/);
+    if (!missingResult.ok) expect(missingResult.error).toMatch(/^My Signal switches:/);
 
     const oneShort = clone(DEFAULT_SITE_LAYOUT) as unknown as { cockpit: Record<string, unknown> };
     delete oneShort.cockpit.draftTab;
     const oneShortResult = validateSiteLayout(oneShort);
     expect(oneShortResult.ok).toBe(false);
-    if (!oneShortResult.ok) expect(oneShortResult.error).toMatch(/^Cockpit switches:/);
+    if (!oneShortResult.ok) expect(oneShortResult.error).toMatch(/^My Signal switches:/);
 
     const notBoolean = clone(DEFAULT_SITE_LAYOUT) as unknown as { cockpit: Record<string, unknown> };
     notBoolean.cockpit.memberHome = "true";
     const notBooleanResult = validateSiteLayout(notBoolean);
     expect(notBooleanResult.ok).toBe(false);
-    if (!notBooleanResult.ok) expect(notBooleanResult.error).toMatch(/^Cockpit switches:/);
+    if (!notBooleanResult.ok) expect(notBooleanResult.error).toMatch(/^My Signal switches:/);
 
     const extra = clone(DEFAULT_SITE_LAYOUT) as unknown as { cockpit: Record<string, unknown> };
     extra.cockpit.notASwitch = true;
     const extraResult = validateSiteLayout(extra);
     expect(extraResult.ok).toBe(false);
-    if (!extraResult.ok) expect(extraResult.error).toMatch(/^Cockpit switches:/);
+    if (!extraResult.ok) expect(extraResult.error).toMatch(/^My Signal switches:/);
   });
 });
 
@@ -438,7 +438,7 @@ describe("the one trade builder switch", () => {
     notBoolean.cockpit.oneBuilder = "true";
     const result = validateSiteLayout(notBoolean);
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error).toMatch(/^Cockpit switches:/);
+    if (!result.ok) expect(result.error).toMatch(/^My Signal switches:/);
   });
 });
 
@@ -469,7 +469,7 @@ describe("the attention list switch", () => {
     notBoolean.cockpit.attentionList = "true";
     const result = validateSiteLayout(notBoolean);
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error).toMatch(/^Cockpit switches:/);
+    if (!result.ok) expect(result.error).toMatch(/^My Signal switches:/);
   });
 
   it("is refused on save when missing", () => {
@@ -477,6 +477,6 @@ describe("the attention list switch", () => {
     delete oneShort.cockpit.attentionList;
     const result = validateSiteLayout(oneShort);
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error).toMatch(/^Cockpit switches:/);
+    if (!result.ok) expect(result.error).toMatch(/^My Signal switches:/);
   });
 });

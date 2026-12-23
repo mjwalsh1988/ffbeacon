@@ -28,6 +28,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useHydrated } from "./use-hydrated";
 
 type BreadcrumbLabelState = {
   label: string | null;
@@ -46,8 +47,12 @@ export function BreadcrumbLabelProvider({ children }: { children: ReactNode }) {
   );
 }
 
+/** The label is null until the caller has hydrated: the page sets it from an
+ *  effect, which can run before the bar reading it has hydrated. */
 export function useBreadcrumbLabel(): BreadcrumbLabelState {
-  return useContext(BreadcrumbLabelContext) ?? { label: null, setLabel: () => {} };
+  const hydrated = useHydrated();
+  const state = useContext(BreadcrumbLabelContext) ?? { label: null, setLabel: () => {} };
+  return hydrated ? state : { ...state, label: null };
 }
 
 /** Renders nothing. Names the current page in the breadcrumb bar. */

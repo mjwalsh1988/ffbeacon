@@ -66,7 +66,7 @@ export function BlueprintFeatureStrip({ eyebrow }: { eyebrow: ReactNode }) {
           <div>
             {eyebrow}
             <h2 id="blueprint-strip-heading" className="ss-display mt-2 text-[clamp(36px,5vw,56px)]">
-              Get your team&apos;s blueprint.
+              Get your team&apos;s Game Plan.
             </h2>
             <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-muted">
               Pick any team in your Sleeper league and get a one-page plan: grades by position, who to buy and sell,

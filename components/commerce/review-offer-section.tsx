@@ -70,12 +70,12 @@ export function ReviewOfferSection({
             <span>Personal Team Review</span>
           </h2>
           <p className="mt-2 text-xs leading-relaxed text-ink-muted">
-            The Blueprint is the numbers. This is the read, written for you by hand.
+            Your Game Plan is the numbers. This is the read, written for you by hand.
           </p>
         </div>
 
         <div className="min-w-0">
-          <p className="ss-kicker">Go beyond the Blueprint</p>
+          <p className="ss-kicker">Go beyond the Game Plan</p>
           <p className="mt-2 max-w-3xl ss-display text-[clamp(32px,5vw,44px)] text-ink">
             {booked
               ? "Reviews are fully booked right now"

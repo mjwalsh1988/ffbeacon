@@ -28,7 +28,7 @@ export function reviewSectionHref(args: {
   rosterId: number | null;
   linkUsername: string | null;
 }): string {
-  const rest = `/blueprint${args.rosterId != null ? `?roster=${args.rosterId}` : ""}`;
+  const rest = `/game-plan${args.rosterId != null ? `?roster=${args.rosterId}` : ""}`;
   return `${leagueHref(args.sleeperLeagueId, rest, args.linkUsername)}#review`;
 }
 

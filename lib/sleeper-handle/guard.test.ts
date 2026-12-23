@@ -94,13 +94,13 @@ const ALLOWLIST: Record<string, string> = {
   "lib/cockpit/member-leagues.ts":
     "Reads featured_league_id and shown_league_ids for the league table's star and eye controls, for /my-beacon/sleeper-leagues and the cockpit home. Its identity comes from loadSavedSleeperHandle.",
 
-  "app/my-beacon/signal/actions.ts":
+  "app/my-beacon/beacon-profile/actions.ts":
     "Reads and writes signal_league_ids, the ordered public-profile league list.",
 
-  "app/my-beacon/signal/layout/page.tsx":
+  "app/my-beacon/beacon-profile/layout/page.tsx":
     "Reads signal_league_ids to narrow the league-block picker to the featured ids.",
 
-  "app/my-beacon/signal/showcase/page.tsx":
+  "app/my-beacon/beacon-profile/showcase/page.tsx":
     "Reads signal_league_ids for the featured-league manager's initial selection.",
 
   "lib/signal/editor-data.ts": "Reads signal_league_ids for the Signal editor.",

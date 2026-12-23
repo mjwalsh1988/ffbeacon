@@ -148,7 +148,7 @@ export async function ProfileView({
     <Suspense
       fallback={
         <main id="main">
-          <SectionLoadingCard section="Signal" message="Loading this profile." />
+          <SectionLoadingCard section="Beacon Profile" message="Loading this profile." />
         </main>
       }
     >
@@ -324,10 +324,10 @@ function ProfileBody({
             ? "This profile has been hidden by a moderator and is not visible to anyone. "
             : `Preview. Your profile is ${signal.status === "draft" ? "a draft" : "private"} and is not visible to anyone but you. `}
           <Link
-            href="/my-beacon/signal"
+            href="/my-beacon/beacon-profile"
             className="font-bold text-ink underline underline-offset-2"
           >
-            Edit your Signal
+            Edit my Beacon Profile
           </Link>
         </div>
       )}

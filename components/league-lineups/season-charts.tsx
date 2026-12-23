@@ -454,7 +454,7 @@ function ChartTable({
         aria-label={`Table, ${label}. Scroll horizontally to see every column.`}
         className="ss-scroll overflow-x-auto px-1 pb-2"
       >
-        <table className="w-full text-xs">
+        <table className="ss-edge w-full text-xs">
           <caption className="sr-only">{summary}</caption>
           <thead className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">
             <tr>

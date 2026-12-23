@@ -9,7 +9,7 @@ import { IdentityForm } from "../identity-form";
 import { AccentPicker } from "../accent-picker";
 import { MediaUploader } from "../media-uploader";
 
-export const metadata: Metadata = { title: "Identity | My Signal" };
+export const metadata: Metadata = { title: "Identity | My Beacon Profile" };
 
 const BUCKET = "signal-media";
 
@@ -22,7 +22,7 @@ export default async function SignalIdentityPage() {
     data: { user },
   } = await supabase.auth.getUser();
   const signal = await loadOwnerSignal(supabase, user!.id);
-  if (!signal) redirect("/my-beacon/signal");
+  if (!signal) redirect("/my-beacon/beacon-profile");
 
   const publicUrlFor = (path: string | null) =>
     path ? supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl : null;

@@ -79,7 +79,7 @@ export default function NotFound() {
               <li key={link.href} className="border-b border-line-soft last:border-b-0">
                 <Link
                   href={link.href}
-                  className="flex min-h-11 flex-col py-4 hover:bg-wash"
+                  className="ss-row-edge flex min-h-11 flex-col py-4 hover:bg-wash"
                 >
                   <span className="text-base font-bold text-ink">{link.label}</span>
                   <span className="mt-1 text-base leading-normal text-ink-muted">{link.body}</span>

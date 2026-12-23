@@ -1,6 +1,6 @@
 /**
- * The Draft job in every reader of the job table, for the three states
- * (CK-T306), and the shell that hands the state to them.
+ * The Draft job in every reader of the job table, on and off (CK-T306), and the
+ * shell that hands the state to them.
  */
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -46,7 +46,10 @@ vi.mock("@/lib/use-league-refresh", () => ({
 }));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({}) }));
 vi.mock("@/lib/on-the-clock/settings", () => ({
-  loadOnTheClockSettings: async () => ({ feature: { enabled: state.feature } }),
+  readOnTheClockSettings: async () => ({
+    ok: true,
+    settings: { feature: { enabled: state.feature } },
+  }),
 }));
 vi.mock("@/lib/site-layout/settings", () => ({
   loadSiteLayout: async () => ({ cockpit: state.cockpit }),
@@ -106,7 +109,7 @@ beforeEach(() => {
 });
 
 describe("the job table by draft state", () => {
-  it("none is the five jobs, job adds Draft last, recap adds a League section last", () => {
+  it("none is the five jobs, job adds Draft last and leaves the others alone", () => {
     expect(leagueJobsFor("none")).toBe(LEAGUE_JOBS);
     expect(leagueJobsFor()).toBe(LEAGUE_JOBS);
     const job = leagueJobsFor("job");
@@ -114,17 +117,12 @@ describe("the job table by draft state", () => {
     expect(job.slice(5).map((j) => [j.id, j.label, j.sections])).toEqual([
       ["draft", "Draft", ["draft"]],
     ]);
-    const recap = leagueJobsFor("recap");
-    expect(recap.map((j) => j.id)).toEqual(LEAGUE_JOBS.map((j) => j.id));
-    expect(recap[3].sections).toEqual([...LEAGUE_JOBS[3].sections, "draft"]);
   });
 
   it("puts the Draft page in the job that links to it", () => {
     expect(jobForTab("draft", "job")).toBe("draft");
-    expect(jobForTab("draft", "recap")).toBe("league");
     expect(jobForTab("draft", "none")).toBe("league");
     expect(jobForLeaguePath("/leagues/1/draft", null, "job")).toBe("draft");
-    expect(jobForLeaguePath("/leagues/1/draft", null, "recap")).toBe("league");
     expect(jobForLeaguePath("/leagues/1/draft", null, "none")).toBe("league");
   });
 
@@ -140,18 +138,16 @@ describe("the menu", () => {
       label: "Draft",
       href: "/leagues/55/draft",
     });
-    expect(rows("recap")).toEqual(rows("none"));
     expect(rows("none")).toHaveLength(5);
   });
 
-  it("marks Draft, or League for a recap", () => {
+  it("marks Draft, or League with the Draft job off", () => {
     expect(leagueRailActiveChildId("draft", true, "job")).toBe("league-job-draft");
-    expect(leagueRailActiveChildId("draft", true, "recap")).toBe("league-job-league");
     expect(leagueRailActiveChildId("draft", true, "none")).toBe("league-job-league");
   });
 
   it("with the jobs switch off is the flat list in every state, Overview marked", () => {
-    for (const draft of ["job", "recap", "none"] as const) {
+    for (const draft of ["job", "none"] as const) {
       expect(rows(draft, false, false)).toEqual(rows("none", false, false));
       expect(leagueRailActiveChildId("draft", false, draft)).toBe("league-overview");
     }
@@ -164,20 +160,10 @@ describe("the section row", () => {
     expect(sectionNav("draft", "none")).toBe("");
   });
 
-  it("ends the League row in Draft recap, current on the Draft page", () => {
-    const onDraft = links(sectionNav("draft", "recap"));
-    expect(onDraft).toHaveLength(8);
-    expect(onDraft.filter((l) => l.current).map((l) => l.text)).toEqual(["Draft recap"]);
-    expect(links(sectionNav("teams", "recap")).at(-1)).toEqual({
-      text: "Draft recap",
-      href: "/leagues/55/draft",
-      current: false,
-    });
-  });
-
-  it("leaves the League row alone in the job state, and other jobs in a recap", () => {
+  it("leaves every section row as it was", () => {
     expect(sectionNav("teams", "job")).toBe(sectionNav("teams", "none"));
-    expect(sectionNav("matchups", "recap")).toBe(sectionNav("matchups", "none"));
+    expect(sectionNav("matchups", "job")).toBe(sectionNav("matchups", "none"));
+    expect(sectionNav("teams", "job")).not.toContain("Draft");
   });
 });
 
@@ -199,7 +185,7 @@ describe("the phone bar", () => {
 
   it("reads the Draft job from this league's menu rows only", () => {
     expect(registeredDraftJob(registration("job"), "55")).toBe(true);
-    expect(registeredDraftJob(registration("recap"), "55")).toBe(false);
+    expect(registeredDraftJob(registration("none"), "55")).toBe(false);
     expect(registeredDraftJob(registration("job"), "5")).toBeNull();
     expect(registeredDraftJob([], "55")).toBeNull();
   });
@@ -212,9 +198,9 @@ describe("the phone bar", () => {
     expect(bar().filter((l) => l.current)).toHaveLength(1);
   });
 
-  it("stays at five jobs for a recap, League marked on the Draft page", () => {
+  it("is the five jobs with the Draft job off, League marked on the Draft page", () => {
     state.pathname = "/leagues/55/draft";
-    state.extra = registration("recap");
+    state.extra = registration("none");
     expect(bar()).toHaveLength(5);
     expect(bar().filter((l) => l.current).map((l) => l.text)).toEqual(["League"]);
   });
@@ -256,12 +242,16 @@ describe("LeagueShell", () => {
     expect(page.bookmark).toBe("A league: Draft");
   });
 
-  it("a league with a week played: Draft recap in the League row", async () => {
-    const page = await shell("draft", "in_season", 3);
-    expect(page.ids).not.toContain("league-job-draft");
-    expect(page.active).toBe("league-job-league");
-    expect(links(page.html).at(-1)).toMatchObject({ text: "Draft recap", current: true });
-    expect(page.bookmark).toBe("A league: Draft");
+  it.each([
+    ["in_season", 3],
+    ["post_season", 14],
+    ["complete", undefined],
+    ["pre_draft", undefined],
+  ])("a %s league has the Draft job in the menu", async (status, scored) => {
+    const page = await shell("teams", status, scored);
+    expect(page.ids).toContain("league-job-draft");
+    expect(links(page.html)).toHaveLength(7);
+    expect(page.html).not.toContain("Draft");
   });
 
   it("On The Clock off, or the Draft switch off: the five jobs and no Draft link", async () => {

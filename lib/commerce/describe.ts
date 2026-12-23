@@ -67,5 +67,5 @@ export function productKindName(order: Pick<Order, "context">): string {
 
 /** Where a customer starts a new order of the same kind, in words. */
 export function reorderPlace(context: OrderContext): string {
-  return isTradeReviewContext(context) ? "the trade calculator" : "your Blueprint";
+  return isTradeReviewContext(context) ? "the trade calculator" : "your Game Plan";
 }

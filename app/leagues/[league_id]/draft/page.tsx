@@ -15,14 +15,19 @@ import { leagueHref as buildLeagueHref, leaguePath } from "@/lib/league-links";
 import { refuseLeagueView } from "@/components/league-view-refused";
 import { lockedLeaguePage } from "@/lib/league-locked-pages";
 import { loadSiteLayout } from "@/lib/site-layout/settings";
-import { lockedLeagueMetadata, storedLeagueForMetadata } from "@/lib/league-reader";
-import { loadOnTheClockSettings } from "@/lib/on-the-clock/settings";
+import {
+  lockedLeagueMetadata,
+  storedLeagueFacts,
+  storedLeagueForMetadata,
+} from "@/lib/league-reader";
+import { readOnTheClockSettings } from "@/lib/on-the-clock/settings";
 import { ffbeaconFormatCandidatesOrNull } from "@/lib/on-the-clock/format-detect";
 import { loadViewerCandidates } from "@/lib/league-positional-war-data";
 import { buildLeagueCard } from "@/lib/on-the-clock/league-card";
 import { currentNflSeason, type SleeperLeague } from "@/lib/sleeper";
 import { FeatureOffNotice } from "@/app/tools/on-the-clock/feature-off-notice";
 import { loadRoomProps } from "@/app/tools/on-the-clock/load-room-props";
+import { draftIsFinished } from "./draft-finished";
 import { DraftRoom } from "./draft-room";
 import { draftReaderIdentity, ownerIdForHandle } from "./reader-identity";
 
@@ -35,6 +40,10 @@ import { draftReaderIdentity, ownerIdForHandle } from "./reader-identity";
  * uses, and it always prices on FF Beacon values (owner decision 2026-12-21),
  * so the masthead resolves on that source too.
  *
+ * A FINISHED DRAFT opens the same room in its completed state (results, grades
+ * and awards), and the h1 and title say "Draft results". The room reads the one
+ * draft the league names (draft_id), as the tool page does.
+ *
  * WHOSE TEAM. The reader's own saved handle, for the room and every link and
  * report it makes (./reader-identity.ts). A `?username=` link changes the
  * shell's viewer as on every sibling page.
@@ -44,13 +53,21 @@ import { draftReaderIdentity, ownerIdForHandle } from "./reader-identity";
 
 export const dynamic = "force-dynamic";
 
-/** The core sync and the league row, once per request (as on Lineups). */
+const LOAD_FAILED_MESSAGE = "We could not load this league's draft. Try again.";
+const ROOM_FAILED_MESSAGE = "We could not load the draft room. Try again.";
+
+/**
+ * The core sync and the league row, once per request (as on Lineups). "missing"
+ * is Sleeper saying there is no such league. "failed" is a read that did not
+ * answer and left us with no stored copy. A failed sync with a stored copy opens
+ * from that copy, because the room reads the draft itself.
+ */
 const getSyncedLeague = cache(async (sleeperLeagueId: string) => {
   const pulse = await pulseLeagueCore(createAdminClient(), sleeperLeagueId);
-  if (!pulse.ok) return null;
+  if (!pulse.ok && pulse.reason === "not_found") return "missing" as const;
 
   const league =
-    pulse.league ??
+    (pulse.ok ? pulse.league : null) ??
     (
       await (
         await createClient()
@@ -60,7 +77,7 @@ const getSyncedLeague = cache(async (sleeperLeagueId: string) => {
         .eq("sleeper_league_id", sleeperLeagueId)
         .maybeSingle()
     ).data;
-  return league ? { league, cached: pulse.cached } : null;
+  return league ? { league, cached: pulse.ok ? pulse.cached : true } : ("failed" as const);
 });
 
 export async function generateMetadata({
@@ -85,8 +102,12 @@ export async function generateMetadata({
   const league = await storedLeagueForMetadata(league_id);
   if (!league) return { title: "Draft", robots: { index: false, follow: true } };
 
-  const title = `${league.name} Draft`;
-  const description = `Live draft help for ${league.name}: with pick suggestions and the full board.`;
+  const facts = await storedLeagueFacts(league_id);
+  const finished = draftIsFinished(facts?.draftLeague.status);
+  const title = finished ? `${league.name} Draft results` : `${league.name} Draft`;
+  const description = finished
+    ? `Draft results for ${league.name}: the full board, team grades and awards.`
+    : `Live draft help for ${league.name}: with pick suggestions and the full board.`;
   const ogPath = `/api/og/league/${league_id}`;
   return {
     title,
@@ -124,18 +145,39 @@ export default async function LeagueDraftPage({
   const sp = await searchParams;
   const adminClient = createAdminClient();
   const synced = await getSyncedLeague(sleeperLeagueId);
-  if (!synced) notFound();
+  if (synced === "missing") notFound();
+  if (synced === "failed") {
+    return (
+      <main id="main" className="w-full">
+        <div className="ss-page pb-24 pt-6 lg:pt-8">
+          <h1 className="ss-display text-[clamp(48px,6vw,84px)] text-ink">Draft</h1>
+          <p className="mt-4 max-w-2xl text-base leading-normal text-ink">{LOAD_FAILED_MESSAGE}</p>
+          <p className="mt-4">
+            {/* A plain anchor: a full load, so the retry really asks again. */}
+            <a
+              href={leaguePath(sleeperLeagueId, "/draft")}
+              className="ss-link inline-flex min-h-11 items-center"
+            >
+              Try again
+            </a>
+          </p>
+        </div>
+      </main>
+    );
+  }
   const { league, cached: pulseCached } = synced;
 
   const supabase = await createClient();
 
   // The shell's viewer (URL first, as on every sibling) and the reader's own
   // saved handle (whose team the room treats as theirs).
-  const [viewer, ownViewer, settings] = await Promise.all([
+  const [viewer, ownViewer, settingsRead] = await Promise.all([
     resolveSleeperViewer(supabase, sp.username),
     resolveSleeperViewer(supabase, undefined),
-    loadOnTheClockSettings(adminClient),
+    readOnTheClockSettings(adminClient),
   ]);
+  // Null is a failed read, which is not the same as the room being off.
+  const settings = settingsRead.ok ? settingsRead.settings : null;
   const linkUsername = viewerLinkUsername(viewer);
   const sleeperLeague = league.metadata as unknown as SleeperLeague;
 
@@ -147,7 +189,7 @@ export default async function LeagueDraftPage({
   });
   // Whether there is a room to show, known before any of its reads start.
   const showRoom =
-    settings.feature.enabled &&
+    settings?.feature.enabled === true &&
     typeof sleeperLeague.draft_id === "string" &&
     sleeperLeague.draft_id.length > 0;
 
@@ -167,7 +209,7 @@ export default async function LeagueDraftPage({
     ),
     resolveLeagueContext(adminClient, sleeperLeague, FFBEACON_SOURCE_SLUG),
     showRoom ? ffbeaconFormatCandidatesOrNull(adminClient) : null,
-    showRoom ? loadRoomProps(adminClient, supabase, reader.roomUsername) : null,
+    showRoom ? loadRoomProps(adminClient, supabase, reader.roomUsername).catch(() => null) : null,
     needsOwnerLookup ? loadViewerCandidates(supabase, league.id) : null,
   ]);
   const initialUserId =
@@ -182,7 +224,8 @@ export default async function LeagueDraftPage({
   const card = formatCandidates ? buildLeagueCard(sleeperLeague, formatCandidates) : null;
   // A failed format read is not "no format" and not "no draft": the room is
   // due, but the page could not load what it needs to open it.
-  const formatsFailed = showRoom && formatCandidates === null;
+  const roomFailed = showRoom && (formatCandidates === null || roomProps === null);
+  const finished = showRoom && draftIsFinished(sleeperLeague.status);
   const draftHref = buildLeagueHref(sleeperLeagueId, "/draft", linkUsername);
 
   return (
@@ -199,29 +242,36 @@ export default async function LeagueDraftPage({
       copyHref={leaguePath(sleeperLeagueId, "/draft")}
       copyAriaLabel="Copy link to this league's draft"
       otherLeagues={otherLeagues}
-      masthead={{ ...mastheadProps, sourceIsFixed: true, namesDraftRoomSource: showRoom }}
+      masthead={{
+        ...mastheadProps,
+        sourceIsFixed: true,
+        namesDraftRoomSource: showRoom,
+        // The h1; the league's name sits under it.
+        ...(finished ? { pageTitle: "Draft results" } : {}),
+      }}
     >
-      {/* The masthead owns this page's h1 (the league name). */}
-      {!settings.feature.enabled ? (
+      {/* The masthead owns this page's h1. */}
+      {settings && !settings.feature.enabled ? (
         <FeatureOffNotice />
-      ) : formatsFailed ? (
+      ) : !settings || roomFailed ? (
         <section aria-labelledby="draft-heading">
           <h2 id="draft-heading" className="ss-display text-[28px] text-ink sm:text-[32px]">
             The draft room could not load
           </h2>
           <p className="mt-4 max-w-2xl text-base leading-normal text-ink">
-            We could not read the league formats just now. Your draft is not affected.
+            {ROOM_FAILED_MESSAGE}
           </p>
           <p className="mt-4">
-            <Link href={draftHref} className="ss-link inline-flex min-h-11 items-center">
-              Try the draft room again
-            </Link>
+            <a href={draftHref} className="ss-link inline-flex min-h-11 items-center">
+              Try again
+            </a>
           </p>
         </section>
       ) : card && roomProps ? (
         <Suspense fallback={null}>
           <DraftRoom
             backHref={leagueHref}
+            finished={finished}
             league={card}
             initialUserId={initialUserId}
             defaultSeason={currentNflSeason()}
@@ -236,10 +286,10 @@ export default async function LeagueDraftPage({
       ) : (
         <section aria-labelledby="draft-heading">
           <h2 id="draft-heading" className="ss-display text-[28px] text-ink sm:text-[32px]">
-            No draft is scheduled for this league
+            No draft on record
           </h2>
           <p className="mt-4 max-w-2xl text-base leading-normal text-ink">
-            Sleeper has no draft set up for this league yet.
+            This league has no draft on record.
           </p>
           <p className="mt-4">
             <Link href={leagueHref} className="ss-link inline-flex min-h-11 items-center">

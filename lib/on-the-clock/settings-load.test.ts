@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { bustMemo } from "@/lib/memo-ttl";
 import { DEFAULT_ON_THE_CLOCK_SETTINGS } from "./default-settings";
-import { loadOnTheClockSettings } from "./settings";
+import { loadOnTheClockSettings, readOnTheClockSettings } from "./settings";
 
 type Answer = { data: { settings: unknown } | null; error: { message: string } | null };
 
@@ -41,6 +41,16 @@ describe("loadOnTheClockSettings caching", () => {
     const { supabase, read } = client(failed, stored);
     expect((await loadOnTheClockSettings(supabase)).feature.enabled).toBe(false);
     expect((await loadOnTheClockSettings(supabase)).feature.enabled).toBe(true);
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  it("tells a failed read from the feature being off, and does not cache it", async () => {
+    const { supabase, read } = client(failed, noRow);
+    expect(await readOnTheClockSettings(supabase)).toEqual({ ok: false });
+    expect(await readOnTheClockSettings(supabase)).toEqual({
+      ok: true,
+      settings: DEFAULT_ON_THE_CLOCK_SETTINGS,
+    });
     expect(read).toHaveBeenCalledTimes(2);
   });
 

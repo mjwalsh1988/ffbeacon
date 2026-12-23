@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import Link from "next/link";
-import type { Route } from "next";
+import { LeagueOpenLink } from "@/components/league-open-link";
 import {
   LeagueQueuedBadge,
   LeagueSyncButton,
@@ -154,15 +153,13 @@ export function AttentionList({
                         }
                       />
                     ) : (
-                      <Link
-                        href={item.href as Route}
-                        // A prefetch runs the page's metadata, which can start a league sync.
-                        prefetch={false}
+                      <LeagueOpenLink
+                        href={item.href}
                         className="ss-btn ss-btn-sm ss-btn-outline inline-flex min-h-11 items-center"
                       >
                         {item.actionLabel}
                         <span className="sr-only">, {item.leagueName}</span>
-                      </Link>
+                      </LeagueOpenLink>
                     )}
                   </div>
                 </div>

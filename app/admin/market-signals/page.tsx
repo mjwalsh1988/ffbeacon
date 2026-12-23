@@ -66,7 +66,7 @@ export default async function MarketSignalsAdminPage() {
         The nightly engine that places each priced player&apos;s value inside a band built from
         his own last 30 days and labels him buy, near a buy window, hold, near a sell window or
         sell, per format and source. It runs at 10:30 and again at 10:50 UTC; the second run
-        finishes whatever the first did not. The Team Blueprint calls and the player profile
+        finishes whatever the first did not. The Game Plan calls and the player profile
         badge read it.
       </p>
 
@@ -82,7 +82,7 @@ export default async function MarketSignalsAdminPage() {
         <h2 className="text-sm font-semibold tracking-tight text-ink">Table sizes</h2>
         <div className="mt-3 overflow-x-auto ss-scroll">
           <table className="ss-table w-full">
-            <caption className="sr-only">Rows held in each Market Signals and Blueprint table</caption>
+            <caption className="sr-only">Rows held in each Market Signals and Game Plan table</caption>
             <thead>
               <tr>
                 <th scope="col" className={th}>Table</th>

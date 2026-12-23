@@ -9,13 +9,13 @@
  * section row and the tests. Pure: no React, no reads.
  *
  * The Draft job from D3 is not in LEAGUE_JOBS, because whether it exists
- * depends on the league (./draft-job.ts, CK-T306). Every reader takes that
- * answer as `draft` and reads the table through `leagueJobsFor`. Left out, it
+ * depends on two admin switches (./draft-job.ts, CK-T306). Every reader takes
+ * that answer as `draft` and reads the table through `leagueJobsFor`. Left out, it
  * is "none", which is the five jobs alone.
  */
 
 import type { NavIconName } from "@/components/app-shell/nav-icons";
-import { LOCKED_LEAGUE_ROUTES } from "@/lib/league-locked-pages";
+import { LOCKED_LEAGUE_ROUTES, leagueRouteSegment } from "@/lib/league-locked-pages";
 import type { DraftJobState } from "./draft-job";
 import type { LeagueTabId } from "./nav-items";
 
@@ -39,6 +39,22 @@ export type LeagueJob = {
 };
 
 export const LEAGUE_JOBS: readonly LeagueJob[] = [
+  {
+    id: "league",
+    label: "League",
+    hint: "Standings, every roster and how the league is playing",
+    icon: "league",
+    defaultSection: "overview",
+    sections: [
+      "overview",
+      "teams",
+      "power-pulse",
+      "leaderboards",
+      "positional-war",
+      "decisions",
+      "transactions",
+    ],
+  },
   {
     id: "week",
     label: "This week",
@@ -64,25 +80,9 @@ export const LEAGUE_JOBS: readonly LeagueJob[] = [
     sections: ["trade-ideas", "trade"],
   },
   {
-    id: "league",
-    label: "League",
-    hint: "Standings, every roster and how the league is playing",
-    icon: "league",
-    defaultSection: "overview",
-    sections: [
-      "overview",
-      "teams",
-      "power-pulse",
-      "leaderboards",
-      "positional-war",
-      "decisions",
-      "transactions",
-    ],
-  },
-  {
     id: "team",
-    label: "My team",
-    hint: "One team's plan: grades, calls and the moves that help",
+    label: "My Game Plan",
+    hint: "Your team's grades, calls and trade shapes",
     icon: "target",
     defaultSection: "blueprint",
     sections: ["blueprint"],
@@ -103,9 +103,6 @@ const DRAFT_JOB: LeagueJob = {
 const JOBS_BY_DRAFT_STATE: Record<DraftJobState, readonly LeagueJob[]> = {
   none: LEAGUE_JOBS,
   job: [...LEAGUE_JOBS, DRAFT_JOB],
-  recap: LEAGUE_JOBS.map((job) =>
-    job.id === "league" ? { ...job, sections: [...job.sections, "draft" as const] } : job,
-  ),
 };
 
 /** The jobs this league has, in order. */
@@ -123,7 +120,7 @@ export function leagueJobRowId(jobId: LeagueJobId): string {
 export function jobForTab(tabId: LeagueTabId, draft: DraftJobState = "none"): LeagueJobId {
   const job = leagueJobsFor(draft).find((entry) => entry.sections.includes(tabId));
   // jobs.test.ts pins that every LeagueTabId is in exactly one job.
-  return (job ?? LEAGUE_JOBS[3]).id;
+  return job ? job.id : "league";
 }
 
 export function leagueJob(jobId: LeagueJobId, draft: DraftJobState = "none"): LeagueJob {
@@ -147,41 +144,23 @@ export type JobLeagueInput = {
 };
 
 /**
- * The job a member lands on for a league, by time of year (D4). Used only to
- * pick the target of an Open link. It is never a redirect.
+ * The job a member lands on for a league. Used only to pick the target of an
+ * Open link. It is never a redirect.
  *
  *   pre_draft, drafting   Draft when the Draft job is showing (`draft` is
  *                         "job"), otherwise League, whose overview carries
  *                         the pre-draft notice
- *   in_season, no week    My team: the draft is done and nothing has been played
- *   in_season with a week This week
- *   post_season           This week: the playoffs are still games to set
- *   complete, dynasty     Trade Builder: the offseason is the trading season
  *   anything else         League
  *
- * "No week" is Sleeper's `settings.leg` not yet a whole number of 1 or more,
- * the same reading lib/cockpit/league-phase.ts uses for its week label.
- * Dynasty is Sleeper's `settings.type` of 2.
+ * League is the default by the owner's rule: every roster is one step from
+ * where a reader lands.
  */
 export function defaultJobFor(
   league: JobLeagueInput,
   draft: DraftJobState = "none",
 ): LeagueJobId {
-  const week = league.settings?.leg;
-  const hasWeek = typeof week === "number" && Number.isInteger(week) && week >= 1;
-  switch (league.status) {
-    case "pre_draft":
-    case "drafting":
-      return draft === "job" ? "draft" : "league";
-    case "in_season":
-      return hasWeek ? "week" : "team";
-    case "post_season":
-      return "week";
-    case "complete":
-      return league.settings?.type === 2 ? "trades" : "league";
-    default:
-      return "league";
-  }
+  const waiting = league.status === "pre_draft" || league.status === "drafting";
+  return waiting && draft === "job" ? "draft" : "league";
 }
 
 /**
@@ -224,9 +203,9 @@ export function sectionForLeaguePath(
   if (!segment) return searchParams?.get("tab") === "teams" ? "teams" : "overview";
   // Routes that are not sections of their own sit under the section that
   // links to them: one team's roster under Teams, the review checkout under
-  // Blueprint. A matchup page is under /matchups already.
+  // Game Plan. A matchup page is under /matchups already.
   if (segment === "teams") return "teams";
-  if (segment === "review") return "blueprint";
+  if (segment === "review" || segment === "game-plan") return "blueprint";
   if (segment === "trade-ideas") {
     return searchParams?.get("mode") === "build" ? "trade" : "trade-ideas";
   }
@@ -248,7 +227,7 @@ export function sectionForLeaguePath(
  * league root, which is public.
  */
 export function jobNeedsAccount(jobId: LeagueJobId): boolean {
-  return LOCKED_LEAGUE_ROUTES.includes(defaultSectionFor(jobId));
+  return LOCKED_LEAGUE_ROUTES.includes(leagueRouteSegment(defaultSectionFor(jobId)));
 }
 
 /**

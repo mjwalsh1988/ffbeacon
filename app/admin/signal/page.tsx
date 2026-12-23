@@ -3,11 +3,11 @@ import Link from "next/link";
 import { ArrowRight, Flag, Smile } from "lucide-react";
 import { requireAdmin } from "@/lib/admin-auth";
 
-export const metadata: Metadata = { title: "Signal" };
+export const metadata: Metadata = { title: "Beacon Profile Moderation" };
 export const dynamic = "force-dynamic";
 
 /**
- * Index for the Signal admin section. Links to the moderation queue and the
+ * Index for the Beacon Profile admin section. Links to the moderation queue and the
  * reaction catalog manager.
  */
 export default async function AdminSignalPage() {
@@ -16,10 +16,10 @@ export default async function AdminSignalPage() {
   return (
     <div>
       <h1 className="ss-display text-[clamp(40px,5vw,64px)]">
-        Signal
+        Beacon Profile Moderation
       </h1>
       <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
-        Moderation and configuration for creator profiles.
+        Moderation and configuration for Beacon Profiles.
       </p>
 
       <ul role="list" className="mt-8 grid gap-4 sm:grid-cols-2">

@@ -7,7 +7,7 @@ import { loadOwnerSignal } from "@/lib/signal/editor-data";
 import { SignalEditorShell } from "@/components/signal/signal-editor-shell";
 import { PublishControls } from "../publish-controls";
 
-export const metadata: Metadata = { title: "Visibility | My Signal" };
+export const metadata: Metadata = { title: "Visibility | My Beacon Profile" };
 
 export default async function SignalVisibilityPage() {
   const blocked = await suspendedPage();
@@ -18,7 +18,7 @@ export default async function SignalVisibilityPage() {
     data: { user },
   } = await supabase.auth.getUser();
   const signal = await loadOwnerSignal(supabase, user!.id);
-  if (!signal) redirect("/my-beacon/signal");
+  if (!signal) redirect("/my-beacon/beacon-profile");
 
   return (
     <SignalEditorShell

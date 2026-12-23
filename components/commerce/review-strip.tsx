@@ -70,7 +70,7 @@ export function ReviewStrip({
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
             {booked
               ? offer.settings.storefront.fullyBookedMessage
-              : `We read your roster against your league's own numbers and your Team Blueprint, then write you a plain-English plan: where you really stand, the trades worth offering and who to call. From ${formatMoney(cheapest.price_cents)}, written by hand and delivered to your My Beacon portal.`}
+              : `We read your roster against your league's own numbers and your Game Plan, then write you a plain-English plan: where you really stand, the trades worth offering and who to call. From ${formatMoney(cheapest.price_cents)}, written by hand and delivered to your My Beacon portal.`}
           </p>
           {!booked && (
             <Link

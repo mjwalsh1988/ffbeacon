@@ -66,7 +66,7 @@ export async function buildTradeReviewContext(
 
 export function reviewLinks(sleeperLeagueId: string, rosterId: number): TeamReviewContext["links"] {
   return {
-    blueprint: leaguePath(sleeperLeagueId, `/blueprint?roster=${rosterId}`),
+    blueprint: leaguePath(sleeperLeagueId, `/game-plan?roster=${rosterId}`),
     overview: leaguePath(sleeperLeagueId),
     lineups: leaguePath(sleeperLeagueId, `/lineups?roster=${rosterId}`),
     tradeIdeas: leaguePath(sleeperLeagueId, "/trade-ideas"),

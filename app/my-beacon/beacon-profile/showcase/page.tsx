@@ -17,7 +17,7 @@ import {
 } from "../signal-leagues-manager";
 import type { SignalLink, PlayerSearchResult } from "../customization";
 
-export const metadata: Metadata = { title: "Showcase | My Signal" };
+export const metadata: Metadata = { title: "Showcase | My Beacon Profile" };
 
 /** Coerce the signals.links jsonb into a typed, shape-safe list for the editor.
  * The DB shape guard (migration 0069) already enforces this, but we parse
@@ -50,7 +50,7 @@ export default async function SignalShowcasePage() {
     data: { user },
   } = await supabase.auth.getUser();
   const signal = await loadOwnerSignal(supabase, user!.id);
-  if (!signal) redirect("/my-beacon/signal");
+  if (!signal) redirect("/my-beacon/beacon-profile");
 
   const initialLinks = parseLinks(signal.links);
 

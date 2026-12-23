@@ -123,8 +123,8 @@ export const GUIDE_PAGES: GuidePageDef[] = [
   },
   {
     key: "my-signal",
-    title: "My Signal Profile",
-    match: (p) => p === "/my-beacon/signal" || p.startsWith("/my-beacon/signal/"),
+    title: "My Beacon Profile",
+    match: (p) => p === "/my-beacon/beacon-profile" || p.startsWith("/my-beacon/beacon-profile/"),
   },
   { key: "dashboard", title: "My Beacon Dashboard", match: (p) => p === "/my-beacon" },
   { key: "about", title: "About", match: (p) => p === "/about" },

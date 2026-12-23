@@ -147,9 +147,9 @@ export default function PrivacyPage() {
               Content you post
             </h3>
             <p className="mt-2">
-              If you claim a Signal profile we store its handle, display name, avatar,
+              If you claim a Beacon Profile we store its handle, display name, avatar,
               and anything you post to it, including uploaded images (held in Supabase
-              Storage). A Signal profile is public: its contents can be read by anyone
+              Storage). A Beacon Profile is public: its contents can be read by anyone
               and indexed by search engines. We also store questions you send through
               the guide and contact forms, along with any name or email address you
               choose to include with them.
@@ -545,7 +545,7 @@ export default function PrivacyPage() {
                 when you ask us to delete the account.
               </li>
               <li>
-                Public Signal profile content: until you delete it or the account,
+                Public Beacon Profile content: until you delete it or the account,
                 allowing for backup copies to age out.
               </li>
               <li>
@@ -601,7 +601,7 @@ export default function PrivacyPage() {
                 theme, email opt-in) from your dashboard.
               </li>
               <li>Disconnect Sleeper sync by clearing your Sleeper username.</li>
-              <li>Delete your Signal profile and anything posted to it.</li>
+              <li>Delete your Beacon Profile and anything posted to it.</li>
               <li>Unsubscribe from the email digest using the link in any message it sends.</li>
               <li>
                 Request a copy of the personal data we hold about you, ask us to correct

@@ -47,11 +47,11 @@ export function BoardSoFar({
     return (
       <li
         key={id}
-        className={`flex flex-wrap items-center gap-2 border-b border-line-soft py-2 last:border-b-0 ${
+        className={`ss-row-edge flex flex-wrap items-center gap-2 border-b border-line-soft py-2 last:border-b-0 ${
           isClimbing
-            ? "border-l-[6px] border-l-lamp bg-wash pl-2"
+            ? "border-l-[6px] border-l-lamp bg-wash"
             : isOpponent
-              ? "border-l-[3px] border-l-line bg-wash pl-2"
+              ? "border-l-[3px] border-l-line bg-wash"
               : ""
         }`}
       >

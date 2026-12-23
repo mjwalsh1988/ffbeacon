@@ -75,7 +75,6 @@ export function MobileLeagueJobTabs({
     if (registered !== null) setLast({ leagueId, draftJob: registered });
   }, [leagueId, registered]);
   const draftJob = registered ?? (last?.leagueId === leagueId && last.draftJob);
-  // "recap" and "none" are the same bar: the Draft address is under League.
   const draft = draftJob ? "job" : "none";
   const currentJob = menuOpen ? null : jobForLeaguePath(pathname, searchParams, draft);
 
@@ -87,7 +86,16 @@ export function MobileLeagueJobTabs({
         const className = `${JOB_TAB} ${
           current ? "border-accent text-accent" : "border-transparent text-ink"
         }`;
-        const label = jobLinkLabel(job, guest);
+        // Seven targets share 360 px, so the bar shows "free" and screen
+        // readers hear "free account". The whole phrase wraps one line more.
+        const label =
+          jobLinkLabel(job, guest) === job.label ? (
+            job.label
+          ) : (
+            <span>
+              {job.label}, free<span className="sr-only"> account</span>
+            </span>
+          );
         if (href.split("?")[0] === pathname) {
           return (
             <a

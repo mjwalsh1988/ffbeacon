@@ -814,7 +814,7 @@ export default async function DynastyRookieDraftGuide({
                 On The Clock
               </Link>{" "}
               connects to a live Sleeper rookie draft, clears out everyone already taken and tells you who is worth
-              your pick. In a Sleeper league, the Team Blueprint in{" "}
+              your pick. In a Sleeper league, the Game Plan page in{" "}
               <Link href="/tools/league-pulse" className={LINK}>
                 League Pulse
               </Link>{" "}

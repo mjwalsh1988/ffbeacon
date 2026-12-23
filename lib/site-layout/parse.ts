@@ -168,12 +168,12 @@ const LIST_NAMES: Record<string, string> = {
   "menu.toolOrder": "Main menu tools",
   "toolsPage.toolOrder": "All tools page",
   "homepage.cards": "Homepage cards",
-  cockpit: "Cockpit switches",
-  "cockpit.memberHome": "Cockpit switches",
-  "cockpit.leagueJobs": "Cockpit switches",
-  "cockpit.draftTab": "Cockpit switches",
-  "cockpit.oneBuilder": "Cockpit switches",
-  "cockpit.attentionList": "Cockpit switches",
+  cockpit: "My Signal switches",
+  "cockpit.memberHome": "My Signal switches",
+  "cockpit.leagueJobs": "My Signal switches",
+  "cockpit.draftTab": "My Signal switches",
+  "cockpit.oneBuilder": "My Signal switches",
+  "cockpit.attentionList": "My Signal switches",
 };
 
 function listName(path: ReadonlyArray<PropertyKey>): string {

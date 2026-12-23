@@ -17,7 +17,7 @@ export function CockpitSaveHandle() {
         id={COCKPIT_SAVE_HEADING_ID}
         className="ss-display text-[28px] sm:text-[32px]"
       >
-        One step and your cockpit is ready
+        One step and your Signal is ready
       </h2>
       <div className="mt-6 max-w-xl">
         <CockpitSaveHandleForm />

@@ -1014,7 +1014,7 @@ function DesktopPublicList({
     <div className="ss-rule-section hidden md:block">
       <div
         aria-hidden="true"
-        className={`ss-label grid items-center gap-3 border-b border-line-soft py-3 font-semibold ${PUBLIC_GRID}`}
+        className={`ss-row-edge ss-label grid items-center gap-3 border-b border-line-soft py-3 font-semibold ${PUBLIC_GRID}`}
       >
         {/* An in-flow placeholder holding the logo track open. NOT sr-only:
             that compiles to position:absolute, which takes the element out
@@ -1042,7 +1042,7 @@ function DesktopPublicList({
           return (
             <li
               key={league.league_id}
-              className={`group grid items-center gap-3 hover:bg-wash focus-within:bg-wash ${PUBLIC_GRID}`}
+              className={`ss-row-edge group grid items-center gap-3 hover:bg-wash focus-within:bg-wash ${PUBLIC_GRID}`}
             >
               {/* col-span-4 + subgrid: the link is one grid item that borrows the
                   parent's first four tracks (logo, league, status, teams), so
@@ -1161,7 +1161,7 @@ function MobilePublicList({
     <div className="ss-rule-section md:hidden">
       <div
         aria-hidden="true"
-        className={`ss-label grid items-center gap-3 border-b border-line-soft py-3 font-semibold ${MOBILE_LOGO_GRID}`}
+        className={`ss-row-edge ss-label grid items-center gap-3 border-b border-line-soft py-3 font-semibold ${MOBILE_LOGO_GRID}`}
       >
         {/* An in-flow placeholder holding the logo track open. NOT sr-only:
             that compiles to position:absolute, which takes the element out
@@ -1186,7 +1186,7 @@ function MobilePublicList({
           return (
             <li
               key={league.league_id}
-              className={`group grid gap-x-3 hover:bg-wash focus-within:bg-wash ${MOBILE_LOGO_GRID}`}
+              className={`ss-row-edge group grid gap-x-3 hover:bg-wash focus-within:bg-wash ${MOBILE_LOGO_GRID}`}
             >
               {/* Column one of the row, spanning the name line and the standing
                   line under it, so it is centered against the pair rather than
@@ -1483,7 +1483,7 @@ function MobileDashboardCards({
         return (
           <li
             key={league.league_id}
-            className={`group grid gap-x-3 border-b border-line-soft hover:bg-wash focus-within:bg-wash ${MOBILE_LOGO_GRID}`}
+            className={`ss-row-edge group grid gap-x-3 border-b border-line-soft hover:bg-wash focus-within:bg-wash ${MOBILE_LOGO_GRID}`}
           >
             {/* Column one of the card, spanning the name line and the standing
                 line under it, so it is centered against the pair. */}

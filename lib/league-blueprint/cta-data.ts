@@ -26,7 +26,7 @@ export function ctaFigureFrom(
   if (typeof overall !== "number") return null;
   return {
     overall,
-    statusLabel: standing?.status?.label ?? standing?.rosterArchetype ?? "Blueprint ready",
+    statusLabel: standing?.status?.label ?? standing?.rosterArchetype ?? "Game Plan ready",
     generatedAt: row.generated_at,
   };
 }

@@ -107,11 +107,13 @@ describe("AttentionList", () => {
     expect(html).toMatch(/<li [^>]*tabindex="-1"/);
   });
 
-  it("never prefetches an item's page", () => {
+  it("opens an item's page with a page load, which prefetches nothing", () => {
     const html = renderToStaticMarkup(
       <AttentionList items={[linkItem("1")]} />,
     );
-    expect(html).toContain('data-prefetch="false"');
+    expect(html).toContain('href="/leagues/1/draft"');
+    // The next/link stand-in above marks its own anchors.
+    expect(html).not.toContain("data-prefetch");
   });
 
   it("says it is refreshing, not that there is nothing, right after a sync", () => {

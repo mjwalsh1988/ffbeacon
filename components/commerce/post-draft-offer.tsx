@@ -14,8 +14,7 @@
  * and the caller passes null, so nothing renders.
  */
 
-import Link from "next/link";
-import type { Route } from "next";
+import { LeagueOpenLink } from "@/components/league-open-link";
 import { ArrowRight, Check, PenLine } from "lucide-react";
 import { formatMoney } from "@/lib/commerce/constants";
 import type { OfferProduct, PublicOffer } from "@/lib/commerce/public-offer";
@@ -58,13 +57,13 @@ function TierRow({
         In your My Beacon portal {withinDays(product.turnaround_days)} of payment
       </p>
       {product.tagline && <p className="text-sm leading-relaxed text-ink-muted">{product.tagline}</p>}
-      <Link
-        href={href as Route}
+      <LeagueOpenLink
+        href={href}
         className={`ss-btn mt-auto w-full ${lead ? "ss-btn-violet" : ""}`}
       >
         Order the {product.name}
         <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
-      </Link>
+      </LeagueOpenLink>
     </li>
   );
 }
@@ -109,7 +108,7 @@ export function PostDraftOffer({
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-muted sm:text-base">
           {booked
             ? offer.fullyBookedMessage
-            : `The grade above is the math. We go through the team you just built, your league's own values and its Team Blueprint, then write you a plain-English plan: where you stand out of the gate, who to move while his price is high, who to hold, and the trades worth offering before week one. From ${formatMoney(cheapest.price_cents)}, written by hand.`}
+            : `The grade above is the math. We go through the team you just built, your league's own values and its Game Plan, then write you a plain-English plan: where you stand out of the gate, who to move while his price is high, who to hold, and the trades worth offering before week one. From ${formatMoney(cheapest.price_cents)}, written by hand.`}
         </p>
 
         {!booked && (

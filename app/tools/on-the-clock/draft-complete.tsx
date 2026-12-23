@@ -35,7 +35,7 @@
  */
 
 import type { ReactNode } from "react";
-import Link from "next/link";
+import { LeagueOpenLink } from "@/components/league-open-link";
 import {
   Activity,
   ArrowLeftRight,
@@ -101,6 +101,8 @@ export interface DraftCompleteProps {
    * before the flag existed.
    */
   enginesLoading?: boolean;
+  /** True once loading is over and no team in the room could be graded. */
+  gradesUnavailable?: boolean;
   /**
    * The Personal Team Review, offered between the look-back and the League
    * Pulse handoff. Null when the store is closed or the placement is off, and
@@ -296,6 +298,7 @@ export function DraftComplete({
   onGoToView,
   changedSinceDraft,
   enginesLoading = false,
+  gradesUnavailable = false,
   reviewOffer = null,
   myRosterId = null,
   linkUsername = null,
@@ -423,6 +426,11 @@ export function DraftComplete({
               {leagueName}, {season}, {teamCount} teams. There is nobody left to
               pick, so here is how it went.
             </p>
+            {gradesUnavailable ? (
+              <p className="mt-2 text-base leading-relaxed text-ink">
+                Grades are not available for this draft.
+              </p>
+            ) : null}
           </div>
 
           {myGrade ? (
@@ -502,7 +510,7 @@ export function DraftComplete({
               key={view}
               type="button"
               onClick={() => onGoToView(view)}
-              className="group flex min-h-11 items-center gap-3 border-t border-line-soft py-3.5 text-left hover:bg-wash"
+              className="ss-row-edge group flex min-h-11 items-center gap-3 border-t border-line-soft py-3.5 text-left hover:bg-wash"
             >
               <span
                 aria-hidden="true"
@@ -595,17 +603,17 @@ export function DraftComplete({
           ) : null}
 
           <div className="mt-8 flex flex-col gap-3 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
-            <Link
+            <LeagueOpenLink
               href={myTeamHref ?? leagueHref ?? "/tools/league-pulse"}
               className="ss-btn ss-btn-violet"
             >
               {myTeamHref
-                ? "Go to my team"
+                ? "Go to My Game Plan"
                 : leagueHref
                   ? `Open ${leagueName} in League Pulse`
                   : "Find your league in League Pulse"}
               <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
-            </Link>
+            </LeagueOpenLink>
             <p className="text-sm leading-relaxed text-ink-subtle sm:max-w-xs sm:text-right">
               {myTeamHref || leagueHref
                 ? "Opens straight to this league. Nothing to set up."

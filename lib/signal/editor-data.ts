@@ -1,5 +1,5 @@
 /**
- * Shared server-side data loaders for the My Signal editor sub-pages and hub.
+ * Shared server-side data loaders for the Beacon Profile editor sub-pages and hub.
  * Keeps the owner-signal select in one place (so a column rename is one edit)
  * and centralizes the "which setup steps has the owner completed" logic that
  * drives both the wizard checklist and the card hub.

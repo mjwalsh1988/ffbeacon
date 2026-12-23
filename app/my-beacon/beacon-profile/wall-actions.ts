@@ -196,7 +196,7 @@ export async function createPost(
     }
   }
 
-  revalidatePath("/my-beacon/signal");
+  revalidatePath("/my-beacon/beacon-profile");
   await revalidateProfileCaches(supabase, owner.userId);
   return { ok: true };
 }
@@ -229,7 +229,7 @@ export async function updatePost(
   if (error) return { ok: false, error: mapPostError(error) };
   if (!data) return { ok: false, error: "Could not find that post." };
 
-  revalidatePath("/my-beacon/signal");
+  revalidatePath("/my-beacon/beacon-profile");
   await revalidateProfileCaches(supabase, owner.userId);
   return { ok: true };
 }
@@ -253,7 +253,7 @@ export async function deletePost(postId: string): Promise<ActionResult> {
   if (error) return { ok: false, error: "Could not delete that post. Please try again." };
   if (!data) return { ok: false, error: "Could not find that post." };
 
-  revalidatePath("/my-beacon/signal");
+  revalidatePath("/my-beacon/beacon-profile");
   await revalidateProfileCaches(supabase, owner.userId);
   return { ok: true };
 }
@@ -280,7 +280,7 @@ export async function setPostPinned(
   if (error) return { ok: false, error: "Could not update that post. Please try again." };
   if (!data) return { ok: false, error: "Could not find that post." };
 
-  revalidatePath("/my-beacon/signal");
+  revalidatePath("/my-beacon/beacon-profile");
   await revalidateProfileCaches(supabase, owner.userId);
   return { ok: true };
 }

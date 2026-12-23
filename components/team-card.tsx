@@ -441,12 +441,12 @@ export function TeamCard({
             <Link
               href={leagueHref(
                 sleeperLeagueId,
-                `/blueprint?roster=${sleeperRosterId}`,
+                `/game-plan?roster=${sleeperRosterId}`,
                 linkUsername,
               )}
               className="ss-btn ss-btn-outline ss-btn-sm"
             >
-              Open blueprint<span className="sr-only"> for {teamName}</span>
+              Open Game Plan<span className="sr-only"> for {teamName}</span>
             </Link>
           </span>
         </div>

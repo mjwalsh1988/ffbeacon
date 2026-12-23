@@ -38,14 +38,14 @@ describe("leagueRailRows with the switch on", () => {
     const rows = leagueRailRows({ sleeperLeagueId: "55", viewer: null, jobs: true, guest: false });
     expect(rows.map((r) => r.id)).toEqual(LEAGUE_JOBS.map((j) => `league-job-${j.id}`));
     expect(rows.map((r) => r.label)).toEqual([
+      "League",
       "This week",
       "Waivers",
       "Trade Builder",
-      "League",
-      "My team",
+      "My Game Plan",
     ]);
-    expect(rows[2].href).toBe("/leagues/55/trade-ideas");
-    expect(rows[3].href).toBe("/leagues/55?tab=overview");
+    expect(rows[3].href).toBe("/leagues/55/trade-ideas");
+    expect(rows[0].href).toBe("/leagues/55?tab=overview");
   });
 
   it("says free account to a guest on a locked job", () => {

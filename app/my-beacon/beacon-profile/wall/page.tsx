@@ -8,7 +8,7 @@ import { SignalEditorShell } from "@/components/signal/signal-editor-shell";
 import { WallComposer } from "../wall-composer";
 import { WallManager } from "../wall-manager";
 
-export const metadata: Metadata = { title: "Wall | My Signal" };
+export const metadata: Metadata = { title: "Wall | My Beacon Profile" };
 
 const BUCKET = "signal-media";
 
@@ -21,7 +21,7 @@ export default async function SignalWallPage() {
     data: { user },
   } = await supabase.auth.getUser();
   const signal = await loadOwnerSignal(supabase, user!.id);
-  if (!signal) redirect("/my-beacon/signal");
+  if (!signal) redirect("/my-beacon/beacon-profile");
 
   const publicUrlFor = (path: string | null) =>
     path ? supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl : null;

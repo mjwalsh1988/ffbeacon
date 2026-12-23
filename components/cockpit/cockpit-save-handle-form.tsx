@@ -15,7 +15,7 @@ export function CockpitSaveHandleForm() {
   return (
     <SaveHandleForm
       label="Your Sleeper username"
-      submitLabel="Save and open my cockpit"
+      submitLabel="Save and open my Signal"
       onSaved={onSaved ?? undefined}
     />
   );

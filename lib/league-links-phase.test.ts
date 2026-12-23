@@ -18,10 +18,10 @@ describe("leagueRowHref", () => {
 
   it.each([
     ["pre_draft", {}, "overview"],
-    ["in_season", { leg: 7 }, "matchups"],
-    ["in_season", { leg: 0 }, "blueprint"],
-    ["post_season", { leg: 15 }, "matchups"],
-    ["complete", { type: 2 }, "trade-ideas"],
+    ["in_season", { leg: 7 }, "overview"],
+    ["in_season", { leg: 0 }, "overview"],
+    ["post_season", { leg: 15 }, "overview"],
+    ["complete", { type: 2 }, "overview"],
     ["complete", { type: 0 }, "overview"],
   ] as const)("goes to the phase section for %s %j", (status, settings, section) => {
     expect(leagueRowHref({ ...base, status, settings }, "beacon", true)).toBe(
@@ -46,11 +46,31 @@ describe("leagueSwitchHref", () => {
     );
   });
 
+  it("opens a league waiting to draft on Draft, as the home list does", () => {
+    const waiting = { ...entry, status: "pre_draft", draftId: "9" };
+    expect(leagueSwitchHref(waiting, null, true, "job")).toBe("/leagues/2/draft");
+    expect(leagueSwitchHref({ ...waiting, status: "drafting" }, null, true, "job")).toBe(
+      "/leagues/2/draft",
+    );
+    const overview = leagueSectionHref("2", "overview", null);
+    expect(leagueSwitchHref(waiting, null, true, "none")).toBe(overview);
+    expect(leagueSwitchHref({ ...waiting, draftId: null }, null, true, "job")).toBe(overview);
+    expect(leagueSwitchHref({ ...waiting, status: "in_season" }, null, true, "job")).toBe(
+      overview,
+    );
+  });
+
+  it("carries the handle of a ?username= reader to the default section", () => {
+    expect(leagueSwitchHref(entry, "beacon", true)).toBe(
+      leagueSectionHref("2", "overview", "beacon"),
+    );
+  });
+
   it("goes to the phase section when phaseLinks is true", () => {
-    expect(leagueSwitchHref(entry, null, true)).toBe(leagueSectionHref("2", "matchups", null));
+    expect(leagueSwitchHref(entry, null, true)).toBe(leagueSectionHref("2", "overview", null));
     expect(
       leagueSwitchHref({ ...entry, status: "complete" }, null, true),
-    ).toBe(leagueSectionHref("2", "trade-ideas", null));
+    ).toBe(leagueSectionHref("2", "overview", null));
   });
 });
 

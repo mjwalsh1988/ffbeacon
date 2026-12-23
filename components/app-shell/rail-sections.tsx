@@ -29,6 +29,7 @@ import {
   type ReactNode,
 } from "react";
 import type { NavNode } from "@/lib/nav-types";
+import { useHydrated } from "./use-hydrated";
 
 /** Which row inside a contributed section is the current page. */
 export type RailActive = { sectionId: string; childId: string | null } | null;
@@ -117,18 +118,32 @@ export function mergeRailSections(extra: NavNode[], sections: NavNode[]): NavNod
   return [...extra, ...sections.filter((section) => !contributed.has(section.id))];
 }
 
+/** What the server renders from: no route has registered anything there. */
+const NOTHING_REGISTERED = { extra: [] as NavNode[], openId: null, active: null, declined: false };
+
+/** The state a reader of the context may render from. */
+export function visibleRailSections(
+  state: RailSectionsState,
+  hydrated: boolean,
+): RailSectionsState {
+  return hydrated ? state : { ...state, ...NOTHING_REGISTERED };
+}
+
+/**
+ * The registrations, empty until the calling component has hydrated. The page
+ * registers its sections from an effect, and the sub menu, the masthead and the
+ * phone bar can hydrate after that. Rendering the sections then would not match
+ * the server's HTML (React error 418).
+ */
 export function useRailSections(): RailSectionsState {
-  return (
-    useContext(RailSectionsContext) ?? {
-      extra: [],
-      openId: null,
-      active: null,
-      declined: false,
-      register: () => {},
-      decline: () => {},
-      clear: () => {},
-    }
-  );
+  const hydrated = useHydrated();
+  const state = useContext(RailSectionsContext) ?? {
+    ...NOTHING_REGISTERED,
+    register: () => {},
+    decline: () => {},
+    clear: () => {},
+  };
+  return visibleRailSections(state, hydrated);
 }
 
 /**

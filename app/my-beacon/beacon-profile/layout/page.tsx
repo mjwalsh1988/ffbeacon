@@ -19,7 +19,7 @@ import {
   seedBlocksFromProfile,
 } from "@/lib/signal/blocks";
 
-export const metadata: Metadata = { title: "Layout | My Signal" };
+export const metadata: Metadata = { title: "Layout | My Beacon Profile" };
 
 /** True when the link list contains at least one https web link, mirroring the
  * public resolver (which drops non-https rows). Drives the layout seed. */
@@ -43,7 +43,7 @@ export default async function SignalLayoutPage() {
     data: { user },
   } = await supabase.auth.getUser();
   const signal = await loadOwnerSignal(supabase, user!.id);
-  if (!signal) redirect("/my-beacon/signal");
+  if (!signal) redirect("/my-beacon/beacon-profile");
 
   // Profile-visible boards, in profile order, for the board-block picker.
   const { data: boardRows } = await supabase

@@ -632,10 +632,10 @@ export function SiteLayoutManager({
 
       <section aria-labelledby="layout-blueprint-strip" className="border-t border-line pt-6">
         <h2 id="layout-blueprint-strip" className="text-sm font-semibold tracking-tight text-ink">
-          Homepage Team Blueprint strip
+          Homepage Game Plan strip
         </h2>
         <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-          The short strip under the homepage hero that points to the Team Blueprint in League Pulse. Turn it off to
+          The short strip under the homepage hero that points to Game Plan in League Pulse. Turn it off to
           retire it without a deploy.
         </p>
         <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium text-ink">
@@ -653,10 +653,10 @@ export function SiteLayoutManager({
 
       <section aria-labelledby="layout-cockpit" className="border-t border-line pt-6">
         <h2 id="layout-cockpit" className="text-sm font-semibold tracking-tight text-ink">
-          Cockpit switches
+          My Signal switches
         </h2>
         <p className="mt-1 max-w-2xl text-xs leading-relaxed text-ink-muted">
-          Each part of the cockpit stays off until its box is checked here. Unchecking a box puts the site back
+          Each part of My Signal stays off until its box is checked here. Unchecking a box puts the site back
           the way it was. Nothing changes until Save layout is pressed.
         </p>
         {COCKPIT_SWITCH_KEYS.map((key) => {
@@ -765,7 +765,7 @@ export function SiteLayoutManager({
               }));
               setStatus(null);
               announce(
-                "The shipped layout is loaded. The cockpit switches are unchanged. Press Save layout to apply it.",
+                "The shipped layout is loaded. The My Signal switches are unchanged. Press Save layout to apply it.",
               );
             }}
             className={buttonCls}

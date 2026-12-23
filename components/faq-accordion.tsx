@@ -27,7 +27,7 @@ export function FaqAccordion({ items }: { items: FaqAccordionItem[] }) {
     <div className="border-t border-line-soft">
       {items.map((item, index) => (
         <details key={item.question} className="group border-b border-line-soft">
-          <summary className="flex min-h-14 cursor-pointer list-none items-center gap-4 py-3 hover:bg-wash [&::-webkit-details-marker]:hidden">
+          <summary className="ss-row-edge flex min-h-14 cursor-pointer list-none items-center gap-4 py-3 hover:bg-wash [&::-webkit-details-marker]:hidden">
             <span
               aria-hidden="true"
               className="ss-display min-w-[44px] text-[34px] text-accent"

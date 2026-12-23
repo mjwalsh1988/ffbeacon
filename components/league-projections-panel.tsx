@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import { LeagueOpenLink } from "@/components/league-open-link";
 import { Medal, Sparkles, TrendingDown, Trophy } from "lucide-react";
 import { SidePanel } from "@/components/side-panel";
 import { leagueOpenHref } from "@/lib/league-links";
@@ -225,10 +225,10 @@ function LeagueRow({
 
   return (
     <li>
-      <Link
+      <LeagueOpenLink
         href={href}
-        aria-label={`${ordinal(projectedSeed)} of ${rankedTeamCount} in ${league.leagueName}${league.statusLabel ? `, ${league.statusLabel}` : ""}. Open this league.`}
-        className="flex items-center gap-2.5 border-b border-line py-3 hover:bg-wash sm:gap-3"
+        ariaLabel={`${ordinal(projectedSeed)} of ${rankedTeamCount} in ${league.leagueName}${league.statusLabel ? `, ${league.statusLabel}` : ""}. Open this league.`}
+        className="flex items-center gap-2.5 ss-row-edge border-b border-line py-3 hover:bg-wash sm:gap-3"
       >
         <LeagueLogo
           avatarId={league.avatar}
@@ -253,7 +253,7 @@ function LeagueRow({
             {league.statusLabel ? `, ${league.statusLabel}` : ""}
           </span>
         </span>
-      </Link>
+      </LeagueOpenLink>
     </li>
   );
 }

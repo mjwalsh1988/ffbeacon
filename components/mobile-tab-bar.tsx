@@ -8,12 +8,14 @@
  * (components/app-shell/app-mobile-nav.tsx) and gets focus back when it closes.
  *
  * It also renders a spacer of the same height at the end of the page, so the
- * footer is never covered. The section switcher that pages carry
- * (components/mobile-nav-dock.tsx) is a different control and is unchanged in
- * purpose.
+ * footer is never covered. The height is measured from the bar (and published
+ * as --tab-bar-h for the scroll padding in app/globals.css), so a label that
+ * wraps to another line cannot hide content; the classes are the server value.
+ * The section switcher that pages carry (components/mobile-nav-dock.tsx) is a
+ * different control and is unchanged in purpose.
  *
  * The Home tab can be given another label through `homeLabel` (CK-T134): a
- * signed-in reader with the member home on gets "My cockpit". The bar itself
+ * signed-in reader with the member home on gets "My Signal". The bar itself
  * knows nothing about the reader. The root layout mounts it through
  * components/mobile-tab-bar-slot.tsx inside Suspense, with this bar and its
  * default label as the fallback, so the first paint never waits on a session
@@ -29,6 +31,7 @@
 import Link from "next/link";
 import type { Route } from "next";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { useMobileNav } from "@/components/app-shell/sidebar-state";
 import { HOME_NAV_LABEL } from "@/lib/cockpit/home-label";
 import { jobForLeaguePath } from "@/components/league-shell/jobs";
@@ -76,6 +79,27 @@ export function MobileTabBar({
   const pathname = usePathname() ?? "/";
   const { mobileOpen, setMobileOpen, menuTriggerRef } = useMobileNav();
   const jobMode = leagueJobs && jobForLeaguePath(pathname, null) !== null;
+  const navRef = useRef<HTMLElement>(null);
+  const [barHeight, setBarHeight] = useState(0);
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav || typeof ResizeObserver === "undefined") return;
+    const root = document.documentElement;
+    const measure = () => {
+      // Zero from lg up, where the bar is not displayed.
+      const height = nav.offsetHeight;
+      setBarHeight(height);
+      if (height > 0) root.style.setProperty("--tab-bar-h", `${height + 2}px`);
+      else root.style.removeProperty("--tab-bar-h");
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(nav);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--tab-bar-h");
+    };
+  }, []);
   // The job bar can grow for a guest's longer labels, so its spacer does too.
   const spacer = jobMode && guest
     ? "h-[calc(72px+3px+env(safe-area-inset-bottom))]"
@@ -83,8 +107,13 @@ export function MobileTabBar({
 
   return (
     <div className="lg:hidden">
-      <div aria-hidden="true" className={spacer} />
+      <div
+        aria-hidden="true"
+        className={spacer}
+        style={barHeight > 0 ? { height: barHeight + 2 } : undefined}
+      />
       <nav
+        ref={navRef}
         aria-label={jobMode ? "League jobs" : "Main tabs"}
         className="fixed inset-x-0 bottom-0 z-40 flex border-t border-line bg-ground pb-[env(safe-area-inset-bottom)]"
       >

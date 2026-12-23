@@ -31,7 +31,7 @@ export default async function SiteLayoutAdminPage() {
       <p className="mt-4 max-w-2xl text-sm leading-relaxed text-ink-muted">
         The order of the main menu and its Tools submenu, the order of the all tools page,
         and the homepage tool cards: their order, how wide each one is, which tag it
-        carries and whether its border is highlighted. The cockpit switches are here
+        carries and whether its border is highlighted. The My Signal switches are here
         too. Nothing changes on the site until
         you press Save layout at the bottom of this page. After a save, every page shows
         the new layout the next time it loads.

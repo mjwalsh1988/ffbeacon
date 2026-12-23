@@ -226,7 +226,7 @@ export async function WarRailSummary({
         </svg>
       </div>
 
-      <table className="mt-4 w-full border-collapse text-xs">
+      <table className="ss-edge mt-4 w-full border-collapse text-xs">
         <caption className="sr-only">
           The best player at each position, in matchups over replacement, and how many of that
           position this league starts. Ordered by what the best one is worth.

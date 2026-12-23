@@ -7,6 +7,7 @@ import {
   ROOM_VIEWS,
   embeddedViewLabel,
   parseRoomView,
+  RESULTS_VIEW_LABEL,
   type ViewId,
 } from "@/app/tools/on-the-clock/room-views";
 import type { LeagueCard } from "@/lib/on-the-clock/types";
@@ -29,8 +30,14 @@ type RoomProps = Omit<
 export function DraftRoom({
   backHref,
   league,
+  finished = false,
   ...roomProps
-}: RoomProps & { backHref: string; league: LeagueCard }) {
+}: RoomProps & {
+  backHref: string;
+  league: LeagueCard;
+  /** The draft is over, so the first view is the results. */
+  finished?: boolean;
+}) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const view = parseRoomView(searchParams.get("view"));
@@ -62,7 +69,7 @@ export function DraftRoom({
                 className="ss-seg"
                 onClick={(event) => onViewClick(event, item.id)}
               >
-                {embeddedViewLabel(item.id)}
+                {finished && item.id === "pick" ? RESULTS_VIEW_LABEL : embeddedViewLabel(item.id)}
               </a>
             </li>
           ))}

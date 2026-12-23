@@ -252,11 +252,11 @@ export const COCKPIT_SWITCH_LABELS: Record<CockpitSwitchKey, { label: string; no
   },
   leagueJobs: {
     label: "League jobs",
-    note: "A league's sections are grouped under This week, Waivers, Trade Builder, League and My team.",
+    note: "A league's sections are grouped under League, This week, Waivers, Trade Builder and My Game Plan.",
   },
   draftTab: {
     label: "Draft tab",
-    note: "A league that is waiting to draft or drafting shows a Draft job that opens the draft room. It has no menu link while League jobs is off.",
+    note: "Every league shows a Draft job that opens the draft room, all year. It has no menu link while League jobs is off.",
   },
   oneBuilder: {
     label: "One trade builder",

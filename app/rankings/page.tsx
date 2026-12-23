@@ -211,7 +211,7 @@ function FormatDirectory({
           <li className="border-b border-line-soft">
             <Link
               href="/rankings/idp"
-              className="flex min-h-11 items-center justify-between gap-4 py-3 text-base text-ink hover:bg-wash"
+              className="ss-row-edge flex min-h-11 items-center justify-between gap-4 py-3 text-base text-ink hover:bg-wash"
             >
               <span>
                 <span className="block font-bold">IDP rankings</span>
@@ -256,7 +256,7 @@ function FormatGroup({
             <Link
               href={`/rankings/${format.slug}${linkQuery}`}
               aria-current={format.slug === currentSlug ? "true" : undefined}
-              className="flex min-h-11 items-center justify-between gap-4 py-3 text-base text-ink hover:bg-wash"
+              className="ss-row-edge flex min-h-11 items-center justify-between gap-4 py-3 text-base text-ink hover:bg-wash"
             >
               <span className="font-bold">
                 {formatPhrase(format)} rankings

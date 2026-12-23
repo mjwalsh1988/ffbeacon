@@ -26,7 +26,7 @@ import type { LeagueTabId } from "@/components/league-shell/nav-items";
  * member of the league.
  */
 export type LockedLeaguePageId =
-  | "blueprint"
+  | "game-plan"
   | "decisions"
   | "draft"
   | "leaderboards"
@@ -55,13 +55,13 @@ export type LockedLeaguePage = {
 };
 
 const PAGES: Record<Exclude<LockedLeaguePageId, "matchup">, LockedLeaguePage> = {
-  blueprint: {
-    id: "blueprint",
+  "game-plan": {
+    id: "game-plan",
     tab: "blueprint",
-    label: "Team Blueprint",
+    label: "Game Plan",
     summary: "A plan for one team: where it stands, what it needs and which moves get it there.",
     highlights: ["A one-page report card for one team, with its grade", "Where the roster stands and what it needs", "Moves that would help the team"],
-    path: "/blueprint",
+    path: "/game-plan",
   },
   decisions: {
     id: "decisions",
@@ -175,9 +175,14 @@ export function lockedMatchupPage(week: string, rosterId: string): LockedLeagueP
   };
 }
 
+/** The directory a section lives in. Only Game Plan differs from its id. */
+export function leagueRouteSegment(tabId: string): string {
+  return tabId === "blueprint" ? "game-plan" : tabId;
+}
+
 /** The directory names under app/leagues/[league_id] that are locked. */
 export const LOCKED_LEAGUE_ROUTES: readonly string[] = [
-  "blueprint",
+  "game-plan",
   "decisions",
   "draft",
   "leaderboards",

@@ -577,7 +577,7 @@ function Syllabus() {
           <li key={l.href}>
             <a
               href={l.href}
-              className="flex min-h-11 items-start gap-3 border-t border-line pt-3 transition-colors hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="ss-row-edge flex min-h-11 items-start gap-3 border-t border-line pt-3 transition-colors hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <span
                 aria-hidden="true"

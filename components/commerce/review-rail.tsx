@@ -51,7 +51,7 @@ export function ReviewRail({
       <p className="mt-2 text-sm leading-relaxed text-ink-muted">
         {booked
           ? settings.storefront.fullyBookedMessage
-          : "We read the roster, the league's own numbers and this Blueprint, then write you the moves to make and who to call."}
+          : "We read the roster, the league's own numbers and this Game Plan, then write you the moves to make and who to call."}
       </p>
 
       {!booked && (
@@ -63,7 +63,7 @@ export function ReviewRail({
                 <li key={product.slug}>
                   <Link
                     href={reviewHref({ sleeperLeagueId, rosterId, tier: tierOf(product), linkUsername }) as Route}
-                    className={`flex min-h-14 items-center justify-between gap-3 border-b border-line-soft py-3 hover:bg-wash ${
+                    className={`ss-row-edge flex min-h-14 items-center justify-between gap-3 border-b border-line-soft py-3 hover:bg-wash ${
                       lead ? "border-t border-line" : ""
                     }`}
                   >

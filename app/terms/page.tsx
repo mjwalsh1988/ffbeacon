@@ -247,7 +247,7 @@ export default function TermsPage() {
               5. Your content
             </h2>
             <p className="mt-3">
-              Some parts of the Service let you post: a Signal profile and its handle,
+              Some parts of the Service let you post: a Beacon Profile and its handle,
               posts and images on it, questions submitted through the guide and contact
               forms, and votes and feedback inside the games. You keep ownership of
               everything you post.
@@ -262,7 +262,7 @@ export default function TermsPage() {
               anything you post.
             </p>
             <p className="mt-3">
-              A Signal profile is <strong className="text-ink">public</strong>. Its
+              A Beacon Profile is <strong className="text-ink">public</strong>. Its
               handle, display name, avatar, and posts can be read by anyone, indexed by
               search engines, and quoted elsewhere. Do not put anything on one that you
               would not want a stranger to read.
@@ -516,7 +516,7 @@ export default function TermsPage() {
               Terms, or where we reasonably need to in order to protect the Service or
               other users. You may stop using the Service and request account deletion
               at any time by emailing {CONTACT}; deletion removes your preferences,
-              your Signal profile, and your voting history. Public Sleeper league data
+              your Beacon Profile, and your voting history. Public Sleeper league data
               synced for a league persists for the other members of that league. Sections{" "}
               <a href="#your-content" className={LINK}>
                 5

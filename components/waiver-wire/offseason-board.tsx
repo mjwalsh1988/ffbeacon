@@ -186,7 +186,7 @@ function PickupTable({
           <th scope="col" className="!text-right">
             Points
           </th>
-          <th scope="col" className="!pr-0 !text-right">
+          <th scope="col" className="!text-right">
             Leagues and cost
           </th>
         </tr>
@@ -225,7 +225,7 @@ function PickupTable({
                 </span>
                 <Bar fraction={top > 0 ? p.scored / top : 0} className="mt-1.5" />
               </td>
-              <td className="!pr-0 !text-right">
+              <td className="!text-right">
                 <span className="ss-fig block text-sm font-semibold text-ink">
                   {p.leagues} of {leagues}
                 </span>

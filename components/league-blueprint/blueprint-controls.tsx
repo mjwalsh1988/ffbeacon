@@ -40,12 +40,12 @@ export function BlueprintControls({
   const goTeam = (target: number) => {
     const team = teams.find((t) => t.sleeperRosterId === target);
     load(
-      leagueViewHref(sleeperLeagueId, "/blueprint", linkUsername, window.location.search, {
+      leagueViewHref(sleeperLeagueId, "/game-plan", linkUsername, window.location.search, {
         roster: String(target),
       }),
       "blueprint-team-show",
       target,
-      `Loading the blueprint for ${team ? team.teamName : "the selected team"}.`,
+      `Loading the Game Plan for ${team ? team.teamName : "the selected team"}.`,
     );
   };
 

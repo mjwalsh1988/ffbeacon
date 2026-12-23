@@ -26,9 +26,9 @@ function home(isAuthenticated: boolean, memberHome: boolean) {
 }
 
 describe("buildNavTree home entry (CK-T134)", () => {
-  it("reads My cockpit for a signed-in viewer with the member home on", () => {
+  it("reads My Signal for a signed-in viewer with the member home on", () => {
     const node = home(true, true);
-    expect(node.label).toBe("My cockpit");
+    expect(node.label).toBe("My Signal");
     expect(node.id).toBe("home");
     expect(node.href).toBe("/");
   });
@@ -43,7 +43,7 @@ describe("buildNavTree home entry (CK-T134)", () => {
     const relabeled = home(true, true);
     const plain = home(false, false);
     expect(relabeled).not.toBe(plain);
-    expect(relabeled.label).toBe("My cockpit");
+    expect(relabeled.label).toBe("My Signal");
     // Asked again after a relabel, a guest still gets Home.
     expect(plain.label).toBe("Home");
     expect(home(false, true).label).toBe("Home");

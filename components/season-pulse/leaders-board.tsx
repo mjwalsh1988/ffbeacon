@@ -435,7 +435,7 @@ export function LeadersBoard({
                   <th scope="col" className="!pr-2">
                     Rank
                   </th>
-                  <th scope="col" className="sticky left-0 z-10 bg-ground">
+                  <th scope="col" className="sticky left-0 z-10 bg-ground !pl-2">
                     Player
                   </th>
                   {weekNumbers.map((week) => (
@@ -469,7 +469,7 @@ export function LeadersBoard({
                     </td>
                     <th
                       scope="row"
-                      className="sticky left-0 z-10 max-w-[9.5rem] bg-ground !py-0.5 font-normal sm:max-w-none"
+                      className="sticky left-0 z-10 max-w-[9.5rem] bg-ground !py-0.5 font-normal !pl-2 sm:max-w-none"
                     >
                       <PlayerName slug={r.slug} name={r.name} />
                     </th>

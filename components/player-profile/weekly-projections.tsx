@@ -183,7 +183,7 @@ export function WeeklyProjections({
                   aria-label={`Week ${c.week}${
                     c.opponent ? ` versus ${c.opponent}` : ""
                   }, ${fmtPts(c.points)} projected ${scoringLabel} points. Open the full projection.`}
-                  className="group flex min-h-[44px] w-full flex-col border-t border-line-soft py-3 text-left hover:bg-wash"
+                  className="ss-row-edge group flex min-h-[44px] w-full flex-col border-t border-line-soft py-3 text-left hover:bg-wash"
                 >
                   <span className="flex items-center justify-between gap-1">
                     <span className="ss-label font-bold text-ink-subtle">

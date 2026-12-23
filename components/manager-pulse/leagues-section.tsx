@@ -21,7 +21,7 @@
  * once, up front, rather than leaving every blank to be guessed at.
  */
 
-import Link from "next/link";
+import { LeagueOpenLink } from "@/components/league-open-link";
 import { ArrowUpRight, Crown, Medal, Trophy } from "lucide-react";
 import { SectionFrame } from "./section-frame";
 import { LeagueLogo } from "@/components/league-logo";
@@ -213,13 +213,13 @@ function LeagueCard({ row }: { row: ManagerLeagueRow }) {
           <LeagueLogo avatarId={row.avatar} name={row.leagueName} size={32} />
           <div className="min-w-0">
             {row.hasLeaguePulseLink ? (
-              <Link
+              <LeagueOpenLink
                 href={leaguePath(row.sleeperLeagueId)}
                 className="inline-flex min-h-11 items-center gap-1 text-left text-sm font-semibold text-ink transition-colors hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 <span className="line-clamp-2">{nameText}</span>
                 <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-              </Link>
+              </LeagueOpenLink>
             ) : (
               <p className="line-clamp-2 text-sm font-semibold text-ink">{nameText}</p>
             )}
@@ -278,7 +278,7 @@ function LeagueCard({ row }: { row: ManagerLeagueRow }) {
  */
 function LeaguesTable({ rows, isSample }: { rows: ManagerLeagueRow[]; isSample?: boolean }) {
   return (
-    <table className="w-full text-left text-sm">
+    <table className="ss-edge w-full text-left text-sm">
       <caption className="mb-2 text-left text-xs leading-relaxed text-ink-subtle">
         {isSample && "Sample data. Every league and number below is invented, not a real manager. "}
         Every league-season counted in this report, most recent first. Finish is known only for the
@@ -334,12 +334,12 @@ function LeaguesTable({ rows, isSample }: { rows: ManagerLeagueRow[]; isSample?:
                   <LeagueLogo avatarId={row.avatar} name={row.leagueName} size={32} />
                   <div className="min-w-0">
                     {row.hasLeaguePulseLink ? (
-                      <Link
+                      <LeagueOpenLink
                         href={leaguePath(row.sleeperLeagueId)}
                         className="inline-flex min-h-11 items-center text-left font-medium text-ink transition-colors hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                       >
                         {nameText}
-                      </Link>
+                      </LeagueOpenLink>
                     ) : (
                       <span className="block font-medium text-ink">{nameText}</span>
                     )}

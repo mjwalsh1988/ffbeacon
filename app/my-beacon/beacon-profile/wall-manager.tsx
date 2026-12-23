@@ -28,7 +28,7 @@ const dateFmt = new Intl.DateTimeFormat("en-US", {
 });
 
 /**
- * Owner-facing list of the owner's own Wall posts, in the My Signal editor. Each
+ * Owner-facing list of the owner's own Wall posts, in the Beacon Profile editor. Each
  * post can be pinned/unpinned, edited inline, or deleted. Posts hidden by a
  * moderator are shown with their reason and cannot be edited or pinned (the owner
  * can still delete them). All mutations call the owner-only server actions and

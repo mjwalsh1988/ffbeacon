@@ -90,7 +90,7 @@ describe("the subject line", () => {
     expect(orderSubjectLabel(TEAM)).toBe("Team");
     expect(orderSubjectDetail(TEAM)).toBe("Night Owls in The League, 2026");
     expect(productKindName({ context: TEAM })).toBe("Personal Team Review");
-    expect(reorderPlace(TEAM)).toBe("your Blueprint");
+    expect(reorderPlace(TEAM)).toBe("your Game Plan");
   });
 
   it("names the trade for a trade review, from the stored summary", () => {

@@ -18,7 +18,7 @@ import {
   unmount,
 } from "@/app/tools/trade-calculator/characterization-harness";
 import { trackEvent } from "@/lib/analytics";
-import { fetchDraft, fetchLeagues } from "@/lib/on-the-clock/client";
+import { fetchDraft, fetchLeagues, fetchSnapshot } from "@/lib/on-the-clock/client";
 import { DEFAULT_ON_THE_CLOCK_SETTINGS } from "@/lib/on-the-clock/default-settings";
 import { MOCK_DRAFT_CACHE, MOCK_LEAGUES } from "./fixtures";
 import { OnTheClockClient } from "./on-the-clock-client";
@@ -758,7 +758,7 @@ describe("a room opened straight into one league", () => {
     failDraft();
     await mount(element(EMBEDDED));
     await tick(50);
-    expect(byRole("alert").textContent).toBe("It broke.");
+    expect(byRole("alert").textContent).toBe("We could not load this league's draft. Try again.");
     check();
     vi.mocked(fetchDraft).mockResolvedValue(draftAnswer);
     await click(byRole("button", "Try again"));
@@ -771,6 +771,37 @@ describe("a room opened straight into one league", () => {
     await tick(50);
     expect(queryRole("button", "Back to leagues")).toBeNull();
     expect(backLinks()).toEqual([]);
+  });
+
+  it("opens a finished draft on its results, with no league picking", async () => {
+    vi.mocked(fetchDraft).mockResolvedValue({
+      ok: true,
+      data: {
+        ...(draftAnswer as unknown as { data: object }).data,
+        cache: {
+          ...MOCK_DRAFT_CACHE,
+          draft: { ...MOCK_DRAFT_CACHE.draft, draftStatus: "complete" },
+        },
+      },
+    } as unknown as Awaited<ReturnType<typeof fetchDraft>>);
+    await mount(element(EMBEDDED));
+    await tick(50);
+    expect(fetchSnapshot).toHaveBeenCalledTimes(1);
+    expect(fetchLeagues).not.toHaveBeenCalled();
+    expect(shownViews()).toEqual(["otc-view-pick"]);
+    expect(byId("otc-view-pick-title")!.textContent).toBe("Draft complete");
+  });
+
+  it("keeps a rate limit refusal's own words", async () => {
+    vi.mocked(fetchDraft).mockResolvedValue({
+      ok: false,
+      status: 429,
+      code: "server",
+      message: "Too many draft lookups.",
+    });
+    await mount(element(EMBEDDED));
+    await tick(50);
+    expect(byRole("alert").textContent).toBe("Too many draft lookups.");
   });
 
   it("opens on the view the parent gave and does not ask for the default", async () => {

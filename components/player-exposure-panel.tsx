@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useMemo, useState } from "react";
+import { LeagueOpenLink } from "@/components/league-open-link";
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { SidePanel } from "@/components/side-panel";
@@ -279,7 +280,7 @@ export function PlayerExposurePanel({
                                         buys the row: at 32 px plus the padding
                                         the target clears 44 px, which the bare
                                         text line did not. */}
-                                    <Link
+                                    <LeagueOpenLink
                                       href={leagueHref(league, sleeperUsername)}
                                       className="flex min-h-11 items-center gap-2 py-1 text-xs font-medium text-ink-muted hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                                     >
@@ -291,7 +292,7 @@ export function PlayerExposurePanel({
                                       <span className="truncate">
                                         {league.name}
                                       </span>
-                                    </Link>
+                                    </LeagueOpenLink>
                                   </li>
                                 ))}
                               </ul>

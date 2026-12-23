@@ -6,8 +6,8 @@ import {
 } from "./home-label";
 
 describe("homeNavLabel", () => {
-  it("is My cockpit for a signed-in reader with the member home on", () => {
-    expect(homeNavLabel(true, true)).toBe("My cockpit");
+  it("is My Signal for a signed-in reader with the member home on", () => {
+    expect(homeNavLabel(true, true)).toBe("My Signal");
   });
 
   it("is Home for everyone else", () => {
@@ -18,6 +18,6 @@ describe("homeNavLabel", () => {
 
   it("uses the two exported labels", () => {
     expect(HOME_NAV_LABEL).toBe("Home");
-    expect(COCKPIT_HOME_NAV_LABEL).toBe("My cockpit");
+    expect(COCKPIT_HOME_NAV_LABEL).toBe("My Signal");
   });
 });

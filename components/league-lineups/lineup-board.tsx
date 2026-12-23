@@ -342,28 +342,28 @@ export function LineupBoard({
 
           <thead>
             <tr>
-              <th scope="col" className="w-14 !px-1 text-center">
+              <th scope="col" className="w-[60px] !pr-1 text-center">
                 Slot
               </th>
               <th id={nameColId} scope="col" className="!px-2">
                 Player
               </th>
-              <th id={projColId} scope="col" className="!px-2 !text-right">
+              <th id={projColId} scope="col" className="!pl-2 !text-right sm:!pr-2">
                 {status.showsResults ? "Scored" : "Proj"}
               </th>
               {/* The four columns whose contents move into the player cell on a
                   phone. See the header: this is not hidden data, it is the same
                   data rendered once per breakpoint. */}
-              <th id={matchupColId} scope="col" className="hidden !px-2 sm:table-cell">
+              <th id={matchupColId} scope="col" className="hidden !pl-2 sm:table-cell md:!pr-2">
                 Matchup
               </th>
-              <th id={gameColId} scope="col" className="hidden !px-2 md:table-cell">
+              <th id={gameColId} scope="col" className="hidden !pl-2 md:table-cell lg:!pr-2">
                 Game
               </th>
               <th id={beatColId} scope="col" className="hidden !px-2 !text-right lg:table-cell">
                 Beats proj
               </th>
-              <th id={warColId} scope="col" className="hidden !px-2 !text-right lg:table-cell">
+              <th id={warColId} scope="col" className="hidden !pl-2 !text-right lg:table-cell">
                 Positional WAR
               </th>
             </tr>
@@ -384,7 +384,7 @@ export function LineupBoard({
                 <th
                   scope="colgroup"
                   colSpan={7}
-                  className="ss-kicker !px-2 !py-3"
+                  className="ss-kicker !py-3"
                 >
                   {group.label}
                   <span className="ml-2 font-normal normal-case tracking-normal text-ink-subtle">
@@ -437,7 +437,7 @@ export function LineupBoard({
                 <th
                   scope="colgroup"
                   colSpan={7}
-                  className="ss-label !px-2 !py-3 font-bold text-ink-muted"
+                  className="ss-label !py-3 font-bold text-ink-muted"
                 >
                   <span className="inline-flex items-center gap-1.5">
                     {section.icon}
@@ -656,7 +656,7 @@ function PlayerRow({
       id={rowId}
       scope="row"
       aria-label={slotDescription}
-      className="ss-label w-14 !px-1 text-center align-middle font-bold text-ink-muted"
+      className="ss-label w-[60px] !pr-1 text-center align-middle font-bold text-ink-muted"
     >
       {onSwap ? (
         <button
@@ -799,7 +799,7 @@ function PlayerRow({
 
       <td
         headers={`${ids.projColId} ${rowId}`}
-        className="!px-1 text-right align-middle sm:!px-2"
+        className="!pl-1 text-right align-middle sm:!px-2"
       >
         {/* THE COLUMN THIS PAGE IS NAMED FOR HAS TO BE READABLE DOWN THE
             COLUMN, and it has to answer when a reader points at it. One text
@@ -858,7 +858,7 @@ function PlayerRow({
 
       <td
         headers={`${ids.matchupColId} ${rowId}`}
-        className="hidden !px-2 align-middle sm:table-cell"
+        className="hidden !pl-2 align-middle sm:table-cell md:!pr-2"
       >
         {matchup ? (
           <span className={`${CHIP} ${matchupTone(player.opponentMultiplier)}`}>{matchup}</span>
@@ -869,7 +869,7 @@ function PlayerRow({
 
       <td
         headers={`${ids.gameColId} ${rowId}`}
-        className="hidden !px-2 align-middle md:table-cell"
+        className="hidden !pl-2 align-middle md:table-cell lg:!pr-2"
       >
         {/* THE BAND IS A WORD, NOT A TINT. The number alone plus a color left
             the high/average/low reading available to a sighted reader only
@@ -903,7 +903,7 @@ function PlayerRow({
 
       <td
         headers={`${ids.warColId} ${rowId}`}
-        className="hidden !px-2 text-right align-middle ss-fig text-xs text-ink-muted lg:table-cell"
+        className="hidden !pl-2 text-right align-middle ss-fig text-xs text-ink-muted lg:table-cell"
       >
         {war ? (
           <span>

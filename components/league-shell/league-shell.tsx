@@ -141,6 +141,7 @@ export async function LeagueShell({
                     otherLeagues={otherLeagues}
                     viewer={viewer}
                     phaseLinks={jobs}
+                    draft={draft}
                   />
                   {/* The save button: League Pulse draws its own breadcrumb, so
                       the shared bar that carries it is not painted here. The

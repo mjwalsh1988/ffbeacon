@@ -233,7 +233,7 @@ export function LeaguePicker({
                       <button
                         type="button"
                         onClick={() => onSelect(l)}
-                        className="group flex w-full items-center justify-between gap-3 border-b border-line-soft py-4 text-left hover:bg-wash"
+                        className="ss-row-edge group flex w-full items-center justify-between gap-3 border-b border-line-soft py-4 text-left hover:bg-wash"
                       >
                         {/* First child of the card, so every card in the grid
                             starts on the same left edge whether or not the

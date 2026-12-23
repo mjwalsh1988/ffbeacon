@@ -8,7 +8,7 @@ const leagues = path.join(__dirname, "..");
 const read = (...p: string[]) => readFileSync(path.join(leagues, ...p), "utf8");
 
 describe("blueprint page", () => {
-  const src = read("blueprint", "page.tsx");
+  const src = read("game-plan", "page.tsx");
   it("defines the decision source as FF Beacon", () => {
     expect(src).toContain("const decisionSource = FFBEACON_SOURCE_SLUG;");
   });

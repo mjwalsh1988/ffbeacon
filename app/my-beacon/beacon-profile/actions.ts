@@ -33,7 +33,7 @@ import {
 } from "./customization";
 
 /**
- * Server actions for the My Signal editor. All writes go through the caller's
+ * Server actions for the Beacon Profile editor. All writes go through the caller's
  * session client so the owner-only RLS policies apply, and the authoritative
  * handle triggers (migration 0068) enforce reserved words, reclaim blocking, and
  * the rename rate limit regardless of what we send. checkHandleAvailability uses
@@ -151,7 +151,7 @@ export async function claimHandle(raw: string): Promise<ActionResult> {
     .select("id")
     .eq("user_id", user.id)
     .maybeSingle();
-  if (existing) return { ok: false, error: "You already have a Signal." };
+  if (existing) return { ok: false, error: "You already have a Beacon Profile." };
 
   const metaName =
     typeof user.user_metadata?.display_name === "string"
@@ -165,7 +165,7 @@ export async function claimHandle(raw: string): Promise<ActionResult> {
     .insert({ user_id: user.id, handle, display_name: displayName });
   if (error) return { ok: false, error: mapHandleError(error) };
 
-  revalidatePath("/my-beacon/signal");
+  revalidatePath("/my-beacon/beacon-profile");
   await revalidateProfileCaches(supabase, user.id);
 
   // Welcome the new creator. This runs only on a first claim (the guard above
@@ -186,7 +186,7 @@ export async function claimHandle(raw: string): Promise<ActionResult> {
     after(() =>
       sendEmail({
         to,
-        subject: `Welcome @${handle}! Let's start boosting your signal!`,
+        subject: `Welcome @${handle}! Let's set up your Beacon Profile!`,
         html: welcome.html,
         text: welcome.text,
       }),
@@ -221,7 +221,7 @@ export async function saveAccent(accent: string): Promise<ActionResult> {
     .eq("user_id", user.id);
   if (error) return { ok: false, error: "Could not save your accent. Please try again." };
 
-  revalidatePath("/my-beacon/signal");
+  revalidatePath("/my-beacon/beacon-profile");
   await revalidateProfileCaches(supabase, user.id);
   return { ok: true };
 }
@@ -286,7 +286,7 @@ export async function saveLinks(input: SignalLink[]): Promise<ActionResult> {
     .eq("user_id", user.id);
   if (error) return { ok: false, error: "Could not save your links. Please try again." };
 
-  revalidatePath("/my-beacon/signal");
+  revalidatePath("/my-beacon/beacon-profile");
   await revalidateProfileCaches(supabase, user.id);
   return { ok: true };
 }
@@ -344,7 +344,7 @@ export async function saveFavorites(input: {
     return { ok: false, error: "Could not save your favorites. Please try again." };
   }
 
-  revalidatePath("/my-beacon/signal");
+  revalidatePath("/my-beacon/beacon-profile");
   await revalidateProfileCaches(supabase, user.id);
   return { ok: true };
 }
@@ -419,7 +419,7 @@ export async function updateHandle(raw: string): Promise<ActionResult> {
     .eq("user_id", user.id);
   if (error) return { ok: false, error: mapHandleError(error) };
 
-  revalidatePath("/my-beacon/signal");
+  revalidatePath("/my-beacon/beacon-profile");
   // Bust the old handle's bundle so it 301s instead of serving the old profile,
   // then bust the new handle + all the user's board caches (board views embed
   // the owner handle).
@@ -467,7 +467,7 @@ export async function saveIdentity(input: {
     .eq("user_id", user.id);
   if (error) return { ok: false, error: "Could not save your details. Please try again." };
 
-  revalidatePath("/my-beacon/signal");
+  revalidatePath("/my-beacon/beacon-profile");
   // display_name also appears on the public board view, so bust board caches too.
   await revalidateProfileCaches(supabase, user.id);
   return { ok: true };
@@ -509,7 +509,7 @@ export async function setPublishState(input: {
     .eq("user_id", user.id);
   if (error) return { ok: false, error: "Could not update visibility. Please try again." };
 
-  revalidatePath("/my-beacon/signal");
+  revalidatePath("/my-beacon/beacon-profile");
   // Unpublishing must also invalidate the public board views, which are gated
   // on this profile being live; otherwise a board stays viewable until the ISR
   // window lapses.
@@ -549,7 +549,7 @@ export async function saveSignalLeagues(
     return { ok: false, error: "Could not save your featured leagues. Please try again." };
   }
 
-  revalidatePath("/my-beacon/signal");
+  revalidatePath("/my-beacon/beacon-profile");
   await revalidateProfileCaches(supabase, user.id);
   return { ok: true };
 }
@@ -619,7 +619,7 @@ export async function saveLayout(
     return { ok: false, error: "Could not save your layout. Please try again." };
   }
 
-  revalidatePath("/my-beacon/signal");
+  revalidatePath("/my-beacon/beacon-profile");
   await revalidateProfileCaches(supabase, user.id);
   return { ok: true };
 }

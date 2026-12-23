@@ -111,7 +111,7 @@ export function DefenseGrid({ rows, scoringLabel }: { rows: DefenseVsPositionRow
           </caption>
           <thead>
             <tr className="text-ink-subtle">
-              <th scope="col" aria-sort={ariaSort("team")} className="!p-0 !pb-0">
+              <th scope="col" aria-sort={ariaSort("team")} className="!py-0 !pr-0">
                 <button
                   type="button"
                   onClick={() => choose("team")}
@@ -126,7 +126,7 @@ export function DefenseGrid({ rows, scoringLabel }: { rows: DefenseVsPositionRow
                   <button
                     type="button"
                     onClick={() => choose(position)}
-                    className="flex min-h-11 w-full items-center justify-end gap-1 px-2 uppercase hover:text-ink focus-visible:-outline-offset-2"
+                    className="flex min-h-11 w-full items-center justify-end gap-1 px-2 uppercase [th:last-child>&]:pr-3 hover:text-ink focus-visible:-outline-offset-2"
                   >
                     {position}
                     <span className="sr-only">{`, ${positionNoun(position, "plural")}`}</span>
@@ -155,7 +155,7 @@ export function DefenseGrid({ rows, scoringLabel }: { rows: DefenseVsPositionRow
                   return (
                     <td key={position} className="!p-0 !text-right">
                       {cell ? (
-                        <span className={`block h-full px-2 py-2${tint(cell.rank, teams)}`}>
+                        <span className={`block h-full px-2 py-2 [td:last-child>&]:pr-3 ${tint(cell.rank, teams)}`}>
                           <span className="block font-mono text-sm tabular-nums">
                             {cell.perGame.toFixed(1)}
                           </span>
@@ -164,7 +164,7 @@ export function DefenseGrid({ rows, scoringLabel }: { rows: DefenseVsPositionRow
                           </span>
                         </span>
                       ) : (
-                        <span className="block px-2 text-xs text-ink-subtle">n/a</span>
+                        <span className="block px-2 text-xs text-ink-subtle [td:last-child>&]:pr-3">n/a</span>
                       )}
                     </td>
                   );

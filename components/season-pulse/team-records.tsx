@@ -59,7 +59,7 @@ export function TeamRecordsTable({ records, limit }: { records: TeamRecord[]; li
               <th scope="col" className="!text-right">
                 Allowed<span className="sr-only"> per game</span>
               </th>
-              <th scope="col" className="!pr-0 !text-right">
+              <th scope="col" className="!text-right">
                 Margin<span className="sr-only"> per game</span>
               </th>
             </tr>
@@ -90,7 +90,7 @@ export function TeamRecordsTable({ records, limit }: { records: TeamRecord[]; li
                     {perGame(r.pointsAgainst, r.games)}
                   </td>
                   <td
-                    className={`!pr-0 !text-right font-mono tabular-nums ${
+                    className={`!text-right font-mono tabular-nums ${
                       margin > 0 ? "text-signal-success" : margin < 0 ? "text-flare-ink" : "text-ink-muted"
                     }`}
                   >

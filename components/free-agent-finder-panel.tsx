@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { LeagueOpenLink } from "@/components/league-open-link";
 import Link from "next/link";
 import {
   CircleCheck,
@@ -771,9 +772,9 @@ function LeagueRow({
 
   return (
     <li>
-      <Link
+      <LeagueOpenLink
         href={href}
-        aria-label={`${league.leagueName}. ${playerName} is ${league.isFreeAgent ? "a free agent here" : detail.toLowerCase()}. Open this league.`}
+        ariaLabel={`${league.leagueName}. ${playerName} is ${league.isFreeAgent ? "a free agent here" : detail.toLowerCase()}. Open this league.`}
         className={`flex items-center gap-3 border px-3 py-3 transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus sm:gap-3 ${
           league.isFreeAgent
             ? "border-line bg-wash hover:border-line"
@@ -813,7 +814,7 @@ function LeagueRow({
             {detail}
           </span>
         </span>
-      </Link>
+      </LeagueOpenLink>
     </li>
   );
 }

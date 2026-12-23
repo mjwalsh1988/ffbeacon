@@ -26,7 +26,7 @@ import {
  * CACHING MODEL (handoff.md Phase 2):
  *   - The whole profile bundle (signal row + featured-board metadata + featured
  *     league cards) is wrapped in unstable_cache tagged `signal:{handle}`. The
- *     My Signal editor and the boards manager revalidate that tag on edit, so
+ *     Beacon Profile editor and the boards manager revalidate that tag on edit, so
  *     anonymous hits are served from the data cache and the gating queries run
  *     only on a cache miss, never per request.
  *   - Each featured board's Top-N player list is cached separately, keyed by

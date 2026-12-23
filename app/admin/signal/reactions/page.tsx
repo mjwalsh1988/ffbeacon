@@ -43,7 +43,7 @@ export default async function AdminSignalReactionsPage() {
         className="inline-flex items-center gap-1 text-sm font-semibold text-accent hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         <ArrowLeft aria-hidden="true" className="h-4 w-4" />
-        Back to Signal
+        Back to Beacon Profile Moderation
       </Link>
 
       <h1 className="ss-display text-[clamp(40px,5vw,64px)] mt-4">

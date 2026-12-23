@@ -103,12 +103,12 @@ describe("LeagueSignInNotice", () => {
   });
 
   it("has no image when the page has none", async () => {
-    const html = await render(lockedLeaguePage("blueprint"));
+    const html = await render(lockedLeaguePage("game-plan"));
     expect(html).not.toContain("<img");
   });
 
   it("keeps the two public links and the closing sentence", async () => {
-    const html = await render(lockedLeaguePage("blueprint"));
+    const html = await render(lockedLeaguePage("game-plan"));
     expect(html).toMatch(/<a href="\/leagues\/1048"[^>]*>League overview<\/a>/);
     expect(html).toMatch(/<a href="\/leagues\/1048\?tab=teams"[^>]*>Teams and rosters<\/a>/);
     expect(html).toContain("are open");

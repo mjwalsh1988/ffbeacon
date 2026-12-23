@@ -15,7 +15,7 @@ import { StatusChip } from "@/components/commerce/status-chip";
 import { ActionStatus, ADMIN_BUTTON, ADMIN_FIELD, ADMIN_LABEL, ADMIN_PRIMARY, useOrderAction } from "./order-action";
 
 const PLACEMENT_LABEL: Record<ProductPlacement, string> = {
-  blueprint: "Blueprint section",
+  blueprint: "Game Plan section",
   "league-overview": "League overview strip",
   "my-beacon": "My Beacon tile",
   "on-the-clock": "On The Clock, after the draft",

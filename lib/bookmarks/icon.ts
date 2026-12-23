@@ -45,7 +45,7 @@ const PREFIX_ICONS: Record<string, NavIconName> = {
   "/my-beacon/draft-tracker": "listChecks",
   "/my-beacon/profile": "badgeCheck",
   "/my-beacon/rankings": "layers",
-  "/my-beacon/signal": "signal",
+  "/my-beacon/beacon-profile": "signal",
   "/my-beacon/sleeper-leagues": "users",
   "/players": "user",
   "/rankings": "listOrdered",

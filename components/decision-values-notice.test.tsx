@@ -71,7 +71,7 @@ describe("where the grading notice is mounted", () => {
     ["app/leagues/[league_id]/trade-ideas/page.tsx", "<BuildSection"],
     ["app/leagues/[league_id]/transactions/page.tsx", "<SignalCheckTradeCard"],
     ["app/leagues/[league_id]/waivers/page.tsx", "<WaiversPanel"],
-    ["app/leagues/[league_id]/blueprint/page.tsx", "<BlueprintBody"],
+    ["app/leagues/[league_id]/game-plan/page.tsx", "<BlueprintBody"],
     ["app/tools/trade-calculator/page.tsx", "<Workspace"],
     ["app/tools/trade-calculator/v/[shareId]/page.tsx", "<ValueAdjustmentRow"],
     ["app/tools/faab/page.tsx", "<FaabForm"],

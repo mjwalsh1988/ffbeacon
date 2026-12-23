@@ -102,7 +102,7 @@ export function PowerRankingsRow({
   return (
     <>
       <tr className="hover:bg-wash">
-        <td className="w-px whitespace-nowrap px-2 py-2 text-center">
+        <td className="w-px whitespace-nowrap py-2 pl-3 pr-2 text-center">
           <span className="ss-display block text-[30px] md:text-[32px]">
             {data.overallRank ?? "-"}
           </span>

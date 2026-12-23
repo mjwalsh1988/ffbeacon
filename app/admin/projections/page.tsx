@@ -243,7 +243,7 @@ function ScoreboardRow({
   const thin = row.weeksGraded > 0 && row.weeksGraded < THIN_EVIDENCE_WEEKS;
   return (
     <tr
-      className={`border-b border-line-soft last:border-b-0${
+      className={`border-b border-line-soft last:border-b-0 ${
         emphasize ? "font-semibold" : ""
       }`}
     >

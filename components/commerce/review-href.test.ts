@@ -13,7 +13,7 @@ describe("review links", () => {
 
   it("puts the hash after the handle on the section link", () => {
     expect(reviewSectionHref({ sleeperLeagueId: "1", rosterId: 2, linkUsername: "sam" })).toBe(
-      "/leagues/1/blueprint?roster=2&username=sam#review",
+      "/leagues/1/game-plan?roster=2&username=sam#review",
     );
   });
 

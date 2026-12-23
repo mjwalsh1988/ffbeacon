@@ -127,17 +127,17 @@ export async function generateMetadata({
   const lockedRoster = rosterParam(sp.roster);
   const lockedMetadata = await lockedLeagueMetadata(
     league_id,
-    lockedLeaguePage("blueprint"),
+    lockedLeaguePage("game-plan"),
     lockedRoster !== null
       ? `/api/og/blueprint/${league_id}/${lockedRoster}`
       : `/api/og/league/${league_id}`,
   );
   if (lockedMetadata) return lockedMetadata;
   const league = await storedLeagueForMetadata(league_id);
-  if (!league) return { title: "Team Blueprint", robots: { index: false, follow: true } };
+  if (!league) return { title: "Game Plan", robots: { index: false, follow: true } };
   const roster = rosterParam(sp.roster);
   const team = roster !== null ? (await loadTeams(league.id)).find((t) => t.sleeperRosterId === roster) : null;
-  const title = team ? `${team.teamName} Team Blueprint, ${league.name}` : `${league.name} Team Blueprint`;
+  const title = team ? `${team.teamName} Game Plan, ${league.name}` : `${league.name} Game Plans`;
   const description = team
     ? `${team.teamName}'s plan in ${league.name}: grades by position, buy and sell calls, three trade shapes and the two best trade partners.`
     : `A one-page plan for any team in ${league.name}: grades by position, buy and sell calls, three trade shapes and the two best trade partners.`;
@@ -163,7 +163,7 @@ export default async function LeagueBlueprintPage({
   // The league page budget (lib/league-view-gate.ts). First, before any read.
   const refused = await refuseLeagueView(
     sleeperLeagueId,
-    lockedLeaguePage("blueprint"),
+    lockedLeaguePage("game-plan"),
     searchParams,
   );
   if (refused) return refused;
@@ -245,7 +245,7 @@ export default async function LeagueBlueprintPage({
     ? `/tools/league-pulse?username=${encodeURIComponent(linkUsername)}`
     : "/tools/league-pulse";
   const leagueHref = buildLeagueHref(sleeperLeagueId, "", linkUsername);
-  const canonical = leaguePath(sleeperLeagueId, `/blueprint?roster=${rosterId}`);
+  const canonical = leaguePath(sleeperLeagueId, `/game-plan?roster=${rosterId}`);
 
   // The review is sold in three places on this page, by width: a strip under the
   // controls below xl, a sticky rail beside the sheet from xl, and section 13 at
@@ -265,9 +265,9 @@ export default async function LeagueBlueprintPage({
       activeTab="blueprint"
       viewer={viewer}
       homeHref={homeHref}
-      crumbs={[{ label: league.name, href: leagueHref }, { label: "Blueprint" }]}
+      crumbs={[{ label: league.name, href: leagueHref }, { label: rosterId === viewerRosterId ? "My Game Plan" : "Game Plan" }]}
       copyHref={canonical}
-      copyAriaLabel={`Copy link to ${team.teamName}'s blueprint`}
+      copyAriaLabel={`Copy link to ${team.teamName}'s Game Plan`}
       otherLeagues={otherLeagues}
       masthead={{ ...leagueMastheadProps(league, context, pulseCached), sourceIsFixed: true }}
     >
@@ -310,6 +310,7 @@ export default async function LeagueBlueprintPage({
                   teamName={team.teamName}
                   leagueName={league.name}
                   season={season}
+                  own={rosterId === viewerRosterId}
                   showCapital={["dynasty", "keeper"].includes(leagueKindOf(league.metadata).kind)}
                 />
               }
@@ -325,6 +326,7 @@ export default async function LeagueBlueprintPage({
                 linkUsername={linkUsername}
                 linkSource={typeof sp.source === "string" && sp.source !== "" ? sp.source : null}
                 canonical={canonical}
+                own={rosterId === viewerRosterId}
                 prefetched={{ context, cached: cachedNow }}
                 offer={showOffer ? offer : null}
               />
@@ -378,11 +380,11 @@ function BlueprintShare({
       id="blueprint-share"
       imageHref={shareHref}
       imageDescription={describeBlueprint(view)}
-      imageAriaLabel={`Copy image: ${view.header.teamName}'s blueprint, as a picture on the clipboard`}
-      imageLinkAriaLabel={`Copy image link: a web address for ${view.header.teamName}'s blueprint picture`}
+      imageAriaLabel={`Copy image: ${view.header.teamName}'s Game Plan, as a picture on the clipboard`}
+      imageLinkAriaLabel={`Copy image link: a web address for ${view.header.teamName}'s Game Plan picture`}
       pageHref={withUsername(canonical, linkUsername)}
-      pageNoun="Blueprint link"
-      pageAriaLabel={`Copy page link: a web address for ${view.header.teamName}'s blueprint`}
+      pageNoun="Game Plan link"
+      pageAriaLabel={`Copy page link: a web address for ${view.header.teamName}'s Game Plan`}
     />
   );
 }
@@ -398,6 +400,7 @@ async function BlueprintBody({
   linkUsername,
   linkSource,
   canonical,
+  own,
   prefetched,
   offer,
 }: {
@@ -412,6 +415,8 @@ async function BlueprintBody({
   /** The reader's own `source` address parameter, for links only. */
   linkSource: string | null;
   canonical: string;
+  /** The reader's own team. */
+  own: boolean;
   prefetched: LoadBlueprintArgs["prefetched"];
   /** The offer to sell in section 13, or null when the placement is off. */
   offer: OfferState | null;
@@ -426,7 +431,7 @@ async function BlueprintBody({
   if (result.kind === "no-coverage") {
     return (
       <div className="mt-6">
-        <Panel eyebrow="Team Blueprint" title="No values for this format">
+        <Panel eyebrow="Game Plan" title="No values for this format">
           <p className="text-sm leading-relaxed text-ink-muted">
             {result.context.sourceDisplay} has no values for this league&apos;s format. Pick another source in the header.
           </p>
@@ -437,9 +442,9 @@ async function BlueprintBody({
   if (result.kind === "rate-limited") {
     return (
       <div className="mt-6">
-        <Panel eyebrow="Team Blueprint" title="Try again in a minute">
+        <Panel eyebrow="Game Plan" title="Try again in a minute">
           <p className="text-sm leading-relaxed text-ink-muted">
-            Too many blueprints were built from here in the last minute.
+            Too many Game Plans were built from here in the last minute.
           </p>
         </Panel>
       </div>
@@ -449,7 +454,7 @@ async function BlueprintBody({
     if (result.reason === "empty-roster") {
       return (
         <div className="mt-6">
-          <Panel eyebrow="Team Blueprint" title="No blueprint for this team">
+          <Panel eyebrow="Game Plan" title="No Game Plan for this team">
             <p className="text-sm leading-relaxed text-ink-muted">{result.message}</p>
           </Panel>
         </div>
@@ -457,7 +462,7 @@ async function BlueprintBody({
     }
     return (
       <div className="mt-6">
-        <Panel eyebrow="Team Blueprint" title="The blueprint could not be built">
+        <Panel eyebrow="Game Plan" title="The Game Plan could not be built">
           <p className="text-sm leading-relaxed text-ink-muted">
             Something went wrong reading this league&apos;s numbers. Reload the page to try again.
           </p>
@@ -479,13 +484,13 @@ async function BlueprintBody({
       {result.kind === "stale" && (
         <p role="status" className="mt-6 text-sm text-ink">
           {result.reason === "failed"
-            ? "The latest rebuild failed; showing the previous blueprint."
-            : "Too many blueprints were built from here in the last minute; showing the previous blueprint."}{" "}
+            ? "The latest rebuild failed; showing the previous Game Plan."
+            : "Too many Game Plans were built from here in the last minute; showing the previous Game Plan."}{" "}
           As of {formatEastern(view.generatedAt)}.
         </p>
       )}
       <Sheet labelledBy={BLUEPRINT_TITLE_ID}>
-        <Letterhead view={view} leagueName={league.name}>
+        <Letterhead view={view} leagueName={league.name} own={own}>
           <BlueprintShare view={view} canonical={canonical} sleeperLeagueId={leagueId} linkUsername={linkUsername} />
         </Letterhead>
         <StandingPanel view={view} number={num()} />

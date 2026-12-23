@@ -30,3 +30,30 @@ describe("league Draft page", () => {
     );
   });
 });
+
+describe("league Draft page states", () => {
+  it("titles a finished draft as its results, on the h1 and the document", () => {
+    expect(body).toContain('pageTitle: "Draft results"');
+    expect(page).toContain("`${league.name} Draft results`");
+  });
+
+  it("says in words that a league has no draft on record", () => {
+    expect(body).toContain("This league has no draft on record.");
+  });
+
+  it("does not call a failed settings read the feature being off", () => {
+    expect(body).toContain("readOnTheClockSettings(adminClient)");
+    expect(body).toContain("settings && !settings.feature.enabled ? (");
+    expect(body).toContain("!settings || roomFailed ? (");
+    expect(page).toContain("We could not load the draft room. Try again.");
+  });
+
+  it("shows a retry, not a not-found page, when a read fails", () => {
+    expect(page).toContain("We could not load this league's draft. Try again.");
+    // notFound only for Sleeper's own "no such league".
+    expect(page).toContain('pulse.reason === "not_found") return "missing"');
+    expect(body).toContain('if (synced === "missing") notFound();');
+    expect(body).toContain('if (synced === "failed") {');
+    expect(body).not.toContain("if (!synced) notFound();");
+  });
+});

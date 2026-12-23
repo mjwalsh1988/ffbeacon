@@ -32,6 +32,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
+import { BookmarkLink } from "@/components/bookmarks/bookmark-link";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
   ArrowDown,
@@ -197,11 +198,10 @@ function SheetBody({
                   isCurrent ? "bg-ink text-ground" : ""
                 }`}
               >
-                <Link
+                <BookmarkLink
                   href={bookmark.path}
-                  prefetch={false}
                   data-row-link
-                  onClick={onNavigate}
+                  onFollow={onNavigate}
                   aria-current={isCurrent ? "page" : undefined}
                   className="flex min-h-11 min-w-0 flex-1 items-center gap-3 px-3 py-2 focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus focus-visible:outline-offset-[-2px]"
                 >
@@ -232,7 +232,7 @@ function SheetBody({
                       {bookmark.path}
                     </span>
                   </span>
-                </Link>
+                </BookmarkLink>
 
                 <RowButton
                   label={`Move ${bookmark.label} up, to position ${index}`}

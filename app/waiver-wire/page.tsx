@@ -1326,7 +1326,7 @@ function MistakesSection() {
             <li key={link.href}>
               <Link
                 href={link.href}
-                className="group flex h-full min-h-11 items-start gap-3 border-b border-line-soft py-4 hover:bg-wash"
+                className="ss-row-edge group flex h-full min-h-11 items-start gap-3 border-b border-line-soft py-4 hover:bg-wash"
               >
                 <Icon aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-ink" />
                 <span className="min-w-0">

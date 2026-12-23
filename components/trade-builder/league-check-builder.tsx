@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { LeagueOpenLink } from "@/components/league-open-link";
 import type { Route } from "next";
-import Link from "next/link";
 import { Scale } from "lucide-react";
 import {
   runLeagueSignalCheck,
@@ -265,7 +265,7 @@ export function LeagueCheckBuilder({
       {result &&
         proposal &&
         (signedIn ? (
-          <Link
+          <LeagueOpenLink
             href={
               tradeEvaluationHref(league.sleeperLeagueId, proposal, {
                 searchedUsername: username,
@@ -274,7 +274,7 @@ export function LeagueCheckBuilder({
             className="ss-btn ss-btn-outline min-h-11"
           >
             See the full league analysis
-          </Link>
+          </LeagueOpenLink>
         ) : (
           <LeagueAnalysisNotice
             sleeperLeagueId={league.sleeperLeagueId}

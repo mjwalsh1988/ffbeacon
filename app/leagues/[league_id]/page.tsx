@@ -1181,7 +1181,7 @@ function ExploreLink({
   return (
     <Anchor
       href={href}
-      className="group flex min-h-11 items-center gap-3 border-b border-line-soft py-3 transition-colors hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      className="ss-row-edge group flex min-h-11 items-center gap-3 border-b border-line-soft py-3 transition-colors hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
     >
       <span
         aria-hidden="true"

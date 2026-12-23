@@ -21,6 +21,13 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(""),
 }));
 
+const finished = renderToStaticMarkup(
+  createElement(DraftRoom, {
+    backHref: "/leagues/55",
+    league: { draftId: "d-1" },
+    finished: true,
+  } as unknown as ComponentProps<typeof DraftRoom>),
+);
 const html = renderToStaticMarkup(
   createElement(DraftRoom, {
     backHref: "/leagues/55?username=other",
@@ -41,6 +48,12 @@ describe("DraftRoom", () => {
   it("names the draft trade builder apart from the league's Trade Builder job", () => {
     expect(html).toContain(">Draft trade builder</a>");
     expect(html).not.toContain(">Trade Builder</a>");
+  });
+
+  it("names the first view Draft results once the draft is over", () => {
+    expect(finished).toContain(">Draft results</a>");
+    expect(finished).not.toContain("Who to pick");
+    expect(html).toContain(">Who to pick</a>");
   });
 
   it("hands the page's back link to the room", () => {

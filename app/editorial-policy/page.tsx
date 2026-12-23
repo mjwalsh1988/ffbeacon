@@ -275,7 +275,7 @@ export default function EditorialPolicyPage() {
 
           <Section id="readers" title="8. What readers post">
             <p>
-              Signal profiles, ranking boards and wall posts are written by the
+              Beacon Profiles, ranking boards and wall posts are written by the
               readers who own them and are their views, not the site&apos;s. Wall
               posts and comments carry a Report control for signed-in readers, and
               reports are reviewed by a person. To report a profile or a ranking

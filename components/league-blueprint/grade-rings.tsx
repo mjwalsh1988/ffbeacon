@@ -36,7 +36,7 @@ function Bar({ grade, tone }: { grade: BlueprintGrade; tone: "weak" | "strong" |
 }
 
 const TH = "py-2 pr-3 text-left ss-label font-semibold text-ink-subtle";
-const TD = "py-3.5 pr-5align-top text-sm";
+const TD = "py-3.5 pr-5 align-top text-sm";
 
 export function GradeRings({ grades, teamCount, number }: { grades: BlueprintGrade[]; teamCount: number; number: string }) {
   const scores = grades.flatMap((g) => (g.grade === null ? [] : [g.grade]));

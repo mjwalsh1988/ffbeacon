@@ -32,17 +32,17 @@ export type SignalStatus = {
  * The Signal card that heads the My Beacon rail, in two states (claimed or not)
  * and two layouts:
  *   - Desktop (lg+): the full card.
- *   - Mobile/tablet (below lg): a compact trigger that says "My Signal" with a
+ *   - Mobile/tablet (below lg): a compact trigger that says "My Beacon Profile" with a
  *     status glyph; tapping it slides the full card up from the bottom as a
  *     modal, so a phone gets the summary and the detail on request.
  *
  * The page H1 belongs to the masthead above, so the card's own heading is an H2.
  */
-/** Id of the claim-handle section on /my-beacon/signal (set in that page). */
+/** Id of the claim-handle section on /my-beacon/beacon-profile (set in that page). */
 const CLAIM_ANCHOR_ID = "claim-handle";
 
 /** Smooth-scroll the claim form into view and move focus into the handle field,
- * so a user who taps "Claim your handle" while already on the Signal page is
+ * so a user who taps "Claim your handle" while already on the profile page is
  * taken straight to where they type. Respects reduced-motion. */
 function scrollToClaimSection() {
   const el = document.getElementById(CLAIM_ANCHOR_ID);
@@ -60,7 +60,7 @@ function scrollToClaimSection() {
 }
 
 export function SignalStatusCard({ signal }: { signal: SignalStatus }) {
-  const ariaLabel = signal ? "Your Signal status" : "Start your Signal";
+  const ariaLabel = signal ? "My Beacon Profile status" : "Start your Beacon Profile";
   return (
     <>
       {/* Desktop: full card inline. */}
@@ -154,7 +154,7 @@ function Eyebrow() {
   return (
     <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-accent">
       <Radio aria-hidden="true" className="h-3.5 w-3.5" />
-      My Signal
+      My Beacon Profile
     </p>
   );
 }
@@ -164,10 +164,10 @@ function Eyebrow() {
 function PitchBody({ onClaimClick }: { onClaimClick?: () => void }) {
   const pathname = usePathname();
   const handleClaim = (event: React.MouseEvent<HTMLAnchorElement>) => {
-    // From another page, let the link navigate to /my-beacon/signal#claim-handle
-    // and the page lands on the form. When already on the Signal page, stay put
+    // From another page, let the link navigate to /my-beacon/beacon-profile#claim-handle
+    // and the page lands on the form. When already on the profile page, stay put
     // and smooth-scroll to the form instead.
-    if (pathname !== "/my-beacon/signal") return;
+    if (pathname !== "/my-beacon/beacon-profile") return;
     event.preventDefault();
     onClaimClick?.();
     // Defer so a just-closed mobile sheet releases its body scroll-lock first.
@@ -185,7 +185,7 @@ function PitchBody({ onClaimClick }: { onClaimClick?: () => void }) {
             id="signal-pitch-heading"
             className="mt-1 text-xl font-semibold tracking-tight text-ink"
           >
-            Ready to Boost Your Signal?
+            Ready to claim your Beacon Profile?
           </h2>
         </div>
       </div>
@@ -200,9 +200,9 @@ function PitchBody({ onClaimClick }: { onClaimClick?: () => void }) {
             <>
               Claim your @handle and{" "}
               <span className="font-semibold text-violet-ink">
-                boost your signal
+                grow your audience
               </span>{" "}
-              to a growing community!
+              on FF Beacon!
             </>
           }
         />
@@ -214,7 +214,7 @@ function PitchBody({ onClaimClick }: { onClaimClick?: () => void }) {
       </ul>
 
       <Link
-        href="/my-beacon/signal#claim-handle"
+        href="/my-beacon/beacon-profile#claim-handle"
         onClick={handleClaim}
         className="mt-6 inline-flex h-11 w-full items-center justify-center gap-1.5 bg-violet px-4 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
@@ -360,9 +360,9 @@ function ClaimedBody({ signal }: { signal: NonNullable<SignalStatus> }) {
           size="sm"
         />
         <Link
-          href="/my-beacon/signal"
+          href="/my-beacon/beacon-profile"
           className="ml-auto inline-flex h-11 items-center gap-1 px-1.5 text-xs font-semibold text-accent hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
-          aria-label="Manage your Signal profile"
+          aria-label="Manage my Beacon Profile"
         >
           Manage
           <ArrowRight aria-hidden="true" className="h-3 w-3" />
@@ -380,8 +380,8 @@ function CompactCard({ signal }: { signal: SignalStatus }) {
   const state = claimed ? statusOf(signal) : null;
 
   const triggerAria = claimed
-    ? `My Signal. Profile @${signal.handle}, ${state!.label.toLowerCase()}. Open for details and actions.`
-    : "My Signal. Open to start your public profile.";
+    ? `My Beacon Profile. Profile @${signal.handle}, ${state!.label.toLowerCase()}. Open for details and actions.`
+    : "My Beacon Profile. Open to start your public profile.";
 
   return (
     <>
@@ -391,12 +391,12 @@ function CompactCard({ signal }: { signal: SignalStatus }) {
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={triggerAria}
-        className="flex min-h-11 w-full items-center gap-3 border-t border-line-soft py-3 text-left hover:bg-wash"
+        className="ss-row-edge flex min-h-11 w-full items-center gap-3 border-t border-line-soft py-3 text-left hover:bg-wash"
       >
         <Emblem size="sm" avatarUrl={claimed ? signal.avatarUrl : null} />
         <span className="min-w-0 flex-1">
           <span className="block text-xs font-semibold uppercase tracking-[0.18em] text-accent">
-            My Signal
+            My Beacon Profile
           </span>
           <span className="mt-0.5 block truncate text-sm font-semibold text-ink">
             {claimed ? `@${signal.handle}` : "Set up your profile"}
@@ -416,8 +416,8 @@ function CompactCard({ signal }: { signal: SignalStatus }) {
       <SlideUpDialog
         open={open}
         onClose={() => setOpen(false)}
-        label={claimed ? "Your Signal status" : "Start your Signal"}
-        closeLabel={claimed ? "Close your Signal status" : "Close"}
+        label={claimed ? "My Beacon Profile status" : "Start your Beacon Profile"}
+        closeLabel={claimed ? "Close my Beacon Profile status" : "Close"}
       >
         <div className="px-5 pb-2 pt-3">
           <CardBody signal={signal} onClaimClick={() => setOpen(false)} />

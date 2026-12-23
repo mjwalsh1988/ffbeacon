@@ -147,7 +147,7 @@ export function ProjectionReportPanel({
                 <th scope="col" className="!text-right">
                   Lean
                 </th>
-                <th scope="col" className="!pr-0 !text-right">
+                <th scope="col" className="!text-right">
                   Weeks graded
                 </th>
               </tr>
@@ -174,7 +174,7 @@ export function ProjectionReportPanel({
                   <td className="!text-right font-mono tabular-nums text-ink-muted">
                     {g.lean === null ? "n/a" : signed(g.lean)}
                   </td>
-                  <td className="!pr-0 !text-right font-mono tabular-nums text-ink-muted">{g.graded}</td>
+                  <td className="!text-right font-mono tabular-nums text-ink-muted">{g.graded}</td>
                 </tr>
               ))}
             </tbody>

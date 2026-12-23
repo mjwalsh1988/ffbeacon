@@ -29,7 +29,7 @@ import { SignalEditorSubNav } from "@/components/signal/signal-editor-subnav";
 import { HandleManager } from "./handle-manager";
 
 export const metadata: Metadata = {
-  title: "My Signal",
+  title: "My Beacon Profile",
   description:
     "Set up your public FF Beacon creator profile: claim a handle, build it out step by step, and publish when you are ready.",
 };
@@ -46,7 +46,7 @@ export default async function MySignalPage() {
   const signal = await loadOwnerSignal(supabase, user!.id);
 
   // No handle yet: the only thing to do is claim one. Nothing else is shown
-  // until a Signal exists.
+  // until a profile exists.
   if (!signal) return <ClaimView />;
 
   const steps = await computeStepCompletion(supabase, user!.id, signal);
@@ -70,18 +70,18 @@ function ClaimView() {
         <div className="relative">
           <div className="flex items-center gap-3">
             <ClaimEmblem />
-            <SectionEyebrow>My Signal</SectionEyebrow>
+            <SectionEyebrow>My Beacon Profile</SectionEyebrow>
           </div>
           <h2
             id="signal-claim-intro"
             className="ss-display mt-4 text-[28px] sm:text-[32px]"
           >
-            Ready to boost your signal?
+            Ready to claim your Beacon Profile?
           </h2>
           <p className="mt-4 text-base leading-relaxed text-ink-muted">
-            Your Signal is your home base on FF Beacon: one shareable page that
+            Your Beacon Profile is one shareable page that
             pulls your rankings, leagues, links, and a Wall together so you can
-            boost your signal and grow your audience. Claiming your handle is the
+            grow your audience. Claiming your handle is the
             first step, and nothing goes public until you hit publish.
           </p>
 
@@ -89,7 +89,7 @@ function ClaimView() {
             <ClaimPoint
               icon={Radio}
               title="For creators"
-              body="Showcase your boards and leagues, link your channels, and boost your signal to a following."
+              body="Showcase your boards and leagues, link your channels, and build a following."
             />
             <ClaimPoint
               icon={Users}
@@ -126,8 +126,8 @@ function ClaimView() {
           </div>
         </div>
         <p className="mt-4 text-base leading-relaxed text-ink-muted">
-          This is your public address, the short link you hand out to boost your
-          signal. It cannot be one of our reserved words, and you can change it
+          This is your public address, the short link you hand out to grow your
+          audience. It cannot be one of our reserved words, and you can change it
           once every 30 days.
         </p>
         <div className="mt-6">
@@ -259,7 +259,7 @@ function WizardView({ steps }: { steps: StepCompletion }) {
       <header>
         <SectionEyebrow>Setup</SectionEyebrow>
         <h2 className="ss-display mt-2 text-[28px] sm:text-[32px]">
-          Build your Signal, step by step.
+          Build your Beacon Profile, step by step.
         </h2>
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-muted">
           Work through the steps below in any order. Each one is optional except
@@ -365,13 +365,13 @@ function HubGrid({
       <header>
         <div className="flex items-center gap-2">
           <Sparkles aria-hidden="true" className="h-4 w-4 text-violet-ink" />
-          <SectionEyebrow>Your Signal</SectionEyebrow>
+          <SectionEyebrow>My Beacon Profile</SectionEyebrow>
         </div>
         <h2 className="ss-display mt-2 text-[28px] sm:text-[32px]">
           Manage your profile.
         </h2>
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-muted">
-          Your Signal is live. Jump into any section to update it. Changes save
+          Your Beacon Profile is live. Jump into any section to update it. Changes save
           as you go and appear on your public profile right away.
         </p>
       </header>
@@ -407,7 +407,7 @@ function HubCard({
       <Link
         href={page.href}
         aria-label={`${page.label}. ${page.summary} Status: ${status.srLabel}.`}
-        className="group flex h-full items-start gap-4 border-b border-line-soft py-4 hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="ss-row-edge group flex h-full items-start gap-4 border-b border-line-soft py-4 hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         <span
           aria-hidden="true"

@@ -35,7 +35,7 @@ describe("LeagueBarStrip", () => {
 
   it("reads Working in, then the league as a link, then Switch league", () => {
     expect(html).toContain("Working in");
-    expect(html).toMatch(/<a href="\/leagues\/1048"[^>]*>Dynasty Degens<\/a>/);
+    expect(html).toMatch(/<a [^>]*href="\/leagues\/1048"[^>]*>Dynasty Degens<\/a>/);
     expect(html).toMatch(/<a href="\/"[^>]*>Switch league<\/a>/);
     expect(html.indexOf("Working in")).toBeLessThan(html.indexOf("Dynasty Degens"));
     expect(html.indexOf("Dynasty Degens")).toBeLessThan(html.indexOf("Switch league"));
@@ -72,8 +72,9 @@ describe("LeagueBarStrip", () => {
       withAction.indexOf("Switch league"),
     );
     expect(withAction.match(/<a /g)).toHaveLength(3);
-    // By default the extra link is a client-side navigation.
-    expect(withAction.match(/data-router-link/g)).toHaveLength(3);
+    // By default the extra link is a client-side navigation, as Switch league
+    // is. The league link loads the page.
+    expect(withAction.match(/data-router-link/g)).toHaveLength(2);
   });
 
   it("adds the trade line with its exact words and href, and none without it", () => {
@@ -91,7 +92,7 @@ describe("LeagueBarStrip", () => {
     );
     expect(withLine).toContain("In Dynasty Degens?");
     expect(withLine).toMatch(
-      /<a href="\/leagues\/1048\/trade-ideas\?mode=build"[^>]*min-h-11[^>]*>Build this trade with both rosters loaded<\/a>/,
+      /<a [^>]*min-h-11[^>]*href="\/leagues\/1048\/trade-ideas\?mode=build"[^>]*>Build this trade with both rosters loaded<\/a>/,
     );
     expect(withLine).not.toContain("aria-live");
     expect(withLine).not.toContain("role=");
@@ -130,8 +131,8 @@ describe("LeagueBarStrip", () => {
     expect(anchor).not.toContain("data-router-link");
     expect(anchor).toContain("min-h-11");
     expect(anchor).toContain("min-w-11");
-    // The league link and Switch league stay client-side navigations.
-    expect(withAction.match(/data-router-link/g)).toHaveLength(2);
+    // Switch league stays a client-side navigation; the league link loads.
+    expect(withAction.match(/data-router-link/g)).toHaveLength(1);
     expect(withAction.indexOf("Use Dynasty Degens")).toBeLessThan(
       withAction.indexOf("Switch league"),
     );

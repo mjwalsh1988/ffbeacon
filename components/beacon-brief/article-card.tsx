@@ -23,7 +23,7 @@ export function ArticleCard({ article }: { article: FeedArticle }) {
   return (
     <Link
       href={`/brief/${article.slug}`}
-      className="group flex h-full flex-col border-b border-line-soft py-4 hover:bg-wash"
+      className="ss-row-edge group flex h-full flex-col border-b border-line-soft py-4 hover:bg-wash"
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="ss-kicker">

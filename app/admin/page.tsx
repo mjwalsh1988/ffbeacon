@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { LeagueOpenLink } from "@/components/league-open-link";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { requireAdmin } from "@/lib/admin-auth";
@@ -636,12 +637,12 @@ function RecentLeaguesSection({
               className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line-soft py-4 last:border-b-0"
             >
               <div className="min-w-0">
-                <Link
+                <LeagueOpenLink
                   href={leaguePath(lg.sleeper_league_id)}
                   className="font-semibold text-ink hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   {lg.name ?? "Unnamed league"}
-                </Link>
+                </LeagueOpenLink>
                 <p className="mt-1 text-xs text-ink-subtle">
                   {lg.season ?? "Unknown"} season
                   {lg.total_rosters ? `, ${lg.total_rosters} teams` : ""}

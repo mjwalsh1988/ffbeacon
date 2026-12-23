@@ -19396,3 +19396,56 @@ S5-45 | completed | Stage 5 round 2 gate on the finished tree (2026-12-22)
      | ordinary league is identical. Committed, not pushed. No production
      | switch changed. Production changes: migration 0394 (index on leagues).
      | CK-T501 and CK-T502 not started.
+
+S5-46 | completed | Draft job in every league all year (2026-12-22)
+     | A finished draft opens the draft results. A failed On The Clock settings
+     | read no longer hides the tab or claims the tool is off. This and the
+     | entries below were done at the owner's request after the cockpit was
+     | deployed and its five switches turned on in production.
+
+S5-47 | completed | "cockpit" is now "My Signal"; old profile is "Beacon Profile" (2026-12-22)
+     | The member profile feature became "Beacon Profile" / "My Beacon
+     | Profile"; editor moved to app/my-beacon/beacon-profile with permanent
+     | redirects. Three path lines updated in lib/sleeper-handle/guard.test.ts
+     | with the owner's authorization. Migration 0395 applied (guide rows).
+
+S5-48 | completed | League first and default; "My Game Plan" and "Game Plan" (2026-12-22)
+     | A league waiting to draft or drafting still opens on Draft. "My team"
+     | became "My Game Plan"; Team Blueprint became "Game Plan", route moved to
+     | /leagues/[league_id]/game-plan with redirects. Migration 0396 applied
+     | (one product description row).
+
+S5-49 | completed | Fix: league page stuck on its loading screen (2026-12-22)
+     | Opened by a link from outside the league, client navigation never
+     | revealed the streamed page. Every league link from outside a league now
+     | loads the page in full (league-open-link, switcher, bookmarks, panels,
+     | admin). The phone league switcher is a select plus "Open league".
+
+S5-50 | completed | Table and row edge padding, content widths (2026-12-22)
+     | Site-wide --cell-edge 12px, ss-row-edge and ss-edge; content widths 804,
+     | 1224, 1464; phone tables bleed into the gutter. Glued class names fixed
+     | in four places.
+
+S5-51 | completed | Game Plan header rebuilt (2026-12-22)
+     | One column, a 64 px grade and a label-over-value details grid.
+
+S5-52 | completed | Fix: hydration mismatch (React 418) on league pages (2026-12-22)
+     | Readers of the league menu rows and breadcrumb label wait for hydration
+     | (components/app-shell/use-hydrated.ts). A related console error
+     | ("parentNode" in the streaming runtime) is not explained; watch it on
+     | the live site.
+
+S5-53 | completed | Reviews of the post-deploy work (2026-12-22)
+     | Two Opus reviews of this work and one of the last fixes; all findings
+     | fixed.
+
+S5-54 | completed | Browser check on a local build (2026-12-22)
+     | A league opened from My Signal, League Pulse and the switcher without a
+     | refresh; job order, redirects, Draft results and padding measured. Not
+     | checked at true phone width or from the Bookmarks page.
+
+S5-55 | completed | Production switches and test row cleanup (2026-12-22)
+     | All five cockpit switches turned on through admin at the owner's request.
+     | Test rows from earlier browser passes deleted: 16 rate limit rows, 2 On
+     | The Clock budget rows, 2 lookup attempt rows, 4 failed Manager Pulse
+     | runs.

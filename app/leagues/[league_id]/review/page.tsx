@@ -192,7 +192,7 @@ export default async function LeagueReviewPage({
     ? `/tools/league-pulse?username=${encodeURIComponent(linkUsername)}`
     : "/tools/league-pulse";
   const leagueHref = buildLeagueHref(sleeperLeagueId, "", linkUsername);
-  const blueprintHref = buildLeagueHref(sleeperLeagueId, `/blueprint?roster=${rosterId}`, linkUsername);
+  const blueprintHref = buildLeagueHref(sleeperLeagueId, `/game-plan?roster=${rosterId}`, linkUsername);
 
   const signInNext = `${canonical}${preselected ? `&tier=${tierOf(preselected)}` : ""}`;
   const availability = offer.availability;
@@ -205,7 +205,7 @@ export default async function LeagueReviewPage({
       homeHref={homeHref}
       crumbs={[
         { label: league.name, href: leagueHref },
-        { label: "Blueprint", href: blueprintHref },
+        { label: "Game Plan", href: blueprintHref },
         { label: "Personal Team Review" },
       ]}
       copyHref={canonical}
@@ -228,7 +228,7 @@ export default async function LeagueReviewPage({
         </Panel>
       ) : products.length === 0 || availability.reason === "closed" ? (
         <Panel eyebrow="Personal Team Review" title="Reviews are not on sale right now">
-          <p className="text-sm leading-relaxed text-ink-muted">Check back shortly. The Blueprint stays free.</p>
+          <p className="text-sm leading-relaxed text-ink-muted">Check back shortly. Game Plan stays free.</p>
         </Panel>
       ) : availability.reason === "fully_booked" ? (
         <div className="space-y-6">
@@ -262,7 +262,7 @@ export default async function LeagueReviewPage({
         </div>
       ) : (
         <Sheet labelledBy={TITLE_ID}>
-          <SheetHead blurb={`Written by hand, for one team in ${league.name}. The Blueprint stays free; the review is the paid read on top of it, from us to you.`} />
+          <SheetHead blurb={`Written by hand, for one team in ${league.name}. Game Plan stays free; the review is the paid read on top of it, from us to you.`} />
           <CheckoutForm
             sleeperLeagueId={sleeperLeagueId}
             leagueName={league.name}

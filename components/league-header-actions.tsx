@@ -1,5 +1,6 @@
 import { LeagueSwitcher, type SwitcherLeague } from "@/components/league-switcher";
 import { CopyLinkButton } from "@/components/copy-link-button";
+import type { DraftJobState } from "@/components/league-shell/draft-job";
 import type { SleeperViewer } from "@/lib/sleeper-handle/types";
 
 /**
@@ -45,10 +46,13 @@ export function LeagueHeaderActions({
   otherLeagues,
   viewer,
   phaseLinks = false,
+  draft,
   className,
 }: {
   /** The league jobs switch, passed to the switcher. Only LeagueShell sets it. */
   phaseLinks?: boolean;
+  /** The Draft job state, passed to the switcher with phaseLinks. */
+  draft?: DraftJobState;
   copyHref: string;
   copyAriaLabel: string;
   otherLeagues: SwitcherLeague[];
@@ -62,14 +66,19 @@ export function LeagueHeaderActions({
       className={`flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-end ${className ?? ""}`}
     >
       <div
-        className={`grid gap-2 sm:contents ${
+        className={`grid items-end gap-2 sm:contents ${
           otherLeagues.length > 0
             ? "grid-cols-[minmax(0,1fr)_auto]"
             : "grid-cols-1"
         }`}
       >
         {otherLeagues.length > 0 && (
-          <LeagueSwitcher leagues={otherLeagues} viewer={viewer} phaseLinks={phaseLinks} />
+          <LeagueSwitcher
+            leagues={otherLeagues}
+            viewer={viewer}
+            phaseLinks={phaseLinks}
+            draft={draft}
+          />
         )}
         <CopyLinkButton
           href={copyHref}

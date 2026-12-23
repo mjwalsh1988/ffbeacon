@@ -86,8 +86,8 @@ export const LEAGUE_NAV_ITEMS: LeagueNavItem[] = [
   {
     // Directly after Overview (Team Blueprint plan 4.3, decision 18.13).
     id: "blueprint",
-    label: "Blueprint",
-    hint: "One team's plan: grades, calls, trade shapes and partners",
+    label: "Game Plans",
+    hint: "Any team's grades, calls, trade shapes and partners",
     icon: "target",
   },
   {

@@ -330,7 +330,7 @@ export default async function AboutPage() {
               href="/login"
               icon={UserCircle}
               title="A free account"
-              body="Save your Sleeper leagues, build a rankings board in your own order, and claim a public Signal profile."
+              body="Save your Sleeper leagues, build a rankings board in your own order, and claim a public Beacon Profile."
               accent="purple"
             />
           </div>

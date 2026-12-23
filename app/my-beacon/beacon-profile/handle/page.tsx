@@ -6,7 +6,7 @@ import { loadOwnerSignal } from "@/lib/signal/editor-data";
 import { SignalEditorShell } from "@/components/signal/signal-editor-shell";
 import { HandleManager } from "../handle-manager";
 
-export const metadata: Metadata = { title: "Handle | My Signal" };
+export const metadata: Metadata = { title: "Handle | My Beacon Profile" };
 
 export default async function SignalHandlePage() {
   const blocked = await suspendedPage();
@@ -18,7 +18,7 @@ export default async function SignalHandlePage() {
   } = await supabase.auth.getUser();
   const signal = await loadOwnerSignal(supabase, user!.id);
   // No handle yet means no profile exists; the claim step lives on the hub.
-  if (!signal) redirect("/my-beacon/signal");
+  if (!signal) redirect("/my-beacon/beacon-profile");
 
   return (
     <SignalEditorShell

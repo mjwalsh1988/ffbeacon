@@ -176,5 +176,5 @@ export function describeBlueprint(view: BlueprintView): string {
   if (view.standing.status) parts.push(view.standing.status.label);
   if (view.standing.valueArchetype) parts.push(view.standing.valueArchetype);
   const first = view.priorities[0]?.text;
-  return `${view.header.teamName}'s blueprint: ${parts.join(", ")}${first ? `; first priority: ${first}` : "."}`;
+  return `${view.header.teamName}'s Game Plan: ${parts.join(", ")}${first ? `; first priority: ${first}` : "."}`;
 }

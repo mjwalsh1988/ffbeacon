@@ -162,6 +162,7 @@ import {
   DEFAULT_ROOM_VIEW,
   ROOM_VIEWS,
   embeddedViewLabel,
+  RESULTS_VIEW_LABEL,
   type ViewId,
 } from "./room-views";
 import {
@@ -413,6 +414,11 @@ const labelsOf = (views: ReadonlyArray<DraftRailView<View>>) =>
   Object.fromEntries(views.map((v) => [v.id, v.label])) as Record<View, string>;
 const VIEW_LABELS = labelsOf(VIEWS);
 const EMBEDDED_VIEW_LABELS = labelsOf(EMBEDDED_VIEWS);
+/** The same, once the draft is over: the first view is the results. */
+const EMBEDDED_RESULT_VIEWS: ReadonlyArray<DraftRailView<View>> = EMBEDDED_VIEWS.map((v) =>
+  v.id === "pick" ? { ...v, label: RESULTS_VIEW_LABEL } : v,
+);
+const EMBEDDED_RESULT_LABELS = labelsOf(EMBEDDED_RESULT_VIEWS);
 
 // Frozen empties, shared by reference. A fresh [] or new Map() every render is
 // what defeats a child's useMemo, which is the whole point of the block below.
@@ -628,7 +634,6 @@ export function OnTheClockClient({
     !embedded && handleGate.kind === "member-unsaved" && urlViewer?.source === "url"
       ? normalizeSleeperHandle(urlViewer.username)
       : null;
-  const viewLabels = embedded ? EMBEDDED_VIEW_LABELS : VIEW_LABELS;
 
   // Step 1 is already answered for these readers, so the rail names the answer
   // instead of asking the question again.
@@ -905,7 +910,11 @@ export function OnTheClockClient({
       const focused = document.activeElement;
       const closed = document.getElementById(`otc-view-${previous}`);
       if (!focusIsLost(focused) && !closed?.contains(focused)) {
-        const views = embedded ? EMBEDDED_VIEWS : VIEWS;
+        const views = !embedded
+          ? VIEWS
+          : cacheRef.current?.draft.draftStatus === "complete"
+            ? EMBEDDED_RESULT_VIEWS
+            : EMBEDDED_VIEWS;
         const label = views.find((v) => v.id === view)?.label;
         setViewAnnouncement(`Showing ${label}`);
         return;
@@ -977,6 +986,11 @@ export function OnTheClockClient({
   // stops refreshing itself the moment it sees this, without waiting for the
   // snapshot to finish locking.
   const draftComplete = cache?.draft.draftStatus === "complete";
+  const viewLabels = !embedded
+    ? VIEW_LABELS
+    : draftComplete
+      ? EMBEDDED_RESULT_LABELS
+      : EMBEDDED_VIEW_LABELS;
 
   // ----- the room's sync clock -----
   //
@@ -1906,8 +1920,14 @@ export function OnTheClockClient({
         }
         if (!poolNoticeSeen(card.draftId)) setPoolNoticeOpen(true);
       } else {
+        // A sign-in, suspension or rate limit refusal keeps its own words.
+        const ownWords = !result.ok && [401, 403, 429].includes(result.status);
         setDraftError(
-          result.ok ? "We could not load that draft." : result.message,
+          embedded && !ownWords
+            ? "We could not load this league's draft. Try again."
+            : result.ok
+              ? "We could not load that draft."
+              : result.message,
         );
         const refused = !result.ok && result.code === "signed-out";
         if (refused) noteSignedOut();
@@ -1923,7 +1943,7 @@ export function OnTheClockClient({
       }
       setDraftLoading(false);
     },
-    [loadBoard, loadSnapshot, noteSignedIn, noteSignedOut, noteSyncAttempt],
+    [embedded, loadBoard, loadSnapshot, noteSignedIn, noteSignedOut, noteSyncAttempt],
   );
 
   // ----- trade history load (Sleeper trades for the league, server-fetched) -----
@@ -2513,7 +2533,7 @@ export function OnTheClockClient({
           <div className="flex items-center gap-3">
             <div className="min-w-0">
               <p className="ss-kicker">
-                Draft cockpit
+                Draft room
               </p>
               {/* h2, not h3. The identity card below renders at 3, and two
                   sibling h3s where the second is plainly the child of the
@@ -2535,7 +2555,7 @@ export function OnTheClockClient({
           <p className="mt-4 text-base leading-relaxed text-ink-muted">
             {savedIdentity
               ? "We load every draft on your saved Sleeper username, whether drafting now, pre-draft, or completed. Press Change to look up a different one."
-              : "Enter your Sleeper username to load every draft you are in, whether drafting now, pre-draft, or completed, and step into the cockpit."}
+              : "Enter your Sleeper username to load every draft you are in, whether drafting now, pre-draft, or completed, and step into the draft room."}
           </p>
 
           <div className="mt-6">
@@ -2680,7 +2700,7 @@ export function OnTheClockClient({
           <div className="mt-4 flex items-center gap-3">
             <div className="min-w-0">
               <p className="ss-kicker">
-                Draft cockpit
+                Draft room
               </p>
               <h2
                 id={STEP_HEADING_ID}
@@ -3370,7 +3390,9 @@ export function OnTheClockClient({
                 // one docked position instead of covering each other.
                 leading={
                   <DraftViewSheet
-                    views={embedded ? EMBEDDED_VIEWS : VIEWS}
+                    views={
+                      !embedded ? VIEWS : draftComplete ? EMBEDDED_RESULT_VIEWS : EMBEDDED_VIEWS
+                    }
                     activeView={view}
                     onSelect={selectView}
                   />
@@ -3418,6 +3440,12 @@ export function OnTheClockClient({
                   // this, the grade, best pick, worst pick and biggest hole
                   // tiles used to pop in with no warning once it arrived.
                   enginesLoading={!heavyEngines}
+                  gradesUnavailable={
+                    heavyEngines !== null &&
+                    !snapshotLoading &&
+                    !boardLoading &&
+                    grades.length === 0
+                  }
                   myGrade={
                     derived.myRosterId === null
                       ? null

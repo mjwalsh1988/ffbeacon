@@ -14,8 +14,10 @@
  * Pure: no React, no reads. Safe to import from a client component.
  */
 
+import type { DraftJobState } from "@/components/league-shell/draft-job";
 import { defaultJobFor, defaultSectionFor } from "@/components/league-shell/jobs";
 import type { LeagueTabId } from "@/components/league-shell/nav-items";
+import { leagueRouteSegment } from "@/lib/league-locked-pages";
 import {
   viewerLinkUsername,
   type SleeperViewer,
@@ -114,7 +116,7 @@ export function leagueSectionHref(
     return leagueHrefWithParams(sleeperLeagueId, "", qs);
   }
 
-  return leagueHrefWithParams(sleeperLeagueId, `/${tabId}`, qs);
+  return leagueHrefWithParams(sleeperLeagueId, `/${leagueRouteSegment(tabId)}`, qs);
 }
 
 /**
@@ -144,10 +146,13 @@ export function leagueRowHref(
 }
 
 /**
- * The link for one entry of the in-league switcher. Today every entry goes to
- * the Teams tab with the league's name (and the handle for a reader who
- * arrived on one). With `phaseLinks` (league jobs switch on AND a reader on
- * their own saved handle) it goes to the section for the time of year.
+ * The link for one entry of the in-league switcher. With `phaseLinks` (the
+ * league jobs switch on) it goes to the league's default section, carrying the
+ * handle for a reader who arrived on one. With the switch off it goes to the
+ * Teams tab with the league's name and that handle.
+ *
+ * `draft` is whether leagues have the Draft job. As on the home list, a league
+ * with a draft on record that is waiting to draft or drafting then opens there.
  */
 export function leagueSwitchHref(
   entry: {
@@ -156,16 +161,18 @@ export function leagueSwitchHref(
     status: string | null;
     leg?: number | null;
     leagueType?: number | null;
+    draftId?: string | null;
   },
   linkUsername: string | null,
   phaseLinks: boolean,
+  draft: DraftJobState = "none",
 ): string {
   if (phaseLinks) {
-    const job = defaultJobFor({
-      status: entry.status,
-      settings: { leg: entry.leg, type: entry.leagueType },
-    });
-    return leagueSectionHref(entry.sleeperLeagueId, defaultSectionFor(job), null);
+    const job = defaultJobFor(
+      { status: entry.status, settings: { leg: entry.leg, type: entry.leagueType } },
+      entry.draftId ? draft : "none",
+    );
+    return leagueSectionHref(entry.sleeperLeagueId, defaultSectionFor(job), linkUsername);
   }
   const params = new URLSearchParams();
   params.set("tab", "teams");

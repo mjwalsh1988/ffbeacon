@@ -13,7 +13,7 @@
  * Pure and client-safe.
  */
 export const HOME_NAV_LABEL = "Home";
-export const COCKPIT_HOME_NAV_LABEL = "My cockpit";
+export const COCKPIT_HOME_NAV_LABEL = "My Signal";
 
 export function homeNavLabel(
   isAuthenticated: boolean,

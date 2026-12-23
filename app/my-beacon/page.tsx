@@ -29,7 +29,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: "Dashboard",
     description:
-      "Your My Beacon dashboard: quick links to every FF Beacon tool, your own boards, and your Signal.",
+      "Your My Beacon dashboard: quick links to every FF Beacon tool, your own boards, and your Beacon Profile.",
   };
 }
 
@@ -73,8 +73,8 @@ const YOURS: Destination[] = [
     accent: "cyan",
   },
   {
-    href: "/my-beacon/signal",
-    title: "Your Signal",
+    href: "/my-beacon/beacon-profile",
+    title: "My Beacon Profile",
     body: "Your public page: handle, showcase, links, and a Wall people can talk on.",
     icon: Radio,
   },

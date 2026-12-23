@@ -71,7 +71,7 @@ export async function CockpitHome({
   return (
     <PageBody>
       <PageMasthead
-        eyebrow="My cockpit"
+        eyebrow="My Signal"
         title={cockpitGreeting(firstName)}
         description={
           data ? (

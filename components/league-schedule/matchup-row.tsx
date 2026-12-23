@@ -115,7 +115,7 @@ export function MatchupRow({
 
   return (
     <article
-      className={`group relative border-b border-line-soft py-4 ${away !== null ? "hover:bg-wash" : ""}`}
+      className={`ss-row-edge group relative border-b border-line-soft py-4 ${away !== null ? "hover:bg-wash" : ""}`}
     >
       <Heading className="mt-2 text-base font-bold tracking-tight text-ink">
         {away === null ? (

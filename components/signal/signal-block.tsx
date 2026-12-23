@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LeagueOpenLink } from "@/components/league-open-link";
 import { PositionChip } from "@/components/position-chip";
 import { positionNoun } from "@/lib/site";
 import {
@@ -201,14 +202,14 @@ export function FeaturedLeagueBlock({
             </div>
           )}
         </dl>
-        <Link
+        <LeagueOpenLink
           href={leaguePath(league.sleeperLeagueId)}
           className="mt-3 inline-flex items-center gap-1 text-sm font-bold text-ink underline underline-offset-2"
-          aria-label={`Open the ${league.name} league`}
+          ariaLabel={`Open the ${league.name} league`}
         >
           Open league
           <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
-        </Link>
+        </LeagueOpenLink>
       </div>
     </SignalBlock>
   );
@@ -235,7 +236,7 @@ export function LinksBlock({
               href={link.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex min-h-11 items-center justify-between gap-3 border-b border-line-soft py-3 text-sm font-medium text-ink hover:bg-wash"
+              className="ss-row-edge flex min-h-11 items-center justify-between gap-3 border-b border-line-soft py-3 text-sm font-medium text-ink hover:bg-wash"
             >
               <span className="min-w-0 truncate">{link.label}</span>
               <ExternalLink
