@@ -145,7 +145,7 @@ export function ReliabilityTab({
         A week a player was projected for but did not play counts as a miss, not as a week that
         never happened. Recent seasons count for far more than old ones, because roles and
         offenses change year to year. Both are deliberate: they make the number lower and more
-        honest than a raw hit rate.
+        honest than a raw hit rate. A week that has not been played yet counts for nothing.
       </p>
     </div>
   );
@@ -295,7 +295,15 @@ function DifferentialStrip({ players }: { players: Side[] }) {
                 <Td>{s.player.name}</Td>
                 <Td>{w.week}</Td>
                 <Td numeric>{w.projected != null ? w.projected.toFixed(1) : "-"}</Td>
-                <Td numeric>{w.missed ? "Did not play" : (w.actual?.toFixed(1) ?? "-")}</Td>
+                <Td numeric>
+                  {w.missed
+                    ? "Did not play"
+                    : w.actual != null
+                      ? w.actual.toFixed(1)
+                      : w.projected != null && w.projected > 0
+                        ? "No score on file"
+                        : "Not projected to play"}
+                </Td>
                 <Td numeric>
                   {w.projected != null && w.actual != null
                     ? `${w.actual - w.projected >= 0 ? "+" : ""}${(w.actual - w.projected).toFixed(1)}`
@@ -389,7 +397,7 @@ const BANDS = [
   { key: "boom", label: "Boom", fill: "bg-ink text-ground", hint: "25% or more above projection" },
   { key: "met", label: "About right", fill: "bg-wash text-ink", hint: "within 25% of projection" },
   { key: "bust", label: "Bust", fill: "bg-ink-subtle text-ground", hint: "25% or more below projection" },
-  { key: "missed", label: "Did not play", fill: "bg-flare text-on-flare", hint: "projected but missed" },
+  { key: "missed", label: "Did not play", fill: "bg-flare text-on-flare", hint: "projected for a finished week and sat out" },
 ] as const;
 
 function BoomBustBars({ players }: { players: Side[] }) {
@@ -402,14 +410,14 @@ function BoomBustBars({ players }: { players: Side[] }) {
   const summary = rows
     .map(
       (r) =>
-        `${r.side.player.name}: ${r.split.boom} boom, ${r.split.met} about right, ${r.split.bust} bust, ${r.split.missed} missed, out of ${r.split.total} projected weeks`,
+        `${r.side.player.name}: ${r.split.boom} boom, ${r.split.met} about right, ${r.split.bust} bust, ${r.split.missed} did not play, out of ${r.split.total} projected weeks so far`,
     )
     .join(". ");
 
   return (
     <ChartFigure
       title="Boom, bust, or about right"
-      description={`Every projected week${season ? ` of the ${season} season` : ""} sorted by how the real game compared. Two players with the same average can live in completely different bars.`}
+      description={`Every projected week${season ? ` of the ${season} season` : ""} played so far, sorted by how the real game compared. Weeks still to come are left out. Two players with the same average can live in completely different bars.`}
       summary={`${summary}.`}
       table={
         <DataTable

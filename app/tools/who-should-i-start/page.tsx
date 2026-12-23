@@ -854,11 +854,10 @@ async function BoardSection({
     // The per-week actual against projected list the Reliability tab draws,
     // handed to each card's recent form chart. Same load, no extra read.
     //
-    // Trimmed to weeks already PLAYED. The loader keeps every projected week
-    // of the graded season, so while that season is the current one, every
-    // week still to come arrives with a projection, no score and
-    // `missed: true`, and would chart as a game the player sat out. The live
-    // week is excluded too: its games may still be in progress.
+    // Trimmed to FINISHED weeks. The loader already drops weeks still to
+    // come (reliabilityWeekRows in lib/breakdown/load-extras.ts), but it
+    // keeps a game already played in the live week. The cards leave the live
+    // week out entirely: its games may still be in progress.
     recentForm = Object.fromEntries(
       group.sides.map((player) => {
         const reliability = extras.get(player.id)?.reliability ?? null;

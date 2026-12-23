@@ -250,11 +250,75 @@ async function loadAccuracyRows(
   return out;
 }
 
+/** One week of one player while the reliability read is being assembled. */
+export type ReliabilityWeekBucket = {
+  projected: number | null;
+  actual: number | null;
+  /** A stats row with a game played. */
+  played: boolean;
+  /** Any stats row at all for the week, played or not. */
+  hasStatRow: boolean;
+};
+
+/**
+ * Turn one player's week buckets into the rows the Reliability tab and the
+ * recent form chart draw.
+ *
+ * A WEEK THAT HAS NOT BEEN PLAYED IS NOT A MISSED WEEK. While the graded
+ * season is still running, every week still to come has a projection and no
+ * stats row, which is also what an absence used to look like here, so the
+ * fantasy playoff weeks were listed as "Did not play" before kickoff. Two
+ * rules keep them apart, and both match the nightly calculation in
+ * lib/calculate-projection-accuracy.ts, which owns the beat rate and the
+ * availability rate printed above these rows:
+ *
+ *   1. A week after `playedThrough` (the last finished week) is dropped
+ *      unless the player already has a played game in it. It is a projection,
+ *      and the Projections tab is where projections are shown.
+ *   2. `missed` needs a stats row that says he did not play. A week with no
+ *      stats row is ungradeable in either direction: it is kept, with no
+ *      score, and is never called an absence.
+ */
+export function reliabilityWeekRows(
+  weeks: Map<number, ReliabilityWeekBucket>,
+  playedThrough: number,
+): ReliabilityWeek[] {
+  return (
+    [...weeks.entries()]
+      .filter(([week, b]) => week <= playedThrough || b.played)
+      .map(([week, b]) => ({
+        week,
+        projected: b.projected,
+        actual: b.played ? b.actual : null,
+        missed: b.projected != null && b.projected > 0 && b.hasStatRow && !b.played,
+      }))
+      // A week with neither a projection nor a game is not a data point.
+      .filter((r) => r.projected != null || r.actual != null)
+      .sort((x, y) => x.week - y.week)
+  );
+}
+
+/**
+ * The last finished week of the graded season. While the graded season is the
+ * clock's own season it is still running, and only the weeks before the live
+ * one are finished. An older graded season is finished in full.
+ */
+export function reliabilityPlayedThrough(clock: {
+  season: number | null;
+  currentWeek: number;
+  gradedSeason: number | null;
+}): number {
+  if (clock.season == null || clock.gradedSeason == null) return Number.POSITIVE_INFINITY;
+  return clock.gradedSeason >= clock.season ? clock.currentWeek - 1 : Number.POSITIVE_INFINITY;
+}
+
 /**
  * Per-week projected against actual for the newest graded season, for the strip
  * plot on the Reliability tab. A week the player was projected for but did not
  * play is kept with `missed: true` rather than dropped, because a quiet gap in
  * the chart is exactly how an injured stretch disappears from a beat rate.
+ * `playedThrough` is the last finished week of that season (see
+ * reliabilityWeekRows for why it matters).
  */
 async function loadReliabilityWeeks(
   db: SupabaseClient<Database>,
@@ -263,6 +327,7 @@ async function loadReliabilityWeeks(
   scoringKey: ScoringKey,
   tePremium: number,
   source: string,
+  playedThrough: number,
 ): Promise<Map<string, ReliabilityWeek[]>> {
   const out = new Map<string, ReliabilityWeek[]>();
   if (playerIds.length === 0) return out;
@@ -293,12 +358,13 @@ async function loadReliabilityWeeks(
       .in("player_id", playerIds),
   ]);
 
-  type WeekBucket = { projected: number | null; actual: number | null; played: boolean };
+  type WeekBucket = ReliabilityWeekBucket;
   const byPlayer = new Map<string, Map<number, WeekBucket>>();
 
   const bucket = (playerId: string, week: number): WeekBucket => {
     const weeks = byPlayer.get(playerId) ?? new Map<number, WeekBucket>();
-    const existing = weeks.get(week) ?? { projected: null, actual: null, played: false };
+    const existing =
+      weeks.get(week) ?? { projected: null, actual: null, played: false, hasStatRow: false };
     weeks.set(week, existing);
     byPlayer.set(playerId, weeks);
     return existing;
@@ -318,6 +384,7 @@ async function loadReliabilityWeeks(
     if (!row.player_id) continue;
     const b = bucket(row.player_id, Number(row.week));
     const gp = Number(row.gp ?? 0);
+    b.hasStatRow = true;
     b.played = Number.isFinite(gp) && gp > 0;
     if (!b.played) continue;
     const base =
@@ -330,17 +397,7 @@ async function loadReliabilityWeeks(
   }
 
   for (const [playerId, weeks] of byPlayer) {
-    const rows: ReliabilityWeek[] = [...weeks.entries()]
-      .map(([week, b]) => ({
-        week,
-        projected: b.projected,
-        actual: b.played ? b.actual : null,
-        missed: b.projected != null && b.projected > 0 && !b.played,
-      }))
-      // A week with neither a projection nor a game is not a data point.
-      .filter((r) => r.projected != null || r.actual != null)
-      .sort((x, y) => x.week - y.week);
-    out.set(playerId, rows);
+    out.set(playerId, reliabilityWeekRows(weeks, playedThrough));
   }
   return out;
 }
@@ -544,6 +601,7 @@ export async function loadBreakdownExtras(
           context.scoringKey,
           context.tePremiumPerReception,
           projectionSource,
+          reliabilityPlayedThrough(clock),
         )
       : Promise.resolve(new Map<string, ReliabilityWeek[]>()),
   ]);

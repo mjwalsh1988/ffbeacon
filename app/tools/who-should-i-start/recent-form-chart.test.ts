@@ -33,8 +33,9 @@ function week(n: number, actual: number | null, projected: number | null = 12, m
 
 describe("selectRecentFormWeeks", () => {
   it("drops a trailing week whose stats have not synced, however the loader flagged it", () => {
-    // The loader marks a projected week with no stats row as missed, which is
-    // also exactly what a week with no stats YET looks like.
+    // The loader no longer flags a week with no stats row as missed, but the
+    // chart must not depend on that: a trailing unscored week is dropped
+    // whatever its flag says.
     const weeks = [week(1, 14.2), week(2, 9.8), week(3, null, 13, true)];
     expect(selectRecentFormWeeks(weeks).map((w) => w.week)).toEqual([1, 2]);
   });

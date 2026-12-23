@@ -19498,3 +19498,11 @@ BP-05 | pending | Beacon Profile database cleanup, AFTER the code is live
      | their functions, four ranking board columns, the storage policies and
      | both buckets, strip three keys from sleeper_league_settings, and
      | delete or reword the guide entries listed in handoff.md.
+
+WSIS-FIX-01 | completed | Who Should I Start: unplayed weeks no longer read as missed (2026-12-23)
+     | Visitor report: the fantasy playoff weeks showed as "Did not play"
+     | before kickoff. The stored beat rate and availability were never
+     | affected. The Reliability tab's weekly table and boom and bust chart
+     | were. The loader now drops weeks still to come and calls a week missed
+     | only when a stats row says the player sat out. Copy adjusted. One
+     | Opus review, four findings fixed.

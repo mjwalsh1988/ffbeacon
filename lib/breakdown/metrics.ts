@@ -362,7 +362,7 @@ export const METRICS: Metric[] = [
   {
     key: "beat-rate",
     label: "Beat Rate",
-    help: "How often he meets or beats his own weekly projection. Weeks he was projected for but missed count against him.",
+    help: "How often he meets or beats his own weekly projection. Finished weeks he was projected for and sat out count against him. Weeks not yet played do not count.",
     group: "Reliability",
     scored: true,
     guard: 0.02,
@@ -378,7 +378,7 @@ export const METRICS: Metric[] = [
   {
     key: "availability",
     label: "Availability",
-    help: "Share of the weeks he was projected for that he actually played.",
+    help: "Share of the finished weeks he was projected for that he actually played. Weeks not yet played do not count.",
     group: "Reliability",
     scored: true,
     guard: 0.02,

@@ -110,7 +110,10 @@ export type ReliabilityWeek = {
   week: number;
   projected: number | null;
   actual: number | null;
-  /** True when he was projected for the week and did not play. */
+  /**
+   * True when he was projected for the week and a stats row says he did not
+   * play. Never true for a week that has not been played yet.
+   */
   missed: boolean;
 };
 

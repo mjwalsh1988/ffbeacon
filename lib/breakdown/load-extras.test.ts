@@ -1,5 +1,12 @@
 import { describe, it, expect } from "vitest";
-import { adpKeyPreference, scoringSettingsForContext, type ExtrasContext } from "./load-extras";
+import {
+  adpKeyPreference,
+  reliabilityPlayedThrough,
+  reliabilityWeekRows,
+  scoringSettingsForContext,
+  type ExtrasContext,
+  type ReliabilityWeekBucket,
+} from "./load-extras";
 import { projectPlayerWeek } from "@/lib/power-pulse/project";
 import { DEFAULT_POWER_PULSE_SETTINGS } from "@/lib/power-pulse/default-settings";
 import type { ProjectionRow } from "@/lib/power-pulse/load";
@@ -152,5 +159,126 @@ describe("scoringSettingsForContext feeding projectPlayerWeek", () => {
   it("never accidentally falls to pts_std for a PPR reader", () => {
     const projected = projectWr(baseContext);
     expect(projected?.rawPoints).not.toBe(projection.std);
+  });
+});
+
+/**
+ * A visitor reported the fantasy playoff weeks listed as "Did not play" before
+ * they had kicked off. A week still to come has a projection and no stats row,
+ * and the loader read that as an absence. These pin the difference between a
+ * week that has not been played and a week a player sat out.
+ */
+describe("reliabilityWeekRows", () => {
+  const played = (projected: number, actual: number): ReliabilityWeekBucket => ({
+    projected,
+    actual,
+    played: true,
+    hasStatRow: true,
+  });
+  const upcoming = (projected: number): ReliabilityWeekBucket => ({
+    projected,
+    actual: null,
+    played: false,
+    hasStatRow: false,
+  });
+  const satOut = (projected: number): ReliabilityWeekBucket => ({
+    projected,
+    actual: null,
+    played: false,
+    hasStatRow: true,
+  });
+
+  it("drops weeks that have not been played yet and never calls them missed", () => {
+    const weeks = new Map<number, ReliabilityWeekBucket>([
+      [14, played(16.5, 16.8)],
+      [15, played(18.3, 17.6)],
+      [16, upcoming(16.6)],
+      [17, upcoming(16.7)],
+      [18, upcoming(17.5)],
+    ]);
+    const rows = reliabilityWeekRows(weeks, 15);
+    expect(rows.map((r) => r.week)).toEqual([14, 15]);
+    expect(rows.some((r) => r.missed)).toBe(false);
+  });
+
+  it("keeps a finished week he sat out as missed", () => {
+    const weeks = new Map<number, ReliabilityWeekBucket>([
+      [4, played(12, 11)],
+      [5, satOut(12)],
+      [6, played(12, 15)],
+    ]);
+    const rows = reliabilityWeekRows(weeks, 6);
+    expect(rows.map((r) => r.week)).toEqual([4, 5, 6]);
+    expect(rows[1]).toEqual({ week: 5, projected: 12, actual: null, missed: true });
+  });
+
+  it("keeps a finished week with no stats row, with no score and not as missed", () => {
+    const weeks = new Map<number, ReliabilityWeekBucket>([
+      [4, played(12, 11)],
+      [5, upcoming(12)],
+    ]);
+    const rows = reliabilityWeekRows(weeks, 5);
+    expect(rows[1]).toEqual({ week: 5, projected: 12, actual: null, missed: false });
+  });
+
+  it("keeps a game already played in the live week", () => {
+    const weeks = new Map<number, ReliabilityWeekBucket>([
+      [15, played(18, 17)],
+      [16, played(16, 22)],
+      [17, upcoming(16)],
+    ]);
+    expect(reliabilityWeekRows(weeks, 15).map((r) => r.week)).toEqual([15, 16]);
+  });
+
+  it("does not call a sat-out row in the live week missed, since his game may not have kicked off", () => {
+    const weeks = new Map<number, ReliabilityWeekBucket>([
+      [15, played(18, 17)],
+      [16, satOut(16)],
+    ]);
+    expect(reliabilityWeekRows(weeks, 15).map((r) => r.week)).toEqual([15]);
+  });
+
+  it("keeps every week of a finished season", () => {
+    const weeks = new Map<number, ReliabilityWeekBucket>([
+      [17, played(12, 11)],
+      [18, satOut(12)],
+    ]);
+    const rows = reliabilityWeekRows(weeks, Number.POSITIVE_INFINITY);
+    expect(rows.map((r) => r.week)).toEqual([17, 18]);
+    expect(rows[1].missed).toBe(true);
+  });
+
+  it("does not call a week with a zero projection missed", () => {
+    const weeks = new Map<number, ReliabilityWeekBucket>([[9, satOut(0)]]);
+    expect(reliabilityWeekRows(weeks, 9)[0].missed).toBe(false);
+  });
+});
+
+describe("reliabilityPlayedThrough", () => {
+  it("is the week before the live one while the graded season is running", () => {
+    expect(reliabilityPlayedThrough({ season: 2026, currentWeek: 16, gradedSeason: 2026 })).toBe(15);
+  });
+
+  it("is zero in week 1, so nothing is finished yet", () => {
+    expect(reliabilityPlayedThrough({ season: 2026, currentWeek: 1, gradedSeason: 2026 })).toBe(0);
+  });
+
+  it("is all 18 weeks once the regular season is over", () => {
+    expect(reliabilityPlayedThrough({ season: 2026, currentWeek: 19, gradedSeason: 2026 })).toBe(18);
+  });
+
+  it("keeps every week of an older graded season", () => {
+    expect(reliabilityPlayedThrough({ season: 2027, currentWeek: 1, gradedSeason: 2026 })).toBe(
+      Number.POSITIVE_INFINITY,
+    );
+  });
+
+  it("keeps every week when a season is unknown", () => {
+    expect(reliabilityPlayedThrough({ season: null, currentWeek: 1, gradedSeason: 2026 })).toBe(
+      Number.POSITIVE_INFINITY,
+    );
+    expect(reliabilityPlayedThrough({ season: 2026, currentWeek: 5, gradedSeason: null })).toBe(
+      Number.POSITIVE_INFINITY,
+    );
   });
 });

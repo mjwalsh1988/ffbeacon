@@ -65,13 +65,13 @@ function columnPath(x: number, width: number, top: number, base: number): string
  * The weeks the chart draws: the most recent RECENT_FORM_WEEKS, and none
  * after the last week that carries a real score.
  *
- * WHY THE CUTOFF. lib/breakdown/load-extras.ts marks a week `missed: true`
- * whenever a projection exists and no player_stats row says the player
- * played. That is right for a week whose stats have landed, and wrong for a
- * week whose stats have not synced yet (or has not been played): all three
- * look identical. Charting only through the last scored week keeps a genuine
- * absence in the middle of a run, which the loader deliberately preserves,
- * and never prints "did not play" about a player whose numbers simply are
+ * WHY THE CUTOFF. lib/breakdown/load-extras.ts (reliabilityWeekRows) already
+ * drops weeks that have not been played and marks a week `missed: true` only
+ * when a stats row says the player sat out. This cutoff is a second guard for
+ * the same promise: a finished week whose stats have not synced yet arrives
+ * with a projection and no score, and should not close the chart as an empty
+ * column. Charting only through the last scored week keeps a genuine absence
+ * in the middle of a run and never ends on a week whose numbers simply are
  * not in yet. The cost is that an injury running right up to the present is
  * not drawn until a later week is scored; the Reliability tab still lists it.
  */
@@ -100,7 +100,9 @@ function ScoredCell({ week }: { week: ReliabilityWeek }) {
   return (
     <>
       {"--"}
-      <span className="sr-only"> no score on file</span>
+      <span className="sr-only">
+        {week.projected != null && week.projected > 0 ? " no score on file" : " not projected to play"}
+      </span>
     </>
   );
 }
