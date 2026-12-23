@@ -129,14 +129,16 @@ Working rules for this build, from the owner:
   needs another look.
 - OWNER DECISIONS, ANSWERED 2026-12-23 (final, do not ask again; also in
   docs/beacon-plus-plan.md under "Owner decisions, 2026-12-23"):
-  A. Coupons and the included review. A membership bought with a coupon
-     includes NO team review of any kind. Checkout says so clearly at the
+  A. Coupons and the included review. Only a membership a coupon makes
+     FREE (nothing left to pay) includes NO team review of any kind. A
+     coupon that only discounts the price still includes the review of the
+     plan's tier (Basic with a season pass, Premium with a year), confirmed
+     by the owner. For the free case, checkout says so clearly at the
      time of purchase, and offers an "upgrade" toggle to add a Basic Review
      or a Premium Review as an add-on at a discount. The discount is 10
      percent by default and the percentage is editable in admin (membership
      settings). Add-on prices come from the products table, never a literal.
-     Literal reading taken: ANY coupon, not only a 100 percent one. This
-     sits beside the earlier rule for mid-season reduced prices (no included
+     This sits beside the earlier rule for mid-season reduced prices (no included
      review, with a toggle to pay full price and get it).
   B. A season pass payment that lands after its season ended moves to the
      NEXT season automatically (no refund flag). Admin gets a button on that
